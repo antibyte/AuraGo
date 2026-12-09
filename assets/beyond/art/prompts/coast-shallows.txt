@@ -1,0 +1,9 @@
+Use case: stylized-concept
+Asset type: 2D game shallow-water surf and lagoon edge sprite sheet for a top-down island survival game
+Primary request: a 3x2 sprite sheet grid of six organic curved shallow-water turquoise shoal and white sea-foam wave ribbons seen directly from above, painterly flat game art with soft hand-painted texture and no dark outlines, matching light turquoise lagoon water (#1f7a9c and #56b7dc) and soft white breaking foam.
+Grid: exactly 3 columns and 2 rows, 6 completely separate horizontal curved water-foam ribbons, wide empty solid magenta (#FF00FF) gutters between all strips, no grid lines, no borders, no frame, no labels, no text, no numbers.
+Orientation: in every strip, the delicate white and pale-turquoise breaking shore foam arc is at the TOP and the soft turquoise shallow-water ripple wash is at the BOTTOM.
+Row 1, left to right: curving thin white shore foam arc; double gentle turquoise wave ripple ribbon; pale turquoise shallow sandbar glow curve.
+Row 2, left to right: crescent cove water-wash ribbon; lacy curved sea-foam line; soft turquoise lagoon caustic arc.
+Background: flat uniform solid pure magenta (#FF00FF) everywhere outside the six ribbons; zero checkerboard, zero gradients, zero cast shadows on the magenta background.
+Constraints: strictly 6 separate non-touching horizontal curved ribbons arranged 3x2, generous magenta margins around each ribbon, top-down 90-degree orthographic view, no sand, no rocks, no characters.

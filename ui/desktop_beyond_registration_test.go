@@ -463,7 +463,9 @@ func TestBeyondSpriteTables(t *testing.T) {
 	}
 	want := map[string]int{
 		"agent": 16, "agent-actions": 6, "objects": 12, "crafted": 6, "salvage": 8, "wreck": 3, "fire": 4,
-		"builds": 4, "deco": 6, "terrain": 9, "spray": 6, "death": 4, "corpse": 8, "blood": 4,
+		"builds": 4, "deco": 6, "terrain": 9, "spray": 6,
+		"coast-beach": 6, "coast-rocks": 6, "coast-shallows": 6,
+		"death": 4, "corpse": 8, "blood": 4,
 		"logo": 1, "icon": 1, "stuhkreis-bg": 1,
 	}
 	if len(atlas.Sheets) != len(want) {
@@ -531,6 +533,9 @@ func TestBeyondSpriteTables(t *testing.T) {
 	}
 	if !strings.Contains(art, "const SPRAY_FRAMES = "+strconv.Itoa(want["spray"])+";") {
 		t.Errorf("SPRAY_FRAMES must be %d", want["spray"])
+	}
+	if !strings.Contains(art, "const COAST_FRAMES = "+strconv.Itoa(want["coast-beach"])+";") {
+		t.Errorf("COAST_FRAMES must be %d", want["coast-beach"])
 	}
 	if !strings.Contains(art, "const DEATH_FRAMES = "+strconv.Itoa(want["death"])+";") {
 		t.Errorf("DEATH_FRAMES must be %d", want["death"])

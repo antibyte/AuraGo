@@ -30,6 +30,8 @@
     const TERRAIN_FRAMES = 9;
     // The six frames of the foam that breaks on the shore (the sheet "spray").
     const SPRAY_FRAMES = 6;
+    // Six curved variants in each coastline sheet (coast-beach, coast-rocks, coast-shallows).
+    const COAST_FRAMES = 6;
     // The four frames of the collapse and the eight bodies of the dead castaway.
     const DEATH_FRAMES = 4;
     const CORPSE_FRAMES = 8;
@@ -107,6 +109,28 @@
         return true;
     }
 
+    // A sprite centered at (cx, cy) and rotated by angle radians; used by curved coastline strips and surf.
+    function drawSpriteCentered(ctx, id, index, cx, cy, size, angle) {
+        const img = images[id];
+        const s = sheet(id);
+        const f = frame(id, index);
+        if (!img || !s || !f || !(s.cw > 0)) return false;
+        const k = size / s.cw;
+        const w = f.sw * k;
+        const h = f.sh * k;
+        if (!(w > 0) || !(h > 0)) return false;
+        if (angle) {
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(angle);
+            ctx.drawImage(img, f.sx, f.sy, f.sw, f.sh, -w / 2, -h / 2, w, h);
+            ctx.restore();
+        } else {
+            ctx.drawImage(img, f.sx, f.sy, f.sw, f.sh, cx - w / 2, cy - h / 2, w, h);
+        }
+        return true;
+    }
+
     // A whole cell of a sheet (the opaque terrain textures) into the rectangle x, y, size, size.
     function drawCell(ctx, id, index, x, y, size) {
         const img = images[id];
@@ -127,9 +151,9 @@
     BY.art = {
         BASE: BASE, OBJECT: OBJECT, CRAFTED: CRAFTED, SALVAGE: SALVAGE, WRECK: WRECK, BUILD: BUILD, DECO: DECO,
         ACTION: ACTION, AGENT_ROW: AGENT_ROW,
-        AGENT_COL: AGENT_COL, FIRE_FRAMES: FIRE_FRAMES, TERRAIN_FRAMES: TERRAIN_FRAMES, SPRAY_FRAMES: SPRAY_FRAMES,
+        AGENT_COL: AGENT_COL, FIRE_FRAMES: FIRE_FRAMES, TERRAIN_FRAMES: TERRAIN_FRAMES, SPRAY_FRAMES: SPRAY_FRAMES, COAST_FRAMES: COAST_FRAMES,
         DEATH_FRAMES: DEATH_FRAMES, CORPSE_FRAMES: CORPSE_FRAMES, BLOOD_FRAMES: BLOOD_FRAMES, CORPSE: CORPSE,
-        load: load, sheet: sheet, frame: frame, drawSprite: drawSprite, drawCell: drawCell,
+        load: load, sheet: sheet, frame: frame, drawSprite: drawSprite, drawSpriteCentered: drawSpriteCentered, drawCell: drawCell,
         agentFrame: agentFrame, ready: function () {
             return atlas !== null;
         }

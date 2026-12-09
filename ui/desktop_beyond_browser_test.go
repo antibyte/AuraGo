@@ -1708,7 +1708,7 @@ func TestDesktopBeyondBrowser(t *testing.T) {
 	// ---- 1. the start page ----------------------------------------------------
 	page.MustEval(`()=>{window.SYSTEM_LANG='de';document.documentElement.lang='de';}`)
 	b.open()
-	b.wait(30*time.Second, "the sprite sheets", `()=>{const c=document.createElement('canvas');c.width=64;c.height=64;const g=c.getContext('2d');return !!window.Beyond&&Beyond.art.ready()&&['agent','agent-actions','objects','fire','builds','deco','salvage','wreck'].every(id=>Beyond.art.drawSprite(g,id,0,32,60,60))&&Beyond.art.drawCell(g,'terrain',0,0,0,32);}`)
+	b.wait(30*time.Second, "the sprite sheets", `()=>{const c=document.createElement('canvas');c.width=64;c.height=64;const g=c.getContext('2d');return !!window.Beyond&&Beyond.art.ready()&&['agent','agent-actions','objects','fire','builds','deco','salvage','wreck','coast-beach','coast-rocks','coast-shallows'].every(id=>Beyond.art.drawSprite(g,id,0,32,60,60))&&Beyond.art.drawCell(g,'terrain',0,0,0,32);}`)
 	if got := page.MustEval(`()=>document.querySelector('.by-title').textContent`).Str(); got != word("desktop.beyond_title") {
 		t.Fatalf("start page: the title is %q", got)
 	}

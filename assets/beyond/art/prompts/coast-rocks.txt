@@ -1,0 +1,9 @@
+Use case: stylized-concept
+Asset type: 2D game rocky coastline sprite sheet for a top-down island survival game
+Primary request: a 3x2 sprite sheet grid of six organic curved rocky shoreline and cliff-base edge strips seen directly from above, painterly flat game art with soft hand-painted texture and no dark outlines, matching cool weathered grey coastal rock (#8d8d86 and #5f5a52) meeting wet dark slate stone.
+Grid: exactly 3 columns and 2 rows, 6 completely separate horizontal shoreline strips, wide empty solid magenta (#FF00FF) gutters between all strips, no grid lines, no borders, no frame, no labels, no text, no numbers.
+Orientation: in every strip, the dry weathered grey rock edge is at the TOP and the curved wet dark sea-washed stone and tide-pool edge is at the BOTTOM.
+Row 1, left to right: curved weathered grey rock ledge; mossy sea-boulder shore arc; jagged cliff base edge.
+Row 2, left to right: rounded rocky headland shelf; stepped tide-pool stone curve; scattered coastal stones and gravel lip.
+Background: flat uniform solid pure magenta (#FF00FF) everywhere outside the six strips; zero checkerboard, zero gradients, zero cast shadows on the magenta background.
+Constraints: strictly 6 separate non-touching horizontal strips arranged 3x2, generous magenta margins around each strip, top-down 90-degree orthographic view, soft painterly brush strokes, no water, no characters, no trees.

@@ -9,18 +9,6 @@
 
     // Procedural base colours of the nine terrains (deep water, shallow water, sand, grass, jungle, rock, cliff, spring, mountain).
     const BASE = Object.freeze(['#0c3b5e', '#1f7a9c', '#e6d3a1', '#74b24d', '#3f7f38', '#8d8d86', '#5f5a52', '#56b7dc', '#7a736a']);
-    // The four corners of a tile: the two edges that meet in the corner and the tile behind it.
-    // u1 and u2 point from the corner into the tile along its edges, n1 and n2 are the neighbours
-    // across those edges, d the neighbour behind the corner.
-    const SHORE_CORNERS = Object.freeze([
-        { u1: [1, 0], n1: [0, -1], u2: [0, 1], n2: [-1, 0], d: [-1, -1] },
-        { u1: [-1, 0], n1: [0, -1], u2: [0, 1], n2: [1, 0], d: [1, -1] },
-        { u1: [0, -1], n1: [1, 0], u2: [-1, 0], n2: [0, 1], d: [1, 1] },
-        { u1: [0, -1], n1: [-1, 0], u2: [1, 0], n2: [0, 1], d: [-1, 1] }
-    ]);
-    // The point of each corner of a tile, in tiles.
-    const CORNER_X = Object.freeze([0, 1, 1, 0]);
-    const CORNER_Y = Object.freeze([0, 0, 1, 1]);
     const DECO_SIZE = Object.freeze({ palm: 2.3, bush: 1.15, boulder: 1.0, grass: 0.95, log: 1.15, flowers: 0.75 });
     const BUILD_SIZE = Object.freeze({ campfire: 1.3, wood_pile: 1.2, shelter: 1.9, cairn: 1.0, rain_catcher: 1.5, hut: 1.9, wreck: 2.2 });
     const OBJECT_SIZE = 0.82;
@@ -70,9 +58,185 @@
             return Object.prototype.hasOwnProperty.call(table, key) ? table[key] : -1;
         }
 
-        // The static terrain: base colours, the Codex texture at low opacity and soft borders between terrains.
-        // The shore of the island is round: the corners of the land that look to the water are cut by an
-        // arc, so that the coast follows a curve instead of the staircase of the tiles.
+        // Dual-grid marching squares over tile centres + Chaikin curve subdivision: turns discrete grid
+        // borders into continuous, sweeping organic curves for both the lagoon reef and the island shore.
+        function extractContours(w, isInside) {
+            const segments = [];
+            const addSeg = function (ax, ay, bx, by) {
+                segments.push({ ax: ax, ay: ay, bx: bx, by: by });
+            };
+            for (let cy = -1; cy < w.height; cy++) {
+                for (let cx = -1; cx < w.width; cx++) {
+                    const b0 = isInside(cx, cy) ? 8 : 0;
+                    const b1 = isInside(cx + 1, cy) ? 4 : 0;
+                    const b2 = isInside(cx + 1, cy + 1) ? 2 : 0;
+                    const b3 = isInside(cx, cy + 1) ? 1 : 0;
+                    const code = b0 | b1 | b2 | b3;
+                    if (code === 0 || code === 15) continue;
+                    const tx = cx + 1.0, ty = cy + 0.5;
+                    const rx = cx + 1.5, ry = cy + 1.0;
+                    const bx = cx + 1.0, by = cy + 1.5;
+                    const lx = cx + 0.5, ly = cy + 1.0;
+                    switch (code) {
+                        case 1: addSeg(lx, ly, bx, by); break;
+                        case 2: addSeg(bx, by, rx, ry); break;
+                        case 3: addSeg(lx, ly, rx, ry); break;
+                        case 4: addSeg(rx, ry, tx, ty); break;
+                        case 5: addSeg(lx, ly, bx, by); addSeg(rx, ry, tx, ty); break;
+                        case 6: addSeg(bx, by, tx, ty); break;
+                        case 7: addSeg(lx, ly, tx, ty); break;
+                        case 8: addSeg(tx, ty, lx, ly); break;
+                        case 9: addSeg(tx, ty, bx, by); break;
+                        case 10: addSeg(tx, ty, lx, ly); addSeg(bx, by, rx, ry); break;
+                        case 11: addSeg(tx, ty, rx, ry); break;
+                        case 12: addSeg(rx, ry, lx, ly); break;
+                        case 13: addSeg(rx, ry, bx, by); break;
+                        case 14: addSeg(bx, by, lx, ly); break;
+                    }
+                }
+            }
+            // Chain directed segments into closed loops by half-grid point key.
+            const keyOf = function (x, y) {
+                return Math.round(x * 2) + ':' + Math.round(y * 2);
+            };
+            const byStart = new Map();
+            for (let i = 0; i < segments.length; i++) {
+                const seg = segments[i];
+                const k = keyOf(seg.ax, seg.ay);
+                let list = byStart.get(k);
+                if (!list) {
+                    list = [];
+                    byStart.set(k, list);
+                }
+                list.push(i);
+            }
+            const used = new Uint8Array(segments.length);
+            const loops = [];
+            for (let i = 0; i < segments.length; i++) {
+                if (used[i]) continue;
+                used[i] = 1;
+                const first = segments[i];
+                const pts = [{ x: first.ax, y: first.ay }];
+                let cx = first.bx;
+                let cy = first.by;
+                const startKey = keyOf(first.ax, first.ay);
+                let guard = segments.length + 2;
+                while (keyOf(cx, cy) !== startKey && guard-- > 0) {
+                    pts.push({ x: cx, y: cy });
+                    const candidates = byStart.get(keyOf(cx, cy));
+                    if (!candidates) break;
+                    let nextIdx = -1;
+                    for (let c = 0; c < candidates.length; c++) {
+                        if (!used[candidates[c]]) {
+                            nextIdx = candidates[c];
+                            break;
+                        }
+                    }
+                    if (nextIdx < 0) break;
+                    used[nextIdx] = 1;
+                    cx = segments[nextIdx].bx;
+                    cy = segments[nextIdx].by;
+                }
+                if (pts.length >= 3) loops.push(pts);
+            }
+            return loops;
+        }
+
+        // Chaikin corner-cutting passes plus gentle deterministic organic wobble along the outward normal.
+        function smoothLoop(pts, passes, seed, wobbleAmp) {
+            let cur = pts;
+            for (let p = 0; p < passes; p++) {
+                const next = [];
+                const n = cur.length;
+                for (let i = 0; i < n; i++) {
+                    const a = cur[i];
+                    const b = cur[(i + 1) % n];
+                    next.push({ x: a.x * 0.75 + b.x * 0.25, y: a.y * 0.75 + b.y * 0.25 });
+                    next.push({ x: a.x * 0.25 + b.x * 0.75, y: a.y * 0.25 + b.y * 0.75 });
+                }
+                cur = next;
+            }
+            if (!(wobbleAmp > 0) || cur.length < 4) return cur;
+            const n = cur.length;
+            const out = new Array(n);
+            for (let i = 0; i < n; i++) {
+                const prev = cur[(i - 1 + n) % n];
+                const next = cur[(i + 1) % n];
+                const dx = next.x - prev.x;
+                const dy = next.y - prev.y;
+                const len = Math.hypot(dx, dy) || 1;
+                const nx = dy / len;
+                const ny = -dx / len;
+                const w0 = core.hash3(seed, Math.round(cur[i].x * 4), Math.round(cur[i].y * 4)) - 0.5;
+                const w1 = core.hash3(seed, Math.round(prev.x * 4), Math.round(prev.y * 4)) - 0.5;
+                const w2 = core.hash3(seed, Math.round(next.x * 4), Math.round(next.y * 4)) - 0.5;
+                const offset = ((w0 * 0.5 + (w1 + w2) * 0.25) * 2) * wobbleAmp;
+                out[i] = { x: cur[i].x + nx * offset, y: cur[i].y + ny * offset };
+            }
+            return out;
+        }
+
+        function traceLoops(c, loops, tile) {
+            c.beginPath();
+            for (let i = 0; i < loops.length; i++) {
+                const pts = loops[i];
+                if (pts.length < 3) continue;
+                c.moveTo(pts[0].x * tile, pts[0].y * tile);
+                for (let j = 1; j < pts.length; j++) {
+                    c.lineTo(pts[j].x * tile, pts[j].y * tile);
+                }
+                c.closePath();
+            }
+        }
+
+        // Resamples a closed smooth loop into uniformly spaced points with tangent vectors.
+        function resampleLoop(pts, step) {
+            if (pts.length < 3) return [];
+            const samples = [];
+            let carry = 0;
+            const n = pts.length;
+            for (let i = 0; i < n; i++) {
+                const a = pts[i];
+                const b = pts[(i + 1) % n];
+                const dx = b.x - a.x;
+                const dy = b.y - a.y;
+                const segLen = Math.hypot(dx, dy);
+                if (segLen < 1e-6) continue;
+                const tx = dx / segLen;
+                const ty = dy / segLen;
+                let dist = carry;
+                while (dist < segLen) {
+                    samples.push({ x: a.x + tx * dist, y: a.y + ty * dist, tx: tx, ty: ty });
+                    dist += step;
+                }
+                carry = dist - segLen;
+            }
+            return samples;
+        }
+
+        function outwardNormal(w, px, py, tx, ty, isInside) {
+            let nx = ty;
+            let ny = -tx;
+            const outX = Math.floor(px + nx * 0.35);
+            const outY = Math.floor(py + ny * 0.35);
+            const inX = Math.floor(px - nx * 0.35);
+            const inY = Math.floor(py - ny * 0.35);
+            if (isInside(outX, outY) && !isInside(inX, inY)) {
+                nx = -nx;
+                ny = -ny;
+            }
+            return { nx: nx, ny: ny };
+        }
+
+        function nearestLandTerrain(w, x, y) {
+            const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]];
+            for (let i = 0; i < dirs.length; i++) {
+                const t = world.terrainAt(w, x + dirs[i][0], y + dirs[i][1]);
+                if (t > TERRAIN.SHALLOW) return t;
+            }
+            return TERRAIN.SAND;
+        }
+
         function buildLayer() {
             const w = r.world;
             const tile = r.layerTile;
@@ -83,205 +247,152 @@
             lctx.imageSmoothingEnabled = true;
             r.water = [];
             r.shore = [];
-            // The water comes first: the land is painted over it, so that the round shore shows the
-            // water in its corners.
-            for (let pass = 0; pass < 2; pass++) {
-                for (let y = 0; y < w.height; y++) {
-                    for (let x = 0; x < w.width; x++) {
-                        const t = world.terrainAt(w, x, y);
-                        const sea = t <= TERRAIN.SHALLOW;
-                        if ((pass === 0) !== sea) continue;
-                        const x0 = x * tile;
-                        const y0 = y * tile;
-                        let clipped = false;
-                        lctx.globalAlpha = 1;
-                        lctx.fillStyle = BASE[t] || BASE[0];
-                        if (sea) {
-                            lctx.fillRect(x0, y0, tile, tile);
-                        } else {
-                            const corners = shoreCorners(w, x, y, tile);
-                            if (corners) {
-                                // The water that lies in the round corners of the land.
-                                fillShore(w, x, y, tile, corners);
-                                lctx.save();
-                                tilePath(lctx, x0, y0, tile, corners);
-                                lctx.clip();
-                                clipped = true;
-                            }
-                            lctx.fillRect(x0, y0, tile, tile);
-                        }
-                        // The mountain shows its peak, the other grounds lie under their texture.
-                        lctx.globalAlpha = t === TERRAIN.MOUNTAIN ? 0.8 : (t <= TERRAIN.SHALLOW ? 0.35 : 0.45);
-                        if (!art.drawCell(lctx, 'terrain', t, x0, y0, tile)) {
-                            lctx.globalAlpha = 1;
-                        }
-                        // Soft borders: a strip of the neighbour's colour fades into the tile.
-                        const strip = Math.max(2, tile * 0.42);
-                        const edges = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-                        for (let i = 0; i < edges.length; i++) {
-                            const nx = x + edges[i][0];
-                            const ny = y + edges[i][1];
-                            const n = world.terrainAt(w, nx, ny);
-                            if (n === t) continue;
-                            // The shore keeps its edge to the land: the water is not painted over the
-                            // rounded coast of its neighbour.
-                            if (sea && n > TERRAIN.SHALLOW) continue;
-                            let grad;
-                            if (edges[i][0] === 1) grad = lctx.createLinearGradient(x0 + tile - strip, 0, x0 + tile, 0);
-                            else if (edges[i][0] === -1) grad = lctx.createLinearGradient(x0 + strip, 0, x0, 0);
-                            else if (edges[i][1] === 1) grad = lctx.createLinearGradient(0, y0 + tile - strip, 0, y0 + tile);
-                            else grad = lctx.createLinearGradient(0, y0 + strip, 0, y0);
-                            grad.addColorStop(0, 'rgba(0,0,0,0)');
-                            grad.addColorStop(1, BASE[n] || BASE[0]);
-                            lctx.globalAlpha = 0.55;
-                            lctx.fillStyle = grad;
-                            if (edges[i][0] !== 0) lctx.fillRect(edges[i][0] === 1 ? x0 + tile - strip : x0, y0, strip, tile);
-                            else lctx.fillRect(x0, edges[i][1] === 1 ? y0 + tile - strip : y0, tile, strip);
-                        }
-                        lctx.globalAlpha = 1;
-                        if (clipped) lctx.restore();
-                        if (sea) {
-                            r.water.push({ x: x, y: y, deep: t === TERRAIN.DEEP });
-                            const shore = shoreNeighbour(w, x, y);
-                            if (shore) r.shore.push({ x: x, y: y, p: core.hash3(w.seed, x, y), dx: shore.dx, dy: shore.dy });
-                        }
+
+            const isShallowOrLand = function (x, y) {
+                return world.terrainAt(w, x, y) >= TERRAIN.SHALLOW;
+            };
+            const isLand = function (x, y) {
+                return world.terrainAt(w, x, y) > TERRAIN.SHALLOW;
+            };
+
+            // 1. Deep ocean base across the whole layer.
+            for (let y = 0; y < w.height; y++) {
+                for (let x = 0; x < w.width; x++) {
+                    const t = world.terrainAt(w, x, y);
+                    const x0 = x * tile;
+                    const y0 = y * tile;
+                    lctx.globalAlpha = 1;
+                    lctx.fillStyle = BASE[TERRAIN.DEEP];
+                    lctx.fillRect(x0, y0, tile, tile);
+                    lctx.globalAlpha = 0.35;
+                    art.drawCell(lctx, 'terrain', TERRAIN.DEEP, x0, y0, tile);
+                    if (t <= TERRAIN.SHALLOW) {
+                        r.water.push({ x: x, y: y, deep: t === TERRAIN.DEEP });
                     }
                 }
             }
-        }
+            lctx.globalAlpha = 1;
 
-        // shoreCorners returns the radius of the four corners of a land tile and the water that lies
-        // in them: the corners that look to the water are round, the ones inside the island are
-        // straight. The radius is at most half a tile, so that the arcs of two neighbouring tiles meet
-        // exactly. A corner that bites into the tile is cut as well, and the water of the bay shows in it.
-        function shoreCorners(w, x, y, tile) {
-            const sea = function (tx, ty) {
-                return world.terrainAt(w, tx, ty) <= TERRAIN.SHALLOW;
-            };
-            const R = tile * 0.5;
-            const half = R * 0.5;
-            const out = [];
-            let any = false;
-            for (let i = 0; i < 4; i++) {
-                const c = SHORE_CORNERS[i];
-                const n1 = sea(x + c.n1[0], y + c.n1[1]);
-                const n2 = sea(x + c.n2[0], y + c.n2[1]);
-                if (n1 && n2) {
-                    // Two waters meet in the corner: each of them takes the half along its edge.
-                    out.push({ r: R, w1: c.n1, w2: c.n2, split: true });
-                    any = true;
-                } else if (n1 || n2) {
-                    const only = n1 ? c.n1 : c.n2;
-                    out.push({ r: half, w1: only, w2: only, split: false });
-                    any = true;
-                } else if (sea(x + c.d[0], y + c.d[1])) {
-                    // The bay lies behind the corner: its water takes the whole corner.
-                    out.push({ r: half, w1: c.d, w2: c.d, split: false });
-                    any = true;
-                } else {
-                    out.push({ r: 0, w1: null, w2: null, split: false });
+            // 2. Smooth organic shallow-water lagoon clipped to dual-grid Chaikin curves.
+            const shallowLoops = extractContours(w, isShallowOrLand).map(function (pts, idx) {
+                return smoothLoop(pts, 2, (w.seed ^ 0x51a110) + idx, 0.045);
+            });
+            if (shallowLoops.length) {
+                lctx.save();
+                traceLoops(lctx, shallowLoops, tile);
+                lctx.clip();
+                for (let y = 0; y < w.height; y++) {
+                    for (let x = 0; x < w.width; x++) {
+                        const x0 = x * tile;
+                        const y0 = y * tile;
+                        lctx.globalAlpha = 1;
+                        lctx.fillStyle = BASE[TERRAIN.SHALLOW];
+                        lctx.fillRect(x0 - 0.5, y0 - 0.5, tile + 1, tile + 1);
+                        lctx.globalAlpha = 0.35;
+                        art.drawCell(lctx, 'terrain', TERRAIN.SHALLOW, x0, y0, tile);
+                    }
+                }
+                lctx.restore();
+                lctx.save();
+                traceLoops(lctx, shallowLoops, tile);
+                lctx.strokeStyle = 'rgba(31, 122, 156, 0.32)';
+                lctx.lineWidth = Math.max(1.5, tile * 0.35);
+                lctx.lineJoin = 'round';
+                lctx.stroke();
+                lctx.restore();
+            }
+            lctx.globalAlpha = 1;
+
+            // 3. Smooth organic island land clipped to dual-grid Chaikin curves.
+            const landLoops = extractContours(w, isLand).map(function (pts, idx) {
+                return smoothLoop(pts, 2, (w.seed ^ 0x1a4d77) + idx, 0.04);
+            });
+            if (landLoops.length) {
+                lctx.save();
+                traceLoops(lctx, landLoops, tile);
+                lctx.clip();
+                for (let y = 0; y < w.height; y++) {
+                    for (let x = 0; x < w.width; x++) {
+                        const rawT = world.terrainAt(w, x, y);
+                        const t = rawT > TERRAIN.SHALLOW ? rawT : nearestLandTerrain(w, x, y);
+                        const x0 = x * tile;
+                        const y0 = y * tile;
+                        lctx.globalAlpha = 1;
+                        lctx.fillStyle = BASE[t] || BASE[TERRAIN.SAND];
+                        lctx.fillRect(x0 - 0.5, y0 - 0.5, tile + 1, tile + 1);
+                        lctx.globalAlpha = t === TERRAIN.MOUNTAIN ? 0.8 : 0.45;
+                        if (!art.drawCell(lctx, 'terrain', t, x0, y0, tile)) {
+                            lctx.globalAlpha = 1;
+                        }
+                        if (rawT > TERRAIN.SHALLOW) {
+                            // Soft interior transitions between neighbouring land grounds.
+                            const strip = Math.max(2, tile * 0.42);
+                            const edges = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+                            for (let i = 0; i < edges.length; i++) {
+                                const nx = x + edges[i][0];
+                                const ny = y + edges[i][1];
+                                const n = world.terrainAt(w, nx, ny);
+                                if (n === rawT || n <= TERRAIN.SHALLOW) continue;
+                                let grad;
+                                if (edges[i][0] === 1) grad = lctx.createLinearGradient(x0 + tile - strip, 0, x0 + tile, 0);
+                                else if (edges[i][0] === -1) grad = lctx.createLinearGradient(x0 + strip, 0, x0, 0);
+                                else if (edges[i][1] === 1) grad = lctx.createLinearGradient(0, y0 + tile - strip, 0, y0 + tile);
+                                else grad = lctx.createLinearGradient(0, y0 + strip, 0, y0);
+                                grad.addColorStop(0, 'rgba(0,0,0,0)');
+                                grad.addColorStop(1, BASE[n] || BASE[TERRAIN.SAND]);
+                                lctx.globalAlpha = 0.55;
+                                lctx.fillStyle = grad;
+                                if (edges[i][0] !== 0) lctx.fillRect(edges[i][0] === 1 ? x0 + tile - strip : x0, y0, strip, tile);
+                                else lctx.fillRect(x0, edges[i][1] === 1 ? y0 + tile - strip : y0, tile, strip);
+                            }
+                        }
+                        lctx.globalAlpha = 1;
+                    }
+                }
+                lctx.restore();
+            }
+            lctx.globalAlpha = 1;
+
+            // 4. Stamp the 3 Nano Banana coastline sprite sheets tangent-aligned along the smooth curve.
+            const samples = [];
+            for (let li = 0; li < landLoops.length; li++) {
+                const pts = resampleLoop(landLoops[li], 0.85);
+                for (let si = 0; si < pts.length; si++) {
+                    const pt = pts[si];
+                    const n = outwardNormal(w, pt.x, pt.y, pt.tx, pt.ty, isLand);
+                    const angle = Math.atan2(n.ny, n.nx) - Math.PI / 2;
+                    const lx = Math.floor(pt.x - n.nx * 0.45);
+                    const ly = Math.floor(pt.y - n.ny * 0.45);
+                    const lt = world.terrainAt(w, lx, ly);
+                    const rocky = lt === TERRAIN.ROCK || lt === TERRAIN.CLIFF || lt === TERRAIN.MOUNTAIN;
+                    const v = Math.floor(core.hash3(w.seed, Math.round(pt.x * 10), Math.round(pt.y * 10)) * art.COAST_FRAMES);
+                    samples.push({ x: pt.x, y: pt.y, nx: n.nx, ny: n.ny, angle: angle, rocky: rocky, v: v });
+                    r.shore.push({
+                        x: pt.x, y: pt.y, nx: n.nx, ny: n.ny, angle: angle,
+                        p: core.hash3(w.seed ^ 0x3f2a, Math.round(pt.x * 10), Math.round(pt.y * 10))
+                    });
                 }
             }
-            return any ? out : null;
-        }
-
-        // fillShore paints the water that lies in the round corners of a land tile: without it the
-        // corners would show the open sea behind the island instead of the water of the shore.
-        function fillShore(w, x, y, tile, corners) {
-            const x0 = x * tile;
-            const y0 = y * tile;
-            for (let i = 0; i < 4; i++) {
-                const c = corners[i];
-                if (!c.r) continue;
-                const g = SHORE_CORNERS[i];
-                const p = [x0 + CORNER_X[i] * tile, y0 + CORNER_Y[i] * tile];
-                if (c.split) {
-                    paintLens(w, x, y, tile, g, p, c.r, c.w1, 'first');
-                    paintLens(w, x, y, tile, g, p, c.r, c.w2, 'second');
-                } else {
-                    paintLens(w, x, y, tile, g, p, c.r, c.w1, 'all');
-                }
+            // Seaward shallows & foam ribbons first, then rocky/sandy shore ledges over them.
+            lctx.globalAlpha = 0.78;
+            for (let i = 0; i < samples.length; i++) {
+                const s = samples[i];
+                art.drawSpriteCentered(
+                    lctx, 'coast-shallows', s.v,
+                    (s.x + s.nx * 0.16) * tile, (s.y + s.ny * 0.16) * tile,
+                    tile * 1.45, s.angle
+                );
             }
-        }
-
-        // paintLens fills a round corner of a land tile with the water that lies there: the colour and
-        // the texture of the neighbouring water tile, so that the coast shows no seam.
-        function paintLens(w, x, y, tile, g, p, r, offset, mode) {
-            const wx = x + offset[0];
-            const wy = y + offset[1];
-            const wt = world.terrainAt(w, wx, wy);
-            lctx.save();
-            lctx.beginPath();
-            lensPath(g, p, r, mode);
-            lctx.clip();
+            lctx.globalAlpha = 0.92;
+            for (let i = 0; i < samples.length; i++) {
+                const s = samples[i];
+                art.drawSpriteCentered(
+                    lctx, s.rocky ? 'coast-rocks' : 'coast-beach', s.v,
+                    (s.x - s.nx * 0.04) * tile, (s.y - s.ny * 0.04) * tile,
+                    tile * 1.32, s.angle
+                );
+            }
             lctx.globalAlpha = 1;
-            lctx.fillStyle = BASE[wt] || BASE[0];
-            lctx.fillRect(x * tile, y * tile, tile, tile);
-            lctx.globalAlpha = 0.35;
-            art.drawCell(lctx, 'terrain', wt, wx * tile, wy * tile, tile);
-            lctx.globalAlpha = 1;
-            lctx.restore();
-        }
-
-        // lensPath traces the water in a round corner of a land tile: the whole corner, or the half of
-        // it that lies along the first or the second edge. The curve is the one of the land itself,
-        // so that the two fit without a seam.
-        function lensPath(g, p, r, mode) {
-            const e1 = [p[0] + g.u1[0] * r, p[1] + g.u1[1] * r];
-            const e2 = [p[0] + g.u2[0] * r, p[1] + g.u2[1] * r];
-            const c1 = [p[0] + g.u1[0] * r * 0.5, p[1] + g.u1[1] * r * 0.5];
-            const c2 = [p[0] + g.u2[0] * r * 0.5, p[1] + g.u2[1] * r * 0.5];
-            const m = [p[0] + (g.u1[0] + g.u2[0]) * r * 0.25, p[1] + (g.u1[1] + g.u2[1]) * r * 0.25];
-            lctx.beginPath();
-            if (mode === 'first') {
-                lctx.moveTo(e1[0], e1[1]);
-                lctx.quadraticCurveTo(c1[0], c1[1], m[0], m[1]);
-                lctx.lineTo(p[0], p[1]);
-            } else if (mode === 'second') {
-                lctx.moveTo(m[0], m[1]);
-                lctx.quadraticCurveTo(c2[0], c2[1], e2[0], e2[1]);
-                lctx.lineTo(p[0], p[1]);
-            } else {
-                lctx.moveTo(e1[0], e1[1]);
-                lctx.quadraticCurveTo(p[0], p[1], e2[0], e2[1]);
-                lctx.lineTo(p[0], p[1]);
-            }
-            lctx.closePath();
-        }
-
-        // tilePath builds the path of a tile: every corner is cut by a curve, the ones that bite into
-        // the tile the other way round.
-        function tilePath(ctx, x0, y0, size, corners) {
-            const r = [corners[0].r, corners[1].r, corners[2].r, corners[3].r];
-            ctx.beginPath();
-            ctx.moveTo(x0 + r[0], y0);
-            ctx.lineTo(x0 + size - r[1], y0);
-            if (r[1]) ctx.quadraticCurveTo(x0 + size, y0, x0 + size, y0 + r[1]);
-            ctx.lineTo(x0 + size, y0 + size - r[2]);
-            if (r[2]) ctx.quadraticCurveTo(x0 + size, y0 + size, x0 + size - r[2], y0 + size);
-            ctx.lineTo(x0 + r[3], y0 + size);
-            if (r[3]) ctx.quadraticCurveTo(x0, y0 + size, x0, y0 + size - r[3]);
-            ctx.lineTo(x0, y0 + r[0]);
-            if (r[0]) ctx.quadraticCurveTo(x0, y0, x0 + r[0], y0);
-            ctx.closePath();
-        }
-
-        // shoreNeighbour reports whether the land touches the tile and in which direction it lies:
-        // the spray of the shore breaks on that edge.
-        function shoreNeighbour(w, x, y) {
-            const land = function (tx, ty) {
-                return world.terrainAt(w, tx, ty) > TERRAIN.SHALLOW;
-            };
-            const edges = [[-1, 0], [0, -1], [1, 0], [0, 1]];
-            let dx = 0;
-            let dy = 0;
-            for (let i = 0; i < edges.length; i++) {
-                if (!land(x + edges[i][0], y + edges[i][1])) continue;
-                dx += edges[i][0];
-                dy += edges[i][1];
-            }
-            if (!dx && !dy) return null;
-            return { dx: dx, dy: dy };
         }
 
         // One deep-water tile as a repeating pattern: the area around the map is open sea, not a dark band.
@@ -752,7 +863,7 @@
             drawSpray(t, still);
         }
 
-        // The spray at the shore: the foam breaks on the land and falls back, modulated by tide.
+        // The spray at the shore: the foam breaks along the curved shoreline and falls back, modulated by tide.
         function drawSpray(t, still) {
             if (!r.shore.length) return;
             const frames = art.SPRAY_FRAMES;
@@ -760,16 +871,14 @@
             const speed = tide === 'high' ? 0.28 : (tide === 'low' ? 0.16 : 0.22);
             const alphaBoost = tide === 'high' ? 1.2 : (tide === 'low' ? 0.72 : 1);
             for (let i = 0; i < r.shore.length; i++) {
-                const tile = r.shore[i];
-                const ph = still ? 0 : (t * speed + tile.p) % 1;
+                const pt = r.shore[i];
+                const ph = still ? 0 : (t * speed + pt.p) % 1;
                 if (ph > 0.62) continue;
                 const frame = Math.min(frames - 1, Math.floor((ph / 0.62) * frames));
-                // The foam lies on the edge of the water that looks to the land.
-                const len = Math.max(1, Math.sqrt(tile.dx * tile.dx + tile.dy * tile.dy));
-                const cx = px(tile.x) + (tile.dx / len) * r.tile * 0.28;
-                const cy = py(tile.y) - r.tile * 0.5 + (tile.dy / len) * r.tile * 0.28;
+                const cx = r.ox + (pt.x + pt.nx * 0.26) * r.tile;
+                const cy = r.oy + (pt.y + pt.ny * 0.26) * r.tile;
                 ctx.globalAlpha = core.clamp((0.3 + 0.4 * Math.sin((ph / 0.62) * Math.PI)) * alphaBoost, 0, 0.9);
-                art.drawSprite(ctx, 'spray', frame, cx, cy, r.tile * 0.95);
+                art.drawSpriteCentered(ctx, 'spray', frame, cx, cy, r.tile * 0.95, pt.angle);
             }
             ctx.globalAlpha = 1;
         }

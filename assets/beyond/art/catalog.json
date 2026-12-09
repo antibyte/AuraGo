@@ -209,6 +209,60 @@
    "codexThread": "01a25607-24a4-7912-8e7c-1d6a57ca0c6e"
   },
   {
+   "id": "coast-beach",
+   "file": "coast-beach.webp",
+   "kind": "coast",
+   "cols": 3,
+   "rows": 2,
+   "cw": 192,
+   "ch": 192,
+   "quality": 86,
+   "prompt": "Use case: stylized-concept\nAsset type: 2D game coastline sprite sheet for a top-down island survival game\nPrimary request: a 3x2 sprite sheet grid of six organic curved sandy shoreline edge strips seen directly from above, painterly flat game art with soft hand-painted texture and no dark outlines, matching warm beach sand (#e6d3a1) fading into wet darker golden-tan sand.\nGrid: exactly 3 columns and 2 rows, 6 completely separate horizontal shoreline strips, wide empty solid magenta (#FF00FF) gutters between all strips, no grid lines, no borders, no frame, no labels, no text, no numbers.\nOrientation: in every strip, the dry warm sandy beach edge is at the TOP and the curved wet darker sand edge fades smoothly at the BOTTOM.\nRow 1, left to right: gentle convex sandy shore curve; soft concave sandy beach cove; rippled wet-sand tide curve.\nRow 2, left to right: smooth sunlit beach arc; warm sandbank edge with tiny pale pebbles and tiny shell specks; curving sandy spit edge.\nBackground: flat uniform solid pure magenta (#FF00FF) everywhere outside the six strips; zero checkerboard, zero gradients, zero cast shadows on the magenta background.\nConstraints: strictly 6 separate non-touching horizontal strips arranged 3x2, generous magenta margins around each strip, top-down 90-degree orthographic view, soft painterly brush strokes, no water, no characters, no plants.",
+   "tool": "Nano Banana image generation",
+   "source": "coast-beach.png",
+   "sourceSha256": "fdad6c1e86f740416898dfe70062d3bab9374918aa799ff17b836325f8c22a96",
+   "sourceSize": [
+    1248,
+    832
+   ]
+  },
+  {
+   "id": "coast-rocks",
+   "file": "coast-rocks.webp",
+   "kind": "coast",
+   "cols": 3,
+   "rows": 2,
+   "cw": 192,
+   "ch": 192,
+   "quality": 86,
+   "prompt": "Use case: stylized-concept\nAsset type: 2D game rocky coastline sprite sheet for a top-down island survival game\nPrimary request: a 3x2 sprite sheet grid of six organic curved rocky shoreline and cliff-base edge strips seen directly from above, painterly flat game art with soft hand-painted texture and no dark outlines, matching cool weathered grey coastal rock (#8d8d86 and #5f5a52) meeting wet dark slate stone.\nGrid: exactly 3 columns and 2 rows, 6 completely separate horizontal shoreline strips, wide empty solid magenta (#FF00FF) gutters between all strips, no grid lines, no borders, no frame, no labels, no text, no numbers.\nOrientation: in every strip, the dry weathered grey rock edge is at the TOP and the curved wet dark sea-washed stone and tide-pool edge is at the BOTTOM.\nRow 1, left to right: curved weathered grey rock ledge; mossy sea-boulder shore arc; jagged cliff base edge.\nRow 2, left to right: rounded rocky headland shelf; stepped tide-pool stone curve; scattered coastal stones and gravel lip.\nBackground: flat uniform solid pure magenta (#FF00FF) everywhere outside the six strips; zero checkerboard, zero gradients, zero cast shadows on the magenta background.\nConstraints: strictly 6 separate non-touching horizontal strips arranged 3x2, generous magenta margins around each strip, top-down 90-degree orthographic view, soft painterly brush strokes, no water, no characters, no trees.",
+   "tool": "Nano Banana image generation",
+   "source": "coast-rocks.png",
+   "sourceSha256": "bcfa0bbc2453a324fee1523e461fca41bb1854ca6d0628917f2b09305e690ac9",
+   "sourceSize": [
+    1248,
+    832
+   ]
+  },
+  {
+   "id": "coast-shallows",
+   "file": "coast-shallows.webp",
+   "kind": "coast",
+   "cols": 3,
+   "rows": 2,
+   "cw": 192,
+   "ch": 192,
+   "quality": 86,
+   "prompt": "Use case: stylized-concept\nAsset type: 2D game shallow-water surf and lagoon edge sprite sheet for a top-down island survival game\nPrimary request: a 3x2 sprite sheet grid of six organic curved shallow-water turquoise shoal and white sea-foam wave ribbons seen directly from above, painterly flat game art with soft hand-painted texture and no dark outlines, matching light turquoise lagoon water (#1f7a9c and #56b7dc) and soft white breaking foam.\nGrid: exactly 3 columns and 2 rows, 6 completely separate horizontal curved water-foam ribbons, wide empty solid magenta (#FF00FF) gutters between all strips, no grid lines, no borders, no frame, no labels, no text, no numbers.\nOrientation: in every strip, the delicate white and pale-turquoise breaking shore foam arc is at the TOP and the soft turquoise shallow-water ripple wash is at the BOTTOM.\nRow 1, left to right: curving thin white shore foam arc; double gentle turquoise wave ripple ribbon; pale turquoise shallow sandbar glow curve.\nRow 2, left to right: crescent cove water-wash ribbon; lacy curved sea-foam line; soft turquoise lagoon caustic arc.\nBackground: flat uniform solid pure magenta (#FF00FF) everywhere outside the six ribbons; zero checkerboard, zero gradients, zero cast shadows on the magenta background.\nConstraints: strictly 6 separate non-touching horizontal curved ribbons arranged 3x2, generous magenta margins around each ribbon, top-down 90-degree orthographic view, no sand, no rocks, no characters.",
+   "tool": "Nano Banana image generation",
+   "source": "coast-shallows.png",
+   "sourceSha256": "bd23ff1c24facad3e8243aa51a36f2e130a6421910af34eb3c8e25b362b95a26",
+   "sourceSize": [
+    1248,
+    832
+   ]
+  },
+  {
    "id": "death",
    "file": "death.webp",
    "kind": "death",

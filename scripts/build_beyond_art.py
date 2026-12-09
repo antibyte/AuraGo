@@ -33,13 +33,16 @@ PROV = IMG / "provenance.json"
 CATALOG = ROOT / "assets" / "beyond" / "art" / "catalog.json"
 
 TOOL = "Codex CLI image generation"
+NANO_BANANA_TOOL = "Nano Banana image generation"
+ALLOWED_TOOLS = {TOOL, NANO_BANANA_TOOL}
 NOTE = "Original generated art for AuraGo Beyond; not copied from any third-party game or asset pack."
 TOTAL_CAP = 1572864      # 1.5 MB for all ui/img/beyond/*.webp
 MAX_UPSCALE = 1.25
 MIN_TRANSPARENT = 0.25   # share of fully transparent pixels every alpha sheet must reach
 
 SHEETS = ["agent", "agent-actions", "objects", "crafted", "salvage", "wreck", "fire", "builds", "deco",
-          "terrain", "spray", "death", "corpse", "blood", "logo", "icon", "stuhkreis-bg"]
+          "terrain", "spray", "coast-beach", "coast-rocks", "coast-shallows",
+          "death", "corpse", "blood", "logo", "icon", "stuhkreis-bg"]
 
 # cols/rows: grid of the final sheet. cell: edge of one square cell in pixels. mode:
 #   sheet  - one shared scale for all cells, anchored bottom-centre (walk cycle, flames)
@@ -73,6 +76,12 @@ SPECS = {
                           q=84, floor=60, cap=220000),
     "spray":         dict(kind="spray", cols=3, rows=2, cell=160, alpha=True, mode="sheet",
                           cut=8, thr=24, q=88, floor=68, cap=90000),
+    "coast-beach":   dict(kind="coast", cols=3, rows=2, cell=192, alpha=True, mode="cell",
+                          cut=8, thr=24, q=86, floor=64, cap=140000),
+    "coast-rocks":   dict(kind="coast", cols=3, rows=2, cell=192, alpha=True, mode="cell",
+                          cut=8, thr=24, q=86, floor=64, cap=140000),
+    "coast-shallows": dict(kind="coast", cols=3, rows=2, cell=192, alpha=True, mode="cell",
+                           cut=8, thr=24, q=86, floor=64, cap=140000),
     "death":        dict(kind="death", cols=2, rows=2, cell=160, alpha=True, mode="sheet",
                           cut=8, thr=24, q=88, floor=68, cap=90000),
     "corpse":       dict(kind="corpse", cols=4, rows=2, cell=160, alpha=True, mode="sheet",
@@ -308,7 +317,7 @@ def encode(img, spec):
 
 
 # ---------------------------------------------------------------- import
-def import_sheet(sheet_id, raw_dir, prompt_dir):
+def import_sheet(sheet_id, raw_dir, prompt_dir, tool_name=TOOL):
     spec = SPECS[sheet_id]
     src = raw_dir / (sheet_id + ".png")
     if not src.is_file():
@@ -354,7 +363,7 @@ def import_sheet(sheet_id, raw_dir, prompt_dir):
     IMG.mkdir(parents=True, exist_ok=True)
     (IMG / (sheet_id + ".webp")).write_bytes(data)
     entry = {"id": sheet_id, "file": sheet_id + ".webp", "kind": spec["kind"], "cols": spec["cols"],
-             "rows": spec["rows"], "cw": cw, "ch": ch, "quality": q, "prompt": prompt, "tool": TOOL,
+             "rows": spec["rows"], "cw": cw, "ch": ch, "quality": q, "prompt": prompt, "tool": tool_name,
              "source": sheet_id + ".png", "sourceSha256": sha256_bytes(raw_bytes), "sourceSize": list(src_size)}
     meta_file = raw_dir / (sheet_id + ".meta.json")
     if meta_file.is_file():
@@ -368,8 +377,11 @@ def import_sheet(sheet_id, raw_dir, prompt_dir):
     return entry
 
 
-def do_import(raw_dir, prompt_dir, only):
+def do_import(raw_dir, prompt_dir, only, tool_name=TOOL):
     raw_dir, prompt_dir = Path(raw_dir), Path(prompt_dir)
+    if tool_name not in ALLOWED_TOOLS:
+        print("unknown tool: %s" % tool_name)
+        return 2
     for unknown in set(only) - set(SHEETS):
         print("unknown sheet id: %s" % unknown)
         return 2
@@ -378,7 +390,7 @@ def do_import(raw_dir, prompt_dir, only):
         for e in json.loads(CATALOG.read_text(encoding="utf-8")).get("sheets", []):
             old[e["id"]] = e
     todo = [sid for sid in SHEETS if not only or sid in only]
-    done = {sid: import_sheet(sid, raw_dir, prompt_dir) for sid in todo}
+    done = {sid: import_sheet(sid, raw_dir, prompt_dir, tool_name=tool_name) for sid in todo}
     entries = [done[sid] if sid in done else old[sid] for sid in SHEETS if sid in done or sid in old]
     CATALOG.parent.mkdir(parents=True, exist_ok=True)
     CATALOG.write_text(dump_json({"version": 1, "encoder": "Pillow " + PIL.__version__, "sheets": entries}),
@@ -507,8 +519,8 @@ def do_check():
             errors.append("over cap: %s %d" % (sid, len(data)))
         if not e.get("prompt", "").strip():
             errors.append("empty prompt: %s" % sid)
-        if e.get("tool") != TOOL:
-            errors.append("%s: tool is not '%s'" % (sid, TOOL))
+        if e.get("tool") not in ALLOWED_TOOLS:
+            errors.append("%s: tool %r is not allowed" % (sid, e.get("tool")))
         sha = e.get("sourceSha256", "")
         if len(sha) != 64 or any(ch not in "0123456789abcdef" for ch in sha):
             errors.append("%s: sourceSha256 is not 64 hex chars" % sid)
@@ -559,10 +571,19 @@ def do_list():
 
 def main(argv):
     if argv[:1] == ["--import"]:
-        if len(argv) < 3:
-            print("usage: --import <rawdir> <promptsdir> [ids...]")
+        args = argv[1:]
+        tool_name = TOOL
+        if "--tool" in args:
+            idx = args.index("--tool")
+            if idx + 1 >= len(args):
+                print("usage: --import <rawdir> <promptsdir> [ids...] [--tool <name>]")
+                return 2
+            tool_name = args[idx + 1]
+            args = args[:idx] + args[idx + 2:]
+        if len(args) < 2:
+            print("usage: --import <rawdir> <promptsdir> [ids...] [--tool <name>]")
             return 2
-        return do_import(argv[1], argv[2], argv[3:])
+        return do_import(args[0], args[1], args[2:], tool_name=tool_name)
     if argv in ([], ["--write"]):
         return do_write()
     if argv == ["--check"]:
