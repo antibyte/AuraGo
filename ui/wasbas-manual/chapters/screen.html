@@ -1,0 +1,284 @@
+<article class="wbm-chapter" data-chapter="screen" data-part="media">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Chapter 23</p><h1 id="screen">The graphics screen</h1><p class="wbm-chapter-summary">Open the graphics screen, clear it, show each frame with Flip, and keep time with DeltaTime, SetFPS and FixedStep.</p></header>
+<p>Every picture that a WasBas program draws goes onto one <em>graphics screen</em>. This chapter explains how you open that screen and
+choose its size, how you clear it, and how you show a finished picture with <code>Flip</code>. It also covers the frame counter, the time
+that each frame takes, and the fixed-step loop that keeps a game at the same speed on every display. The drawing commands
+themselves follow in drawing-commands. Text, images and the camera come after that, in the chapters that follow.</p>
+<h2 id="screen--the-graphics-screen">The graphics screen</h2>
+<h3 id="screen--opening-the-screen">Opening the screen</h3>
+<p>The graphics screen starts closed, and the text console fills the window. The first graphics command opens it. You can open
+it with <code>Screen</code>, or with any drawing command that paints something, such as <code>Cls</code> with a color or <code>Circle</code>. From then on the
+canvas replaces the text console in the window, and <code>Print</code> output still goes to the console panel of the IDE.</p>
+<p>Use <code>Screen</code> to choose the size:</p>
+<pre class="wbm-syntax">Screen <var>width</var>, <var>height</var></pre>
+<p>Both sides are measured in pixels, and each must be from 16 to 2048. Until a program calls <code>Screen</code>, the screen is 640 pixels
+wide and 360 pixels high. <code>ScreenWidth()</code> and <code>ScreenHeight()</code> return the current size, so a program can place things
+relative to the edges:</p>
+<figure class="wbm-example" data-example="screen-1" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A screen of 320 by 180 pixels</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Open a small screen and draw a frame that follows its edges</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">18</span>, <span class="hl-num">22</span>, <span class="hl-num">40</span>)
+<span class="hl-fn">Rect</span> <span class="hl-num">4</span>, <span class="hl-num">4</span>, <span class="hl-fn">ScreenWidth</span>() <span class="hl-op">-</span> <span class="hl-num">8</span>, <span class="hl-fn">ScreenHeight</span>() <span class="hl-op">-</span> <span class="hl-num">8</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">70</span>, <span class="hl-num">90</span>, <span class="hl-num">140</span>), <span class="hl-kw">False</span>
+<span class="hl-fn">DrawText</span> <span class="hl-num">16</span>, <span class="hl-num">16</span>, <span class="hl-str">&quot;ScreenWidth &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">ScreenWidth</span>(), <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">255</span>, <span class="hl-num">255</span>)
+<span class="hl-fn">DrawText</span> <span class="hl-num">16</span>, <span class="hl-num">36</span>, <span class="hl-str">&quot;ScreenHeight &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">ScreenHeight</span>(), <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">255</span>, <span class="hl-num">255</span>)</code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-2db05a00f4c9dfe3.png" alt="Screenshot of A screen of 320 by 180 pixels" width="320" height="180">
+</figure>
+<p>The window scales the picture to fit its box and keeps the proportions of the screen. The coordinates stay in screen pixels,
+whatever the size of the window, so a program never has to know how large the window is on the display.</p>
+<p>A second call to <code>Screen</code> resizes the screen and clears it to black. A side outside the range from 16 to 2048 raises runtime
+error 5 (Illegal function call). The screen still opens in that case, at its current size, but the program stops at the
+<code>Screen</code> line. Screen lists the rule in the reference.</p>
+<aside class="wbm-callout wbm-callout-qbasic">
+<p class="wbm-callout-title">QBasic and VB</p>
+<p>QBasic chooses a screen mode with a number, as in <code>SCREEN 12</code>. WasBas has no numbered modes. <code>Screen</code> takes a size in pixels,
+and every color is a 24-bit value that <code>RGB</code> builds from three components.</p>
+</aside>
+<aside class="wbm-callout wbm-callout-note">
+<p class="wbm-callout-title">Note</p>
+<p><code>ScreenWidth</code> and <code>ScreenHeight</code> describe the graphics screen. The <code>Width</code> statement is different: it sets the number of
+columns of the text console, 40 or 80, and it has nothing to do with the graphics screen. See Width.</p>
+</aside>
+<h3 id="screen--clearing-the-screen">Clearing the screen</h3>
+<p><code>Cls</code> with a color clears the whole graphics screen to that color. <code>Cls</code> without a color clears the text console, which a
+graphics program does not show while the canvas is open. A common start for a picture is one <code>Cls</code> with a dark background color, followed by the drawing commands. Clearing is a separate
+decision from drawing. The next example draws twenty dots and clears the screen only once, at the start. The dots pile up,
+because nothing erases them:</p>
+<figure class="wbm-example" data-example="screen-2" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Dots without Cls</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The screen is cleared once, so every dot stays on the screen</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">10</span>, <span class="hl-num">10</span>, <span class="hl-num">30</span>)
+<span class="hl-kw">Dim</span> frame <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> frame <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">20</span>
+    <span class="hl-fn">Circle</span> <span class="hl-num">20</span> <span class="hl-op">+</span> frame <span class="hl-op">*</span> <span class="hl-num">14</span>, <span class="hl-num">90</span> <span class="hl-op">+</span> (frame <span class="hl-kw">Mod</span> <span class="hl-num">2</span>) <span class="hl-op">*</span> <span class="hl-num">30</span>, <span class="hl-num">5</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">200</span>, <span class="hl-num">80</span>)
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Next</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-410cdfa703baf2a0.png" alt="Screenshot of Dots without Cls" width="320" height="180">
+</figure>
+<p>The picture shows all twenty dots, the last one at the right edge of the screen. A <code>Cls</code> clears the screen to an opaque
+color whatever the state of the camera, SetAlpha or SetBlend: it ignores all three.</p>
+<h2 id="screen--pictures-frames-and-flip">Pictures, frames and Flip</h2>
+<h3 id="screen--showing-a-frame-with-flip">Showing a frame with Flip</h3>
+<p>A <em>frame</em> is one picture of an animation. The program draws a frame, and <code>Flip</code> shows it. Each <code>Flip</code> also counts one frame,
+and it waits until the display is ready for the next picture, so a loop with a <code>Flip</code> runs at the speed of the display. A
+loop that moves something and draws it again, one step per frame, is an animation:</p>
+<figure class="wbm-example" data-example="screen-3" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">One frame at a time</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Each pass clears the screen, draws the bar at its new place and shows the frame</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">120</span>
+<span class="hl-kw">Dim</span> frame <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> frame <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">40</span>
+    <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">12</span>, <span class="hl-num">16</span>, <span class="hl-num">28</span>)
+    <span class="hl-fn">Rect</span> frame <span class="hl-op">*</span> <span class="hl-num">6</span>, <span class="hl-num">50</span>, <span class="hl-num">40</span>, <span class="hl-num">20</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">170</span>, <span class="hl-num">60</span>)
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Next</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-52805099dbfc4d90.png" alt="Screenshot of One frame at a time" width="320" height="120">
+</figure>
+<p>The picture shows the screen after frame 40, the last one. The bar has moved 6 pixels for every frame, so it has reached x
+equal to 240.</p>
+<p>These rules govern <code>Flip</code>:</p>
+<ul>
+<li>Before the first <code>Flip</code>, the screen shows what the program has drawn, so a still picture needs no <code>Flip</code>.</li>
+<li>After the first <code>Flip</code>, the screen changes only at a <code>Flip</code>. Drawing commands paint the frame that nobody sees yet.</li>
+<li><code>Flip</code> does not open the screen by itself. A program that only calls <code>Flip</code> never opens the graphics screen.</li>
+<li>A <code>Flip</code> in a run without a display, such as the checks of this handbook, shows no picture and waits for nothing.</li>
+</ul>
+<h3 id="screen--time-per-frame-deltatime">Time per frame: DeltaTime</h3>
+<p>Moving things by a fixed amount per frame makes them faster on a fast display. <code>DeltaTime()</code> returns the seconds that the last
+frame took. Multiplying a speed in pixels per second by <code>DeltaTime()</code> gives the distance for one frame, so the object moves at
+the same speed on every display. Before the first <code>Flip</code>, <code>DeltaTime()</code> returns 1/60 second.</p>
+<figure class="wbm-example" data-example="screen-4" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Moving by time</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The bar moves 120 pixels a second, whatever the frame rate is</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">120</span>
+<span class="hl-kw">Dim</span> x <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+<span class="hl-kw">Dim</span> frame <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> frame <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">60</span>
+    x <span class="hl-op">+=</span> <span class="hl-num">120</span> <span class="hl-op">*</span> <span class="hl-fn">DeltaTime</span>()
+    <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">12</span>, <span class="hl-num">16</span>, <span class="hl-num">28</span>)
+    <span class="hl-fn">Rect</span> x, <span class="hl-num">50</span>, <span class="hl-num">40</span>, <span class="hl-num">20</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">120</span>, <span class="hl-num">220</span>, <span class="hl-num">255</span>)
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Next</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-5e4c76ba8b76e18b.png" alt="Screenshot of Moving by time" width="320" height="120">
+</figure>
+<p>After 60 frames the bar is at x = 120. In a browser, <code>DeltaTime()</code> measures the real time between two <code>Flip</code> calls, and it never
+returns more than 0.25 second, so a hidden browser tab does not make the next frame jump far. A run without a display, such as
+the checks of this handbook, counts every frame as exactly 1/60 second, as the example shows.</p>
+<p><code>Millisecs()</code> returns the milliseconds since the program started. A run without a display advances it with each <code>Flip</code>, by 16 or
+17 milliseconds a frame. time describes <code>Millisecs</code>, <code>Timer</code> and <code>Sleep</code> together.</p>
+<h3 id="screen--limiting-the-frame-rate-with-setfps">Limiting the frame rate with SetFPS</h3>
+<p><code>SetFPS n</code> asks <code>Flip</code> to show at most <em>n</em> frames each second. <code>SetFPS 0</code> removes the limit, and the frames then come at the rate
+of the display. The value must be from 0 to 1000; any other value raises runtime error 5.</p>
+<figure class="wbm-example" data-example="screen-5" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A frame rate limit</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Ask for at most 30 frames a second, then animate a dot</span>
+<span class="hl-fn">SetFPS</span> <span class="hl-num">30</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">200</span>, <span class="hl-num">60</span>
+<span class="hl-kw">Dim</span> frame <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> frame <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">30</span>
+    <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">12</span>, <span class="hl-num">16</span>, <span class="hl-num">28</span>)
+    <span class="hl-fn">Circle</span> frame <span class="hl-op">*</span> <span class="hl-num">6</span>, <span class="hl-num">30</span>, <span class="hl-num">10</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">150</span>, <span class="hl-num">255</span>, <span class="hl-num">150</span>)
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Next</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-6752c043bdd1dc3b.png" alt="Screenshot of A frame rate limit" width="200" height="60">
+</figure>
+<p>A limit above the rate of the display has no effect, because the display never shows frames faster than it refreshes. In a run
+without a display, <code>SetFPS</code> changes nothing at all.</p>
+<h3 id="screen--fixed-steps-with-fixedstep">Fixed steps with FixedStep</h3>
+<p>Physics and game rules often need updates at a fixed rate, such as 120 updates a second, whatever the frame rate is. <code>FixedStep(step)</code>
+is a function that returns <code>True</code> while enough frame time is saved up for one more update of <em>step</em> seconds, and it uses that
+time up. A loop of the form <code>Do While FixedStep(1 / 120) ... Loop</code> runs as many updates as the time since the last frame allows.</p>
+<p>Each <code>Flip</code> adds the time of the frame to an account of saved time. The account never holds more than 0.25 second, so a long pause
+does not produce hundreds of updates at once. The first frame has nothing saved, so no update runs in it. An update takes the
+step out of the account when the account holds at least that much, with a tolerance of one billionth of a second for rounding.</p>
+<figure class="wbm-example" data-example="screen-6" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Fixed steps</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Updates run 120 times a second; the dot moves 2 pixels per update</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">120</span>
+<span class="hl-kw">Dim</span> x <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+<span class="hl-kw">Dim</span> updates <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> frame <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> frame <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">60</span>
+    <span class="hl-kw">Do</span> <span class="hl-kw">While</span> <span class="hl-fn">FixedStep</span>(<span class="hl-num">1</span> <span class="hl-op">/</span> <span class="hl-num">120</span>)
+        x <span class="hl-op">+=</span> <span class="hl-num">2</span>
+        updates <span class="hl-op">+=</span> <span class="hl-num">1</span>
+    <span class="hl-kw">Loop</span>
+    <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">12</span>, <span class="hl-num">16</span>, <span class="hl-num">28</span>)
+    <span class="hl-fn">Circle</span> x, <span class="hl-num">60</span>, <span class="hl-num">8</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">120</span>, <span class="hl-num">200</span>)
+    <span class="hl-fn">DrawText</span> <span class="hl-num">8</span>, <span class="hl-num">8</span>, <span class="hl-str">&quot;updates &quot;</span> <span class="hl-op">&amp;</span> updates, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">255</span>, <span class="hl-num">255</span>)
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Next</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-5169020bdcf67903.png" alt="Screenshot of Fixed steps" width="320" height="120">
+</figure>
+<p>The first frame runs no update, and every later frame runs two, because each frame saves 1/60 second and an update needs 1/120
+second. After 60 frames the count is 118, and the dot is at x = 236. On a fast display one frame may hold no update at all, and on
+a slow display several. Either way the dot moves at the same speed. <a class="wbm-xref" href="#ref-fixedstep" data-anchor="ref-fixedstep">FixedStep</a> lists the rules in the reference.</p>
+<h3 id="screen--frames-of-an-image">Frames of an image</h3>
+<p>The word <em>frame</em> has a second meaning for images. <code>SetFrames</code> cuts an image into equal cells, which together make a
+<em>sprite sheet</em>, and <code>DrawSprite</code> draws one of the cells. The cells are numbered from 0. Chapter images explains sprite
+sheets with examples.</p>
+<h2 id="screen--common-mistakes">Common mistakes</h2>
+<h3 id="screen--a-screen-that-is-too-small">A screen that is too small</h3>
+<p><code>Screen</code> needs both sides from 16 to 2048. A side of 8 pixels is too small. The program stops with runtime error 5 at the
+<code>Screen</code> line, and the screen keeps its previous size:</p>
+<figure class="wbm-example" data-example="screen-7" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A screen of 8 pixels</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: 8 pixels is below the smallest screen side, which is 16</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">8</span>, <span class="hl-num">8</span></code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
+</figure>
+<p>Check the sizes before you call <code>Screen</code>, or choose a size from the constants of your program.</p>
+<h3 id="screen--a-fixed-step-of-zero">A fixed step of zero</h3>
+<p><code>FixedStep</code> needs a step above zero. A step of zero would never use up any time, so the loop could not end. The program stops
+with runtime error 5 at the first call:</p>
+<figure class="wbm-example" data-example="screen-8" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A step of zero</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: the step must be greater than zero</span>
+<span class="hl-kw">Dim</span> updates <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Do</span> <span class="hl-kw">While</span> <span class="hl-fn">FixedStep</span>(<span class="hl-num">0</span>)
+    updates <span class="hl-op">+=</span> <span class="hl-num">1</span>
+<span class="hl-kw">Loop</span>
+<span class="hl-kw">Print</span> updates</code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
+</figure>
+<h2 id="screen--summary">Summary</h2>
+<ul>
+<li><code>Screen width, height</code> opens the graphics screen at a size from 16 to 2048 pixels per side. Until then, the screen is 640 by 360.</li>
+<li><code>Cls color</code> clears the graphics screen to a color. Without a color, <code>Cls</code> clears the text console.</li>
+<li>Before the first <code>Flip</code>, the screen shows what you draw. After it, the screen changes only at a <code>Flip</code>, and each <code>Flip</code> counts one frame.</li>
+<li><code>DeltaTime()</code> returns the time of the last frame, and 1/60 second before the first <code>Flip</code>. Multiply speeds by it to keep motion steady.</li>
+<li><code>SetFPS</code> limits the frame rate; <code>SetFPS 0</code> removes the limit.</li>
+<li><code>FixedStep(step)</code> returns <code>True</code> while enough saved time is left for one more update. Use it in a <code>Do While</code> loop for steady updates.</li>
+<li><code>ScreenWidth()</code> and <code>ScreenHeight()</code> return the size of the graphics screen.</li>
+</ul>
+<h2 id="screen--exercises">Exercises</h2>
+<ol>
+<li>Open a screen of 400 by 200 pixels, clear it to blue, and draw a white outline 6 pixels in from each edge.</li>
+<li>Move a bar from left to right and back again, 8 pixels for each frame, over 60 frames. Turn the bar around at both edges of a 320-pixel screen.</li>
+<li>Move a circle 90 pixels a second, using <code>DeltaTime()</code>, over 90 frames.</li>
+<li>Count the updates that <code>FixedStep(1 / 60)</code> allows in ten frames, and print the number.</li>
+<li>Do the same count with <code>FixedStep(1 / 30)</code> instead.</li>
+</ol>
+<h2 id="screen--solutions">Solutions</h2>
+<h3 id="screen--exercise-1">Exercise 1</h3>
+<p>Both corners of the outline are 6 pixels from the edges, so the outline is 388 pixels wide and 188 pixels high:</p>
+<figure class="wbm-example" data-example="screen-9" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 1: a blue screen with a border</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A blue screen with a white outline inside its edges</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">400</span>, <span class="hl-num">200</span>
+<span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">20</span>, <span class="hl-num">60</span>, <span class="hl-num">160</span>)
+<span class="hl-fn">Rect</span> <span class="hl-num">6</span>, <span class="hl-num">6</span>, <span class="hl-fn">ScreenWidth</span>() <span class="hl-op">-</span> <span class="hl-num">12</span>, <span class="hl-fn">ScreenHeight</span>() <span class="hl-op">-</span> <span class="hl-num">12</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">255</span>, <span class="hl-num">255</span>), <span class="hl-kw">False</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-cf9047d2082aaa45.png" alt="Screenshot of Solution 1: a blue screen with a border" width="400" height="200">
+</figure>
+<h3 id="screen--exercise-2">Exercise 2</h3>
+<p>The check for the next position comes before the move, so the bar never leaves the screen. The bar is 40 pixels wide, so its
+left edge can go as far as 280:</p>
+<figure class="wbm-example" data-example="screen-10" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 2: back and forth</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The bar turns at both edges; it checks the next position first</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">120</span>
+<span class="hl-kw">Dim</span> x <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">0</span>
+<span class="hl-kw">Dim</span> dx <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">8</span>
+<span class="hl-kw">Dim</span> frame <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> frame <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">60</span>
+    <span class="hl-kw">If</span> x <span class="hl-op">+</span> dx <span class="hl-op">&gt;</span> <span class="hl-num">280</span> <span class="hl-kw">Or</span> x <span class="hl-op">+</span> dx <span class="hl-op">&lt;</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span> dx <span class="hl-op">=</span> <span class="hl-op">-</span>dx
+    x <span class="hl-op">+=</span> dx
+    <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">12</span>, <span class="hl-num">16</span>, <span class="hl-num">28</span>)
+    <span class="hl-fn">Rect</span> x, <span class="hl-num">50</span>, <span class="hl-num">40</span>, <span class="hl-num">20</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">170</span>, <span class="hl-num">60</span>)
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Next</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-8d623c9a6f3b4e1c.png" alt="Screenshot of Solution 2: back and forth" width="320" height="120">
+</figure>
+<p>The bar reaches 280 at frame 35, turns around, and is at x = 80 after frame 60.</p>
+<h3 id="screen--exercise-3">Exercise 3</h3>
+<p>Each frame moves the circle by 90 times <code>DeltaTime()</code>, which is 1.5 pixels in a run without a display:</p>
+<figure class="wbm-example" data-example="screen-11" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 3: ninety pixels a second</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The circle moves 90 pixels a second, measured by frame time</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">120</span>
+<span class="hl-kw">Dim</span> x <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+<span class="hl-kw">Dim</span> frame <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> frame <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">90</span>
+    x <span class="hl-op">+=</span> <span class="hl-num">90</span> <span class="hl-op">*</span> <span class="hl-fn">DeltaTime</span>()
+    <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">12</span>, <span class="hl-num">16</span>, <span class="hl-num">28</span>)
+    <span class="hl-fn">Circle</span> x, <span class="hl-num">60</span>, <span class="hl-num">10</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">220</span>, <span class="hl-num">90</span>)
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Next</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-b6a57421b3cc65a9.png" alt="Screenshot of Solution 3: ninety pixels a second" width="320" height="120">
+</figure>
+<p>After 90 frames, which last 1.5 seconds, the circle is at x = 135.</p>
+<h3 id="screen--exercise-4">Exercise 4</h3>
+<p>The first frame has no saved time, so it runs no update. Each of the other nine frames saves 1/60 second and runs one update:</p>
+<figure class="wbm-example" data-example="screen-12" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 4: updates in ten frames</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Count the fixed steps taken during ten frames</span>
+<span class="hl-kw">Dim</span> frame <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> updates <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> frame <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">10</span>
+    <span class="hl-kw">Do</span> <span class="hl-kw">While</span> <span class="hl-fn">FixedStep</span>(<span class="hl-num">1</span> <span class="hl-op">/</span> <span class="hl-num">60</span>)
+        updates <span class="hl-op">+=</span> <span class="hl-num">1</span>
+    <span class="hl-kw">Loop</span>
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;updates in 10 frames: &quot;</span> <span class="hl-op">&amp;</span> updates</code></pre>
+<pre class="wbm-output">updates in 10 frames: 9</pre>
+</figure>
+<h3 id="screen--exercise-5">Exercise 5</h3>
+<p>An update needs two frames of saved time, so the updates come in frames 3, 5, 7 and 9:</p>
+<figure class="wbm-example" data-example="screen-13" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 5: updates at thirty steps a second</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Count the fixed steps at 30 updates a second during ten frames</span>
+<span class="hl-kw">Dim</span> frame <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> updates <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> frame <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">10</span>
+    <span class="hl-kw">Do</span> <span class="hl-kw">While</span> <span class="hl-fn">FixedStep</span>(<span class="hl-num">1</span> <span class="hl-op">/</span> <span class="hl-num">30</span>)
+        updates <span class="hl-op">+=</span> <span class="hl-num">1</span>
+    <span class="hl-kw">Loop</span>
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;updates: &quot;</span> <span class="hl-op">&amp;</span> updates</code></pre>
+<pre class="wbm-output">updates: 4</pre>
+</figure>
+<p>&lt;/content&gt;</p>
+</article>

@@ -3674,6 +3674,174 @@
       "words": ""
     },
     {
+      "id": "screen",
+      "chapter": "screen",
+      "kind": "chapter",
+      "title": "The graphics screen",
+      "text": "Open the graphics screen, clear it, show each frame with Flip, and keep time with DeltaTime, SetFPS and FixedStep.",
+      "words": ""
+    },
+    {
+      "id": "screen--the-graphics-screen",
+      "chapter": "screen",
+      "kind": "section",
+      "title": "The graphics screen",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "screen--opening-the-screen",
+      "chapter": "screen",
+      "kind": "section",
+      "title": "Opening the screen",
+      "text": "The graphics screen starts closed, and the text console fills the window. The first graphics command opens it. You can open it with Screen, or with any drawing command that paints something, such as Cls with a color or Circle. From then on the canvas replaces the text console in the window, and Pri…",
+      "words": "print output still goes to panel of ide use choose size both sides are measured pixels each must be 16 2048 until program calls is 640 wide 360 high screenwidth screenheight return current so place things relative edges scales picture fit its box keeps proportions coordinates stay whatever never has know how large display second call resizes clears black side outside range raises runtime error 5 illegal function case at but stops line lists rule reference qbasic chooses mode number 12 wasbas no numbered modes takes every 24 bit value rgb builds three components describe width statement different sets columns 40 80 nothing do see"
+    },
+    {
+      "id": "screen--clearing-the-screen",
+      "chapter": "screen",
+      "kind": "section",
+      "title": "Clearing the screen",
+      "text": "Cls with a color clears the whole graphics screen to that color. Cls without a color clears the text console, which a graphics program does not show while the canvas is open. A common start for a picture is one Cls with a dark background color, followed by the drawing commands. Clearing is a separa…",
+      "words": "separate decision from next example draws twenty dots and only once at pile up because nothing erases them shows all last right edge of an opaque whatever state camera setalpha or setblend it ignores three"
+    },
+    {
+      "id": "screen--pictures-frames-and-flip",
+      "chapter": "screen",
+      "kind": "section",
+      "title": "Pictures, frames and Flip",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "screen--showing-a-frame-with-flip",
+      "chapter": "screen",
+      "kind": "section",
+      "title": "Showing a frame with Flip",
+      "text": "A frame is one picture of an animation. The program draws a frame, and Flip shows it. Each Flip also counts one frame, and it waits until the display is ready for the next picture, so a loop with a Flip runs at the speed of the display. A loop that moves something and draws it again, one step per f…",
+      "words": "screen after 40 last bar has moved 6 pixels every reached x equal to 240 these rules govern before first what drawn still needs no changes only drawing commands paint nobody sees yet does not open by itself calls never opens graphics in run without such as checks this handbook nothing"
+    },
+    {
+      "id": "screen--time-per-frame-deltatime",
+      "chapter": "screen",
+      "kind": "section",
+      "title": "Time per frame: DeltaTime",
+      "text": "Moving things by a fixed amount per frame makes them faster on a fast display. DeltaTime() returns the seconds that the last frame took. Multiplying a speed in pixels per second by DeltaTime() gives the distance for one frame, so the object moves at the same speed on every display. Before the first…",
+      "words": "flip 1 60 after frames bar is x 120 browser measures real between two calls and it never more than 0 25 hidden tab does not make next jump far run without such as checks of this handbook counts exactly example shows millisecs milliseconds since program started advances with each 16 or 17 describes timer sleep together"
+    },
+    {
+      "id": "screen--limiting-the-frame-rate-with-setfps",
+      "chapter": "screen",
+      "kind": "section",
+      "title": "Limiting the frame rate with SetFPS",
+      "text": "SetFPS n asks Flip to show at most n frames each second. SetFPS 0 removes the limit, and the frames then come at the rate of the display. The value must be from 0 to 1000; any other value raises runtime error 5. A limit above the rate of the display has no effect, because the display never shows fr…",
+      "words": "faster than it refreshes in run without changes nothing all"
+    },
+    {
+      "id": "screen--fixed-steps-with-fixedstep",
+      "chapter": "screen",
+      "kind": "section",
+      "title": "Fixed steps with FixedStep",
+      "text": "Physics and game rules often need updates at a fixed rate, such as 120 updates a second, whatever the frame rate is. FixedStep(step) is a function that returns True while enough frame time is saved up for one more update of step seconds, and it uses that time up. A loop of the form Do While FixedSt…",
+      "words": "1 runs many since last allows each flip adds to an account never holds than 0 25 so long pause does not produce hundreds once first has nothing no in takes out when least much tolerance billionth rounding every later two because saves 60 needs after frames count 118 dot x 236 on fast display may hold all slow several either way moves same speed lists reference"
+    },
+    {
+      "id": "screen--frames-of-an-image",
+      "chapter": "screen",
+      "kind": "section",
+      "title": "Frames of an image",
+      "text": "The word frame has a second meaning for images. SetFrames cuts an image into equal cells, which together make a sprite sheet, and DrawSprite draws one of the cells. The cells are numbered from 0. Chapter images explains sprite sheets with examples.",
+      "words": ""
+    },
+    {
+      "id": "screen--common-mistakes",
+      "chapter": "screen",
+      "kind": "section",
+      "title": "Common mistakes",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "screen--a-screen-that-is-too-small",
+      "chapter": "screen",
+      "kind": "section",
+      "title": "A screen that is too small",
+      "text": "Screen needs both sides from 16 to 2048. A side of 8 pixels is too small. The program stops with runtime error 5 at the Screen line, and the screen keeps its previous size: Check the sizes before you call Screen, or choose a size from the constants of your program.",
+      "words": ""
+    },
+    {
+      "id": "screen--a-fixed-step-of-zero",
+      "chapter": "screen",
+      "kind": "section",
+      "title": "A fixed step of zero",
+      "text": "FixedStep needs a step above zero. A step of zero would never use up any time, so the loop could not end. The program stops with runtime error 5 at the first call:",
+      "words": ""
+    },
+    {
+      "id": "screen--summary",
+      "chapter": "screen",
+      "kind": "section",
+      "title": "Summary",
+      "text": "Screen width, height opens the graphics screen at a size from 16 to 2048 pixels per side. Until then, the screen is 640 by 360. Cls color clears the graphics screen to a color. Without a color, Cls clears the text console. Before the first Flip, the screen shows what you draw. After it, the screen…",
+      "words": "changes only and each counts one frame deltatime returns time of last 1 60 second multiply speeds keep motion steady setfps limits rate 0 removes limit fixedstep step true while enough saved left for more update use in do loop updates screenwidth screenheight return"
+    },
+    {
+      "id": "screen--exercises",
+      "chapter": "screen",
+      "kind": "section",
+      "title": "Exercises",
+      "text": "Open a screen of 400 by 200 pixels, clear it to blue, and draw a white outline 6 pixels in from each edge. Move a bar from left to right and back again, 8 pixels for each frame, over 60 frames. Turn the bar around at both edges of a 320-pixel screen. Move a circle 90 pixels a second, using DeltaTim…",
+      "words": "deltatime count updates that fixedstep 1 allows ten print number do same with 30 instead"
+    },
+    {
+      "id": "screen--solutions",
+      "chapter": "screen",
+      "kind": "section",
+      "title": "Solutions",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "screen--exercise-1",
+      "chapter": "screen",
+      "kind": "section",
+      "title": "Exercise 1",
+      "text": "Both corners of the outline are 6 pixels from the edges, so the outline is 388 pixels wide and 188 pixels high:",
+      "words": ""
+    },
+    {
+      "id": "screen--exercise-2",
+      "chapter": "screen",
+      "kind": "section",
+      "title": "Exercise 2",
+      "text": "The check for the next position comes before the move, so the bar never leaves the screen. The bar is 40 pixels wide, so its left edge can go as far as 280: The bar reaches 280 at frame 35, turns around, and is at x = 80 after frame 60.",
+      "words": ""
+    },
+    {
+      "id": "screen--exercise-3",
+      "chapter": "screen",
+      "kind": "section",
+      "title": "Exercise 3",
+      "text": "Each frame moves the circle by 90 times DeltaTime(), which is 1.5 pixels in a run without a display: After 90 frames, which last 1.5 seconds, the circle is at x = 135.",
+      "words": ""
+    },
+    {
+      "id": "screen--exercise-4",
+      "chapter": "screen",
+      "kind": "section",
+      "title": "Exercise 4",
+      "text": "The first frame has no saved time, so it runs no update. Each of the other nine frames saves 1/60 second and runs one update:",
+      "words": ""
+    },
+    {
+      "id": "screen--exercise-5",
+      "chapter": "screen",
+      "kind": "section",
+      "title": "Exercise 5",
+      "text": "An update needs two frames of saved time, so the updates come in frames 3, 5, 7 and 9: </content>",
+      "words": ""
+    },
+    {
       "id": "reference-f",
       "chapter": "reference-f",
       "kind": "chapter",

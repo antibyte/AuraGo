@@ -1837,6 +1837,90 @@
       "chapter": "errors",
       "title": "Exercise 5"
     },
+    "screen": {
+      "chapter": "screen",
+      "title": "The graphics screen"
+    },
+    "screen--the-graphics-screen": {
+      "chapter": "screen",
+      "title": "The graphics screen"
+    },
+    "screen--opening-the-screen": {
+      "chapter": "screen",
+      "title": "Opening the screen"
+    },
+    "screen--clearing-the-screen": {
+      "chapter": "screen",
+      "title": "Clearing the screen"
+    },
+    "screen--pictures-frames-and-flip": {
+      "chapter": "screen",
+      "title": "Pictures, frames and Flip"
+    },
+    "screen--showing-a-frame-with-flip": {
+      "chapter": "screen",
+      "title": "Showing a frame with Flip"
+    },
+    "screen--time-per-frame-deltatime": {
+      "chapter": "screen",
+      "title": "Time per frame: DeltaTime"
+    },
+    "screen--limiting-the-frame-rate-with-setfps": {
+      "chapter": "screen",
+      "title": "Limiting the frame rate with SetFPS"
+    },
+    "screen--fixed-steps-with-fixedstep": {
+      "chapter": "screen",
+      "title": "Fixed steps with FixedStep"
+    },
+    "screen--frames-of-an-image": {
+      "chapter": "screen",
+      "title": "Frames of an image"
+    },
+    "screen--common-mistakes": {
+      "chapter": "screen",
+      "title": "Common mistakes"
+    },
+    "screen--a-screen-that-is-too-small": {
+      "chapter": "screen",
+      "title": "A screen that is too small"
+    },
+    "screen--a-fixed-step-of-zero": {
+      "chapter": "screen",
+      "title": "A fixed step of zero"
+    },
+    "screen--summary": {
+      "chapter": "screen",
+      "title": "Summary"
+    },
+    "screen--exercises": {
+      "chapter": "screen",
+      "title": "Exercises"
+    },
+    "screen--solutions": {
+      "chapter": "screen",
+      "title": "Solutions"
+    },
+    "screen--exercise-1": {
+      "chapter": "screen",
+      "title": "Exercise 1"
+    },
+    "screen--exercise-2": {
+      "chapter": "screen",
+      "title": "Exercise 2"
+    },
+    "screen--exercise-3": {
+      "chapter": "screen",
+      "title": "Exercise 3"
+    },
+    "screen--exercise-4": {
+      "chapter": "screen",
+      "title": "Exercise 4"
+    },
+    "screen--exercise-5": {
+      "chapter": "screen",
+      "title": "Exercise 5"
+    },
     "reference-f": {
       "chapter": "reference-f",
       "title": "False to Function"

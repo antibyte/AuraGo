@@ -2405,6 +2405,123 @@
       ]
     },
     {
+      "id": "media",
+      "numeral": "III",
+      "title": "Graphics, sound and input",
+      "color": "#D85A30",
+      "chapters": [
+        {
+          "id": "screen",
+          "label": "23",
+          "title": "The graphics screen",
+          "summary": "Open the graphics screen, clear it, show each frame with Flip, and keep time with DeltaTime, SetFPS and FixedStep.",
+          "file": "chapters/screen.html",
+          "sections": [
+            {
+              "id": "screen--the-graphics-screen",
+              "title": "The graphics screen",
+              "level": 2
+            },
+            {
+              "id": "screen--opening-the-screen",
+              "title": "Opening the screen",
+              "level": 3
+            },
+            {
+              "id": "screen--clearing-the-screen",
+              "title": "Clearing the screen",
+              "level": 3
+            },
+            {
+              "id": "screen--pictures-frames-and-flip",
+              "title": "Pictures, frames and Flip",
+              "level": 2
+            },
+            {
+              "id": "screen--showing-a-frame-with-flip",
+              "title": "Showing a frame with Flip",
+              "level": 3
+            },
+            {
+              "id": "screen--time-per-frame-deltatime",
+              "title": "Time per frame: DeltaTime",
+              "level": 3
+            },
+            {
+              "id": "screen--limiting-the-frame-rate-with-setfps",
+              "title": "Limiting the frame rate with SetFPS",
+              "level": 3
+            },
+            {
+              "id": "screen--fixed-steps-with-fixedstep",
+              "title": "Fixed steps with FixedStep",
+              "level": 3
+            },
+            {
+              "id": "screen--frames-of-an-image",
+              "title": "Frames of an image",
+              "level": 3
+            },
+            {
+              "id": "screen--common-mistakes",
+              "title": "Common mistakes",
+              "level": 2
+            },
+            {
+              "id": "screen--a-screen-that-is-too-small",
+              "title": "A screen that is too small",
+              "level": 3
+            },
+            {
+              "id": "screen--a-fixed-step-of-zero",
+              "title": "A fixed step of zero",
+              "level": 3
+            },
+            {
+              "id": "screen--summary",
+              "title": "Summary",
+              "level": 2
+            },
+            {
+              "id": "screen--exercises",
+              "title": "Exercises",
+              "level": 2
+            },
+            {
+              "id": "screen--solutions",
+              "title": "Solutions",
+              "level": 2
+            },
+            {
+              "id": "screen--exercise-1",
+              "title": "Exercise 1",
+              "level": 3
+            },
+            {
+              "id": "screen--exercise-2",
+              "title": "Exercise 2",
+              "level": 3
+            },
+            {
+              "id": "screen--exercise-3",
+              "title": "Exercise 3",
+              "level": 3
+            },
+            {
+              "id": "screen--exercise-4",
+              "title": "Exercise 4",
+              "level": 3
+            },
+            {
+              "id": "screen--exercise-5",
+              "title": "Exercise 5",
+              "level": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "reference",
       "numeral": "V",
       "title": "Reference A–Z",

@@ -9225,6 +9225,292 @@
       "image": ""
     },
     {
+      "id": "screen-1",
+      "chapter": "screen",
+      "source": "en/23-screen.md",
+      "line": 30,
+      "title": "A screen of 320 by 180 pixels",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Open a small screen and draw a frame that follows its edges\nScreen 320, 180\nCls RGB(18, 22, 40)\nRect 4, 4, ScreenWidth() - 8, ScreenHeight() - 8, RGB(70, 90, 140), False\nDrawText 16, 16, \"ScreenWidth \" & ScreenWidth(), RGB(255, 255, 255)\nDrawText 16, 36, \"ScreenHeight \" & ScreenHeight(), RGB(255, 255, 255)\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-2db05a00f4c9dfe3.png"
+    },
+    {
+      "id": "screen-2",
+      "chapter": "screen",
+      "source": "en/23-screen.md",
+      "line": 61,
+      "title": "Dots without Cls",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The screen is cleared once, so every dot stays on the screen\nScreen 320, 180\nCls RGB(10, 10, 30)\nDim frame As Integer\nFor frame = 1 To 20\n    Circle 20 + frame * 14, 90 + (frame Mod 2) * 30, 5, RGB(255, 200, 80)\n    Flip\nNext\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 20,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-410cdfa703baf2a0.png"
+    },
+    {
+      "id": "screen-3",
+      "chapter": "screen",
+      "source": "en/23-screen.md",
+      "line": 83,
+      "title": "One frame at a time",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Each pass clears the screen, draws the bar at its new place and shows the frame\nScreen 320, 120\nDim frame As Integer\nFor frame = 1 To 40\n    Cls RGB(12, 16, 28)\n    Rect frame * 6, 50, 40, 20, RGB(255, 170, 60)\n    Flip\nNext\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 40,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-52805099dbfc4d90.png"
+    },
+    {
+      "id": "screen-4",
+      "chapter": "screen",
+      "source": "en/23-screen.md",
+      "line": 110,
+      "title": "Moving by time",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The bar moves 120 pixels a second, whatever the frame rate is\nScreen 320, 120\nDim x As Double\nDim frame As Integer\nFor frame = 1 To 60\n    x += 120 * DeltaTime()\n    Cls RGB(12, 16, 28)\n    Rect x, 50, 40, 20, RGB(120, 220, 255)\n    Flip\nNext\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 60,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-5e4c76ba8b76e18b.png"
+    },
+    {
+      "id": "screen-5",
+      "chapter": "screen",
+      "source": "en/23-screen.md",
+      "line": 135,
+      "title": "A frame rate limit",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Ask for at most 30 frames a second, then animate a dot\nSetFPS 30\nScreen 200, 60\nDim frame As Integer\nFor frame = 1 To 30\n    Cls RGB(12, 16, 28)\n    Circle frame * 6, 30, 10, RGB(150, 255, 150)\n    Flip\nNext\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 30,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-6752c043bdd1dc3b.png"
+    },
+    {
+      "id": "screen-6",
+      "chapter": "screen",
+      "source": "en/23-screen.md",
+      "line": 160,
+      "title": "Fixed steps",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Updates run 120 times a second; the dot moves 2 pixels per update\nScreen 320, 120\nDim x As Double\nDim updates As Integer\nDim frame As Integer\nFor frame = 1 To 60\n    Do While FixedStep(1 / 120)\n        x += 2\n        updates += 1\n    Loop\n    Cls RGB(12, 16, 28)\n    Circle x, 60, 8, RGB(255, 120, 200)\n    DrawText 8, 8, \"updates \" & updates, RGB(255, 255, 255)\n    Flip\nNext\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 60,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-5169020bdcf67903.png"
+    },
+    {
+      "id": "screen-7",
+      "chapter": "screen",
+      "source": "en/23-screen.md",
+      "line": 195,
+      "title": "A screen of 8 pixels",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: 8 pixels is below the smallest screen side, which is 16\nScreen 8, 8\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "screen-8",
+      "chapter": "screen",
+      "source": "en/23-screen.md",
+      "line": 207,
+      "title": "A step of zero",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: the step must be greater than zero\nDim updates As Integer\nDo While FixedStep(0)\n    updates += 1\nLoop\nPrint updates\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "screen-9",
+      "chapter": "screen",
+      "source": "en/23-screen.md",
+      "line": 240,
+      "title": "Solution 1: a blue screen with a border",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A blue screen with a white outline inside its edges\nScreen 400, 200\nCls RGB(20, 60, 160)\nRect 6, 6, ScreenWidth() - 12, ScreenHeight() - 12, RGB(255, 255, 255), False\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-cf9047d2082aaa45.png"
+    },
+    {
+      "id": "screen-10",
+      "chapter": "screen",
+      "source": "en/23-screen.md",
+      "line": 252,
+      "title": "Solution 2: back and forth",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The bar turns at both edges; it checks the next position first\nScreen 320, 120\nDim x As Integer = 0\nDim dx As Integer = 8\nDim frame As Integer\nFor frame = 1 To 60\n    If x + dx > 280 Or x + dx < 0 Then dx = -dx\n    x += dx\n    Cls RGB(12, 16, 28)\n    Rect x, 50, 40, 20, RGB(255, 170, 60)\n    Flip\nNext\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 60,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-8d623c9a6f3b4e1c.png"
+    },
+    {
+      "id": "screen-11",
+      "chapter": "screen",
+      "source": "en/23-screen.md",
+      "line": 273,
+      "title": "Solution 3: ninety pixels a second",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The circle moves 90 pixels a second, measured by frame time\nScreen 320, 120\nDim x As Double\nDim frame As Integer\nFor frame = 1 To 90\n    x += 90 * DeltaTime()\n    Cls RGB(12, 16, 28)\n    Circle x, 60, 10, RGB(255, 220, 90)\n    Flip\nNext\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 90,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-b6a57421b3cc65a9.png"
+    },
+    {
+      "id": "screen-12",
+      "chapter": "screen",
+      "source": "en/23-screen.md",
+      "line": 292,
+      "title": "Solution 4: updates in ten frames",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Count the fixed steps taken during ten frames\nDim frame As Integer\nDim updates As Integer\nFor frame = 1 To 10\n    Do While FixedStep(1 / 60)\n        updates += 1\n    Loop\n    Flip\nNext\nPrint \"updates in 10 frames: \" & updates\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "updates in 10 frames: 9\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "screen-13",
+      "chapter": "screen",
+      "source": "en/23-screen.md",
+      "line": 312,
+      "title": "Solution 5: updates at thirty steps a second",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Count the fixed steps at 30 updates a second during ten frames\nDim frame As Integer\nDim updates As Integer\nFor frame = 1 To 10\n    Do While FixedStep(1 / 30)\n        updates += 1\n    Loop\n    Flip\nNext\nPrint \"updates: \" & updates\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "updates: 4\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
       "id": "reference-f-1",
       "chapter": "reference-f",
       "source": "en/ref/f.md",
