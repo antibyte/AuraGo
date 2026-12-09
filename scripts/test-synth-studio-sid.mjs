@@ -1328,9 +1328,28 @@ function p2bKeys(h) {
   assert.equal(K.errorKey(new Error('x')), 'sd_err_edit');
 }
 
+function p2bEditor(h) {
+  const { assert, rd } = h;
+  const src = rd('ui/js/desktop/apps/synth-studio-sid-editor.js');
+  assert.ok(src.split('\n').length < 800, 'the editor stays under 800 lines');
+  const sandbox = {};
+  h.load('ui/js/desktop/apps/synth-studio-sid-editor.js', sandbox);
+  assert.equal(typeof (sandbox.SynthStudioSidEditor && sandbox.SynthStudioSidEditor.create), 'function', 'SynthStudioSidEditor.create');
+  for (const a of ['play-song', 'play-pattern', 'play-cursor', 'stop', 'record', 'octave-up', 'octave-down', 'undo', 'redo', 'follow', 'midi']) {
+    assert.ok(src.includes("'" + a + "'"), 'transport action ' + a);
+  }
+  for (const attr of ['data-sd-subtune', 'data-sd-pos="', 'data-sd-tempo', 'data-sd-octave', 'data-sd-step', 'data-sd-clock', 'data-sd-model',
+    'data-sd-volume', 'data-sd-curinstr', 'data-sd-orders="', 'data-sd-order="', 'data-sd-cell', 'data-sd-mute="', 'data-sd-solo="',
+    'data-sd-gate="', 'data-sd-side', 'data-sd-popover']) {
+    assert.ok(src.includes(attr), 'editor DOM contract ' + attr);
+  }
+  assert.ok(src.includes("'aurago:synth-studio:sid-editor:1'"), 'editor prefs key');
+}
+
 async function p2bWiring() {
   const h = await p2bHelpers();
   p2bKeys(h);
+  p2bEditor(h);
 }
 
 async function main() {
