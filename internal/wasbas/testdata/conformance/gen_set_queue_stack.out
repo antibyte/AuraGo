@@ -1,0 +1,12 @@
+words +to +be +or +not =to =be count 4
+True True False False
+set to be not
+cleared 0 True
+queue 4 peek 1
+drained 1 4 9 16
+7 1
+queue empty 0
+top blue size 3
+popped blue green red
+stack empty 0
+34 j17 j16

@@ -359,6 +359,8 @@ func (fs *fnState) call(c *sema.Call) (*ir.Value, types.Type) {
 		return fs.ctorCall(c)
 	case sema.CallClosure:
 		return fs.closureCall(c)
+	case sema.CallIntrinsic:
+		return fs.preludeIntrinsic(c)
 	}
 	return fs.builtinCall(c)
 }

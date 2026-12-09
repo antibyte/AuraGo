@@ -79,6 +79,7 @@ type lowerer struct {
 	gen      map[string]*ir.Func
 	dispatch map[dispatchKey]*ir.Func
 	clo      *closureState
+	intr     map[*sema.Call]string
 	ctx      context.Context
 	stopped  bool
 }
@@ -99,6 +100,7 @@ func (l *lowerer) run() {
 	for _, f := range l.res.Files {
 		l.assignStmtIDs(f)
 	}
+	l.numberClones()
 	l.declareClasses()
 	l.declareStructs()
 	l.fillClasses()
@@ -151,9 +153,14 @@ func (l *lowerer) cancelled() bool {
 	return l.stopped
 }
 
-// assignStmtIDs numbers the executable statements densely in source order (P0-30).
-func (l *lowerer) assignStmtIDs(f *ast.File) {
-	ast.Inspect(f, func(n ast.Node) bool {
+// assignStmtIDs numbers the executable statements below root densely in source order (P0-30).
+// A node that already has its id keeps it, so numberClones (intrinsics.go) can walk parts of
+// the files again.
+func (l *lowerer) assignStmtIDs(root ast.Node) {
+	ast.Inspect(root, func(n ast.Node) bool {
+		if l.numbered(n) {
+			return true
+		}
 		s, ok := n.(ast.Stmt)
 		if !ok {
 			l.lambdaStmt(n)
