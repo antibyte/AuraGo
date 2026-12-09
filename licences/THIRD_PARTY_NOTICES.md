@@ -149,18 +149,30 @@ engines that `scripts/build-sid-vendor.mjs` builds from pinned sources
   includes libsidplayfp's bundled hashlib md5 (MIT).
 - `ui/js/vendor/sid/goat.wasm`: the song model and playroutine of GoatTracker
   2.77 (https://sourceforge.net/projects/goattracker2/, Copyright Lasse Oorni
-  and contributors, GNU GPL version 2) with libresidfp 1.3.0. It contains no
-  relocator and no assembler.
-- `ui/js/vendor/sid/goatexport.wasm`: only GoatTracker 2.77 code (song model,
-  relocator `greloc.c`, the Exomizer 2 assembler `src/asm/`), no SID emulation.
-  It does the `.sid`/`.prg` export.
+  and contributors, GNU GPL) with libresidfp 1.3.0. It contains no relocator
+  and no assembler.
+- `ui/js/vendor/sid/goatexport.wasm`: GoatTracker 2.77 code (song model,
+  relocator `greloc.c`, the Exomizer 2 assembler `src/asm/`) with AuraGo glue
+  (`goatexport_glue.c`, `goat_check.c`, `goat_stubs.c`, `sd_vfs.*`, MIT
+  `sd_common.c`), no SID emulation. It does the `.sid`/`.prg` export.
 
-AuraGo's glue (`tools/sid-wasm/glue/`) uses the licence of the code it is linked
-with: GPL-2.0-or-later for `sidplay_glue.cpp`, `sd_vfs.*`, `sd_residfp.*` and
-`gen/`; GPL-2.0-only for `goat_glue.c`, `goatexport_glue.c`, `goat_check.c` and
+`sidplay.wasm` and `goat.wasm` are distributed under the GPL. `goatexport.wasm`
+combines GoatTracker's GPL code with the Exomizer code in `src/asm/` under
+Magnus Lind's licence ("for any non-commercial, non-profit purpose"), as
+upstream GoatTracker 2.77 distributes it; that restriction applies to
+`goatexport.wasm` and to `sources.zip`'s `goattracker/src/asm/`.
+
+GoatTracker's licence version: its `readme.txt` says only "Distributed under
+GNU General Public License", and the archive ships the GPL v2 text (`copying`).
+No version is stated, GPL v2 section 9 lets any version apply, so this notice
+records GoatTracker as GPL-2.0-or-later.
+
+AuraGo's glue (`tools/sid-wasm/glue/`) carries the SPDX header of each file:
+GPL-2.0-or-later for `sidplay_glue.cpp`, `sd_vfs.*`, `sd_residfp.*`,
+`shim/thread` (compiled into `sidplay.wasm` and `goat.wasm`) and `gen/`;
+GPL-2.0-only for `goat_glue.c`, `goatexport_glue.c`, `goat_check.*` and
 `goat_stubs.c`. `sd_abi.h`, `sd_common.*`, the JavaScript ABI module and the
-build script are MIT. The browser combinations containing the engines follow
-GPL terms. The corresponding source ships as `ui/js/vendor/sid/sources.zip`
+build script are MIT. The corresponding source ships as `ui/js/vendor/sid/sources.zip`
 (upstream sources, patch, glue, export lists, build script);
 `node scripts/build-sid-vendor.mjs --verify-sources` rebuilds the three engines
 from it byte for byte. The licence texts are in `ui/js/vendor/sid/LICENSES.md`

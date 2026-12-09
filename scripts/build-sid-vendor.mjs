@@ -3,8 +3,8 @@
 // Synth Studio SID vendor build (plan 0 sections 3a and 3i). Three standalone WebAssembly engines with the raw
 // sd_* C ABI (no emscripten JavaScript):
 //   sidplay.wasm     libsidplayfp 3.1.2 + libresidfp 1.3.0 + AuraGo glue            GPL-2.0-or-later
-//   goat.wasm        GoatTracker 2.77 core + libresidfp 1.3.0 + AuraGo glue          GPL-2.0-only
-//   goatexport.wasm  GoatTracker 2.77 song model, relocator, Exomizer asm + glue      GPL-2.0-only; src/asm: Magnus Lind licence
+//   goat.wasm        GoatTracker 2.77 core + libresidfp 1.3.0 + AuraGo glue          GPL (GoatTracker states no version: GPL-2.0-or-later)
+//   goatexport.wasm  GoatTracker 2.77 song model, relocator, Exomizer asm + glue      GPL; src/asm: Magnus Lind licence
 // Writes ui/js/vendor/sid/{*.wasm, sources.zip, manifest.json, LICENSES.md, licenses/}.
 // Modes:
 //   (none)                   full build, then all artefacts and the manifest
@@ -43,9 +43,10 @@ const ENGINES = {
   sidplay: { id: 1, file: 'sidplay.wasm', exports: ['exports-common.txt', 'exports-sidplay.txt'], maxBytes: 1024 * 1024, cxx: true,
     version: 'libsidplayfp 3.1.2, libresidfp 1.3.0', license: 'GPL-2.0-or-later' },
   goat: { id: 2, file: 'goat.wasm', exports: ['exports-common.txt', 'exports-goat.txt'], maxBytes: 768 * 1024, cxx: true,
-    version: 'GoatTracker 2.77, libresidfp 1.3.0', license: 'GPL-2.0-only' },
+    version: 'GoatTracker 2.77, libresidfp 1.3.0',
+    license: 'GPL-2.0-or-later (GoatTracker readme: "Distributed under GNU General Public License", no version; GPL v2 text shipped)' },
   goatexport: { id: 3, file: 'goatexport.wasm', exports: ['exports-goatexport.txt'], maxBytes: 512 * 1024, cxx: false,
-    version: 'GoatTracker 2.77 relocator', license: 'GPL-2.0-only; src/asm: Magnus Lind licence (non-commercial, non-profit)' }
+    version: 'GoatTracker 2.77 relocator', license: 'GPL-2.0-or-later (as goat.wasm) combined with src/asm under Magnus Lind\'s licence ("for any non-commercial, non-profit purpose")' }
 };
 
 const RESIDFP_SRC = ['Dac.cpp', 'EnvelopeGenerator.cpp', 'ExternalFilter.cpp', 'Filter.cpp', 'Filter6581.cpp', 'Filter8580.cpp',
@@ -591,10 +592,13 @@ function sourcesReadme() {
     'Corresponding source of ui/js/vendor/sid/sidplay.wasm, goat.wasm and goatexport.wasm (AuraGo Synth Studio SID).',
     '',
     'sidplay.wasm     libsidplayfp ' + sp.version + ' and libresidfp ' + rf.version + ' with the AuraGo glue; GPL-2.0-or-later.',
-    'goat.wasm        GoatTracker ' + gt.version + ' song model and playroutine, libresidfp ' + rf.version + ', AuraGo glue; GPL-2.0-only.',
+    'goat.wasm        GoatTracker ' + gt.version + ' song model and playroutine, libresidfp ' + rf.version + ', AuraGo glue; GPL.',
+    '                 GoatTracker\'s readme says only "Distributed under GNU General Public License" (no version; the GPL v2 text',
+    '                 is included), recorded here as GPL-2.0-or-later.',
     'goatexport.wasm  GoatTracker ' + gt.version + ' song model, relocator (greloc.c) and Exomizer assembler (src/asm/) with the',
-    '                 AuraGo glue; GPL-2.0-only. goattracker/src/asm/ carries Magnus Lind\'s licence (non-commercial,',
-    '                 non-profit); see LICENSES.md next to the engines. src/asm/ is compiled into goatexport.wasm only.',
+    '                 AuraGo glue. It combines GoatTracker\'s GPL code with the Exomizer code in goattracker/src/asm/, which is',
+    '                 under Magnus Lind\'s licence ("for any non-commercial, non-profit purpose"), as GoatTracker ' + gt.version,
+    '                 distributes it; see LICENSES.md next to the engines. src/asm/ is compiled into goatexport.wasm only.',
     '',
     'Downloads (SHA-256 pinned in aurago/tools/sid-wasm/sources.json):',
     '  ' + sp.url, '  ' + rf.url, '  ' + gt.url,
@@ -694,20 +698,22 @@ function licensesMd(p) {
     '| sidplay.wasm | libsidplayfp (' + sp.url + ') | ' + sp.version + ' | GPL-2.0-or-later | licenses/libsidplayfp-GPL-2.0.txt |',
     '| sidplay.wasm | hashlib md5, bundled with libsidplayfp ' + sp.version + ' | bundled | MIT | licenses/hashlib-MIT.txt |',
     '| sidplay.wasm, goat.wasm | libresidfp (' + rf.url + ') | ' + rf.version + ' | GPL-2.0-or-later | licenses/libresidfp-GPL-2.0.txt |',
+    '| sidplay.wasm, goat.wasm | AuraGo glue shim/thread (tools/sid-wasm/glue/shim/thread, compiled into the two libresidfp filter units) | this repository | GPL-2.0-or-later (its header) | licenses/libresidfp-GPL-2.0.txt |',
     '| sidplay.wasm | AuraGo glue (tools/sid-wasm/glue: sidplay_glue.cpp, sd_vfs.*, gen/) | this repository | GPL-2.0-or-later | licenses/libsidplayfp-GPL-2.0.txt |',
-    '| goat.wasm, goatexport.wasm | GoatTracker 2 song model and playroutine (' + gt.url + ') | ' + gt.version + ' | GPL-2.0-only | licenses/goattracker-GPL-2.0.txt |',
-    '| goat.wasm | AuraGo glue (goat_glue.c, goat_check.c, goat_stubs.c; sd_residfp.*, sd_vfs.* are GPL-2.0-or-later) | this repository | GPL-2.0-only | licenses/goattracker-GPL-2.0.txt |',
-    '| goatexport.wasm | GoatTracker 2 relocator greloc.c | ' + gt.version + ' | GPL-2.0-only | licenses/goattracker-GPL-2.0.txt |',
+    '| goat.wasm, goatexport.wasm | GoatTracker 2 song model and playroutine (' + gt.url + ') | ' + gt.version + ' | GPL. Its readme.txt says "Distributed under GNU General Public License" (no version); the GPL v2 text is included. Recorded as GPL-2.0-or-later | licenses/goattracker-GPL-2.0.txt |',
+    '| goat.wasm | AuraGo glue (goat_glue.c, goat_check.c, goat_stubs.c: GPL-2.0-only; sd_residfp.*, sd_vfs.*: GPL-2.0-or-later; sd_common.c: MIT) | this repository | as listed | licenses/goattracker-GPL-2.0.txt |',
+    '| goatexport.wasm | GoatTracker 2 relocator greloc.c | ' + gt.version + ' | GPL, as the GoatTracker row above | licenses/goattracker-GPL-2.0.txt |',
     '| goatexport.wasm | Exomizer 2 assembler, GoatTracker src/asm/ (Magnus Lind) | ' + gt.version + ' | Magnus Lind licence (non-commercial, non-profit) | licenses/exomizer-asm-MagnusLind.txt |',
     '| goatexport.wasm | src/asm/asmtab.c (Bison output), src/asm/lexyy.c (flex output) | ' + gt.version + ' | GPL with the Bison exception; flex output has no licence header | licenses/goattracker-GPL-2.0.txt |',
-    '| goatexport.wasm | AuraGo glue (goatexport_glue.c, goat_check.c, goat_stubs.c, sd_vfs.*) | this repository | GPL-2.0-only | licenses/goattracker-GPL-2.0.txt |',
+    '| goatexport.wasm | AuraGo glue (goatexport_glue.c, goat_check.c, goat_stubs.c: GPL-2.0-only; sd_vfs.*: GPL-2.0-or-later; sd_common.c: MIT) | this repository | as listed | licenses/goattracker-GPL-2.0.txt |',
     '| all three | sd_abi.h, sd_common.c, sd_common.h | this repository | MIT | SPDX headers |',
     '| exported .sid/.prg files | GoatTracker playroutine player.s, altplayer.s (embedded by goatexport.wasm) | ' + gt.version + ' | free for any purpose (its own header) | licenses/goattracker-playroutine.txt |',
     '| sources.zip | Corresponding source of the three engines | this build | as its contents | README-SOURCES.txt inside |',
     '',
     'Licence decision L1 (2026-12-05): GoatTracker\'s src/asm/ (the Exomizer 2 assembler that .sid/.prg export needs) carries',
     'Magnus Lind\'s licence, which allows redistribution for any non-commercial, non-profit purpose. It is compiled only into',
-    'goatexport.wasm, which contains GoatTracker code only. goat.wasm and sidplay.wasm contain no src/asm/ and no greloc.c.',
+    'goatexport.wasm, which holds GoatTracker\'s GPL code and this Exomizer code together with AuraGo glue (goatexport_glue.c,',
+    'goat_check.c, goat_stubs.c, sd_vfs.*, sd_common.c). goat.wasm and sidplay.wasm contain no src/asm/ and no greloc.c.',
     'The licence applies to goatexport.wasm and to sources.zip\'s goattracker/src/asm/. Its full text:',
     '',
     '```text',
@@ -715,8 +721,13 @@ function licensesMd(p) {
     '```',
     '',
     'libsidplayfp and libresidfp: Copyright Leandro Nini, Antti Lankila, Dag Lem and contributors. GoatTracker 2: Copyright',
-    'Lasse Oorni and contributors. The browser combinations containing the engines follow GPL terms; sources.zip holds their',
-    'corresponding source. The full licence texts are in `licenses/`.',
+    'Lasse Oorni and contributors. sidplay.wasm and goat.wasm are distributed under the GPL; sources.zip holds their',
+    'corresponding source. goatexport.wasm is GoatTracker\'s GPL code combined with the Exomizer code above, as GoatTracker ' + gt.version,
+    'distributes it. The full licence texts are in `licenses/`.',
+    '',
+    'GoatTracker licence version: its readme.txt says only "Distributed under GNU General Public License"; the archive ships the',
+    'GPL v2 text (licenses/goattracker-GPL-2.0.txt). No version is stated, GPL v2 section 9 lets any version apply, and this',
+    'document records GoatTracker as GPL-2.0-or-later.',
     ''
   ].join('\n');
 }
