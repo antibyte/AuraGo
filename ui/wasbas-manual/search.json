@@ -3530,6 +3530,150 @@
       "words": ""
     },
     {
+      "id": "errors",
+      "chapter": "errors",
+      "kind": "chapter",
+      "title": "Errors and how programs stop",
+      "text": "Tell the kinds of errors apart, catch runtime errors with Try and Catch, read Err, and know what ends a program.",
+      "words": ""
+    },
+    {
+      "id": "errors--three-kinds-of-errors",
+      "chapter": "errors",
+      "kind": "section",
+      "title": "Three kinds of errors",
+      "text": "A compile error is found before the program starts. Its code has the form WB followed by four digits, such as WB1010. The compiler stops and does not run the program. The complete list is in compile-errors. A runtime error happens while the program runs. It has a number, such as 5 for \"Illegal func…",
+      "words": "function call or 11 division zero at line where output printed that stays on screen table below gives most common ones an exception object raises purpose with throw catches try exceptions are subject chapter this shows basic manual have their own anchors so can link to each one message typical cause 3 return without gosub never raised supported wb4001 only keeps classic 4 out data read past last item statements argument range negative count 6 overflow value too big type conversion 7 memory more needed than allows 9 subscript array index outside bounds mod divisor 0 13 mismatch wrong text into 28 stack space procedure calls nested deeply 52 bad file name operation invalid 53 exist 62 input end after 91 variable set member used holds nothing 1000 unhandled no catch handled earlier chapters already showed several these came up counts strings rounding math"
+    },
+    {
+      "id": "errors--catching-a-runtime-error",
+      "chapter": "errors",
+      "kind": "section",
+      "title": "Catching a runtime error",
+      "text": "A Try block runs its statements. If one of them fails with a runtime error, the program does not stop. It jumps to the first Catch clause, and the code of that clause runs. After the clause the program goes on after End Try: The next program divides with the backslash operator, which is integer div…",
+      "words": "division dividing by zero 11 so instead stopping bare catches every inside err describes was caught number gives description message belongs last before any has been 0 empty text"
+    },
+    {
+      "id": "errors--catching-a-particular-error",
+      "chapter": "errors",
+      "kind": "section",
+      "title": "Catching a particular error",
+      "text": "A Catch clause can name a type and a condition. The clause runs only when the error matches both. The type runtimeerror is the class of runtime errors, and its Number field gives the number. The When part adds a condition, and the first clause whose type and condition match runs: The assignment to…",
+      "words": "scores 5 outside bounds an array three elements so it raises 9 second skipped"
+    },
+    {
+      "id": "errors--finally-runs-every-time",
+      "chapter": "errors",
+      "kind": "section",
+      "title": "Finally runs every time",
+      "text": "A Finally clause runs after the Try block and the Catch clauses, whether an error happened or not. It is the place for cleanup code that must run on every path: The Throw statement raises an exception that the program chooses to raise, and the Catch clause receives it. Its Message is the text that…",
+      "words": "was passed new of this kind err number gives 1000 unhandled because no runtime involved"
+    },
+    {
+      "id": "errors--what-err-is-and-is-not",
+      "chapter": "errors",
+      "kind": "section",
+      "title": "What Err is and is not",
+      "text": "Err is read-only. Its Number and Description describe the last caught exception, and a program cannot change them. Assigning to them is an error, WB2003. Err has no other members, so a name such as Err.Message is WB2122.",
+      "words": ""
+    },
+    {
+      "id": "errors--division-and-overflow",
+      "chapter": "errors",
+      "kind": "section",
+      "title": "Division and overflow",
+      "text": "Not every bad number is an error. Division by zero depends on the operator. The / operator gives a special value, Inf for a positive number and -Inf for a negative one, and NaN for zero divided by zero. The program keeps running: The backslash operator \\ divides whole numbers, and Mod gives the rem…",
+      "words": "remainder divisor of 0 in either runtime 11 as next example shows integer wraps around default after largest smallest so prints instead stopping option checked changes that then stops with 6 same setting available project file chapter modules describes"
+    },
+    {
+      "id": "errors--what-ends-a-program",
+      "chapter": "errors",
+      "kind": "section",
+      "title": "What ends a program",
+      "text": "Several things end a program, and they differ in whether a Try block can catch them. The End statement stops the program at once. It can take a number, which becomes the exit code of the program. Nothing after End runs: The Stop statement does nothing in this version of WasBas, and the program goes…",
+      "words": "on past that reaches its last normally longer than run limits or prints more output limit allows also those belong to environment so do frames steps cannot any two most serious runtime errors be caught either stack overflow error 28 happens when procedure calls nest too deeply an out memory condition 7 needs both exception no clause handles is unhandled with 1000"
+    },
+    {
+      "id": "errors--null-references",
+      "chapter": "errors",
+      "kind": "section",
+      "title": "Null references",
+      "text": "A variable of a class type that has not been given an object holds Nothing. Using a member of such a variable is error 91, \"Object variable not set\". The next program declares a Box without creating one:",
+      "words": ""
+    },
+    {
+      "id": "errors--common-mistakes",
+      "chapter": "errors",
+      "kind": "section",
+      "title": "Common mistakes",
+      "text": "Three mistakes account for most of the trouble with errors. The first is catching the error with a clause that is too broad. A bare Catch takes every error, including the ones you did not expect, so it can hide a real bug. Use a typed clause with a When condition when you know which error to expect…",
+      "words": "as 9 above second mistake expecting err keep value after describes last caught and next replaces copy number or message into your own variable in need later third bad be an floating point division by zero gives inf nan integer overflow wraps around unless option checked on set check such values program wrong result would matter fourth trying stack time limit cannot fix prevent avoid unbounded recursion size input before long loop programs written qbasic dialect resume wasbas does support them selects qb wb4001"
+    },
+    {
+      "id": "errors--summary",
+      "chapter": "errors",
+      "kind": "section",
+      "title": "Summary",
+      "text": "Compile errors are WB codes and stop the program before it runs. Runtime errors have numbers and stop it while it runs. Try and Catch handle runtime errors and exceptions. Finally runs on every path, and Catch e As RuntimeError When selects the errors to handle. Err.Number and Err.Description descr…",
+      "words": "describe last caught error any they 0 empty text read only gives inf or nan for a zero divisor mod raise 11 integer overflow wraps around unless option checked is set then raises 6 end stops sets its exit code does nothing in this version stack 28 out of memory 7 cannot be neither can run limits an uncaught exception with 1000 member 91"
+    },
+    {
+      "id": "errors--exercises",
+      "chapter": "errors",
+      "kind": "section",
+      "title": "Exercises",
+      "text": "Write a Try block that divides 100 by a variable holding 0 with \\. Catch the error and print could not divide. Store the numbers 4, 0 and 2 in an array of three elements. Loop over the array, and in each pass try to print 8 \\ the element. Print the error number, and continue with the next element.…",
+      "words": "use clause program prints working then throws exception catches it finally closed after as last line show zero does stop result 1 sentence lines calls end add never runs explain solution why appear output"
+    },
+    {
+      "id": "errors--solutions",
+      "chapter": "errors",
+      "kind": "section",
+      "title": "Solutions",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "errors--exercise-1",
+      "chapter": "errors",
+      "kind": "section",
+      "title": "Exercise 1",
+      "text": "The divisor is a variable, so the division is not checked by the compiler. The error comes at run time, and the Catch clause handles it:",
+      "words": ""
+    },
+    {
+      "id": "errors--exercise-2",
+      "chapter": "errors",
+      "kind": "section",
+      "title": "Exercise 2",
+      "text": "Each pass has its own Try block. A failed division prints the error number, and the loop goes on with the next element: The first pass prints 2, the second fails with error 11, and the third prints 4. A failed pass does not stop the loop.",
+      "words": ""
+    },
+    {
+      "id": "errors--exercise-3",
+      "chapter": "errors",
+      "kind": "section",
+      "title": "Exercise 3",
+      "text": "The exception is raised inside the Try block, the Catch clause prints its message, and the Finally clause runs last before the program goes on:",
+      "words": ""
+    },
+    {
+      "id": "errors--exercise-4",
+      "chapter": "errors",
+      "kind": "section",
+      "title": "Exercise 4",
+      "text": "The division does not raise an error, so the sentence prints the result as the text Inf:",
+      "words": ""
+    },
+    {
+      "id": "errors--exercise-5",
+      "chapter": "errors",
+      "kind": "section",
+      "title": "Exercise 5",
+      "text": "End 0 stops the program before the last line, so only the three lines before it print. The exit code is 0: The line after End is never reached. End leaves the program at once, and the statement that follows it is not run.",
+      "words": ""
+    },
+    {
       "id": "reference-f",
       "chapter": "reference-f",
       "kind": "chapter",

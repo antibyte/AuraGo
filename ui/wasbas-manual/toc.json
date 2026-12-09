@@ -2307,6 +2307,100 @@
               "level": 3
             }
           ]
+        },
+        {
+          "id": "errors",
+          "label": "22",
+          "title": "Errors and how programs stop",
+          "summary": "Tell the kinds of errors apart, catch runtime errors with Try and Catch, read Err, and know what ends a program.",
+          "file": "chapters/errors.html",
+          "sections": [
+            {
+              "id": "errors--three-kinds-of-errors",
+              "title": "Three kinds of errors",
+              "level": 2
+            },
+            {
+              "id": "errors--catching-a-runtime-error",
+              "title": "Catching a runtime error",
+              "level": 2
+            },
+            {
+              "id": "errors--catching-a-particular-error",
+              "title": "Catching a particular error",
+              "level": 3
+            },
+            {
+              "id": "errors--finally-runs-every-time",
+              "title": "Finally runs every time",
+              "level": 3
+            },
+            {
+              "id": "errors--what-err-is-and-is-not",
+              "title": "What Err is and is not",
+              "level": 2
+            },
+            {
+              "id": "errors--division-and-overflow",
+              "title": "Division and overflow",
+              "level": 2
+            },
+            {
+              "id": "errors--what-ends-a-program",
+              "title": "What ends a program",
+              "level": 2
+            },
+            {
+              "id": "errors--null-references",
+              "title": "Null references",
+              "level": 2
+            },
+            {
+              "id": "errors--common-mistakes",
+              "title": "Common mistakes",
+              "level": 2
+            },
+            {
+              "id": "errors--summary",
+              "title": "Summary",
+              "level": 2
+            },
+            {
+              "id": "errors--exercises",
+              "title": "Exercises",
+              "level": 2
+            },
+            {
+              "id": "errors--solutions",
+              "title": "Solutions",
+              "level": 2
+            },
+            {
+              "id": "errors--exercise-1",
+              "title": "Exercise 1",
+              "level": 3
+            },
+            {
+              "id": "errors--exercise-2",
+              "title": "Exercise 2",
+              "level": 3
+            },
+            {
+              "id": "errors--exercise-3",
+              "title": "Exercise 3",
+              "level": 3
+            },
+            {
+              "id": "errors--exercise-4",
+              "title": "Exercise 4",
+              "level": 3
+            },
+            {
+              "id": "errors--exercise-5",
+              "title": "Exercise 5",
+              "level": 3
+            }
+          ]
         }
       ]
     },

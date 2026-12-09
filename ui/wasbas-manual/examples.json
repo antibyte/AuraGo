@@ -8785,6 +8785,446 @@
       "image": ""
     },
     {
+      "id": "errors-1",
+      "chapter": "errors",
+      "source": "en/22-errors.md",
+      "line": 63,
+      "title": "Catching a division by zero",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A backslash division by zero is runtime error 11; Catch handles it\nDim a As Integer = 10\nDim b As Integer = 0\nTry\n    Print a \\ b\nCatch\n    Print \"caught \" & Err.Number & \": \" & Err.Description\nEnd Try\nPrint \"program goes on\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "caught 11: Division by zero\nprogram goes on\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "errors-2",
+      "chapter": "errors",
+      "source": "en/22-errors.md",
+      "line": 85,
+      "title": "Err before any error",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Before any error is caught, Err gives 0 and the empty text\nPrint \"number: \" & Err.Number\nPrint \"[\" & Err.Description & \"]\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "number: 0\n[]\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "errors-3",
+      "chapter": "errors",
+      "source": "en/22-errors.md",
+      "line": 101,
+      "title": "Catching a single error number",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Only a subscript error (9) runs the first clause; other errors go on to the second\nDim scores(2) As Integer\nTry\n    scores(5) = 1\nCatch e As RuntimeError When e.Number = 9\n    Print \"index error \" & e.Number\nCatch e As RuntimeError\n    Print \"some other error \" & e.Number\nEnd Try\nPrint \"done\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "index error 9\ndone\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "errors-4",
+      "chapter": "errors",
+      "source": "en/22-errors.md",
+      "line": 126,
+      "title": "Finally after a caught exception",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The Finally clause runs whether or not an exception was raised\nTry\n    Print \"working\"\n    Throw New Exception(\"stop here\")\nCatch ex As Exception\n    Print \"caught: \" & ex.Message\nFinally\n    Print \"cleanup\"\nEnd Try\nPrint \"done\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "working\ncaught: stop here\ncleanup\ndone\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "errors-5",
+      "chapter": "errors",
+      "source": "en/22-errors.md",
+      "line": 154,
+      "title": "Assigning to Err",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: Err describes the last error and cannot be changed\nTry\n    Print 1 \\ 0\nCatch\n    Err.Number = 5\nEnd Try\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2003",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "errors-6",
+      "chapter": "errors",
+      "source": "en/22-errors.md",
+      "line": 163,
+      "title": "A member Err does not have",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: Err has Number and Description only; use e.Message for an exception\nTry\n    Print 1 \\ 0\nCatch\n    Print Err.Message\nEnd Try\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2122",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "errors-7",
+      "chapter": "errors",
+      "source": "en/22-errors.md",
+      "line": 177,
+      "title": "Floating-point division by zero",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The / operator gives Inf or NaN instead of an error\nPrint \"one over zero: \" & (1 / 0)\nPrint \"minus one over zero: \" & (-1 / 0)\nPrint \"zero over zero: \" & (0 / 0)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "one over zero: Inf\nminus one over zero: -Inf\nzero over zero: NaN\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "errors-8",
+      "chapter": "errors",
+      "source": "en/22-errors.md",
+      "line": 192,
+      "title": "Integer division by zero",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The backslash operator stops the program on a zero divisor\nDim total As Integer = 7\nDim parts As Integer = 0\nPrint \"start\"\nPrint total \\ parts\nPrint \"never reached\"\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "start\n",
+      "error": "",
+      "runtimeError": 11,
+      "image": ""
+    },
+    {
+      "id": "errors-9",
+      "chapter": "errors",
+      "source": "en/22-errors.md",
+      "line": 207,
+      "title": "Integer overflow wraps around",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Without Option Checked, an Integer wraps around from its largest value to its smallest\nDim n As Integer = 2147483647\nn = n + 1\nPrint n\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "-2147483648\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "errors-10",
+      "chapter": "errors",
+      "source": "en/22-errors.md",
+      "line": 220,
+      "title": "Overflow with Option Checked",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' With Option Checked On, an Integer overflow is runtime error 6\nOption Checked On\nDim n As Integer = 2147483647\nPrint \"before\"\nn = n + 1\nPrint n\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "before\n",
+      "error": "",
+      "runtimeError": 6,
+      "image": ""
+    },
+    {
+      "id": "errors-11",
+      "chapter": "errors",
+      "source": "en/22-errors.md",
+      "line": 239,
+      "title": "End stops the program",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' End stops at once and sets the exit code to 3; the last line never runs\nPrint \"before\"\nEnd 3\nPrint \"after\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "before\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "errors-12",
+      "chapter": "errors",
+      "source": "en/22-errors.md",
+      "line": 251,
+      "title": "Stop does nothing",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' In this version, Stop is a no-op, and the program continues\nPrint \"a\"\nStop\nPrint \"b\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "a\nb\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "errors-13",
+      "chapter": "errors",
+      "source": "en/22-errors.md",
+      "line": 271,
+      "title": "Calls nested without end",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Spin calls itself forever; the call stack runs out and the program stops with error 28\nSub Spin()\n    Spin()\nEnd Sub\nPrint \"start\"\nSpin()\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "start\n",
+      "error": "",
+      "runtimeError": 28,
+      "image": ""
+    },
+    {
+      "id": "errors-14",
+      "chapter": "errors",
+      "source": "en/22-errors.md",
+      "line": 285,
+      "title": "An uncaught exception",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Throw with no Catch around it stops the program with runtime error 1000\nPrint \"before\"\nThrow New Exception(\"bad input\")\nPrint \"after\"\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "before\n",
+      "error": "",
+      "runtimeError": 1000,
+      "image": ""
+    },
+    {
+      "id": "errors-15",
+      "chapter": "errors",
+      "source": "en/22-errors.md",
+      "line": 300,
+      "title": "A member of Nothing",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A variable that has no object yet holds Nothing; calling a member fails with 91\nClass Box\n    Public Sub Show()\n        Print \"box\"\n    End Sub\nEnd Class\nDim b As Box\nPrint \"start\"\nb.Show()\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "start\n",
+      "error": "",
+      "runtimeError": 91,
+      "image": ""
+    },
+    {
+      "id": "errors-16",
+      "chapter": "errors",
+      "source": "en/22-errors.md",
+      "line": 366,
+      "title": "Solution 1: a caught division",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Catch a division by zero and print a message instead of stopping\nDim divisor As Integer = 0\nTry\n    Print 100 \\ divisor\nCatch\n    Print \"could not divide\"\nEnd Try\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "could not divide\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "errors-17",
+      "chapter": "errors",
+      "source": "en/22-errors.md",
+      "line": 383,
+      "title": "Solution 2: errors inside a loop",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Each pass catches its own error, so the loop goes on after a failure\nDim values(2) As Integer\nvalues(0) = 4\nvalues(1) = 0\nvalues(2) = 2\nDim i As Integer\nFor i = 0 To 2\n    Try\n        Print 8 \\ values(i)\n    Catch\n        Print \"error \" & Err.Number & \" at index \" & i\n    End Try\nNext\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 2\nerror 11 at index 1\n 4\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "errors-18",
+      "chapter": "errors",
+      "source": "en/22-errors.md",
+      "line": 411,
+      "title": "Solution 3: exception and Finally",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Throw, catch and clean up in Finally\nTry\n    Print \"working\"\n    Throw New Exception(\"failure\")\nCatch ex As Exception\n    Print \"caught \" & ex.Message\nFinally\n    Print \"closed\"\nEnd Try\nPrint \"after\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "working\ncaught failure\nclosed\nafter\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "errors-19",
+      "chapter": "errors",
+      "source": "en/22-errors.md",
+      "line": 434,
+      "title": "Solution 4: division by zero gives Inf",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The / operator returns Inf and the program keeps running\nPrint \"the result of 1 / 0 is \" & (1 / 0)\nPrint \"the program is still running\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "the result of 1 / 0 is Inf\nthe program is still running\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "errors-20",
+      "chapter": "errors",
+      "source": "en/22-errors.md",
+      "line": 448,
+      "title": "Solution 5: End stops the program",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' End 0 stops the program; nothing after it runs\nPrint \"one\"\nPrint \"two\"\nPrint \"three\"\nEnd 0\nPrint \"never shown\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "one\ntwo\nthree\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
       "id": "reference-f-1",
       "chapter": "reference-f",
       "source": "en/ref/f.md",

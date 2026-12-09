@@ -1,0 +1,438 @@
+<article class="wbm-chapter" data-chapter="errors" data-part="language">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Chapter 22</p><h1 id="errors">Errors and how programs stop</h1><p class="wbm-chapter-summary">Tell the kinds of errors apart, catch runtime errors with Try and Catch, read Err, and know what ends a program.</p></header>
+<p>Every program meets errors sooner or later. A file is missing, a number is too big for its variable or an index points
+past the end of an array. Some errors stop you before the program runs at all, and the compiler reports them. Others
+appear while the program runs, and they stop the program on the spot. A third group you can catch and handle, so that
+the program goes on. This chapter explains the three kinds, shows how to catch runtime errors with <code>Try</code> and <code>Catch</code>,
+and lists what ends a program in WasBas.</p>
+<h2 id="errors--three-kinds-of-errors">Three kinds of errors</h2>
+<p>A <em>compile error</em> is found before the program starts. Its code has the form WB followed by four digits, such as WB1010.
+The compiler stops and does not run the program. The complete list is in <a class="wbm-xref" href="#compile-errors" data-anchor="compile-errors">compile-errors</a>.</p>
+<p>A <em>runtime error</em> happens while the program runs. It has a number, such as 5 for &quot;Illegal function call&quot; or 11 for
+&quot;Division by zero&quot;. The program stops at the line where the error happens, and the output printed before that line
+stays on the screen. The complete list is in runtime-errors, and the table below gives the most common ones.</p>
+<p>An <em>exception</em> is an error object that a program raises on purpose with <code>Throw</code>, or a runtime error that a program
+catches with <code>Try</code>. Exceptions are the subject of chapter exceptions, and this chapter shows the basic form.</p>
+<p>The runtime errors of this manual have their own anchors, so the table can link to each one:</p>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Number</th>
+<th>Message</th>
+<th>Typical cause</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>3</td>
+<td>Return without GoSub</td>
+<td>never raised: <code>GoSub</code> is not supported (WB4001), so the number only keeps the classic table complete</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Out of DATA</td>
+<td>a <code>Read</code> past the last item of the <code>Data</code> statements</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Illegal function call</td>
+<td>an argument out of range, such as a negative count</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Overflow</td>
+<td>a value too big for its type, or a conversion out of range</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Out of memory</td>
+<td>more memory needed than the run allows</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Subscript out of range</td>
+<td>an array index outside its bounds</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Division by zero</td>
+<td><code>\</code> or <code>Mod</code> with a divisor of 0</td>
+</tr>
+<tr>
+<td>13</td>
+<td>Type mismatch</td>
+<td>a value of the wrong type, such as text read into a number</td>
+</tr>
+<tr>
+<td>28</td>
+<td>Out of stack space</td>
+<td>procedure calls nested too deeply</td>
+</tr>
+<tr>
+<td>52</td>
+<td>Bad file name or number</td>
+<td>a file operation with an invalid name or number</td>
+</tr>
+<tr>
+<td>53</td>
+<td>File not found</td>
+<td>a file operation on a file that does not exist</td>
+</tr>
+<tr>
+<td>62</td>
+<td>Input past end of file</td>
+<td>an input operation after the end of the file</td>
+</tr>
+<tr>
+<td>91</td>
+<td>Object variable not set</td>
+<td>a member used on a variable that holds <code>Nothing</code></td>
+</tr>
+<tr>
+<td>1000</td>
+<td>Unhandled exception</td>
+<td>an exception that no <code>Catch</code> handled</td>
+</tr>
+</tbody>
+</table></div>
+<p>The earlier chapters already showed several of these errors. Error 5 came up with negative counts in chapter
+<a class="wbm-xref" href="#strings" data-anchor="strings">strings</a>, error 13 with DATA in chapter <a class="wbm-xref" href="#data" data-anchor="data">data</a>, and error 6 with rounding in chapter <a class="wbm-xref" href="#math" data-anchor="math">math</a>.</p>
+<h2 id="errors--catching-a-runtime-error">Catching a runtime error</h2>
+<p>A <code>Try</code> block runs its statements. If one of them fails with a runtime error, the program does not stop. It jumps to the
+first <code>Catch</code> clause, and the code of that clause runs. After the clause the program goes on after <code>End Try</code>:</p>
+<pre class="wbm-syntax">Try
+    <var>statements</var>
+Catch
+    <var>statements</var>
+End Try</pre>
+<p>The next program divides with the backslash operator, which is integer division. Dividing by zero is a runtime error
+11, so the <code>Catch</code> clause runs instead of stopping the program:</p>
+<figure class="wbm-example" data-example="errors-1" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Catching a division by zero</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A backslash division by zero is runtime error 11; Catch handles it</span>
+<span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">10</span>
+<span class="hl-kw">Dim</span> b <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">0</span>
+<span class="hl-kw">Try</span>
+    <span class="hl-kw">Print</span> a <span class="hl-op">\</span> b
+<span class="hl-kw">Catch</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;caught &quot;</span> <span class="hl-op">&amp;</span> Err.Number <span class="hl-op">&amp;</span> <span class="hl-str">&quot;: &quot;</span> <span class="hl-op">&amp;</span> Err.Description
+<span class="hl-kw">End</span> <span class="hl-kw">Try</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;program goes on&quot;</span></code></pre>
+<pre class="wbm-output">caught 11: Division by zero
+program goes on</pre>
+</figure>
+<p>The bare <code>Catch</code> catches every error. Inside the clause, <code>Err</code> describes the error that was caught. <code>Err.Number</code> gives
+its number and <code>Err.Description</code> its message.</p>
+<p><code>Err</code> belongs to the last caught error. Before any error has been caught, <code>Err.Number</code> is 0 and <code>Err.Description</code> is the
+empty text:</p>
+<figure class="wbm-example" data-example="errors-2" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Err before any error</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Before any error is caught, Err gives 0 and the empty text</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;number: &quot;</span> <span class="hl-op">&amp;</span> Err.Number
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;[&quot;</span> <span class="hl-op">&amp;</span> Err.Description <span class="hl-op">&amp;</span> <span class="hl-str">&quot;]&quot;</span></code></pre>
+<pre class="wbm-output">number: 0
+[]</pre>
+</figure>
+<h3 id="errors--catching-a-particular-error">Catching a particular error</h3>
+<p>A <code>Catch</code> clause can name a type and a condition. The clause runs only when the error matches both. The type
+runtimeerror is the class of runtime errors, and its <code>Number</code> field gives the number. The <code>When</code> part adds a
+condition, and the first clause whose type and condition match runs:</p>
+<figure class="wbm-example" data-example="errors-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Catching a single error number</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Only a subscript error (9) runs the first clause; other errors go on to the second</span>
+<span class="hl-kw">Dim</span> scores(<span class="hl-num">2</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Try</span>
+    scores(<span class="hl-num">5</span>) <span class="hl-op">=</span> <span class="hl-num">1</span>
+<span class="hl-kw">Catch</span> e <span class="hl-kw">As</span> RuntimeError When e.Number <span class="hl-op">=</span> <span class="hl-num">9</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;index error &quot;</span> <span class="hl-op">&amp;</span> e.Number
+<span class="hl-kw">Catch</span> e <span class="hl-kw">As</span> RuntimeError
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;some other error &quot;</span> <span class="hl-op">&amp;</span> e.Number
+<span class="hl-kw">End</span> <span class="hl-kw">Try</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;done&quot;</span></code></pre>
+<pre class="wbm-output">index error 9
+done</pre>
+</figure>
+<p>The assignment to <code>scores(5)</code> is outside the bounds of an array of three elements, so it raises error 9. The first clause
+matches, and the second clause is skipped.</p>
+<h3 id="errors--finally-runs-every-time">Finally runs every time</h3>
+<p>A <code>Finally</code> clause runs after the <code>Try</code> block and the <code>Catch</code> clauses, whether an error happened or not. It is the place
+for cleanup code that must run on every path:</p>
+<figure class="wbm-example" data-example="errors-4" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Finally after a caught exception</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The Finally clause runs whether or not an exception was raised</span>
+<span class="hl-kw">Try</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;working&quot;</span>
+    <span class="hl-kw">Throw</span> <span class="hl-kw">New</span> Exception(<span class="hl-str">&quot;stop here&quot;</span>)
+<span class="hl-kw">Catch</span> ex <span class="hl-kw">As</span> Exception
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;caught: &quot;</span> <span class="hl-op">&amp;</span> ex.Message
+<span class="hl-kw">Finally</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;cleanup&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Try</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;done&quot;</span></code></pre>
+<pre class="wbm-output">working
+caught: stop here
+cleanup
+done</pre>
+</figure>
+<p>The <code>Throw</code> statement raises an exception that the program chooses to raise, and the <code>Catch</code> clause receives it. Its
+<code>Message</code> is the text that was passed to <code>New</code>. For an exception of this kind, <code>Err.Number</code> gives 1000, the number
+of the unhandled-exception error, because no runtime error was involved.</p>
+<h2 id="errors--what-err-is-and-is-not">What Err is and is not</h2>
+<p><code>Err</code> is read-only. Its <code>Number</code> and <code>Description</code> describe the last caught exception, and a program cannot change them.
+Assigning to them is an error, WB2003. <code>Err</code> has no other members, so a name such as <code>Err.Message</code> is WB2122.</p>
+<figure class="wbm-example" data-example="errors-5" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Assigning to Err</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: Err describes the last error and cannot be changed</span>
+<span class="hl-kw">Try</span>
+    <span class="hl-kw">Print</span> <span class="hl-num">1</span> <span class="hl-op">\</span> <span class="hl-num">0</span>
+<span class="hl-kw">Catch</span>
+    Err.Number <span class="hl-op">=</span> <span class="hl-num">5</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Try</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2003</code>.</p>
+</figure>
+<figure class="wbm-example" data-example="errors-6" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A member Err does not have</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: Err has Number and Description only; use e.Message for an exception</span>
+<span class="hl-kw">Try</span>
+    <span class="hl-kw">Print</span> <span class="hl-num">1</span> <span class="hl-op">\</span> <span class="hl-num">0</span>
+<span class="hl-kw">Catch</span>
+    <span class="hl-kw">Print</span> Err.Message
+<span class="hl-kw">End</span> <span class="hl-kw">Try</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2122</code>.</p>
+</figure>
+<h2 id="errors--division-and-overflow">Division and overflow</h2>
+<p>Not every bad number is an error. Division by zero depends on the operator. The <code>/</code> operator gives a special value, <code>Inf</code>
+for a positive number and <code>-Inf</code> for a negative one, and <code>NaN</code> for zero divided by zero. The program keeps running:</p>
+<figure class="wbm-example" data-example="errors-7" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Floating-point division by zero</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The / operator gives Inf or NaN instead of an error</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;one over zero: &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-num">1</span> <span class="hl-op">/</span> <span class="hl-num">0</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;minus one over zero: &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-op">-</span><span class="hl-num">1</span> <span class="hl-op">/</span> <span class="hl-num">0</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;zero over zero: &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-num">0</span> <span class="hl-op">/</span> <span class="hl-num">0</span>)</code></pre>
+<pre class="wbm-output">one over zero: Inf
+minus one over zero: -Inf
+zero over zero: NaN</pre>
+</figure>
+<p>The backslash operator <code>\</code> divides whole numbers, and Mod gives the remainder. A divisor of 0 in either one is runtime
+error 11, as the next example shows:</p>
+<figure class="wbm-example" data-example="errors-8" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Integer division by zero</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The backslash operator stops the program on a zero divisor</span>
+<span class="hl-kw">Dim</span> total <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">7</span>
+<span class="hl-kw">Dim</span> parts <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">0</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;start&quot;</span>
+<span class="hl-kw">Print</span> total <span class="hl-op">\</span> parts
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;never reached&quot;</span></code></pre>
+<pre class="wbm-output">start</pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 11: Division by zero.</p>
+</figure>
+<p>An integer overflow wraps around by default. The number after the largest <code>Integer</code> is the smallest one, so the next
+program prints a negative number instead of stopping:</p>
+<figure class="wbm-example" data-example="errors-9" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Integer overflow wraps around</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Without Option Checked, an Integer wraps around from its largest value to its smallest</span>
+<span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">2147483647</span>
+n <span class="hl-op">=</span> n <span class="hl-op">+</span> <span class="hl-num">1</span>
+<span class="hl-kw">Print</span> n</code></pre>
+<pre class="wbm-output">-2147483648</pre>
+</figure>
+<p><code>Option Checked On</code> changes that. The overflow then stops the program with error 6, as the next example shows. The same
+setting is available in the project file, as the <code>checked</code> option in chapter <a class="wbm-xref" href="#modules" data-anchor="modules">modules</a> describes:</p>
+<figure class="wbm-example" data-example="errors-10" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Overflow with Option Checked</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' With Option Checked On, an Integer overflow is runtime error 6</span>
+<span class="hl-kw">Option</span> Checked <span class="hl-kw">On</span>
+<span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">2147483647</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;before&quot;</span>
+n <span class="hl-op">=</span> n <span class="hl-op">+</span> <span class="hl-num">1</span>
+<span class="hl-kw">Print</span> n</code></pre>
+<pre class="wbm-output">before</pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 6: Overflow.</p>
+</figure>
+<h2 id="errors--what-ends-a-program">What ends a program</h2>
+<p>Several things end a program, and they differ in whether a <code>Try</code> block can catch them.</p>
+<p>The <code>End</code> statement stops the program at once. It can take a number, which becomes the exit code of the program. Nothing
+after <code>End</code> runs:</p>
+<figure class="wbm-example" data-example="errors-11" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">End stops the program</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' End stops at once and sets the exit code to 3; the last line never runs</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;before&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-num">3</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;after&quot;</span></code></pre>
+<pre class="wbm-output">before</pre>
+</figure>
+<p>The <code>Stop</code> statement does nothing in this version of WasBas, and the program goes on past it:</p>
+<figure class="wbm-example" data-example="errors-12" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Stop does nothing</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' In this version, Stop is a no-op, and the program continues</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;a&quot;</span>
+<span class="hl-kw">Stop</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;b&quot;</span></code></pre>
+<pre class="wbm-output">a
+b</pre>
+</figure>
+<p>A program that reaches the end of its last statement ends normally. A program that runs longer than its run limits, or
+that prints more output than the limit allows, also ends. Those limits belong to the environment that runs the program,
+and so do the limits on frames and on the number of steps. A <code>Try</code> block cannot catch <code>End</code>, <code>Stop</code> or any of those
+limits.</p>
+<p>The two most serious runtime errors cannot be caught either. A stack overflow, error 28, happens when procedure calls
+nest too deeply, and an out-of-memory condition, error 7, happens when the program needs more memory than the run allows.
+Both stop the program at once:</p>
+<figure class="wbm-example" data-example="errors-13" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Calls nested without end</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Spin calls itself forever; the call stack runs out and the program stops with error 28</span>
+<span class="hl-kw">Sub</span> Spin()
+    Spin()
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;start&quot;</span>
+Spin()</code></pre>
+<pre class="wbm-output">start</pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 28: Out of stack space.</p>
+</figure>
+<p>An exception that no <code>Catch</code> clause handles is an unhandled exception. It stops the program with runtime error 1000:</p>
+<figure class="wbm-example" data-example="errors-14" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">An uncaught exception</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Throw with no Catch around it stops the program with runtime error 1000</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;before&quot;</span>
+<span class="hl-kw">Throw</span> <span class="hl-kw">New</span> Exception(<span class="hl-str">&quot;bad input&quot;</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;after&quot;</span></code></pre>
+<pre class="wbm-output">before</pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 1000: Unhandled exception.</p>
+</figure>
+<h2 id="errors--null-references">Null references</h2>
+<p>A variable of a class type that has not been given an object holds <code>Nothing</code>. Using a member of such a variable is error
+91, &quot;Object variable not set&quot;. The next program declares a <code>Box</code> without creating one:</p>
+<figure class="wbm-example" data-example="errors-15" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A member of Nothing</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A variable that has no object yet holds Nothing; calling a member fails with 91</span>
+<span class="hl-kw">Class</span> Box
+    Public <span class="hl-kw">Sub</span> Show()
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;box&quot;</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+<span class="hl-kw">Dim</span> b <span class="hl-kw">As</span> Box
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;start&quot;</span>
+b.Show()</code></pre>
+<pre class="wbm-output">start</pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 91: Object variable not set.</p>
+</figure>
+<h2 id="errors--common-mistakes">Common mistakes</h2>
+<p>Three mistakes account for most of the trouble with errors. The first is catching the error with a clause that is too
+broad. A bare <code>Catch</code> takes every error, including the ones you did not expect, so it can hide a real bug. Use a typed
+clause with a <code>When</code> condition when you know which error to expect, as the clause for error 9 did above.</p>
+<p>The second mistake is expecting <code>Err</code> to keep a value after the <code>Catch</code> clause. <code>Err</code> describes the last caught error,
+and the next error replaces it. Copy the number or the message into your own variable in the clause, when you need it
+later.</p>
+<p>The third mistake is expecting every bad value to be an error. Floating-point division by zero gives <code>Inf</code> and <code>NaN</code>, and
+an integer overflow wraps around unless <code>Option Checked On</code> is set. Check such values in your program when a wrong result
+would matter.</p>
+<p>The fourth mistake is trying to catch a stack overflow or a time limit. Such an error cannot be caught, so the fix is to
+prevent it: avoid unbounded recursion, and check the size of input before a long loop.</p>
+<p>Programs written for the QBASIC dialect use <code>On Error</code> and <code>Resume</code>. WasBas does not support them, and a program that
+selects the QB dialect gives error WB4001.</p>
+<h2 id="errors--summary">Summary</h2>
+<ul>
+<li>Compile errors are WB codes and stop the program before it runs. Runtime errors have numbers and stop it while it runs.</li>
+<li><code>Try</code> and <code>Catch</code> handle runtime errors and exceptions. <code>Finally</code> runs on every path, and <code>Catch e As RuntimeError When</code> selects the errors to handle.</li>
+<li><code>Err.Number</code> and <code>Err.Description</code> describe the last caught error. Before any error, they are 0 and the empty text.
+They are read-only.</li>
+<li><code>/</code> gives <code>Inf</code> or <code>NaN</code> for a zero divisor, and <code>\</code> and Mod raise error 11.</li>
+<li>Integer overflow wraps around unless <code>Option Checked On</code> is set, and then it raises error 6.</li>
+<li><code>End</code> stops the program and sets its exit code. <code>Stop</code> does nothing in this version.</li>
+<li>Stack overflow (28) and out of memory (7) cannot be caught, and neither can the run limits.</li>
+<li>An uncaught exception stops the program with error 1000. A member of <code>Nothing</code> raises error 91.</li>
+</ul>
+<h2 id="errors--exercises">Exercises</h2>
+<ol>
+<li>Write a <code>Try</code> block that divides 100 by a variable holding 0 with <code>\</code>. Catch the error and print <code>could not divide</code>.</li>
+<li>Store the numbers 4, 0 and 2 in an array of three elements. Loop over the array, and in each pass try to print 8 \ the
+element. Print the error number, and continue with the next element. Use a <code>Catch</code> clause in each pass.</li>
+<li>Write a program that prints <code>working</code>, then throws an exception and catches it. In the <code>Finally</code> clause print <code>closed</code>.
+Print <code>after</code> as the last line.</li>
+<li>Show that <code>/</code> by zero does not stop a program. Print the result of <code>1 / 0</code> in a sentence.</li>
+<li>Write a program that prints three lines, then calls <code>End 0</code>. Add a line after <code>End</code> that never runs, and explain in the
+solution why it does not appear in the output.</li>
+</ol>
+<h2 id="errors--solutions">Solutions</h2>
+<h3 id="errors--exercise-1">Exercise 1</h3>
+<p>The divisor is a variable, so the division is not checked by the compiler. The error comes at run time, and the <code>Catch</code>
+clause handles it:</p>
+<figure class="wbm-example" data-example="errors-16" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 1: a caught division</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Catch a division by zero and print a message instead of stopping</span>
+<span class="hl-kw">Dim</span> divisor <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">0</span>
+<span class="hl-kw">Try</span>
+    <span class="hl-kw">Print</span> <span class="hl-num">100</span> <span class="hl-op">\</span> divisor
+<span class="hl-kw">Catch</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;could not divide&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Try</span></code></pre>
+<pre class="wbm-output">could not divide</pre>
+</figure>
+<h3 id="errors--exercise-2">Exercise 2</h3>
+<p>Each pass has its own <code>Try</code> block. A failed division prints the error number, and the loop goes on with the next element:</p>
+<figure class="wbm-example" data-example="errors-17" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 2: errors inside a loop</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Each pass catches its own error, so the loop goes on after a failure</span>
+<span class="hl-kw">Dim</span> values(<span class="hl-num">2</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+values(<span class="hl-num">0</span>) <span class="hl-op">=</span> <span class="hl-num">4</span>
+values(<span class="hl-num">1</span>) <span class="hl-op">=</span> <span class="hl-num">0</span>
+values(<span class="hl-num">2</span>) <span class="hl-op">=</span> <span class="hl-num">2</span>
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">2</span>
+    <span class="hl-kw">Try</span>
+        <span class="hl-kw">Print</span> <span class="hl-num">8</span> <span class="hl-op">\</span> values(i)
+    <span class="hl-kw">Catch</span>
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;error &quot;</span> <span class="hl-op">&amp;</span> Err.Number <span class="hl-op">&amp;</span> <span class="hl-str">&quot; at index &quot;</span> <span class="hl-op">&amp;</span> i
+    <span class="hl-kw">End</span> <span class="hl-kw">Try</span>
+<span class="hl-kw">Next</span></code></pre>
+<pre class="wbm-output"> 2
+error 11 at index 1
+ 4</pre>
+</figure>
+<p>The first pass prints 2, the second fails with error 11, and the third prints 4. A failed pass does not stop the loop.</p>
+<h3 id="errors--exercise-3">Exercise 3</h3>
+<p>The exception is raised inside the <code>Try</code> block, the <code>Catch</code> clause prints its message, and the <code>Finally</code> clause runs last
+before the program goes on:</p>
+<figure class="wbm-example" data-example="errors-18" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 3: exception and Finally</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Throw, catch and clean up in Finally</span>
+<span class="hl-kw">Try</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;working&quot;</span>
+    <span class="hl-kw">Throw</span> <span class="hl-kw">New</span> Exception(<span class="hl-str">&quot;failure&quot;</span>)
+<span class="hl-kw">Catch</span> ex <span class="hl-kw">As</span> Exception
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;caught &quot;</span> <span class="hl-op">&amp;</span> ex.Message
+<span class="hl-kw">Finally</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;closed&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Try</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;after&quot;</span></code></pre>
+<pre class="wbm-output">working
+caught failure
+closed
+after</pre>
+</figure>
+<h3 id="errors--exercise-4">Exercise 4</h3>
+<p>The division does not raise an error, so the sentence prints the result as the text <code>Inf</code>:</p>
+<figure class="wbm-example" data-example="errors-19" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 4: division by zero gives Inf</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The / operator returns Inf and the program keeps running</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;the result of 1 / 0 is &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-num">1</span> <span class="hl-op">/</span> <span class="hl-num">0</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;the program is still running&quot;</span></code></pre>
+<pre class="wbm-output">the result of 1 / 0 is Inf
+the program is still running</pre>
+</figure>
+<h3 id="errors--exercise-5">Exercise 5</h3>
+<p><code>End 0</code> stops the program before the last line, so only the three lines before it print. The exit code is 0:</p>
+<figure class="wbm-example" data-example="errors-20" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 5: End stops the program</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' End 0 stops the program; nothing after it runs</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;one&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;two&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;three&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-num">0</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;never shown&quot;</span></code></pre>
+<pre class="wbm-output">one
+two
+three</pre>
+</figure>
+<p>The line after <code>End</code> is never reached. <code>End</code> leaves the program at once, and the statement that follows it is not run.</p>
+</article>

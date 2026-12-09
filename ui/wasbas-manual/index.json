@@ -1765,6 +1765,78 @@
       "chapter": "modules",
       "title": "Exercise 5"
     },
+    "errors": {
+      "chapter": "errors",
+      "title": "Errors and how programs stop"
+    },
+    "errors--three-kinds-of-errors": {
+      "chapter": "errors",
+      "title": "Three kinds of errors"
+    },
+    "errors--catching-a-runtime-error": {
+      "chapter": "errors",
+      "title": "Catching a runtime error"
+    },
+    "errors--catching-a-particular-error": {
+      "chapter": "errors",
+      "title": "Catching a particular error"
+    },
+    "errors--finally-runs-every-time": {
+      "chapter": "errors",
+      "title": "Finally runs every time"
+    },
+    "errors--what-err-is-and-is-not": {
+      "chapter": "errors",
+      "title": "What Err is and is not"
+    },
+    "errors--division-and-overflow": {
+      "chapter": "errors",
+      "title": "Division and overflow"
+    },
+    "errors--what-ends-a-program": {
+      "chapter": "errors",
+      "title": "What ends a program"
+    },
+    "errors--null-references": {
+      "chapter": "errors",
+      "title": "Null references"
+    },
+    "errors--common-mistakes": {
+      "chapter": "errors",
+      "title": "Common mistakes"
+    },
+    "errors--summary": {
+      "chapter": "errors",
+      "title": "Summary"
+    },
+    "errors--exercises": {
+      "chapter": "errors",
+      "title": "Exercises"
+    },
+    "errors--solutions": {
+      "chapter": "errors",
+      "title": "Solutions"
+    },
+    "errors--exercise-1": {
+      "chapter": "errors",
+      "title": "Exercise 1"
+    },
+    "errors--exercise-2": {
+      "chapter": "errors",
+      "title": "Exercise 2"
+    },
+    "errors--exercise-3": {
+      "chapter": "errors",
+      "title": "Exercise 3"
+    },
+    "errors--exercise-4": {
+      "chapter": "errors",
+      "title": "Exercise 4"
+    },
+    "errors--exercise-5": {
+      "chapter": "errors",
+      "title": "Exercise 5"
+    },
     "reference-f": {
       "chapter": "reference-f",
       "title": "False to Function"
