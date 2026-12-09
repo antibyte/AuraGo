@@ -1,0 +1,13 @@
+{
+  "id": "stargarden",
+  "order": 19,
+  "tags": ["game", "modern"],
+  "title": {
+    "en": "Star Garden",
+    "de": "Sternengarten"
+  },
+  "description": {
+    "en": "Tend a night garden: seed pods sprout into flowers, Space picks the blooms, and comets wilt what they hit. Written in the modern language: classes, an interface, a property, an enum, lambdas, List and Map, Vec2 operators, For Each and Try/Catch.",
+    "de": "Pflege einen Nachtgarten: Samenkapseln keimen zu Blumen, die Leertaste pflückt die Blüten, und Kometen lassen welken, was sie treffen. Geschrieben in der modernen Sprache: Klassen, eine Schnittstelle, eine Eigenschaft, ein Enum, Lambdas, List und Map, Vec2-Operatoren, For Each und Try/Catch."
+  }
+}
