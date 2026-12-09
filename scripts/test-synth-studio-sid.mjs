@@ -688,10 +688,98 @@ function p2aEditor() {
     assert.ok(lim.undo() && lim.undo()); assert.equal(lim.undo(), null);
 }
 
+const P2A_ABI_FILE = 'ui/js/desktop/apps/synth-studio-sid-abi.js';
+const p2aAbi = () => (fs.existsSync(P2A_ABI_FILE) ? loadUmd(P2A_ABI_FILE) : null);
+const p2aWasm = (name) => { const f = 'ui/js/vendor/sid/' + name + '.wasm'; return fs.existsSync(f) ? new Uint8Array(fs.readFileSync(f)) : null; };
+const p2aSkip = (what) => console.log('synth-studio-sid: skip ' + what);
+
+// A non-silent song: instrument 1 = sawtooth, C-4 on voice 1 at row 0.
+function p2aToneSong(M) {
+    const s = M.emptySong();
+    s.instruments[1] = Object.assign(s.instruments[1], { ad: 0x00, sr: 0xF0, wave: 1, name: 'Saw' });
+    s.tables[0].left.set([0x21, 0xFF]); s.tables[0].right.set([0x00, 0x00]);
+    s.patterns[0][0] = 0x90; s.patterns[0][1] = 1;
+    return s;
+}
+
+function p2aOracle() {
+    const M = p2aM(), A = p2aAbi(), goat = p2aWasm('goat');
+    if (!A || !goat) { p2aSkip('engine oracle (goat.wasm or synth-studio-sid-abi.js missing; plan 1)'); return; }
+    const mod = new WebAssembly.Module(goat);
+    const fresh = () => { const eng = A.instantiateSync(mod); return { eng, h: eng.create(44100) }; };
+    const fixtures = { empty: M.serialize(M.emptySong()), edge: M.serialize(p2aEdgeSong(M)), tone: M.serialize(p2aToneSong(M)),
+        gts4: p2aGts('GTS4'), gts3: p2aGts('GTS3', { pulseRow: [0x10, 0xF0] }), gts2: p2aGts2(), gts1: p2aGts1() };
+    for (const [name, bytes] of Object.entries(fixtures)) {
+        // Deviation 2: only serialize(parse(bytes)) reaches the engine (it rejects play-once order lists and strict grammar breaks).
+        const norm = M.serialize(M.parse(bytes));
+        const { eng, h } = fresh();
+        eng.loadSong(h, norm);
+        assert.deepEqual(Array.from(eng.saveSong(h)), Array.from(norm), 'oracle ' + name);
+        eng.destroy(h);
+    }
+    // Sync oracle: every editor sync applied to a live engine leaves it equal to the model.
+    const { eng, h } = fresh();
+    const ed = M.createEditor(M.parse(fixtures.edge));
+    eng.loadSong(h, fixtures.edge);
+    const applySyncs = (syncs) => {
+        for (const s of syncs || []) {
+            if (s.type === 'cells') for (let i = 0; i < s.list.length; i += 6) eng.setCell(h, ...s.list.subarray(i, i + 6));
+            else if (s.type === 'tables') for (let i = 0; i < s.list.length; i += 4) eng.setTable(h, ...s.list.subarray(i, i + 4));
+            else if (s.type === 'order') eng.setOrder(h, s.subtune, s.voice, s.list, s.restart);
+            else if (s.type === 'instrument') eng.setInstrument(h, s.slot, s.record);
+            else if (s.type === 'reload') eng.loadSong(h, M.serialize(ed.song));
+        }
+    };
+    const ops = [
+        { type: 'cells', cells: [{ pattern: 3, row: 5, note: 0x95, instr: 2, cmd: 1, data: 3 }] },
+        { type: 'insertRow', pattern: 207, row: 2 }, { type: 'deleteRow', pattern: 3, row: 0 },
+        { type: 'order', subtune: 0, voice: 1, list: [1, 0xD3, 6, 0xF1, 1], restart: 4 },
+        { type: 'instrument', slot: 7, ad: 0x12, sr: 0x34, wave: 2, name: 'Seven' },
+        { type: 'table', table: 2, entries: [{ index: 0, left: 0x90, right: 0x40 }, { index: 1, left: 0xFF, right: 0 }] },
+        { type: 'patternRows', pattern: 4, rows: 20 }, { type: 'insertTableRow', table: 1, index: 1 },
+        { type: 'clearPattern', pattern: 207 }, { type: 'addSubtune' }, { type: 'names', name: 'Renamed' }
+    ];
+    for (const op of ops) {
+        applySyncs(ed.apply(op));
+        if (op.type === 'names') eng.loadSong(h, M.serialize(ed.song));
+        assert.deepEqual(Array.from(eng.saveSong(h)), Array.from(M.serialize(ed.song)), 'sync oracle ' + op.type);
+    }
+    while (ed.canUndo()) applySyncs(ed.undo());
+    eng.loadSong(h, M.serialize(ed.song));
+    assert.deepEqual(Array.from(eng.saveSong(h)), Array.from(fixtures.edge), 'undo back to the start');
+    eng.destroy(h);
+
+    // Deviation 2: a GTS5 voice list with restart >= length parses to restart 0; the normalised bytes load, the raw ones do not.
+    {
+        const raw = M.serialize(M.emptySong()); raw[104] = 5;
+        const norm = M.serialize(M.parse(raw));
+        const { eng: e2, h: h2 } = fresh();
+        e2.loadSong(h2, norm); assert.deepEqual(Array.from(e2.saveSong(h2)), Array.from(norm), 'play-once list normalised');
+        assert.throws(() => e2.loadSong(h2, raw), 'engine rejects a restart past the list end');
+        e2.destroy(h2);
+        // the engine grammar and validate agree on a bare transpose at the list end
+        const bare = M.emptySong(); bare.subtunes[0][0] = { list: Uint8Array.from([1, 0xE5]), restart: 0 };
+        assert.throws(() => M.validate(bare));
+        const { eng: e3, h: h3 } = fresh();
+        assert.throws(() => e3.loadSong(h3, M.serialize(bare)), 'engine rejects a bare transpose at the list end');
+        e3.destroy(h3);
+    }
+
+    const zip = process.env.AURAGO_SID_CACHE || ((process.env.USERPROFILE || process.env.HOME || '') + '/.cache/aurago-sid-wasm/dl');
+    const examples = fs.existsSync(zip + '/examples') ? fs.readdirSync(zip + '/examples').filter((f) => /\.sng$/i.test(f)) : [];
+    if (!examples.length) p2aSkip('GoatTracker examples (unpacked cache examples/ missing)');
+    for (const f of examples) {
+        const once = M.serialize(M.parse(new Uint8Array(fs.readFileSync(zip + '/examples/' + f))));
+        { const { eng: ee, h: hh } = fresh(); ee.loadSong(hh, once); assert.deepEqual(Array.from(ee.saveSong(hh)), Array.from(once), 'engine round trip ' + f); ee.destroy(hh); }
+        assert.deepEqual(Array.from(M.serialize(M.parse(once))), Array.from(once), 'stable re-parse ' + f);
+    }
+}
+
 async function p2aRuntime() {
     p2aModelCore();
     p2aModelExtras();
     p2aEditor();
+    p2aOracle();
     // p2aRuntime: end of calls
 }
 // ==== end p2aRuntime ====
