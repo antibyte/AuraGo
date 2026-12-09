@@ -32,6 +32,8 @@ func RuntimeMessage(number int) string {
 		return "Input past end of file"
 	case 91:
 		return "Object variable not set"
+	case 1000:
+		return "Unhandled exception"
 	}
 	return "Runtime error " + strconv.Itoa(number)
 }

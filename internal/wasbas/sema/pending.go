@@ -6,13 +6,6 @@ import (
 	"aurago/internal/wasbas/types"
 )
 
-// The P4a constructs that Part E implements give a clean WB4001 until then
-// (Part B contract C5): Try and Throw. Part E deletes the cases here and the
-// rows in pending_test.go.
-func init() {
-	stmtHandlers = append(stmtHandlers, (*checker).pendingStmt)
-}
-
 // wantHandlers check target-typed expressions (array literals, lambdas) against
 // the type their context expects. ok is false when a handler does not apply;
 // the result is recorded like an expression handler's.
@@ -39,18 +32,6 @@ func (c *checker) exprWant(e ast.Expr, want types.Type) types.Type {
 // unsupported reports WB4001 for feature at span.
 func (c *checker) unsupported(span source.Span, feature string) {
 	c.report("WB4001", span, "feature", feature)
-}
-
-func (c *checker) pendingStmt(s ast.Stmt) bool {
-	switch s := s.(type) {
-	case *ast.TryStmt:
-		c.unsupported(keywordSpan(s.S, len("Try")), "Try")
-	case *ast.ThrowStmt:
-		c.unsupported(keywordSpan(s.S, len("Throw")), "Throw")
-	default:
-		return false
-	}
-	return true
 }
 
 // arrayOf makes the array type of elem with rank dimensions. Arrays of arrays

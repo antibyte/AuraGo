@@ -28,10 +28,10 @@ func exported(sym *Symbol) bool {
 	return sym.Public && sym.Module != nil && !sym.Module.Entry
 }
 
-// unreachable walks one statement list. After GoTo, Exit, Continue, Return or
-// End the following statements are unreachable until the next label; each
-// such run warns once, at its first executable statement. Nested lists are
-// walked on their own.
+// unreachable walks one statement list. After GoTo, Exit, Continue, Return,
+// End or Throw the following statements are unreachable until the next label;
+// each such run warns once, at its first executable statement. Nested lists
+// (the parts of a Try included) are walked on their own.
 func (c *checker) unreachable(list []ast.Stmt) {
 	reachable, warned := true, false
 	for _, s := range list {
@@ -71,7 +71,7 @@ func executable(s ast.Stmt) bool {
 // jumps reports statements after which the next statement does not run.
 func jumps(s ast.Stmt) bool {
 	switch s.(type) {
-	case *ast.GoToStmt, *ast.ExitStmt, *ast.ContinueStmt, *ast.ReturnStmt, *ast.EndStmt:
+	case *ast.GoToStmt, *ast.ExitStmt, *ast.ContinueStmt, *ast.ReturnStmt, *ast.EndStmt, *ast.ThrowStmt:
 		return true
 	}
 	return false
@@ -104,19 +104,27 @@ func bodies(s ast.Stmt) [][]ast.Stmt {
 		return [][]ast.Stmt{s.Body}
 	case *ast.ForEachStmt:
 		return [][]ast.Stmt{s.Body}
+	case *ast.TryStmt:
+		out := [][]ast.Stmt{s.Body}
+		for _, cl := range s.Catches {
+			if cl != nil {
+				out = append(out, cl.Body)
+			}
+		}
+		return append(out, s.Finally)
 	}
 	return nil
 }
 
-// endsWithJump reports a body whose last statement is End or GoTo, so that
-// falling off the end without a result cannot happen there.
+// endsWithJump reports a body whose last statement is End, GoTo or Throw, so
+// that falling off the end without a result cannot happen there.
 func endsWithJump(body []ast.Stmt) bool {
 	for i := len(body) - 1; i >= 0; i-- {
 		if body[i] == nil {
 			continue
 		}
 		switch body[i].(type) {
-		case *ast.EndStmt, *ast.GoToStmt:
+		case *ast.EndStmt, *ast.GoToStmt, *ast.ThrowStmt:
 			return true
 		}
 		return false

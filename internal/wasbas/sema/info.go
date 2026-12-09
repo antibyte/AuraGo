@@ -47,6 +47,9 @@ type Info struct {
 	ForEach map[*ast.ForEachStmt]*ForEachInfo
 	// Lambdas maps every checked lambda to its procedure (Part C).
 	Lambdas map[*ast.LambdaExpr]*Proc
+	// ErrUses marks every checked Err.Number (true) and Err.Description
+	// (false) selector (Part E, P4a-13).
+	ErrUses map[*ast.SelectorExpr]bool
 }
 
 func newInfo() *Info {
@@ -68,6 +71,7 @@ func newInfo() *Info {
 		TypeRefs:  map[*ast.TypeRef]types.Type{},
 		ForEach:   map[*ast.ForEachStmt]*ForEachInfo{},
 		Lambdas:   map[*ast.LambdaExpr]*Proc{},
+		ErrUses:   map[*ast.SelectorExpr]bool{},
 	}
 }
 

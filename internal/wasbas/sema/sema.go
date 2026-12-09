@@ -110,6 +110,9 @@ type checker struct {
 	preludeState
 	lambdaState
 	genericState
+
+	// Part E state: the Catch bodies being checked (exceptions.go).
+	excState
 }
 
 func newChecker(opts Options) *checker {

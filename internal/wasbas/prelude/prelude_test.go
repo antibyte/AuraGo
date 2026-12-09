@@ -26,6 +26,18 @@ var uses = map[string]string{
 		"Dim st As New Stack(Of Double)\n" +
 		"st.Push(1.5)\n" +
 		"Print xs.Count; ks(0); s.Add(4); q.Dequeue(); st.Pop()\n",
+	"exceptions": "Try\n" +
+		"    Throw New RuntimeError(5)\n" +
+		"Catch e As RuntimeError When e.Number = 5\n" +
+		"    Print e.Message; Err.Number; Err.Description\n" +
+		"Catch e As Exception\n" +
+		"    Print e.Message\n" +
+		"Finally\n" +
+		"    Print \"done\"\n" +
+		"End Try\n" +
+		"Dim x As Exception = New Exception(\"m\")\n" +
+		"Dim r As RuntimeError = New RuntimeError(9)\n" +
+		"Print r.Number; r.Message; x.Message\n",
 	"vec": "Dim a As Vec2 = Vec2(3, 4)\n" +
 		"Dim b As Vec2 = -a + a * 2.0 - 2.0 * a / 2.0\n" +
 		"Print a.Length(); a.Normalized().X; a.Dot(b); a = b; a <> b\n" +
