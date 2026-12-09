@@ -8,8 +8,21 @@
 //   against dead ends: none may get stuck (no command left) or run out of turns (`--max-turns`).
 // Each ending of a full-size story therefore also needs a scripted walkthrough in that story's own test.
 //
+// Scripted routes are the proof for such a story. If assets/aura-saga/stories/<story>/routes.json exists (or
+// --routes <file> is given), every route in it is replayed on a fresh start before the walks:
+//   { "version": 1, "story": "<id>", "routes": { "<name>": { "ending": "<ending id>", "commands": ["go:n", ...],
+//     "windows": [ { "window": "<window id>", "option": "<option id>" }, ... ] } } }
+// Window policy: a window event is answered with the fallback that SG.director.pickFallback chooses. Without a
+// `windows` list, the first option of that fallback is taken (no option if it has none). With a `windows` list the
+// route is strict: the n-th window shown must be the n-th entry, and its option (default: the first one) must exist
+// in the fallback shown; a window nobody listed, an entry that never came up, a missing option, a command that is
+// not enabled, a command refused by the engine and an ending other than `ending` (or reached too early) are errors
+// (exit 1) that name the route and the step. An ending that a route reached counts as found ("found by a route").
+// The walks still run: they are the evidence against dead ends.
+//
 // Usage: node scripts/aura-saga-sim.mjs <story> [--seed <text>] [--max-states <n>] [--walks <n>] [--max-turns <n>]
-//        [--root <dir>]
+//        [--root <dir>] [--routes <file>]
+import fs from 'node:fs';
 import path from 'node:path';
 import { loadCore, ROOT_DIR } from './aura-saga-test-kit.mjs';
 import { ID_RE, isEntry, optionValue, readStoryFiles, readStoryTable } from './aura-saga-lint.mjs';
@@ -57,7 +70,7 @@ function emptyWalks() {
 function emptyReport() {
     return {
         states: 0, truncated: false, complete: false, endings: {}, unreachableEndings: [], deadEnds: [], errors: [],
-        walks: emptyWalks(),
+        routes: {}, walks: emptyWalks(),
     };
 }
 
@@ -387,6 +400,157 @@ function runWalks(SG, pack, table, opts, endingIds, errors) {
     return { walks, paths };
 }
 
+// ---- scripted routes ---------------------------------------------------------------------------
+
+const ROUTE_KEYS = ['ending', 'commands', 'windows'];
+
+export function routesPath(storyId, root = ROOT_DIR) {
+    return path.join(root, 'assets', 'aura-saga', 'stories', storyId, 'routes.json');
+}
+
+// The parsed routes file of a story, or null when it has none. `file` overrides the default place.
+export function readRoutes(storyId, root = ROOT_DIR, file = null) {
+    const target = file || routesPath(storyId, root);
+    if (!fs.existsSync(target)) {
+        if (file) throw new Error(`routes file ${file} is missing`);
+        return null;
+    }
+    try {
+        return JSON.parse(fs.readFileSync(target, 'utf8').replace(/^\uFEFF/, ''));
+    } catch (err) {
+        throw new Error(`routes file ${target}:${message(err)}`);
+    }
+}
+
+// Problems of the routes file itself (shape, ending ids), as messages. An empty list means it can be replayed.
+export function checkRoutes(data, storyId, endingIds) {
+    const out = [];
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return ['routes: the file must be an object'];
+    if (data.version !== 1) out.push('routes: version must be 1');
+    if (data.story !== storyId) out.push(`routes: story must be "${storyId}"`);
+    const routes = data.routes;
+    if (!routes || typeof routes !== 'object' || Array.isArray(routes)) return out.concat('routes: "routes" must be an object');
+    for (const name of Object.keys(routes)) {
+        const r = routes[name];
+        const at = `route ${name}:`;
+        if (!ID_RE.test(name)) out.push(`${at} the name must be an id`);
+        if (!r || typeof r !== 'object' || Array.isArray(r)) {
+            out.push(`${at} must be an object`);
+            continue;
+        }
+        for (const key of Object.keys(r)) if (!ROUTE_KEYS.includes(key)) out.push(`${at} unknown key ${key}`);
+        if (!endingIds.includes(r.ending)) out.push(`${at} ending ${JSON.stringify(r.ending)} is not an ending of the story`);
+        if (!Array.isArray(r.commands) || r.commands.length === 0
+            || !r.commands.every((c) => typeof c === 'string' && c !== '')) {
+            out.push(`${at} commands must be a non-empty list of command ids`);
+        }
+        if (r.windows !== undefined) {
+            const ok = Array.isArray(r.windows) && r.windows.every((w) => w && typeof w === 'object' && !Array.isArray(w)
+                && typeof w.window === 'string' && ID_RE.test(w.window)
+                && (w.option === undefined || typeof w.option === 'string')
+                && Object.keys(w).every((k) => k === 'window' || k === 'option'));
+            if (!ok) out.push(`${at} windows must be a list of { window, option } answers (a window id, an optional option, no other keys)`);
+        }
+    }
+    return out;
+}
+
+// Replays one route on a fresh start. Never throws on a broken route: `error` says what went wrong at which `step`
+// (0 = the start, n = the n-th command). `steps` holds { id, events, state } for every command that ran (events
+// include those of the windows it opened); `start` is { events, state } after the start. A route with an error
+// returns what it had until then.
+export function replayRoute(SG, pack, route, options = {}) {
+    const seed = String(options.seed === undefined ? SIM_DEFAULTS.seed : options.seed);
+    const strict = Array.isArray(route.windows);
+    const answers = strict ? route.windows.slice() : [];
+    let answered = 0;
+    const result = { ok: false, error: null, step: 0, command: null, ending: null, state: null, start: null, steps: [] };
+    const fail = (step, command, msg) => {
+        result.error = `step ${step}${command ? ` (${command})` : ''}: ${msg}`;
+        result.step = step;
+        result.command = command;
+        return result;
+    };
+    // Answers the window events of one step; returns the state and the events, or a message string on a problem.
+    const settle = (state, events) => {
+        let current = state;
+        let all = Array.from(events, plain);
+        let evs = all;
+        for (let n = 0; ; n += 1) {
+            const win = findWindow(evs);
+            if (!win) return { state: current, events: all };
+            if (n >= WINDOW_CHAIN) return `window loop at window ${win.id}`;
+            const fallback = SG.director.pickFallback(pack, current, win.id);
+            if (!fallback) return `window ${win.id} has no fallback to show`;
+            const options = Array.from(fallback.options || []);
+            let wanted = null;
+            if (strict) {
+                const entry = answers[answered];
+                if (!entry) return `unexpected window ${win.id} (the route lists no answer for it)`;
+                if (entry.window !== win.id) return `unexpected window ${win.id} (the route expects ${entry.window})`;
+                answered += 1;
+                wanted = entry.option === undefined ? null : entry.option;
+            }
+            let option = null;
+            if (wanted !== null) {
+                option = options.find((o) => o.id === wanted) || null;
+                if (!option) return `window ${win.id}: fallback ${fallback.id} has no option ${wanted}`;
+            } else if (options.length) option = options[0];
+            const out = SG.engine.applyOption(pack, current, win.id, {
+                bundle: option && option.bundle != null ? option.bundle : null,
+                fallback: fallback.id,
+                fact: null,
+            });
+            current = out.state;
+            evs = Array.from(out.events, plain);
+            all = all.concat(evs);
+            if (evs.some((e) => e && e.t === 'refuse')) return `window ${win.id}: the option was refused`;
+        }
+    };
+    try {
+        const started = SG.engine.start(pack, seed);
+        const first = settle(started.state, started.events);
+        if (typeof first === 'string') return fail(0, null, first);
+        let state = first.state;
+        result.start = { events: first.events, state };
+        for (let i = 0; i < route.commands.length; i += 1) {
+            const id = route.commands[i];
+            const step = i + 1;
+            if (endingOf(state)) return fail(step, id, `the story already ended with ${endingOf(state)}`);
+            const cmd = Array.from(SG.commands.list(pack, state)).find((c) => c.id === id);
+            if (!cmd) return fail(step, id, 'the command is not available here');
+            if (!cmd.enabled) return fail(step, id, `the command is not enabled${cmd.why ? ` (${cmd.why})` : ''}`);
+            const res = SG.engine.apply(pack, state, id);
+            const refused = Array.from(res.events).find((e) => e && e.t === 'refuse');
+            if (refused) return fail(step, id, `refused: ${JSON.stringify(refused)}`);
+            const next = settle(res.state, res.events);
+            if (typeof next === 'string') return fail(step, id, next);
+            state = next.state;
+            result.steps.push({ id, events: next.events, state });
+        }
+        result.state = state;
+        result.ending = endingOf(state);
+        if (result.ending !== route.ending) {
+            return fail(route.commands.length, route.commands[route.commands.length - 1],
+                `the route ends with ${result.ending === null ? 'no ending' : result.ending}, expected ${route.ending}`);
+        }
+        if (strict && answered < answers.length) {
+            return fail(route.commands.length, null, `the window answer for ${answers[answered].window} never came up`);
+        }
+        result.ok = true;
+        return result;
+    } catch (err) {
+        return fail(result.steps.length + 1, route.commands[result.steps.length] || null, `the engine threw: ${message(err)}`);
+    }
+}
+
+// Replays every route of `data`: { <name>: result } (see replayRoute).
+export function replayRoutes(SG, pack, data, options = {}) {
+    const out = {};
+    for (const name of Object.keys(data.routes)) out[name] = replayRoute(SG, pack, data.routes[name], options);
+    return out;
+}
+
 export function simulateFiles(files, table, options = {}) {
     const opts = settings(options);
     const SG = core();
@@ -405,6 +569,8 @@ export function simulateFiles(files, table, options = {}) {
         return report;
     }
     const endingIds = Array.from(pack.story.endings || [], String);
+    const routeData = options.routes || null;
+    const routeErrors = routeData ? checkRoutes(routeData, String(pack.id), endingIds) : [];
     let graph;
     try {
         graph = search(SG, pack, opts, errors);
@@ -416,6 +582,23 @@ export function simulateFiles(files, table, options = {}) {
     report.truncated = graph.truncated;
     report.complete = !graph.truncated && errors.list().length === 0;
     if (report.complete) report.deadEnds = findDeadEnds(graph);
+    // Routes first: a route that works is the proof of its ending; one that does not is an error.
+    const routed = {};
+    if (routeData && routeErrors.length === 0) {
+        const results = replayRoutes(SG, pack, routeData, { seed: opts.seed });
+        for (const name of Object.keys(results)) {
+            const r = results[name];
+            const commands = routeData.routes[name].commands;
+            report.routes[name] = {
+                ok: r.ok, ending: routeData.routes[name].ending, commands: commands.length,
+                step: r.ok ? null : r.step, error: r.error,
+            };
+            if (r.ok) {
+                const best = routed[r.ending];
+                if (!best || commands.length < best.shortest.length) routed[r.ending] = { route: name, shortest: commands.slice() };
+            }
+        }
+    }
     const walked = runWalks(SG, pack, table && typeof table === 'object' ? table : {}, opts, endingIds, errors);
     report.walks = walked.walks;
     // `shortest` is the shortest path when the search found the ending, and the path of one walk otherwise.
@@ -423,6 +606,8 @@ export function simulateFiles(files, table, options = {}) {
         const idx = graph.ending.indexOf(id);
         if (idx >= 0) {
             report.endings[id] = { reachable: true, by: 'search', shortest: pathTo(graph, idx) };
+        } else if (routed[id]) {
+            report.endings[id] = { reachable: true, by: 'route', route: routed[id].route, shortest: routed[id].shortest };
         } else if (walked.paths[id]) {
             report.endings[id] = { reachable: true, by: 'walk', shortest: walked.paths[id] };
         } else {
@@ -430,7 +615,10 @@ export function simulateFiles(files, table, options = {}) {
             report.unreachableEndings.push(id);
         }
     }
-    report.errors = errors.list();
+    report.errors = errors.list().concat(routeErrors);
+    for (const name of Object.keys(report.routes)) {
+        if (!report.routes[name].ok) report.errors.push(`route ${name} ${report.routes[name].error}`);
+    }
     return report;
 }
 
@@ -439,7 +627,8 @@ export function simulateStory(storyId, options = {}) {
     const root = options.root || ROOT_DIR;
     const files = readStoryFiles(storyId, root);
     const locale = files.story && typeof files.story.sourceLocale === 'string' ? files.story.sourceLocale : 'de';
-    return simulateFiles(files, readStoryTable(storyId, locale, root), options);
+    const routes = options.routes || readRoutes(storyId, root, options.routesFile || null);
+    return simulateFiles(files, readStoryTable(storyId, locale, root), Object.assign({}, options, { routes }));
 }
 
 function parseArgs(argv) {
@@ -466,12 +655,15 @@ function parseArgs(argv) {
         } else if (arg === '--root') {
             args.root = path.resolve(optionValue(argv, i, arg));
             i += 1;
+        } else if (arg === '--routes') {
+            args.options.routesFile = path.resolve(optionValue(argv, i, arg));
+            i += 1;
         } else if (!arg.startsWith('--') && args.story === null) args.story = arg;
         else throw new Error(`unknown argument ${arg}`);
     }
     if (!args.story) {
         throw new Error('usage: node scripts/aura-saga-sim.mjs <story> [--seed <text>] [--max-states <n>] [--walks <n>] '
-            + '[--max-turns <n>] [--root <dir>]');
+            + '[--max-turns <n>] [--root <dir>] [--routes <file>]');
     }
     return args;
 }
@@ -485,12 +677,18 @@ export function reportLines(storyId, report) {
         lines.push(`sim ${storyId}: ${report.states} states, search finished with errors: endings and dead ends are not proven`);
     }
     for (const [id, info] of Object.entries(report.endings)) {
-        if (info.reachable) {
+        if (info.reachable && info.by === 'route') {
+            lines.push(`ending ${id}: reachable in ${info.shortest.length} commands (found by route ${info.route})`);
+        } else if (info.reachable) {
             const how = info.by === 'search' ? 'shortest path' : 'found by a walk';
             lines.push(`ending ${id}: reachable in ${info.shortest.length} commands (${how}): ${info.shortest.join(' ')}`);
         } else {
             lines.push(`ending ${id}: ${report.complete ? 'UNREACHABLE' : 'NOT FOUND'}`);
         }
+    }
+    for (const [name, r] of Object.entries(report.routes || {})) {
+        lines.push(r.ok ? `route ${name}: ${r.ending} in ${r.commands} commands`
+            : `route ${name}: FAILED expecting ${r.ending}: ${r.error}`);
     }
     if (report.complete) {
         const more = report.deadEnds.length >= DEAD_END_LIMIT ? ` (first ${DEAD_END_LIMIT})` : '';

@@ -238,6 +238,16 @@ Ein zweiter Absatz.
   evidence against dead ends. The same holds when the search recorded an error: the report then says "search
   finished with errors" and proves nothing. It exits 1 for an ending nobody found, a dead end, a walk that got
   stuck or ran out of turns, or an error.
+- Routes: `assets/aura-saga/stories/<story>/routes.json` (or `--routes <file>`) holds scripted walkthroughs,
+  `{ "version": 1, "story": "<id>", "routes": { "<name>": { "ending": "<id>", "commands": ["go:n", ...], "windows": [...] } } }`.
+  The simulator replays each route on a fresh start before the walks. An ending that a route reached counts as found
+  ("found by route <name>"), which is the proof for a story too big for the search. A route that uses a command that is
+  not enabled, is refused, or ends elsewhere than `ending` is an error (exit 1) naming the route and the step. Window
+  policy: a window is answered with the fallback that `SG.director.pickFallback` picks and the first option of it.
+  A `windows` list makes the route strict: entries `{ "window": "<id>", "option": "<id>" }` answer the shown windows
+  in order (option omitted: the first one), and a window nobody listed, an unused entry or a missing option is an error.
+  A story's own suite (`scripts/test-aura-saga-<story>.mjs`) replays the same file and asserts what makes each route
+  that route; `replayRoute` in `aura-saga-sim.mjs` returns every step's events and state for that.
 - New story skeleton: `node scripts/aura-saga-new.mjs <story>`. It writes all files or none, and it refuses an id
   that already has a pack folder, a source folder or a text table, Windows device names such as `con`, and a
   `--title` that would break the source file.
