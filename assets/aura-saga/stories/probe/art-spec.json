@@ -1,0 +1,114 @@
+{
+  "version": 1,
+  "story": "probe",
+  "paper": "#d9d2c2",
+  "style": "Painterly book illustration in muted gouache with soft visible brush strokes. Limited palette: slate blue-grey (#3a4a58), deep ink blue (#1d2730), warm paper beige (#d9d2c2), rust accents (#b4643c) and lamp-light gold (#f2c879). Quiet, melancholic late dusk on a wide northern river. No text, no letters, no signature, no frame, no border.",
+  "pictures": {
+    "prolog": {
+      "prompt": "Seen from the end of a dirt path at the water's edge: a wide brown river at late dusk, its surface smooth with slow eddies. On the far bank a slope rises under a dark tree line blurred in mist, and halfway up the slope stands a single old house with one warmly lit window. At the left edge of the near bank the first grey planks of a wooden jetty begin. The sun has just set behind the trees; a pale band of sky over deepening blue. Wide, still and empty.",
+      "ref": null,
+      "focusY": 0.5
+    },
+    "steg": {
+      "prompt": "A long jetty of weathered grey planks runs from the lower left out into a wide brown river. At its far end a flat wooden ferry with a simple railing is moored with two ropes; river water washes over the edge of its deck. Along the jetty's railing stands a wooden bench with peeling paint. At the right edge, on the bank, a small timber ferry house with a steep roof; one window glows with warm lamp light. A wooden ladder leads down from the jetty to the shore below. Across the river the far bank and its trees dissolve in mist. Late dusk. The jetty and the ferry deck are empty, with clear standing room on the ferry deck.",
+      "ref": null,
+      "focusY": 0.5
+    },
+    "haus": {
+      "prompt": "Interior of a small low-ceilinged ferry house at dusk. A heavy wooden table with a large open ledger and an inkwell with a quill. Against the wall a pine cupboard whose door hangs crooked on its hinges. A cold iron stove. At the back a narrow plank door with a shiny new lock. At the side the front door stands open onto grey jetty planks and the river in the last light. Coils of rope and a tar bucket in a corner. A shaft of evening light falls from a small window at the upper right, dust hanging in it. No lamp anywhere in the room.",
+      "ref": null,
+      "focusY": 0.5
+    },
+    "kammer": {
+      "prompt": "A tiny bare room under the roof of a ferry house: a narrow wooden bed frame without a blanket, a single wooden chair, a small window looking out over the river, barely larger than a book. The window sill is grey with dust except for one clean rectangular spot, as if something had lain there; the sill is otherwise empty. At the side a back door stands ajar onto a steep outdoor stair down to the shore. Dim evening light with a warm glow from the right.",
+      "ref": null,
+      "focusY": 0.5
+    },
+    "ufer": {
+      "prompt": "A riverbank at dusk seen from near the water: gravel and black stones, tufts of reeds, the dark wooden piles of a jetty rising at the left with a wooden ladder leading up to its planks. Flat stones near the waterline and one large flat stone in the middle foreground. Wide open brown water to the right and the far bank lost in mist. Empty: no boat, no shells.",
+      "ref": null,
+      "focusY": 0.5
+    },
+    "ufer_flut": {
+      "prompt": "The same riverbank as in the attached image, from the same viewpoint, after the river has risen: the gravel is gone under brown water, the reeds stand half submerged, only the tops of the largest stones still show. The ladder at the jetty piles now ends high above the water and its lowest rung is broken off. Darker sky, a stronger current with small eddies. Empty: no boat.",
+      "ref": "ufer",
+      "focusY": 0.5
+    },
+    "kahn": {
+      "prompt": "View from the stern along a narrow wooden rowing boat on a river at dusk: wet planks with a little water in the bottom, three thwarts, two wooden oars lying across the thwarts, a mooring line running out over the bow. Beyond the bow the far bank is only a dark line under a pale sky. The wood has no carvings or markings.",
+      "ref": null,
+      "focusY": 0.5
+    },
+    "drueben": {
+      "prompt": "Night on the far bank of the river: the wooden bow of a rowing boat pushed up onto sand at the bottom of the picture. A slope rises with a path leading up to an old house; one window is warmly lit. Behind, the dark river with low mist; faint stars.",
+      "ref": "prolog",
+      "focusY": 0.5
+    },
+    "cover": {
+      "prompt": "The ferry at its jetty in the last light of dusk, seen from the shore: the dark shape of a flat ferry and the long line of planks against bright water; across the river one warmly lit window on a dark slope. Strong, simple shapes and a clear silhouette that still reads when the picture is small. Plenty of calm sky.",
+      "ref": "steg",
+      "focusY": 0.5
+    },
+    "ending_ueberfahrt": {
+      "prompt": "At night a narrow path climbs a grassy slope towards an old house whose front door stands wide open; warm light spills from the doorway and from one window onto the path. The river glints far below.",
+      "ref": "drueben",
+      "focusY": 0.5
+    },
+    "ending_bleiben": {
+      "prompt": "Grey early dawn over the wide river, seen from the jetty: the flat ferry has cast off and moves slowly away towards the far bank, empty, its ropes trailing in the water. Across the river, on the slope, the old house stands with dark windows. Cold pale light, mist on the water.",
+      "ref": "steg",
+      "focusY": 0.5
+    },
+    "ending_nacht": {
+      "prompt": "Deep night and flood at the jetty: the river has risen over the planks, which show only as a dark line under moving water; the flat ferry strains at its two taut ropes, tilted by the current. Across the river one window burns with warm light. Heavy dark sky, no moon.",
+      "ref": "steg",
+      "focusY": 0.5
+    }
+  },
+  "sheets": {
+    "faehrmann": {
+      "prompt": "An old ferryman standing, seen from the front at a slight three-quarter angle: weathered face with grey stubble, a flat cap, a dark wool sweater with the sleeves rolled up over strong forearms, canvas trousers, tall rubber boots. He holds a thick rope in both hands at waist height and splices it without looking at it. Full figure from cap to boots. Between the frames only his hands and the rope move a little; body, face and feet stay exactly the same.",
+      "ref": null,
+      "grid": [2, 2],
+      "frames": 4,
+      "cellH": 420,
+      "refH": 130,
+      "pivot": "feet",
+      "clips": { "idle": { "frames": [0, 1, 2, 3, 2, 1], "ms": 420, "loop": true } },
+      "default": "idle"
+    },
+    "kind": {
+      "prompt": "A child of about eight in a far too large dark jacket with rolled-up sleeves, barefoot, with messy hair, crouching on a flat grey stone and reaching down with one wet finger to draw signs on the stone, seen from the side at a three-quarter angle. Full figure including the flat stone it crouches on. Between the frames only the drawing arm moves a little; everything else stays exactly the same.",
+      "ref": null,
+      "grid": [2, 2],
+      "frames": 4,
+      "cellH": 300,
+      "refH": 240,
+      "pivot": "feet",
+      "clips": { "idle": { "frames": [0, 1, 2, 3, 2, 1], "ms": 420, "loop": true } },
+      "default": "idle"
+    },
+    "kind_flut": {
+      "prompt": "The same child of about eight in the far too large dark jacket with rolled-up sleeves, barefoot, with messy hair, now standing upright and still, arms hanging at its sides, no longer drawing, looking out over the water, seen from the side at a three-quarter angle. Full figure from hair to bare feet; the soles rest on the bottom edge of the figure. No stone, no ground, no water and no shadow drawn. Between the frames only the hem of the jacket and the hair move a little in the wind; everything else stays exactly the same.",
+      "ref": "kind",
+      "grid": [2, 2],
+      "frames": 4,
+      "cellH": 380,
+      "refH": 255,
+      "pivot": "feet",
+      "clips": { "idle": { "frames": [0, 1, 2, 3, 2, 1], "ms": 520, "loop": true } },
+      "default": "idle"
+    },
+    "boot": {
+      "prompt": "A small empty wooden rowing boat seen from the side, two oars resting inside, a mooring line hanging from the bow. Only the boat: no water surface, no reflection. Between the frames the boat rocks gently, tilting a few degrees forward and back around its middle.",
+      "ref": null,
+      "grid": [2, 2],
+      "frames": 4,
+      "cellH": 160,
+      "refH": 70,
+      "pivot": "feet",
+      "clips": { "rock": { "frames": [0, 1, 2, 1], "ms": 600, "loop": true } },
+      "default": "rock"
+    }
+  }
+}

@@ -1,0 +1,168 @@
+{
+  "files": [
+    {
+      "bytes": 60624,
+      "file": "boot.webp",
+      "kind": "sheet",
+      "prompt": "Painterly book illustration in muted gouache with soft visible brush strokes. Limited palette: slate blue-grey (#3a4a58), deep ink blue (#1d2730), warm paper beige (#d9d2c2), rust accents (#b4643c) and lamp-light gold (#f2c879). Quiet, melancholic late dusk on a wide northern river. No text, no letters, no signature, no frame, no border. A sprite sheet: exactly 4 frames of the same subject in a regular 2×2 grid of equal cells, on a genuinely transparent alpha background (not a painted checkerboard, no ground, no shadow plate). The subject is the same size and in the same position in every cell and fills about 80 % of the cell height. No text, no grid lines. A small empty wooden rowing boat seen from the side, two oars resting inside, a mooring line hanging from the bow. Only the boat: no water surface, no reflection. Between the frames the boat rocks gently, tilting a few degrees forward and back around its middle.",
+      "ref": null,
+      "sha256": "095b22c7fde63691b0e985e10ed67548ba15ad190ad9ac2e457b71763d934445",
+      "source": "boot.png",
+      "sourceSha256": "514185ea4efafb9081ade1af2242d8c7910b1c32913305e8b0e28272b606d973"
+    },
+    {
+      "bytes": 138844,
+      "file": "cover.webp",
+      "kind": "picture",
+      "prompt": "Painterly book illustration in muted gouache with soft visible brush strokes. Limited palette: slate blue-grey (#3a4a58), deep ink blue (#1d2730), warm paper beige (#d9d2c2), rust accents (#b4643c) and lamp-light gold (#f2c879). Quiet, melancholic late dusk on a wide northern river. No text, no letters, no signature, no frame, no border. Wide landscape composition, 16:9. The ferry at its jetty in the last light of dusk, seen from the shore: the dark shape of a flat ferry and the long line of planks against bright water; across the river one warmly lit window on a dark slope. Strong, simple shapes and a clear silhouette that still reads when the picture is small. Plenty of calm sky. No people unless the description names them.",
+      "ref": "steg",
+      "sha256": "4b3e4329ada40aec9d9ef7f50d5e47720bf46fc3d2deb7c773a1f00c724bd3ff",
+      "source": "cover.png",
+      "sourceSha256": "65d31de781fcf58037690a3bcea6d88516c10ceddbe3f1c4ba9261f028f80b0f"
+    },
+    {
+      "bytes": 92204,
+      "file": "drueben.webp",
+      "kind": "picture",
+      "prompt": "Painterly book illustration in muted gouache with soft visible brush strokes. Limited palette: slate blue-grey (#3a4a58), deep ink blue (#1d2730), warm paper beige (#d9d2c2), rust accents (#b4643c) and lamp-light gold (#f2c879). Quiet, melancholic late dusk on a wide northern river. No text, no letters, no signature, no frame, no border. Wide landscape composition, 16:9. Night on the far bank of the river: the wooden bow of a rowing boat pushed up onto sand at the bottom of the picture. A slope rises with a path leading up to an old house; one window is warmly lit. Behind, the dark river with low mist; faint stars. No people unless the description names them.",
+      "ref": "prolog",
+      "sha256": "e0acadd1acc90274f28a34da4d0c38d0a16399ed1ed48841b890b187030652f5",
+      "source": "drueben.png",
+      "sourceSha256": "9c087a6dbffc0d8cb2fa252a5a4504f0b6f66a7b7f396b70671a7e1e2b3412e4"
+    },
+    {
+      "bytes": 184754,
+      "file": "ending_bleiben.webp",
+      "kind": "picture",
+      "prompt": "Painterly book illustration in muted gouache with soft visible brush strokes. Limited palette: slate blue-grey (#3a4a58), deep ink blue (#1d2730), warm paper beige (#d9d2c2), rust accents (#b4643c) and lamp-light gold (#f2c879). Quiet, melancholic late dusk on a wide northern river. No text, no letters, no signature, no frame, no border. Wide landscape composition, 16:9. Grey early dawn over the wide river, seen from the jetty: the flat ferry has cast off and moves slowly away towards the far bank, empty, its ropes trailing in the water. Across the river, on the slope, the old house stands with dark windows. Cold pale light, mist on the water. No people unless the description names them.",
+      "ref": "steg",
+      "sha256": "fa92e92a2ea59eafcd2c5ed53df5d2afa6354e05870a709479004f21a3a8be1a",
+      "source": "ending_bleiben.png",
+      "sourceSha256": "25489264ae19d14f41907767187494d1080c8be5ad2f0f8db7009ca5912724b1"
+    },
+    {
+      "bytes": 128832,
+      "file": "ending_nacht.webp",
+      "kind": "picture",
+      "prompt": "Painterly book illustration in muted gouache with soft visible brush strokes. Limited palette: slate blue-grey (#3a4a58), deep ink blue (#1d2730), warm paper beige (#d9d2c2), rust accents (#b4643c) and lamp-light gold (#f2c879). Quiet, melancholic late dusk on a wide northern river. No text, no letters, no signature, no frame, no border. Wide landscape composition, 16:9. Deep night and flood at the jetty: the river has risen over the planks, which show only as a dark line under moving water; the flat ferry strains at its two taut ropes, tilted by the current. Across the river one window burns with warm light. Heavy dark sky, no moon. No people unless the description names them.",
+      "ref": "steg",
+      "sha256": "c6a16b8333385a3dc3d32a812d8b23f3c25b7f3c71d41ea76c8145d5582e1dec",
+      "source": "ending_nacht.png",
+      "sourceSha256": "e217269f408cef86340d0d64203640a6a055de2d14a9d0eb92d5742ec196b04a"
+    },
+    {
+      "bytes": 142350,
+      "file": "ending_ueberfahrt.webp",
+      "kind": "picture",
+      "prompt": "Painterly book illustration in muted gouache with soft visible brush strokes. Limited palette: slate blue-grey (#3a4a58), deep ink blue (#1d2730), warm paper beige (#d9d2c2), rust accents (#b4643c) and lamp-light gold (#f2c879). Quiet, melancholic late dusk on a wide northern river. No text, no letters, no signature, no frame, no border. Wide landscape composition, 16:9. At night a narrow path climbs a grassy slope towards an old house whose front door stands wide open; warm light spills from the doorway and from one window onto the path. The river glints far below. No people unless the description names them.",
+      "ref": "drueben",
+      "sha256": "4a1de48e5e34becd31c2843da497588ffeb9f942970dd074e05c7cf1266fa4ac",
+      "source": "ending_ueberfahrt.png",
+      "sourceSha256": "da5d73481781c61c16dd953754e2b7a9f304944fd300580a81931879d8ebafe1"
+    },
+    {
+      "bytes": 92424,
+      "file": "faehrmann.webp",
+      "kind": "sheet",
+      "prompt": "Painterly book illustration in muted gouache with soft visible brush strokes. Limited palette: slate blue-grey (#3a4a58), deep ink blue (#1d2730), warm paper beige (#d9d2c2), rust accents (#b4643c) and lamp-light gold (#f2c879). Quiet, melancholic late dusk on a wide northern river. No text, no letters, no signature, no frame, no border. A sprite sheet: exactly 4 frames of the same subject in a regular 2×2 grid of equal cells, on a genuinely transparent alpha background (not a painted checkerboard, no ground, no shadow plate). The subject is the same size and in the same position in every cell and fills about 80 % of the cell height. No text, no grid lines. An old ferryman standing, seen from the front at a slight three-quarter angle: weathered face with grey stubble, a flat cap, a dark wool sweater with the sleeves rolled up over strong forearms, canvas trousers, tall rubber boots. He holds a thick rope in both hands at waist height and splices it without looking at it. Full figure from cap to boots. Between the frames only his hands and the rope move a little; body, face and feet stay exactly the same.",
+      "ref": null,
+      "sha256": "1c7966d22e8f81515c657fd41c9e18ce999d2d765209d48baefbe6eb39724e7c",
+      "source": "faehrmann.png",
+      "sourceSha256": "f8ce148d71c5a6083f7592fd6a44d5a295946b815257465c62ae0cdbc2fc6c58"
+    },
+    {
+      "bytes": 107074,
+      "file": "haus.webp",
+      "kind": "picture",
+      "prompt": "Painterly book illustration in muted gouache with soft visible brush strokes. Limited palette: slate blue-grey (#3a4a58), deep ink blue (#1d2730), warm paper beige (#d9d2c2), rust accents (#b4643c) and lamp-light gold (#f2c879). Quiet, melancholic late dusk on a wide northern river. No text, no letters, no signature, no frame, no border. Wide landscape composition, 16:9. Interior of a small low-ceilinged ferry house at dusk. A heavy wooden table with a large open ledger and an inkwell with a quill. Against the wall a pine cupboard whose door hangs crooked on its hinges. A cold iron stove. At the back a narrow plank door with a shiny new lock. At the side the front door stands open onto grey jetty planks and the river in the last light. Coils of rope and a tar bucket in a corner. A shaft of evening light falls from a small window at the upper right, dust hanging in it. No lamp anywhere in the room. No people unless the description names them.",
+      "ref": null,
+      "sha256": "b3a66ffaaa466b4895cdaf207f742cf47fae4f312ce3b3639466d91ed9fcfaba",
+      "source": "haus.png",
+      "sourceSha256": "fc6bc207a58ae5d19c3182c58fc1ed6c2b10dc0c6a1e4e13db58b2f0e4db43d1"
+    },
+    {
+      "bytes": 91506,
+      "file": "kahn.webp",
+      "kind": "picture",
+      "prompt": "Painterly book illustration in muted gouache with soft visible brush strokes. Limited palette: slate blue-grey (#3a4a58), deep ink blue (#1d2730), warm paper beige (#d9d2c2), rust accents (#b4643c) and lamp-light gold (#f2c879). Quiet, melancholic late dusk on a wide northern river. No text, no letters, no signature, no frame, no border. Wide landscape composition, 16:9. View from the stern along a narrow wooden rowing boat on a river at dusk: wet planks with a little water in the bottom, three thwarts, two wooden oars lying across the thwarts, a mooring line running out over the bow. Beyond the bow the far bank is only a dark line under a pale sky. The wood has no carvings or markings. No people unless the description names them.",
+      "ref": null,
+      "sha256": "c52f67979cefbd1ed8e24f7c645d9f81c99c02359e3cd7e7900883fd43d0f5c1",
+      "source": "kahn.png",
+      "sourceSha256": "599cdcba37f6c18dbe9ac937b046378c5b12b4061155fa0064f7fae5072e85be"
+    },
+    {
+      "bytes": 72880,
+      "file": "kammer.webp",
+      "kind": "picture",
+      "prompt": "Painterly book illustration in muted gouache with soft visible brush strokes. Limited palette: slate blue-grey (#3a4a58), deep ink blue (#1d2730), warm paper beige (#d9d2c2), rust accents (#b4643c) and lamp-light gold (#f2c879). Quiet, melancholic late dusk on a wide northern river. No text, no letters, no signature, no frame, no border. Wide landscape composition, 16:9. A tiny bare room under the roof of a ferry house: a narrow wooden bed frame without a blanket, a single wooden chair, a small window looking out over the river, barely larger than a book. The window sill is grey with dust except for one clean rectangular spot, as if something had lain there; the sill is otherwise empty. At the side a back door stands ajar onto a steep outdoor stair down to the shore. Dim evening light with a warm glow from the right. No people unless the description names them.",
+      "ref": null,
+      "sha256": "41399fb4619c2ca188731dc48a9211882cabf9383442c584e7d255a9709d3f80",
+      "source": "kammer.png",
+      "sourceSha256": "f31d6fc2b56b408f4902a964f2944b9ec0a7fc67b3b0d1922a3d54e48e9c80f3"
+    },
+    {
+      "bytes": 70094,
+      "file": "kind.webp",
+      "kind": "sheet",
+      "prompt": "Painterly book illustration in muted gouache with soft visible brush strokes. Limited palette: slate blue-grey (#3a4a58), deep ink blue (#1d2730), warm paper beige (#d9d2c2), rust accents (#b4643c) and lamp-light gold (#f2c879). Quiet, melancholic late dusk on a wide northern river. No text, no letters, no signature, no frame, no border. A sprite sheet: exactly 4 frames of the same subject in a regular 2×2 grid of equal cells, on a genuinely transparent alpha background (not a painted checkerboard, no ground, no shadow plate). The subject is the same size and in the same position in every cell and fills about 80 % of the cell height. No text, no grid lines. A child of about eight in a far too large dark jacket with rolled-up sleeves, barefoot, with messy hair, crouching on a flat grey stone and reaching down with one wet finger to draw signs on the stone, seen from the side at a three-quarter angle. Full figure including the flat stone it crouches on. Between the frames only the drawing arm moves a little; everything else stays exactly the same.",
+      "ref": null,
+      "sha256": "87f8d10c72ee42905b78df9676dbe1ae5ae180443820b9e19ab3f25fc2145a0b",
+      "source": "kind.png",
+      "sourceSha256": "0ebcef67cabdf78e1065eb5b77d6eb9319735f88d5ef0d2b6b0ec8a92936b4fd"
+    },
+    {
+      "bytes": 53194,
+      "file": "kind_flut.webp",
+      "kind": "sheet",
+      "prompt": "Painterly book illustration in muted gouache with soft visible brush strokes. Limited palette: slate blue-grey (#3a4a58), deep ink blue (#1d2730), warm paper beige (#d9d2c2), rust accents (#b4643c) and lamp-light gold (#f2c879). Quiet, melancholic late dusk on a wide northern river. No text, no letters, no signature, no frame, no border. A sprite sheet: exactly 4 frames of the same subject in a regular 2×2 grid of equal cells, on a genuinely transparent alpha background (not a painted checkerboard, no ground, no shadow plate). The subject is the same size and in the same position in every cell and fills about 80 % of the cell height. No text, no grid lines. The same child of about eight in the far too large dark jacket with rolled-up sleeves, barefoot, with messy hair, now standing upright and still, arms hanging at its sides, no longer drawing, looking out over the water, seen from the side at a three-quarter angle. Full figure from hair to bare feet; the soles rest on the bottom edge of the figure. No stone, no ground, no water and no shadow drawn. Between the frames only the hem of the jacket and the hair move a little in the wind; everything else stays exactly the same.",
+      "ref": "kind",
+      "sha256": "aeaf3da31e8e1170dab0654fdc56273007b4addc9974b27ba912e1091502a999",
+      "source": "kind_flut.png",
+      "sourceSha256": "2b3395b8946843ae0f736314270430cd67818b4a172c458242c0881c0e0d2c6d"
+    },
+    {
+      "bytes": 78228,
+      "file": "prolog.webp",
+      "kind": "picture",
+      "prompt": "Painterly book illustration in muted gouache with soft visible brush strokes. Limited palette: slate blue-grey (#3a4a58), deep ink blue (#1d2730), warm paper beige (#d9d2c2), rust accents (#b4643c) and lamp-light gold (#f2c879). Quiet, melancholic late dusk on a wide northern river. No text, no letters, no signature, no frame, no border. Wide landscape composition, 16:9. Seen from the end of a dirt path at the water's edge: a wide brown river at late dusk, its surface smooth with slow eddies. On the far bank a slope rises under a dark tree line blurred in mist, and halfway up the slope stands a single old house with one warmly lit window. At the left edge of the near bank the first grey planks of a wooden jetty begin. The sun has just set behind the trees; a pale band of sky over deepening blue. Wide, still and empty. No people unless the description names them.",
+      "ref": null,
+      "sha256": "7bf9043704116d7929b988fb81d307ad6430acdec60d7f50b32c91f1d466c602",
+      "source": "prolog.png",
+      "sourceSha256": "bf8b895e6ae7312dab3bb2c84d0613cd3dd009b47f9377523bafdd79125fcf41"
+    },
+    {
+      "bytes": 174860,
+      "file": "steg.webp",
+      "kind": "picture",
+      "prompt": "Painterly book illustration in muted gouache with soft visible brush strokes. Limited palette: slate blue-grey (#3a4a58), deep ink blue (#1d2730), warm paper beige (#d9d2c2), rust accents (#b4643c) and lamp-light gold (#f2c879). Quiet, melancholic late dusk on a wide northern river. No text, no letters, no signature, no frame, no border. Wide landscape composition, 16:9. A long jetty of weathered grey planks runs from the lower left out into a wide brown river. At its far end a flat wooden ferry with a simple railing is moored with two ropes; river water washes over the edge of its deck. Along the jetty's railing stands a wooden bench with peeling paint. At the right edge, on the bank, a small timber ferry house with a steep roof; one window glows with warm lamp light. A wooden ladder leads down from the jetty to the shore below. Across the river the far bank and its trees dissolve in mist. Late dusk. The jetty and the ferry deck are empty, with clear standing room on the ferry deck. No people unless the description names them.",
+      "ref": null,
+      "sha256": "3f589ff083e46eab8acbd66890347c0d99f0a2c9387923a2437a4d024b916d16",
+      "source": "steg.png",
+      "sourceSha256": "7e18f7189ccc1c31304a2ebf84371d6f56bae8d0a689354f20f045293d97bb03"
+    },
+    {
+      "bytes": 111528,
+      "file": "ufer.webp",
+      "kind": "picture",
+      "prompt": "Painterly book illustration in muted gouache with soft visible brush strokes. Limited palette: slate blue-grey (#3a4a58), deep ink blue (#1d2730), warm paper beige (#d9d2c2), rust accents (#b4643c) and lamp-light gold (#f2c879). Quiet, melancholic late dusk on a wide northern river. No text, no letters, no signature, no frame, no border. Wide landscape composition, 16:9. A riverbank at dusk seen from near the water: gravel and black stones, tufts of reeds, the dark wooden piles of a jetty rising at the left with a wooden ladder leading up to its planks. Flat stones near the waterline and one large flat stone in the middle foreground. Wide open brown water to the right and the far bank lost in mist. Empty: no boat, no shells. No people unless the description names them.",
+      "ref": null,
+      "sha256": "39b317183d913c534c799818977a7dc07a17fa0de220852d0faa50dcfb6660cf",
+      "source": "ufer.png",
+      "sourceSha256": "8a347606dfa574becad80f26ca034deb2c2428fce226f3213b87e79c5d40e23e"
+    },
+    {
+      "bytes": 95342,
+      "file": "ufer_flut.webp",
+      "kind": "picture",
+      "prompt": "Painterly book illustration in muted gouache with soft visible brush strokes. Limited palette: slate blue-grey (#3a4a58), deep ink blue (#1d2730), warm paper beige (#d9d2c2), rust accents (#b4643c) and lamp-light gold (#f2c879). Quiet, melancholic late dusk on a wide northern river. No text, no letters, no signature, no frame, no border. Wide landscape composition, 16:9. The same riverbank as in the attached image, from the same viewpoint, after the river has risen: the gravel is gone under brown water, the reeds stand half submerged, only the tops of the largest stones still show. The ladder at the jetty piles now ends high above the water and its lowest rung is broken off. Darker sky, a stronger current with small eddies. Empty: no boat. No people unless the description names them.",
+      "ref": "ufer",
+      "sha256": "d3c3bf4b74b3fb879d3d42ab429f213643c42f23f3fea428e37a656d0ceadea1",
+      "source": "ufer_flut.png",
+      "sourceSha256": "1bf4afac86dc9f45f60d3ab7c158f18a25ad711bc4556a54b91dd9e963865f44"
+    }
+  ],
+  "note": "Original generated art for AuraGo AuraSaga; not copied from any third-party game or asset pack.",
+  "story": "probe",
+  "tool": "Codex CLI, built-in image generation (codex exec, low reasoning effort)",
+  "version": 1
+}

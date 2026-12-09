@@ -1,0 +1,107 @@
+{
+  "sheets": {
+    "boot": {
+      "ch": 160,
+      "clips": {
+        "rock": {
+          "frames": [
+            0,
+            1,
+            2,
+            1
+          ],
+          "loop": true,
+          "ms": 600
+        }
+      },
+      "cols": 4,
+      "cw": 375,
+      "default": "rock",
+      "file": "boot.webp",
+      "h": 160,
+      "pivot": "feet",
+      "refH": 70,
+      "rows": 1,
+      "w": 1500
+    },
+    "faehrmann": {
+      "ch": 420,
+      "clips": {
+        "idle": {
+          "frames": [
+            0,
+            1,
+            2,
+            3,
+            2,
+            1
+          ],
+          "loop": true,
+          "ms": 420
+        }
+      },
+      "cols": 4,
+      "cw": 194,
+      "default": "idle",
+      "file": "faehrmann.webp",
+      "h": 420,
+      "pivot": "feet",
+      "refH": 130,
+      "rows": 1,
+      "w": 776
+    },
+    "kind": {
+      "ch": 300,
+      "clips": {
+        "idle": {
+          "frames": [
+            0,
+            1,
+            2,
+            3,
+            2,
+            1
+          ],
+          "loop": true,
+          "ms": 420
+        }
+      },
+      "cols": 4,
+      "cw": 288,
+      "default": "idle",
+      "file": "kind.webp",
+      "h": 300,
+      "pivot": "feet",
+      "refH": 240,
+      "rows": 1,
+      "w": 1152
+    },
+    "kind_flut": {
+      "ch": 380,
+      "clips": {
+        "idle": {
+          "frames": [
+            0,
+            1,
+            2,
+            3,
+            2,
+            1
+          ],
+          "loop": true,
+          "ms": 520
+        }
+      },
+      "cols": 4,
+      "cw": 128,
+      "default": "idle",
+      "file": "kind_flut.webp",
+      "h": 380,
+      "pivot": "feet",
+      "refH": 255,
+      "rows": 1,
+      "w": 512
+    }
+  },
+  "version": 1
+}

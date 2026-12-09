@@ -15,8 +15,8 @@
       },
       "title": { "de": "Die letzte Fähre" },
       "tagline": { "de": "Eine Lampe im Fenster, ein Fluss, der steigt." },
-      "art": [],
-      "atlas": false
+      "art": ["boot", "cover", "drueben", "ending_bleiben", "ending_nacht", "ending_ueberfahrt", "faehrmann", "haus", "kahn", "kammer", "kind", "kind_flut", "prolog", "steg", "ufer", "ufer_flut"],
+      "atlas": true
     }
   ]
 }
