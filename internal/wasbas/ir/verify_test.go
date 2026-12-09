@@ -94,9 +94,9 @@ func TestVerifyRejects(t *testing.T) {
 		{"entry name", "$main", func(fx *fixture) { fx.m.Entry.Name = "main" }},
 		{"call args", "argument count", func(fx *fixture) { fx.call.Args = nil }},
 		{"host sym", "Sym", func(fx *fixture) { fx.bad.Values[2].Sym = "wb.nope" }},
-		{"const null at L0", "const.null", func(fx *fixture) {
-			n := fx.b0.NewValue(OpConstNull, Ref(fx.m.StrType()))
-			n.Heap = fx.m.StrType()
+		{"class prefix", "does not start with the fields", func(fx *fixture) {
+			a := fx.m.ClassType("C_A", nil, []Field{{Name: "cid", Type: I32}, {Name: "x", Type: I32}})
+			fx.m.ClassType("C_B", a, []Field{{Name: "cid", Type: I32}, {Name: "x", Type: F64}})
 		}},
 	}
 	for _, c := range cases {

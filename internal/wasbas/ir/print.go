@@ -118,6 +118,11 @@ func typeLine(h *HeapType) string {
 			return "type $" + h.Name + " = frame extends " + heapRef(h.Super) + " " + fieldList(h.Fields)
 		}
 		return "type $" + h.Name + " = frame " + fieldList(h.Fields)
+	case HClass:
+		if h.Super != nil {
+			return "type $" + h.Name + " = class extends " + heapRef(h.Super) + " " + fieldList(h.Fields)
+		}
+		return "type $" + h.Name + " = class " + fieldList(h.Fields)
 	}
 	return fmt.Sprintf("type $%s = kind(%d)", h.Name, uint8(h.Kind))
 }
@@ -311,6 +316,12 @@ func (p *funcPrinter) opText(v *Value) string {
 		return "check.overflow." + ArithKind(v.AuxInt).String() + " " + args
 	case OpCheckF2I:
 		return "check.f2i." + Type{Kind: Kind(v.AuxInt)}.String() + " " + args
+	case OpRefCast:
+		return "ref.cast " + heapRef(v.Heap) + " " + args
+	case OpTestOverflow:
+		return "test.overflow." + ArithKind(v.AuxInt).String() + " " + args
+	case OpTestF2I:
+		return "test.f2i." + Type{Kind: Kind(v.AuxInt)}.String() + " " + args
 	}
 	if len(v.Args) == 0 {
 		return v.Op.String()

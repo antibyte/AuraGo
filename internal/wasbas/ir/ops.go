@@ -79,6 +79,14 @@ const (
 	OpFuelDec
 	OpSaveFrame
 	OpLoadFrame
+	OpRefCast
+	OpRefEq
+	OpTestBounds
+	OpTestNull
+	OpTestDivZero
+	OpTestOverflow
+	OpTestF2I
+	OpTestNarrow
 )
 
 // opNames is indexed by Op. OpCheckOverflow and OpCheckF2I get their
@@ -157,6 +165,14 @@ var opNames = [...]string{
 	"fuel.dec",
 	"frame.save",
 	"frame.load",
+	"ref.cast",
+	"ref.eq",
+	"test.bounds",
+	"test.null",
+	"test.divzero",
+	"test.overflow",
+	"test.f2i",
+	"test.narrow",
 }
 
 // String returns the mnemonic.
@@ -204,6 +220,24 @@ const (
 	ModeUnwinding = 1
 	ModeRewinding = 2
 )
+
+// TestOf returns the test op of check op o (OpTestBounds for OpCheckBounds, and so on). A test
+// op takes the check's operands without the stmt id and yields 1 exactly when the check would
+// raise (Part 0 P4a §8.1).
+func TestOf(o Op) (Op, bool) {
+	if o >= OpCheckBounds && o <= OpCheckNarrow {
+		return OpTestBounds + (o - OpCheckBounds), true
+	}
+	return OpInvalid, false
+}
+
+// CheckOf returns the check op of test op o; it is the inverse of TestOf.
+func CheckOf(o Op) (Op, bool) {
+	if o >= OpTestBounds && o <= OpTestNarrow {
+		return OpCheckBounds + (o - OpTestBounds), true
+	}
+	return OpInvalid, false
+}
 
 // isL2Op reports the ops allowed only in resumable L2 functions.
 func isL2Op(o Op) bool {

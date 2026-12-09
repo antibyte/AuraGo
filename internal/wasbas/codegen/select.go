@@ -224,6 +224,13 @@ func (fc *fctx) value(v *ir.Value) {
 		a.Op(wasm.OpI64GtS)
 		a.Op(wasm.OpI32Or)
 		fc.raiseIf(6, v.Args[1])
+	case ir.OpRefCast:
+		fc.refCast(v)
+	case ir.OpRefEq:
+		fc.args(v)
+		a.RefEq()
+	case ir.OpTestBounds, ir.OpTestNull, ir.OpTestDivZero, ir.OpTestOverflow, ir.OpTestF2I, ir.OpTestNarrow:
+		fc.testCond(v)
 	case ir.OpRaise:
 		fc.args(v)
 		a.Call(g.rtError)
@@ -382,10 +389,16 @@ func (fc *fctx) convert(op ir.Op, from, to int) {
 }
 
 func (fc *fctx) checkOverflow(v *ir.Value) {
+	fc.overflowCond(v)
+	fc.raiseIf(6, v.Args[len(v.Args)-1])
+}
+
+// overflowCond pushes the i32 condition "the arithmetic of v overflows" for check.overflow and
+// test.overflow. It reads only the operands, never the stmt operand of the check.
+func (fc *fctx) overflowCond(v *ir.Value) {
 	a := &fc.a
 	x := v.Args[0]
 	k := kidx(x.Type)
-	stmt := v.Args[len(v.Args)-1]
 	ops := func(op ir.Op) byte {
 		o, _ := binOpcode(op)
 		return o[k]
@@ -468,11 +481,16 @@ func (fc *fctx) checkOverflow(v *ir.Value) {
 		fc.iconst(k, minInt(k))
 		a.Op(eqOp(k))
 	}
-	fc.raiseIf(6, stmt)
 }
 
 // checkF2I raises 6 unless lo <= x < hi (NaN fails); f32 is promoted exactly first.
 func (fc *fctx) checkF2I(v *ir.Value) {
+	fc.f2iCond(v)
+	fc.raiseIf(6, v.Args[1])
+}
+
+// f2iCond pushes the i32 condition "x is outside the target range or NaN" of check.f2i and test.f2i.
+func (fc *fctx) f2iCond(v *ir.Value) {
 	a := &fc.a
 	lo, hi := -2147483648.5, 2147483647.5
 	if v.AuxInt == int64(ir.KI64) {
@@ -491,7 +509,6 @@ func (fc *fctx) checkF2I(v *ir.Value) {
 	a.Op(wasm.OpF64Lt)
 	a.Op(wasm.OpI32And)
 	a.Op(wasm.OpI32Eqz)
-	fc.raiseIf(6, v.Args[1])
 }
 
 // callHost lowers string params through scratch (Part 0 section 5.2) and string results through $wb_scratch_get.

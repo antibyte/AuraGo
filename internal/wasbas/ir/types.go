@@ -165,6 +165,7 @@ const (
 	HArray
 	HStruct
 	HFrame
+	HClass
 )
 
 // Field is a named struct, array-object or frame field.
@@ -183,4 +184,14 @@ type HeapType struct {
 	Data   *HeapType
 	Fields []Field
 	Super  *HeapType
+}
+
+// DerivesFrom reports whether h is b or reaches b through its Super chain.
+func (h *HeapType) DerivesFrom(b *HeapType) bool {
+	for k := h; k != nil; k = k.Super {
+		if k == b {
+			return true
+		}
+	}
+	return false
 }

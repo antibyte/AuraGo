@@ -80,6 +80,11 @@ func (g *gen) subType(h *ir.HeapType) wasm.SubType {
 			return wasm.Struct(false, nil, g.fields(h.Fields)...)
 		}
 		return wasm.Struct(true, []uint32{g.typeIdx[h.Super]}, g.fields(h.Fields)...)
+	case ir.HClass:
+		if h.Super == nil {
+			return wasm.Struct(false, nil, g.fields(h.Fields)...)
+		}
+		return wasm.Struct(false, []uint32{g.typeIdx[h.Super]}, g.fields(h.Fields)...)
 	}
 	return wasm.Struct(true, nil, g.fields(h.Fields)...)
 }

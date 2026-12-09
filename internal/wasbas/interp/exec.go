@@ -561,6 +561,12 @@ func (it *interp) run(cf *cfunc, fr *frame, caller *frame, dsts []reg) {
 				}
 			}
 			return
+		case opRefCast:
+			R[in.d] = it.refCast(R[in.a], in.lay)
+		case opRefEq:
+			I[in.d] = b2i(R[in.a] == R[in.b])
+		case opTest:
+			I[in.d] = b2i(testHolds(opcode(in.imm), in, I, F, R))
 		case opUnreachable:
 			it.halt(StopInternal, "unreachable executed in "+cf.f.Name)
 		default:

@@ -79,6 +79,9 @@ func setCopy(v, x *ir.Value) {
 
 // foldValue rewrites v in place into a constant or a copy and reports whether it did.
 func foldValue(v *ir.Value) bool {
+	if _, ok := ir.CheckOf(v.Op); ok {
+		return foldTest(v)
+	}
 	a := v.Args
 	if v.Op == ir.OpSelect && isConst(a[0]) {
 		if a[0].AuxInt != 0 {

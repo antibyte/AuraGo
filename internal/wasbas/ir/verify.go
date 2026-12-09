@@ -143,6 +143,8 @@ func (v *verifier) heapType(h *HeapType) {
 		for _, f := range h.Fields {
 			v.storable(f.Type, "field "+f.Name+" of $"+h.Name)
 		}
+	case HClass:
+		v.classType(h)
 	default:
 		v.failf("type $%s has unknown kind %d", h.Name, uint8(h.Kind))
 	}
@@ -448,9 +450,8 @@ func (v *verifier) value(x *Value) {
 		v.check(x, t.Kind == KRef && t.Heap != nil && t.Heap.Kind == HString && v.types[t.Heap], "result must be ref $str")
 		v.check(x, x.AuxInt >= 0 && x.AuxInt < int64(len(m.Strings)), "string index out of range")
 	case OpConstNull:
-		v.check(x, m.Level == L2, "const.null is only allowed at L2")
 		v.want(x, 0)
-		v.result(x, Ref(v.heap(x, HString, HData, HArray, HStruct, HFrame)))
+		v.result(x, Ref(v.heap(x, HString, HData, HArray, HStruct, HFrame, HClass)))
 	case OpCopy:
 		v.want(x, 1)
 		v.check(x, t.Kind != KVoid && t.Kind != KTuple, "cannot copy void or tuple values")
@@ -608,7 +609,7 @@ func (v *verifier) value(x *Value) {
 		v.check(x, x.AuxInt >= 0 && x.AuxInt < int64(len(tt.Elems)), "element index out of range")
 		v.result(x, tt.Elems[x.AuxInt])
 	case OpStructNew:
-		h := v.heap(x, HStruct, HArray, HFrame)
+		h := v.heap(x, HStruct, HArray, HFrame, HClass)
 		v.check(x, len(a) == len(h.Fields), "field count does not match")
 		for i := range a {
 			v.arg(x, i, h.Fields[i].Type)
@@ -616,13 +617,13 @@ func (v *verifier) value(x *Value) {
 		v.result(x, Ref(h))
 	case OpStructGet:
 		v.want(x, 1)
-		h := v.heap(x, HStruct, HArray, HFrame)
-		v.arg(x, 0, Ref(h))
+		h := v.heap(x, HStruct, HArray, HFrame, HClass)
+		v.object(x, h)
 		v.result(x, v.field(x, h).Type)
 	case OpStructSet:
 		v.want(x, 2)
-		h := v.heap(x, HStruct, HArray, HFrame)
-		v.arg(x, 0, Ref(h))
+		h := v.heap(x, HStruct, HArray, HFrame, HClass)
+		v.object(x, h)
 		v.arg(x, 1, v.field(x, h).Type)
 		v.result(x, Void)
 	case OpDataNew:
@@ -690,7 +691,7 @@ func (v *verifier) value(x *Value) {
 		v.want(x, 0)
 		v.result(x, Ref(v.heap(x, HFrame)))
 	default:
-		v.check(x, false, "unknown op")
+		v.check(x, v.refOp(x), "unknown op")
 	}
 	if isL2Op(x.Op) {
 		v.check(x, m.Level == L2, "L2 op at "+m.Level.String())

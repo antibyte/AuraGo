@@ -139,6 +139,9 @@ const (
 	opDispatch
 	opRet
 	opUnreachable
+	opRefCast
+	opRefEq
+	opTest
 )
 
 type move struct {
@@ -461,6 +464,9 @@ func (c *compiler) value(v *ir.Value) (instr, error) {
 		return instr{op: opFrameSave, lay: c.it.layoutOf(v.Heap), regs: c.regsOf(v.Args), imm: v.AuxInt}, nil
 	case ir.OpLoadFrame:
 		return instr{op: opFrameLoad, lay: c.it.layoutOf(v.Heap), d: d}, nil
+	}
+	if in, ok := c.refOp(v); ok {
+		return in, nil
 	}
 	return instr{}, fmt.Errorf("op %s is not executable", v.Op)
 }

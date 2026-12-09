@@ -196,17 +196,20 @@ func TestProfileLevelOpNames(t *testing.T) {
 	if ProfileNone.String() != "none" || L0.String() != "L0" || L2.String() != "L2" {
 		t.Error("Profile/Level strings")
 	}
-	if len(opNames) != int(OpLoadFrame)+1 || int(OpLoadFrame) != 72 {
-		t.Fatalf("op table size %d, OpLoadFrame=%d", len(opNames), OpLoadFrame)
+	if len(opNames) != int(OpTestNarrow)+1 || int(OpLoadFrame) != 72 || int(OpTestNarrow) != 80 {
+		t.Fatalf("op table size %d, OpLoadFrame=%d, OpTestNarrow=%d", len(opNames), OpLoadFrame, OpTestNarrow)
 	}
-	checks := map[Op]string{OpParam: "param", OpConstNull: "const.null", OpDivS: "div.s", OpAbsF: "abs", OpCheckOverflow: "check.overflow", OpStmtMark: "stmt", OpCallHost: "call.host", OpDataFill: "data.fill", OpLoadFrame: "frame.load", OpSaveFrame: "frame.save", OpGeU: "ge.u"}
+	if c, ok := CheckOf(OpTestF2I); !ok || c != OpCheckF2I {
+		t.Errorf("CheckOf(test.f2i) = %s", c)
+	}
+	checks := map[Op]string{OpParam: "param", OpConstNull: "const.null", OpDivS: "div.s", OpAbsF: "abs", OpCheckOverflow: "check.overflow", OpStmtMark: "stmt", OpCallHost: "call.host", OpDataFill: "data.fill", OpLoadFrame: "frame.load", OpSaveFrame: "frame.save", OpGeU: "ge.u", OpRefCast: "ref.cast", OpTestNarrow: "test.narrow"}
 	for op, want := range checks {
 		if op.String() != want {
 			t.Errorf("Op %d = %q, want %q", op, op.String(), want)
 		}
 	}
 	seen := map[string]Op{}
-	for o := OpParam; o <= OpLoadFrame; o++ {
+	for o := OpParam; o <= OpTestNarrow; o++ {
 		n := o.String()
 		if prev, dup := seen[n]; dup {
 			t.Errorf("ops %d and %d share mnemonic %q", prev, o, n)

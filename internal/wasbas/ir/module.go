@@ -203,6 +203,16 @@ func (m *Module) StructType(name string, fields []Field) *HeapType {
 	return m.addType(&HeapType{Kind: HStruct, Name: name, Fields: append([]Field(nil), fields...)})
 }
 
+// ClassType returns the class type with this exact name, creating it on first use. fields is the
+// full field list and starts with the fields of super (nil for a root class). Lowering may create
+// a class with nil fields first and set Fields before the module is verified.
+func (m *Module) ClassType(name string, super *HeapType, fields []Field) *HeapType {
+	if h := m.findType(name); h != nil && h.Kind == HClass {
+		return h
+	}
+	return m.addType(&HeapType{Kind: HClass, Name: name, Super: super, Fields: append([]Field(nil), fields...)})
+}
+
 // FrameBase returns "$frame" with the single field {state, i32}.
 func (m *Module) FrameBase() *HeapType {
 	for _, h := range m.Types {
