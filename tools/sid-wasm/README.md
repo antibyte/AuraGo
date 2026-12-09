@@ -50,8 +50,8 @@ Measured 2026-12-09 with Node v24.11.1.
 
 | Engine | Bytes | Time |
 |---|---|---|
-| sidplay.wasm | 322516 | render 1 s at 48 kHz: 248.7 ms |
-| goat.wasm | 107368 | render 1 s at 48 kHz: 202.8 ms |
-| goatexport.wasm | 202055 | export of the spike song: 9.4 ms |
+| sidplay.wasm | 322637 | render 1 s at 48 kHz: 285.4 ms |
+| goat.wasm | 107836 | render 1 s at 48 kHz: 231.3 ms |
+| goatexport.wasm | 202513 | export of the spike song: 9.5 ms |
 
 Sampling method: RESAMPLE_INTERPOLATE (reSIDfp RESAMPLE) in both engines.

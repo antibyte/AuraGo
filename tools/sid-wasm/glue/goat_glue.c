@@ -45,6 +45,7 @@ struct sd_handle {
     int64_t end_frame;     /* 0 = endless */
     int32_t mute[3];
     char ident[5];
+    int32_t loaded;        /* a song was loaded or built through the setters; sd_get_info needs it */
     int32_t model, clock, filter, curve6581, range6581, curve8580, length_ms;
 };
 
@@ -307,7 +308,7 @@ int32_t sd_gt_pass_ms(sd_handle* h, int32_t subtune)
 
 int32_t sd_get_info(sd_handle* h, int32_t key)
 {
-    if (!h) return SD_CTL_INVALID;
+    if (!h || !h->loaded) return SD_CTL_INVALID;
     switch (key) {
     case SD_INFO_SUBTUNES: return gt_subtune_count();
     case SD_INFO_START_SUBTUNE: return 0;
@@ -425,7 +426,7 @@ int32_t sd_gt_load(sd_handle* h, const uint8_t* data, int32_t len)
     rc = gt_load_bytes(data, len, h->ident);
     gt_reset_play();
     gt_reset_counters(h);
-    if (rc == SD_OK) h->subtune = 0;
+    if (rc == SD_OK) { h->subtune = 0; h->loaded = 1; }
     gt_state(h);
     return rc;
 }
@@ -448,8 +449,9 @@ int32_t sd_gt_save(sd_handle* h)
 int32_t sd_gt_set_cell(sd_handle* h, int32_t pat, int32_t row, int32_t note, int32_t ins, int32_t cmd, int32_t data)
 {
     if (!h) return SD_E_ARG;
-    if (pat < 0 || pat >= MAX_PATT || row < 0 || row >= pattlen[pat] || note < FIRSTNOTE || note > KEYON
-        || ins < 0 || ins >= MAX_INSTR || cmd < 0 || cmd > 15 || data < 0 || data > 255) return SD_E_RANGE;
+    if (pat < 0 || pat >= MAX_PATT || row < 0 || row >= pattlen[pat] || data < 0 || data > 255
+        || gt_row_check(note, ins, cmd)) return SD_E_RANGE;   /* same note/instr/cmd rule as the .sng checker */
+    h->loaded = 1;
     pattern[pat][row * 4] = (unsigned char)note;
     pattern[pat][row * 4 + 1] = (unsigned char)ins;
     pattern[pat][row * 4 + 2] = (unsigned char)cmd;
@@ -464,6 +466,8 @@ int32_t sd_gt_set_order(sd_handle* h, int32_t subtune, int32_t voice, const uint
     if (subtune < 0 || subtune >= MAX_SONGS || voice < 0 || voice >= MAX_CHN || len < 0 || len > MAX_SONGLEN) return SD_E_RANGE;
     if (len == 0 ? restart != 0 : (restart < 0 || restart >= len)) return SD_E_RANGE;
     for (i = 0; i < len; i++) if (list[i] == LOOPSONG) return SD_E_ARG;
+    if (gt_order_check(list, len, restart)) return SD_E_RANGE;   /* TRANS/REPEAT prefixes + pattern < MAX_PATT, see goat_check.c */
+    h->loaded = 1;
     memset(songorder[subtune][voice], 0, MAX_SONGLEN + 2);
     if (len) memcpy(songorder[subtune][voice], list, (size_t)len);
     songorder[subtune][voice][len] = LOOPSONG;
@@ -477,6 +481,7 @@ int32_t sd_gt_set_instr(sd_handle* h, int32_t slot, const uint8_t* rec, int32_t 
     if (!h || !rec) return SD_E_ARG;
     if (slot < 1 || slot >= MAX_INSTR) return SD_E_RANGE;
     if (len != 25) return SD_E_ARG;
+    h->loaded = 1;
     instr[slot].ad = rec[0]; instr[slot].sr = rec[1];
     instr[slot].ptr[WTBL] = rec[2]; instr[slot].ptr[PTBL] = rec[3]; instr[slot].ptr[FTBL] = rec[4]; instr[slot].ptr[STBL] = rec[5];
     instr[slot].vibdelay = rec[6]; instr[slot].gatetimer = rec[7]; instr[slot].firstwave = rec[8];
@@ -488,6 +493,7 @@ int32_t sd_gt_set_table(sd_handle* h, int32_t table, int32_t index, int32_t left
 {
     if (!h) return SD_E_ARG;
     if (table < 0 || table >= MAX_TABLES || index < 0 || index >= MAX_TABLELEN || left < 0 || left > 255 || right < 0 || right > 255) return SD_E_RANGE;
+    h->loaded = 1;
     ltable[table][index] = (unsigned char)left;
     rtable[table][index] = (unsigned char)right;
     return SD_OK;

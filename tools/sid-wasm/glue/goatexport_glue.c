@@ -19,7 +19,7 @@
 extern char packedsongname[MAX_PATHNAME];
 extern FILE *STDOUT, *STDERR;
 
-struct sd_handle { int32_t model; int32_t clock; int32_t loaded; char ident[5]; };
+struct sd_handle { int32_t model; int32_t clock; int32_t loaded; int32_t poisoned; char ident[5]; };
 
 static sd_handle* g_live = NULL;
 static volatile int g_exited = 0;
@@ -67,6 +67,7 @@ int32_t sd_gt_load(sd_handle* h, const uint8_t* data, int32_t len)
 {
     int32_t rc;
     if (!h) return SD_E_ARG;
+    if (h->poisoned) return SD_E_STATE;   /* an exit trap left the relocator globals half-run */
     rc = gt_load_bytes(data, len, h->ident);
     if (rc == SD_OK) h->loaded = 1;
     return rc;
@@ -83,7 +84,7 @@ int32_t sd_gt_export(sd_handle* h, int32_t format, int32_t player_addr, int32_t 
     if (player_addr < 0 || player_addr > 0xff00 || (player_addr & 0xff)) return SD_E_RANGE;
     if (zero_page < 0x02 || zero_page > 0xfe) return SD_E_RANGE;
     if (options & ~0x3f8) return SD_E_RANGE;
-    if (!h->loaded) return SD_E_STATE;
+    if (!h->loaded || h->poisoned) return SD_E_STATE;
     fileformat = format == SD_GT_FORMAT_PRG ? FORMAT_PRG : FORMAT_SID;
     playeradr = player_addr;
     zeropageadr = zero_page;
@@ -111,6 +112,7 @@ int32_t sd_gt_export(sd_handle* h, int32_t format, int32_t player_addr, int32_t 
 #endif
     fclose(STDERR);
     STDERR = NULL;
+    if (g_exited) h->poisoned = 1;
     out = sd_vfs_get(packedsongname, &len);
     if (g_exited || !out || len <= 0) {
         char msg[512];

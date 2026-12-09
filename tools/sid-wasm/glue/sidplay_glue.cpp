@@ -237,8 +237,14 @@ extern "C" int32_t sd_sp_load(sd_handle* h, const uint8_t* data, int32_t len, co
         h->engine->setRoms(h->has_kernal ? h->kernal : nullptr, h->has_basic ? h->basic : nullptr, nullptr);
         const SidTuneInfo* info = tune->getInfo();
         h->subtune = info && info->startSong() > 0 ? (int32_t)info->startSong() - 1 : 0;
-        h->loaded = true;
-        if (sp_restart(h) != SD_OK) { sp_unload(h); return SD_E_FORMAT; }
+        h->loaded = true;   /* sp_restart needs it; every failure below unloads again */
+        try {
+            if (sp_restart(h) != SD_OK) { sp_unload(h); return SD_E_FORMAT; }
+        } catch (...) {
+            sp_unload(h);
+            sd_vfs_clear();
+            return SD_E_INTERNAL;
+        }
         h->playing = false;
         sd_error_set("");
         return SD_OK;
@@ -255,7 +261,8 @@ extern "C" int32_t sd_render(sd_handle* h, int32_t frames)
         if (!h->loaded || !h->playing || h->ended) {
             memset(h->out, 0, sizeof(float) * 2 * (size_t)frames);
             if (h->loaded) sp_regs(h);
-            return h->ended ? 0 : frames;
+            /* a short count is only for LENGTH_MS; a natural end (halt, idle limit) keeps returning silence */
+            return h->ended && h->end_frame > 0 && h->pos >= h->end_frame ? 0 : frames;
         }
         int32_t want = frames;
         if (h->end_frame > 0) {
@@ -270,7 +277,7 @@ extern "C" int32_t sd_render(sd_handle* h, int32_t frames)
         h->pos += got;
         if ((h->end_frame > 0 && h->pos >= h->end_frame) || got < want) h->ended = true;
         sp_regs(h);
-        return got;
+        return got < want ? frames : got;   /* natural end: the rest is zero-filled, the full count returned */
     } catch (...) {
         return SD_E_INTERNAL;
     }

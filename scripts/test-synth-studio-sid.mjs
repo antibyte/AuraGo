@@ -46,14 +46,17 @@ function gts5(o) {
     out.push(71, 84, 83, 53);
     str('Spike Song'); str('AuraGo'); str('2026 Test');
     out.push(1);
-    for (let c = 0; c < 3; c++) out.push(2, c, 0xff, c === 1 ? restart : 0);
+    for (let c = 0; c < 3; c++) {
+        if (c === 0 && o && o.order0) out.push(o.order0.length - 1, ...o.order0);   // raw: n, then n+1 bytes
+        else out.push(2, c, 0xff, c === 1 ? restart : 0);
+    }
     out.push(1, 0x00, 0xf0, 1, 0, 0, 0, 0, 0x02, 0x09);
     for (let i = 0; i < 16; i++) out.push(i < 3 ? 'Saw'.charCodeAt(i) : 0);
     out.push(2, 0x21, 0xff, 0x00, 0x00, 0, 0, 0);
     out.push(3);
     for (const note of [0x90, 0x94, 0x97]) {
         out.push(17);
-        for (let r = 0; r < 16; r++) out.push(...(r % 4 === 0 ? [note, 1, 0, 0] : [0xbd, 0, 0, 0]));
+        for (let r = 0; r < 16; r++) out.push(...(note === 0x90 && r === 1 && o && o.row ? o.row : r % 4 === 0 ? [note, 1, 0, 0] : [0xbd, 0, 0, 0]));
         out.push(0xff, 0, 0, 0);
     }
     return Uint8Array.from(out);
@@ -109,6 +112,50 @@ async function p1Check() {
     assert.ok(!m.engines.goat.exports.includes('sd_gt_export'), 'L1: goat.wasm exports sd_gt_export');
     assert.ok(!m.engines.sidplay.exports.includes('sd_gt_export'), 'L1: sidplay.wasm exports sd_gt_export');
     assert.ok(m.engines.goatexport.exports.includes('sd_gt_export') && !m.engines.goatexport.exports.includes('sd_render'));
+}
+
+// Findings 1-3: songs the player cannot traverse safely are rejected before GoatTracker sees them.
+async function p1Malformed(Abi) {
+    const bad = {
+        'instrument byte 0x40': gts5({ row: [0x90, 0x40, 0, 0] }),
+        'order list [E0 E0 00 FF 00]': gts5({ order0: [0xe0, 0xe0, 0x00, 0xff, 0x00] }),
+        'order list without 0xFF': gts5({ order0: [0x00, 0x01, 0x00, 0x00] }),
+        'note byte 0x10': gts5({ row: [0x10, 1, 3, 4] }),
+    };
+    const good = {
+        'transpose, repeat, pattern': gts5({ order0: [0xe2, 0xd3, 0x00, 0x01, 0xff, 0x01] }),
+        'cell row with FX': gts5({ row: [0xbe, 63, 15, 255] }),
+    };
+    for (const name of ['goat', 'goatexport']) {
+        const bytes = fs.readFileSync(path.join(VENDOR, name + '.wasm'));
+        for (const [label, song] of Object.entries(bad)) {
+            const eng = Abi.instantiateSync(bytes), h = eng.create(RATE);
+            throwsCode(() => eng.loadSong(h, song), Abi.ERR.FORMAT, name + ' ' + label);
+            eng.destroy(h);
+        }
+        for (const [label, song] of Object.entries(good)) {
+            const eng = Abi.instantiateSync(bytes), h = eng.create(RATE);
+            eng.loadSong(h, song);
+            eng.destroy(h);
+        }
+    }
+    const bytes = fs.readFileSync(path.join(VENDOR, 'goat.wasm'));
+    const eng = Abi.instantiateSync(bytes), h = eng.create(RATE);
+    assert.equal(eng.info(h, Abi.INFO.SUBTUNES), null, 'info() with no song loaded');
+    eng.loadSong(h, gts5());
+    throwsCode(() => eng.setOrder(h, 0, 0, Uint8Array.from([0xe0, 0xe0, 0x00]), 0), Abi.ERR.RANGE, 'setOrder with E0 E0');
+    throwsCode(() => eng.setOrder(h, 0, 0, Uint8Array.from([0xd0]), 0), Abi.ERR.RANGE, 'setOrder with a bare REPEAT');
+    throwsCode(() => eng.setOrder(h, 0, 0, Uint8Array.from([0, 1]), 2), Abi.ERR.RANGE, 'setOrder restart >= len');
+    throwsCode(() => eng.setOrder(h, 0, 0, Uint8Array.from([208]), 0), Abi.ERR.RANGE, 'setOrder pattern 208');
+    eng.setOrder(h, 0, 0, Uint8Array.from([0xe2, 0xd3, 0x00, 0x01]), 1);
+    throwsCode(() => eng.setCell(h, 0, 1, 0x10, 1, 3, 4), Abi.ERR.RANGE, 'setCell note 0x10');
+    throwsCode(() => eng.setCell(h, 0, 1, 0x90, 64, 0, 0), Abi.ERR.RANGE, 'setCell instrument 64');
+    throwsCode(() => eng.setCell(h, 0, 1, 0xc0, 1, 0, 0), Abi.ERR.RANGE, 'setCell note 0xC0');
+    // the async path of the ABI wrapper
+    const async = await Abi.instantiate(bytes);
+    const ah = async.create(RATE);
+    assert.equal(async.id, 2);
+    assert.equal(async.info(ah, Abi.INFO.SUBTUNES), null);
 }
 
 async function p1Goat(Abi) {
@@ -215,11 +262,19 @@ async function p1GoatExport(Abi) {
     throwsCode(() => eng.exportSong(h, 'sid', { zeroPage: 1 }), Abi.ERR.RANGE, 'zero page 1');
     throwsCode(() => eng.exportSong(h, 'sid', { options: 1 }), Abi.ERR.RANGE, 'option bit 0');
 
+    // a restart position past the list is now rejected at load; the relocator exit trap is reached through the player address
     eng = Abi.instantiateSync(bytes);
     h = eng.create(RATE);
-    eng.loadSong(h, gts5({ restart: 1 }));
-    throwsCode(() => eng.exportSong(h, 'sid'), Abi.ERR.EXPORT, 'illegal restart position');
-    assert.match(eng.string(h, Abi.STR.ERROR), /RESTART/);
+    throwsCode(() => eng.loadSong(h, gts5({ restart: 1 })), Abi.ERR.FORMAT, 'illegal restart position');
+    assert.match(eng.string(h, Abi.STR.ERROR), /order list/);
+    eng.loadSong(h, gts5());
+    throwsCode(() => eng.exportSong(h, 'sid', { playerAddr: 0xff00 }), Abi.ERR.EXPORT, 'relocator exit trap');
+    throwsCode(() => eng.exportSong(h, 'sid'), Abi.ERR.STATE, 'export after an exit trap');
+    throwsCode(() => eng.loadSong(h, gts5()), Abi.ERR.STATE, 'load after an exit trap');
+    eng.destroy(h);
+    h = eng.create(RATE);
+    eng.loadSong(h, gts5());
+    assert.deepEqual(Array.from(eng.exportSong(h, 'sid')), Array.from(sid), 'export on a new handle after a trap');
     return sid;
 }
 
@@ -289,6 +344,7 @@ async function p1Engines() {
     const Abi = loadUmd('ui/js/desktop/apps/synth-studio-sid-abi.js');
     await p1Abi(Abi);
     await p1Check();
+    await p1Malformed(Abi);
     await p1Goat(Abi);
     const sid = await p1GoatExport(Abi);
     await p1Sidplay(Abi, sid);
