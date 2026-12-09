@@ -1225,6 +1225,78 @@
       "chapter": "control-flow",
       "title": "Exercise 5"
     },
+    "procedures": {
+      "chapter": "procedures",
+      "title": "Procedures and parameters"
+    },
+    "procedures--sub-and-function": {
+      "chapter": "procedures",
+      "title": "Sub and Function"
+    },
+    "procedures--returning-a-value": {
+      "chapter": "procedures",
+      "title": "Returning a value"
+    },
+    "procedures--parameters-by-value-and-by-reference": {
+      "chapter": "procedures",
+      "title": "Parameters by value and by reference"
+    },
+    "procedures--optional-parameters": {
+      "chapter": "procedures",
+      "title": "Optional parameters"
+    },
+    "procedures--named-arguments": {
+      "chapter": "procedures",
+      "title": "Named arguments"
+    },
+    "procedures--scope": {
+      "chapter": "procedures",
+      "title": "Scope"
+    },
+    "procedures--static-locals": {
+      "chapter": "procedures",
+      "title": "Static locals"
+    },
+    "procedures--recursion": {
+      "chapter": "procedures",
+      "title": "Recursion"
+    },
+    "procedures--common-mistakes": {
+      "chapter": "procedures",
+      "title": "Common mistakes"
+    },
+    "procedures--summary": {
+      "chapter": "procedures",
+      "title": "Summary"
+    },
+    "procedures--exercises": {
+      "chapter": "procedures",
+      "title": "Exercises"
+    },
+    "procedures--solutions": {
+      "chapter": "procedures",
+      "title": "Solutions"
+    },
+    "procedures--exercise-1": {
+      "chapter": "procedures",
+      "title": "Exercise 1"
+    },
+    "procedures--exercise-2": {
+      "chapter": "procedures",
+      "title": "Exercise 2"
+    },
+    "procedures--exercise-3": {
+      "chapter": "procedures",
+      "title": "Exercise 3"
+    },
+    "procedures--exercise-4": {
+      "chapter": "procedures",
+      "title": "Exercise 4"
+    },
+    "procedures--exercise-5": {
+      "chapter": "procedures",
+      "title": "Exercise 5"
+    },
     "reference-f": {
       "chapter": "reference-f",
       "title": "False to Function"

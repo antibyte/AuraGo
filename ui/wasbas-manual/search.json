@@ -2450,6 +2450,150 @@
       "words": ""
     },
     {
+      "id": "procedures",
+      "chapter": "procedures",
+      "kind": "chapter",
+      "title": "Procedures and parameters",
+      "text": "Sub and Function, ByVal and ByRef, Optional and named arguments, Static locals, scope and recursion.",
+      "words": ""
+    },
+    {
+      "id": "procedures--sub-and-function",
+      "chapter": "procedures",
+      "kind": "section",
+      "title": "Sub and Function",
+      "text": "A Sub is called as a statement. A Function is called inside an expression, and it gives back one value that its declaration names. A Sub is called either by its name followed by the arguments, as in Greet \"Ann\", or with the keyword Call, as in Call Greet(\"Ann\"). When the arguments are in parenthese…",
+      "words": "parentheses needed only for clarity usually required takes"
+    },
+    {
+      "id": "procedures--returning-a-value",
+      "chapter": "procedures",
+      "kind": "section",
+      "title": "Returning a value",
+      "text": "A Function gives its value in one of two ways. The Return statement ends the function and gives the value that follows it. Alternatively, you may assign the value to the function's own name, which sets the result without ending the function. The bare name on the right side reads the result so far.…",
+      "words": "rules are checked sub not is wb1022 must wb1023 at top level program wb1024 exit leaves once assigned body more usual way finish"
+    },
+    {
+      "id": "procedures--parameters-by-value-and-by-reference",
+      "chapter": "procedures",
+      "kind": "section",
+      "title": "Parameters by value and by reference",
+      "text": "Each parameter is either ByVal or ByRef. Without a keyword, a parameter is ByVal. A ByVal parameter receives a copy of the argument. The procedure may change its copy freely, and the caller's variable stays the same. A ByRef parameter works differently. When the call starts, the value of the argume…",
+      "words": "copied into returns final back so changes only at end sees result after first passed both arguments because x has no default stayed inside t kept their values second uses setboth g was set to 20 directly 10 returned last line prints overwrites must have exactly type as passing an integer long wb2015 use right pass if does not need it that such v 0 literal 5 in temporary on nothing keeps element array field user defined can be place this rule for plain arrays are different always shows complete rules"
+    },
+    {
+      "id": "procedures--optional-parameters",
+      "chapter": "procedures",
+      "kind": "section",
+      "title": "Optional parameters",
+      "text": "An Optional parameter may be omitted by the caller. It needs a constant default value, which is used when the argument is left out. Once a parameter is Optional, every parameter after it must also be Optional. A required parameter after an optional one is WB2012. An Optional parameter without a = v…",
+      "words": "wb2013 that names variable such as n integer k with module wb2001 instead because evaluated where signature declared and not in scope there write literal 2 call show ab both arguments so times was sep last line print area 5 prints two results semicolon puts them on"
+    },
+    {
+      "id": "procedures--named-arguments",
+      "chapter": "procedures",
+      "kind": "section",
+      "title": "Named arguments",
+      "text": "An argument may be given by name with the := operator. Named arguments may follow the positional ones, and they may come in any order. A named argument that is positional after a named one is WB1032. An argument name that the procedure does not have is WB2126, and an argument given twice is WB2127.…",
+      "words": "call must supply every required parameter too many or few wb2010 arity rule applies to calls because missing was supplied paramarray which takes number of extra last dimensional otherwise declaration wb2128"
+    },
+    {
+      "id": "procedures--scope",
+      "chapter": "procedures",
+      "kind": "section",
+      "title": "Scope",
+      "text": "A name is visible in the block where it is declared, and in the blocks inside that block. There are three kinds of variables in a program. A local variable is declared with Dim inside a procedure. It exists for one call of that procedure, and other procedures cannot see it. A top-level variable is…",
+      "words": "outside every entry file can read change as examples above show shared makes such to files project described modules static keeps its value between calls may have same hides global statement x creates new so unchanged from without use s no already wb2002"
+    },
+    {
+      "id": "procedures--static-locals",
+      "chapter": "procedures",
+      "kind": "section",
+      "title": "Static locals",
+      "text": "A Static local keeps its value between calls. Its initializer runs once, when the program starts, and it must be a constant, or the checker reports WB2112. A Static statement outside a procedure is WB2016. Each Static variable belongs to its procedure, and no other procedure can see it. A procedure…",
+      "words": "that called recursively shares among all of"
+    },
+    {
+      "id": "procedures--recursion",
+      "chapter": "procedures",
+      "kind": "section",
+      "title": "Recursion",
+      "text": "A procedure may call itself. Each call has its own local variables and parameters, so the results of the nested calls do not interfere. A recursive procedure needs a case that stops the recursion, or it runs out of stack. When the recursion goes too deep, the program stops with runtime error 28, \"O…",
+      "words": "space example below never reaches stopping"
+    },
+    {
+      "id": "procedures--common-mistakes",
+      "chapter": "procedures",
+      "kind": "section",
+      "title": "Common mistakes",
+      "text": "The mistakes below are the ones that the checker reports most often for procedures.",
+      "words": ""
+    },
+    {
+      "id": "procedures--summary",
+      "chapter": "procedures",
+      "kind": "section",
+      "title": "Summary",
+      "text": "A Sub is called as a statement, and a Function is called inside an expression and gives back a value. A Function gives its value with Return or by assigning to its own name. ByVal passes a copy. ByRef copies the value in and copies the final value back, so the argument must have the same type. An a…",
+      "words": "that gets temporary nothing copied arrays are always passed reference optional parameters come last need constant defaults named arguments use may any order local declared dim hides global of static locals keep their between calls recursive procedure needs stopping case too deep recursion runtime error 28"
+    },
+    {
+      "id": "procedures--exercises",
+      "chapter": "procedures",
+      "kind": "section",
+      "title": "Exercises",
+      "text": "Write a Sub named Swap with two ByRef Integer parameters, call it with two variables, and print both. Write a Function named Max that returns the larger of two Integer values, and print Max(3, 9). Write a Function named Power with an Optional exponent whose default is 2, and print Power(3) and Powe…",
+      "words": "5 recursive fib fibonacci number for its argument 0 equal to 1 10 static counter prints calls so far three times"
+    },
+    {
+      "id": "procedures--solutions",
+      "chapter": "procedures",
+      "kind": "section",
+      "title": "Solutions",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "procedures--exercise-1",
+      "chapter": "procedures",
+      "kind": "section",
+      "title": "Exercise 1",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "procedures--exercise-2",
+      "chapter": "procedures",
+      "kind": "section",
+      "title": "Exercise 2",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "procedures--exercise-3",
+      "chapter": "procedures",
+      "kind": "section",
+      "title": "Exercise 3",
+      "text": "The ^ operator gives a Double, so the function's result is a Double and prints in the same way.",
+      "words": ""
+    },
+    {
+      "id": "procedures--exercise-4",
+      "chapter": "procedures",
+      "kind": "section",
+      "title": "Exercise 4",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "procedures--exercise-5",
+      "chapter": "procedures",
+      "kind": "section",
+      "title": "Exercise 5",
+      "text": "",
+      "words": ""
+    },
+    {
       "id": "reference-f",
       "chapter": "reference-f",
       "kind": "chapter",

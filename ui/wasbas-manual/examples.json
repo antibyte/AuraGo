@@ -5569,6 +5569,556 @@
       "image": ""
     },
     {
+      "id": "procedures-1",
+      "chapter": "procedures",
+      "source": "en/15-procedures.md",
+      "line": 29,
+      "title": "A Sub and a Function",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Sub Greet(name As String)\n    Print \"Hi \"; name\nEnd Sub\nFunction Square(n As Integer) As Integer\n    Return n * n\nEnd Function\nGreet \"Ann\"\nPrint Square(7)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Hi Ann\n 49\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "procedures-2",
+      "chapter": "procedures",
+      "source": "en/15-procedures.md",
+      "line": 54,
+      "title": "Two ways to give a result",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function SumTo(n As Integer) As Long\n    Dim i As Integer\n    For i = 1 To n\n        SumTo = SumTo + i\n    Next\nEnd Function\nFunction Label(n As Integer) As String\n    Label = \"#\"\n    If n > 0 Then Label = Label & n\nEnd Function\nPrint SumTo(100)\nPrint Label(5); Label(0)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 5050\n#5#\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "procedures-3",
+      "chapter": "procedures",
+      "source": "en/15-procedures.md",
+      "line": 76,
+      "title": "Example 15.3",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Sub Show()\n    Return 5\nEnd Sub\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1022",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "procedures-4",
+      "chapter": "procedures",
+      "source": "en/15-procedures.md",
+      "line": 85,
+      "title": "Exit Sub and an early Return",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Sub Show(n As Integer)\n    If n < 0 Then\n        Print \"negative\"\n        Exit Sub\n    End If\n    Print \"value\"; n\nEnd Sub\nFunction FindFirst(limit As Integer) As Integer\n    Dim i As Integer\n    For i = 1 To limit\n        If i * i > 20 Then Return i\n    Next\n    Return -1\nEnd Function\nShow(-4)\nShow(2)\nPrint FindFirst(10)\nPrint FindFirst(3)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "negative\nvalue 2\n 5\n-1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "procedures-5",
+      "chapter": "procedures",
+      "source": "en/15-procedures.md",
+      "line": 123,
+      "title": "ByVal keeps the caller's value, ByRef copies it back",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Sub Change(x As Integer, ByVal s As String)\n    x = 99\n    s = \"changed\"\n    Print x; s\nEnd Sub\nDim a As Integer = 1\nDim t As String = \"orig\"\nChange a, t\nPrint a; t\nDim g As Integer = 1\nSub SetBoth(ByRef x As Integer)\n    x = 10\n    g = 20\n    Print \"inside\"; x; g\nEnd Sub\nSetBoth g\nPrint \"after\"; g\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 99changed\n 1orig\ninside 10 20\nafter 10\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "procedures-6",
+      "chapter": "procedures",
+      "source": "en/15-procedures.md",
+      "line": 158,
+      "title": "Example 15.6",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Sub Take(ByRef v As Long)\n    v = 1\nEnd Sub\nDim n As Integer\nTake n\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2015",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "procedures-7",
+      "chapter": "procedures",
+      "source": "en/15-procedures.md",
+      "line": 170,
+      "title": "A temporary for an expression argument",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Sub Bump(ByRef x As Integer)\n    x += 100\n    Print x\nEnd Sub\nDim v As Integer = 1\nBump v + 0\nPrint v\nBump 5\nBump v\nPrint v\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 101\n 1\n 105\n 101\n 101\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "procedures-8",
+      "chapter": "procedures",
+      "source": "en/15-procedures.md",
+      "line": 210,
+      "title": "Optional parameters and their defaults",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Sub Show(text As String, Optional times As Integer = 2, Optional sep As String = \"-\")\n    Dim i As Integer\n    Dim s As String\n    For i = 1 To times\n        s = s & text\n        If i < times Then s = s & sep\n    Next\n    Print s\nEnd Sub\nFunction Area(w As Double, Optional h As Double = 1) As Double\n    Return w * h\nEnd Function\nShow \"ab\"\nShow \"ab\", 3\nShow \"ab\", 3, \"+\"\nPrint Area(2.5); Area(2.5, 2)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "ab-ab\nab-ab-ab\nab+ab+ab\n 2.5 5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "procedures-9",
+      "chapter": "procedures",
+      "source": "en/15-procedures.md",
+      "line": 244,
+      "title": "Named arguments in any order",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function Tiles(w As Integer, Optional h As Integer = 1, Optional pad As String = \".\") As String\n    Dim s As String\n    Dim i As Integer\n    For i = 1 To w * h\n        s = s & pad\n    Next\n    Return w & \"x\" & h & \" \" & s\nEnd Function\nSub Greet(who As String, Optional greeting As String = \"Hello\", Optional mark As String = \"!\")\n    Print greeting & \", \" & who & mark\nEnd Sub\nPrint Tiles(3)\nPrint Tiles(2, pad:=\"#\")\nPrint Tiles(pad:=\"*\", h:=2, w:=2)\nGreet \"Bob\", mark:=\"?\"\nGreet greeting:=\"Hi\", who:=\"Cy\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "3x1 ...\n2x1 ##\n2x2 ****\nHello, Bob?\nHi, Cy!\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "procedures-10",
+      "chapter": "procedures",
+      "source": "en/15-procedures.md",
+      "line": 273,
+      "title": "Example 15.10",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function Square(n As Integer) As Integer\n    Return n * n\nEnd Function\nPrint Square(1, 2)\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2010",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "procedures-11",
+      "chapter": "procedures",
+      "source": "en/15-procedures.md",
+      "line": 280,
+      "title": "Example 15.11",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function Tiles(w As Integer, Optional h As Integer = 1) As String\n    Return \"x\"\nEnd Function\nPrint Tiles(w:=2, 3)\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1032",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "procedures-12",
+      "chapter": "procedures",
+      "source": "en/15-procedures.md",
+      "line": 304,
+      "title": "A local hides a global of the same name",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim x As Integer = 1\nSub Local1()\n    Dim x As Integer = 50\n    x += 1\n    Print \"local\"; x\nEnd Sub\nLocal1\nPrint \"global\"; x\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "local 51\nglobal 1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "procedures-13",
+      "chapter": "procedures",
+      "source": "en/15-procedures.md",
+      "line": 328,
+      "title": "Static locals keep their values",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function NextId() As Integer\n    Static counter As Integer = 100\n    counter += 1\n    Return counter\nEnd Function\nSub Tick()\n    Static n As Integer\n    n += 1\n    Print \"tick\"; n\nEnd Sub\nPrint NextId(); NextId(); NextId()\nTick\nTick\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 101 102 103\ntick 1\ntick 2\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "procedures-14",
+      "chapter": "procedures",
+      "source": "en/15-procedures.md",
+      "line": 357,
+      "title": "Factorial by recursion",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function Fact(n As Integer) As Long\n    If n <= 1 Then Return 1\n    Return n * Fact(n - 1)\nEnd Function\nDim i As Integer\nFor i = 0 To 20 Step 5\n    Print i; Fact(i)\nNext\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 0 1\n 5 120\n 10 3628800\n 15 1307674368000\n 20 2432902008176640000\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "procedures-15",
+      "chapter": "procedures",
+      "source": "en/15-procedures.md",
+      "line": 378,
+      "title": "Example 15.15",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function Down(n As Integer) As Integer\n    Return Down(n + 1)\nEnd Function\nPrint Down(0)\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 28,
+      "image": ""
+    },
+    {
+      "id": "procedures-16",
+      "chapter": "procedures",
+      "source": "en/15-procedures.md",
+      "line": 389,
+      "title": "Example 15.16",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Sub Pair(Optional a As Integer = 1, b As Integer)\n    Print a; b\nEnd Sub\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2012",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "procedures-17",
+      "chapter": "procedures",
+      "source": "en/15-procedures.md",
+      "line": 395,
+      "title": "Example 15.17",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Sub Scale(Optional n As Integer)\n    Print n\nEnd Sub\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2013",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "procedures-18",
+      "chapter": "procedures",
+      "source": "en/15-procedures.md",
+      "line": 401,
+      "title": "Example 15.18",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim k As Integer = 2\nSub Scale(Optional n As Integer = k)\n    Print n\nEnd Sub\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2001",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "procedures-19",
+      "chapter": "procedures",
+      "source": "en/15-procedures.md",
+      "line": 408,
+      "title": "Example 15.19",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Static n As Integer\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2016",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "procedures-20",
+      "chapter": "procedures",
+      "source": "en/15-procedures.md",
+      "line": 412,
+      "title": "Example 15.20",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Option Checked On\nFunction Twice(n As Integer) As Integer\n    Return n * 2\nEnd Function\nPrint Twice(2000000000)\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 6,
+      "image": ""
+    },
+    {
+      "id": "procedures-21",
+      "chapter": "procedures",
+      "source": "en/15-procedures.md",
+      "line": 443,
+      "title": "Swap with ByRef",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Sub Swap(ByRef a As Integer, ByRef b As Integer)\n    Dim t As Integer = a\n    a = b\n    b = t\nEnd Sub\nDim p As Integer = 1\nDim q As Integer = 2\nSwap p, q\nPrint p; q\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 2 1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "procedures-22",
+      "chapter": "procedures",
+      "source": "en/15-procedures.md",
+      "line": 460,
+      "title": "Max of two values",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function Max(a As Integer, b As Integer) As Integer\n    If a > b Then Return a\n    Return b\nEnd Function\nPrint Max(3, 9)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 9\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "procedures-23",
+      "chapter": "procedures",
+      "source": "en/15-procedures.md",
+      "line": 473,
+      "title": "Power with an optional exponent",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function Power(base As Integer, Optional exp As Integer = 2) As Double\n    Return base ^ exp\nEnd Function\nPrint Power(3)\nPrint Power(2, 5)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 9\n 32\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "procedures-24",
+      "chapter": "procedures",
+      "source": "en/15-procedures.md",
+      "line": 489,
+      "title": "Fibonacci by recursion",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function Fib(n As Integer) As Integer\n    If n <= 1 Then Return n\n    Return Fib(n - 1) + Fib(n - 2)\nEnd Function\nPrint Fib(10)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 55\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "procedures-25",
+      "chapter": "procedures",
+      "source": "en/15-procedures.md",
+      "line": 502,
+      "title": "A static call counter",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Sub Count()\n    Static calls As Integer\n    calls += 1\n    Print \"call\"; calls\nEnd Sub\nCount\nCount\nCount\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "call 1\ncall 2\ncall 3\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
       "id": "reference-f-1",
       "chapter": "reference-f",
       "source": "en/ref/f.md",

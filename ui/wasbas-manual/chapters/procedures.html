@@ -1,0 +1,446 @@
+<article class="wbm-chapter" data-chapter="procedures" data-part="language">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Chapter 15</p><h1 id="procedures">Procedures and parameters</h1><p class="wbm-chapter-summary">Sub and Function, ByVal and ByRef, Optional and named arguments, Static locals, scope and recursion.</p></header>
+<p>A procedure is a named block of statements that you can call from several places in a program. A <code>Sub</code> does a job and
+returns nothing. A <code>Function</code> does a job and gives back a value. Procedures take parameters, which are the values that
+the caller hands over, and a caller may pass them by value or by reference. This chapter describes every part of
+that: the declarations, the parameter modes, the optional and named arguments, the rules for local and global names,
+the <code>Static</code> locals that keep their value between calls, and recursion. Arrays as parameters are covered in arrays,
+and the rules for user-defined types and classes are covered in classes.</p>
+<h2 id="procedures--sub-and-function">Sub and Function</h2>
+<p>A <code>Sub</code> is called as a statement. A <code>Function</code> is called inside an expression, and it gives back one value that its
+declaration names.</p>
+<pre class="wbm-syntax">Sub name(<span class="wbm-opt">[parameters]</span>)
+    statements
+End Sub
+
+Function name(<span class="wbm-opt">[parameters]</span>) As type
+    statements
+End Function</pre>
+<figure class="wbm-example" data-example="procedures-1" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A Sub and a Function</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Sub</span> Greet(name <span class="hl-kw">As</span> <span class="hl-type">String</span>)
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;Hi &quot;</span>; name
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-kw">Function</span> Square(n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Return</span> n <span class="hl-op">*</span> n
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+Greet <span class="hl-str">&quot;Ann&quot;</span>
+<span class="hl-kw">Print</span> Square(<span class="hl-num">7</span>)</code></pre>
+<pre class="wbm-output">Hi Ann
+ 49</pre>
+</figure>
+<p>A Sub is called either by its name followed by the arguments, as in <code>Greet &quot;Ann&quot;</code>, or with the keyword <code>Call</code>, as in
+<code>Call Greet(&quot;Ann&quot;)</code>. When the arguments are in parentheses, <code>Call</code> is needed only for clarity. A <code>Function</code> is usually
+called inside an expression, and its parentheses are required when it takes arguments.</p>
+<h3 id="procedures--returning-a-value">Returning a value</h3>
+<p>A <code>Function</code> gives its value in one of two ways. The <code>Return</code> statement ends the function and gives the value that
+follows it. Alternatively, you may assign the value to the function's own name, which sets the result without ending
+the function. The bare name on the right side reads the result so far.</p>
+<figure class="wbm-example" data-example="procedures-2" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Two ways to give a result</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Function</span> SumTo(n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Long</span>
+    <span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> n
+        SumTo <span class="hl-op">=</span> SumTo <span class="hl-op">+</span> i
+    <span class="hl-kw">Next</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">Function</span> Label(n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">String</span>
+    Label <span class="hl-op">=</span> <span class="hl-str">&quot;#&quot;</span>
+    <span class="hl-kw">If</span> n <span class="hl-op">&gt;</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span> Label <span class="hl-op">=</span> Label <span class="hl-op">&amp;</span> n
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">Print</span> SumTo(<span class="hl-num">100</span>)
+<span class="hl-kw">Print</span> Label(<span class="hl-num">5</span>); Label(<span class="hl-num">0</span>)</code></pre>
+<pre class="wbm-output"> 5050
+#5#</pre>
+</figure>
+<p>The <code>Return</code> rules are checked. A <code>Sub</code> may not return a value, which is WB1022. A <code>Function</code> must return a value, so a
+bare <code>Return</code> in a <code>Function</code> is WB1023. A <code>Return</code> at the top level of a program is WB1024.</p>
+<figure class="wbm-example" data-example="procedures-3" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 15.3</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Sub</span> Show()
+    <span class="hl-kw">Return</span> <span class="hl-num">5</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB1022</code>.</p>
+</figure>
+<p><code>Exit Sub</code> leaves a Sub at once, and <code>Exit Function</code> leaves a Function, and in a Function the result is the value
+assigned so far. A <code>Return</code> in the body of a Function is the more usual way to finish it.</p>
+<figure class="wbm-example" data-example="procedures-4" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Exit Sub and an early Return</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Sub</span> Show(n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>)
+    <span class="hl-kw">If</span> n <span class="hl-op">&lt;</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span>
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;negative&quot;</span>
+        <span class="hl-kw">Exit</span> <span class="hl-kw">Sub</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">If</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;value&quot;</span>; n
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-kw">Function</span> FindFirst(limit <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> limit
+        <span class="hl-kw">If</span> i <span class="hl-op">*</span> i <span class="hl-op">&gt;</span> <span class="hl-num">20</span> <span class="hl-kw">Then</span> <span class="hl-kw">Return</span> i
+    <span class="hl-kw">Next</span>
+    <span class="hl-kw">Return</span> <span class="hl-op">-</span><span class="hl-num">1</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+Show(<span class="hl-op">-</span><span class="hl-num">4</span>)
+Show(<span class="hl-num">2</span>)
+<span class="hl-kw">Print</span> FindFirst(<span class="hl-num">10</span>)
+<span class="hl-kw">Print</span> FindFirst(<span class="hl-num">3</span>)</code></pre>
+<pre class="wbm-output">negative
+value 2
+ 5
+-1</pre>
+</figure>
+<h2 id="procedures--parameters-by-value-and-by-reference">Parameters by value and by reference</h2>
+<p>Each parameter is either <code>ByVal</code> or <code>ByRef</code>. Without a keyword, a parameter is <code>ByVal</code>.</p>
+<p>A <code>ByVal</code> parameter receives a copy of the argument. The procedure may change its copy freely, and the caller's variable
+stays the same.</p>
+<p>A <code>ByRef</code> parameter works differently. When the call starts, the value of the argument is copied into the parameter. When
+the procedure returns, the parameter's final value is copied back into the caller's variable. So a <code>ByRef</code> parameter
+changes the argument only at the end of the call, and the caller sees the result after the call returns.</p>
+<figure class="wbm-example" data-example="procedures-5" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">ByVal keeps the caller's value, ByRef copies it back</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Sub</span> Change(x <span class="hl-kw">As</span> <span class="hl-type">Integer</span>, <span class="hl-kw">ByVal</span> s <span class="hl-kw">As</span> <span class="hl-type">String</span>)
+    x <span class="hl-op">=</span> <span class="hl-num">99</span>
+    s <span class="hl-op">=</span> <span class="hl-str">&quot;changed&quot;</span>
+    <span class="hl-kw">Print</span> x; s
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">1</span>
+<span class="hl-kw">Dim</span> t <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;orig&quot;</span>
+Change a, t
+<span class="hl-kw">Print</span> a; t
+<span class="hl-kw">Dim</span> g <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">1</span>
+<span class="hl-kw">Sub</span> SetBoth(<span class="hl-kw">ByRef</span> x <span class="hl-kw">As</span> <span class="hl-type">Integer</span>)
+    x <span class="hl-op">=</span> <span class="hl-num">10</span>
+    g <span class="hl-op">=</span> <span class="hl-num">20</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;inside&quot;</span>; x; g
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+SetBoth g
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;after&quot;</span>; g</code></pre>
+<pre class="wbm-output"> 99changed
+ 1orig
+inside 10 20
+after 10</pre>
+</figure>
+<p>The first call passed both arguments by value, because <code>x</code> has no keyword and so is <code>ByVal</code> by default. The changes stayed
+inside <code>Change</code>, and <code>a</code> and <code>t</code> kept their values. The second call uses a <code>ByRef</code> parameter. Inside <code>SetBoth</code>, <code>g</code> was
+set to 20 directly, and <code>x</code> was set to 10. When the procedure returned, the value of <code>x</code> was copied back into <code>g</code>, so the
+last line prints 10 and overwrites the 20.</p>
+<aside class="wbm-callout wbm-callout-warning">
+<p class="wbm-callout-title">Warning</p>
+<p>A <code>ByRef</code> argument must have exactly the same type as the parameter. Passing an <code>Integer</code> to a <code>ByRef Long</code> parameter is
+WB2015. Use a variable of the right type, or pass the value <code>ByVal</code> if the procedure does not need to change it.</p>
+</aside>
+<figure class="wbm-example" data-example="procedures-6" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 15.6</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Sub</span> Take(<span class="hl-kw">ByRef</span> v <span class="hl-kw">As</span> <span class="hl-type">Long</span>)
+    v <span class="hl-op">=</span> <span class="hl-num">1</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+Take n</code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2015</code>.</p>
+</figure>
+<p>An argument that is not a variable, such as <code>v + 0</code> or the literal <code>5</code>, has no variable to copy back. It is passed in a
+temporary. The procedure works on the temporary, and nothing is copied back to the caller, so the caller's variable keeps
+its value.</p>
+<figure class="wbm-example" data-example="procedures-7" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A temporary for an expression argument</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Sub</span> Bump(<span class="hl-kw">ByRef</span> x <span class="hl-kw">As</span> <span class="hl-type">Integer</span>)
+    x <span class="hl-op">+=</span> <span class="hl-num">100</span>
+    <span class="hl-kw">Print</span> x
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-kw">Dim</span> v <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">1</span>
+Bump v <span class="hl-op">+</span> <span class="hl-num">0</span>
+<span class="hl-kw">Print</span> v
+Bump <span class="hl-num">5</span>
+Bump v
+<span class="hl-kw">Print</span> v</code></pre>
+<pre class="wbm-output"> 101
+ 1
+ 105
+ 101
+ 101</pre>
+</figure>
+<p>An element of an array or a field of a user-defined type is a variable, so it can be passed <code>ByRef</code> and it is copied back
+to its place. This is the same rule as for a plain variable.</p>
+<p>Arrays are different. An array argument is always passed by reference, and the procedure works on the same array as the
+caller, without a copy. arrays shows the complete rules.</p>
+<h2 id="procedures--optional-parameters">Optional parameters</h2>
+<p>An <code>Optional</code> parameter may be omitted by the caller. It needs a constant default value, which is used when the argument
+is left out.</p>
+<pre class="wbm-syntax">Sub name(required As type, Optional name As type = constant)</pre>
+<p>Once a parameter is <code>Optional</code>, every parameter after it must also be <code>Optional</code>. A required parameter after an optional
+one is WB2012. An <code>Optional</code> parameter without a <code>= value</code> default is WB2013. A default that names a variable, such as
+<code>Optional n As Integer = k</code> with a module variable <code>k</code>, is WB2001 instead, because the default is evaluated where the
+signature is declared, and the module variable is not in scope there. Write a literal default, such as <code>= 2</code>.</p>
+<figure class="wbm-example" data-example="procedures-8" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Optional parameters and their defaults</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Sub</span> Show(text <span class="hl-kw">As</span> <span class="hl-type">String</span>, <span class="hl-kw">Optional</span> times <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">2</span>, <span class="hl-kw">Optional</span> sep <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;-&quot;</span>)
+    <span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Dim</span> s <span class="hl-kw">As</span> <span class="hl-type">String</span>
+    <span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> times
+        s <span class="hl-op">=</span> s <span class="hl-op">&amp;</span> text
+        <span class="hl-kw">If</span> i <span class="hl-op">&lt;</span> times <span class="hl-kw">Then</span> s <span class="hl-op">=</span> s <span class="hl-op">&amp;</span> sep
+    <span class="hl-kw">Next</span>
+    <span class="hl-kw">Print</span> s
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-kw">Function</span> Area(w <span class="hl-kw">As</span> <span class="hl-type">Double</span>, <span class="hl-kw">Optional</span> h <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">1</span>) <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+    <span class="hl-kw">Return</span> w <span class="hl-op">*</span> h
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+Show <span class="hl-str">&quot;ab&quot;</span>
+Show <span class="hl-str">&quot;ab&quot;</span>, <span class="hl-num">3</span>
+Show <span class="hl-str">&quot;ab&quot;</span>, <span class="hl-num">3</span>, <span class="hl-str">&quot;+&quot;</span>
+<span class="hl-kw">Print</span> Area(<span class="hl-num">2.5</span>); Area(<span class="hl-num">2.5</span>, <span class="hl-num">2</span>)</code></pre>
+<pre class="wbm-output">ab-ab
+ab-ab-ab
+ab+ab+ab
+ 2.5 5</pre>
+</figure>
+<p>The call <code>Show &quot;ab&quot;</code> omitted both optional arguments, so <code>times</code> was 2 and <code>sep</code> was <code>-</code>. In the last line, <code>Print Area(2.5); Area(2.5, 2)</code> prints the two results with a semicolon, which puts them on one line.</p>
+<h2 id="procedures--named-arguments">Named arguments</h2>
+<p>An argument may be given by name with the <code>:=</code> operator. Named arguments may follow the positional ones, and they may
+come in any order. A named argument that is positional after a named one is WB1032. An argument name that the procedure
+does not have is WB2126, and an argument given twice is WB2127.</p>
+<figure class="wbm-example" data-example="procedures-9" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Named arguments in any order</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Function</span> Tiles(w <span class="hl-kw">As</span> <span class="hl-type">Integer</span>, <span class="hl-kw">Optional</span> h <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">1</span>, <span class="hl-kw">Optional</span> pad <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;.&quot;</span>) <span class="hl-kw">As</span> <span class="hl-type">String</span>
+    <span class="hl-kw">Dim</span> s <span class="hl-kw">As</span> <span class="hl-type">String</span>
+    <span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> w <span class="hl-op">*</span> h
+        s <span class="hl-op">=</span> s <span class="hl-op">&amp;</span> pad
+    <span class="hl-kw">Next</span>
+    <span class="hl-kw">Return</span> w <span class="hl-op">&amp;</span> <span class="hl-str">&quot;x&quot;</span> <span class="hl-op">&amp;</span> h <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> s
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">Sub</span> Greet(who <span class="hl-kw">As</span> <span class="hl-type">String</span>, <span class="hl-kw">Optional</span> greeting <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;Hello&quot;</span>, <span class="hl-kw">Optional</span> mark <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;!&quot;</span>)
+    <span class="hl-kw">Print</span> greeting <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> who <span class="hl-op">&amp;</span> mark
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-kw">Print</span> Tiles(<span class="hl-num">3</span>)
+<span class="hl-kw">Print</span> Tiles(<span class="hl-num">2</span>, pad<span class="hl-op">:=</span><span class="hl-str">&quot;#&quot;</span>)
+<span class="hl-kw">Print</span> Tiles(pad<span class="hl-op">:=</span><span class="hl-str">&quot;*&quot;</span>, h<span class="hl-op">:=</span><span class="hl-num">2</span>, w<span class="hl-op">:=</span><span class="hl-num">2</span>)
+Greet <span class="hl-str">&quot;Bob&quot;</span>, mark<span class="hl-op">:=</span><span class="hl-str">&quot;?&quot;</span>
+Greet greeting<span class="hl-op">:=</span><span class="hl-str">&quot;Hi&quot;</span>, who<span class="hl-op">:=</span><span class="hl-str">&quot;Cy&quot;</span></code></pre>
+<pre class="wbm-output">3x1 ...
+2x1 ##
+2x2 ****
+Hello, Bob?
+Hi, Cy!</pre>
+</figure>
+<p>A call must supply every required parameter, and too many or too few arguments is WB2010. The arity rule applies
+to named calls too, because a missing required parameter is an argument that was not supplied.</p>
+<figure class="wbm-example" data-example="procedures-10" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 15.10</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Function</span> Square(n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Return</span> n <span class="hl-op">*</span> n
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">Print</span> Square(<span class="hl-num">1</span>, <span class="hl-num">2</span>)</code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2010</code>.</p>
+</figure>
+<figure class="wbm-example" data-example="procedures-11" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 15.11</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Function</span> Tiles(w <span class="hl-kw">As</span> <span class="hl-type">Integer</span>, <span class="hl-kw">Optional</span> h <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">1</span>) <span class="hl-kw">As</span> <span class="hl-type">String</span>
+    <span class="hl-kw">Return</span> <span class="hl-str">&quot;x&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">Print</span> Tiles(w<span class="hl-op">:=</span><span class="hl-num">2</span>, <span class="hl-num">3</span>)</code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB1032</code>.</p>
+</figure>
+<p>A <code>ParamArray</code> parameter, which takes any number of extra arguments, must be the last parameter and must be one-dimensional.
+Otherwise the declaration is WB2128.</p>
+<h2 id="procedures--scope">Scope</h2>
+<p>A name is visible in the block where it is declared, and in the blocks inside that block. There are three kinds of
+variables in a program.</p>
+<ul>
+<li>A local variable is declared with <code>Dim</code> inside a procedure. It exists for one call of that procedure, and other
+procedures cannot see it.</li>
+<li>A top-level variable is declared with <code>Dim</code> outside every procedure in the entry file. Procedures can read and change it,
+as the examples above show. <code>Dim Shared</code> makes such a variable visible to the other files of a project, as described in
+modules.</li>
+<li>A <code>Static</code> local is declared inside a procedure with <code>Static</code>, and it keeps its value between calls.</li>
+</ul>
+<p>A local variable may have the same name as a top-level variable. Inside the procedure, the local name hides the global one.</p>
+<figure class="wbm-example" data-example="procedures-12" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A local hides a global of the same name</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> x <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">1</span>
+<span class="hl-kw">Sub</span> Local1()
+    <span class="hl-kw">Dim</span> x <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">50</span>
+    x <span class="hl-op">+=</span> <span class="hl-num">1</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;local&quot;</span>; x
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+Local1
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;global&quot;</span>; x</code></pre>
+<pre class="wbm-output">local 51
+global 1</pre>
+</figure>
+<p>The statement <code>Dim x</code> inside the procedure creates a new variable, so the global <code>x</code> is unchanged. To change a global from
+inside a procedure without a local of the same name, use the global's name with no <code>Dim</code>. A <code>Dim</code> for a name that is
+already declared in the same scope is WB2002.</p>
+<h2 id="procedures--static-locals">Static locals</h2>
+<p>A <code>Static</code> local keeps its value between calls. Its initializer runs once, when the program starts, and it must be a
+constant, or the checker reports WB2112. A <code>Static</code> statement outside a procedure is WB2016.</p>
+<figure class="wbm-example" data-example="procedures-13" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Static locals keep their values</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Function</span> NextId() <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Static</span> counter <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">100</span>
+    counter <span class="hl-op">+=</span> <span class="hl-num">1</span>
+    <span class="hl-kw">Return</span> counter
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">Sub</span> Tick()
+    <span class="hl-kw">Static</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    n <span class="hl-op">+=</span> <span class="hl-num">1</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;tick&quot;</span>; n
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-kw">Print</span> NextId(); NextId(); NextId()
+Tick
+Tick</code></pre>
+<pre class="wbm-output"> 101 102 103
+tick 1
+tick 2</pre>
+</figure>
+<p>Each <code>Static</code> variable belongs to its procedure, and no other procedure can see it. A procedure that is called recursively
+shares its static locals among all of its calls.</p>
+<h2 id="procedures--recursion">Recursion</h2>
+<p>A procedure may call itself. Each call has its own local variables and parameters, so the results of the nested calls do
+not interfere. A recursive procedure needs a case that stops the recursion, or it runs out of stack.</p>
+<figure class="wbm-example" data-example="procedures-14" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Factorial by recursion</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Function</span> Fact(n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Long</span>
+    <span class="hl-kw">If</span> n <span class="hl-op">&lt;=</span> <span class="hl-num">1</span> <span class="hl-kw">Then</span> <span class="hl-kw">Return</span> <span class="hl-num">1</span>
+    <span class="hl-kw">Return</span> n <span class="hl-op">*</span> Fact(n <span class="hl-op">-</span> <span class="hl-num">1</span>)
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">20</span> <span class="hl-kw">Step</span> <span class="hl-num">5</span>
+    <span class="hl-kw">Print</span> i; Fact(i)
+<span class="hl-kw">Next</span></code></pre>
+<pre class="wbm-output"> 0 1
+ 5 120
+ 10 3628800
+ 15 1307674368000
+ 20 2432902008176640000</pre>
+</figure>
+<p>When the recursion goes too deep, the program stops with runtime error 28, &quot;Out of stack space&quot;. The example below
+never reaches a stopping case.</p>
+<figure class="wbm-example" data-example="procedures-15" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 15.15</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Function</span> Down(n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Return</span> Down(n <span class="hl-op">+</span> <span class="hl-num">1</span>)
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">Print</span> Down(<span class="hl-num">0</span>)</code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 28: Out of stack space.</p>
+</figure>
+<h2 id="procedures--common-mistakes">Common mistakes</h2>
+<p>The mistakes below are the ones that the checker reports most often for procedures.</p>
+<figure class="wbm-example" data-example="procedures-16" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 15.16</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Sub</span> Pair(<span class="hl-kw">Optional</span> a <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">1</span>, b <span class="hl-kw">As</span> <span class="hl-type">Integer</span>)
+    <span class="hl-kw">Print</span> a; b
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2012</code>.</p>
+</figure>
+<figure class="wbm-example" data-example="procedures-17" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 15.17</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Sub</span> Scale(<span class="hl-kw">Optional</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>)
+    <span class="hl-kw">Print</span> n
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2013</code>.</p>
+</figure>
+<figure class="wbm-example" data-example="procedures-18" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 15.18</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> k <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">2</span>
+<span class="hl-kw">Sub</span> Scale(<span class="hl-kw">Optional</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> k)
+    <span class="hl-kw">Print</span> n
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2001</code>.</p>
+</figure>
+<figure class="wbm-example" data-example="procedures-19" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 15.19</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Static</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2016</code>.</p>
+</figure>
+<figure class="wbm-example" data-example="procedures-20" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 15.20</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Option</span> Checked <span class="hl-kw">On</span>
+<span class="hl-kw">Function</span> Twice(n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Return</span> n <span class="hl-op">*</span> <span class="hl-num">2</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">Print</span> Twice(<span class="hl-num">2000000000</span>)</code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 6: Overflow.</p>
+</figure>
+<h2 id="procedures--summary">Summary</h2>
+<ul>
+<li>A <code>Sub</code> is called as a statement, and a <code>Function</code> is called inside an expression and gives back a value.</li>
+<li>A <code>Function</code> gives its value with <code>Return</code> or by assigning to its own name.</li>
+<li><code>ByVal</code> passes a copy. <code>ByRef</code> copies the value in and copies the final value back, so the argument must have the same type.</li>
+<li>An argument that is an expression gets a temporary and nothing is copied back. Arrays are always passed by reference.</li>
+<li><code>Optional</code> parameters come last and need constant defaults. Named arguments use <code>:=</code> and may come in any order.</li>
+<li>A local declared with <code>Dim</code> hides a global of the same name. <code>Static</code> locals keep their value between calls.</li>
+<li>A recursive procedure needs a stopping case. Too deep a recursion is runtime error 28.</li>
+</ul>
+<h2 id="procedures--exercises">Exercises</h2>
+<ol>
+<li>Write a <code>Sub</code> named <code>Swap</code> with two <code>ByRef Integer</code> parameters, call it with two variables, and print both.</li>
+<li>Write a <code>Function</code> named <code>Max</code> that returns the larger of two <code>Integer</code> values, and print <code>Max(3, 9)</code>.</li>
+<li>Write a <code>Function</code> named <code>Power</code> with an <code>Optional</code> exponent whose default is 2, and print <code>Power(3)</code> and <code>Power(2, 5)</code>.</li>
+<li>Write a recursive <code>Function</code> named <code>Fib</code> that returns the Fibonacci number for its argument, with <code>Fib(0)</code> equal to 0 and
+<code>Fib(1)</code> equal to 1, and print <code>Fib(10)</code>.</li>
+<li>Write a <code>Sub</code> with a <code>Static</code> counter that prints <code>call</code> and the number of calls so far, and call it three times.</li>
+</ol>
+<h2 id="procedures--solutions">Solutions</h2>
+<h3 id="procedures--exercise-1">Exercise 1</h3>
+<figure class="wbm-example" data-example="procedures-21" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Swap with ByRef</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Sub</span> Swap(<span class="hl-kw">ByRef</span> a <span class="hl-kw">As</span> <span class="hl-type">Integer</span>, <span class="hl-kw">ByRef</span> b <span class="hl-kw">As</span> <span class="hl-type">Integer</span>)
+    <span class="hl-kw">Dim</span> t <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> a
+    a <span class="hl-op">=</span> b
+    b <span class="hl-op">=</span> t
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-kw">Dim</span> p <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">1</span>
+<span class="hl-kw">Dim</span> q <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">2</span>
+Swap p, q
+<span class="hl-kw">Print</span> p; q</code></pre>
+<pre class="wbm-output"> 2 1</pre>
+</figure>
+<h3 id="procedures--exercise-2">Exercise 2</h3>
+<figure class="wbm-example" data-example="procedures-22" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Max of two values</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Function</span> <span class="hl-fn">Max</span>(a <span class="hl-kw">As</span> <span class="hl-type">Integer</span>, b <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">If</span> a <span class="hl-op">&gt;</span> b <span class="hl-kw">Then</span> <span class="hl-kw">Return</span> a
+    <span class="hl-kw">Return</span> b
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">Print</span> <span class="hl-fn">Max</span>(<span class="hl-num">3</span>, <span class="hl-num">9</span>)</code></pre>
+<pre class="wbm-output"> 9</pre>
+</figure>
+<h3 id="procedures--exercise-3">Exercise 3</h3>
+<figure class="wbm-example" data-example="procedures-23" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Power with an optional exponent</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Function</span> Power(base <span class="hl-kw">As</span> <span class="hl-type">Integer</span>, <span class="hl-kw">Optional</span> <span class="hl-fn">exp</span> <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">2</span>) <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+    <span class="hl-kw">Return</span> base <span class="hl-op">^</span> <span class="hl-fn">exp</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">Print</span> Power(<span class="hl-num">3</span>)
+<span class="hl-kw">Print</span> Power(<span class="hl-num">2</span>, <span class="hl-num">5</span>)</code></pre>
+<pre class="wbm-output"> 9
+ 32</pre>
+</figure>
+<p>The <code>^</code> operator gives a <code>Double</code>, so the function's result is a <code>Double</code> and prints in the same way.</p>
+<h3 id="procedures--exercise-4">Exercise 4</h3>
+<figure class="wbm-example" data-example="procedures-24" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Fibonacci by recursion</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Function</span> Fib(n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">If</span> n <span class="hl-op">&lt;=</span> <span class="hl-num">1</span> <span class="hl-kw">Then</span> <span class="hl-kw">Return</span> n
+    <span class="hl-kw">Return</span> Fib(n <span class="hl-op">-</span> <span class="hl-num">1</span>) <span class="hl-op">+</span> Fib(n <span class="hl-op">-</span> <span class="hl-num">2</span>)
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">Print</span> Fib(<span class="hl-num">10</span>)</code></pre>
+<pre class="wbm-output"> 55</pre>
+</figure>
+<h3 id="procedures--exercise-5">Exercise 5</h3>
+<figure class="wbm-example" data-example="procedures-25" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A static call counter</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Sub</span> Count()
+    <span class="hl-kw">Static</span> calls <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    calls <span class="hl-op">+=</span> <span class="hl-num">1</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;call&quot;</span>; calls
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+Count
+Count
+Count</code></pre>
+<pre class="wbm-output">call 1
+call 2
+call 3</pre>
+</figure>
+</article>

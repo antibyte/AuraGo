@@ -1604,6 +1604,100 @@
               "level": 3
             }
           ]
+        },
+        {
+          "id": "procedures",
+          "label": "15",
+          "title": "Procedures and parameters",
+          "summary": "Sub and Function, ByVal and ByRef, Optional and named arguments, Static locals, scope and recursion.",
+          "file": "chapters/procedures.html",
+          "sections": [
+            {
+              "id": "procedures--sub-and-function",
+              "title": "Sub and Function",
+              "level": 2
+            },
+            {
+              "id": "procedures--returning-a-value",
+              "title": "Returning a value",
+              "level": 3
+            },
+            {
+              "id": "procedures--parameters-by-value-and-by-reference",
+              "title": "Parameters by value and by reference",
+              "level": 2
+            },
+            {
+              "id": "procedures--optional-parameters",
+              "title": "Optional parameters",
+              "level": 2
+            },
+            {
+              "id": "procedures--named-arguments",
+              "title": "Named arguments",
+              "level": 2
+            },
+            {
+              "id": "procedures--scope",
+              "title": "Scope",
+              "level": 2
+            },
+            {
+              "id": "procedures--static-locals",
+              "title": "Static locals",
+              "level": 2
+            },
+            {
+              "id": "procedures--recursion",
+              "title": "Recursion",
+              "level": 2
+            },
+            {
+              "id": "procedures--common-mistakes",
+              "title": "Common mistakes",
+              "level": 2
+            },
+            {
+              "id": "procedures--summary",
+              "title": "Summary",
+              "level": 2
+            },
+            {
+              "id": "procedures--exercises",
+              "title": "Exercises",
+              "level": 2
+            },
+            {
+              "id": "procedures--solutions",
+              "title": "Solutions",
+              "level": 2
+            },
+            {
+              "id": "procedures--exercise-1",
+              "title": "Exercise 1",
+              "level": 3
+            },
+            {
+              "id": "procedures--exercise-2",
+              "title": "Exercise 2",
+              "level": 3
+            },
+            {
+              "id": "procedures--exercise-3",
+              "title": "Exercise 3",
+              "level": 3
+            },
+            {
+              "id": "procedures--exercise-4",
+              "title": "Exercise 4",
+              "level": 3
+            },
+            {
+              "id": "procedures--exercise-5",
+              "title": "Exercise 5",
+              "level": 3
+            }
+          ]
         }
       ]
     },
