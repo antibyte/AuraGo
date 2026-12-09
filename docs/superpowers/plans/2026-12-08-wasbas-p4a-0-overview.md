@@ -992,7 +992,118 @@ Tasks are numbered per part. Within a part they run in order. Within a batch, di
 
 ## 16. Change requests accepted from the part writers
 
-(filled in after the part plans are written)
+Every change request below was accepted by the coordinator. The full text, with evidence, is in each part plan's `## Part 0 change requests` section; those sections win over this summary. Where a request changes this contract, the part plan is authoritative.
+
+**Part A** (`2026-12-08-wasbas-p4a-a-frontend.md`, 11):
+1. Testdata paths: parse goldens in `internal/wasbas/testdata/parse/`, sema expectation files in `internal/wasbas/testdata/sema/` (applies to B, C and E).
+2. `ConstStmt.Mods`.
+3. A2 adds the declaration nodes to the skip list of `lower.assignStmtIDs`.
+4. `GenericExpr.X` may be a `SelectorExpr`.
+5. Before Part B, new nodes give WB9001; B guards `resolveType` against `Name == nil`.
+6. `In` is a contextual word.
+7. Type syntax and `(Of …)` declarations move to A3 (`parser/typeref.go`).
+8. `As New T(args)` gives `Type == nil` and `Init = NewExpr`.
+9. New test files `lexer/p4a_test.go`, `lexer/softbreak_test.go`, rows in `parser/decl_test.go`.
+10. The formatter indents bodies after modifiers (`Public Sub`).
+11. Line breaks inside brackets of a multi-line lambda become NEWLINE (soft breaks).
+
+**Part B** (`…-b-sema.md`, 5):
+1. Testdata path as A1.
+2. Tasks B0–B5 (B0 batch 1, B1–B5 batch 2); `moduleBody` moves to B2.
+3. WB2205 is tested in `p4a_members.bas`; `pending_test.go` is added in B1.
+4. Sema decisions:
+   - Shared fields are kept separately.
+   - TYPE field initializers and TYPE auto-properties are WB4001.
+   - Named arguments are evaluated in parameter order.
+   - Whole-array assignment is allowed to dynamic arrays and parameters, and so is `Dim b = arr`.
+   - `T(args)` builds a TYPE value only when the TYPE has a `Sub New`.
+   - Class `Const` members are Public.
+   - Arrays of arrays are WB4001.
+   - Codes for the cases left open: WB2131, 2202, 2214, 2101, 2009, 2215.
+   - Overloads hide by signature.
+5. The prelude scan skips `Get`/`Set` at the start of an accessor line.
+
+**Part C** (`…-c-lambdas-generics.md`, 11):
+1. The §7.1 prelude test compiles, per module, a program that uses its Public names (map `uses`).
+2. Prelude files follow the user files in `Result.Files`, and template `ClassDecl`s are left out of the prelude module body. Prelude warnings are dropped; prelude errors are reported at their prelude position.
+3. ByRef, Optional and ParamArray lambda parameters are WB4001. A multi-line Function lambda with neither `As` nor a target type is WB2009.
+4. A Shared initializer in a generic class is WB4001.
+5. WB2301 is reported at the outermost user instantiation site, with the original message and `Related` sites. WB5009 (limit 16) is reported unwrapped.
+6. A generic function's own name is not its result variable. `o.M(Of T)(…)` is WB4001.
+7. `__Equals` converts its second operand to the type of the first.
+8. Closure call statements: `f 1`, `f(1)` and `o.f 1`. `Mod.f(1)` as a statement stays WB2004.
+9. Prelude and instance symbols stay out of the index; template bodies are checked only as instances.
+10. Shared fields of generic classes have no initializer (D6 was revised to match).
+11. Generic call forms:
+    - A generic call needs an argument list.
+    - `Dim b As Box` without `(Of …)` is WB2219.
+    - Template names are unique in their module.
+    - Generic procedures do not overload.
+    - `Box(Of Integer)(1)` is WB2004.
+
+**Part D** (`…-d-backend.md`, 7):
+1. IR goldens live in `internal/wasbas/testdata/ir/`.
+2. Tasks D1–D6: D1 in batch 1, D2–D4 in batch 3, D5–D6 in batch 4.
+3. An unset dynamic array, and `Nothing` as an array, are an empty array.
+4. Upcasts get an explicit `ref.cast`; codegen emits nothing for one.
+5. The wasm package is not edited.
+6. `$hash_str` is a generated IR function (`FuncGen`).
+7. Records Part C provides:
+   - `Info.Lambdas`;
+   - lambda IR name `<Parent>$lambda<k>`;
+   - `Symbol.Captured`;
+   - `*types.Signature` function values;
+   - `CallClosure` with `Recv`;
+   - `CallIntrinsic`;
+   - generic instances as ordinary classes and procs.
+
+**Part E** (`…-e-exceptions.md`, 13):
+1. A Catch variable is scoped to its clause.
+2. Leaving a Finally:
+   - Exit, Continue or `Return` out of it is WB2404.
+   - GoTo out of it is WB2403.
+   - `Throw` and `End` are allowed.
+3. `Err` records:
+   - `Info.ErrUses` records each use.
+   - Assigning to `Err.X` is WB2003; any other member is WB2122.
+   - A user `Err` wins.
+4. `exceptions.bas` internals: `__msg`, `__num`, `__RuntimeText`, `__ErrNumber`, `__ErrText`.
+5. `RuntimeMessage(1000)` moves to E1.
+6. The JS host learns catchability from the first `wb.err_take` call. Lowering emits that call as the first value of `$main`.
+7. JS statement-id imports are wrapped in `stmtGuard`. Errors without a statement stay fatal.
+8. Error 1000 display:
+   - Go `Message` holds the exception message.
+   - The runner sends `message` "Unhandled exception: <msg>" and `detail`.
+   - The IDE shows `t('wasbas.rt.1000') + ': ' + detail`.
+9. Paths `testdata/sema/p4a_try.bas` and `testdata/ir/try.bas`.
+10. Extra files:
+    - `interp/media.go`, `interp/exceptions_test.go`, `prelude/exceptions_test.go`;
+    - deletion of `sema/pending_test.go`.
+11. Task split: E3 (user-code lowering), E4 (unwind pass), E5 (runner and chaos).
+12. Once `Program.Catchable` is set, every BASIC-built function is lowered in catchable mode: user and prelude modules, instances, members, init procs and lambdas.
+13. §9.1 details:
+    - `$wb_exc` stays null while a Finally runs.
+    - ByRef arguments are not copied back on a throw.
+    - Clause tests use the Try statement's id.
+    - `err_take` is the first value of `$main`.
+
+**Part F** (`…-f-corpus-demo-docs.md`, 2 and one coordinator addition):
+1. F1 moves to batch 6.
+2. F3 also edits `wasbas-console.js` and `wasbas-run.js` (`cleanError` keeps `detail`).
+3. Coordinator addition: task F4, "Editor blocks for P4a". `wasbas-lang.js` learns the P4a blocks, and `For Each` keeps its own `Next`.
+
+**Final task index and batches** (replaces the §14 tables):
+
+| Batch | Tasks | Needs |
+|---|---|---|
+| 1 | B0, then A1–A5 in order (A3 needs B0), D1 | P3 + modules |
+| 2 | B1–B5 | batch 1 |
+| 3 | C1–C4; D2–D4 | batch 2 |
+| 4 | D5–D6 (D5 needs C2, D6 needs C3–C4); E1–E2 (E1 needs B and C1) | batch 3 |
+| 5 | E3–E4 | batch 4 (D2–D6, E1, E2) |
+| 6 | E5 in parallel with F1 → F2 → F3 → F4 | batch 5 |
+
+The after-batch checks of §14 are unchanged.
 
 ## 17. Dry run
 
