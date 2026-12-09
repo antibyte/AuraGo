@@ -164,6 +164,13 @@ func (c *checker) unary(e *ast.UnaryExpr) types.Type {
 	if xt == nil {
 		return nil
 	}
+	if res, found := c.userOperator(e.Op.Symbol(), true, []ast.Expr{e.X}, []types.Type{xt}, e.S); found {
+		if res == nil {
+			return nil
+		}
+		c.info.Calls[e] = res
+		return res.Result
+	}
 	var op types.Op
 	switch e.Op {
 	case ast.UnaryNot:
@@ -258,6 +265,13 @@ func (c *checker) binary(e *ast.BinaryExpr) types.Type {
 	lt, rt := c.expr(e.X), c.expr(e.Y)
 	if lt == nil || rt == nil {
 		return nil
+	}
+	if res, found := c.userOperator(e.Op.Symbol(), false, []ast.Expr{e.X, e.Y}, []types.Type{lt, rt}, e.OpSpan); found {
+		if res == nil {
+			return nil
+		}
+		c.info.Calls[e] = res
+		return res.Result
 	}
 	opType, result, ok := binaryTypes(e.Op, lt, rt)
 	if !ok {

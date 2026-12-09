@@ -32,6 +32,9 @@ func (c *checker) coerce(e ast.Expr, from, to types.Type, ctx convCtx) bool {
 	if types.Identical(from, to) {
 		return true
 	}
+	if ok, handled := c.refCoerce(e, from, to, ctx); handled {
+		return ok
+	}
 	if !types.IsNumeric(from) || !types.IsNumeric(to) {
 		c.mismatch(e.Span(), from, to, ctx)
 		return false

@@ -82,7 +82,9 @@ func (c *checker) block(body []ast.Stmt, fallback source.Span) {
 // "target op value" and converts the result back to the target type; its
 // diagnostics point at the value.
 func (c *checker) assign(s *ast.AssignStmt) {
+	c.compound = s.Op != ast.Assign
 	tt, root := c.target(s.Target, "Assignment")
+	c.compound = false
 	vt := c.expr(s.Value)
 	if tt == nil || vt == nil {
 		return
@@ -91,8 +93,17 @@ func (c *checker) assign(s *ast.AssignStmt) {
 		c.coerce(s.Value, vt, tt, ctxAssign)
 		return
 	}
-	c.use(root)
+	if root != nil {
+		c.use(root)
+	}
 	op := s.Op.Binary()
+	if res, found := c.userOperator(op.Symbol(), false, []ast.Expr{s.Target, s.Value}, []types.Type{tt, vt}, s.Value.Span()); found {
+		if res != nil {
+			c.info.Calls[s] = res
+			c.convertResult(s.Value.Span(), res.Result, tt)
+		}
+		return
+	}
 	opType, result, ok := binaryTypes(op, tt, vt)
 	if !ok {
 		c.report("WB2102", s.Value.Span(), "op", op.Symbol(), "left", tt.String(), "right", vt.String())
@@ -105,26 +116,34 @@ func (c *checker) assign(s *ast.AssignStmt) {
 }
 
 // target checks an assignment, Input, Line Input or Read target and marks its
-// root variable Written. It returns the target type and the root variable, or
-// nil after an error: WB2003 for a name that is not a variable, WB4001 for a
-// whole array, WB2014 for an expression that is not an lvalue.
+// root variable Written. It returns the target type and the root variable
+// (nil for a property, whose PropRef gets the Set call), or nil after an
+// error: WB2003 for a name that is not a variable, WB4001 for a whole array,
+// WB2014 for an expression that is not an lvalue. Member targets go through
+// memberTarget.
 func (c *checker) target(e ast.Expr, what string) (types.Type, *Symbol) {
 	switch x := e.(type) {
 	case *ast.Ident:
-		return c.targetName(x)
+		if !c.isMemberName(x) {
+			return c.targetName(x)
+		}
 	case *ast.SelectorExpr, *ast.CallExpr:
-		t := c.expr(e)
-		if t == nil {
-			return nil, nil
-		}
-		if root := c.lvalueRoot(e); root != nil {
-			root.Written = true
-			return t, root
-		}
 	default:
-		if c.expr(e) == nil {
-			return nil, nil
+		if c.expr(e) != nil {
+			c.report("WB2014", e.Span(), "what", what)
 		}
+		return nil, nil
+	}
+	t := c.expr(e)
+	if t == nil {
+		return nil, nil
+	}
+	if mt, root, handled := c.memberTarget(e, t); handled {
+		return mt, root
+	}
+	if root := c.lvalueRoot(e); root != nil {
+		root.Written = true
+		return t, root
 	}
 	c.report("WB2014", e.Span(), "what", what)
 	return nil, nil

@@ -609,6 +609,8 @@ func (c *checker) prologue(p *Proc) {
 		if ci := c.prog.ClassInfo[classOf(p.Owner)]; ci != nil {
 			c.checkInits(ci.Inits)
 		}
+	case RoleCtor:
+		c.baseCall(p)
 	}
 }
 

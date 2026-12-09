@@ -28,8 +28,12 @@ func callable(sym *Symbol) bool {
 
 // callHandler claims call expressions (calls and array elements) and bare
 // identifiers that denote a procedure or builtin function (paren-less calls;
-// the current function's own name is its result variable instead).
+// the current function's own name is its result variable instead). Member
+// accesses, member names and TYPE constructor calls go to objectExpr first.
 func (c *checker) callHandler(e ast.Expr) (types.Type, bool) {
+	if t, ok := c.objectExpr(e); ok {
+		return t, true
+	}
 	switch e := e.(type) {
 	case *ast.CallExpr:
 		return c.callExpr(e), true
@@ -72,7 +76,9 @@ func (c *checker) callStmt(s *ast.CallStmt) {
 		return
 	}
 	if s.Qual != nil {
-		c.qualifiedCallStmt(s)
+		if !c.objectCallStmt(s) {
+			c.qualifiedCallStmt(s)
+		}
 		return
 	}
 	c.useSuffix(id)
@@ -83,6 +89,10 @@ func (c *checker) callStmt(s *ast.CallStmt) {
 		return
 	}
 	c.info.Uses[id] = sym
+	if sym.Kind == SymMember {
+		c.memberCallStmt(s)
+		return
+	}
 	if sym.Kind != SymProc && sym.Kind != SymBuiltin {
 		c.report("WB2004", id.S, "name", id.Name)
 		c.exprs(s.Args)
@@ -93,6 +103,9 @@ func (c *checker) callStmt(s *ast.CallStmt) {
 
 func (c *checker) exprs(list []ast.Expr) {
 	for _, x := range list {
+		if na, ok := x.(*ast.NamedArg); ok {
+			x = na.Value
+		}
 		if x != nil {
 			c.expr(x)
 		}
@@ -135,6 +148,9 @@ func (c *checker) callExpr(e *ast.CallExpr) types.Type {
 	}
 	at, ok := ft.(*types.ArrayType)
 	if !ok {
+		if t, handled := c.callValue(e, ft); handled {
+			return t
+		}
 		c.report("WB2107", e.S, "name", exprName(e.Fun))
 		c.exprs(e.Args)
 		return nil
@@ -265,7 +281,13 @@ func (c *checker) userCall(name *ast.Ident, p *Proc, args []ast.Expr) *Call {
 
 // bindArg checks one argument against its parameter (P0-9, P0-10, D4).
 func (c *checker) bindArg(res *Call, i int, prm *types.Param, x ast.Expr, p *Proc, seen *[]*Symbol) bool {
-	t := c.expr(x)
+	return c.bindTyped(res, i, prm, x, c.expr(x), p, seen)
+}
+
+// bindTyped checks argument x of natural type t (nil after an error) against
+// its parameter. p is the callee for WB3204; it is nil for members without a
+// body of their own.
+func (c *checker) bindTyped(res *Call, i int, prm *types.Param, x ast.Expr, t types.Type, p *Proc, seen *[]*Symbol) bool {
 	if t == nil || bad(prm.Type) {
 		return false
 	}
@@ -288,7 +310,9 @@ func (c *checker) bindArg(res *Call, i int, prm *types.Param, x ast.Expr, p *Pro
 			root.Written = true
 			if prm.Type.Kind() != types.Struct {
 				res.ByRefOut[i] = true
-				c.noteByRef(root, x, p, seen)
+				if p != nil {
+					c.noteByRef(root, x, p, seen)
+				}
 			}
 			return true
 		}
@@ -300,6 +324,9 @@ func (c *checker) bindArg(res *Call, i int, prm *types.Param, x ast.Expr, p *Pro
 // parameter or result variable, an array element or a field of one), or nil if
 // the checked expression e is not an lvalue. Parentheses make a value.
 func (c *checker) lvalueRoot(e ast.Expr) *Symbol {
+	if root, ok := c.memberRoot(e); ok {
+		return root
+	}
 	switch e := e.(type) {
 	case *ast.Ident:
 		sym := c.info.Uses[e]
