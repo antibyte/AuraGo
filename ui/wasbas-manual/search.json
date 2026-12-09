@@ -4986,6 +4986,2182 @@
       "words": ""
     },
     {
+      "id": "classes",
+      "chapter": "classes",
+      "kind": "chapter",
+      "title": "Classes and objects",
+      "text": "Declare a class with fields, constructors, methods, properties and shared members, and create objects with New.",
+      "words": ""
+    },
+    {
+      "id": "classes--why-classes",
+      "chapter": "classes",
+      "kind": "section",
+      "title": "Why classes",
+      "text": "Suppose a program needs two counters, one for red balls and one for blue balls. Without a class, you need two variables and two procedures that differ only in the variable they change. A class states the counter once, and each object gets its own copy of the data: Class Counter declares the class.…",
+      "words": "dim as new creates an from it stores reference to statement hit calls method on so count changes same runs"
+    },
+    {
+      "id": "classes--declaring-a-class",
+      "chapter": "classes",
+      "kind": "section",
+      "title": "Declaring a class",
+      "text": "A class declaration starts with Class and ends with End Class. Between them you write the members: fields, constants, constructors, methods, properties and operators. The general form is: Inherits and Implements must come before every other member. Chapters inheritance and interfaces explain them.…",
+      "words": "at top of module private to that unless public can stand only level not inside sub or function compiler reports as wb1019"
+    },
+    {
+      "id": "classes--fields",
+      "chapter": "classes",
+      "kind": "section",
+      "title": "Fields",
+      "text": "A field is a variable that belongs to an object. You declare a field inside the class, with or without Dim. A field that has no initializer starts with the default value of its type: 0 for numbers, \"\" for strings, False for Boolean and Nothing for an object. An initializer, written after =, sets an…",
+      "words": "another starting can also hold name as new creates each time created so two owners share one lamp"
+    },
+    {
+      "id": "classes--access-modifiers",
+      "chapter": "classes",
+      "kind": "section",
+      "title": "Access modifiers",
+      "text": "Each member has an access level that says where code may use it. There are three levels: Modifier Visible from Public everywhere the class is visible Protected the class itself and the classes that inherit from it (inheritance) Private the class itself only When you write no modifier, the default d…",
+      "words": "depends on fields declared with dim or methods properties constructors operators constants members of a type always therefore hidden by choose which parts object other field usually read changed through then decides what values allowed outside cannot acc balance mistake shown under common mistakes"
+    },
+    {
+      "id": "classes--creating-objects-with-new",
+      "chapter": "classes",
+      "kind": "section",
+      "title": "Creating objects with New",
+      "text": "New creates an object. You can write it in several places: A variable of a class type holds a reference to an object, not the object itself. A declaration with no New gives a variable that refers to nothing, which is the value Nothing. When you assign one object variable to another, both variables…",
+      "words": "refer same use and isnot ask whether two references point they compare values fields chapter inheritance shows test for"
+    },
+    {
+      "id": "classes--constructors",
+      "chapter": "classes",
+      "kind": "section",
+      "title": "Constructors",
+      "text": "A constructor is a Sub New in the class. WasBas runs it once for every New, after the object exists. A constructor receives the arguments of the New statement and sets the object up: Inside a constructor, the field initializers have already run. The body then runs, and the new object is ready when…",
+      "words": "returns with no gets parameters so note works examples above you can write several different chooses one whose match as does any procedure two same parameter types are compile error wb2125 an optional constant default lets take argument less names not case sensitive called size hides assignment such assigns to itself keeps its starting value give name amount that rule matches letter applies local variable function has return type cannot be again on existing use method chapter inheritance describes derived mybase first"
+    },
+    {
+      "id": "classes--me",
+      "chapter": "classes",
+      "kind": "section",
+      "title": "Me",
+      "text": "Inside a method or a constructor, Me is the object that the method was called on. You need Me when a parameter or a local variable has the same name as a field, and when a method must pass its own object on. A name that is not a local variable or a parameter refers to a field or method of the curre…",
+      "words": "current so count in example below needs no add returns next call applies function result typed order which lets chain continue"
+    },
+    {
+      "id": "classes--methods",
+      "chapter": "classes",
+      "kind": "section",
+      "title": "Methods",
+      "text": "A method is a Sub or a Function inside the class. You call it with the object and a dot, as red.Hit(). A method reads and writes the fields of the object it was called on, and it may call other methods of the same object by name. A Function returns a value with Return, as Total does above. A call w…",
+      "words": "without arguments leave out its parentheses but this handbook always them in acc statement deposit 50 an expression print"
+    },
+    {
+      "id": "classes--nothing",
+      "chapter": "classes",
+      "kind": "section",
+      "title": "Nothing",
+      "text": "Every variable of a class type starts as Nothing, which means that it refers to no object. Nothing is the default value of every type, but for classes it is the one that matters most. Test for it with Is Nothing or IsNot Nothing: Assigning Nothing to a variable releases the reference. When no varia…",
+      "words": "an any more gone member access through holds error at run time next section shows under common mistakes"
+    },
+    {
+      "id": "classes--properties",
+      "chapter": "classes",
+      "kind": "section",
+      "title": "Properties",
+      "text": "A property looks like a field from outside and runs code when it is read or written. A full property has a Get accessor, which returns the value, and a Set accessor, which stores the new value in the parameter value. Use it when a value needs checking or calculation: Celsius has both accessors, so…",
+      "words": "you can write change with compound assignment reads adds 10 writes fahrenheit readonly no writing to an error wb2003 auto its on one line optional initializer declared public name as type that only constructor of class may assign common mistakes section below shows what happens another method tries"
+    },
+    {
+      "id": "classes--default-properties",
+      "chapter": "classes",
+      "kind": "section",
+      "title": "Default properties",
+      "text": "A parameterized property, one that has parameters after its name, can be the class's default property with the word Default. The class then accepts an argument list directly, so shelf(1) means shelf.Item(1). A class or Type may have one default property, and it must have parameters: The For Each lo…",
+      "words": "loop also walks integer count chapter loops describes collections shows prelude classes work this way"
+    },
+    {
+      "id": "classes--shared-members",
+      "chapter": "classes",
+      "kind": "section",
+      "title": "Shared members",
+      "text": "A Shared member belongs to the class, not to an object. There is one copy of it, and every object sees that copy. A Shared field is the place for a total that counts all objects. You reach a shared member through the class name, and you may also reach it through an object. A Const in a class is rea…",
+      "words": "read same way as example below shows each new ticket adds 1 issued so first gets 101 second 102 function remaining has no cannot use number only be used compiler reports any other error wb2209 modifier allowed on constructor wb2214"
+    },
+    {
+      "id": "classes--common-mistakes",
+      "chapter": "classes",
+      "kind": "section",
+      "title": "Common mistakes",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "classes--reading-a-private-field-from-outside",
+      "chapter": "classes",
+      "kind": "section",
+      "title": "Reading a private field from outside",
+      "text": "A Private member is visible inside its class only. Code outside the class that names it gets WB2123: Read the value through a method or a Public property instead, as the Account example above does with Total.",
+      "words": ""
+    },
+    {
+      "id": "classes--changing-a-readonly-field-outside-its-constructor",
+      "chapter": "classes",
+      "kind": "section",
+      "title": "Changing a ReadOnly field outside its constructor",
+      "text": "A ReadOnly field can be set only in a constructor of its own class. A method that sets it is an error, WB2003: The fix is to pass the value to the constructor, or to make the field a normal Public field if it must change.",
+      "words": ""
+    },
+    {
+      "id": "classes--calling-an-instance-member-through-the-class-name",
+      "chapter": "classes",
+      "kind": "section",
+      "title": "Calling an instance member through the class name",
+      "text": "The name of a class names the class, not an object. An instance method or field has no object to work on when you reach it through the class name, so the compiler reports WB2209: Create an object first, as in Dim t As New Ticket followed by t.Label().",
+      "words": ""
+    },
+    {
+      "id": "classes--using-an-object-that-is-nothing",
+      "chapter": "classes",
+      "kind": "section",
+      "title": "Using an object that is Nothing",
+      "text": "A member access through a variable that holds Nothing stops the program with runtime error 91, \"Object variable not set\". The statements before it still run: Check that an object variable holds an object before you use it. A test such as If slot IsNot Nothing Then makes the program safe.",
+      "words": ""
+    },
+    {
+      "id": "classes--declaring-a-class-inside-a-procedure",
+      "chapter": "classes",
+      "kind": "section",
+      "title": "Declaring a class inside a procedure",
+      "text": "A class belongs at the top level of a module. A Class inside a Sub is an error, WB1019:",
+      "words": ""
+    },
+    {
+      "id": "classes--summary",
+      "chapter": "classes",
+      "kind": "section",
+      "title": "Summary",
+      "text": "A class describes objects. Each object made with New has its own fields. Fields without a modifier are Private. Methods, properties, constructors and operators are Public by default. Dim a As New C and Dim a As C = New C() create an object. A variable that has no object holds Nothing. Two variables…",
+      "words": "assigned from one another refer to the same compare is sub constructor field initializers run before body me current method can return so calls be chained property get set looks like outside readonly lets you write obj i for item shared members belong reached through name reference entry collects every rule declaration covers creation"
+    },
+    {
+      "id": "classes--exercises",
+      "chapter": "classes",
+      "kind": "section",
+      "title": "Exercises",
+      "text": "Write a class Lamp with a field Public Watts As Integer = 60 and a Public Lit As Boolean field. Add the methods TurnOn and TurnOff. Create one lamp, turn it on, print its state, turn it off and print the state again. Write a class Robot with a Shared counter Made. Each constructor adds 1 to it and…",
+      "words": "stores new value in serial three robots how many were of last dimmer private full property level set accessor keeps between 0 100 150 then 5 40 after change pizza method topping string that returns me function describe sentence all toppings chain two calls description"
+    },
+    {
+      "id": "classes--solutions",
+      "chapter": "classes",
+      "kind": "section",
+      "title": "Solutions",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "classes--exercise-1",
+      "chapter": "classes",
+      "kind": "section",
+      "title": "Exercise 1",
+      "text": "Each method changes the field, and the program prints the state after each call:",
+      "words": ""
+    },
+    {
+      "id": "classes--exercise-2",
+      "chapter": "classes",
+      "kind": "section",
+      "title": "Exercise 2",
+      "text": "The constructor increases the shared counter first, so the first robot gets serial 1:",
+      "words": ""
+    },
+    {
+      "id": "classes--exercise-3",
+      "chapter": "classes",
+      "kind": "section",
+      "title": "Exercise 3",
+      "text": "The setter changes the value before it stores it, so the stored level never leaves the range:",
+      "words": ""
+    },
+    {
+      "id": "classes--exercise-4",
+      "chapter": "classes",
+      "kind": "section",
+      "title": "Exercise 4",
+      "text": "Each Add returns Me, so the second call adds to the same object:",
+      "words": ""
+    },
+    {
+      "id": "inheritance",
+      "chapter": "inheritance",
+      "kind": "chapter",
+      "title": "Inheritance",
+      "text": "Derive a class from another with Inherits, override its methods, call the base class with MyBase, and convert between classes.",
+      "words": ""
+    },
+    {
+      "id": "inheritance--inherits",
+      "chapter": "inheritance",
+      "kind": "section",
+      "title": "Inherits",
+      "text": "The Inherits line names the base class. It must be the first line of the class body, before any member: The derived class has the fields and methods of its base class, and you use them as if they were its own: Dog declares no Name and no Describe, yet d.Name and d.Describe() both work. The field an…",
+      "words": "method come from animal a private is not visible in protected section on members below shows"
+    },
+    {
+      "id": "inheritance--constructors-in-a-derived-class",
+      "chapter": "inheritance",
+      "kind": "section",
+      "title": "Constructors in a derived class",
+      "text": "A constructor of a derived class must first build the base class part of the object. It does this with MyBase.New, which calls one of the constructors of the base class. The order of a constructor call is always the same: the base class constructor, either the explicit MyBase.New(...) or an implici…",
+      "words": "implicit without parameters field initializers declaration rest body each step prints line next program so visible car be statement later error wb2210 when has no needs that takes arguments compiler reports as wb2211 and mistake shown under common mistakes runs if overridden method version before fields still hold their default values at point avoid calling overridable methods from"
+    },
+    {
+      "id": "inheritance--overridable-and-overrides",
+      "chapter": "inheritance",
+      "kind": "section",
+      "title": "Overridable and Overrides",
+      "text": "A derived class overrides a method of its base class by replacing it with its own version. The base method must be marked Overridable, and the derived method must be marked Overrides. Both methods have the same name, the same parameters and the same return type. When code calls the method, WasBas r…",
+      "words": "runs for object not variable that holds speak receives an animal each call prints sound was given puppy does override noise so uses dog nearest has one pet yet is program woof overriding checked compiler in directions needs member else wb2207 inherited say wb2208 property also accessors get set overridden next field reading level other fill sets g to 12 gauge cappedgauge stores only 10 because accessor caps value"
+    },
+    {
+      "id": "inheritance--mybase",
+      "chapter": "inheritance",
+      "kind": "section",
+      "title": "MyBase",
+      "text": "Inside a derived class, MyBase.Name calls the version of a method that the base class defines. Unlike an ordinary call, MyBase does not look at the class of the object. It calls the base version directly, and it never reaches a further derived override. This makes it the right tool for extending a…",
+      "words": "labelled describe which runs square shape if wrote without would dispatch to again program recurse until out stack space runtime error 28"
+    },
+    {
+      "id": "inheritance--abstract-classes",
+      "chapter": "inheritance",
+      "kind": "section",
+      "title": "Abstract classes",
+      "text": "A MustInherit class is an abstract class. You cannot create an object from it, but it may hold members that its derived classes must supply. A member marked MustOverride has no body. Each class that inherits from the abstract class must override every MustOverride member, unless that class is also…",
+      "words": "info written in shape and calls area which declares without call runs of square version because virtual variable type holds calling through same rules for are allowed only elsewhere wb2214 so function as integer ends with header new wb2205 not missing wb2206"
+    },
+    {
+      "id": "inheritance--notinheritable",
+      "chapter": "inheritance",
+      "kind": "section",
+      "title": "NotInheritable",
+      "text": "A class marked NotInheritable cannot be a base class. Use it for a class whose behavior must not change through inheritance: The compiler reports the inheritance as WB2204. A class cannot inherit from itself either, which is WB2201.",
+      "words": ""
+    },
+    {
+      "id": "inheritance--protected-members",
+      "chapter": "inheritance",
+      "kind": "section",
+      "title": "Protected members",
+      "text": "A Protected member is visible in its own class and in every class that inherits from it, but not in other code. It lets a base class share a value with its derived classes without making it public: Waive changes fee, a field of the base class, and Charge reads it through the base class. Code outsid…",
+      "words": "outside two such as p main program cannot use mistake shown under common mistakes"
+    },
+    {
+      "id": "inheritance--casts-between-classes",
+      "chapter": "inheritance",
+      "kind": "section",
+      "title": "Casts between classes",
+      "text": "An object of a derived class is also an object of its base class. A variable of the base type can therefore hold a derived object without any conversion. The reverse direction needs a cast, and WasBas offers three of them: DirectCast(x, T) converts x to the class T. When x is not an object of T, th…",
+      "words": "program stops with runtime error 13 mismatch nothing stays trycast returns it never ctype same check as numbers chapter types describes number conversions wrong next example has cat in animal dog fails at run time runs because holds only that point static operand already unrelated target for declared compiler reports compile instead wb2132"
+    },
+    {
+      "id": "inheritance--testing-the-class-of-an-object",
+      "chapter": "inheritance",
+      "kind": "section",
+      "title": "Testing the class of an object",
+      "text": "TypeOf x Is T is True when x is an object of class T or of a class that inherits from T. It is False for Nothing. x Is y is a different test: it asks whether two references point to the same object. TypeOf checks the class of an object, and Is checks the identity of two references. Kind tests the m…",
+      "words": "more specific classes first derived before its base because v vehicle also car"
+    },
+    {
+      "id": "inheritance--common-mistakes",
+      "chapter": "inheritance",
+      "kind": "section",
+      "title": "Common mistakes",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "inheritance--inherits-after-a-member",
+      "chapter": "inheritance",
+      "kind": "section",
+      "title": "Inherits after a member",
+      "text": "Inherits must come before every member of the class. Put it after a field, and the compiler reports WB1031: Move the Inherits line to the top of the class body.",
+      "words": ""
+    },
+    {
+      "id": "inheritance--mybase-new-that-is-not-the-first-statement",
+      "chapter": "inheritance",
+      "kind": "section",
+      "title": "MyBase.New that is not the first statement",
+      "text": "MyBase.New runs the base constructor before anything else in the derived constructor. A statement before it is an error, WB2210:",
+      "words": ""
+    },
+    {
+      "id": "inheritance--a-base-class-without-a-constructor-without-parameters",
+      "chapter": "inheritance",
+      "kind": "section",
+      "title": "A base class without a constructor without parameters",
+      "text": "When a derived constructor does not call MyBase.New, WasBas calls the base constructor that takes no arguments. If the base class has only constructors with parameters, the program has no call to make, and the compiler reports WB2211: Add MyBase.New(\"rex\") as the first statement, or give Animal a c…",
+      "words": ""
+    },
+    {
+      "id": "inheritance--an-override-without-overridable-in-the-base-class",
+      "chapter": "inheritance",
+      "kind": "section",
+      "title": "An override without Overridable in the base class",
+      "text": "Overrides refers to a base method that is Overridable. If the base method is not marked, the compiler reports WB2207: Mark the base method Overridable.",
+      "words": ""
+    },
+    {
+      "id": "inheritance--a-method-that-hides-an-overridable-one",
+      "chapter": "inheritance",
+      "kind": "section",
+      "title": "A method that hides an overridable one",
+      "text": "A derived method with the same name and parameters as an Overridable base method must say Overrides. Without it, the derived method would hide the base method, and the compiler reports WB2208 to make the intent explicit: Write Overrides in front of Function Noise.",
+      "words": ""
+    },
+    {
+      "id": "inheritance--summary",
+      "chapter": "inheritance",
+      "kind": "section",
+      "title": "Summary",
+      "text": "Inherits Base must come first in the body. The derived class has every member of the base class. Its Private members exist in the object but are not accessible there. A constructor calls MyBase.New as its first statement, or the base class must have a constructor with no parameters. Then the field…",
+      "words": "initializers run and runs last overridable marks method property that may replace overrides replacement same name return type required is one s version directly mustinherit makes abstract mustoverride concrete override them notinheritable forbids inheritance protected visible classes only directcast ctype convert to check stop runtime error 13 on mismatch trycast returns nothing instead typeof x t tests an reference entries collect rules each keyword describe casts entry lists forms declaration"
+    },
+    {
+      "id": "inheritance--exercises",
+      "chapter": "inheritance",
+      "kind": "section",
+      "title": "Exercises",
+      "text": "Write a class Vehicle with a field Speed and a function Describe that returns the speed as text. Derive Bike from it. Make Bike override Describe so that it adds the word \"bike\" in front of the base result, using MyBase. Write a MustInherit class Employee with a MustOverride function Pay that retur…",
+      "words": "an integer sub named report prints hourly hours 15 per hour two classes dog cat both inherit animal have overridable sound put objects takes each account protected balance starting at 100 total savings 10 to print after one call"
+    },
+    {
+      "id": "inheritance--solutions",
+      "chapter": "inheritance",
+      "kind": "section",
+      "title": "Solutions",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "inheritance--exercise-1",
+      "chapter": "inheritance",
+      "kind": "section",
+      "title": "Exercise 1",
+      "text": "Bike.Describe calls the base version and adds a prefix:",
+      "words": ""
+    },
+    {
+      "id": "inheritance--exercise-2",
+      "chapter": "inheritance",
+      "kind": "section",
+      "title": "Exercise 2",
+      "text": "The Report method of the abstract class calls Pay, which the derived class supplies:",
+      "words": ""
+    },
+    {
+      "id": "inheritance--exercise-3",
+      "chapter": "inheritance",
+      "kind": "section",
+      "title": "Exercise 3",
+      "text": "The Sub takes the base type, and the override of each class supplies its sound:",
+      "words": ""
+    },
+    {
+      "id": "inheritance--exercise-4",
+      "chapter": "inheritance",
+      "kind": "section",
+      "title": "Exercise 4",
+      "text": "Savings reaches the protected field of Account directly:",
+      "words": ""
+    },
+    {
+      "id": "interfaces",
+      "chapter": "interfaces",
+      "kind": "chapter",
+      "title": "Interfaces",
+      "text": "Describe what an object can do with an interface, let unrelated classes implement it, and write code that works with any of them.",
+      "words": ""
+    },
+    {
+      "id": "interfaces--declaring-an-interface",
+      "chapter": "interfaces",
+      "kind": "section",
+      "title": "Declaring an interface",
+      "text": "An interface begins with Interface and ends with End Interface. Its members are headers only: a Sub or Function line with the parameters and the result type, or a Property line. Members have no body, and they have no modifiers. The general form is: An interface may contain only these three kinds of…",
+      "words": "member it has fields constants constructors operators shared cannot inherit from another so inherits not allowed in that breaks one rules reported as wb1031 shown under common mistakes first program declares two classes implement works either class english pirate nothing except implements welcome takes igreeter does care which object comes call g greet who runs was passed"
+    },
+    {
+      "id": "interfaces--implementing-an-interface",
+      "chapter": "interfaces",
+      "kind": "section",
+      "title": "Implementing an interface",
+      "text": "A class lists the interfaces it implements in an Implements line. The line comes after Inherits, if there is one, and before the members. The class then needs a member for every member of the interface. WasBas matches them by name, and the match must be exact in these three points: the member is Pu…",
+      "words": "public not shared parameter types are identical number type return property has same accessors get set or both private method therefore does implement however closely compiler reports that lacks required as wb2206 may several list with commas iprice ilabel"
+    },
+    {
+      "id": "interfaces--interface-values",
+      "chapter": "interfaces",
+      "kind": "section",
+      "title": "Interface values",
+      "text": "A variable can have an interface as its type. It may hold any object whose class implements the interface, and it may hold Nothing. Assigning a class value to such a variable is an implicit conversion, so no cast is needed. The conversion works only for an interface that the class lists in its Impl…",
+      "words": "line or one of base classes two variables be compared with isnot g2 refers same pirate g1 comparison true then holds english calls greet wave run methods clears does get back from use directcast chapter inheritance describes not listed cannot assigned at all which common mistakes section shows"
+    },
+    {
+      "id": "interfaces--interfaces-with-properties",
+      "chapter": "interfaces",
+      "kind": "section",
+      "title": "Interfaces with properties",
+      "text": "An interface may declare properties. A property line is Property name As type for a property with a Get and a Set, and ReadOnly Property name As type for a property with only a Get. A class implements such a property with a Public property of the same type and with the same accessors. The implement…",
+      "words": "implementing use auto which has both or full its own retitle uses through book setter so value stored it song converts text to upper case getter adds tildes sub gives different results two classes because each in way"
+    },
+    {
+      "id": "interfaces--interfaces-and-base-classes",
+      "chapter": "interfaces",
+      "kind": "section",
+      "title": "Interfaces and base classes",
+      "text": "A class that inherits from a base class also inherits the interfaces that the base class implements. The derived class needs no Implements line of its own, and its members may come from the base class. The next program converts objects of two derived classes to the interface. The Price that runs is…",
+      "words": "nearest override in chain gift has but it iprice item so like any other implementing call p version sale which object s"
+    },
+    {
+      "id": "interfaces--testing-for-an-interface",
+      "chapter": "interfaces",
+      "kind": "section",
+      "title": "Testing for an interface",
+      "text": "TypeOf x Is I asks whether the object of x implements the interface I. As for classes, it is False for Nothing. The test works on a class variable, because x must be a class or interface value. The next program holds a base class type, and it finds out with TypeOf which objects can fly. TryCast the…",
+      "words": "then converts to returns if does not implement"
+    },
+    {
+      "id": "interfaces--common-mistakes",
+      "chapter": "interfaces",
+      "kind": "section",
+      "title": "Common mistakes",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "interfaces--a-class-that-leaves-out-a-member",
+      "chapter": "interfaces",
+      "kind": "section",
+      "title": "A class that leaves out a member",
+      "text": "A class that lists an interface must have every member of it. The compiler reports the first missing member as WB2206: Add the Label function to Book, with the same return type as the interface.",
+      "words": ""
+    },
+    {
+      "id": "interfaces--a-class-without-implements",
+      "chapter": "interfaces",
+      "kind": "section",
+      "title": "A class without Implements",
+      "text": "A class that has the right members is not an interface value by that fact alone. Without the Implements line the assignment is a type mismatch, WB2104: Add Implements IPriced to the class.",
+      "words": ""
+    },
+    {
+      "id": "interfaces--a-private-member-that-does-not-implement",
+      "chapter": "interfaces",
+      "kind": "section",
+      "title": "A private member that does not implement",
+      "text": "The interface method is public. A Private method with the same name is not an implementation, so the class is still missing the member, WB2206: Make the method Public.",
+      "words": ""
+    },
+    {
+      "id": "interfaces--implements-with-a-class-name",
+      "chapter": "interfaces",
+      "kind": "section",
+      "title": "Implements with a class name",
+      "text": "Implements names interfaces only. A class is not an interface, and the compiler reports it as WB2203: Use Inherits to build on a class, and Implements only for an interface.",
+      "words": ""
+    },
+    {
+      "id": "interfaces--access-modifiers-and-inherits-in-an-interface",
+      "chapter": "interfaces",
+      "kind": "section",
+      "title": "Access modifiers and Inherits in an interface",
+      "text": "Members of an interface have no modifiers, because every member is public. A Public in front of a member is an error, WB1031: Remove the Public. Interfaces cannot inherit from one another either, so a second interface that begins with Inherits is also reported as WB1031: List the members that the s…",
+      "words": "needs write them again"
+    },
+    {
+      "id": "interfaces--summary",
+      "chapter": "interfaces",
+      "kind": "section",
+      "title": "Summary",
+      "text": "An interface lists members without bodies: Sub and Function headers, and Property lines. An interface has no fields, constants, constructors, operators or modifiers, and it cannot inherit from another interface. A class lists the interfaces it implements in Implements, after Inherits and before its…",
+      "words": "member with public non shared of same name parameter types return type accessors missing is wb2206 variable may hold any object whose nothing value converts to cast typeof x i tests for trycast returning when that fails reference entry collects declaration rules describes clause"
+    },
+    {
+      "id": "interfaces--exercises",
+      "chapter": "interfaces",
+      "kind": "section",
+      "title": "Exercises",
+      "text": "Write an interface IShape with a function Area that returns an Integer. Write two classes Square and Oblong that implement it, with a field for each size. Print the area of one of each class. Write an interface ISpeaker with a function Say that returns a String. Implement it in a class Robot and in…",
+      "words": "parrot sub chorus takes values prints what says inamed readonly property name as cat through variable thing bike car inherit from irideable ride implemented by only tour t call every object can be ridden no others"
+    },
+    {
+      "id": "interfaces--solutions",
+      "chapter": "interfaces",
+      "kind": "section",
+      "title": "Solutions",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "interfaces--exercise-1",
+      "chapter": "interfaces",
+      "kind": "section",
+      "title": "Exercise 1",
+      "text": "Each class implements Area with its own fields:",
+      "words": ""
+    },
+    {
+      "id": "interfaces--exercise-2",
+      "chapter": "interfaces",
+      "kind": "section",
+      "title": "Exercise 2",
+      "text": "The Sub takes two interface values, so it accepts a Robot and a Parrot alike:",
+      "words": ""
+    },
+    {
+      "id": "interfaces--exercise-3",
+      "chapter": "interfaces",
+      "kind": "section",
+      "title": "Exercise 3",
+      "text": "The property is read-only in the interface, so the class needs only a Get:",
+      "words": ""
+    },
+    {
+      "id": "interfaces--exercise-4",
+      "chapter": "interfaces",
+      "kind": "section",
+      "title": "Exercise 4",
+      "text": "TypeOf finds the objects that implement IRideable, and TryCast gives the interface value for the call:",
+      "words": ""
+    },
+    {
+      "id": "enums-operators",
+      "chapter": "enums-operators",
+      "kind": "chapter",
+      "title": "Enums and operators",
+      "text": "Give names to a set of numbers with Enum, and let your own classes and types use the + and other operators with Operator.",
+      "words": ""
+    },
+    {
+      "id": "enums-operators--declaring-an-enum",
+      "chapter": "enums-operators",
+      "kind": "section",
+      "title": "Declaring an enum",
+      "text": "An enum begins with Enum and ends with End Enum. Each line between them names one member. A member may be given a value with =: The first member has the value 0. Each member without a value has the value of the member before it plus 1. A value you give must be an Integer constant, such as 5 or -1:…",
+      "words": "low is medium because high 6 follows members are used level never bare except inside itself type its own variable takes values number needs conversion next sections show when program prints print shows not name output above that for keeps text example in select case array strings"
+    },
+    {
+      "id": "enums-operators--comparing-and-selecting",
+      "chapter": "enums-operators",
+      "kind": "section",
+      "title": "Comparing and selecting",
+      "text": "Two values of the same enum can be compared with =, <>, <, <=, > and >=. The comparison uses the numbers of the members, so Level.Medium < Level.High is true. Select Case also takes an enum, and each Case names a member: A Case may list several members, as Case Level.Medium, Level.High does. The fu…",
+      "words": "function ends return unknown for value that matches no which only possible number was converted into next section shows how such conversion written"
+    },
+    {
+      "id": "enums-operators--converting-between-enums-and-numbers",
+      "chapter": "enums-operators",
+      "kind": "section",
+      "title": "Converting between enums and numbers",
+      "text": "An enum is not a number. Arithmetic on an enum is not defined, and an enum never converts to or from a number on its own. You convert explicitly with the functions and casts below: CInt, CLng, CSng and CDbl give the number of an enum value. CType(n, Heading) and DirectCast(n, Heading) turn an Integ…",
+      "words": "integer into conversion does check 9 gives whose even when has no member that h 3 west adding 1 taking remainder after division by 4 wraps back 0 which north then turns comparison south allowed because both values have same type"
+    },
+    {
+      "id": "enums-operators--operators",
+      "chapter": "enums-operators",
+      "kind": "section",
+      "title": "Operators",
+      "text": "An operator is a procedure whose name is an operator symbol. You declare it inside a Class or a Type, with the word Operator followed by the symbol and the parameters: The symbols you may declare are the binary operators +, -, *, /, \\, ^, &, =, <>, <, >, <=, >=, Mod, And, Or and Xor, and the unary…",
+      "words": "not always shared so called its operands does belong to one object rules takes two take at least parameter has of that declares andalso orelse isnot cannot be declared can add objects returns new value return program below for money wallet coin calls first which builds from amounts version neither changes still holds 250 cents integer as second operand then expression price 3 number several same exist if their types differ compiler chooses fit best procedures"
+    },
+    {
+      "id": "enums-operators--equality-operators",
+      "chapter": "enums-operators",
+      "kind": "section",
+      "title": "Equality operators",
+      "text": "= and <> are not defined for classes or Type values unless you declare them. Is and IsNot always compare the references, as chapter classes describes. An = operator that compares the contents therefore gives a second kind of equality beside Is: The two objects have the same contents, so = is true.…",
+      "words": "they different false returns boolean which shows"
+    },
+    {
+      "id": "enums-operators--operators-on-a-type",
+      "chapter": "enums-operators",
+      "kind": "section",
+      "title": "Operators on a Type",
+      "text": "A Type may declare operators too. Its members are always Public, and its operators are Shared, as they are for a class. An operator returns a new value and does not change its operands. The compound assignment v += w is the same as v = v + w. The next program declares + for a two-dimensional vector…",
+      "words": "vec 1 2 creates through sub of chapter user types describes builds in s stores sum keeps"
+    },
+    {
+      "id": "enums-operators--how-the-compiler-chooses-an-operator",
+      "chapter": "enums-operators",
+      "kind": "section",
+      "title": "How the compiler chooses an operator",
+      "text": "When an operand is an object or a Type value, the compiler looks first at the operators declared for that type, and it picks the one whose parameter types fit the operands best. For wallet + coin above, that is the + of Money. When no declared operator fits, the built-in rules for the operand types…",
+      "words": "apply objects they define almost nothing so result wb2102 where two equally well reports ambiguous call as does procedures rather than choosing"
+    },
+    {
+      "id": "enums-operators--common-mistakes",
+      "chapter": "enums-operators",
+      "kind": "section",
+      "title": "Common mistakes",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "enums-operators--arithmetic-on-an-enum",
+      "chapter": "enums-operators",
+      "kind": "section",
+      "title": "Arithmetic on an enum",
+      "text": "An enum has no arithmetic. Adding 1 to a member gives an error, WB2102, because the operator + is not defined for an enum and an Integer: Convert the enum to a number first with CInt, and then convert the result back with CType if it must be an enum.",
+      "words": ""
+    },
+    {
+      "id": "enums-operators--comparing-an-enum-with-a-number",
+      "chapter": "enums-operators",
+      "kind": "section",
+      "title": "Comparing an enum with a number",
+      "text": "A comparison of an enum with an Integer is also an error, because the two types differ. Compare the enum with its members, and convert the number with CType when you need the comparison: Write If current = Level.Medium Then instead.",
+      "words": ""
+    },
+    {
+      "id": "enums-operators--assigning-a-number-to-an-enum-variable",
+      "chapter": "enums-operators",
+      "kind": "section",
+      "title": "Assigning a number to an enum variable",
+      "text": "An Integer does not convert to an enum by assignment. The compiler reports the assignment as a type mismatch, WB2104: Use CType(1, Level) for an explicit conversion, or write Level.Medium.",
+      "words": ""
+    },
+    {
+      "id": "enums-operators--an-enum-value-that-is-not-an-integer",
+      "chapter": "enums-operators",
+      "kind": "section",
+      "title": "An enum value that is not an integer",
+      "text": "The value of an enum member must be an Integer constant. A Double value is reported as WB2215:",
+      "words": ""
+    },
+    {
+      "id": "enums-operators--a-line-other-than-a-member-in-an-enum",
+      "chapter": "enums-operators",
+      "kind": "section",
+      "title": "A line other than a member in an enum",
+      "text": "An enum body holds only member names and their values. Any other statement is reported as WB1031:",
+      "words": ""
+    },
+    {
+      "id": "enums-operators--an-operator-without-the-declaring-type",
+      "chapter": "enums-operators",
+      "kind": "section",
+      "title": "An operator without the declaring type",
+      "text": "At least one parameter of an operator must have the type of the class or Type that declares it. An operator for two integers would be an operator of the language, not of the class, and the compiler reports it as WB2212:",
+      "words": ""
+    },
+    {
+      "id": "enums-operators--an-operator-with-the-wrong-number-of-parameters",
+      "chapter": "enums-operators",
+      "kind": "section",
+      "title": "An operator with the wrong number of parameters",
+      "text": "A binary operator takes two parameters. An operator with one parameter that is not + or - is reported as WB2213:",
+      "words": ""
+    },
+    {
+      "id": "enums-operators--comparing-objects-without-an-equality-operator",
+      "chapter": "enums-operators",
+      "kind": "section",
+      "title": "Comparing objects without an equality operator",
+      "text": "Without an = operator, two objects of a class cannot be compared with =. The compiler reports the comparison as WB2102. Compare the references with Is, or declare the operator:",
+      "words": ""
+    },
+    {
+      "id": "enums-operators--summary",
+      "chapter": "enums-operators",
+      "kind": "section",
+      "title": "Summary",
+      "text": "An enum names a set of Integer values. The first member is 0, and each later member without a value is the one before it plus 1. Enum values compare with each other and work with Select Case. They have no arithmetic, and they convert to numbers with CInt, CLng, CSng and CDbl. CType and DirectCast c…",
+      "words": "into range check operator in class or type gives its symbol meaning for objects that always shared binary takes two parameters unary parameter has declaring on are defined only when you declare them isnot references v w calls stores result reference entries collect every rule declarations"
+    },
+    {
+      "id": "enums-operators--exercises",
+      "chapter": "enums-operators",
+      "kind": "section",
+      "title": "Exercises",
+      "text": "Declare an enum Season with the members Winter, Spring, Summer and Autumn. Write a function NextSeason that returns the season after the one it is given, with CType and Mod, and wraps from Autumn to Winter. Print the number of the next season after Autumn and after Winter. Write a class Temperature…",
+      "words": "field degrees constructor operator takes integer new add 7 12 both values type pair two fields true when are equal compare pairs differ light red amber green sub signal prints stop for wait go using select case call 0"
+    },
+    {
+      "id": "enums-operators--solutions",
+      "chapter": "enums-operators",
+      "kind": "section",
+      "title": "Solutions",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "enums-operators--exercise-1",
+      "chapter": "enums-operators",
+      "kind": "section",
+      "title": "Exercise 1",
+      "text": "CType converts the number back into a Season, and the remainder after division by 4 wraps the value:",
+      "words": ""
+    },
+    {
+      "id": "enums-operators--exercise-2",
+      "chapter": "enums-operators",
+      "kind": "section",
+      "title": "Exercise 2",
+      "text": "The operator builds a new object, so the first temperature keeps its value:",
+      "words": ""
+    },
+    {
+      "id": "enums-operators--exercise-3",
+      "chapter": "enums-operators",
+      "kind": "section",
+      "title": "Exercise 3",
+      "text": "The parentheses make each comparison a Boolean before And combines them:",
+      "words": ""
+    },
+    {
+      "id": "enums-operators--exercise-4",
+      "chapter": "enums-operators",
+      "kind": "section",
+      "title": "Exercise 4",
+      "text": "CType(0, Light) gives Red, because Red is the first member:",
+      "words": ""
+    },
+    {
+      "id": "lambdas",
+      "chapter": "lambdas",
+      "kind": "chapter",
+      "title": "Lambdas and closures",
+      "text": "Write small functions inside expressions, store them in variables and fields, pass them to procedures, and let them remember local variables.",
+      "words": ""
+    },
+    {
+      "id": "lambdas--function-types",
+      "chapter": "lambdas",
+      "kind": "section",
+      "title": "Function types",
+      "text": "A function value has a function type, which says how many parameters it takes and what it returns. The type is written as Function(T1, T2) As R for a function that returns a value, and as Sub(T1, T2) for a Sub that returns nothing. Each parameter type is written in the parentheses. Function() and S…",
+      "words": "have no variable of declared like any other calling uses after name square 7 called statement shout hello not been given next program checks with shows two variables can hold same later starts assignment refers to twice so true runs run time error common mistakes section are when they result names do matter there conversion between different one cannot be another"
+    },
+    {
+      "id": "lambdas--single-line-lambdas",
+      "chapter": "lambdas",
+      "kind": "section",
+      "title": "Single-line lambdas",
+      "text": "A single-line lambda is one expression for a Function, and one statement for a Sub: The lambda extends as far to the right as it can, so it ends at the end of the line or at a comma or closing parenthesis of the call that contains it. A Function lambda gives the value of its expression, and that is…",
+      "words": "result forms work well short procedures program passes around"
+    },
+    {
+      "id": "lambdas--multi-line-lambdas",
+      "chapter": "lambdas",
+      "kind": "section",
+      "title": "Multi-line lambdas",
+      "text": "A longer lambda is written over several lines. A multi-line Function gives its result type after the parameters, with As, and ends with End Function. A multi-line Sub ends with End Sub. Within the body, Return gives the value of a Function: The body of a lambda may declare its own variables, such a…",
+      "words": "gap they exist for one call sees procedure it in closure sections below explain"
+    },
+    {
+      "id": "lambdas--target-typing",
+      "chapter": "lambdas",
+      "kind": "section",
+      "title": "Target typing",
+      "text": "A lambda needs a type for each parameter and for its result. When the place where the lambda is written has a function type, WasBas takes the types from there. The place is called the target. A target can be a variable declaration with a function type, a parameter of a function type, the Return of…",
+      "words": "whose or an element array parameters need no as inc gets apply doubler returns without every note below states full rule must give single line expression multi"
+    },
+    {
+      "id": "lambdas--lambdas-as-callbacks",
+      "chapter": "lambdas",
+      "kind": "section",
+      "title": "Lambdas as callbacks",
+      "text": "A procedure may take a function value as a parameter and call it. The parameter is then a callback, and the caller decides what happens. The next program passes a Sub to Repeat, which calls it three times with the numbers 1, 2 and 3: add is a Sub(Integer), so Repeat can call it with the loop counte…",
+      "words": "counter variable total module lambda reads changes directly"
+    },
+    {
+      "id": "lambdas--closures",
+      "chapter": "lambdas",
+      "kind": "section",
+      "title": "Closures",
+      "text": "A lambda may use the local variables and the parameters of the procedure in which it is written. Such a variable is captured: it lives on for as long as a lambda refers to it. The procedure and its lambdas share the one variable, so a change made by either one is seen by the other. Each call of the…",
+      "words": "creates own next program returns that counts function counter called twice returned keeps count n once return every first adds 1 same second has started at 20 also after was created both see total from inside reads writes"
+    },
+    {
+      "id": "lambdas--loops-and-closures",
+      "chapter": "lambdas",
+      "kind": "section",
+      "title": "Loops and closures",
+      "text": "A Dim inside a loop body creates a new variable every time the body runs. A lambda written in that body therefore captures a different variable on each pass. The counter of a For loop, and the variable of a For Each loop, is one variable for the whole loop, so every lambda that captures it sees its…",
+      "words": "final value program below puts sub because rule applies to local variables only k three times there are keeps own 0 10 20 i after has ended holds 3 both same lambdas read at top level module not captured uses reads directly put as example does when must keep"
+    },
+    {
+      "id": "lambdas--lambdas-in-instance-members",
+      "chapter": "lambdas",
+      "kind": "section",
+      "title": "Lambdas in instance members",
+      "text": "Inside a method of a class, a lambda may use the fields and the methods of the object. It captures Me, the object the method was called on, so the lambda works on that same object later on. The next program creates two lambdas in methods of an Account. They read and change the private balance of th…",
+      "words": "pay report keep came from changing owner is seen by reporter because reads field each time runs"
+    },
+    {
+      "id": "lambdas--function-values-in-fields-and-collections",
+      "chapter": "lambdas",
+      "kind": "section",
+      "title": "Function values in fields and collections",
+      "text": "A field may have a function type, and a field of a Sub type is a callback slot. The class calls the callback when it has one. The class below keeps a Sub(String) in the field OnPress, and it does nothing when the field is Nothing: The method copies the field into a local variable before it calls th…",
+      "words": "value so test call read same an array hold too each element called separately for loop them after another literal takes its from declared which target lambda chapter arrays describes"
+    },
+    {
+      "id": "lambdas--no-addressof",
+      "chapter": "lambdas",
+      "kind": "section",
+      "title": "No AddressOf",
+      "text": "WasBas has no AddressOf operator for passing a named procedure. To pass a procedure by its name, write a lambda that calls it. The lambda Function(a, b) Compare(a, b) passes the procedure Compare with the same effect. The keyword AddressOf itself is not supported and is reported as WB4001.",
+      "words": ""
+    },
+    {
+      "id": "lambdas--common-mistakes",
+      "chapter": "lambdas",
+      "kind": "section",
+      "title": "Common mistakes",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "lambdas--a-parameter-without-a-type-and-without-a-target",
+      "chapter": "lambdas",
+      "kind": "section",
+      "title": "A parameter without a type and without a target",
+      "text": "A lambda that is not given a target, and whose parameter has no As, has no type for that parameter. The compiler reports it as WB2217: Write Function(n As Integer) n * 2, or declare the variable with its function type.",
+      "words": ""
+    },
+    {
+      "id": "lambdas--a-sub-value-used-inside-an-expression",
+      "chapter": "lambdas",
+      "kind": "section",
+      "title": "A Sub value used inside an expression",
+      "text": "A Sub does not return a value, so a call of a Sub value cannot be part of an expression. The compiler reports it as WB2005: Call the Sub as a statement, as in shout(\"hi\"), or write a Function if the caller needs a value.",
+      "words": ""
+    },
+    {
+      "id": "lambdas--a-lambda-that-captures-a-byref-parameter",
+      "chapter": "lambdas",
+      "kind": "section",
+      "title": "A lambda that captures a ByRef parameter",
+      "text": "A lambda cannot use a parameter that is passed ByRef, because the lambda may outlive the call. The compiler reports the use as WB2218: Copy the value into a local variable first, or pass the value by ByVal.",
+      "words": ""
+    },
+    {
+      "id": "lambdas--parameters-of-a-lambda-are-always-byval",
+      "chapter": "lambdas",
+      "kind": "section",
+      "title": "Parameters of a lambda are always ByVal",
+      "text": "A lambda's parameters are passed by value. A ByRef or Optional parameter in a lambda, or a ParamArray parameter, is not supported, and the compiler reports it as WB4001: Declare the parameter without ByRef, and return the new value from a Function if the caller needs it.",
+      "words": ""
+    },
+    {
+      "id": "lambdas--calling-a-function-value-that-is-nothing",
+      "chapter": "lambdas",
+      "kind": "section",
+      "title": "Calling a function value that is Nothing",
+      "text": "A function variable that holds Nothing cannot be called. The call stops the program with runtime error 91, \"Object variable not set\", and the output before it stays: Test for Nothing with Is Nothing before calling a value that may be unset, as the callback example does.",
+      "words": ""
+    },
+    {
+      "id": "lambdas--summary",
+      "chapter": "lambdas",
+      "kind": "section",
+      "title": "Summary",
+      "text": "A function type is written Function(T1, ...) As R or Sub(T1, ...). A variable of such a type holds a function value that is Nothing until it is assigned. A single-line lambda is one expression or statement. A multi-line lambda ends with End Function or End Sub. A lambda takes the types of its param…",
+      "words": "parameters from target declaration parameter return an array element uses local captures procedure and share dim in loop body creates new on each pass for counter whole instance member me so can use fields methods object are byval cannot byref around be used inside calling runtime error 91 reference entries describe named procedures forms appear both"
+    },
+    {
+      "id": "lambdas--exercises",
+      "chapter": "lambdas",
+      "kind": "section",
+      "title": "Exercises",
+      "text": "Write a function Twice(op As Function(Integer) As Integer, v As Integer) As Integer that applies op two times. Pass the lambda Function(n) n + 3 and the value 1, and print the result. Write a Sub Visit(xs() As Integer, act As Sub(Integer)) that calls act with every element of xs. Use it with a lamb…",
+      "words": "adds each to module variable sum for array 4 5 6 makeadder amount returns adding create one adder 10 results both number in three lambdas loop returning square its counter declare dim inside"
+    },
+    {
+      "id": "lambdas--solutions",
+      "chapter": "lambdas",
+      "kind": "section",
+      "title": "Solutions",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "lambdas--exercise-1",
+      "chapter": "lambdas",
+      "kind": "section",
+      "title": "Exercise 1",
+      "text": "The function calls op once on the result of the first call:",
+      "words": ""
+    },
+    {
+      "id": "lambdas--exercise-2",
+      "chapter": "lambdas",
+      "kind": "section",
+      "title": "Exercise 2",
+      "text": "The lambda adds to the module variable, and the procedure calls it once per element:",
+      "words": ""
+    },
+    {
+      "id": "lambdas--exercise-3",
+      "chapter": "lambdas",
+      "kind": "section",
+      "title": "Exercise 3",
+      "text": "Each call of MakeAdder creates its own amount, so the two adders do not interfere:",
+      "words": ""
+    },
+    {
+      "id": "lambdas--exercise-4",
+      "chapter": "lambdas",
+      "kind": "section",
+      "title": "Exercise 4",
+      "text": "The Dim sq in the loop body gives each lambda its own square:",
+      "words": ""
+    },
+    {
+      "id": "generics",
+      "chapter": "generics",
+      "kind": "chapter",
+      "title": "Generics",
+      "text": "Write a class or procedure once for many types with (Of T), and learn how WasBas infers type arguments and reports generic errors.",
+      "words": ""
+    },
+    {
+      "id": "generics--why-generics",
+      "chapter": "generics",
+      "kind": "section",
+      "title": "Why generics",
+      "text": "Without generics, a procedure works for one type only. These two functions differ in their types and in nothing else: A third type would need a third copy of the same comparison. A generic procedure removes the copies.",
+      "words": ""
+    },
+    {
+      "id": "generics--generic-procedures",
+      "chapter": "generics",
+      "kind": "section",
+      "title": "Generic procedures",
+      "text": "A generic procedure lists its type parameters after its name. The Function form and the Sub form look like this: Inside the procedure, a type parameter works like a type. You can declare variables of type T, pass T values to other procedures and return a T. The next program has one Larger for every…",
+      "words": "it is used with no call writes in compiler reads arguments decides itself both 3 9 are integer so first last mixes double an numbers becomes wider two result section how infers rule qbasic visual basic net them same syntax as wasbas but also lets add constraints on limits explains"
+    },
+    {
+      "id": "generics--giving-the-type-argument-explicitly",
+      "chapter": "generics",
+      "kind": "section",
+      "title": "Giving the type argument explicitly",
+      "text": "When the arguments do not tell the compiler the type you want, write the type argument yourself. The Of list goes between the name and the argument list: Both arguments are converted to Double before the comparison, so the result is the Double 5. A Double that holds a whole number prints without a…",
+      "words": "fraction as in"
+    },
+    {
+      "id": "generics--a-generic-sub-with-byref-parameters",
+      "chapter": "generics",
+      "kind": "section",
+      "title": "A generic Sub with ByRef parameters",
+      "text": "A generic Sub works the same way. The next program swaps two variables of any type. The ByRef parameters let the Sub change the variables that the caller passed: Swap first, second calls the Sub in the statement form, without parentheses, as any Sub is called. The local variable saved has type T, s…",
+      "words": "so it holds string call and an integer compiler makes one version for"
+    },
+    {
+      "id": "generics--how-the-compiler-infers-type-arguments",
+      "chapter": "generics",
+      "kind": "section",
+      "title": "How the compiler infers type arguments",
+      "text": "When a call leaves out (Of ...), the compiler looks at each parameter of the generic procedure. A parameter can give the type of one type parameter, and only in the forms of this table: Parameter declaration Gives T from the argument a As T yes, the type of the argument xs() As T or xs As T() yes,…",
+      "words": "element dimensional array b box no must write f function boolean once their candidates decides with two rules every candidate is number widest types larger 2 5 1 double otherwise have same different such integer string leave undecided reports wb2220 kinds all an that nothing none so does lambda because takes its be written next program shows which reads explicit for literal firstof words finds 0 itself"
+    },
+    {
+      "id": "generics--generic-classes",
+      "chapter": "generics",
+      "kind": "section",
+      "title": "Generic classes",
+      "text": "A class can have type parameters as well. Class Box(Of T) declares a box that holds one value of type T. To create a box, give the type argument after the class name in the New expression: The next program uses one class for two types. The property Content and the method Describe work on the type t…",
+      "words": "was created with number integer text string each list arguments gives its own are different so you cannot assign object variable declared built from has copy every shared member too counts boxes separately tag twice made is 2 once 1"
+    },
+    {
+      "id": "generics--two-type-parameters",
+      "chapter": "generics",
+      "kind": "section",
+      "title": "Two type parameters",
+      "text": "A class may take several type parameters, separated by commas. Its methods can create instances of the same class with other arguments. The next program swaps the two parts of a pair: Flip returns a Pair(Of B, A). Inside Pair(Of Integer, String), the type B is String and A is Integer, so Flip creat…",
+      "words": "creates generic also refer to itself linked list node declares public rest as chain t uses that field for argument be any including another instance in one from has limit 16 levels which section checking code describes"
+    },
+    {
+      "id": "generics--checking-generic-code",
+      "chapter": "generics",
+      "kind": "section",
+      "title": "Checking generic code",
+      "text": "The compiler does not check a generic class or procedure as a whole. It checks the body once for each list of type arguments that a program uses. This has two consequences. First, an operation in the body works only if the type supports it. a > b works for Integer, Double and String, so Larger work…",
+      "words": "all three operator have such is error second no checked mistake unused reported test with types you use when fails reports wb2301 at place where was used message names instance half gives original section common mistakes shows example runtime inside stops like any other report line statement next store method grid strings array cells holds indexes 0 to 3 index 4 raises 9 print never run"
+    },
+    {
+      "id": "generics--what-generics-do-not-have",
+      "chapter": "generics",
+      "kind": "section",
+      "title": "What generics do not have",
+      "text": "WasBas has a deliberately small set of generic features. Each of the following is a compile error, and the table in the next section gives the code: No constraints. Writing As after a type parameter, as in Of T As Integer, is a syntax error, WB1010. A type parameter can stand for any type, and the…",
+      "words": "body checked that used previous explains interfaces values name an interface or wb1012 only class sub function take parameters methods method cannot declare its own so put item inside wb1031 calling with argument bag 3 wb4001 then use them without arguments naming procedure list call shared initializers member may initial value because program statement creates instances could run it compiler reports variance box never object conversion connects two compiles one still fail another test every your passes to checks types are"
+    },
+    {
+      "id": "generics--generic-diagnostics",
+      "chapter": "generics",
+      "kind": "section",
+      "title": "Generic diagnostics",
+      "text": "The compiler reports the following codes for generic code. The appendix compile-errors gives the full entry for each code. Code Reported when WB1010 a constraint, As, follows a type parameter WB1012 (Of ...) follows the name of an Interface or a Type WB1031 a method of a class declares type paramet…",
+      "words": "parameters wb2219 is used without arguments with wrong number them wb2220 cannot be inferred from wb2301 body instance has error wb4001 call procedure shared initializer in wb5009 instances are nested deeper than 16 levels"
+    },
+    {
+      "id": "generics--common-mistakes",
+      "chapter": "generics",
+      "kind": "section",
+      "title": "Common mistakes",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "generics--a-type-argument-that-cannot-be-inferred",
+      "chapter": "generics",
+      "kind": "section",
+      "title": "A type argument that cannot be inferred",
+      "text": "The procedure Describe takes a Box(Of T). That parameter gives no candidate, so the call Describe(tag) leaves T open. The compiler reports WB2220 and asks for (Of ...): Write the type argument: Describe(Of String)(tag). The rules of the section How the compiler infers type arguments explain which p…",
+      "words": "parameters give"
+    },
+    {
+      "id": "generics--a-generic-class-used-without-type-arguments",
+      "chapter": "generics",
+      "kind": "section",
+      "title": "A generic class used without type arguments",
+      "text": "A generic class is a template, not a type. Declaring a variable with the bare name Box gives WB2219, which says how many type arguments the class needs: Write Dim b As Box(Of Integer) or whichever type the box holds.",
+      "words": ""
+    },
+    {
+      "id": "generics--an-error-inside-an-instance",
+      "chapter": "generics",
+      "kind": "section",
+      "title": "An error inside an instance",
+      "text": "The next function divides its parameter by 2. The division is legal for Integer but not for String. When the program passes a String, the compiler reports the error inside the instance as WB2301, at the call: The message names the instance Half(Of String) and the operator that the type lacks. The f…",
+      "words": "fix to with number such 20 or write separate text"
+    },
+    {
+      "id": "generics--a-method-with-its-own-type-parameters",
+      "chapter": "generics",
+      "kind": "section",
+      "title": "A method with its own type parameters",
+      "text": "A method of a class cannot have type parameters. The class may have type parameters, and its methods use them, as Box does above. The next class puts (Of T) on a method, and the compiler reports WB1031: Move the type parameter to the class: Class Bag(Of T) with Sub Put(item As T).",
+      "words": ""
+    },
+    {
+      "id": "generics--a-shared-initializer-in-a-generic-class",
+      "chapter": "generics",
+      "kind": "section",
+      "title": "A Shared initializer in a generic class",
+      "text": "A Shared field with an initial value needs a program statement to run the initializer once. A generic class has no such statement, because each instance has its own statements. The compiler reports WB4001: Remove the initializer and set the value in a Sub New that runs for each object, or make the…",
+      "words": "ordinary"
+    },
+    {
+      "id": "generics--summary",
+      "chapter": "generics",
+      "kind": "section",
+      "title": "Summary",
+      "text": "A type parameter, written in (Of T) after a Class, Sub or Function name, stands for a type that the code gives at each use. The compiler infers type arguments from parameters declared as T or T(). Parameters such as Box(Of T) need an explicit Of. When every candidate is a number, the widest number…",
+      "words": "chosen other candidates must agree reports wb2220 list makes separate procedure with its own shared members body checked used error instance reported wb2301 wasbas has no constraints generic interfaces values and methods reference entries describe declarations this chapter uses"
+    },
+    {
+      "id": "generics--exercises",
+      "chapter": "generics",
+      "kind": "section",
+      "title": "Exercises",
+      "text": "Write a generic function Smaller(Of T)(a As T, b As T) As T. Print the smaller of 8 and 3, and the smaller of \"pear\" and \"apple\". Write a generic Sub ShowAll(Of T)(xs() As T) that prints the items of an array on one line, separated by spaces. Call it with an array of integers and with an array of s…",
+      "words": "strings class holder public field value replace v stores returns old create 10 20 new countof want integer counts equal to use show label string double"
+    },
+    {
+      "id": "generics--solutions",
+      "chapter": "generics",
+      "kind": "section",
+      "title": "Solutions",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "generics--exercise-1",
+      "chapter": "generics",
+      "kind": "section",
+      "title": "Exercise 1",
+      "text": "The function returns a when a is smaller, and b otherwise:",
+      "words": ""
+    },
+    {
+      "id": "generics--exercise-2",
+      "chapter": "generics",
+      "kind": "section",
+      "title": "Exercise 2",
+      "text": "The Sub adds a space before every item except the first. The check row <> \"\" tells the two cases apart:",
+      "words": ""
+    },
+    {
+      "id": "generics--exercise-3",
+      "chapter": "generics",
+      "kind": "section",
+      "title": "Exercise 3",
+      "text": "The method keeps the old value in a local variable of type T before it stores the new one:",
+      "words": ""
+    },
+    {
+      "id": "generics--exercise-4",
+      "chapter": "generics",
+      "kind": "section",
+      "title": "Exercise 4",
+      "text": "Each item is compared with want, and the count rises for every match:",
+      "words": ""
+    },
+    {
+      "id": "generics--exercise-5",
+      "chapter": "generics",
+      "kind": "section",
+      "title": "Exercise 5",
+      "text": "The Sub joins its label and its value. Each call gives T the type of the value:",
+      "words": ""
+    },
+    {
+      "id": "collections",
+      "chapter": "collections",
+      "kind": "chapter",
+      "title": "Collections",
+      "text": "Store groups of values in List, Map, Set, Queue and Stack, walk them with For Each, sort them, and use the Vec2 and Vec3 types.",
+      "words": ""
+    },
+    {
+      "id": "collections--why-collections",
+      "chapter": "collections",
+      "kind": "section",
+      "title": "Why collections",
+      "text": "Suppose a program needs the scores of five players. Without a collection, you need five variables and five statements that do the same thing to each. A List keeps the scores in one object, and a loop works on all of them: scores.Add puts a value at the end of the list, and scores.Count tells you ho…",
+      "words": "how many values holds 4 reads item index indexes start 0 as an array sections below describe its members what it costs"
+    },
+    {
+      "id": "collections--lists",
+      "chapter": "collections",
+      "kind": "section",
+      "title": "Lists",
+      "text": "A List(Of T) holds any number of items of type T. Its items have positions, starting at 0, and the list grows as you add items. The members of List(Of T) are: Member What it does List.Add(item) adds item at the end List.Insert(index, item) puts item at index and moves the later items one place up;…",
+      "words": "may be count which reads or writes is same removeat removes remove first equal to returns true false when no removeall match calls test on every in order each for how many removed contains an indexof 1 sort compare sorts with comparison function described below toarray new array clear next program uses most them line output shows did 60 front other then 70 85 90 so now looks among remaining not find copying into takes call empties copy independent afterwards whose upper bound three 2 change"
+    },
+    {
+      "id": "collections--sorting-a-list",
+      "chapter": "collections",
+      "kind": "section",
+      "title": "Sorting a list",
+      "text": "Sort takes a comparison function. The function receives two items, p and q, and returns an Integer: a negative number when p comes before q; 0 when the two items are equal; a positive number when p comes after q. Sorting in ascending order returns p - q, and sorting in descending order returns q -…",
+      "words": "lambda passed to its parameter types from so parameters need no as next program sorts both ways then removes young ages with removeall calls test once for each item keeps which is false it of that removed strings have subtraction needs longer write on several lines store variable type first pass stable compare keep they had has key 1 2 prints them leaves come out b d were added same holds"
+    },
+    {
+      "id": "collections--maps",
+      "chapter": "collections",
+      "kind": "section",
+      "title": "Maps",
+      "text": "A Map(Of K, V) stores a value for each key. A key is of type K, and a value is of type V. You write a value with map(key) = value, and you read it with map(key). A map keeps each key once: writing a value for a key that is already there replaces the old value, and it does not add a second entry. Me…",
+      "words": "member what item reads or writes reading in runtime error 9 count number entries containskey true when has getordefault fallback remove removes returns false keys new list insertion order values same as clear every next program stock counts by name them back to apple replaced 12 kept where was deleted pear so later 7 added again goes end after still an plum stops use first missing normal case put change 1 both forms work on string integer counter exercises shows"
+    },
+    {
+      "id": "collections--sets",
+      "chapter": "collections",
+      "kind": "section",
+      "title": "Sets",
+      "text": "A Set(Of T) holds each item once. Adding an item that is already in the set does nothing, and the operation tells you so: Add returns True when it added the item and False when the item was already there. Member What it does Set.Add(item) adds item; returns True when the item was new Set.Contains(i…",
+      "words": "remove removes count number items tolist list with insertion order clear every next program records towns traveller visits reports visit as or repeated if visited town tests result directly needs no separate call use form reads best your"
+    },
+    {
+      "id": "collections--queues-and-stacks",
+      "chapter": "collections",
+      "kind": "section",
+      "title": "Queues and stacks",
+      "text": "A Queue(Of T) serves its items in the order in which they came in: the first item added is the first item removed. A Stack(Of T) removes the item that it added last. Both are small, and both have the same kinds of members. Member Queue Stack add an item Queue.Enqueue(item) puts item at the back Sta…",
+      "words": "push on top take dequeue returns front pop look next peek without removing size count empty clear taking from or runtime error 5 illegal function call section shows program below uses collections looks would leaves place qbasic has no language programs there keep array index their own wasbas allows too chapter arrays prelude classes do work for you check collection"
+    },
+    {
+      "id": "collections--walking-through-a-collection",
+      "chapter": "collections",
+      "kind": "section",
+      "title": "Walking through a collection",
+      "text": "For Each runs its body once for each item of a collection, in order. A List is walked directly: Map and Set cannot be walked directly. A Map gives its keys with Map.Keys and its values with Map.Values, and a Set gives its items with Set.ToList. Each of those is a List, so For Each works on it. A Qu…",
+      "words": "queue stack have no form either because they hide their storage take out them dequeue or pop instead the walk must agree type variable who as string crew declares an another converted to compile error chapter loops explains every"
+    },
+    {
+      "id": "collections--equality-and-hashing",
+      "chapter": "collections",
+      "kind": "section",
+      "title": "Equality and hashing",
+      "text": "Some members compare items, and some look keys up. Contains, IndexOf and Remove on a list compare items for equality, and Map and Set compare keys in the same way. A Map or a Set also hashes its keys, which means it computes a number from each key to find the place where the key is stored. The rule…",
+      "words": "rules are as follows kind of value two values equal when integer long single double boolean string they hold 0 enum name member class object array function with type such vec2 their fields s own operator says so an item must be hashable types enums not compiler reports mistake wb2301 common mistakes section shows next program uses that result zero second write did add replaced nothing because 5 different added reading byvalue finds entry floating point compared exactly sum 1 2 3"
+    },
+    {
+      "id": "collections--costs",
+      "chapter": "collections",
+      "kind": "section",
+      "title": "Costs",
+      "text": "The costs below describe how the work grows with the number of items n. They come from the way the prelude classes store their items. Costs are a guide for choosing a collection, and they are not measurements of the browser. Operation Cost Why List.Add, Stack.Push, Queue.Enqueue constant on average…",
+      "words": "storage by about doubling so copying happens rarely item count map set position or is stored insert removeat proportional to later each move one place contains indexof remove compared start removeall pass over sort log stable merge that uses second array same size reads writes hash picks short chain entries string key takes time in proportion its length keys values tolist toarray builds new dequeue peek pop front top at known two rules follow table fast end slow middle loop calls 0 long square asking inside tests every compute once before"
+    },
+    {
+      "id": "collections--choosing-a-collection",
+      "chapter": "collections",
+      "kind": "section",
+      "title": "Choosing a collection",
+      "text": "You need Use items in an order, and access by position List(Of T) a value for each key, and lookup by key Map(Of K, V) to know whether an item is present, with each item once Set(Of T) items served in the order they came Queue(Of T) the most recent item first, and undo-like work Stack(Of T)",
+      "words": ""
+    },
+    {
+      "id": "collections--vec2-and-vec3",
+      "chapter": "collections",
+      "kind": "section",
+      "title": "Vec2 and Vec3",
+      "text": "Vec2 and Vec3 are value types for points, directions and speeds in two or three dimensions. Each has the fields X and Y, and Vec3 also has Z. A Vec2 value is a TYPE, so an assignment copies it and a procedure that receives it gets its own copy. The reference entries Vec2 and Vec3 describe each memb…",
+      "words": "member full this section shows common ones what does length distance from origin normalized vector with same direction 1 zero stays dot product of vectors double cross values at right angles to both operators work on as expected combine one negates scale by compare multiplication works orders 3 next program uses members results print without fraction when 0 5 do above way not have can be item list contains indexof their operator cannot key map set because hashable use string integer stands point such 4 index"
+    },
+    {
+      "id": "collections--common-mistakes",
+      "chapter": "collections",
+      "kind": "section",
+      "title": "Common mistakes",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "collections--a-key-that-is-not-in-the-map",
+      "chapter": "collections",
+      "kind": "section",
+      "title": "A key that is not in the map",
+      "text": "Reading a missing key stops the program with runtime error 9, \"Subscript out of range\". The output before the error stays: Check the key with ContainsKey first, or read it with GetOrDefault and a fallback value, as the map example above does with \"plum\".",
+      "words": ""
+    },
+    {
+      "id": "collections--an-empty-queue",
+      "chapter": "collections",
+      "kind": "section",
+      "title": "An empty queue",
+      "text": "Taking an item from an empty Queue or Stack stops the program with runtime error 5, \"Illegal function call\". Test Count before the take: A loop that takes items until the collection is empty tests Count > 0 at the top, as the Do While loop in the exercises does.",
+      "words": ""
+    },
+    {
+      "id": "collections--for-each-over-a-set",
+      "chapter": "collections",
+      "kind": "section",
+      "title": "For Each over a set",
+      "text": "A Set has a Count but no way to read an item by its position, so For Each cannot walk it directly. The compiler reports WB2129: Walk tags.ToList() instead, which gives a List with the same items in insertion order.",
+      "words": ""
+    },
+    {
+      "id": "collections--a-class-as-a-key",
+      "chapter": "collections",
+      "kind": "section",
+      "title": "A class as a key",
+      "text": "A class object is not hashable, so a Map or a Set of class objects is an error. The compiler reports WB2301 at the declaration, because the error is inside the instance of the Map class for the key type: Use a List(Of Cell) when you need the objects themselves, and a key such as the row number, whi…",
+      "words": "which integer lookup"
+    },
+    {
+      "id": "collections--summary",
+      "chapter": "collections",
+      "kind": "section",
+      "title": "Summary",
+      "text": "List(Of T) keeps items in a row, with positions starting at 0. Its members add, insert, remove, search, sort and copy the items. Sort takes a comparison function that returns a negative number, 0 or a positive number. The sort is stable. Map(Of K, V) stores one value for each key. Reading a missing…",
+      "words": "runtime error 9 so test it containskey read getordefault set item once true when new queue serves first out stack removes added last taking from an empty 5 walks keys values tolist results others must be numbers booleans strings enums class type place wb2301 vec2 vec3 are types length normalized dot cross usual operators"
+    },
+    {
+      "id": "collections--exercises",
+      "chapter": "collections",
+      "kind": "section",
+      "title": "Exercises",
+      "text": "Create a List(Of Integer) with the values 5, 3, 8 and 1. Sort it in ascending order with a comparison function and print each item on its own line with For Each. Count the distinct letters of the word \"mississippi\". Add each letter to a Set(Of String), using Mid to take one letter at a time, and pr…",
+      "words": "number first that was added use map how often cat hat occurs dog which 0 times simulate queue enqueue jobs report photo by printing job s name are left end push words two three onto stack pop them all they popped write longest points as vec2 double returns greatest length vectors result 4 6"
+    },
+    {
+      "id": "collections--solutions",
+      "chapter": "collections",
+      "kind": "section",
+      "title": "Solutions",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "collections--exercise-1",
+      "chapter": "collections",
+      "kind": "section",
+      "title": "Exercise 1",
+      "text": "The comparison p - q sorts the numbers in ascending order:",
+      "words": ""
+    },
+    {
+      "id": "collections--exercise-2",
+      "chapter": "collections",
+      "kind": "section",
+      "title": "Exercise 2",
+      "text": "The set keeps the letters once, in the order in which they were first added: Note that letters.Add(ch) And first = \"\" calls Add in every pass. The And operator does not stop early, and first is set only once, in the first pass.",
+      "words": ""
+    },
+    {
+      "id": "collections--exercise-3",
+      "chapter": "collections",
+      "kind": "section",
+      "title": "Exercise 3",
+      "text": "The map adds 1 to the count of each word. GetOrDefault gives 0 for a word that has not been counted yet:",
+      "words": ""
+    },
+    {
+      "id": "collections--exercise-4",
+      "chapter": "collections",
+      "kind": "section",
+      "title": "Exercise 4",
+      "text": "The queue serves its items in the order in which they were added, and Count shows how many are left:",
+      "words": ""
+    },
+    {
+      "id": "collections--exercise-5",
+      "chapter": "collections",
+      "kind": "section",
+      "title": "Exercise 5",
+      "text": "The stack gives the words back in the reverse order of the pushes:",
+      "words": ""
+    },
+    {
+      "id": "collections--exercise-6",
+      "chapter": "collections",
+      "kind": "section",
+      "title": "Exercise 6",
+      "text": "The function keeps the greatest length it has seen so far. The lengths are 5, about 1.41 and 6, so the result is 6:",
+      "words": ""
+    },
+    {
+      "id": "exceptions",
+      "chapter": "exceptions",
+      "kind": "chapter",
+      "title": "Exceptions",
+      "text": "Catch runtime errors and your own exceptions with Try, Catch, When and Finally, throw exceptions with Throw, and learn which errors cannot be caught.",
+      "words": ""
+    },
+    {
+      "id": "exceptions--why-exceptions",
+      "chapter": "exceptions",
+      "kind": "section",
+      "title": "Why exceptions",
+      "text": "Without exceptions, a program checks every step that can fail. The next program divides numbers from a list, and it skips the zero by testing it first: That works because the program knows which value is dangerous. When the danger is hidden in a called procedure, a test in the caller is not enough.…",
+      "words": "an exception lets failure travel up to catch what do"
+    },
+    {
+      "id": "exceptions--try-and-catch",
+      "chapter": "exceptions",
+      "kind": "section",
+      "title": "Try and Catch",
+      "text": "A Try block holds the statements that may fail. A Catch clause follows it and names the kind of exception it receives: When a statement in the Try block fails, the rest of the block is skipped and the Catch block runs. The next program divides by zero inside the Try block, and the Catch block repor…",
+      "words": "reports print 10 d raised runtime error 11 received as variable e which has type runtimeerror then continued after end never printed did not run class from prelude number message text both are read only"
+    },
+    {
+      "id": "exceptions--a-catch-without-a-name",
+      "chapter": "exceptions",
+      "kind": "section",
+      "title": "A Catch without a name",
+      "text": "A Catch may leave out the name and the type. It then receives every exception, and it cannot read the exception. Use it only when the handler does not need the details:",
+      "words": ""
+    },
+    {
+      "id": "exceptions--your-own-exceptions",
+      "chapter": "exceptions",
+      "kind": "section",
+      "title": "Your own exceptions",
+      "text": "A class that inherits Exception is a custom exception. The prelude class Exception has the read-only property Message, and a Sub New that takes the message. Your class calls MyBase.New with the message, and then it can be thrown: Throw New BadInput(\"negative: \" & n) creates the exception and throws…",
+      "words": "catch e as clause receives of or from its when type matches types are tested in order which clauses written after others every earlier did not because each"
+    },
+    {
+      "id": "exceptions--several-catch-clauses-and-when",
+      "chapter": "exceptions",
+      "kind": "section",
+      "title": "Several Catch clauses and When",
+      "text": "A Try block may have several Catch clauses. Each one has a type. The first clause whose type matches receives the exception. A When condition adds a test that the exception must also pass. The next program has two clauses for runtime errors, and it sends the errors to different handlers: Calling De…",
+      "words": "describe 2 raised error 9 inside fails number so second return statements in end function finally section of example shows how interacts with clean up code qbasic on goto resume which run at label after an wasbas uses instead handler is not jump continues"
+    },
+    {
+      "id": "exceptions--finally",
+      "chapter": "exceptions",
+      "kind": "section",
+      "title": "Finally",
+      "text": "A Finally block runs after the Try block, whether the block finished, failed or left early with Exit, Continue or Return. It is the place for clean-up, such as closing a file or resetting a counter. The next program runs the clean-up in each of three cases: With n = 3, the Return runs first, and th…",
+      "words": "before function returns value 6 0 body to its end then statement 1 may not leave compiler reports wb2404 that common mistakes section shows example by loop still pass 2 ran moved 4 so i"
+    },
+    {
+      "id": "exceptions--nested-handlers-and-throw",
+      "chapter": "exceptions",
+      "kind": "section",
+      "title": "Nested handlers and Throw",
+      "text": "An exception that no handler in the current procedure receives travels up to the caller. The procedure's Finally blocks run on the way, and the caller's Catch clauses are tried. A bare Throw inside a Catch block raises the same exception again, so the outer handler gets the original error: Throw wi…",
+      "words": "without expression is allowed only outside one compiler reports wb2402 with any object of class inherits next program creates new checks recovered from first base every e as clause own exceptions runtime errors alike runtimeerror which"
+    },
+    {
+      "id": "exceptions--throwing-an-empty-variable",
+      "chapter": "exceptions",
+      "kind": "section",
+      "title": "Throwing an empty variable",
+      "text": "A Throw of an object variable that holds nothing raises runtime error 91, \"Object variable not set\", so the error is a runtime error and a RuntimeError clause receives it:",
+      "words": ""
+    },
+    {
+      "id": "exceptions--errors-that-cannot-be-caught",
+      "chapter": "exceptions",
+      "kind": "section",
+      "title": "Errors that cannot be caught",
+      "text": "Some errors stop the program at once. No Catch clause receives them, and a Finally block does not run. These errors are: error 7, \"Out of memory\", which a string of more than 16,777,216 code units raises, and other allocations that do not fit; error 28, \"Out of stack space\", for a recursion that go…",
+      "words": "goes too deep end statements on purpose limits such as step count time limit host described in chapter performance because receive write try around loop might use all rely handler size data instead"
+    },
+    {
+      "id": "exceptions--uncaught-exceptions",
+      "chapter": "exceptions",
+      "kind": "section",
+      "title": "Uncaught exceptions",
+      "text": "When an exception reaches the top of the program with no handler, the program stops with the error. For a RuntimeError the error is the runtime error number, and for your own exception the error is number 1000. The following program stops after a Finally block has run: The statement Print \"never pr…",
+      "words": "printed did not ran in both calls then stopped at throw line text message that ide shows can differ from headless either way same"
+    },
+    {
+      "id": "exceptions--common-mistakes",
+      "chapter": "exceptions",
+      "kind": "section",
+      "title": "Common mistakes",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "exceptions--an-empty-try",
+      "chapter": "exceptions",
+      "kind": "section",
+      "title": "An empty Try",
+      "text": "A Try must have a Catch clause or a Finally block. A Try with neither has nothing to do, and the compiler reports WB1013: Add a Catch clause, or a Finally block when the statements need clean-up only.",
+      "words": ""
+    },
+    {
+      "id": "exceptions--a-throw-of-a-class-that-is-not-an-exception",
+      "chapter": "exceptions",
+      "kind": "section",
+      "title": "A Throw of a class that is not an exception",
+      "text": "Throw raises objects of classes that inherit Exception. A class that does not inherit it is not an exception, and the compiler reports WB2401: Write Inherits Exception in the class, and call MyBase.New in its constructor.",
+      "words": ""
+    },
+    {
+      "id": "exceptions--a-bare-throw-outside-a-catch",
+      "chapter": "exceptions",
+      "kind": "section",
+      "title": "A bare Throw outside a Catch",
+      "text": "A Throw with no expression rethrows the exception that the Catch block is handling. Outside a Catch block there is nothing to rethrow, and the compiler reports WB2402:",
+      "words": ""
+    },
+    {
+      "id": "exceptions--a-return-inside-a-finally",
+      "chapter": "exceptions",
+      "kind": "section",
+      "title": "A Return inside a Finally",
+      "text": "A Finally block may not leave the procedure. The Return below would replace the value of the Try block, so the compiler reports WB2404: Move the clean-up out of the Finally block, or keep the value in a variable and return it after End Try.",
+      "words": ""
+    },
+    {
+      "id": "exceptions--a-when-test-that-does-not-match",
+      "chapter": "exceptions",
+      "kind": "section",
+      "title": "A When test that does not match",
+      "text": "A When test that is False for the error leaves the Catch clause unused, and the error travels on. The next program divides by zero, and its handler is for error 9 only. The error is not handled, so the program stops with error 11: Catch only the errors you can handle, and give a handler a When test…",
+      "words": "says which it handles catches everything nothing hides cause of"
+    },
+    {
+      "id": "exceptions--an-error-inside-the-finally-block",
+      "chapter": "exceptions",
+      "kind": "section",
+      "title": "An error inside the Finally block",
+      "text": "An error raised inside a Finally block is not caught by the Catch clauses of the same Try. Keep the clean-up block short and free of operations that can fail.",
+      "words": ""
+    },
+    {
+      "id": "exceptions--summary",
+      "chapter": "exceptions",
+      "kind": "section",
+      "title": "Summary",
+      "text": "Try holds the statements that may fail. A Catch clause receives the exception when its type matches, and a When condition adds a test. RuntimeError is the class of runtime errors, with the read-only properties Number and Message. A class that inherits Exception is a custom exception. Its constructo…",
+      "words": "constructor calls mybase new finally runs on every path out block including exit continue return it not leave or throw raises an bare inside rethrows handler received 7 28 end stop cannot be caught uncaught stops program error 1000"
+    },
+    {
+      "id": "exceptions--exercises",
+      "chapter": "exceptions",
+      "kind": "section",
+      "title": "Exercises",
+      "text": "Write a function SafeDiv(a As Integer, b As Integer) As String that returns the quotient as text, or the text \"undefined\" when b is zero, using a Try block and a Catch clause. Print the results for 12 and 4, and for 12 and 0. Write a custom exception class TooLarge that inherits Exception. Write a…",
+      "words": "sub store n throws with message too large followed by greater than 100 otherwise prints stored call 5 500 inside lookup i reads an element of 3 array index 1 outside use runtimeerror uses test error 9 7 finally cleanup runs loop leaves early exit from to 10 variable after program calls which divides catches in number then rethrows bare throw caller it again main saw"
+    },
+    {
+      "id": "exceptions--solutions",
+      "chapter": "exceptions",
+      "kind": "section",
+      "title": "Solutions",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "exceptions--exercise-1",
+      "chapter": "exceptions",
+      "kind": "section",
+      "title": "Exercise 1",
+      "text": "The Try block returns the quotient. The Catch clause returns the fallback: The & operator joins the number to an empty string, so the text has no leading space.",
+      "words": ""
+    },
+    {
+      "id": "exceptions--exercise-2",
+      "chapter": "exceptions",
+      "kind": "section",
+      "title": "Exercise 2",
+      "text": "The Sub throws only when the number is too large. The caller catches the exception and prints its message:",
+      "words": ""
+    },
+    {
+      "id": "exceptions--exercise-3",
+      "chapter": "exceptions",
+      "kind": "section",
+      "title": "Exercise 3",
+      "text": "The When test matches only error 9, which is the index error. Any other runtime error stays uncaught, as the common mistakes section explains:",
+      "words": ""
+    },
+    {
+      "id": "exceptions--exercise-4",
+      "chapter": "exceptions",
+      "kind": "section",
+      "title": "Exercise 4",
+      "text": "The Finally block runs when Exit For leaves the loop. The loop variable keeps the value 3 after the loop: Passes 1 and 2 ran the clean-up and continued. Pass 3 ran the clean-up when Exit For left the loop, so the clean-up ran three times.",
+      "words": ""
+    },
+    {
+      "id": "exceptions--exercise-5",
+      "chapter": "exceptions",
+      "kind": "section",
+      "title": "Exercise 5",
+      "text": "The Sub catches the error, prints its number, and rethrows it. The caller receives it and prints its own message:",
+      "words": ""
+    },
+    {
+      "id": "performance",
+      "chapter": "performance",
+      "kind": "chapter",
+      "title": "Performance and Limits",
+      "text": "Learn how WasBas compiles programs to WebAssembly, what the build profiles change, which operations are fast or slow, and which limits stop a program.",
+      "words": ""
+    },
+    {
+      "id": "performance--from-source-to-webassembly",
+      "chapter": "performance",
+      "kind": "section",
+      "title": "From source to WebAssembly",
+      "text": "Compilation has four steps, and each one leaves its result for the next: The parser reads the source text and builds a syntax tree. Errors such as WB1013 are reported here. The checker, called sema, resolves names, types and generic instances. Errors such as WB2301 are reported here. The lowering s…",
+      "words": "step turns checked program into an intermediate representation ir exception handling loops procedure calls become operations code generator is module that browser instantiates before generation optimizer may improve it passes only constant folding constfold copy propagation copyprop dead elimination dce simplification of control flow simplifycfg does not unroll inline procedures or change layout data changes runs same statements in order results headless service which programs tests command line tools produce compiles at level 1 interpreter but slower than limits stricter"
+    },
+    {
+      "id": "performance--build-profiles",
+      "chapter": "performance",
+      "kind": "section",
+      "title": "Build profiles",
+      "text": "A build profile sets how the compiler treats a program. The profile labels that the editor shows are Debug, IDE and Release. The differences are these: Profile Target Optimizer Fuel checks Names kept Use it for Debug WebAssembly off on yes finding the cause of a wrong result IDE WebAssembly on on y…",
+      "words": "everyday editing running default no finished runs fast counters compiled code updates at each loop back edge entry into recursive procedure when counter out stops with limit error protect browser from never ends they cost little time in every pass leaves them so loops forever keeps until page test before you choose means module carries procedures variables debugger can show keep drops which makes smaller does not optimize operation as wrote want statements to behave exactly written while trace or speed qbasic has its programs run one mode this chapter specific wasbas"
+    },
+    {
+      "id": "performance--integers-longs-and-doubles",
+      "chapter": "performance",
+      "kind": "section",
+      "title": "Integers, Longs and Doubles",
+      "text": "The integer types have a fixed size, and an operation that goes beyond the size wraps around. Integer is 32 bits, so the largest value is 2147483647, and adding 1 gives -2147483648. Long is 64 bits, and Double is a 64-bit floating-point number. Arithmetic on Integer and Long is fast, because the pr…",
+      "words": "processor does it in one step also but its results are approximate next program adds to nothing stops addition option checked changes wrap into error same with runtime 6 overflow check operations use while you test leave off when wrapping intended result holds larger values type choose for totals may grow large"
+    },
+    {
+      "id": "performance--loops-and-procedure-calls",
+      "chapter": "performance",
+      "kind": "section",
+      "title": "Loops and procedure calls",
+      "text": "A loop costs one check of its condition and one jump for each pass. A procedure call costs the call and the copy of its arguments. A ByVal parameter that is a TYPE value is copied when the procedure starts, so a large TYPE passed by value in a loop costs a copy on every call. Pass such a value ByRe…",
+      "words": "byref does not change it needed next program sums numbers from 1 to 100000 with long runs passes sum kept wrap formula n times divided 2 which gives 5000050000 same work both browser headless service this size completes quickly either recursion level interpreter has limit depth nested deep stops error 28 usually needs no more memory without"
+    },
+    {
+      "id": "performance--strings",
+      "chapter": "performance",
+      "kind": "section",
+      "title": "Strings",
+      "text": "A string is a sequence of characters, and its length is limited, as the next section explains. Joining two strings with & creates a new string and copies both parts into it. A loop that adds one character to a string at the end copies the whole string in every pass, so the total work grows with the…",
+      "words": "square program builds 1000 time prints for few hundred copy costs nothing you would notice many thousands collect pieces list join them once exercises show limit 16 777 216 code units concatenation make longer stops error 7 out memory cannot be caught chapter exceptions keep text build well below"
+    },
+    {
+      "id": "performance--collections",
+      "chapter": "performance",
+      "kind": "section",
+      "title": "Collections",
+      "text": "The costs of the prelude collections are in the table of chapter collections. The most important rule is that a List is fast when you add or remove at its end, and slow when you insert or remove in front of its items. A loop that calls RemoveAt(0) on a list of ten thousand items moves almost fifty…",
+      "words": "million total use queue leave from map set for lookups by key but string takes time proportion to length because must be read full keys short numbers fastest choice values tolist toarray build new collection each they called calling test builds every pass store result variable before"
+    },
+    {
+      "id": "performance--generic-instances",
+      "chapter": "performance",
+      "kind": "section",
+      "title": "Generic instances",
+      "text": "Each list of type arguments makes a separate copy of a generic class or procedure, as chapter generics explains. A generic class used with ten different types has ten copies of its code. The copies make the program larger, but they do not make it slower. A generic procedure used with one type is as…",
+      "words": "fast an ordinary compiler limits how deeply may nest instance that creates and so on stops at 16 levels reports wb5009 place where chain goes too deep"
+    },
+    {
+      "id": "performance--limits",
+      "chapter": "performance",
+      "kind": "section",
+      "title": "Limits",
+      "text": "A program may not run forever, and it may not use all the memory of the host. The limits below are the ones that a program can reach. Their values are the defaults, and the host may set them differently. Limit Default What happens steps in the interpreter 50,000,000 the program stops with a limit e…",
+      "words": "error time headless 5 seconds an 10 output 1 mib depth nested calls 28 out stack space code units string 16 777 216 7 source files project 200 is refused size 2 characters one line nesting blocks 256 expressions 512 generic instances wb5009 browser fuel checks debug ide stop loop never ends cannot be caught same as above release has no so runs until page closed or service by counting close to million change few lines push over test long running before you rely on larger compiler they between versions read reference topic for version if at this table does list"
+    },
+    {
+      "id": "performance--what-is-fast-and-what-is-slow",
+      "chapter": "performance",
+      "kind": "section",
+      "title": "What is fast and what is slow",
+      "text": "The following list gives the rough order of the costs. The most expensive items come first. A string that is built by repeated concatenation, or a list whose front is removed in a loop: the cost grows with the square of the size. A collection operation that scans all its items, such as Contains on…",
+      "words": "map set lookup key depends length arithmetic integers doubles loops over arrays each pass few steps call procedure small argument when program look for item above changing to build join often whole fix"
+    },
+    {
+      "id": "performance--common-mistakes",
+      "chapter": "performance",
+      "kind": "section",
+      "title": "Common mistakes",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "performance--a-loop-that-never-ends-in-release",
+      "chapter": "performance",
+      "kind": "section",
+      "title": "A loop that never ends in Release",
+      "text": "A Release build has no fuel checks. A loop whose condition never becomes false runs until the page is stopped. Test a program in IDE, which keeps the checks, before you choose Release.",
+      "words": ""
+    },
+    {
+      "id": "performance--a-string-that-outgrows-its-limit",
+      "chapter": "performance",
+      "kind": "section",
+      "title": "A string that outgrows its limit",
+      "text": "Building a string without a check on its length can reach the limit, and the program then stops with error 7. The limit cannot be caught, so the handler never runs. Keep the string small, or split the work into several strings.",
+      "words": ""
+    },
+    {
+      "id": "performance--relying-on-integer-wrap-around-by-accident",
+      "chapter": "performance",
+      "kind": "section",
+      "title": "Relying on integer wrap-around by accident",
+      "text": "Integer arithmetic wraps, and it does so silently unless the option Option Checked On is set. A total that grows past 2147483647 becomes negative without a warning. Use Long for totals that may grow large.",
+      "words": ""
+    },
+    {
+      "id": "performance--summary",
+      "chapter": "performance",
+      "kind": "section",
+      "title": "Summary",
+      "text": "WasBas compiles a program through a syntax tree, a checker, an intermediate representation and an optimizer to WebAssembly. The headless service interprets the intermediate form instead. The optimizer has four passes: constant folding, copy propagation, dead code elimination and control-flow simpli…",
+      "words": "simplification debug runs without with fuel checks ide is default release no names integer arithmetic wraps around option checked on turns overflow into runtime error 6 string that built by concatenation in loop costs more each pass its length limited 16 777 216 units limits are step count time of run output size depth calls strings source"
+    },
+    {
+      "id": "performance--exercises",
+      "chapter": "performance",
+      "kind": "section",
+      "title": "Exercises",
+      "text": "Sum the numbers from 1 to 100000 in a Long, but add only the even numbers. Print the sum. Hint: use Step 2 in the For loop, starting at 2. Show that an Integer product wraps: print 65536 times 65536. The result is 2 to the power of 32, which does not fit in an Integer. Build a string of 500 copies…",
+      "words": "letter x with and its length then same text by collecting list joining them too count prime below 100 trial division number when no up square root divides it move vec2 point 4 velocity 0 5 25 y values operator"
+    },
+    {
+      "id": "performance--solutions",
+      "chapter": "performance",
+      "kind": "section",
+      "title": "Solutions",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "performance--exercise-1",
+      "chapter": "performance",
+      "kind": "section",
+      "title": "Exercise 1",
+      "text": "The loop starts at 2 and steps by 2, so it visits only the even numbers. The sum of the even numbers up to 100000 is 50000 times 50001, which is 2500050000:",
+      "words": ""
+    },
+    {
+      "id": "performance--exercise-2",
+      "chapter": "performance",
+      "kind": "section",
+      "title": "Exercise 2",
+      "text": "The product 2 to the power of 32 wraps to 0, because the low 32 bits of the product are all zero:",
+      "words": ""
+    },
+    {
+      "id": "performance--exercise-3",
+      "chapter": "performance",
+      "kind": "section",
+      "title": "Exercise 3",
+      "text": "Both loops build the same text. The first concatenates the letter in each pass, and the second collects the pieces in a list and joins them at the end: The join in the second part still concatenates, so this exercise shows the form of the code, not a speed gain for 500 items. The gain appears for m…",
+      "words": "many thousands where avoids repeated copies loop"
+    },
+    {
+      "id": "performance--exercise-4",
+      "chapter": "performance",
+      "kind": "section",
+      "title": "Exercise 4",
+      "text": "Each candidate is tested against the primes up to its square root. The primes below 100 are 25 in number:",
+      "words": ""
+    },
+    {
+      "id": "performance--exercise-5",
+      "chapter": "performance",
+      "kind": "section",
+      "title": "Exercise 5",
+      "text": "Each pass adds the velocity to the point. Four passes move the point by (2, 1):",
+      "words": ""
+    },
+    {
+      "id": "reference-a",
+      "chapter": "reference-a",
+      "kind": "chapter",
+      "title": "Abs to Atn",
+      "text": "The keywords and builtins from Abs to Atn, with their forms, rules and examples.",
+      "words": ""
+    },
+    {
+      "id": "ref-abs",
+      "chapter": "reference-a",
+      "kind": "ref",
+      "title": "Abs",
+      "text": "Returns the absolute value of x: a positive number stays the same, and a negative number loses its minus sign. Abs keeps the type of its argument. x — the number to measure. It can be an Integer, a Long, a Single or a Double, and the result has the same type. A number of the same type as x. Abs(-2.…",
+      "words": "5 is runtime error rt6 overflow when option checked on smallest partner that does not fit in without 2147483648 arithmetic wraps around by default explains change new values never here so no case with negation stops program instead wrapping sgn int fix math"
+    },
+    {
+      "id": "ref-and",
+      "chapter": "reference-a",
+      "kind": "ref",
+      "title": "And",
+      "text": "Operator Combines two values. When both sides are Boolean, the result is a Boolean that is True only when both sides are True. When the sides are whole numbers, And combines them bit by bit. left, right — the two values. Both can be Boolean, or whole numbers of type Integer or Long. A Boolean may s…",
+      "words": "stand next to number counts as 1 there otherwise wider if either side compile error wb2102 an operand neither nor for example string false 0 so on booleans gives same answer bits 6 3 2 because 110 011 share 5 4 binds more tightly than less comparisons b needs no parentheses chapter operators lists full order always evaluated andalso skips not"
+    },
+    {
+      "id": "ref-andalso",
+      "chapter": "reference-a",
+      "kind": "ref",
+      "title": "AndAlso",
+      "text": "Operator The logical And that stops early. When left is False, the result is False and right does not run. When left is True, the result is the value of right. left, right — the conditions. Both must be Boolean. A Boolean. Compile error WB2102 when an operand is not a Boolean. AndAlso has no bit-by…",
+      "words": "form so 6 3 put test guards risky expression on in divisor 0 total 2 division runs only zero function call side changes variable therefore it case orelse same for or skips its use sides evaluated operands are whole numbers qbasic but short circuit always evaluates comes from visual basic net where works way if control flow"
+    },
+    {
+      "id": "ref-as",
+      "chapter": "reference-a",
+      "kind": "ref",
+      "title": "As",
+      "text": "Keyword Gives a name its type. The name can be a variable, an array, a parameter, the result of a function, the variable of a Catch clause or the item of a For Each loop. The type follows As, for example Integer, String, a TYPE or a class. name, item — the name that gets the type. type — the type.…",
+      "words": "dim also create object with new in counter 10 compile error wb2009 when has neither nor initializer because wasbas cannot tell must have exception any other is wb2401 b both names applies to every before it no own set start value after n 5 without comes from and s text list area w never changes assigning another either converts chapter variables explains conversions types"
+    },
+    {
+      "id": "ref-asc",
+      "chapter": "reference-a",
+      "kind": "ref",
+      "title": "Asc",
+      "text": "Returns the code of the first character of s. The code is the UTF-16 code unit of that character, so Asc(\"A\") is 65 and Asc(\"a\") is 97. s — the string. Only its first code unit is read. An Integer from 0 to 65535. Runtime error rt5 (Illegal function call) when s is the empty string, because it has…",
+      "words": "no reverse chr for any one inside basic multilingual plane c gives back outside such as emoji takes two units them which high surrogate reads find position in use instr len mid strings"
+    },
+    {
+      "id": "ref-atn",
+      "chapter": "reference-a",
+      "kind": "ref",
+      "title": "Atn",
+      "text": "Returns the arc tangent of x in radians: the angle whose tangent is x. The result lies between -π/2 and π/2, which is about -1.5708 and 1.5708. x — the tangent of the angle, a Double. An Integer, Long or Single value is converted to Double first. A Double angle in radians. None. The angle is in rad…",
+      "words": "not degrees full turn 4 so into multiply it by 180 divide as example does for reverse direction see cos sin tan chapter math shows how trigonometric functions fit together"
+    },
+    {
+      "id": "reference-b",
+      "chapter": "reference-b",
+      "kind": "chapter",
+      "title": "Beep to ByVal",
+      "text": "The keywords and builtins from Beep to ByVal, with their forms, rules and examples.",
+      "words": ""
+    },
+    {
+      "id": "ref-beep",
+      "chapter": "reference-b",
+      "kind": "ref",
+      "title": "Beep",
+      "text": "Queues a short beep: a tone of 800 Hz that lasts 250 milliseconds. The program goes on at once and does not wait for the tone to end. None. None. Beep does the same as Sound 800, 250. Use Sound for other pitches, lengths and waveforms. The chapter sound explains the tones. Queued tones play one aft…",
+      "words": "after another so several statements in row give beeps browser starts only click or key press inside first run may stay silent reason playsound"
+    },
+    {
+      "id": "ref-boolean",
+      "chapter": "reference-b",
+      "kind": "ref",
+      "title": "Boolean",
+      "text": "Type The type of a value that is either True or False. A new Boolean variable starts as False. When a Boolean is used as a number, False is 0 and True is -1. Comparisons such as =, <>, < and >= give a Boolean. So do Is, IsNot and TypeOf … Is. Not, And, Or, Xor, Eqv and Imp give a Boolean when both…",
+      "words": "operands are shows bit by form for whole numbers cint cdbl str text print write words without leading space condition accepts in any other string compile error wb2106 wasbas has no cbool function to get from compare it n zero if types"
+    },
+    {
+      "id": "ref-byref",
+      "chapter": "reference-b",
+      "kind": "ref",
+      "title": "ByRef",
+      "text": "Keyword Marks a parameter that lets the procedure change the caller's variable. WasBas implements ByRef as copy-in and copy-out. When the call starts, the value of the argument is copied into the parameter. When the procedure ends, the final value of the parameter is copied back into the argument.…",
+      "words": "name must be exactly type works on local compile error wb2015 not for example double passed to an integer warning wb3204 same twice or it also used inside may then give different result from qbasic wb2218 lambda uses true reference record every shows at once arrays are always by with without changes array element use variables return two results chapter procedures more examples default byval passing does because needs exact passes arguments unless marked visual basic net do opposite they pass sub function optional"
+    },
+    {
+      "id": "ref-byval",
+      "chapter": "reference-b",
+      "kind": "ref",
+      "title": "ByVal",
+      "text": "Keyword Marks a parameter that receives a copy of the argument. ByVal is the default, so the word is optional. The procedure can change its copy, but the caller's variable does not change. parameter — the name of the parameter. The argument can be any expression of the parameter's type. None. A TYP…",
+      "words": "value passed copied field by nested records and array fields included class object as reference sees same changes to show for assigning new an even when it element shows lambda parameters are always see lambdas byref sub function procedures types"
+    },
+    {
+      "id": "reference-c",
+      "chapter": "reference-c",
+      "kind": "chapter",
+      "title": "Call to CType",
+      "text": "The keywords and builtins from Call to CType, with their forms, rules and examples.",
+      "words": ""
+    },
+    {
+      "id": "ref-call",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "Call",
+      "text": "Statement Calls a Sub or a Function as a statement. Call is optional: Greet \"Ada\" does the same as Call Greet(\"Ada\"). The word makes the call easier to see in a program that also uses the name as a value. name — the name of the Sub or Function. A name of a module or an object can precede it, with a…",
+      "words": "dot argument values for parameters order by parentheses arguments follow inside them without they separated commas compile error wb2001 when not declared wb2004 example variable wb2015 have type byref parameter be called its result then thrown away so such twice 21 on own line valid both linus 2 and are shows bare form cannot used expression use total chapter procedures explains"
+    },
+    {
+      "id": "ref-camera",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "Camera",
+      "text": "Shows the world point x, y at the centre of the graphics screen. Every later drawing command uses the camera until CameraOff turns it off. The camera can zoom in or out and turn the picture. x, y — the world point that appears at the centre of the screen. Both are Double values in world units. zoom…",
+      "words": "scale factor a defaults to 1 2 makes everything twice as large must be greater than 0 angle degrees positive angles clockwise runtime error rt5 illegal function call when is not finite number calling again replaces new view starts once changes where what puts coordinates back pixels chapter teaches step by rect"
+    },
+    {
+      "id": "ref-cameraoff",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "CameraOff",
+      "text": "Turns the camera off. Coordinates are screen pixels again, with the top left corner of the graphics screen at 0, 0. None. None. Calling CameraOff when no camera is on does nothing. Drawing that happens after CameraOff is not moved, zoomed or turned. To draw a world in one place and a heads-up displ…",
+      "words": "display it call"
+    },
+    {
+      "id": "ref-case",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "Case",
+      "text": "Keyword Starts one branch of a Select Case block. Case lists the values, ranges or comparisons that a subject must match for the branch to run. The first branch that matches runs, and the others are skipped. subject — the value that the Select Case checks. It can be a number, a String or an enum va…",
+      "words": "equal comma separates several in low high range includes both ends written with comparison is before without when true else no other matched compile error wb1028 stands outside wb1017 second follows because last wb1010 not followed by operator compared order which they stand wins put most specific strings their utf 16 code units so sensitive kiwi does exit leaves end chapter control flow shows clearer than if"
+    },
+    {
+      "id": "ref-catch",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "Catch",
+      "text": "Keyword Starts a clause of a Try block. The clause runs when an error or a Throw in the statements above it reaches it, and when its type and its When condition fit the error. A Try block has any number of Catch clauses, and at most one Finally clause, which must come last. name — the variable that…",
+      "words": "holds inside is new local class errors takes e alone means as exception every such runtimeerror only boolean expression after true can be used 9 bare with no compile wb2401 not derives from wb1031 follows wb1013 neither nor wb2402 without value stands outside are checked top down first whose both others skipped way out including exit return continues to next ends program on own raises caught again chapter exceptions explains classes lists runtime"
+    },
+    {
+      "id": "ref-cdbl",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "CDbl",
+      "text": "Converts x to a Double. An Integer and a Single are widened to a Double without loss, a Long keeps every digit up to 2^53, and a Boolean becomes -1 for True and 0 for False. x — the value to convert: an Integer, a Long, a Single, a Double or a Boolean. A Double. None. / always gives a Double, or a…",
+      "words": "when both sides so is rarely needed before division use it store whole number as must keep type converted with rounding had was see csng no function string val read from text cint clng math"
+    },
+    {
+      "id": "ref-chr",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "Chr",
+      "text": "Returns the one-character string whose UTF-16 code unit is code. The alias Chr$ does the same and makes the result explicitly a String. code — the code unit, an Integer from 0 to 65535. A String of exactly one character. Runtime error rt5 (Illegal function call) when code is outside 0 to 65535, inc…",
+      "words": "including every negative value 65 codes 32 126 are printable characters ascii table with space first in surrogate range 55296 57343 gives single half pair such not complete use repeat as 10 42 for ten stars asc strings"
+    },
+    {
+      "id": "ref-cint",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "CInt",
+      "text": "Converts x to an Integer. The fraction of a Double or Single is rounded to the nearest whole number, and a halfway value goes to the even neighbour: CInt(2.5) is 2 and CInt(3.5) is 4. x — the value to convert: an Integer, a Long, a Single, a Double or a Boolean. An enum value is converted too, as i…",
+      "words": "its gives 1 for true 0 false runtime error rt6 overflow when after rounding half does not fit in example 2147483647 rounds 2147483648 which large while 25 how it stored variable 4999 assigning without also but warning wb3101 write show that meant cut off instead use fix int keeps part may clng whose range larger cdbl ctype"
+    },
+    {
+      "id": "ref-circle",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "Circle",
+      "text": "Draws a circle with its centre at x, y and radius r. With filled left out or True, the circle is filled with color. With filled False, only its outline is drawn. x, y — the centre of the circle, as Double values in pixels, or in world units while a Camera is on. r — the radius in pixels, a Double.…",
+      "words": "colour an integer such rgb 255 200 0 boolean that defaults to none less not finite number nothing raises no error low 24 bits are used build which keeps them right order until program calls flip for first time drawing shows once after reaches screen next ellipse two different radii use chapter commands lists every shape command rect triangle"
+    },
+    {
+      "id": "ref-class",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "Class",
+      "text": "Statement Declares a class: a reference type that groups fields, constructors, methods, properties, operators and constants. An object is made with New, and a variable holds a reference to it. Two variables can refer to the same object. name — the name of the class. A Class may take type parameters…",
+      "words": "after as in pair b public private whether other modules use unless declared mustinherit only be base for classes on error notinheritable no inherit from this extends given by inherits must come first body interface implement implements members dim sub function shared makes member belong instead each compile wb1019 when stands inside or block wb2201 itself wb2202 not wb2204 wb2205 creates wb2206 does wb2207 marked overrides but has matching overridable wb2208 hides say wb2210 mybase constructor wb2211 without subclass call runtime rt91 set used through nothing until gets memo note alone gives counter 10 one me code belongs before every writing them wb1031 assignment copies value copied whole chapters inheritance interfaces teach step"
+    },
+    {
+      "id": "ref-clng",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "CLng",
+      "text": "Converts x to a Long, a 64-bit whole number. Like CInt, it rounds the fraction half to even. x — the value to convert: an Integer, a Long, a Single, a Double or a Boolean. An enum value is converted too, as its Integer. A Long. A Boolean gives -1 for True and 0 for False. Runtime error rt6 (Overflo…",
+      "words": "overflow when after rounding does not fit in use values that are larger than range such populations byte counts 1e10 5 10000000000 because halfway goes neighbour wider so of may where cdbl int ctype"
+    },
+    {
+      "id": "ref-cls",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "Cls",
+      "text": "Clears a screen. Without an argument it clears the text console. With a colour it fills the graphics screen with that colour, and it opens the graphics screen when that has not happened yet. color — the colour to fill the graphics screen with, an Integer such as RGB(16, 24, 48). Only the low 24 bit…",
+      "words": "bits are used none use at start of each frame game before drawing commands then starts empty takes over from soon program does can be cleared any time plain sets colours for change flip"
+    },
+    {
+      "id": "ref-color",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "Color",
+      "text": "Sets the colours of the text console: fg for the characters and bg for the background behind them. Later text uses the new colours. fg — the foreground colour, an Integer from 0 to 15. Left out or -1 keeps the current colour. bg — the background colour, an Integer from 0 to 15. Left out or -1 keeps…",
+      "words": "runtime error rt5 illegal function call when is below above has sixteen numbers each one used changes only graphics are coloured with rgb values instead cls locate input devices"
+    },
+    {
+      "id": "ref-const",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "Const",
+      "text": "Statement Gives a name to a value that never changes. A constant can be declared at the top level or inside a Sub, a Function or a block, and it is used like a variable that cannot be assigned. name — the name of the constant. It can be used anywhere a value of its type can be used. type — the type…",
+      "words": "without as comes from expression literal another an operator applied those compile error wb2112 when not built only literals other constants operators on them in such crlf call builtin millisecs len so start named initializer visible there checker reports wb2001 limit n 2 with fails warning use instead wb2113 does fit given wb2003 program assigns new wb2114 divides by zero public module modules procedure local true false lf tab quote are wasbas supplies chapter variables explains next dim enum"
+    },
+    {
+      "id": "ref-continue",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "Continue",
+      "text": "Statement Skips the rest of the body of the innermost loop of that kind and starts its next pass. Continue For moves the counter on to its next value. Continue Do and Continue While test the condition again. For — the innermost For or For Each loop. Do — the innermost Do … Loop, with or without a c…",
+      "words": "compile error wb1021 when matching does not surround wb1010 word after is in before as it ends tested straight away variable changes must change may repeat forever put step first example inside stands leaves at once goes picks nesting exit instead skipping chapter loops shows use"
+    },
+    {
+      "id": "ref-cos",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "Cos",
+      "text": "Returns the cosine of x, an angle in radians. The result lies between -1 and 1. x — the angle in radians, a Double. An Integer or Long is converted to Double first. A Double. None. The angle is in radians, not degrees. A half turn is π, which is about 3.14159. Atn shows how to get π. Cos(0) is 1, a…",
+      "words": "close but exactly because itself stored with rounding error sine same sin give coordinates point on circle radius chapter math covers trigonometric functions tan"
+    },
+    {
+      "id": "ref-createimage",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "CreateImage",
+      "text": "Creates a new transparent image of w by h pixels and returns its handle, a whole number that the other image commands use. A transparent image shows nothing until its pixels are set. w — the width in pixels, an Integer from 1 to 2048. h — the height in pixels, an Integer from 1 to 2048. An Integer…",
+      "words": "runtime error rt5 illegal function call when or is outside rt7 out memory program already holds 1024 images free it no longer needs with freeimage setpixel read them getpixel pixel was never reports as loadimage loads picture project s assets folder same way not reused after each gets chapter builds pictures"
+    },
+    {
+      "id": "ref-crlf",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "CRLF",
+      "text": "A constant string of two characters: a carriage return followed by a line feed, the pair of characters that many text formats use to end a line. None. CRLF is a constant, so it has no parentheses. None. Len(CRLF) is 2. The first character has code 13, and the second, LF, has code 10. Join it with t…",
+      "words": "when file or message needs built in constants tab quote are used same way chr strings"
+    },
+    {
+      "id": "ref-csng",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "CSng",
+      "text": "Converts x to a Single, a 32-bit floating-point number. The value is rounded to the precision of a Single, about seven significant digits. x — the value to convert: an Integer, a Long, a Single, a Double or a Boolean. An enum value is converted too, as its Integer. A Single. None. A Single takes ha…",
+      "words": "half memory but lower above 16777216 it cannot store every whole 16777217 cdbl 0 1 not exactly because has no exact binary form and rounds again use go back keeps holds cint clng types"
+    },
+    {
+      "id": "ref-ctype",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "CType",
+      "text": "Keyword Converts a value to type or checks that a class reference is of that class. For numbers it does the same as the C conversion functions. For classes it checks the object at run time, as DirectCast does. expression — the value to convert. Numbers, Boolean values, enum values and class referen…",
+      "words": "references can be converted numeric an interface compile error wb2132 when not allowed example from string integer use val read number text runtime rt13 mismatch converting rounds in way cint clng csng cdbl 3 7 4 true 1 takes 9 light gives matches no member program check nothing stays followed by shape circle radius trycast instead match qbasic has its are which wasbas also comes visual basic net where enums operators inheritance"
+    },
+    {
+      "id": "reference-d",
+      "chapter": "reference-d",
+      "kind": "chapter",
+      "title": "Data to DrawText",
+      "text": "The keywords and builtins from Data to DrawText, with their forms, rules and examples.",
+      "words": ""
+    },
+    {
+      "id": "ref-data",
+      "chapter": "reference-d",
+      "kind": "ref",
+      "title": "Data",
+      "text": "Statement Lists constant numbers and strings for Read. The items of all Data statements form one list, in the order in which the statements stand in the program. item — a number, with an optional + or - sign, or a string in double quotes, as in \"apple\". Every other item is a compile error. Compile…",
+      "words": "wb1010 when neither nor example name expression such 1 2 runtime rt4 out needs after last rt13 type mismatch takes into numeric variable can anywhere module before code that reads it each continues took restore moves back to first label stored converted reading integer converts gives text was written only constants be listed keep values computes store them array chapter teaches context dim"
+    },
+    {
+      "id": "ref-deltatime",
+      "chapter": "reference-d",
+      "kind": "ref",
+      "title": "DeltaTime",
+      "text": "Returns the time in seconds that the last frame took. A frame ends at each Flip, so DeltaTime is the time between the last two Flip calls. Multiply a speed in units per second by it to move an object the right distance in each frame. None. A Double in seconds. None. Before the first Flip, DeltaTime…",
+      "words": "1 60 about 0 0167 takes longer than quarter of counts as long pause such hidden browser tab therefore does not make next jump far run without display handbook s checks every exactly fixedstep better tool for physics must update fixed steps because depend on rate millisecs gives since program started when needs clock instead setfps moving pictures"
+    },
+    {
+      "id": "ref-dim",
+      "chapter": "reference-d",
+      "kind": "ref",
+      "title": "Dim",
+      "text": "Statement Declares variables and arrays. A variable is declared before its first use, as Option Explicit requires by default. Static declares a local variable that keeps its value between calls. name — the name of the variable or array. Names are not case-sensitive. bounds — the size of an array: (…",
+      "words": "10 gives indexes 0 to 1 3 2 two dimensions empty pair dynamic with no elements yet which redim sets type new followed class arguments creates object at once starting without comes from must be constant compile error wb2009 when has neither nor initializer because wasbas cannot tell wb2002 twice in same scope wb2016 stands outside sub function wb2001 program uses was never b integer both takes next starts false string nothing for s start way top level module global every can it shared makes thing inside block such if fresh each time runs may hide but second procedure kept one call later continue last chapter teaches examples covers forms erase const"
+    },
+    {
+      "id": "ref-directcast",
+      "chapter": "reference-d",
+      "kind": "ref",
+      "title": "DirectCast",
+      "text": "Keyword Converts a value to type and checks at run time that the object really is of that class or interface. DirectCast keeps the object and gives it the type, so that its members can be used. expression — the object to convert. Nothing is also accepted and stays Nothing. An Integer can be convert…",
+      "words": "converted enum as compile error wb2132 when conversion never succeed for example between two classes are not related by inheritance numeric from different runtime rt13 mismatch instance pear apple converting base always works because every subclass only fail use trycast expected program should continue in case typeof needs know ctype does same check numbers values chapter shows hierarchy these conversions follow interfaces"
+    },
+    {
+      "id": "ref-do",
+      "chapter": "reference-d",
+      "kind": "ref",
+      "title": "Do … Loop",
+      "text": "Statement Repeats statements until the loop is left. A condition can stand after Do, which tests it before each pass, or after Loop, which tests it after each pass. Without a condition, the loop repeats until an Exit Do or an End statement, or a jump, leaves it. condition — a Boolean or numeric exp…",
+      "words": "expression while body true and becomes compile error wb1016 when stands both wb1013 has no matching wb1020 outside wb1021 continue be tested first so may not run at all runs least once are same with test reversed x endless ends chapter loops shows usual pattern skips rest of again wend older describes compares forms table right for job"
+    },
+    {
+      "id": "ref-double",
+      "chapter": "reference-d",
+      "kind": "ref",
+      "title": "Double",
+      "text": "Type The type of a 64-bit floating-point number. It is the default type of a number with a decimal point, and it holds fractions, such as 0.5 or 3.14159. A literal with a decimal point, such as 2.5, is a Double. A whole number literal is an Integer, or a Long when it is too large for an Integer. /…",
+      "words": "always gives single both sides are arithmetic uses wider two types converts to cint clng which round int rounds down fix cuts off fraction about 15 16 significant digits values 1 have no exact binary form so sum them can differ from expected value by tiny amount new variable starts qbasic marks precision suffix in price wasbas writes instead visual basic net does cdbl"
+    },
+    {
+      "id": "ref-drawimage",
+      "chapter": "reference-d",
+      "kind": "ref",
+      "title": "DrawImage",
+      "text": "Draws the whole image img with its top left corner at x, y. The image keeps its transparent pixels, so the background shows through them. img — the handle of the image, from CreateImage or LoadImage. x, y — the top left corner in pixels, as Double values. They are world units while a Camera is on.…",
+      "words": "runtime error rt5 illegal function call when not live always to draw one frame sheet frames use drawsprite like every drawing command paints that being drawn picture reaches screen next flip described there turn scale an which takes angle and chapter images covers commands lists other setpixel"
+    },
+    {
+      "id": "ref-drawsprite",
+      "chapter": "reference-d",
+      "kind": "ref",
+      "title": "DrawSprite",
+      "text": "Draws one frame of the image img, centred on x, y. The frame can be turned by angle degrees and scaled by scale. An image with no frames set by SetFrames has one frame, numbered 0. img — the handle of the image, from CreateImage or LoadImage. x, y — the centre of the frame, as Double values. angle…",
+      "words": "turn in a that defaults to positive angles clockwise size factor 1 2 makes twice large number integer are row runtime error rt5 illegal function call when is not live below less than cuts into same then them which how sheet animation used at so drawn half its width left height above drawimage whole corner without chapter images shows sprite sheets"
+    },
+    {
+      "id": "ref-drawtext",
+      "chapter": "reference-d",
+      "kind": "ref",
+      "title": "DrawText",
+      "text": "Draws the string text with its top left corner at x, y. The text is drawn at the size set by TextSize, which is 16 pixels when the program does not set it. x, y — the top left corner in pixels, as Double values. text — the string to draw. It can be any text, including the result of &. color — the c…",
+      "words": "colour letters an integer that defaults 16777215 white hffffff none build rgb for shapes write numbers join them 4 score chapter graphics covers on screen print"
+    },
+    {
+      "id": "reference-e",
+      "chapter": "reference-e",
+      "kind": "chapter",
+      "title": "Ellipse to Exp",
+      "text": "The builtin Ellipse, the keywords, builtins and the Exception class from Else to Exp, with their forms, rules and examples.",
+      "words": ""
+    },
+    {
+      "id": "ref-ellipse",
+      "chapter": "reference-e",
+      "kind": "ref",
+      "title": "Ellipse",
+      "text": "Draws an ellipse with its centre at x, y and the radii rx (across) and ry (up and down). With filled left out or True, the ellipse is filled with color. With filled False, only its outline is drawn. x, y — the centre of the ellipse, as Double values in pixels, or in world units while a Camera is on…",
+      "words": "horizontal vertical radius equal give circle colour integer such rgb 255 200 0 boolean that defaults to none less either axis not finite number nothing raises no error low 24 bits are used build which keeps them right order same command for until program calls flip first time drawing shows once after reaches screen next chapter commands lists every shape triangle rect"
+    },
+    {
+      "id": "ref-else",
+      "chapter": "reference-e",
+      "kind": "ref",
+      "title": "Else",
+      "text": "Keyword Starts the branch of an If statement that runs when no condition before it was True. In a block If, the Else branch runs when the If condition and every ElseIf condition are False. In a single-line If, the words after Else on the same line form the branch that runs when the condition is Fal…",
+      "words": "has at most one comes clause or second compile error wb1018 part statements both parts must be allowed for do while select there wb1027 does not belong to open wb1014 described control flow follows appears stands outside holds needs end"
+    },
+    {
+      "id": "ref-elseif",
+      "chapter": "reference-e",
+      "kind": "ref",
+      "title": "ElseIf",
+      "text": "Keyword Adds a test to a block If. The conditions are tested in order, from the If down to the last ElseIf, and only the first one that is True runs its statements. The rest are skipped, and so is the Else branch. An ElseIf condition is tested only when every condition before it was False, so it ma…",
+      "words": "may rely on those tests having failed any number of clauses follow they must come single line has no write you need after compile error wb1018 follows wb1014 stands outside end control flow"
+    },
+    {
+      "id": "ref-end",
+      "chapter": "reference-e",
+      "kind": "ref",
+      "title": "End",
+      "text": "Statement On its own, End stops the program at once. With an exit code it stops the program and gives that code to the host. Followed by one of the block words, End closes the block that the word names: End If, End Select, End Sub, End Function, End Type, End Class, End Interface, End Enum, End Pro…",
+      "words": "property operator try accessor blocks get set expression 3 using synclock structure module namespace are not supported in this version wasbas each is compile error wb4001 a closed wrong or all wb1013 wb1014 statements after runs executed output printed before stays as cannot be caught like run limits stack overflow 28 out memory 7 see exceptions stop pauses debugger does nothing normal"
+    },
+    {
+      "id": "ref-enum",
+      "chapter": "reference-e",
+      "kind": "ref",
+      "title": "Enum",
+      "text": "Statement Declares an enumeration: a named type whose values are a list of named Integer constants. Each member is written *name*.*member*, as in Level.High. name — the name of the new type. member — a name for one value of the type. value — an Integer constant that gives the number of the member.…",
+      "words": "first 0 unless it has without more than before so follows medium 5 6 must be any other compile error wb2215 its own variable declared accepts only default even when no compare with and select case works on them conversions explicit cint ctype turns back into checking print show public makes visible to modules else enums operators"
+    },
+    {
+      "id": "ref-eqv",
+      "chapter": "reference-e",
+      "kind": "ref",
+      "title": "Eqv",
+      "text": "Operator Gives the logical equivalence of two values. On Boolean values the result is True when both sides are equal, and False when they differ. On whole numbers the operator works bit by bit: a bit of the result is 1 where the two bits are equal. a Eqv b is the same as Not (a Xor b). Eqv has a lo…",
+      "words": "lower precedence than higher one imp so c means use parentheses you sure full table in operators must be or which may have different widths with number compile error wb2102"
+    },
+    {
+      "id": "ref-erase",
+      "chapter": "reference-e",
+      "kind": "ref",
+      "title": "Erase",
+      "text": "Statement Resets one or more arrays. A dynamic array becomes empty, and a fixed-size array is cleared. array — the name of an array variable. Several names are separated by commas. Compile error WB2107 when a name is not an array. A dynamic array, declared with Dim a() As Integer and sized with ReD…",
+      "words": "redim released its upper bound 1 so ubound gives until next 2 keeps bounds every element 0 false string after allocates it again set to default value themselves described in lbound"
+    },
+    {
+      "id": "cls-exception",
+      "chapter": "reference-e",
+      "kind": "cls",
+      "title": "Exception",
+      "text": "Class The base class of every exception. Throw raises an object of this class or of a class that inherits from it, and a Try statement catches it by its type. Exception is part of the prelude, so a program can use it without an Import. Exception has one property, Message, which gives the text of th…",
+      "words": "makes own classes inheriting passing to mybase new runtimeerror subclass runtime errors caught are objects in catch clause err number description not 1000 unhandled chapter exceptions explains rules members described below compile error wb2401 when gets value whose does inherit wb2402 no outside"
+    },
+    {
+      "id": "cls-exception-new",
+      "chapter": "reference-e",
+      "kind": "cls",
+      "title": "Exception.New",
+      "text": "Creates an exception. The constructor takes an optional text, which becomes the Message. message — the text of the exception. Without it, the text is Exception. A new Exception object. A subclass sets its text by calling MyBase.New(message) as the first statement of its own constructor. Compile err…",
+      "words": "error wb2210 reports call that stands anywhere else whose base class has no parameters must with arguments otherwise gets wb2211 throw"
+    },
+    {
+      "id": "cls-exception-message",
+      "chapter": "reference-e",
+      "kind": "cls",
+      "title": "Exception.Message",
+      "text": "A read-only property that gives the text of the exception. A String. The property has no setter. The text is given when the exception is created, through New. The property is overridable. A subclass replaces it with Overrides ReadOnly Property Message As String and a Get block. Reading Message thro…",
+      "words": "variable base type then example shows exceptions"
+    },
+    {
+      "id": "ref-exit",
+      "chapter": "reference-e",
+      "kind": "ref",
+      "title": "Exit",
+      "text": "Statement Leaves the innermost block of the named kind at once. The program continues after the end of that block. Exit For leaves the innermost For or For Each loop, and Exit Do and Exit While leave their loops. Each of them continues after the matching Next, Loop or Wend. See loops. Exit Sub retu…",
+      "words": "returns from a function with value assigned to s name so far procedures select case control flow try runs its finally clause if there is one exceptions may be several levels out an inside cannot compiler reports wb2404 it compile error wb1020 when no surrounds message names as in not wb1010 word seven kinds would continue return"
+    },
+    {
+      "id": "ref-exp",
+      "chapter": "reference-e",
+      "kind": "ref",
+      "title": "Exp",
+      "text": "Returns e (about 2.71828) raised to the power x. Exp is the inverse of Log, up to rounding. x — the exponent, a Double. An Integer or Single argument is converted to Double. A Double. None. A very large x gives Inf, which Print writes as Inf. Exp(0) is 1, and Exp(x) grows quickly with x. The result…",
+      "words": "floating point value compare results tolerance rather than round them cint first sqr math"
+    },
+    {
       "id": "reference-f",
       "chapter": "reference-f",
       "kind": "chapter",

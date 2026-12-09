@@ -3269,11 +3269,1435 @@
       ]
     },
     {
+      "id": "advanced",
+      "numeral": "IV",
+      "title": "Advanced",
+      "color": "#6D4FC4",
+      "chapters": [
+        {
+          "id": "classes",
+          "label": "32",
+          "title": "Classes and objects",
+          "summary": "Declare a class with fields, constructors, methods, properties and shared members, and create objects with New.",
+          "file": "chapters/classes.html",
+          "sections": [
+            {
+              "id": "classes--why-classes",
+              "title": "Why classes",
+              "level": 2
+            },
+            {
+              "id": "classes--declaring-a-class",
+              "title": "Declaring a class",
+              "level": 2
+            },
+            {
+              "id": "classes--fields",
+              "title": "Fields",
+              "level": 2
+            },
+            {
+              "id": "classes--access-modifiers",
+              "title": "Access modifiers",
+              "level": 2
+            },
+            {
+              "id": "classes--creating-objects-with-new",
+              "title": "Creating objects with New",
+              "level": 2
+            },
+            {
+              "id": "classes--constructors",
+              "title": "Constructors",
+              "level": 2
+            },
+            {
+              "id": "classes--me",
+              "title": "Me",
+              "level": 2
+            },
+            {
+              "id": "classes--methods",
+              "title": "Methods",
+              "level": 2
+            },
+            {
+              "id": "classes--nothing",
+              "title": "Nothing",
+              "level": 2
+            },
+            {
+              "id": "classes--properties",
+              "title": "Properties",
+              "level": 2
+            },
+            {
+              "id": "classes--default-properties",
+              "title": "Default properties",
+              "level": 3
+            },
+            {
+              "id": "classes--shared-members",
+              "title": "Shared members",
+              "level": 2
+            },
+            {
+              "id": "classes--common-mistakes",
+              "title": "Common mistakes",
+              "level": 2
+            },
+            {
+              "id": "classes--reading-a-private-field-from-outside",
+              "title": "Reading a private field from outside",
+              "level": 3
+            },
+            {
+              "id": "classes--changing-a-readonly-field-outside-its-constructor",
+              "title": "Changing a ReadOnly field outside its constructor",
+              "level": 3
+            },
+            {
+              "id": "classes--calling-an-instance-member-through-the-class-name",
+              "title": "Calling an instance member through the class name",
+              "level": 3
+            },
+            {
+              "id": "classes--using-an-object-that-is-nothing",
+              "title": "Using an object that is Nothing",
+              "level": 3
+            },
+            {
+              "id": "classes--declaring-a-class-inside-a-procedure",
+              "title": "Declaring a class inside a procedure",
+              "level": 3
+            },
+            {
+              "id": "classes--summary",
+              "title": "Summary",
+              "level": 2
+            },
+            {
+              "id": "classes--exercises",
+              "title": "Exercises",
+              "level": 2
+            },
+            {
+              "id": "classes--solutions",
+              "title": "Solutions",
+              "level": 2
+            },
+            {
+              "id": "classes--exercise-1",
+              "title": "Exercise 1",
+              "level": 3
+            },
+            {
+              "id": "classes--exercise-2",
+              "title": "Exercise 2",
+              "level": 3
+            },
+            {
+              "id": "classes--exercise-3",
+              "title": "Exercise 3",
+              "level": 3
+            },
+            {
+              "id": "classes--exercise-4",
+              "title": "Exercise 4",
+              "level": 3
+            }
+          ]
+        },
+        {
+          "id": "inheritance",
+          "label": "33",
+          "title": "Inheritance",
+          "summary": "Derive a class from another with Inherits, override its methods, call the base class with MyBase, and convert between classes.",
+          "file": "chapters/inheritance.html",
+          "sections": [
+            {
+              "id": "inheritance--inherits",
+              "title": "Inherits",
+              "level": 2
+            },
+            {
+              "id": "inheritance--constructors-in-a-derived-class",
+              "title": "Constructors in a derived class",
+              "level": 2
+            },
+            {
+              "id": "inheritance--overridable-and-overrides",
+              "title": "Overridable and Overrides",
+              "level": 2
+            },
+            {
+              "id": "inheritance--mybase",
+              "title": "MyBase",
+              "level": 2
+            },
+            {
+              "id": "inheritance--abstract-classes",
+              "title": "Abstract classes",
+              "level": 2
+            },
+            {
+              "id": "inheritance--notinheritable",
+              "title": "NotInheritable",
+              "level": 2
+            },
+            {
+              "id": "inheritance--protected-members",
+              "title": "Protected members",
+              "level": 2
+            },
+            {
+              "id": "inheritance--casts-between-classes",
+              "title": "Casts between classes",
+              "level": 2
+            },
+            {
+              "id": "inheritance--testing-the-class-of-an-object",
+              "title": "Testing the class of an object",
+              "level": 2
+            },
+            {
+              "id": "inheritance--common-mistakes",
+              "title": "Common mistakes",
+              "level": 2
+            },
+            {
+              "id": "inheritance--inherits-after-a-member",
+              "title": "Inherits after a member",
+              "level": 3
+            },
+            {
+              "id": "inheritance--mybase-new-that-is-not-the-first-statement",
+              "title": "MyBase.New that is not the first statement",
+              "level": 3
+            },
+            {
+              "id": "inheritance--a-base-class-without-a-constructor-without-parameters",
+              "title": "A base class without a constructor without parameters",
+              "level": 3
+            },
+            {
+              "id": "inheritance--an-override-without-overridable-in-the-base-class",
+              "title": "An override without Overridable in the base class",
+              "level": 3
+            },
+            {
+              "id": "inheritance--a-method-that-hides-an-overridable-one",
+              "title": "A method that hides an overridable one",
+              "level": 3
+            },
+            {
+              "id": "inheritance--summary",
+              "title": "Summary",
+              "level": 2
+            },
+            {
+              "id": "inheritance--exercises",
+              "title": "Exercises",
+              "level": 2
+            },
+            {
+              "id": "inheritance--solutions",
+              "title": "Solutions",
+              "level": 2
+            },
+            {
+              "id": "inheritance--exercise-1",
+              "title": "Exercise 1",
+              "level": 3
+            },
+            {
+              "id": "inheritance--exercise-2",
+              "title": "Exercise 2",
+              "level": 3
+            },
+            {
+              "id": "inheritance--exercise-3",
+              "title": "Exercise 3",
+              "level": 3
+            },
+            {
+              "id": "inheritance--exercise-4",
+              "title": "Exercise 4",
+              "level": 3
+            }
+          ]
+        },
+        {
+          "id": "interfaces",
+          "label": "34",
+          "title": "Interfaces",
+          "summary": "Describe what an object can do with an interface, let unrelated classes implement it, and write code that works with any of them.",
+          "file": "chapters/interfaces.html",
+          "sections": [
+            {
+              "id": "interfaces--declaring-an-interface",
+              "title": "Declaring an interface",
+              "level": 2
+            },
+            {
+              "id": "interfaces--implementing-an-interface",
+              "title": "Implementing an interface",
+              "level": 2
+            },
+            {
+              "id": "interfaces--interface-values",
+              "title": "Interface values",
+              "level": 2
+            },
+            {
+              "id": "interfaces--interfaces-with-properties",
+              "title": "Interfaces with properties",
+              "level": 2
+            },
+            {
+              "id": "interfaces--interfaces-and-base-classes",
+              "title": "Interfaces and base classes",
+              "level": 2
+            },
+            {
+              "id": "interfaces--testing-for-an-interface",
+              "title": "Testing for an interface",
+              "level": 2
+            },
+            {
+              "id": "interfaces--common-mistakes",
+              "title": "Common mistakes",
+              "level": 2
+            },
+            {
+              "id": "interfaces--a-class-that-leaves-out-a-member",
+              "title": "A class that leaves out a member",
+              "level": 3
+            },
+            {
+              "id": "interfaces--a-class-without-implements",
+              "title": "A class without Implements",
+              "level": 3
+            },
+            {
+              "id": "interfaces--a-private-member-that-does-not-implement",
+              "title": "A private member that does not implement",
+              "level": 3
+            },
+            {
+              "id": "interfaces--implements-with-a-class-name",
+              "title": "Implements with a class name",
+              "level": 3
+            },
+            {
+              "id": "interfaces--access-modifiers-and-inherits-in-an-interface",
+              "title": "Access modifiers and Inherits in an interface",
+              "level": 3
+            },
+            {
+              "id": "interfaces--summary",
+              "title": "Summary",
+              "level": 2
+            },
+            {
+              "id": "interfaces--exercises",
+              "title": "Exercises",
+              "level": 2
+            },
+            {
+              "id": "interfaces--solutions",
+              "title": "Solutions",
+              "level": 2
+            },
+            {
+              "id": "interfaces--exercise-1",
+              "title": "Exercise 1",
+              "level": 3
+            },
+            {
+              "id": "interfaces--exercise-2",
+              "title": "Exercise 2",
+              "level": 3
+            },
+            {
+              "id": "interfaces--exercise-3",
+              "title": "Exercise 3",
+              "level": 3
+            },
+            {
+              "id": "interfaces--exercise-4",
+              "title": "Exercise 4",
+              "level": 3
+            }
+          ]
+        },
+        {
+          "id": "enums-operators",
+          "label": "35",
+          "title": "Enums and operators",
+          "summary": "Give names to a set of numbers with Enum, and let your own classes and types use the + and other operators with Operator.",
+          "file": "chapters/enums-operators.html",
+          "sections": [
+            {
+              "id": "enums-operators--declaring-an-enum",
+              "title": "Declaring an enum",
+              "level": 2
+            },
+            {
+              "id": "enums-operators--comparing-and-selecting",
+              "title": "Comparing and selecting",
+              "level": 2
+            },
+            {
+              "id": "enums-operators--converting-between-enums-and-numbers",
+              "title": "Converting between enums and numbers",
+              "level": 2
+            },
+            {
+              "id": "enums-operators--operators",
+              "title": "Operators",
+              "level": 2
+            },
+            {
+              "id": "enums-operators--equality-operators",
+              "title": "Equality operators",
+              "level": 2
+            },
+            {
+              "id": "enums-operators--operators-on-a-type",
+              "title": "Operators on a Type",
+              "level": 2
+            },
+            {
+              "id": "enums-operators--how-the-compiler-chooses-an-operator",
+              "title": "How the compiler chooses an operator",
+              "level": 2
+            },
+            {
+              "id": "enums-operators--common-mistakes",
+              "title": "Common mistakes",
+              "level": 2
+            },
+            {
+              "id": "enums-operators--arithmetic-on-an-enum",
+              "title": "Arithmetic on an enum",
+              "level": 3
+            },
+            {
+              "id": "enums-operators--comparing-an-enum-with-a-number",
+              "title": "Comparing an enum with a number",
+              "level": 3
+            },
+            {
+              "id": "enums-operators--assigning-a-number-to-an-enum-variable",
+              "title": "Assigning a number to an enum variable",
+              "level": 3
+            },
+            {
+              "id": "enums-operators--an-enum-value-that-is-not-an-integer",
+              "title": "An enum value that is not an integer",
+              "level": 3
+            },
+            {
+              "id": "enums-operators--a-line-other-than-a-member-in-an-enum",
+              "title": "A line other than a member in an enum",
+              "level": 3
+            },
+            {
+              "id": "enums-operators--an-operator-without-the-declaring-type",
+              "title": "An operator without the declaring type",
+              "level": 3
+            },
+            {
+              "id": "enums-operators--an-operator-with-the-wrong-number-of-parameters",
+              "title": "An operator with the wrong number of parameters",
+              "level": 3
+            },
+            {
+              "id": "enums-operators--comparing-objects-without-an-equality-operator",
+              "title": "Comparing objects without an equality operator",
+              "level": 3
+            },
+            {
+              "id": "enums-operators--summary",
+              "title": "Summary",
+              "level": 2
+            },
+            {
+              "id": "enums-operators--exercises",
+              "title": "Exercises",
+              "level": 2
+            },
+            {
+              "id": "enums-operators--solutions",
+              "title": "Solutions",
+              "level": 2
+            },
+            {
+              "id": "enums-operators--exercise-1",
+              "title": "Exercise 1",
+              "level": 3
+            },
+            {
+              "id": "enums-operators--exercise-2",
+              "title": "Exercise 2",
+              "level": 3
+            },
+            {
+              "id": "enums-operators--exercise-3",
+              "title": "Exercise 3",
+              "level": 3
+            },
+            {
+              "id": "enums-operators--exercise-4",
+              "title": "Exercise 4",
+              "level": 3
+            }
+          ]
+        },
+        {
+          "id": "lambdas",
+          "label": "36",
+          "title": "Lambdas and closures",
+          "summary": "Write small functions inside expressions, store them in variables and fields, pass them to procedures, and let them remember local variables.",
+          "file": "chapters/lambdas.html",
+          "sections": [
+            {
+              "id": "lambdas--function-types",
+              "title": "Function types",
+              "level": 2
+            },
+            {
+              "id": "lambdas--single-line-lambdas",
+              "title": "Single-line lambdas",
+              "level": 2
+            },
+            {
+              "id": "lambdas--multi-line-lambdas",
+              "title": "Multi-line lambdas",
+              "level": 2
+            },
+            {
+              "id": "lambdas--target-typing",
+              "title": "Target typing",
+              "level": 2
+            },
+            {
+              "id": "lambdas--lambdas-as-callbacks",
+              "title": "Lambdas as callbacks",
+              "level": 2
+            },
+            {
+              "id": "lambdas--closures",
+              "title": "Closures",
+              "level": 2
+            },
+            {
+              "id": "lambdas--loops-and-closures",
+              "title": "Loops and closures",
+              "level": 2
+            },
+            {
+              "id": "lambdas--lambdas-in-instance-members",
+              "title": "Lambdas in instance members",
+              "level": 2
+            },
+            {
+              "id": "lambdas--function-values-in-fields-and-collections",
+              "title": "Function values in fields and collections",
+              "level": 2
+            },
+            {
+              "id": "lambdas--no-addressof",
+              "title": "No AddressOf",
+              "level": 2
+            },
+            {
+              "id": "lambdas--common-mistakes",
+              "title": "Common mistakes",
+              "level": 2
+            },
+            {
+              "id": "lambdas--a-parameter-without-a-type-and-without-a-target",
+              "title": "A parameter without a type and without a target",
+              "level": 3
+            },
+            {
+              "id": "lambdas--a-sub-value-used-inside-an-expression",
+              "title": "A Sub value used inside an expression",
+              "level": 3
+            },
+            {
+              "id": "lambdas--a-lambda-that-captures-a-byref-parameter",
+              "title": "A lambda that captures a ByRef parameter",
+              "level": 3
+            },
+            {
+              "id": "lambdas--parameters-of-a-lambda-are-always-byval",
+              "title": "Parameters of a lambda are always ByVal",
+              "level": 3
+            },
+            {
+              "id": "lambdas--calling-a-function-value-that-is-nothing",
+              "title": "Calling a function value that is Nothing",
+              "level": 3
+            },
+            {
+              "id": "lambdas--summary",
+              "title": "Summary",
+              "level": 2
+            },
+            {
+              "id": "lambdas--exercises",
+              "title": "Exercises",
+              "level": 2
+            },
+            {
+              "id": "lambdas--solutions",
+              "title": "Solutions",
+              "level": 2
+            },
+            {
+              "id": "lambdas--exercise-1",
+              "title": "Exercise 1",
+              "level": 3
+            },
+            {
+              "id": "lambdas--exercise-2",
+              "title": "Exercise 2",
+              "level": 3
+            },
+            {
+              "id": "lambdas--exercise-3",
+              "title": "Exercise 3",
+              "level": 3
+            },
+            {
+              "id": "lambdas--exercise-4",
+              "title": "Exercise 4",
+              "level": 3
+            }
+          ]
+        },
+        {
+          "id": "generics",
+          "label": "37",
+          "title": "Generics",
+          "summary": "Write a class or procedure once for many types with (Of T), and learn how WasBas infers type arguments and reports generic errors.",
+          "file": "chapters/generics.html",
+          "sections": [
+            {
+              "id": "generics--why-generics",
+              "title": "Why generics",
+              "level": 2
+            },
+            {
+              "id": "generics--generic-procedures",
+              "title": "Generic procedures",
+              "level": 2
+            },
+            {
+              "id": "generics--giving-the-type-argument-explicitly",
+              "title": "Giving the type argument explicitly",
+              "level": 3
+            },
+            {
+              "id": "generics--a-generic-sub-with-byref-parameters",
+              "title": "A generic Sub with ByRef parameters",
+              "level": 3
+            },
+            {
+              "id": "generics--how-the-compiler-infers-type-arguments",
+              "title": "How the compiler infers type arguments",
+              "level": 2
+            },
+            {
+              "id": "generics--generic-classes",
+              "title": "Generic classes",
+              "level": 2
+            },
+            {
+              "id": "generics--two-type-parameters",
+              "title": "Two type parameters",
+              "level": 3
+            },
+            {
+              "id": "generics--checking-generic-code",
+              "title": "Checking generic code",
+              "level": 2
+            },
+            {
+              "id": "generics--what-generics-do-not-have",
+              "title": "What generics do not have",
+              "level": 2
+            },
+            {
+              "id": "generics--generic-diagnostics",
+              "title": "Generic diagnostics",
+              "level": 2
+            },
+            {
+              "id": "generics--common-mistakes",
+              "title": "Common mistakes",
+              "level": 2
+            },
+            {
+              "id": "generics--a-type-argument-that-cannot-be-inferred",
+              "title": "A type argument that cannot be inferred",
+              "level": 3
+            },
+            {
+              "id": "generics--a-generic-class-used-without-type-arguments",
+              "title": "A generic class used without type arguments",
+              "level": 3
+            },
+            {
+              "id": "generics--an-error-inside-an-instance",
+              "title": "An error inside an instance",
+              "level": 3
+            },
+            {
+              "id": "generics--a-method-with-its-own-type-parameters",
+              "title": "A method with its own type parameters",
+              "level": 3
+            },
+            {
+              "id": "generics--a-shared-initializer-in-a-generic-class",
+              "title": "A Shared initializer in a generic class",
+              "level": 3
+            },
+            {
+              "id": "generics--summary",
+              "title": "Summary",
+              "level": 2
+            },
+            {
+              "id": "generics--exercises",
+              "title": "Exercises",
+              "level": 2
+            },
+            {
+              "id": "generics--solutions",
+              "title": "Solutions",
+              "level": 2
+            },
+            {
+              "id": "generics--exercise-1",
+              "title": "Exercise 1",
+              "level": 3
+            },
+            {
+              "id": "generics--exercise-2",
+              "title": "Exercise 2",
+              "level": 3
+            },
+            {
+              "id": "generics--exercise-3",
+              "title": "Exercise 3",
+              "level": 3
+            },
+            {
+              "id": "generics--exercise-4",
+              "title": "Exercise 4",
+              "level": 3
+            },
+            {
+              "id": "generics--exercise-5",
+              "title": "Exercise 5",
+              "level": 3
+            }
+          ]
+        },
+        {
+          "id": "collections",
+          "label": "38",
+          "title": "Collections",
+          "summary": "Store groups of values in List, Map, Set, Queue and Stack, walk them with For Each, sort them, and use the Vec2 and Vec3 types.",
+          "file": "chapters/collections.html",
+          "sections": [
+            {
+              "id": "collections--why-collections",
+              "title": "Why collections",
+              "level": 2
+            },
+            {
+              "id": "collections--lists",
+              "title": "Lists",
+              "level": 2
+            },
+            {
+              "id": "collections--sorting-a-list",
+              "title": "Sorting a list",
+              "level": 3
+            },
+            {
+              "id": "collections--maps",
+              "title": "Maps",
+              "level": 2
+            },
+            {
+              "id": "collections--sets",
+              "title": "Sets",
+              "level": 2
+            },
+            {
+              "id": "collections--queues-and-stacks",
+              "title": "Queues and stacks",
+              "level": 2
+            },
+            {
+              "id": "collections--walking-through-a-collection",
+              "title": "Walking through a collection",
+              "level": 2
+            },
+            {
+              "id": "collections--equality-and-hashing",
+              "title": "Equality and hashing",
+              "level": 2
+            },
+            {
+              "id": "collections--costs",
+              "title": "Costs",
+              "level": 2
+            },
+            {
+              "id": "collections--choosing-a-collection",
+              "title": "Choosing a collection",
+              "level": 2
+            },
+            {
+              "id": "collections--vec2-and-vec3",
+              "title": "Vec2 and Vec3",
+              "level": 2
+            },
+            {
+              "id": "collections--common-mistakes",
+              "title": "Common mistakes",
+              "level": 2
+            },
+            {
+              "id": "collections--a-key-that-is-not-in-the-map",
+              "title": "A key that is not in the map",
+              "level": 3
+            },
+            {
+              "id": "collections--an-empty-queue",
+              "title": "An empty queue",
+              "level": 3
+            },
+            {
+              "id": "collections--for-each-over-a-set",
+              "title": "For Each over a set",
+              "level": 3
+            },
+            {
+              "id": "collections--a-class-as-a-key",
+              "title": "A class as a key",
+              "level": 3
+            },
+            {
+              "id": "collections--summary",
+              "title": "Summary",
+              "level": 2
+            },
+            {
+              "id": "collections--exercises",
+              "title": "Exercises",
+              "level": 2
+            },
+            {
+              "id": "collections--solutions",
+              "title": "Solutions",
+              "level": 2
+            },
+            {
+              "id": "collections--exercise-1",
+              "title": "Exercise 1",
+              "level": 3
+            },
+            {
+              "id": "collections--exercise-2",
+              "title": "Exercise 2",
+              "level": 3
+            },
+            {
+              "id": "collections--exercise-3",
+              "title": "Exercise 3",
+              "level": 3
+            },
+            {
+              "id": "collections--exercise-4",
+              "title": "Exercise 4",
+              "level": 3
+            },
+            {
+              "id": "collections--exercise-5",
+              "title": "Exercise 5",
+              "level": 3
+            },
+            {
+              "id": "collections--exercise-6",
+              "title": "Exercise 6",
+              "level": 3
+            }
+          ]
+        },
+        {
+          "id": "exceptions",
+          "label": "39",
+          "title": "Exceptions",
+          "summary": "Catch runtime errors and your own exceptions with Try, Catch, When and Finally, throw exceptions with Throw, and learn which errors cannot be caught.",
+          "file": "chapters/exceptions.html",
+          "sections": [
+            {
+              "id": "exceptions--why-exceptions",
+              "title": "Why exceptions",
+              "level": 2
+            },
+            {
+              "id": "exceptions--try-and-catch",
+              "title": "Try and Catch",
+              "level": 2
+            },
+            {
+              "id": "exceptions--a-catch-without-a-name",
+              "title": "A Catch without a name",
+              "level": 3
+            },
+            {
+              "id": "exceptions--your-own-exceptions",
+              "title": "Your own exceptions",
+              "level": 2
+            },
+            {
+              "id": "exceptions--several-catch-clauses-and-when",
+              "title": "Several Catch clauses and When",
+              "level": 2
+            },
+            {
+              "id": "exceptions--finally",
+              "title": "Finally",
+              "level": 2
+            },
+            {
+              "id": "exceptions--nested-handlers-and-throw",
+              "title": "Nested handlers and Throw",
+              "level": 2
+            },
+            {
+              "id": "exceptions--throwing-an-empty-variable",
+              "title": "Throwing an empty variable",
+              "level": 3
+            },
+            {
+              "id": "exceptions--errors-that-cannot-be-caught",
+              "title": "Errors that cannot be caught",
+              "level": 2
+            },
+            {
+              "id": "exceptions--uncaught-exceptions",
+              "title": "Uncaught exceptions",
+              "level": 2
+            },
+            {
+              "id": "exceptions--common-mistakes",
+              "title": "Common mistakes",
+              "level": 2
+            },
+            {
+              "id": "exceptions--an-empty-try",
+              "title": "An empty Try",
+              "level": 3
+            },
+            {
+              "id": "exceptions--a-throw-of-a-class-that-is-not-an-exception",
+              "title": "A Throw of a class that is not an exception",
+              "level": 3
+            },
+            {
+              "id": "exceptions--a-bare-throw-outside-a-catch",
+              "title": "A bare Throw outside a Catch",
+              "level": 3
+            },
+            {
+              "id": "exceptions--a-return-inside-a-finally",
+              "title": "A Return inside a Finally",
+              "level": 3
+            },
+            {
+              "id": "exceptions--a-when-test-that-does-not-match",
+              "title": "A When test that does not match",
+              "level": 3
+            },
+            {
+              "id": "exceptions--an-error-inside-the-finally-block",
+              "title": "An error inside the Finally block",
+              "level": 3
+            },
+            {
+              "id": "exceptions--summary",
+              "title": "Summary",
+              "level": 2
+            },
+            {
+              "id": "exceptions--exercises",
+              "title": "Exercises",
+              "level": 2
+            },
+            {
+              "id": "exceptions--solutions",
+              "title": "Solutions",
+              "level": 2
+            },
+            {
+              "id": "exceptions--exercise-1",
+              "title": "Exercise 1",
+              "level": 3
+            },
+            {
+              "id": "exceptions--exercise-2",
+              "title": "Exercise 2",
+              "level": 3
+            },
+            {
+              "id": "exceptions--exercise-3",
+              "title": "Exercise 3",
+              "level": 3
+            },
+            {
+              "id": "exceptions--exercise-4",
+              "title": "Exercise 4",
+              "level": 3
+            },
+            {
+              "id": "exceptions--exercise-5",
+              "title": "Exercise 5",
+              "level": 3
+            }
+          ]
+        },
+        {
+          "id": "performance",
+          "label": "40",
+          "title": "Performance and Limits",
+          "summary": "Learn how WasBas compiles programs to WebAssembly, what the build profiles change, which operations are fast or slow, and which limits stop a program.",
+          "file": "chapters/performance.html",
+          "sections": [
+            {
+              "id": "performance--from-source-to-webassembly",
+              "title": "From source to WebAssembly",
+              "level": 2
+            },
+            {
+              "id": "performance--build-profiles",
+              "title": "Build profiles",
+              "level": 2
+            },
+            {
+              "id": "performance--integers-longs-and-doubles",
+              "title": "Integers, Longs and Doubles",
+              "level": 2
+            },
+            {
+              "id": "performance--loops-and-procedure-calls",
+              "title": "Loops and procedure calls",
+              "level": 2
+            },
+            {
+              "id": "performance--strings",
+              "title": "Strings",
+              "level": 2
+            },
+            {
+              "id": "performance--collections",
+              "title": "Collections",
+              "level": 2
+            },
+            {
+              "id": "performance--generic-instances",
+              "title": "Generic instances",
+              "level": 2
+            },
+            {
+              "id": "performance--limits",
+              "title": "Limits",
+              "level": 2
+            },
+            {
+              "id": "performance--what-is-fast-and-what-is-slow",
+              "title": "What is fast and what is slow",
+              "level": 2
+            },
+            {
+              "id": "performance--common-mistakes",
+              "title": "Common mistakes",
+              "level": 2
+            },
+            {
+              "id": "performance--a-loop-that-never-ends-in-release",
+              "title": "A loop that never ends in Release",
+              "level": 3
+            },
+            {
+              "id": "performance--a-string-that-outgrows-its-limit",
+              "title": "A string that outgrows its limit",
+              "level": 3
+            },
+            {
+              "id": "performance--relying-on-integer-wrap-around-by-accident",
+              "title": "Relying on integer wrap-around by accident",
+              "level": 3
+            },
+            {
+              "id": "performance--summary",
+              "title": "Summary",
+              "level": 2
+            },
+            {
+              "id": "performance--exercises",
+              "title": "Exercises",
+              "level": 2
+            },
+            {
+              "id": "performance--solutions",
+              "title": "Solutions",
+              "level": 2
+            },
+            {
+              "id": "performance--exercise-1",
+              "title": "Exercise 1",
+              "level": 3
+            },
+            {
+              "id": "performance--exercise-2",
+              "title": "Exercise 2",
+              "level": 3
+            },
+            {
+              "id": "performance--exercise-3",
+              "title": "Exercise 3",
+              "level": 3
+            },
+            {
+              "id": "performance--exercise-4",
+              "title": "Exercise 4",
+              "level": 3
+            },
+            {
+              "id": "performance--exercise-5",
+              "title": "Exercise 5",
+              "level": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "reference",
       "numeral": "V",
       "title": "Reference A–Z",
       "color": "#5F6B7A",
       "chapters": [
+        {
+          "id": "reference-a",
+          "label": "Reference A",
+          "title": "Abs to Atn",
+          "summary": "The keywords and builtins from Abs to Atn, with their forms, rules and examples.",
+          "file": "chapters/reference-a.html",
+          "sections": [
+            {
+              "id": "ref-abs",
+              "title": "Abs",
+              "level": 2
+            },
+            {
+              "id": "ref-and",
+              "title": "And",
+              "level": 2
+            },
+            {
+              "id": "ref-andalso",
+              "title": "AndAlso",
+              "level": 2
+            },
+            {
+              "id": "ref-as",
+              "title": "As",
+              "level": 2
+            },
+            {
+              "id": "ref-asc",
+              "title": "Asc",
+              "level": 2
+            },
+            {
+              "id": "ref-atn",
+              "title": "Atn",
+              "level": 2
+            }
+          ]
+        },
+        {
+          "id": "reference-b",
+          "label": "Reference B",
+          "title": "Beep to ByVal",
+          "summary": "The keywords and builtins from Beep to ByVal, with their forms, rules and examples.",
+          "file": "chapters/reference-b.html",
+          "sections": [
+            {
+              "id": "ref-beep",
+              "title": "Beep",
+              "level": 2
+            },
+            {
+              "id": "ref-boolean",
+              "title": "Boolean",
+              "level": 2
+            },
+            {
+              "id": "ref-byref",
+              "title": "ByRef",
+              "level": 2
+            },
+            {
+              "id": "ref-byval",
+              "title": "ByVal",
+              "level": 2
+            }
+          ]
+        },
+        {
+          "id": "reference-c",
+          "label": "Reference C",
+          "title": "Call to CType",
+          "summary": "The keywords and builtins from Call to CType, with their forms, rules and examples.",
+          "file": "chapters/reference-c.html",
+          "sections": [
+            {
+              "id": "ref-call",
+              "title": "Call",
+              "level": 2
+            },
+            {
+              "id": "ref-camera",
+              "title": "Camera",
+              "level": 2
+            },
+            {
+              "id": "ref-cameraoff",
+              "title": "CameraOff",
+              "level": 2
+            },
+            {
+              "id": "ref-case",
+              "title": "Case",
+              "level": 2
+            },
+            {
+              "id": "ref-catch",
+              "title": "Catch",
+              "level": 2
+            },
+            {
+              "id": "ref-cdbl",
+              "title": "CDbl",
+              "level": 2
+            },
+            {
+              "id": "ref-chr",
+              "title": "Chr",
+              "level": 2
+            },
+            {
+              "id": "ref-cint",
+              "title": "CInt",
+              "level": 2
+            },
+            {
+              "id": "ref-circle",
+              "title": "Circle",
+              "level": 2
+            },
+            {
+              "id": "ref-class",
+              "title": "Class",
+              "level": 2
+            },
+            {
+              "id": "ref-clng",
+              "title": "CLng",
+              "level": 2
+            },
+            {
+              "id": "ref-cls",
+              "title": "Cls",
+              "level": 2
+            },
+            {
+              "id": "ref-color",
+              "title": "Color",
+              "level": 2
+            },
+            {
+              "id": "ref-const",
+              "title": "Const",
+              "level": 2
+            },
+            {
+              "id": "ref-continue",
+              "title": "Continue",
+              "level": 2
+            },
+            {
+              "id": "ref-cos",
+              "title": "Cos",
+              "level": 2
+            },
+            {
+              "id": "ref-createimage",
+              "title": "CreateImage",
+              "level": 2
+            },
+            {
+              "id": "ref-crlf",
+              "title": "CRLF",
+              "level": 2
+            },
+            {
+              "id": "ref-csng",
+              "title": "CSng",
+              "level": 2
+            },
+            {
+              "id": "ref-ctype",
+              "title": "CType",
+              "level": 2
+            }
+          ]
+        },
+        {
+          "id": "reference-d",
+          "label": "Reference D",
+          "title": "Data to DrawText",
+          "summary": "The keywords and builtins from Data to DrawText, with their forms, rules and examples.",
+          "file": "chapters/reference-d.html",
+          "sections": [
+            {
+              "id": "ref-data",
+              "title": "Data",
+              "level": 2
+            },
+            {
+              "id": "ref-deltatime",
+              "title": "DeltaTime",
+              "level": 2
+            },
+            {
+              "id": "ref-dim",
+              "title": "Dim",
+              "level": 2
+            },
+            {
+              "id": "ref-directcast",
+              "title": "DirectCast",
+              "level": 2
+            },
+            {
+              "id": "ref-do",
+              "title": "Do … Loop",
+              "level": 2
+            },
+            {
+              "id": "ref-double",
+              "title": "Double",
+              "level": 2
+            },
+            {
+              "id": "ref-drawimage",
+              "title": "DrawImage",
+              "level": 2
+            },
+            {
+              "id": "ref-drawsprite",
+              "title": "DrawSprite",
+              "level": 2
+            },
+            {
+              "id": "ref-drawtext",
+              "title": "DrawText",
+              "level": 2
+            }
+          ]
+        },
+        {
+          "id": "reference-e",
+          "label": "Reference E",
+          "title": "Ellipse to Exp",
+          "summary": "The builtin Ellipse, the keywords, builtins and the Exception class from Else to Exp, with their forms, rules and examples.",
+          "file": "chapters/reference-e.html",
+          "sections": [
+            {
+              "id": "ref-ellipse",
+              "title": "Ellipse",
+              "level": 2
+            },
+            {
+              "id": "ref-else",
+              "title": "Else",
+              "level": 2
+            },
+            {
+              "id": "ref-elseif",
+              "title": "ElseIf",
+              "level": 2
+            },
+            {
+              "id": "ref-end",
+              "title": "End",
+              "level": 2
+            },
+            {
+              "id": "ref-enum",
+              "title": "Enum",
+              "level": 2
+            },
+            {
+              "id": "ref-eqv",
+              "title": "Eqv",
+              "level": 2
+            },
+            {
+              "id": "ref-erase",
+              "title": "Erase",
+              "level": 2
+            },
+            {
+              "id": "cls-exception",
+              "title": "Exception",
+              "level": 2
+            },
+            {
+              "id": "cls-exception-new",
+              "title": "Exception.New",
+              "level": 3
+            },
+            {
+              "id": "cls-exception-message",
+              "title": "Exception.Message",
+              "level": 3
+            },
+            {
+              "id": "ref-exit",
+              "title": "Exit",
+              "level": 2
+            },
+            {
+              "id": "ref-exp",
+              "title": "Exp",
+              "level": 2
+            }
+          ]
+        },
         {
           "id": "reference-f",
           "label": "Reference F",

@@ -1,0 +1,1082 @@
+<article class="wbm-chapter" data-chapter="reference-c" data-part="reference">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Reference C</p><h1 id="reference-c">Call to CType</h1><p class="wbm-chapter-summary">The keywords and builtins from Call to CType, with their forms, rules and examples.</p></header>
+<p>This part of the reference covers every keyword and builtin whose name starts with C. Each entry gives the form, the
+rules and an example.</p>
+<section class="wbm-entry" data-anchor="ref-call">
+<h2 id="ref-call">Call</h2>
+<p><em>Statement</em></p>
+<pre class="wbm-syntax">Call <var>name</var><span class="wbm-opt">[(<var>argument</var>, ...)]</span>
+Call <var>name</var> <var>argument</var>, ...
+Call <var>object</var>.<var>name</var>(<var>argument</var>, ...)</pre>
+<p>Calls a <code>Sub</code> or a <code>Function</code> as a statement. <code>Call</code> is optional: <code>Greet &quot;Ada&quot;</code> does the same as <code>Call Greet(&quot;Ada&quot;)</code>.
+The word makes the call easier to see in a program that also uses the name as a value.</p>
+<h4 id="ref-call--parameters">Parameters</h4>
+<ul>
+<li><em>name</em> — the name of the <code>Sub</code> or <code>Function</code>. A name of a module or an object can precede it, with a dot.</li>
+<li><em>argument</em> — the values for the parameters, in order or by name. With parentheses the arguments follow the name
+inside them; without parentheses they follow the name separated by commas.</li>
+</ul>
+<h4 id="ref-call--errors">Errors</h4>
+<ul>
+<li>Compile error WB2001 when <em>name</em> is not declared.</li>
+<li>Compile error WB2004 when <em>name</em> is not a <code>Sub</code> or <code>Function</code>, for example a variable.</li>
+<li>Compile error WB2015 when an argument does not have the type of a <code>ByRef</code> parameter.</li>
+</ul>
+<h4 id="ref-call--remarks">Remarks</h4>
+<ul>
+<li>A <code>Function</code> can be called as a statement. Its result is then thrown away, so a call such as <code>Twice(21)</code> on its own
+line is valid.</li>
+<li>Both <code>Call Greet(&quot;Linus&quot;, 2)</code> and <code>Call Greet &quot;Linus&quot;, 2</code> are valid. The example shows the bare form.</li>
+<li>A <code>Call</code> cannot be used inside an expression. To use the result of a <code>Function</code>, call it inside the expression:
+<code>total = Twice(21)</code>.</li>
+<li>The chapter <a class="wbm-xref" href="#procedures" data-anchor="procedures">procedures</a> explains <code>Sub</code> and <code>Function</code>.</li>
+</ul>
+<h4 id="ref-call--example">Example</h4>
+<figure class="wbm-example" data-example="reference-c-1" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.1</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Call runs a Sub; a Function can be called as a statement too</span>
+<span class="hl-kw">Sub</span> Greet(who <span class="hl-kw">As</span> <span class="hl-type">String</span>, <span class="hl-kw">Optional</span> times <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">1</span>)
+    <span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> times
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;Hello, &quot;</span> <span class="hl-op">&amp;</span> who
+    <span class="hl-kw">Next</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-kw">Function</span> Twice(x <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Return</span> x <span class="hl-op">*</span> <span class="hl-num">2</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">Call</span> Greet(<span class="hl-str">&quot;Ada&quot;</span>)
+<span class="hl-kw">Call</span> Greet <span class="hl-str">&quot;Linus&quot;</span>, <span class="hl-num">2</span>
+Twice(<span class="hl-num">21</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;done&quot;</span></code></pre>
+<pre class="wbm-output">Hello, Ada
+Hello, Linus
+Hello, Linus
+done</pre>
+</figure>
+<h4 id="ref-call--see-also">See also</h4>
+<p>Sub · <a class="wbm-xref" href="#ref-function" data-anchor="ref-function">Function</a> · <a class="wbm-xref" href="#ref-byref" data-anchor="ref-byref">ByRef</a> · <a class="wbm-xref" href="#procedures" data-anchor="procedures">procedures</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-camera">
+<h2 id="ref-camera">Camera</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Graphics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>Camera x As Double, y As Double, zoom As Double = 1, angle As Double = 0</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<p>Shows the world point <em>x</em>, <em>y</em> at the centre of the graphics screen. Every later drawing command uses the camera until
+<a class="wbm-xref" href="#ref-cameraoff" data-anchor="ref-cameraoff">CameraOff</a> turns it off. The camera can zoom in or out and turn the picture.</p>
+<h4 id="ref-camera--parameters">Parameters</h4>
+<ul>
+<li><em>x</em>, <em>y</em> — the world point that appears at the centre of the screen. Both are <code>Double</code> values in world units.</li>
+<li><em>zoom</em> — the scale factor, a <code>Double</code> that defaults to 1. A zoom of 2 makes everything twice as large. It must be
+greater than 0.</li>
+<li><em>angle</em> — the turn in degrees, a <code>Double</code> that defaults to 0. Positive angles turn the picture clockwise.</li>
+</ul>
+<h4 id="ref-camera--errors">Errors</h4>
+<ul>
+<li>Runtime error rt5 (Illegal function call) when <em>zoom</em> is not a finite number greater than 0.</li>
+</ul>
+<h4 id="ref-camera--remarks">Remarks</h4>
+<ul>
+<li>Calling <code>Camera</code> again replaces the camera. The new view starts at once.</li>
+<li>The camera changes where a drawing appears, not what it is. <a class="wbm-xref" href="#ref-cameraoff" data-anchor="ref-cameraoff">CameraOff</a> puts the coordinates back to screen pixels.</li>
+<li>The chapter <a class="wbm-xref" href="#camera" data-anchor="camera">camera</a> teaches the camera step by step.</li>
+</ul>
+<h4 id="ref-camera--example">Example</h4>
+<figure class="wbm-example" data-example="reference-c-2" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Camera on a world point</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The camera shows world point 100, 60 at the centre, zoomed and turned</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">16</span>, <span class="hl-num">24</span>, <span class="hl-num">48</span>)
+<span class="hl-fn">Camera</span> <span class="hl-num">100</span>, <span class="hl-num">60</span>, <span class="hl-num">2</span>, <span class="hl-num">30</span>
+<span class="hl-fn">Rect</span> <span class="hl-num">90</span>, <span class="hl-num">50</span>, <span class="hl-num">20</span>, <span class="hl-num">20</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">200</span>, <span class="hl-num">0</span>)
+<span class="hl-fn">Circle</span> <span class="hl-num">100</span>, <span class="hl-num">60</span>, <span class="hl-num">6</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">255</span>, <span class="hl-num">255</span>)
+<span class="hl-fn">CameraOff</span>
+<span class="hl-fn">Circle</span> <span class="hl-num">20</span>, <span class="hl-num">20</span>, <span class="hl-num">6</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">0</span>, <span class="hl-num">200</span>, <span class="hl-num">120</span>)
+<span class="hl-fn">Flip</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-8f5588687693c6f2.png" alt="Screenshot of Camera on a world point" width="320" height="180">
+</figure>
+<figure class="wbm-example" data-example="reference-c-3" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.3</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A zoom of 0 is not allowed: the camera needs a positive zoom</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-fn">Camera</span> <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;not reached&quot;</span></code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
+</figure>
+<h4 id="ref-camera--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-cameraoff" data-anchor="ref-cameraoff">CameraOff</a> · Screen · Rect · <a class="wbm-xref" href="#camera" data-anchor="camera">camera</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-cameraoff">
+<h2 id="ref-cameraoff">CameraOff</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Graphics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>CameraOff</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<p>Turns the camera off. Coordinates are screen pixels again, with the top left corner of the graphics screen at 0, 0.</p>
+<h4 id="ref-cameraoff--parameters">Parameters</h4>
+<p>None.</p>
+<h4 id="ref-cameraoff--errors">Errors</h4>
+<p>None. Calling <code>CameraOff</code> when no camera is on does nothing.</p>
+<h4 id="ref-cameraoff--remarks">Remarks</h4>
+<ul>
+<li>Drawing that happens after <code>CameraOff</code> is not moved, zoomed or turned.</li>
+<li>To draw a world in one place and a heads-up display on top of it, draw the world with the camera on, call
+<code>CameraOff</code>, and draw the display.</li>
+</ul>
+<h4 id="ref-cameraoff--example">Example</h4>
+<figure class="wbm-example" data-example="reference-c-4" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Camera off again</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A circle drawn under the camera is moved; the one after CameraOff stays put</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">16</span>, <span class="hl-num">24</span>, <span class="hl-num">48</span>)
+<span class="hl-fn">Camera</span> <span class="hl-num">160</span>, <span class="hl-num">90</span>, <span class="hl-num">1</span>, <span class="hl-num">0</span>
+<span class="hl-fn">Circle</span> <span class="hl-num">160</span>, <span class="hl-num">90</span>, <span class="hl-num">20</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">200</span>, <span class="hl-num">0</span>)
+<span class="hl-fn">CameraOff</span>
+<span class="hl-fn">Circle</span> <span class="hl-num">20</span>, <span class="hl-num">20</span>, <span class="hl-num">8</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">0</span>, <span class="hl-num">200</span>, <span class="hl-num">120</span>)
+<span class="hl-fn">Flip</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-62050dc4cd467f03.png" alt="Screenshot of Camera off again" width="320" height="180">
+</figure>
+<h4 id="ref-cameraoff--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-camera" data-anchor="ref-camera">Camera</a> · Screen · <a class="wbm-xref" href="#camera" data-anchor="camera">camera</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-case">
+<h2 id="ref-case">Case</h2>
+<p><em>Keyword</em></p>
+<pre class="wbm-syntax">Select Case <var>subject</var>
+    Case <var>value</var><span class="wbm-opt">[, <var>value</var> ...]</span>
+    Case <var>low</var> To <var>high</var>
+    Case Is <var>comparison</var> <var>value</var>
+    Case Else
+End Select</pre>
+<p>Starts one branch of a Select <code>Case</code> block. <code>Case</code> lists the values, ranges or comparisons that a <em>subject</em> must
+match for the branch to run. The first branch that matches runs, and the others are skipped.</p>
+<h4 id="ref-case--parameters">Parameters</h4>
+<ul>
+<li><em>subject</em> — the value that the <code>Select Case</code> checks. It can be a number, a <code>String</code> or an enum value.</li>
+<li><em>value</em> — a value that must be equal to the subject. A comma separates several values in one <code>Case</code>.</li>
+<li><em>low</em>, <em>high</em> — a range that includes both ends, written with <code>To</code>.</li>
+<li><em>comparison</em> — one of <code>=</code>, <code>&lt;&gt;</code>, <code>&lt;</code>, <code>&gt;</code>, <code>&lt;=</code> or <code>&gt;=</code>, with <code>Is</code> before it or without it. The branch runs when the
+comparison of the subject with <em>value</em> is true.</li>
+<li><code>Case Else</code> — the branch that runs when no other branch matched.</li>
+</ul>
+<h4 id="ref-case--errors">Errors</h4>
+<ul>
+<li>Compile error WB1028 when <code>Case</code> stands outside a <code>Select Case</code> block.</li>
+<li>Compile error WB1017 when a second <code>Case Else</code> follows the first, because <code>Case Else</code> must be the last branch.</li>
+<li>Compile error WB1010 when <code>Is</code> is not followed by a comparison operator.</li>
+</ul>
+<h4 id="ref-case--remarks">Remarks</h4>
+<ul>
+<li><code>Case</code> values are compared in the order in which they stand, and the first match wins. Put the most specific values
+first.</li>
+<li>Strings are compared by their UTF-16 code units, so the comparison is case-sensitive: <code>&quot;Kiwi&quot;</code> does not match
+<code>&quot;kiwi&quot;</code>.</li>
+<li><code>Exit Select</code> leaves the <code>Select Case</code> block before the end.</li>
+<li>The chapter <a class="wbm-xref" href="#control-flow" data-anchor="control-flow">control-flow</a> shows when <code>Select Case</code> is clearer than <code>If</code>.</li>
+</ul>
+<h4 id="ref-case--example">Example</h4>
+<figure class="wbm-example" data-example="reference-c-5" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.5</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Case lists values, ranges and comparisons; the first matching branch runs</span>
+<span class="hl-kw">Dim</span> score <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> score <span class="hl-op">=</span> <span class="hl-num">100</span> <span class="hl-kw">To</span> <span class="hl-num">20</span> <span class="hl-kw">Step</span> <span class="hl-op">-</span><span class="hl-num">40</span>
+    <span class="hl-kw">Select</span> <span class="hl-kw">Case</span> score
+        <span class="hl-kw">Case</span> <span class="hl-num">100</span>
+            <span class="hl-kw">Print</span> <span class="hl-str">&quot;perfect&quot;</span>
+        <span class="hl-kw">Case</span> <span class="hl-num">65</span> <span class="hl-kw">To</span> <span class="hl-num">99</span>
+            <span class="hl-kw">Print</span> <span class="hl-str">&quot;good&quot;</span>
+        <span class="hl-kw">Case</span> <span class="hl-kw">Is</span> <span class="hl-op">&gt;=</span> <span class="hl-num">50</span>, <span class="hl-num">30</span>
+            <span class="hl-kw">Print</span> <span class="hl-str">&quot;pass&quot;</span>
+        <span class="hl-kw">Case</span> <span class="hl-kw">Else</span>
+            <span class="hl-kw">Print</span> <span class="hl-str">&quot;try again&quot;</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">Select</span>
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Dim</span> word <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;kiwi&quot;</span>
+<span class="hl-kw">Select</span> <span class="hl-kw">Case</span> word
+    <span class="hl-kw">Case</span> <span class="hl-str">&quot;apple&quot;</span>, <span class="hl-str">&quot;pear&quot;</span>
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;pome fruit&quot;</span>
+    <span class="hl-kw">Case</span> <span class="hl-kw">Else</span>
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;other fruit: &quot;</span> <span class="hl-op">&amp;</span> word
+<span class="hl-kw">End</span> <span class="hl-kw">Select</span></code></pre>
+<pre class="wbm-output">perfect
+pass
+try again
+other fruit: kiwi</pre>
+</figure>
+<figure class="wbm-example" data-example="reference-c-6" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.6</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Case belongs to a Select Case block, not to a plain program</span>
+<span class="hl-kw">Case</span> <span class="hl-num">2</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;two&quot;</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB1028</code>.</p>
+</figure>
+<h4 id="ref-case--see-also">See also</h4>
+<p>Select · If · Is · <a class="wbm-xref" href="#control-flow" data-anchor="control-flow">control-flow</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-catch">
+<h2 id="ref-catch">Catch</h2>
+<p><em>Keyword</em></p>
+<pre class="wbm-syntax">Try
+    <var>statements</var>
+Catch <span class="wbm-opt">[<var>name</var> <span class="wbm-opt">[As <var>type</var>]</span>]</span> <span class="wbm-opt">[When <var>condition</var>]</span>
+    <var>statements</var>
+Finally
+    <var>statements</var>
+End Try</pre>
+<p>Starts a clause of a Try block. The clause runs when an error or a Throw in the <em>statements</em> above it reaches
+it, and when its type and its <code>When</code> condition fit the error. A <code>Try</code> block has any number of <code>Catch</code> clauses, and at
+most one <code>Finally</code> clause, which must come last.</p>
+<h4 id="ref-catch--parameters">Parameters</h4>
+<ul>
+<li><em>name</em> — the variable that holds the error inside the clause. It is a new local variable of the clause.</li>
+<li><em>type</em> — the class of errors that the clause takes. <code>Catch e</code> alone means <code>Catch e As Exception</code>, which takes every
+exception. A class such as RuntimeError takes only the errors of that class.</li>
+<li><em>condition</em> — a <code>Boolean</code> expression after <code>When</code>. The clause runs only when the condition is <code>True</code>. The variable
+of the clause can be used in the condition, as in <code>When e.Number = 9</code>.</li>
+<li>A bare <code>Catch</code>, with no name and no type, takes every error.</li>
+</ul>
+<h4 id="ref-catch--errors">Errors</h4>
+<ul>
+<li>Compile error WB2401 when <em>type</em> is not <code>Exception</code> or a class that derives from it.</li>
+<li>Compile error WB1031 when a <code>Catch</code> follows the <code>Finally</code> clause.</li>
+<li>Compile error WB1013 when a <code>Try</code> block has neither a <code>Catch</code> nor a <code>Finally</code> clause.</li>
+<li>Compile error WB2402 when a <code>Throw</code> without a value stands outside a <code>Catch</code> clause.</li>
+</ul>
+<h4 id="ref-catch--remarks">Remarks</h4>
+<ul>
+<li>The clauses are checked from the top down. The first clause whose type and <code>When</code> condition both fit runs, and the
+others are skipped.</li>
+<li><code>Finally</code> runs after every way out of the block, including <code>Exit Try</code> and <code>Return</code>.</li>
+<li>An error that no clause takes continues to the next <code>Try</code> block outside, or ends the program.</li>
+<li>Inside a clause, <code>Throw</code> on its own raises the caught error again.</li>
+<li>The chapter <a class="wbm-xref" href="#exceptions" data-anchor="exceptions">exceptions</a> explains the exception classes, and <a class="wbm-xref" href="#errors" data-anchor="errors">errors</a> lists the runtime errors.</li>
+</ul>
+<h4 id="ref-catch--example">Example</h4>
+<figure class="wbm-example" data-example="reference-c-7" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.7</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Catch clauses check the kind of error; When adds a condition</span>
+<span class="hl-kw">Dim</span> values(<span class="hl-num">2</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> index <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> index <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">3</span>
+    <span class="hl-kw">Try</span>
+        values(index) <span class="hl-op">=</span> <span class="hl-num">100</span> <span class="hl-op">\</span> (index <span class="hl-op">-</span> <span class="hl-num">1</span>)
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;value &quot;</span> <span class="hl-op">&amp;</span> index <span class="hl-op">&amp;</span> <span class="hl-str">&quot; is &quot;</span> <span class="hl-op">&amp;</span> values(index)
+    <span class="hl-kw">Catch</span> e <span class="hl-kw">As</span> RuntimeError When e.Number <span class="hl-op">=</span> <span class="hl-num">11</span>
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;index &quot;</span> <span class="hl-op">&amp;</span> index <span class="hl-op">&amp;</span> <span class="hl-str">&quot;: division by zero&quot;</span>
+    <span class="hl-kw">Catch</span> e <span class="hl-kw">As</span> RuntimeError
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;index &quot;</span> <span class="hl-op">&amp;</span> index <span class="hl-op">&amp;</span> <span class="hl-str">&quot;: error &quot;</span> <span class="hl-op">&amp;</span> e.Number
+    <span class="hl-kw">End</span> <span class="hl-kw">Try</span>
+<span class="hl-kw">Next</span></code></pre>
+<pre class="wbm-output">value 0 is -100
+index 1: division by zero
+value 2 is 100
+index 3: error 9</pre>
+</figure>
+<h4 id="ref-catch--see-also">See also</h4>
+<p>Try · <a class="wbm-xref" href="#ref-finally" data-anchor="ref-finally">Finally</a> · Throw · <a class="wbm-xref" href="#exceptions" data-anchor="exceptions">exceptions</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-cdbl">
+<h2 id="ref-cdbl">CDbl</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Math</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>CDbl(x As Integer) As Double</code></td><td><code>Double</code></td></tr>
+<tr><td><code>CDbl(x As Long) As Double</code></td><td><code>Double</code></td></tr>
+<tr><td><code>CDbl(x As Single) As Double</code></td><td><code>Double</code></td></tr>
+<tr><td><code>CDbl(x As Double) As Double</code></td><td><code>Double</code></td></tr>
+<tr><td><code>CDbl(x As Boolean) As Double</code></td><td><code>Double</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Converts <em>x</em> to a <code>Double</code>. An <code>Integer</code> and a <code>Single</code> are widened to a <code>Double</code> without loss, a <code>Long</code> keeps every
+digit up to 2^53, and a <code>Boolean</code> becomes -1 for <code>True</code> and 0 for <code>False</code>.</p>
+<h4 id="ref-cdbl--parameters">Parameters</h4>
+<ul>
+<li><em>x</em> — the value to convert: an <code>Integer</code>, a <code>Long</code>, a <code>Single</code>, a <code>Double</code> or a <code>Boolean</code>.</li>
+</ul>
+<h4 id="ref-cdbl--returns">Returns</h4>
+<p>A <code>Double</code>.</p>
+<h4 id="ref-cdbl--errors">Errors</h4>
+<p>None.</p>
+<h4 id="ref-cdbl--remarks">Remarks</h4>
+<ul>
+<li><code>/</code> always gives a <code>Double</code>, or a <code>Single</code> when both sides are <code>Single</code>, so <code>CDbl</code> is rarely needed before a division.
+Use it to store a whole number or a <code>Single</code> as a <code>Double</code> when the value must keep the <code>Double</code> type.</li>
+<li>A <code>Single</code> converted with <code>CDbl</code> keeps the rounding it had when it was a <code>Single</code>. See <a class="wbm-xref" href="#ref-csng" data-anchor="ref-csng">CSng</a>.</li>
+<li>No function converts a <code>String</code>. Use Val to read a number from text.</li>
+</ul>
+<h4 id="ref-cdbl--example">Example</h4>
+<figure class="wbm-example" data-example="reference-c-8" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.8</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' CDbl widens a number so that a division keeps its fraction</span>
+<span class="hl-kw">Dim</span> count <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">7</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;half of &quot;</span> <span class="hl-op">&amp;</span> count <span class="hl-op">&amp;</span> <span class="hl-str">&quot; is &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CDbl</span>(count) <span class="hl-op">/</span> <span class="hl-num">2</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;CDbl(True) = &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CDbl</span>(<span class="hl-kw">True</span>)</code></pre>
+<pre class="wbm-output">half of 7 is 3.5
+CDbl(True) = -1</pre>
+</figure>
+<h4 id="ref-cdbl--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-csng" data-anchor="ref-csng">CSng</a> · <a class="wbm-xref" href="#ref-cint" data-anchor="ref-cint">CInt</a> · <a class="wbm-xref" href="#ref-clng" data-anchor="ref-clng">CLng</a> · Val · <a class="wbm-xref" href="#math" data-anchor="math">math</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-chr">
+<h2 id="ref-chr">Chr</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · String</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>Chr(code As Integer) As String</code></td><td><code>String</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns the one-character string whose UTF-16 code unit is <em>code</em>. The alias <code>Chr$</code> does the same and makes the result
+explicitly a <code>String</code>.</p>
+<h4 id="ref-chr--parameters">Parameters</h4>
+<ul>
+<li><em>code</em> — the code unit, an <code>Integer</code> from 0 to 65535.</li>
+</ul>
+<h4 id="ref-chr--returns">Returns</h4>
+<p>A <code>String</code> of exactly one character.</p>
+<h4 id="ref-chr--errors">Errors</h4>
+<ul>
+<li>Runtime error rt5 (Illegal function call) when <em>code</em> is outside 0 to 65535, including every negative value.</li>
+</ul>
+<h4 id="ref-chr--remarks">Remarks</h4>
+<ul>
+<li><code>Chr(65)</code> is &quot;A&quot;. The codes 32 to 126 are the printable characters of the ASCII table, with the space first.</li>
+<li>A code in the surrogate range (55296 to 57343) gives a single half of a character pair. Such a string is not a
+complete character.</li>
+<li>Use String to repeat one character, as in <code>String(10, 42)</code> for ten stars.</li>
+</ul>
+<h4 id="ref-chr--example">Example</h4>
+<figure class="wbm-example" data-example="reference-c-9" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.9</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Chr makes a character from its code; Chr$ is the same function</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Chr(65) = &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Chr</span>(<span class="hl-num">65</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Asc of z: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Asc</span>(<span class="hl-str">&quot;z&quot;</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Chr$(72) &amp; Chr$(105) = &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Chr$</span>(<span class="hl-num">72</span>) <span class="hl-op">&amp;</span> <span class="hl-fn">Chr$</span>(<span class="hl-num">105</span>)</code></pre>
+<pre class="wbm-output">Chr(65) = A
+Asc of z: 122
+Chr$(72) &amp; Chr$(105) = Hi</pre>
+</figure>
+<figure class="wbm-example" data-example="reference-c-10" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.10</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Chr accepts codes from 0 to 65535 only</span>
+<span class="hl-kw">Dim</span> code <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">65535</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;length: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Len</span>(<span class="hl-fn">Chr</span>(code))
+code <span class="hl-op">+=</span> <span class="hl-num">1</span>
+<span class="hl-kw">Print</span> <span class="hl-fn">Chr</span>(code)</code></pre>
+<pre class="wbm-output">length: 1</pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
+</figure>
+<h4 id="ref-chr--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-asc" data-anchor="ref-asc">Asc</a> · String · <a class="wbm-xref" href="#strings" data-anchor="strings">strings</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-cint">
+<h2 id="ref-cint">CInt</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Math</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>CInt(x As Integer) As Integer</code></td><td><code>Integer</code></td></tr>
+<tr><td><code>CInt(x As Long) As Integer</code></td><td><code>Integer</code></td></tr>
+<tr><td><code>CInt(x As Single) As Integer</code></td><td><code>Integer</code></td></tr>
+<tr><td><code>CInt(x As Double) As Integer</code></td><td><code>Integer</code></td></tr>
+<tr><td><code>CInt(x As Boolean) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Converts <em>x</em> to an <code>Integer</code>. The fraction of a <code>Double</code> or <code>Single</code> is rounded to the nearest whole number, and a
+halfway value goes to the even neighbour: <code>CInt(2.5)</code> is 2 and <code>CInt(3.5)</code> is 4.</p>
+<h4 id="ref-cint--parameters">Parameters</h4>
+<ul>
+<li><em>x</em> — the value to convert: an <code>Integer</code>, a <code>Long</code>, a <code>Single</code>, a <code>Double</code> or a <code>Boolean</code>. An enum value is converted
+too, as its <code>Integer</code>.</li>
+</ul>
+<h4 id="ref-cint--returns">Returns</h4>
+<p>An <code>Integer</code>. A <code>Boolean</code> gives -1 for <code>True</code> and 0 for <code>False</code>.</p>
+<h4 id="ref-cint--errors">Errors</h4>
+<ul>
+<li>Runtime error rt6 (Overflow) when the value, after rounding half to even, does not fit in an <code>Integer</code>. For
+example 2147483647.5 rounds to 2147483648, which is too large, while 2147483647.25 gives 2147483647.</li>
+</ul>
+<h4 id="ref-cint--remarks">Remarks</h4>
+<ul>
+<li>Rounding is half to even, which is how a <code>Double</code> is rounded when it is stored in an <code>Integer</code> variable. <code>CInt(2.4999)</code>
+is 2, and <code>CInt(-2.5)</code> is -2.</li>
+<li>Assigning a <code>Double</code> to an <code>Integer</code> variable without <code>CInt</code> also rounds, but it gives warning WB3101. Write
+<code>CInt</code> to show that the rounding is meant.</li>
+<li>To cut the fraction off instead of rounding, use <a class="wbm-xref" href="#ref-fix" data-anchor="ref-fix">Fix</a> or Int: <code>CInt(Fix(x))</code> keeps the integer part.</li>
+<li>For a value that may not fit in an <code>Integer</code>, use <a class="wbm-xref" href="#ref-clng" data-anchor="ref-clng">CLng</a>, whose range is larger.</li>
+</ul>
+<h4 id="ref-cint--example">Example</h4>
+<figure class="wbm-example" data-example="reference-c-11" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.11</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' CInt rounds to the nearest whole number, and halves go to the even neighbour</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;CInt(2.5) = &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CInt</span>(<span class="hl-num">2.5</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;CInt(3.5) = &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CInt</span>(<span class="hl-num">3.5</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;CInt(2.4999) = &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CInt</span>(<span class="hl-num">2.4999</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;CInt(-2.5) = &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CInt</span>(<span class="hl-op">-</span><span class="hl-num">2.5</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;CInt(True) = &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CInt</span>(<span class="hl-kw">True</span>)</code></pre>
+<pre class="wbm-output">CInt(2.5) = 2
+CInt(3.5) = 4
+CInt(2.4999) = 2
+CInt(-2.5) = -2
+CInt(True) = -1</pre>
+</figure>
+<figure class="wbm-example" data-example="reference-c-12" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.12</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' CInt rounds 2147483647.5 up to 2147483648, which no Integer can hold</span>
+<span class="hl-kw">Dim</span> big <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">2147483647.5</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;converting&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-fn">CInt</span>(big)</code></pre>
+<pre class="wbm-output">converting</pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 6: Overflow.</p>
+</figure>
+<h4 id="ref-cint--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-clng" data-anchor="ref-clng">CLng</a> · <a class="wbm-xref" href="#ref-cdbl" data-anchor="ref-cdbl">CDbl</a> · <a class="wbm-xref" href="#ref-fix" data-anchor="ref-fix">Fix</a> · Int · <a class="wbm-xref" href="#ref-ctype" data-anchor="ref-ctype">CType</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-circle">
+<h2 id="ref-circle">Circle</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Graphics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>Circle x As Double, y As Double, r As Double, color As Integer, filled As Boolean = True</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<p>Draws a circle with its centre at <em>x</em>, <em>y</em> and radius <em>r</em>. With <code>filled</code> left out or <code>True</code>, the circle is filled with
+<em>color</em>. With <code>filled</code> <code>False</code>, only its outline is drawn.</p>
+<h4 id="ref-circle--parameters">Parameters</h4>
+<ul>
+<li><em>x</em>, <em>y</em> — the centre of the circle, as <code>Double</code> values in pixels, or in world units while a <a class="wbm-xref" href="#ref-camera" data-anchor="ref-camera">Camera</a> is on.</li>
+<li><em>r</em> — the radius in pixels, a <code>Double</code>.</li>
+<li><em>color</em> — the colour as an <code>Integer</code>, such as <code>RGB(255, 200, 0)</code>.</li>
+<li><em>filled</em> — a <code>Boolean</code> that defaults to <code>True</code>.</li>
+</ul>
+<h4 id="ref-circle--errors">Errors</h4>
+<p>None. A radius of 0 or less, or a centre that is not a finite number, draws nothing and raises no error.</p>
+<h4 id="ref-circle--remarks">Remarks</h4>
+<ul>
+<li>Only the low 24 bits of <em>color</em> are used. Build the colour with RGB, which keeps them in the right order.</li>
+<li>Until the program calls <a class="wbm-xref" href="#ref-flip" data-anchor="ref-flip">Flip</a> for the first time, drawing shows at once. After that, a drawing reaches the screen
+only at the next <code>Flip</code>.</li>
+<li>For an ellipse with two different radii, use <a class="wbm-xref" href="#ref-ellipse" data-anchor="ref-ellipse">Ellipse</a>.</li>
+<li>The chapter <a class="wbm-xref" href="#drawing-commands" data-anchor="drawing-commands">drawing-commands</a> lists every shape command.</li>
+</ul>
+<h4 id="ref-circle--example">Example</h4>
+<figure class="wbm-example" data-example="reference-c-13" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Filled and outlined circles</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A filled circle, an outlined circle and a small circle inside the first one</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">16</span>, <span class="hl-num">24</span>, <span class="hl-num">48</span>)
+<span class="hl-fn">Circle</span> <span class="hl-num">80</span>, <span class="hl-num">90</span>, <span class="hl-num">50</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">0</span>, <span class="hl-num">180</span>, <span class="hl-num">120</span>)
+<span class="hl-fn">Circle</span> <span class="hl-num">240</span>, <span class="hl-num">90</span>, <span class="hl-num">50</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">200</span>, <span class="hl-num">0</span>), <span class="hl-kw">False</span>
+<span class="hl-fn">Circle</span> <span class="hl-num">240</span>, <span class="hl-num">90</span>, <span class="hl-num">25</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">200</span>, <span class="hl-num">60</span>, <span class="hl-num">200</span>)
+<span class="hl-fn">Flip</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-b6913ba6fed4fe83.png" alt="Screenshot of Filled and outlined circles" width="320" height="180">
+</figure>
+<h4 id="ref-circle--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-ellipse" data-anchor="ref-ellipse">Ellipse</a> · Rect · Triangle · RGB · <a class="wbm-xref" href="#drawing-commands" data-anchor="drawing-commands">drawing-commands</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-class">
+<h2 id="ref-class">Class</h2>
+<p><em>Statement</em></p>
+<pre class="wbm-syntax"><span class="wbm-opt">[Public | Private]</span> <span class="wbm-opt">[MustInherit | NotInheritable]</span> Class <var>name</var><span class="wbm-opt">[(Of <var>T</var>, ...)]</span>
+    <span class="wbm-opt">[Inherits <var>base</var>]</span>
+    <span class="wbm-opt">[Implements <var>interface</var><span class="wbm-opt">[, ...]</span>]</span>
+    <var>members</var>
+End Class</pre>
+<p>Declares a class: a reference type that groups fields, constructors, methods, properties, operators and constants. An
+object is made with New, and a variable holds a reference to it. Two variables can refer to the same object.</p>
+<h4 id="ref-class--parameters">Parameters</h4>
+<ul>
+<li><em>name</em> — the name of the class. A <code>Class</code> may take type parameters after <code>Of</code>, as in <code>Class Pair(Of A, B)</code>.</li>
+<li><code>Public</code>, <code>Private</code> — whether other modules can use the class. A class is <code>Private</code> unless it is declared <code>Public</code>.</li>
+<li><code>MustInherit</code> — the class can only be a base for other classes; <code>New</code> on it is an error.</li>
+<li><code>NotInheritable</code> — no other class can inherit from it.</li>
+<li><em>base</em> — the class that this class extends, given by <code>Inherits</code>. It must come first in the body.</li>
+<li><em>interface</em> — an interface that the class must implement, given by <code>Implements</code>.</li>
+<li><em>members</em> — fields (declared with <code>Dim</code>), constructors (<code>Sub New</code>), methods (<code>Sub</code> and <code>Function</code>), properties and
+operators. <code>Shared</code> makes a member belong to the class instead of to each object.</li>
+</ul>
+<h4 id="ref-class--errors">Errors</h4>
+<ul>
+<li>Compile error WB1019 when a <code>Class</code> stands inside a <code>Sub</code>, a <code>Function</code> or a block.</li>
+<li>Compile error WB2201 when a class inherits from itself, and WB2202 when <em>base</em> is not a class.</li>
+<li>Compile error WB2204 when the base class is <code>NotInheritable</code>.</li>
+<li>Compile error WB2205 when <code>New</code> creates an object of a <code>MustInherit</code> class.</li>
+<li>Compile error WB2206 when the class does not implement a member of an interface it implements.</li>
+<li>Compile error WB2207 when a member is marked <code>Overrides</code> but no base class has a matching <code>Overridable</code> member.</li>
+<li>Compile error WB2208 when a member hides an <code>Overridable</code> member of the base class and does not say <code>Overrides</code>.</li>
+<li>Compile error WB2210 when <code>MyBase.New</code> is not the first statement of a constructor.</li>
+<li>Compile error WB2211 when the base class has no constructor without parameters, and the subclass does not call
+<code>MyBase.New</code>.</li>
+<li>Runtime error rt91 (Object variable not set) when a member is used through a variable that holds <code>Nothing</code>.</li>
+</ul>
+<h4 id="ref-class--remarks">Remarks</h4>
+<ul>
+<li>A new variable of a class type holds <code>Nothing</code> until it gets an object. <code>Dim memo As Note</code> alone gives <code>Nothing</code>.</li>
+<li><code>Dim counter As New Counter(10)</code> declares the variable and creates the object in one statement.</li>
+<li><code>Me</code> is the object that the code belongs to.</li>
+<li><code>Inherits</code> and <code>Implements</code> must come before every member. Writing them after a member is a compile error
+(WB1031).</li>
+<li>Assignment copies the reference, not the object. Use TYPE when a value must be copied as a whole.</li>
+<li>The chapters <a class="wbm-xref" href="#classes" data-anchor="classes">classes</a>, <a class="wbm-xref" href="#inheritance" data-anchor="inheritance">inheritance</a> and <a class="wbm-xref" href="#interfaces" data-anchor="interfaces">interfaces</a> teach the class statement step by step.</li>
+</ul>
+<h4 id="ref-class--example">Example</h4>
+<figure class="wbm-example" data-example="reference-c-14" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.14</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A class groups a value with the code that works on it</span>
+<span class="hl-kw">Class</span> Counter
+    Private count <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Sub</span> <span class="hl-kw">New</span>(start <span class="hl-kw">As</span> <span class="hl-type">Integer</span>)
+        count <span class="hl-op">=</span> start
+    <span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+    <span class="hl-kw">Sub</span> Tick()
+        count <span class="hl-op">+=</span> <span class="hl-num">1</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+    <span class="hl-kw">Function</span> Value() <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+        <span class="hl-kw">Return</span> count
+    <span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+<span class="hl-kw">Dim</span> clicks <span class="hl-kw">As</span> <span class="hl-kw">New</span> Counter(<span class="hl-num">10</span>)
+clicks.Tick()
+clicks.Tick()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;count: &quot;</span> <span class="hl-op">&amp;</span> clicks.Value()</code></pre>
+<pre class="wbm-output">count: 12</pre>
+</figure>
+<figure class="wbm-example" data-example="reference-c-15" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.15</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A class variable starts as Nothing; using a member of Nothing stops the program</span>
+<span class="hl-kw">Class</span> Note
+    Public Text <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+<span class="hl-kw">Dim</span> memo <span class="hl-kw">As</span> Note
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;start&quot;</span>
+<span class="hl-kw">Print</span> memo.Text</code></pre>
+<pre class="wbm-output">start</pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 91: Object variable not set.</p>
+</figure>
+<figure class="wbm-example" data-example="reference-c-16" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.16</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A class belongs at the top level of the module, not inside a procedure</span>
+<span class="hl-kw">Sub</span> Setup()
+    <span class="hl-kw">Class</span> Inner
+    <span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB1019</code>.</p>
+</figure>
+<h4 id="ref-class--see-also">See also</h4>
+<p>New · Me · Inherits · Implements · Interface · <a class="wbm-xref" href="#classes" data-anchor="classes">classes</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-clng">
+<h2 id="ref-clng">CLng</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Math</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>CLng(x As Integer) As Long</code></td><td><code>Long</code></td></tr>
+<tr><td><code>CLng(x As Long) As Long</code></td><td><code>Long</code></td></tr>
+<tr><td><code>CLng(x As Single) As Long</code></td><td><code>Long</code></td></tr>
+<tr><td><code>CLng(x As Double) As Long</code></td><td><code>Long</code></td></tr>
+<tr><td><code>CLng(x As Boolean) As Long</code></td><td><code>Long</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Converts <em>x</em> to a <code>Long</code>, a 64-bit whole number. Like <a class="wbm-xref" href="#ref-cint" data-anchor="ref-cint">CInt</a>, it rounds the fraction half to even.</p>
+<h4 id="ref-clng--parameters">Parameters</h4>
+<ul>
+<li><em>x</em> — the value to convert: an <code>Integer</code>, a <code>Long</code>, a <code>Single</code>, a <code>Double</code> or a <code>Boolean</code>. An enum value is converted
+too, as its <code>Integer</code>.</li>
+</ul>
+<h4 id="ref-clng--returns">Returns</h4>
+<p>A <code>Long</code>. A <code>Boolean</code> gives -1 for <code>True</code> and 0 for <code>False</code>.</p>
+<h4 id="ref-clng--errors">Errors</h4>
+<ul>
+<li>Runtime error rt6 (Overflow) when the value, after rounding, does not fit in a <code>Long</code>.</li>
+</ul>
+<h4 id="ref-clng--remarks">Remarks</h4>
+<ul>
+<li>Use <code>CLng</code> for values that are larger than the <code>Integer</code> range, such as populations or byte counts.</li>
+<li><code>CLng(1e10 + 0.5)</code> is 10000000000, because the halfway value goes to the even neighbour.</li>
+<li>A <code>Long</code> is wider than an <code>Integer</code>, so <code>CInt</code> of a <code>Long</code> may overflow where <code>CLng</code> does not.</li>
+</ul>
+<h4 id="ref-clng--example">Example</h4>
+<figure class="wbm-example" data-example="reference-c-17" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.17</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' CLng keeps values beyond the Integer range; the halfway value rounds to the even neighbour</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;CLng(1e10 + 0.5) = &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CLng</span>(<span class="hl-num">1e10</span> <span class="hl-op">+</span> <span class="hl-num">0.5</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;CLng(-7.5) = &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CLng</span>(<span class="hl-op">-</span><span class="hl-num">7.5</span>)
+<span class="hl-kw">Dim</span> population <span class="hl-kw">As</span> <span class="hl-type">Long</span> <span class="hl-op">=</span> <span class="hl-num">3000000000</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;population / 2 = &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CLng</span>(population <span class="hl-op">/</span> <span class="hl-num">2</span>)</code></pre>
+<pre class="wbm-output">CLng(1e10 + 0.5) = 10000000000
+CLng(-7.5) = -8
+population / 2 = 1500000000</pre>
+</figure>
+<h4 id="ref-clng--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-cint" data-anchor="ref-cint">CInt</a> · <a class="wbm-xref" href="#ref-cdbl" data-anchor="ref-cdbl">CDbl</a> · Long · Int · <a class="wbm-xref" href="#ref-ctype" data-anchor="ref-ctype">CType</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-cls">
+<h2 id="ref-cls">Cls</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Console</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>Cls</code></td><td>—</td></tr>
+<tr><td><code>Cls color As Integer</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<p>Clears a screen. Without an argument it clears the text console. With a colour it fills the graphics screen with that
+colour, and it opens the graphics screen when that has not happened yet.</p>
+<h4 id="ref-cls--parameters">Parameters</h4>
+<ul>
+<li><em>color</em> — the colour to fill the graphics screen with, an <code>Integer</code> such as <code>RGB(16, 24, 48)</code>. Only the low 24 bits
+are used.</li>
+</ul>
+<h4 id="ref-cls--errors">Errors</h4>
+<p>None.</p>
+<h4 id="ref-cls--remarks">Remarks</h4>
+<ul>
+<li>Use <code>Cls</code> at the start of each frame of a game, before the drawing commands. The frame then starts with an empty
+screen.</li>
+<li>The graphics screen takes over from the text console as soon as the program opens it, as Screen does. The text
+console can be cleared at any time with a plain <code>Cls</code>.</li>
+<li><a class="wbm-xref" href="#ref-color" data-anchor="ref-color">Color</a> sets the text colours for the console. It does not change the graphics screen.</li>
+</ul>
+<h4 id="ref-cls--example">Example</h4>
+<figure class="wbm-example" data-example="reference-c-18" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Cls with a colour</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Cls with a colour fills the graphics screen; the drawing then goes on top of it</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">64</span>)
+<span class="hl-fn">Rect</span> <span class="hl-num">20</span>, <span class="hl-num">20</span>, <span class="hl-num">120</span>, <span class="hl-num">60</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">0</span>, <span class="hl-num">200</span>, <span class="hl-num">0</span>)
+<span class="hl-fn">Flip</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-82249a29e85f6893.png" alt="Screenshot of Cls with a colour" width="320" height="180">
+</figure>
+<h4 id="ref-cls--see-also">See also</h4>
+<p>Screen · <a class="wbm-xref" href="#ref-color" data-anchor="ref-color">Color</a> · <a class="wbm-xref" href="#ref-flip" data-anchor="ref-flip">Flip</a> · RGB · <a class="wbm-xref" href="#drawing" data-anchor="drawing">drawing</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-color">
+<h2 id="ref-color">Color</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Console</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>Color fg As Integer = -1, bg As Integer = -1</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<p>Sets the colours of the text console: <em>fg</em> for the characters and <em>bg</em> for the background behind them. Later text uses
+the new colours.</p>
+<h4 id="ref-color--parameters">Parameters</h4>
+<ul>
+<li><em>fg</em> — the foreground colour, an <code>Integer</code> from 0 to 15. Left out or -1 keeps the current colour.</li>
+<li><em>bg</em> — the background colour, an <code>Integer</code> from 0 to 15. Left out or -1 keeps the current colour.</li>
+</ul>
+<h4 id="ref-color--errors">Errors</h4>
+<ul>
+<li>Runtime error rt5 (Illegal function call) when <em>fg</em> or <em>bg</em> is below -1 or above 15.</li>
+</ul>
+<h4 id="ref-color--remarks">Remarks</h4>
+<ul>
+<li>The console has sixteen colour numbers, 0 to 15. Each one is used for the foreground or the background.</li>
+<li><code>Color</code> changes only the text console. Graphics are coloured with RGB values instead.</li>
+</ul>
+<h4 id="ref-color--example">Example</h4>
+<figure class="wbm-example" data-example="reference-c-19" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.19</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Color sets the foreground and background of the text console</span>
+<span class="hl-fn">Color</span> <span class="hl-num">15</span>, <span class="hl-num">1</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;white on blue&quot;</span>
+<span class="hl-fn">Color</span> <span class="hl-num">7</span>, <span class="hl-num">0</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;back to the default&quot;</span></code></pre>
+<pre class="wbm-output">white on blue
+back to the default</pre>
+</figure>
+<figure class="wbm-example" data-example="reference-c-20" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.20</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Colour numbers run from 0 to 15</span>
+<span class="hl-fn">Color</span> <span class="hl-num">16</span>, <span class="hl-num">0</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;not reached&quot;</span></code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
+</figure>
+<h4 id="ref-color--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-cls" data-anchor="ref-cls">Cls</a> · Locate · RGB · <a class="wbm-xref" href="#input-devices" data-anchor="input-devices">input-devices</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-const">
+<h2 id="ref-const">Const</h2>
+<p><em>Statement</em></p>
+<pre class="wbm-syntax">Const <var>name</var> <span class="wbm-opt">[As <var>type</var>]</span> = <var>value</var> <span class="wbm-opt">[, <var>name</var> <span class="wbm-opt">[As <var>type</var>]</span> = <var>value</var> ...]</span></pre>
+<p>Gives a name to a value that never changes. A constant can be declared at the top level or inside a <code>Sub</code>, a
+<code>Function</code> or a block, and it is used like a variable that cannot be assigned.</p>
+<h4 id="ref-const--parameters">Parameters</h4>
+<ul>
+<li><em>name</em> — the name of the constant. It can be used anywhere a value of its type can be used.</li>
+<li><em>type</em> — the type of the constant. Without <code>As</code>, the type comes from the value.</li>
+<li><em>value</em> — a constant expression: a literal, another constant, or an operator applied to those.</li>
+</ul>
+<h4 id="ref-const--errors">Errors</h4>
+<ul>
+<li>Compile error WB2112 when <em>value</em> is not a constant expression. A constant expression is built only from literals,
+other constants and operators on them, and from the built-in constants such as <a class="wbm-xref" href="#ref-crlf" data-anchor="ref-crlf">CRLF</a>. A call to a builtin such as
+Millisecs or Len is not constant, so <code>Const Start = Millisecs()</code> gives WB2112.</li>
+<li>A variable named in the initializer is not visible there. The checker reports WB2001 (&quot;is not declared&quot;) at the
+name, not WB2112, so <code>Const Limit = n * 2</code> with a variable <code>n</code> fails with WB2001 and a warning that <code>n</code> is never
+used. Use a literal or another constant instead.</li>
+<li>Compile error WB2113 when the value does not fit in the type given with <code>As</code>.</li>
+<li>Compile error WB2003 when a program assigns a new value to the constant.</li>
+<li>Compile error WB2114 when a constant expression divides by zero.</li>
+</ul>
+<h4 id="ref-const--remarks">Remarks</h4>
+<ul>
+<li>A <code>Public</code> constant at the top level of a module can be used by other modules. A constant inside a procedure is local
+to it.</li>
+<li><code>True</code>, <code>False</code>, <a class="wbm-xref" href="#ref-crlf" data-anchor="ref-crlf">CRLF</a>, LF, TAB and QUOTE are constants that WasBas supplies.</li>
+<li>The chapter <a class="wbm-xref" href="#variables" data-anchor="variables">variables</a> explains constants next to variables.</li>
+</ul>
+<h4 id="ref-const--example">Example</h4>
+<figure class="wbm-example" data-example="reference-c-21" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.21</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Const names a value that stays the same</span>
+<span class="hl-kw">Const</span> Lives <span class="hl-op">=</span> <span class="hl-num">3</span>
+<span class="hl-kw">Const</span> Title <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;Galaxy&quot;</span>
+<span class="hl-kw">Const</span> Bonus <span class="hl-op">=</span> Lives <span class="hl-op">*</span> <span class="hl-num">100</span>
+<span class="hl-kw">Print</span> Title <span class="hl-op">&amp;</span> <span class="hl-str">&quot;: &quot;</span> <span class="hl-op">&amp;</span> Lives <span class="hl-op">&amp;</span> <span class="hl-str">&quot; lives, bonus &quot;</span> <span class="hl-op">&amp;</span> Bonus</code></pre>
+<pre class="wbm-output">Galaxy: 3 lives, bonus 300</pre>
+</figure>
+<figure class="wbm-example" data-example="reference-c-22" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.22</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A constant needs a value that is known when the program is compiled; a call to a builtin is not</span>
+<span class="hl-kw">Const</span> Start <span class="hl-op">=</span> <span class="hl-fn">Millisecs</span>()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;start: &quot;</span> <span class="hl-op">&amp;</span> Start</code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2112</code>.</p>
+</figure>
+<h4 id="ref-const--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-dim" data-anchor="ref-dim">Dim</a> · <a class="wbm-xref" href="#ref-enum" data-anchor="ref-enum">Enum</a> · <a class="wbm-xref" href="#ref-crlf" data-anchor="ref-crlf">CRLF</a> · <a class="wbm-xref" href="#variables" data-anchor="variables">variables</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-continue">
+<h2 id="ref-continue">Continue</h2>
+<p><em>Statement</em></p>
+<pre class="wbm-syntax">Continue For
+Continue Do
+Continue While</pre>
+<p>Skips the rest of the body of the innermost loop of that kind and starts its next pass. <code>Continue For</code> moves the counter
+on to its next value. <code>Continue Do</code> and <code>Continue While</code> test the condition again.</p>
+<h4 id="ref-continue--parameters">Parameters</h4>
+<ul>
+<li><code>For</code> — the innermost <code>For</code> or <code>For Each</code> loop.</li>
+<li><code>Do</code> — the innermost <code>Do … Loop</code>, with or without a condition.</li>
+<li><code>While</code> — the innermost While loop.</li>
+</ul>
+<h4 id="ref-continue--errors">Errors</h4>
+<ul>
+<li>Compile error <a class="wbm-xref" href="#wb-1021" data-anchor="wb-1021">WB1021</a> when the matching loop does not surround the statement.</li>
+<li>Compile error WB1010 when the word after <code>Continue</code> is not <code>For</code>, <code>Do</code> or <code>While</code>.</li>
+</ul>
+<h4 id="ref-continue--remarks">Remarks</h4>
+<ul>
+<li>In a <code>For</code> loop, the counter moves on to its next value before the next pass, as it does after the body ends.</li>
+<li>In a <code>Do</code> or <code>While</code> loop, the condition is tested again straight away. A variable that the loop changes must change
+before the <code>Continue</code>, or the loop may repeat forever. Put the step first, as the example does.</li>
+<li><code>Continue For</code> inside a <code>Do</code> loop that stands inside a <code>For</code> loop leaves the <code>Do</code> loop at once and goes on with the
+next value of the <code>For</code>. The word after <code>Continue</code> picks the loop, not the nesting.</li>
+<li><a class="wbm-xref" href="#ref-exit" data-anchor="ref-exit">Exit</a> leaves a loop instead of skipping a pass.</li>
+<li>The chapter <a class="wbm-xref" href="#loops" data-anchor="loops">loops</a> shows <code>Continue</code> in use.</li>
+</ul>
+<h4 id="ref-continue--example">Example</h4>
+<figure class="wbm-example" data-example="reference-c-23" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.23</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Continue For skips the multiples of 3; Continue Do skips the even numbers</span>
+<span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> n <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">10</span>
+    <span class="hl-kw">If</span> n <span class="hl-kw">Mod</span> <span class="hl-num">3</span> <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span> <span class="hl-kw">Continue</span> <span class="hl-kw">For</span>
+    <span class="hl-kw">Print</span> n;
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span>
+<span class="hl-kw">Dim</span> k <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> odd <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Do</span> <span class="hl-kw">While</span> k <span class="hl-op">&lt;</span> <span class="hl-num">7</span>
+    k <span class="hl-op">+=</span> <span class="hl-num">1</span>
+    <span class="hl-kw">If</span> k <span class="hl-kw">Mod</span> <span class="hl-num">2</span> <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span> <span class="hl-kw">Continue</span> <span class="hl-kw">Do</span>
+    odd <span class="hl-op">+=</span> <span class="hl-num">1</span>
+<span class="hl-kw">Loop</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;odd numbers up to 7: &quot;</span> <span class="hl-op">&amp;</span> odd</code></pre>
+<pre class="wbm-output"> 1 2 4 5 7 8 10
+odd numbers up to 7: 4</pre>
+</figure>
+<figure class="wbm-example" data-example="reference-c-24" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.24</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Continue For needs a For loop; this one stands inside a Do loop</span>
+<span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Do</span> <span class="hl-kw">While</span> n <span class="hl-op">&lt;</span> <span class="hl-num">3</span>
+    n <span class="hl-op">+=</span> <span class="hl-num">1</span>
+    <span class="hl-kw">Continue</span> <span class="hl-kw">For</span>
+<span class="hl-kw">Loop</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-1021" data-anchor="wb-1021">WB1021</a>.</p>
+</figure>
+<h4 id="ref-continue--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-exit" data-anchor="ref-exit">Exit</a> · <a class="wbm-xref" href="#ref-for" data-anchor="ref-for">For</a> · <a class="wbm-xref" href="#ref-do" data-anchor="ref-do">Do</a> · While · <a class="wbm-xref" href="#loops" data-anchor="loops">loops</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-cos">
+<h2 id="ref-cos">Cos</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Math</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>Cos(x As Double) As Double</code></td><td><code>Double</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns the cosine of <em>x</em>, an angle in radians. The result lies between -1 and 1.</p>
+<h4 id="ref-cos--parameters">Parameters</h4>
+<ul>
+<li><em>x</em> — the angle in radians, a <code>Double</code>. An <code>Integer</code> or <code>Long</code> is converted to <code>Double</code> first.</li>
+</ul>
+<h4 id="ref-cos--returns">Returns</h4>
+<p>A <code>Double</code>.</p>
+<h4 id="ref-cos--errors">Errors</h4>
+<p>None.</p>
+<h4 id="ref-cos--remarks">Remarks</h4>
+<ul>
+<li>The angle is in radians, not degrees. A half turn is π, which is about 3.14159. <a class="wbm-xref" href="#ref-atn" data-anchor="ref-atn">Atn</a> shows how to get π.</li>
+<li><code>Cos(0)</code> is 1, and <code>Cos</code> of π is close to -1 but not exactly -1, because π itself is stored with a rounding error.</li>
+<li>The cosine of an angle and the sine of the same angle, Sin, give the coordinates of a point on the circle of
+radius 1.</li>
+<li>The chapter <a class="wbm-xref" href="#math" data-anchor="math">math</a> covers the trigonometric functions.</li>
+</ul>
+<h4 id="ref-cos--example">Example</h4>
+<figure class="wbm-example" data-example="reference-c-25" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.25</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Cos takes radians; Cos(0) is 1, and Cos of pi is close to -1</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;cos(0) = &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Cos</span>(<span class="hl-num">0</span>)
+<span class="hl-kw">Dim</span> pi <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+pi <span class="hl-op">=</span> <span class="hl-num">4</span> <span class="hl-op">*</span> <span class="hl-fn">Atn</span>(<span class="hl-num">1</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;cos(pi) rounded = &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Int</span>(<span class="hl-fn">Cos</span>(pi) <span class="hl-op">+</span> <span class="hl-num">0.5</span>)</code></pre>
+<pre class="wbm-output">cos(0) = 1
+cos(pi) rounded = -1</pre>
+</figure>
+<h4 id="ref-cos--see-also">See also</h4>
+<p>Sin · Tan · <a class="wbm-xref" href="#ref-atn" data-anchor="ref-atn">Atn</a> · <a class="wbm-xref" href="#math" data-anchor="math">math</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-createimage">
+<h2 id="ref-createimage">CreateImage</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Graphics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>CreateImage(w As Integer, h As Integer) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Creates a new transparent image of <em>w</em> by <em>h</em> pixels and returns its handle, a whole number that the other image
+commands use. A transparent image shows nothing until its pixels are set.</p>
+<h4 id="ref-createimage--parameters">Parameters</h4>
+<ul>
+<li><em>w</em> — the width in pixels, an <code>Integer</code> from 1 to 2048.</li>
+<li><em>h</em> — the height in pixels, an <code>Integer</code> from 1 to 2048.</li>
+</ul>
+<h4 id="ref-createimage--returns">Returns</h4>
+<p>An <code>Integer</code> handle.</p>
+<h4 id="ref-createimage--errors">Errors</h4>
+<ul>
+<li>Runtime error rt5 (Illegal function call) when <em>w</em> or <em>h</em> is outside 1 to 2048.</li>
+<li>Runtime error rt7 (Out of memory) when the program already holds 1024 images. Free the images that it no longer
+needs with <a class="wbm-xref" href="#ref-freeimage" data-anchor="ref-freeimage">FreeImage</a>.</li>
+</ul>
+<h4 id="ref-createimage--remarks">Remarks</h4>
+<ul>
+<li>Set the pixels with SetPixel and read them with GetPixel. A pixel that was never set is transparent, and
+<code>GetPixel</code> reports it as -1.</li>
+<li>LoadImage loads a picture from the project's assets folder, and returns a handle in the same way.</li>
+<li>A handle is not reused after <a class="wbm-xref" href="#ref-freeimage" data-anchor="ref-freeimage">FreeImage</a>. Each new image gets a new number.</li>
+<li>The chapter <a class="wbm-xref" href="#images" data-anchor="images">images</a> builds pictures pixel by pixel.</li>
+</ul>
+<h4 id="ref-createimage--example">Example</h4>
+<figure class="wbm-example" data-example="reference-c-26" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.26</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' CreateImage makes a transparent image; ImageWidth and ImageHeight measure it</span>
+<span class="hl-kw">Dim</span> sprite <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+sprite <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span class="hl-num">32</span>, <span class="hl-num">16</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;width: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">ImageWidth</span>(sprite) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, height: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">ImageHeight</span>(sprite)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;pixel 0, 0 is transparent: &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-fn">GetPixel</span>(sprite, <span class="hl-num">0</span>, <span class="hl-num">0</span>) <span class="hl-op">=</span> <span class="hl-op">-</span><span class="hl-num">1</span>)
+<span class="hl-fn">FreeImage</span> sprite</code></pre>
+<pre class="wbm-output">width: 32, height: 16
+pixel 0, 0 is transparent: True</pre>
+</figure>
+<figure class="wbm-example" data-example="reference-c-27" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.27</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' An image needs at least one pixel in each direction</span>
+<span class="hl-kw">Print</span> <span class="hl-fn">CreateImage</span>(<span class="hl-num">0</span>, <span class="hl-num">10</span>)</code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
+</figure>
+<h4 id="ref-createimage--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-freeimage" data-anchor="ref-freeimage">FreeImage</a> · LoadImage · SetPixel · GetPixel · <a class="wbm-xref" href="#images" data-anchor="images">images</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-crlf">
+<h2 id="ref-crlf">CRLF</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Constant · Constant</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>CRLF As String</code></td><td><code>String</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>A constant string of two characters: a carriage return followed by a line feed, the pair of characters that many text
+formats use to end a line.</p>
+<h4 id="ref-crlf--parameters">Parameters</h4>
+<p>None. <code>CRLF</code> is a constant, so it has no parentheses.</p>
+<h4 id="ref-crlf--errors">Errors</h4>
+<p>None.</p>
+<h4 id="ref-crlf--remarks">Remarks</h4>
+<ul>
+<li><code>Len(CRLF)</code> is 2. The first character has code 13, and the second, LF, has code 10.</li>
+<li>Join it with text when a text file or a message needs the two-character line end: <code>&quot;first&quot; &amp; CRLF &amp; &quot;second&quot;</code>.</li>
+<li>The built-in constants TAB and QUOTE are used in the same way.</li>
+</ul>
+<h4 id="ref-crlf--example">Example</h4>
+<figure class="wbm-example" data-example="reference-c-28" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.28</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' CRLF is a carriage return followed by a line feed</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;length: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Len</span>(<span class="hl-fn">CRLF</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;codes: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Asc</span>(<span class="hl-fn">CRLF</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; and &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Asc</span>(<span class="hl-fn">Right</span>(<span class="hl-fn">CRLF</span>, <span class="hl-num">1</span>))</code></pre>
+<pre class="wbm-output">length: 2
+codes: 13 and 10</pre>
+</figure>
+<h4 id="ref-crlf--see-also">See also</h4>
+<p>LF · TAB · QUOTE · <a class="wbm-xref" href="#ref-chr" data-anchor="ref-chr">Chr</a> · <a class="wbm-xref" href="#strings" data-anchor="strings">strings</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-csng">
+<h2 id="ref-csng">CSng</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Math</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>CSng(x As Integer) As Single</code></td><td><code>Single</code></td></tr>
+<tr><td><code>CSng(x As Long) As Single</code></td><td><code>Single</code></td></tr>
+<tr><td><code>CSng(x As Single) As Single</code></td><td><code>Single</code></td></tr>
+<tr><td><code>CSng(x As Double) As Single</code></td><td><code>Single</code></td></tr>
+<tr><td><code>CSng(x As Boolean) As Single</code></td><td><code>Single</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Converts <em>x</em> to a <code>Single</code>, a 32-bit floating-point number. The value is rounded to the precision of a <code>Single</code>, about
+seven significant digits.</p>
+<h4 id="ref-csng--parameters">Parameters</h4>
+<ul>
+<li><em>x</em> — the value to convert: an <code>Integer</code>, a <code>Long</code>, a <code>Single</code>, a <code>Double</code> or a <code>Boolean</code>. An enum value is converted
+too, as its <code>Integer</code>.</li>
+</ul>
+<h4 id="ref-csng--returns">Returns</h4>
+<p>A <code>Single</code>.</p>
+<h4 id="ref-csng--errors">Errors</h4>
+<p>None.</p>
+<h4 id="ref-csng--remarks">Remarks</h4>
+<ul>
+<li>A <code>Single</code> takes half the memory of a <code>Double</code>, but its precision is lower. Above 16777216 it cannot store every whole
+number: <code>CSng(16777217)</code> is 16777216.</li>
+<li><code>CDbl(CSng(0.1))</code> is not exactly 0.1, because 0.1 has no exact binary form and the <code>Single</code> rounds it again.</li>
+<li>Use <a class="wbm-xref" href="#ref-cdbl" data-anchor="ref-cdbl">CDbl</a> to go back to a <code>Double</code>. It keeps the value the <code>Single</code> holds.</li>
+</ul>
+<h4 id="ref-csng--example">Example</h4>
+<figure class="wbm-example" data-example="reference-c-29" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.29</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' CSng keeps about seven digits; the rounding shows in the comparison</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;CSng(0.1) = &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CSng</span>(<span class="hl-num">0.1</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;CSng(16777217) = &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CSng</span>(<span class="hl-num">16777217</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;CDbl(CSng(0.1)) = 0.1 is &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-fn">CDbl</span>(<span class="hl-fn">CSng</span>(<span class="hl-num">0.1</span>)) <span class="hl-op">=</span> <span class="hl-num">0.1</span>)</code></pre>
+<pre class="wbm-output">CSng(0.1) = 0.1
+CSng(16777217) = 16777216
+CDbl(CSng(0.1)) = 0.1 is False</pre>
+</figure>
+<h4 id="ref-csng--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-cdbl" data-anchor="ref-cdbl">CDbl</a> · <a class="wbm-xref" href="#ref-cint" data-anchor="ref-cint">CInt</a> · <a class="wbm-xref" href="#ref-clng" data-anchor="ref-clng">CLng</a> · <a class="wbm-xref" href="#types" data-anchor="types">types</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-ctype">
+<h2 id="ref-ctype">CType</h2>
+<p><em>Keyword</em></p>
+<pre class="wbm-syntax">CType(<var>expression</var>, <var>type</var>)</pre>
+<p>Converts a value to <em>type</em> or checks that a class reference is of that class. For numbers it does the same as the
+<code>C</code> conversion functions. For classes it checks the object at run time, as <a class="wbm-xref" href="#ref-directcast" data-anchor="ref-directcast">DirectCast</a> does.</p>
+<h4 id="ref-ctype--parameters">Parameters</h4>
+<ul>
+<li><em>expression</em> — the value to convert. Numbers, <code>Boolean</code> values, enum values and class references can be converted.</li>
+<li><em>type</em> — the type to convert to: a numeric type, an enum, or a class or interface.</li>
+</ul>
+<h4 id="ref-ctype--returns">Returns</h4>
+<p>A value of <em>type</em>.</p>
+<h4 id="ref-ctype--errors">Errors</h4>
+<ul>
+<li>Compile error WB2132 when the conversion is not allowed, for example from a <code>String</code> to an <code>Integer</code>. Use
+Val to read a number from text.</li>
+<li>Runtime error rt13 (Type mismatch) when <em>type</em> is a class and the object is not of that class.</li>
+</ul>
+<h4 id="ref-ctype--remarks">Remarks</h4>
+<ul>
+<li>Converting to a numeric type rounds in the same way as <a class="wbm-xref" href="#ref-cint" data-anchor="ref-cint">CInt</a>, <a class="wbm-xref" href="#ref-clng" data-anchor="ref-clng">CLng</a>, <a class="wbm-xref" href="#ref-csng" data-anchor="ref-csng">CSng</a> and <a class="wbm-xref" href="#ref-cdbl" data-anchor="ref-cdbl">CDbl</a>: <code>CType(3.7, Integer)</code>
+is 4, and <code>CType(True, Integer)</code> is -1.</li>
+<li>Converting an <code>Integer</code> to an enum takes the number as it is. <code>CType(9, Light)</code> gives an enum value that matches no
+member, and the program does not check it.</li>
+<li><code>Nothing</code> stays <code>Nothing</code> when converted to a class.</li>
+<li><code>CType</code> can be followed by a member, as in <code>CType(shape, Circle).Radius</code>.</li>
+<li>TryCast gives <code>Nothing</code> instead of an error when the class does not match, and it does not convert numbers.</li>
+</ul>
+<h4 id="ref-ctype--example">Example</h4>
+<figure class="wbm-example" data-example="reference-c-30" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.30</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' CType converts numbers, Booleans and enum values</span>
+<span class="hl-kw">Enum</span> Light
+    Red
+    Yellow
+    Green <span class="hl-op">=</span> <span class="hl-num">10</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Enum</span>
+<span class="hl-kw">Dim</span> lamp <span class="hl-kw">As</span> Light <span class="hl-op">=</span> <span class="hl-kw">CType</span>(<span class="hl-num">10</span>, Light)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;lamp is green: &quot;</span> <span class="hl-op">&amp;</span> (lamp <span class="hl-op">=</span> Light.Green)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;as a number: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-kw">CType</span>(lamp, <span class="hl-type">Integer</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;CType(3.7, Integer) = &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-kw">CType</span>(<span class="hl-num">3.7</span>, <span class="hl-type">Integer</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;CType(True, Integer) = &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-kw">CType</span>(<span class="hl-kw">True</span>, <span class="hl-type">Integer</span>)</code></pre>
+<pre class="wbm-output">lamp is green: True
+as a number: 10
+CType(3.7, Integer) = 4
+CType(True, Integer) = -1</pre>
+</figure>
+<figure class="wbm-example" data-example="reference-c-31" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.31</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' CType does not read numbers from text; Val does that</span>
+<span class="hl-kw">Dim</span> text <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;42&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-kw">CType</span>(text, <span class="hl-type">Integer</span>)</code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2132</code>.</p>
+</figure>
+<aside class="wbm-callout wbm-callout-qbasic">
+<p class="wbm-callout-title">QBasic and VB</p>
+<p>QBasic has no <code>CType</code>. Its conversion functions are <code>CINT</code>, <code>CLNG</code>, <code>CSNG</code> and <code>CDBL</code>, which WasBas also has. <code>CType</code>
+comes from Visual Basic .NET, where it also converts to and from enum values and classes.</p>
+</aside>
+<h4 id="ref-ctype--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-directcast" data-anchor="ref-directcast">DirectCast</a> · TryCast · <a class="wbm-xref" href="#ref-cint" data-anchor="ref-cint">CInt</a> · <a class="wbm-xref" href="#enums-operators" data-anchor="enums-operators">enums-operators</a> · <a class="wbm-xref" href="#inheritance" data-anchor="inheritance">inheritance</a></p>
+</section>
+</article>

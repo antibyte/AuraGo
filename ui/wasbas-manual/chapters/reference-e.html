@@ -1,0 +1,517 @@
+<article class="wbm-chapter" data-chapter="reference-e" data-part="reference">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Reference E</p><h1 id="reference-e">Ellipse to Exp</h1><p class="wbm-chapter-summary">The builtin Ellipse, the keywords, builtins and the Exception class from Else to Exp, with their forms, rules and examples.</p></header>
+<p>This part of the reference covers every keyword and builtin whose name starts with E, and the prelude class <code>Exception</code>.
+Each entry gives the form, the rules and an example. Where a keyword belongs to a larger statement, its entry explains
+its place there and points to the main entry.</p>
+<section class="wbm-entry" data-anchor="ref-ellipse">
+<h2 id="ref-ellipse">Ellipse</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Graphics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>Ellipse x As Double, y As Double, rx As Double, ry As Double, color As Integer, filled As Boolean = True</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<p>Draws an ellipse with its centre at <em>x</em>, <em>y</em> and the radii <em>rx</em> (across) and <em>ry</em> (up and down). With <code>filled</code> left out or
+<code>True</code>, the ellipse is filled with <em>color</em>. With <code>filled</code> <code>False</code>, only its outline is drawn.</p>
+<h4 id="ref-ellipse--parameters">Parameters</h4>
+<ul>
+<li><em>x</em>, <em>y</em> — the centre of the ellipse, as <code>Double</code> values in pixels, or in world units while a <a class="wbm-xref" href="#ref-camera" data-anchor="ref-camera">Camera</a> is on.</li>
+<li><em>rx</em>, <em>ry</em> — the horizontal and the vertical radius in pixels, as <code>Double</code> values. Equal radii give a circle.</li>
+<li><em>color</em> — the colour as an <code>Integer</code>, such as <code>RGB(255, 200, 0)</code>.</li>
+<li><em>filled</em> — a <code>Boolean</code> that defaults to <code>True</code>.</li>
+</ul>
+<h4 id="ref-ellipse--errors">Errors</h4>
+<p>None. A radius of 0 or less on either axis, or a centre that is not a finite number, draws nothing and raises no error.</p>
+<h4 id="ref-ellipse--remarks">Remarks</h4>
+<ul>
+<li>Only the low 24 bits of <em>color</em> are used. Build the colour with RGB, which keeps them in the right order.</li>
+<li><a class="wbm-xref" href="#ref-circle" data-anchor="ref-circle">Circle</a> is the same command for an ellipse with equal radii.</li>
+<li>Until the program calls <a class="wbm-xref" href="#ref-flip" data-anchor="ref-flip">Flip</a> for the first time, drawing shows at once. After that, a drawing reaches the screen
+only at the next <code>Flip</code>.</li>
+<li>The chapter <a class="wbm-xref" href="#drawing-commands" data-anchor="drawing-commands">drawing-commands</a> lists every shape command.</li>
+</ul>
+<h4 id="ref-ellipse--example">Example</h4>
+<figure class="wbm-example" data-example="reference-e-1" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Filled and outlined ellipses</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A filled ellipse, an outlined one, and a small circle as an ellipse with equal radii</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">16</span>, <span class="hl-num">24</span>, <span class="hl-num">48</span>)
+<span class="hl-fn">Ellipse</span> <span class="hl-num">80</span>, <span class="hl-num">90</span>, <span class="hl-num">60</span>, <span class="hl-num">30</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">0</span>, <span class="hl-num">180</span>, <span class="hl-num">120</span>)
+<span class="hl-fn">Ellipse</span> <span class="hl-num">240</span>, <span class="hl-num">90</span>, <span class="hl-num">60</span>, <span class="hl-num">30</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">200</span>, <span class="hl-num">0</span>), <span class="hl-kw">False</span>
+<span class="hl-fn">Ellipse</span> <span class="hl-num">160</span>, <span class="hl-num">90</span>, <span class="hl-num">12</span>, <span class="hl-num">12</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">200</span>, <span class="hl-num">60</span>, <span class="hl-num">200</span>)
+<span class="hl-fn">Flip</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-ace320ebb9f20c92.png" alt="Screenshot of Filled and outlined ellipses" width="320" height="180">
+</figure>
+<h4 id="ref-ellipse--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-circle" data-anchor="ref-circle">Circle</a> · Triangle · Rect · RGB · <a class="wbm-xref" href="#drawing-commands" data-anchor="drawing-commands">drawing-commands</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-else">
+<h2 id="ref-else">Else</h2>
+<p><em>Keyword</em></p>
+<pre class="wbm-syntax">If <var>condition</var> Then
+    <var>statements</var>
+Else
+    <var>else statements</var>
+End If
+
+If <var>condition</var> Then <var>statements</var> <span class="wbm-opt">[Else <var>else statements</var>]</span></pre>
+<p>Starts the branch of an <code>If</code> statement that runs when no condition before it was <code>True</code>. In a block <code>If</code>, the <code>Else</code>
+branch runs when the <code>If</code> condition and every <code>ElseIf</code> condition are <code>False</code>. In a single-line <code>If</code>, the words after
+<code>Else</code> on the same line form the branch that runs when the condition is <code>False</code>.</p>
+<h4 id="ref-else--remarks">Remarks</h4>
+<ul>
+<li>A block <code>If</code> has at most one <code>Else</code>, and it comes after every <code>ElseIf</code> clause. An <code>ElseIf</code> after <code>Else</code>, or a second
+<code>Else</code>, is compile error WB1018.</li>
+<li>A single-line <code>If</code> has an <code>Else</code> part and no <code>ElseIf</code>. The statements of both parts must be allowed in a single-line
+<code>If</code>; a <code>For</code>, <code>Do</code>, <code>While</code> or <code>Select</code> there is compile error WB1027.</li>
+<li>An <code>Else</code> that does not belong to an open <code>If</code> is compile error WB1014. The block <code>If</code> is described in
+<a class="wbm-xref" href="#control-flow" data-anchor="control-flow">control-flow</a>.</li>
+</ul>
+<h4 id="ref-else--example">Example</h4>
+<figure class="wbm-example" data-example="reference-e-2" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example E.2</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Else runs when the condition is False; the single-line form has one too</span>
+<span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> n <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">3</span>
+    <span class="hl-kw">If</span> n <span class="hl-kw">Mod</span> <span class="hl-num">2</span> <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span>
+        <span class="hl-kw">Print</span> n <span class="hl-op">&amp;</span> <span class="hl-str">&quot; is even&quot;</span>
+    <span class="hl-kw">Else</span>
+        <span class="hl-kw">Print</span> n <span class="hl-op">&amp;</span> <span class="hl-str">&quot; is odd&quot;</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">If</span>
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Dim</span> flag <span class="hl-kw">As</span> <span class="hl-type">Boolean</span> <span class="hl-op">=</span> (n <span class="hl-op">&gt;</span> <span class="hl-num">3</span>)
+<span class="hl-kw">If</span> flag <span class="hl-kw">Then</span> <span class="hl-kw">Print</span> <span class="hl-str">&quot;done&quot;</span> <span class="hl-kw">Else</span> <span class="hl-kw">Print</span> <span class="hl-str">&quot;not done&quot;</span></code></pre>
+<pre class="wbm-output">1 is odd
+2 is even
+3 is odd
+done</pre>
+</figure>
+<h4 id="ref-else--errors">Errors</h4>
+<ul>
+<li>Compile error WB1018 when an <code>ElseIf</code> follows <code>Else</code>, or when a second <code>Else</code> appears in the same <code>If</code>.</li>
+<li>Compile error WB1014 when <code>Else</code> stands outside an <code>If</code>.</li>
+<li>Compile error WB1027 when a single-line <code>If</code> holds a statement that needs a block.</li>
+</ul>
+<h4 id="ref-else--see-also">See also</h4>
+<p>If · <a class="wbm-xref" href="#ref-elseif" data-anchor="ref-elseif">ElseIf</a> · <a class="wbm-xref" href="#ref-end" data-anchor="ref-end">End</a> · <a class="wbm-xref" href="#control-flow" data-anchor="control-flow">control-flow</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-elseif">
+<h2 id="ref-elseif">ElseIf</h2>
+<p><em>Keyword</em></p>
+<pre class="wbm-syntax">If <var>condition</var> Then
+    <var>statements</var>
+ElseIf <var>condition</var> Then
+    <var>statements</var>
+<span class="wbm-opt">[ElseIf <var>condition</var> Then
+    <var>statements</var>]</span>
+<span class="wbm-opt">[Else
+    <var>else statements</var>]</span>
+End If</pre>
+<p>Adds a test to a block <code>If</code>. The conditions are tested in order, from the <code>If</code> down to the last <code>ElseIf</code>, and only the
+first one that is <code>True</code> runs its statements. The rest are skipped, and so is the <code>Else</code> branch.</p>
+<h4 id="ref-elseif--remarks">Remarks</h4>
+<ul>
+<li>An <code>ElseIf</code> condition is tested only when every condition before it was <code>False</code>, so it may rely on those tests having
+failed.</li>
+<li>Any number of <code>ElseIf</code> clauses may follow the <code>If</code>. They must come before the <code>Else</code>.</li>
+<li>A single-line <code>If</code> has no <code>ElseIf</code>. Write a block <code>If</code> when you need one.</li>
+<li>An <code>ElseIf</code> after an <code>Else</code> is compile error WB1018.</li>
+</ul>
+<h4 id="ref-elseif--example">Example</h4>
+<figure class="wbm-example" data-example="reference-e-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example E.3</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' ElseIf tests the next condition only when the ones before it were False</span>
+<span class="hl-kw">Dim</span> score <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> score <span class="hl-op">=</span> <span class="hl-num">95</span> <span class="hl-kw">To</span> <span class="hl-num">55</span> <span class="hl-kw">Step</span> <span class="hl-op">-</span><span class="hl-num">20</span>
+    <span class="hl-kw">If</span> score <span class="hl-op">&gt;=</span> <span class="hl-num">90</span> <span class="hl-kw">Then</span>
+        <span class="hl-kw">Print</span> score <span class="hl-op">&amp;</span> <span class="hl-str">&quot;: A&quot;</span>
+    <span class="hl-kw">ElseIf</span> score <span class="hl-op">&gt;=</span> <span class="hl-num">80</span> <span class="hl-kw">Then</span>
+        <span class="hl-kw">Print</span> score <span class="hl-op">&amp;</span> <span class="hl-str">&quot;: B&quot;</span>
+    <span class="hl-kw">ElseIf</span> score <span class="hl-op">&gt;=</span> <span class="hl-num">70</span> <span class="hl-kw">Then</span>
+        <span class="hl-kw">Print</span> score <span class="hl-op">&amp;</span> <span class="hl-str">&quot;: C&quot;</span>
+    <span class="hl-kw">Else</span>
+        <span class="hl-kw">Print</span> score <span class="hl-op">&amp;</span> <span class="hl-str">&quot;: below C&quot;</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">If</span>
+<span class="hl-kw">Next</span></code></pre>
+<pre class="wbm-output">95: A
+75: C
+55: below C</pre>
+</figure>
+<h4 id="ref-elseif--errors">Errors</h4>
+<ul>
+<li>Compile error WB1018 when an <code>ElseIf</code> follows an <code>Else</code>.</li>
+<li>Compile error WB1014 when <code>ElseIf</code> stands outside an <code>If</code>.</li>
+</ul>
+<h4 id="ref-elseif--see-also">See also</h4>
+<p>If · <a class="wbm-xref" href="#ref-else" data-anchor="ref-else">Else</a> · <a class="wbm-xref" href="#ref-end" data-anchor="ref-end">End</a> · <a class="wbm-xref" href="#control-flow" data-anchor="control-flow">control-flow</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-end">
+<h2 id="ref-end">End</h2>
+<p><em>Statement</em></p>
+<pre class="wbm-syntax">End <span class="wbm-opt">[<var>exit code</var>]</span>
+End {If | Select | Sub | Function | Type | Class | Interface | Enum | Property | Operator | Try | Get | Set}</pre>
+<p>On its own, <code>End</code> stops the program at once. With an <em>exit code</em> it stops the program and gives that code to the host.
+Followed by one of the block words, <code>End</code> closes the block that the word names: <code>End If</code>, <code>End Select</code>, <code>End Sub</code>,
+<code>End Function</code>, <code>End Type</code>, <code>End Class</code>, <code>End Interface</code>, <code>End Enum</code>, <code>End Property</code>, <code>End Operator</code>, <code>End Try</code>, and
+the accessor blocks <code>End Get</code> and <code>End Set</code>.</p>
+<h4 id="ref-end--parameters">Parameters</h4>
+<ul>
+<li><em>exit code</em> — an expression that gives the exit code of the program. <code>End 3</code> stops the program with exit code 3.</li>
+</ul>
+<h4 id="ref-end--errors">Errors</h4>
+<ul>
+<li><code>End With</code>, <code>End Using</code>, <code>End SyncLock</code>, <code>End Structure</code>, <code>End Module</code> and <code>End Namespace</code> are not supported in
+this version of WasBas; each is compile error WB4001.</li>
+<li>A block closed with the wrong word, or not closed at all, is compile error WB1013 or WB1014.</li>
+</ul>
+<h4 id="ref-end--remarks">Remarks</h4>
+<ul>
+<li>The statements after an <code>End</code> that runs are not executed. The output printed before the <code>End</code> stays as it is.</li>
+<li><code>End</code> cannot be caught by a <code>Try</code> statement, like the run limits, stack overflow (error 28) and out of memory
+(error 7). See <a class="wbm-xref" href="#exceptions" data-anchor="exceptions">exceptions</a>.</li>
+<li><code>Stop</code> pauses the debugger, and it does nothing in a normal run. It does not end the program.</li>
+</ul>
+<h4 id="ref-end--example">Example</h4>
+<figure class="wbm-example" data-example="reference-e-4" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example E.4</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' End stops the program; the lines after it never run</span>
+<span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> n <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">10</span>
+    <span class="hl-kw">If</span> n <span class="hl-op">=</span> <span class="hl-num">4</span> <span class="hl-kw">Then</span> <span class="hl-kw">End</span>
+    <span class="hl-kw">Print</span> n;
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;not reached&quot;</span></code></pre>
+<pre class="wbm-output"> 1 2 3</pre>
+</figure>
+<h4 id="ref-end--see-also">See also</h4>
+<p>If · Select · Stop · <a class="wbm-xref" href="#exceptions" data-anchor="exceptions">exceptions</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-enum">
+<h2 id="ref-enum">Enum</h2>
+<p><em>Statement</em></p>
+<pre class="wbm-syntax"><span class="wbm-opt">[Public]</span> Enum <var>name</var>
+    <var>member</var> <span class="wbm-opt">[= <var>value</var>]</span>
+    ...
+End Enum</pre>
+<p>Declares an enumeration: a named type whose values are a list of named Integer constants. Each member is written
+<code>*name*.*member*</code>, as in <code>Level.High</code>.</p>
+<h4 id="ref-enum--parameters">Parameters</h4>
+<ul>
+<li><em>name</em> — the name of the new type.</li>
+<li><em>member</em> — a name for one value of the type.</li>
+<li><em>value</em> — an Integer constant that gives the number of the member.</li>
+</ul>
+<h4 id="ref-enum--remarks">Remarks</h4>
+<ul>
+<li>The first member is 0 unless it has a value. Each member without a value is one more than the member before it, so a
+member that follows <code>Medium = 5</code> is 6.</li>
+<li>A member value must be an Integer constant; any other value is compile error WB2215.</li>
+<li>An enum is a type of its own. A variable declared <code>As Level</code> accepts only <code>Level</code> values. Its default is the number 0,
+even when no member has that value.</li>
+<li>Enum values compare with <code>=</code>, <code>&lt;&gt;</code>, <code>&lt;</code>, <code>&gt;</code>, <code>&lt;=</code> and <code>&gt;=</code>, and <code>Select Case</code> works on them.</li>
+<li>Conversions are explicit: <code>CInt</code> gives the number of a value, and <code>CType</code> turns a number back into the type without
+checking it. <code>Print</code> and <code>&amp;</code> show the number.</li>
+<li><code>Public Enum</code> makes the type visible to other modules, as in <a class="wbm-xref" href="#modules" data-anchor="modules">modules</a>.</li>
+</ul>
+<h4 id="ref-enum--example">Example</h4>
+<figure class="wbm-example" data-example="reference-e-5" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example E.5</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' An enum names related Integer constants and is a type of its own</span>
+<span class="hl-kw">Enum</span> Level
+    Low
+    Medium <span class="hl-op">=</span> <span class="hl-num">5</span>
+    High
+<span class="hl-kw">End</span> <span class="hl-kw">Enum</span>
+<span class="hl-kw">Dim</span> lamp <span class="hl-kw">As</span> Level <span class="hl-op">=</span> Level.Medium
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Medium is &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CInt</span>(lamp)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;High is &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CInt</span>(Level.High)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Medium &lt; High: &quot;</span> <span class="hl-op">&amp;</span> (lamp <span class="hl-op">&lt;</span> Level.High)
+<span class="hl-kw">Dim</span> spare <span class="hl-kw">As</span> Level
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;unset is &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CInt</span>(spare)</code></pre>
+<pre class="wbm-output">Medium is 5
+High is 6
+Medium &lt; High: True
+unset is 0</pre>
+</figure>
+<h4 id="ref-enum--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-else" data-anchor="ref-else">Else</a> · Integer · <a class="wbm-xref" href="#ref-cint" data-anchor="ref-cint">CInt</a> · <a class="wbm-xref" href="#enums-operators" data-anchor="enums-operators">enums-operators</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-eqv">
+<h2 id="ref-eqv">Eqv</h2>
+<p><em>Operator</em></p>
+<pre class="wbm-syntax"><var>left</var> Eqv <var>right</var></pre>
+<p>Gives the logical equivalence of two values. On <code>Boolean</code> values the result is <code>True</code> when both sides are equal, and
+<code>False</code> when they differ. On whole numbers the operator works bit by bit: a bit of the result is 1 where the two bits
+are equal.</p>
+<h4 id="ref-eqv--remarks">Remarks</h4>
+<ul>
+<li><code>a Eqv b</code> is the same as <code>Not (a Xor b)</code>.</li>
+<li><code>Eqv</code> has a lower precedence than <code>Xor</code> and a higher one than <code>Imp</code>, so <code>a Xor b Eqv c</code> means <code>(a Xor b) Eqv c</code>. Use
+parentheses when you are not sure. The full table is in <a class="wbm-xref" href="#operators" data-anchor="operators">operators</a>.</li>
+<li>Both sides must be <code>Boolean</code>, or both whole numbers, which may have different widths. A <code>Boolean</code> with a number is
+compile error WB2102.</li>
+</ul>
+<h4 id="ref-eqv--example">Example</h4>
+<figure class="wbm-example" data-example="reference-e-6" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example E.6</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Eqv is True where both sides agree; on numbers it works bit by bit</span>
+<span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">12</span>
+<span class="hl-kw">Dim</span> b <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">10</span>
+<span class="hl-kw">Print</span> a <span class="hl-kw">Eqv</span> b
+<span class="hl-kw">Print</span> (<span class="hl-num">3</span> <span class="hl-op">&gt;</span> <span class="hl-num">2</span>) <span class="hl-kw">Eqv</span> (<span class="hl-num">5</span> <span class="hl-op">&gt;</span> <span class="hl-num">9</span>)
+<span class="hl-kw">Print</span> <span class="hl-kw">True</span> <span class="hl-kw">Eqv</span> <span class="hl-kw">True</span></code></pre>
+<pre class="wbm-output">-7
+False
+True</pre>
+</figure>
+<h4 id="ref-eqv--see-also">See also</h4>
+<p>Xor · Imp · Not · <a class="wbm-xref" href="#operators" data-anchor="operators">operators</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-erase">
+<h2 id="ref-erase">Erase</h2>
+<p><em>Statement</em></p>
+<pre class="wbm-syntax">Erase <var>array</var> <span class="wbm-opt">[, <var>array</var> ...]</span></pre>
+<p>Resets one or more arrays. A dynamic array becomes empty, and a fixed-size array is cleared.</p>
+<h4 id="ref-erase--parameters">Parameters</h4>
+<ul>
+<li><em>array</em> — the name of an array variable. Several names are separated by commas.</li>
+</ul>
+<h4 id="ref-erase--errors">Errors</h4>
+<ul>
+<li>Compile error WB2107 when a name is not an array.</li>
+</ul>
+<h4 id="ref-erase--remarks">Remarks</h4>
+<ul>
+<li>A dynamic array, declared with <code>Dim a() As Integer</code> and sized with <code>ReDim</code>, is released. Its upper bound becomes -1, so
+<code>UBound</code> gives -1 until the next <code>ReDim</code>.</li>
+<li>A fixed-size array, declared with <code>Dim a(2) As Integer</code>, keeps its bounds. Every element becomes 0, <code>False</code> or the
+empty string.</li>
+<li>After <code>Erase</code>, a <code>ReDim</code> of a dynamic array allocates it again, with every element set to its default value.</li>
+<li>The arrays themselves are described in <a class="wbm-xref" href="#arrays" data-anchor="arrays">arrays</a>.</li>
+</ul>
+<h4 id="ref-erase--example">Example</h4>
+<figure class="wbm-example" data-example="reference-e-7" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example E.7</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Erase empties a dynamic array and clears a fixed one</span>
+<span class="hl-kw">Dim</span> dyn() <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">ReDim</span> dyn(<span class="hl-num">2</span>)
+dyn(<span class="hl-num">1</span>) <span class="hl-op">=</span> <span class="hl-num">5</span>
+<span class="hl-kw">Dim</span> fixed(<span class="hl-num">2</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+fixed(<span class="hl-num">1</span>) <span class="hl-op">=</span> <span class="hl-num">7</span>
+<span class="hl-kw">Erase</span> dyn, fixed
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;dynamic upper bound: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">UBound</span>(dyn)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;fixed element: &quot;</span> <span class="hl-op">&amp;</span> fixed(<span class="hl-num">1</span>)
+<span class="hl-kw">ReDim</span> dyn(<span class="hl-num">2</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;after ReDim: &quot;</span> <span class="hl-op">&amp;</span> dyn(<span class="hl-num">1</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">UBound</span>(dyn)</code></pre>
+<pre class="wbm-output">dynamic upper bound: -1
+fixed element: 0
+after ReDim: 0 2</pre>
+</figure>
+<h4 id="ref-erase--see-also">See also</h4>
+<p>ReDim · LBound · UBound · <a class="wbm-xref" href="#arrays" data-anchor="arrays">arrays</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-exception">
+<h2 id="cls-exception">Exception</h2>
+<p><em>Class</em></p>
+<pre class="wbm-syntax">New Exception()
+New Exception(<var>message</var> As String)</pre>
+<p>The base class of every exception. <code>Throw</code> raises an object of this class or of a class that inherits from it, and a
+<code>Try</code> statement catches it by its type. <code>Exception</code> is part of the prelude, so a program can use it without an <code>Import</code>.</p>
+<p><code>Exception</code> has one property, <code>Message</code>, which gives the text of the exception. A program makes its own exception classes
+by inheriting from <code>Exception</code> and passing a text to <code>MyBase.New</code>.</p>
+<h4 id="cls-exception--remarks">Remarks</h4>
+<ul>
+<li><code>RuntimeError</code> is a subclass of <code>Exception</code>. Runtime errors caught by a <code>Try</code> statement are <code>RuntimeError</code> objects.</li>
+<li>In a <code>Catch</code> clause, the <code>Err</code> object gives the number and the description of the caught exception. An exception that
+is not a <code>RuntimeError</code> gives the number 1000 (Unhandled exception). The chapter <a class="wbm-xref" href="#exceptions" data-anchor="exceptions">exceptions</a> explains the rules.</li>
+<li>The class has the members <code>New</code> and <code>Message</code>, described below.</li>
+</ul>
+<h4 id="cls-exception--errors">Errors</h4>
+<ul>
+<li>Compile error WB2401 when <code>Throw</code> gets a value whose class does not inherit from <code>Exception</code>.</li>
+<li>Compile error WB2402 when <code>Throw</code> has no value outside a <code>Catch</code> clause.</li>
+</ul>
+<h4 id="cls-exception--example">Example</h4>
+<figure class="wbm-example" data-example="reference-e-8" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example E.8</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Exception carries a message; Throw raises it and Catch receives it</span>
+<span class="hl-kw">Class</span> BadInput
+    <span class="hl-kw">Inherits</span> Exception
+    <span class="hl-kw">Sub</span> <span class="hl-kw">New</span>(reason <span class="hl-kw">As</span> <span class="hl-type">String</span>)
+        <span class="hl-kw">MyBase</span>.<span class="hl-kw">New</span>(<span class="hl-str">&quot;bad input: &quot;</span> <span class="hl-op">&amp;</span> reason)
+    <span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+<span class="hl-kw">Sub</span> Check(value <span class="hl-kw">As</span> <span class="hl-type">Integer</span>)
+    <span class="hl-kw">If</span> value <span class="hl-op">&lt;</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span> <span class="hl-kw">Throw</span> <span class="hl-kw">New</span> BadInput(<span class="hl-str">&quot;negative&quot;</span>)
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;ok &quot;</span> <span class="hl-op">&amp;</span> value
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-kw">Try</span>
+    Check(<span class="hl-num">5</span>)
+    Check(<span class="hl-op">-</span><span class="hl-num">1</span>)
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;not printed&quot;</span>
+<span class="hl-kw">Catch</span> e <span class="hl-kw">As</span> Exception
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;caught: &quot;</span> <span class="hl-op">&amp;</span> e.Message
+<span class="hl-kw">End</span> <span class="hl-kw">Try</span>
+<span class="hl-kw">Dim</span> plain <span class="hl-kw">As</span> <span class="hl-kw">New</span> Exception()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;plain: &quot;</span> <span class="hl-op">&amp;</span> plain.Message</code></pre>
+<pre class="wbm-output">ok 5
+caught: bad input: negative
+plain: Exception</pre>
+</figure>
+<h4 id="cls-exception--see-also">See also</h4>
+<p>Throw · Try · <a class="wbm-xref" href="#ref-catch" data-anchor="ref-catch">Catch</a> · RuntimeError · <a class="wbm-xref" href="#exceptions" data-anchor="exceptions">exceptions</a></p>
+<section class="wbm-entry" data-anchor="cls-exception-new">
+<h3 id="cls-exception-new">Exception.New</h3>
+<p>Creates an exception. The constructor takes an optional text, which becomes the <code>Message</code>.</p>
+<h4 id="cls-exception-new--parameters">Parameters</h4>
+<ul>
+<li><em>message</em> — the text of the exception. Without it, the text is <code>Exception</code>.</li>
+</ul>
+<h4 id="cls-exception-new--returns">Returns</h4>
+<p>A new <code>Exception</code> object.</p>
+<h4 id="cls-exception-new--remarks">Remarks</h4>
+<ul>
+<li>A subclass sets its text by calling <code>MyBase.New(message)</code> as the first statement of its own constructor. Compile error
+WB2210 reports a call that stands anywhere else.</li>
+<li>A subclass whose base class has no constructor without parameters must call <code>MyBase.New</code> with arguments; otherwise it
+gets compile error WB2211.</li>
+</ul>
+<h4 id="cls-exception-new--example">Example</h4>
+<figure class="wbm-example" data-example="reference-e-9" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example E.9</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The constructor takes an optional message</span>
+<span class="hl-kw">Dim</span> plain <span class="hl-kw">As</span> <span class="hl-kw">New</span> Exception()
+<span class="hl-kw">Dim</span> named <span class="hl-kw">As</span> <span class="hl-kw">New</span> Exception(<span class="hl-str">&quot;disk full&quot;</span>)
+<span class="hl-kw">Print</span> plain.Message
+<span class="hl-kw">Print</span> named.Message</code></pre>
+<pre class="wbm-output">Exception
+disk full</pre>
+</figure>
+<h4 id="cls-exception-new--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-exception" data-anchor="cls-exception">Exception</a> · <a class="wbm-xref" href="#cls-exception-message" data-anchor="cls-exception-message">Exception.Message</a> · Throw</p>
+</section>
+<section class="wbm-entry" data-anchor="cls-exception-message">
+<h3 id="cls-exception-message">Exception.Message</h3>
+<p>A read-only property that gives the text of the exception.</p>
+<h4 id="cls-exception-message--returns">Returns</h4>
+<p>A <code>String</code>.</p>
+<h4 id="cls-exception-message--remarks">Remarks</h4>
+<ul>
+<li>The property has no setter. The text is given when the exception is created, through <code>New</code>.</li>
+<li>The property is overridable. A subclass replaces it with <code>Overrides ReadOnly Property Message As String</code> and a
+<code>Get</code> block. Reading <code>Message</code> through a variable of the base type then gives the new text, as the example shows.</li>
+</ul>
+<h4 id="cls-exception-message--example">Example</h4>
+<figure class="wbm-example" data-example="reference-e-10" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example E.10</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A subclass replaces Message; the Catch clause sees the new text</span>
+<span class="hl-kw">Class</span> OutOfFuel
+    <span class="hl-kw">Inherits</span> Exception
+    Public Level <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Sub</span> <span class="hl-kw">New</span>(lvl <span class="hl-kw">As</span> <span class="hl-type">Integer</span>)
+        <span class="hl-kw">MyBase</span>.<span class="hl-kw">New</span>(<span class="hl-str">&quot;fuel&quot;</span>)
+        Level <span class="hl-op">=</span> lvl
+    <span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+    Overrides ReadOnly <span class="hl-kw">Property</span> Message <span class="hl-kw">As</span> <span class="hl-type">String</span>
+        Get
+            <span class="hl-kw">Return</span> <span class="hl-str">&quot;out of fuel at level &quot;</span> <span class="hl-op">&amp;</span> Level
+        <span class="hl-kw">End</span> Get
+    <span class="hl-kw">End</span> <span class="hl-kw">Property</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+<span class="hl-kw">Dim</span> boxed <span class="hl-kw">As</span> Exception <span class="hl-op">=</span> <span class="hl-kw">New</span> OutOfFuel(<span class="hl-num">3</span>)
+<span class="hl-kw">Print</span> boxed.Message</code></pre>
+<pre class="wbm-output">out of fuel at level 3</pre>
+</figure>
+<h4 id="cls-exception-message--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-exception" data-anchor="cls-exception">Exception</a> · <a class="wbm-xref" href="#cls-exception-new" data-anchor="cls-exception-new">Exception.New</a> · <a class="wbm-xref" href="#exceptions" data-anchor="exceptions">exceptions</a></p>
+</section>
+</section>
+<section class="wbm-entry" data-anchor="ref-exit">
+<h2 id="ref-exit">Exit</h2>
+<p><em>Statement</em></p>
+<pre class="wbm-syntax">Exit {For | Do | While | Sub | Function | Select | Try}</pre>
+<p>Leaves the innermost block of the named kind at once. The program continues after the end of that block.</p>
+<h4 id="ref-exit--remarks">Remarks</h4>
+<ul>
+<li><code>Exit For</code> leaves the innermost <code>For</code> or <code>For Each</code> loop, and <code>Exit Do</code> and <code>Exit While</code> leave their loops.
+Each of them continues after the matching <code>Next</code>, <code>Loop</code> or <code>Wend</code>. See <a class="wbm-xref" href="#loops" data-anchor="loops">loops</a>.</li>
+<li><code>Exit Sub</code> returns from a <code>Sub</code>. <code>Exit Function</code> returns from a <code>Function</code> with the value assigned to the function's
+name so far. See <a class="wbm-xref" href="#procedures" data-anchor="procedures">procedures</a>.</li>
+<li><code>Exit Select</code> leaves a <code>Select Case</code> block. See <a class="wbm-xref" href="#control-flow" data-anchor="control-flow">control-flow</a>.</li>
+<li><code>Exit Try</code> leaves the <code>Try</code> block and runs its <code>Finally</code> clause, if there is one. See <a class="wbm-xref" href="#exceptions" data-anchor="exceptions">exceptions</a>.</li>
+<li>The block may be several levels out. An <code>Exit For</code> inside a <code>Do</code> loop inside a <code>For</code> loop leaves the <code>For</code> loop.</li>
+<li>An <code>Exit</code> cannot leave a <code>Finally</code> clause; the compiler reports WB2404 for it.</li>
+</ul>
+<h4 id="ref-exit--errors">Errors</h4>
+<ul>
+<li>Compile error WB1020 when no block of the named kind surrounds the statement. The message names the kind, as in
+&quot;'Exit For' is not inside a For block&quot;.</li>
+<li>Compile error WB1010 when the word after <code>Exit</code> is not one of the seven kinds.</li>
+<li>Compile error WB2404 when an <code>Exit</code> would leave a <code>Finally</code> clause.</li>
+</ul>
+<h4 id="ref-exit--example">Example</h4>
+<figure class="wbm-example" data-example="reference-e-11" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example E.11</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Exit Function leaves early with the value assigned so far</span>
+<span class="hl-kw">Function</span> FirstDivisor(n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    FirstDivisor <span class="hl-op">=</span> n
+    <span class="hl-kw">Dim</span> d <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">For</span> d <span class="hl-op">=</span> <span class="hl-num">2</span> <span class="hl-kw">To</span> n <span class="hl-op">-</span> <span class="hl-num">1</span>
+        <span class="hl-kw">If</span> n <span class="hl-kw">Mod</span> d <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span>
+            FirstDivisor <span class="hl-op">=</span> d
+            <span class="hl-kw">Exit</span> <span class="hl-kw">Function</span>
+        <span class="hl-kw">End</span> <span class="hl-kw">If</span>
+    <span class="hl-kw">Next</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;smallest divisor of 91: &quot;</span> <span class="hl-op">&amp;</span> FirstDivisor(<span class="hl-num">91</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;smallest divisor of 13: &quot;</span> <span class="hl-op">&amp;</span> FirstDivisor(<span class="hl-num">13</span>)</code></pre>
+<pre class="wbm-output">smallest divisor of 91: 7
+smallest divisor of 13: 13</pre>
+</figure>
+<h4 id="ref-exit--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-continue" data-anchor="ref-continue">Continue</a> · <a class="wbm-xref" href="#ref-for" data-anchor="ref-for">For</a> · <a class="wbm-xref" href="#ref-do" data-anchor="ref-do">Do</a> · While · Return · <a class="wbm-xref" href="#wb-1020" data-anchor="wb-1020">WB1020</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-exp">
+<h2 id="ref-exp">Exp</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Math</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>Exp(x As Double) As Double</code></td><td><code>Double</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns <em>e</em> (about 2.71828) raised to the power <em>x</em>. <code>Exp</code> is the inverse of <code>Log</code>, up to rounding.</p>
+<h4 id="ref-exp--parameters">Parameters</h4>
+<ul>
+<li><em>x</em> — the exponent, a <code>Double</code>. An <code>Integer</code> or <code>Single</code> argument is converted to <code>Double</code>.</li>
+</ul>
+<h4 id="ref-exp--returns">Returns</h4>
+<p>A <code>Double</code>.</p>
+<h4 id="ref-exp--errors">Errors</h4>
+<p>None. A very large <em>x</em> gives <code>Inf</code>, which <code>Print</code> writes as <code>Inf</code>.</p>
+<h4 id="ref-exp--remarks">Remarks</h4>
+<ul>
+<li><code>Exp(0)</code> is 1, and <code>Exp(x)</code> grows quickly with <em>x</em>.</li>
+<li>The result is a floating-point value. Compare results with a tolerance rather than with <code>=</code>, or round them with <code>CInt</code>
+first.</li>
+</ul>
+<h4 id="ref-exp--example">Example</h4>
+<figure class="wbm-example" data-example="reference-e-12" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example E.12</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Exp(0) is 1; the natural logarithm undoes Exp</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Exp(0) = &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Exp</span>(<span class="hl-num">0</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Log(Exp(2)) rounds to &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CInt</span>(<span class="hl-fn">Log</span>(<span class="hl-fn">Exp</span>(<span class="hl-num">2</span>)))
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Exp(10) is above 22000: &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-fn">Exp</span>(<span class="hl-num">10</span>) <span class="hl-op">&gt;</span> <span class="hl-num">22000</span>)</code></pre>
+<pre class="wbm-output">Exp(0) = 1
+Log(Exp(2)) rounds to 2
+Exp(10) is above 22000: True</pre>
+</figure>
+<h4 id="ref-exp--see-also">See also</h4>
+<p>Log · Sqr · <a class="wbm-xref" href="#math" data-anchor="math">math</a></p>
+</section>
+</article>

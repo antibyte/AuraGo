@@ -2493,6 +2493,2130 @@
       "chapter": "complete-game",
       "title": "Exercise 4"
     },
+    "classes": {
+      "chapter": "classes",
+      "title": "Classes and objects"
+    },
+    "classes--why-classes": {
+      "chapter": "classes",
+      "title": "Why classes"
+    },
+    "classes--declaring-a-class": {
+      "chapter": "classes",
+      "title": "Declaring a class"
+    },
+    "classes--fields": {
+      "chapter": "classes",
+      "title": "Fields"
+    },
+    "classes--access-modifiers": {
+      "chapter": "classes",
+      "title": "Access modifiers"
+    },
+    "classes--creating-objects-with-new": {
+      "chapter": "classes",
+      "title": "Creating objects with New"
+    },
+    "classes--constructors": {
+      "chapter": "classes",
+      "title": "Constructors"
+    },
+    "classes--me": {
+      "chapter": "classes",
+      "title": "Me"
+    },
+    "classes--methods": {
+      "chapter": "classes",
+      "title": "Methods"
+    },
+    "classes--nothing": {
+      "chapter": "classes",
+      "title": "Nothing"
+    },
+    "classes--properties": {
+      "chapter": "classes",
+      "title": "Properties"
+    },
+    "classes--default-properties": {
+      "chapter": "classes",
+      "title": "Default properties"
+    },
+    "classes--shared-members": {
+      "chapter": "classes",
+      "title": "Shared members"
+    },
+    "classes--common-mistakes": {
+      "chapter": "classes",
+      "title": "Common mistakes"
+    },
+    "classes--reading-a-private-field-from-outside": {
+      "chapter": "classes",
+      "title": "Reading a private field from outside"
+    },
+    "classes--changing-a-readonly-field-outside-its-constructor": {
+      "chapter": "classes",
+      "title": "Changing a ReadOnly field outside its constructor"
+    },
+    "classes--calling-an-instance-member-through-the-class-name": {
+      "chapter": "classes",
+      "title": "Calling an instance member through the class name"
+    },
+    "classes--using-an-object-that-is-nothing": {
+      "chapter": "classes",
+      "title": "Using an object that is Nothing"
+    },
+    "classes--declaring-a-class-inside-a-procedure": {
+      "chapter": "classes",
+      "title": "Declaring a class inside a procedure"
+    },
+    "classes--summary": {
+      "chapter": "classes",
+      "title": "Summary"
+    },
+    "classes--exercises": {
+      "chapter": "classes",
+      "title": "Exercises"
+    },
+    "classes--solutions": {
+      "chapter": "classes",
+      "title": "Solutions"
+    },
+    "classes--exercise-1": {
+      "chapter": "classes",
+      "title": "Exercise 1"
+    },
+    "classes--exercise-2": {
+      "chapter": "classes",
+      "title": "Exercise 2"
+    },
+    "classes--exercise-3": {
+      "chapter": "classes",
+      "title": "Exercise 3"
+    },
+    "classes--exercise-4": {
+      "chapter": "classes",
+      "title": "Exercise 4"
+    },
+    "inheritance": {
+      "chapter": "inheritance",
+      "title": "Inheritance"
+    },
+    "inheritance--inherits": {
+      "chapter": "inheritance",
+      "title": "Inherits"
+    },
+    "inheritance--constructors-in-a-derived-class": {
+      "chapter": "inheritance",
+      "title": "Constructors in a derived class"
+    },
+    "inheritance--overridable-and-overrides": {
+      "chapter": "inheritance",
+      "title": "Overridable and Overrides"
+    },
+    "inheritance--mybase": {
+      "chapter": "inheritance",
+      "title": "MyBase"
+    },
+    "inheritance--abstract-classes": {
+      "chapter": "inheritance",
+      "title": "Abstract classes"
+    },
+    "inheritance--notinheritable": {
+      "chapter": "inheritance",
+      "title": "NotInheritable"
+    },
+    "inheritance--protected-members": {
+      "chapter": "inheritance",
+      "title": "Protected members"
+    },
+    "inheritance--casts-between-classes": {
+      "chapter": "inheritance",
+      "title": "Casts between classes"
+    },
+    "inheritance--testing-the-class-of-an-object": {
+      "chapter": "inheritance",
+      "title": "Testing the class of an object"
+    },
+    "inheritance--common-mistakes": {
+      "chapter": "inheritance",
+      "title": "Common mistakes"
+    },
+    "inheritance--inherits-after-a-member": {
+      "chapter": "inheritance",
+      "title": "Inherits after a member"
+    },
+    "inheritance--mybase-new-that-is-not-the-first-statement": {
+      "chapter": "inheritance",
+      "title": "MyBase.New that is not the first statement"
+    },
+    "inheritance--a-base-class-without-a-constructor-without-parameters": {
+      "chapter": "inheritance",
+      "title": "A base class without a constructor without parameters"
+    },
+    "inheritance--an-override-without-overridable-in-the-base-class": {
+      "chapter": "inheritance",
+      "title": "An override without Overridable in the base class"
+    },
+    "inheritance--a-method-that-hides-an-overridable-one": {
+      "chapter": "inheritance",
+      "title": "A method that hides an overridable one"
+    },
+    "inheritance--summary": {
+      "chapter": "inheritance",
+      "title": "Summary"
+    },
+    "inheritance--exercises": {
+      "chapter": "inheritance",
+      "title": "Exercises"
+    },
+    "inheritance--solutions": {
+      "chapter": "inheritance",
+      "title": "Solutions"
+    },
+    "inheritance--exercise-1": {
+      "chapter": "inheritance",
+      "title": "Exercise 1"
+    },
+    "inheritance--exercise-2": {
+      "chapter": "inheritance",
+      "title": "Exercise 2"
+    },
+    "inheritance--exercise-3": {
+      "chapter": "inheritance",
+      "title": "Exercise 3"
+    },
+    "inheritance--exercise-4": {
+      "chapter": "inheritance",
+      "title": "Exercise 4"
+    },
+    "interfaces": {
+      "chapter": "interfaces",
+      "title": "Interfaces"
+    },
+    "interfaces--declaring-an-interface": {
+      "chapter": "interfaces",
+      "title": "Declaring an interface"
+    },
+    "interfaces--implementing-an-interface": {
+      "chapter": "interfaces",
+      "title": "Implementing an interface"
+    },
+    "interfaces--interface-values": {
+      "chapter": "interfaces",
+      "title": "Interface values"
+    },
+    "interfaces--interfaces-with-properties": {
+      "chapter": "interfaces",
+      "title": "Interfaces with properties"
+    },
+    "interfaces--interfaces-and-base-classes": {
+      "chapter": "interfaces",
+      "title": "Interfaces and base classes"
+    },
+    "interfaces--testing-for-an-interface": {
+      "chapter": "interfaces",
+      "title": "Testing for an interface"
+    },
+    "interfaces--common-mistakes": {
+      "chapter": "interfaces",
+      "title": "Common mistakes"
+    },
+    "interfaces--a-class-that-leaves-out-a-member": {
+      "chapter": "interfaces",
+      "title": "A class that leaves out a member"
+    },
+    "interfaces--a-class-without-implements": {
+      "chapter": "interfaces",
+      "title": "A class without Implements"
+    },
+    "interfaces--a-private-member-that-does-not-implement": {
+      "chapter": "interfaces",
+      "title": "A private member that does not implement"
+    },
+    "interfaces--implements-with-a-class-name": {
+      "chapter": "interfaces",
+      "title": "Implements with a class name"
+    },
+    "interfaces--access-modifiers-and-inherits-in-an-interface": {
+      "chapter": "interfaces",
+      "title": "Access modifiers and Inherits in an interface"
+    },
+    "interfaces--summary": {
+      "chapter": "interfaces",
+      "title": "Summary"
+    },
+    "interfaces--exercises": {
+      "chapter": "interfaces",
+      "title": "Exercises"
+    },
+    "interfaces--solutions": {
+      "chapter": "interfaces",
+      "title": "Solutions"
+    },
+    "interfaces--exercise-1": {
+      "chapter": "interfaces",
+      "title": "Exercise 1"
+    },
+    "interfaces--exercise-2": {
+      "chapter": "interfaces",
+      "title": "Exercise 2"
+    },
+    "interfaces--exercise-3": {
+      "chapter": "interfaces",
+      "title": "Exercise 3"
+    },
+    "interfaces--exercise-4": {
+      "chapter": "interfaces",
+      "title": "Exercise 4"
+    },
+    "enums-operators": {
+      "chapter": "enums-operators",
+      "title": "Enums and operators"
+    },
+    "enums-operators--declaring-an-enum": {
+      "chapter": "enums-operators",
+      "title": "Declaring an enum"
+    },
+    "enums-operators--comparing-and-selecting": {
+      "chapter": "enums-operators",
+      "title": "Comparing and selecting"
+    },
+    "enums-operators--converting-between-enums-and-numbers": {
+      "chapter": "enums-operators",
+      "title": "Converting between enums and numbers"
+    },
+    "enums-operators--operators": {
+      "chapter": "enums-operators",
+      "title": "Operators"
+    },
+    "enums-operators--equality-operators": {
+      "chapter": "enums-operators",
+      "title": "Equality operators"
+    },
+    "enums-operators--operators-on-a-type": {
+      "chapter": "enums-operators",
+      "title": "Operators on a Type"
+    },
+    "enums-operators--how-the-compiler-chooses-an-operator": {
+      "chapter": "enums-operators",
+      "title": "How the compiler chooses an operator"
+    },
+    "enums-operators--common-mistakes": {
+      "chapter": "enums-operators",
+      "title": "Common mistakes"
+    },
+    "enums-operators--arithmetic-on-an-enum": {
+      "chapter": "enums-operators",
+      "title": "Arithmetic on an enum"
+    },
+    "enums-operators--comparing-an-enum-with-a-number": {
+      "chapter": "enums-operators",
+      "title": "Comparing an enum with a number"
+    },
+    "enums-operators--assigning-a-number-to-an-enum-variable": {
+      "chapter": "enums-operators",
+      "title": "Assigning a number to an enum variable"
+    },
+    "enums-operators--an-enum-value-that-is-not-an-integer": {
+      "chapter": "enums-operators",
+      "title": "An enum value that is not an integer"
+    },
+    "enums-operators--a-line-other-than-a-member-in-an-enum": {
+      "chapter": "enums-operators",
+      "title": "A line other than a member in an enum"
+    },
+    "enums-operators--an-operator-without-the-declaring-type": {
+      "chapter": "enums-operators",
+      "title": "An operator without the declaring type"
+    },
+    "enums-operators--an-operator-with-the-wrong-number-of-parameters": {
+      "chapter": "enums-operators",
+      "title": "An operator with the wrong number of parameters"
+    },
+    "enums-operators--comparing-objects-without-an-equality-operator": {
+      "chapter": "enums-operators",
+      "title": "Comparing objects without an equality operator"
+    },
+    "enums-operators--summary": {
+      "chapter": "enums-operators",
+      "title": "Summary"
+    },
+    "enums-operators--exercises": {
+      "chapter": "enums-operators",
+      "title": "Exercises"
+    },
+    "enums-operators--solutions": {
+      "chapter": "enums-operators",
+      "title": "Solutions"
+    },
+    "enums-operators--exercise-1": {
+      "chapter": "enums-operators",
+      "title": "Exercise 1"
+    },
+    "enums-operators--exercise-2": {
+      "chapter": "enums-operators",
+      "title": "Exercise 2"
+    },
+    "enums-operators--exercise-3": {
+      "chapter": "enums-operators",
+      "title": "Exercise 3"
+    },
+    "enums-operators--exercise-4": {
+      "chapter": "enums-operators",
+      "title": "Exercise 4"
+    },
+    "lambdas": {
+      "chapter": "lambdas",
+      "title": "Lambdas and closures"
+    },
+    "lambdas--function-types": {
+      "chapter": "lambdas",
+      "title": "Function types"
+    },
+    "lambdas--single-line-lambdas": {
+      "chapter": "lambdas",
+      "title": "Single-line lambdas"
+    },
+    "lambdas--multi-line-lambdas": {
+      "chapter": "lambdas",
+      "title": "Multi-line lambdas"
+    },
+    "lambdas--target-typing": {
+      "chapter": "lambdas",
+      "title": "Target typing"
+    },
+    "lambdas--lambdas-as-callbacks": {
+      "chapter": "lambdas",
+      "title": "Lambdas as callbacks"
+    },
+    "lambdas--closures": {
+      "chapter": "lambdas",
+      "title": "Closures"
+    },
+    "lambdas--loops-and-closures": {
+      "chapter": "lambdas",
+      "title": "Loops and closures"
+    },
+    "lambdas--lambdas-in-instance-members": {
+      "chapter": "lambdas",
+      "title": "Lambdas in instance members"
+    },
+    "lambdas--function-values-in-fields-and-collections": {
+      "chapter": "lambdas",
+      "title": "Function values in fields and collections"
+    },
+    "lambdas--no-addressof": {
+      "chapter": "lambdas",
+      "title": "No AddressOf"
+    },
+    "lambdas--common-mistakes": {
+      "chapter": "lambdas",
+      "title": "Common mistakes"
+    },
+    "lambdas--a-parameter-without-a-type-and-without-a-target": {
+      "chapter": "lambdas",
+      "title": "A parameter without a type and without a target"
+    },
+    "lambdas--a-sub-value-used-inside-an-expression": {
+      "chapter": "lambdas",
+      "title": "A Sub value used inside an expression"
+    },
+    "lambdas--a-lambda-that-captures-a-byref-parameter": {
+      "chapter": "lambdas",
+      "title": "A lambda that captures a ByRef parameter"
+    },
+    "lambdas--parameters-of-a-lambda-are-always-byval": {
+      "chapter": "lambdas",
+      "title": "Parameters of a lambda are always ByVal"
+    },
+    "lambdas--calling-a-function-value-that-is-nothing": {
+      "chapter": "lambdas",
+      "title": "Calling a function value that is Nothing"
+    },
+    "lambdas--summary": {
+      "chapter": "lambdas",
+      "title": "Summary"
+    },
+    "lambdas--exercises": {
+      "chapter": "lambdas",
+      "title": "Exercises"
+    },
+    "lambdas--solutions": {
+      "chapter": "lambdas",
+      "title": "Solutions"
+    },
+    "lambdas--exercise-1": {
+      "chapter": "lambdas",
+      "title": "Exercise 1"
+    },
+    "lambdas--exercise-2": {
+      "chapter": "lambdas",
+      "title": "Exercise 2"
+    },
+    "lambdas--exercise-3": {
+      "chapter": "lambdas",
+      "title": "Exercise 3"
+    },
+    "lambdas--exercise-4": {
+      "chapter": "lambdas",
+      "title": "Exercise 4"
+    },
+    "generics": {
+      "chapter": "generics",
+      "title": "Generics"
+    },
+    "generics--why-generics": {
+      "chapter": "generics",
+      "title": "Why generics"
+    },
+    "generics--generic-procedures": {
+      "chapter": "generics",
+      "title": "Generic procedures"
+    },
+    "generics--giving-the-type-argument-explicitly": {
+      "chapter": "generics",
+      "title": "Giving the type argument explicitly"
+    },
+    "generics--a-generic-sub-with-byref-parameters": {
+      "chapter": "generics",
+      "title": "A generic Sub with ByRef parameters"
+    },
+    "generics--how-the-compiler-infers-type-arguments": {
+      "chapter": "generics",
+      "title": "How the compiler infers type arguments"
+    },
+    "generics--generic-classes": {
+      "chapter": "generics",
+      "title": "Generic classes"
+    },
+    "generics--two-type-parameters": {
+      "chapter": "generics",
+      "title": "Two type parameters"
+    },
+    "generics--checking-generic-code": {
+      "chapter": "generics",
+      "title": "Checking generic code"
+    },
+    "generics--what-generics-do-not-have": {
+      "chapter": "generics",
+      "title": "What generics do not have"
+    },
+    "generics--generic-diagnostics": {
+      "chapter": "generics",
+      "title": "Generic diagnostics"
+    },
+    "generics--common-mistakes": {
+      "chapter": "generics",
+      "title": "Common mistakes"
+    },
+    "generics--a-type-argument-that-cannot-be-inferred": {
+      "chapter": "generics",
+      "title": "A type argument that cannot be inferred"
+    },
+    "generics--a-generic-class-used-without-type-arguments": {
+      "chapter": "generics",
+      "title": "A generic class used without type arguments"
+    },
+    "generics--an-error-inside-an-instance": {
+      "chapter": "generics",
+      "title": "An error inside an instance"
+    },
+    "generics--a-method-with-its-own-type-parameters": {
+      "chapter": "generics",
+      "title": "A method with its own type parameters"
+    },
+    "generics--a-shared-initializer-in-a-generic-class": {
+      "chapter": "generics",
+      "title": "A Shared initializer in a generic class"
+    },
+    "generics--summary": {
+      "chapter": "generics",
+      "title": "Summary"
+    },
+    "generics--exercises": {
+      "chapter": "generics",
+      "title": "Exercises"
+    },
+    "generics--solutions": {
+      "chapter": "generics",
+      "title": "Solutions"
+    },
+    "generics--exercise-1": {
+      "chapter": "generics",
+      "title": "Exercise 1"
+    },
+    "generics--exercise-2": {
+      "chapter": "generics",
+      "title": "Exercise 2"
+    },
+    "generics--exercise-3": {
+      "chapter": "generics",
+      "title": "Exercise 3"
+    },
+    "generics--exercise-4": {
+      "chapter": "generics",
+      "title": "Exercise 4"
+    },
+    "generics--exercise-5": {
+      "chapter": "generics",
+      "title": "Exercise 5"
+    },
+    "collections": {
+      "chapter": "collections",
+      "title": "Collections"
+    },
+    "collections--why-collections": {
+      "chapter": "collections",
+      "title": "Why collections"
+    },
+    "collections--lists": {
+      "chapter": "collections",
+      "title": "Lists"
+    },
+    "collections--sorting-a-list": {
+      "chapter": "collections",
+      "title": "Sorting a list"
+    },
+    "collections--maps": {
+      "chapter": "collections",
+      "title": "Maps"
+    },
+    "collections--sets": {
+      "chapter": "collections",
+      "title": "Sets"
+    },
+    "collections--queues-and-stacks": {
+      "chapter": "collections",
+      "title": "Queues and stacks"
+    },
+    "collections--walking-through-a-collection": {
+      "chapter": "collections",
+      "title": "Walking through a collection"
+    },
+    "collections--equality-and-hashing": {
+      "chapter": "collections",
+      "title": "Equality and hashing"
+    },
+    "collections--costs": {
+      "chapter": "collections",
+      "title": "Costs"
+    },
+    "collections--choosing-a-collection": {
+      "chapter": "collections",
+      "title": "Choosing a collection"
+    },
+    "collections--vec2-and-vec3": {
+      "chapter": "collections",
+      "title": "Vec2 and Vec3"
+    },
+    "collections--common-mistakes": {
+      "chapter": "collections",
+      "title": "Common mistakes"
+    },
+    "collections--a-key-that-is-not-in-the-map": {
+      "chapter": "collections",
+      "title": "A key that is not in the map"
+    },
+    "collections--an-empty-queue": {
+      "chapter": "collections",
+      "title": "An empty queue"
+    },
+    "collections--for-each-over-a-set": {
+      "chapter": "collections",
+      "title": "For Each over a set"
+    },
+    "collections--a-class-as-a-key": {
+      "chapter": "collections",
+      "title": "A class as a key"
+    },
+    "collections--summary": {
+      "chapter": "collections",
+      "title": "Summary"
+    },
+    "collections--exercises": {
+      "chapter": "collections",
+      "title": "Exercises"
+    },
+    "collections--solutions": {
+      "chapter": "collections",
+      "title": "Solutions"
+    },
+    "collections--exercise-1": {
+      "chapter": "collections",
+      "title": "Exercise 1"
+    },
+    "collections--exercise-2": {
+      "chapter": "collections",
+      "title": "Exercise 2"
+    },
+    "collections--exercise-3": {
+      "chapter": "collections",
+      "title": "Exercise 3"
+    },
+    "collections--exercise-4": {
+      "chapter": "collections",
+      "title": "Exercise 4"
+    },
+    "collections--exercise-5": {
+      "chapter": "collections",
+      "title": "Exercise 5"
+    },
+    "collections--exercise-6": {
+      "chapter": "collections",
+      "title": "Exercise 6"
+    },
+    "exceptions": {
+      "chapter": "exceptions",
+      "title": "Exceptions"
+    },
+    "exceptions--why-exceptions": {
+      "chapter": "exceptions",
+      "title": "Why exceptions"
+    },
+    "exceptions--try-and-catch": {
+      "chapter": "exceptions",
+      "title": "Try and Catch"
+    },
+    "exceptions--a-catch-without-a-name": {
+      "chapter": "exceptions",
+      "title": "A Catch without a name"
+    },
+    "exceptions--your-own-exceptions": {
+      "chapter": "exceptions",
+      "title": "Your own exceptions"
+    },
+    "exceptions--several-catch-clauses-and-when": {
+      "chapter": "exceptions",
+      "title": "Several Catch clauses and When"
+    },
+    "exceptions--finally": {
+      "chapter": "exceptions",
+      "title": "Finally"
+    },
+    "exceptions--nested-handlers-and-throw": {
+      "chapter": "exceptions",
+      "title": "Nested handlers and Throw"
+    },
+    "exceptions--throwing-an-empty-variable": {
+      "chapter": "exceptions",
+      "title": "Throwing an empty variable"
+    },
+    "exceptions--errors-that-cannot-be-caught": {
+      "chapter": "exceptions",
+      "title": "Errors that cannot be caught"
+    },
+    "exceptions--uncaught-exceptions": {
+      "chapter": "exceptions",
+      "title": "Uncaught exceptions"
+    },
+    "exceptions--common-mistakes": {
+      "chapter": "exceptions",
+      "title": "Common mistakes"
+    },
+    "exceptions--an-empty-try": {
+      "chapter": "exceptions",
+      "title": "An empty Try"
+    },
+    "exceptions--a-throw-of-a-class-that-is-not-an-exception": {
+      "chapter": "exceptions",
+      "title": "A Throw of a class that is not an exception"
+    },
+    "exceptions--a-bare-throw-outside-a-catch": {
+      "chapter": "exceptions",
+      "title": "A bare Throw outside a Catch"
+    },
+    "exceptions--a-return-inside-a-finally": {
+      "chapter": "exceptions",
+      "title": "A Return inside a Finally"
+    },
+    "exceptions--a-when-test-that-does-not-match": {
+      "chapter": "exceptions",
+      "title": "A When test that does not match"
+    },
+    "exceptions--an-error-inside-the-finally-block": {
+      "chapter": "exceptions",
+      "title": "An error inside the Finally block"
+    },
+    "exceptions--summary": {
+      "chapter": "exceptions",
+      "title": "Summary"
+    },
+    "exceptions--exercises": {
+      "chapter": "exceptions",
+      "title": "Exercises"
+    },
+    "exceptions--solutions": {
+      "chapter": "exceptions",
+      "title": "Solutions"
+    },
+    "exceptions--exercise-1": {
+      "chapter": "exceptions",
+      "title": "Exercise 1"
+    },
+    "exceptions--exercise-2": {
+      "chapter": "exceptions",
+      "title": "Exercise 2"
+    },
+    "exceptions--exercise-3": {
+      "chapter": "exceptions",
+      "title": "Exercise 3"
+    },
+    "exceptions--exercise-4": {
+      "chapter": "exceptions",
+      "title": "Exercise 4"
+    },
+    "exceptions--exercise-5": {
+      "chapter": "exceptions",
+      "title": "Exercise 5"
+    },
+    "performance": {
+      "chapter": "performance",
+      "title": "Performance and Limits"
+    },
+    "performance--from-source-to-webassembly": {
+      "chapter": "performance",
+      "title": "From source to WebAssembly"
+    },
+    "performance--build-profiles": {
+      "chapter": "performance",
+      "title": "Build profiles"
+    },
+    "performance--integers-longs-and-doubles": {
+      "chapter": "performance",
+      "title": "Integers, Longs and Doubles"
+    },
+    "performance--loops-and-procedure-calls": {
+      "chapter": "performance",
+      "title": "Loops and procedure calls"
+    },
+    "performance--strings": {
+      "chapter": "performance",
+      "title": "Strings"
+    },
+    "performance--collections": {
+      "chapter": "performance",
+      "title": "Collections"
+    },
+    "performance--generic-instances": {
+      "chapter": "performance",
+      "title": "Generic instances"
+    },
+    "performance--limits": {
+      "chapter": "performance",
+      "title": "Limits"
+    },
+    "performance--what-is-fast-and-what-is-slow": {
+      "chapter": "performance",
+      "title": "What is fast and what is slow"
+    },
+    "performance--common-mistakes": {
+      "chapter": "performance",
+      "title": "Common mistakes"
+    },
+    "performance--a-loop-that-never-ends-in-release": {
+      "chapter": "performance",
+      "title": "A loop that never ends in Release"
+    },
+    "performance--a-string-that-outgrows-its-limit": {
+      "chapter": "performance",
+      "title": "A string that outgrows its limit"
+    },
+    "performance--relying-on-integer-wrap-around-by-accident": {
+      "chapter": "performance",
+      "title": "Relying on integer wrap-around by accident"
+    },
+    "performance--summary": {
+      "chapter": "performance",
+      "title": "Summary"
+    },
+    "performance--exercises": {
+      "chapter": "performance",
+      "title": "Exercises"
+    },
+    "performance--solutions": {
+      "chapter": "performance",
+      "title": "Solutions"
+    },
+    "performance--exercise-1": {
+      "chapter": "performance",
+      "title": "Exercise 1"
+    },
+    "performance--exercise-2": {
+      "chapter": "performance",
+      "title": "Exercise 2"
+    },
+    "performance--exercise-3": {
+      "chapter": "performance",
+      "title": "Exercise 3"
+    },
+    "performance--exercise-4": {
+      "chapter": "performance",
+      "title": "Exercise 4"
+    },
+    "performance--exercise-5": {
+      "chapter": "performance",
+      "title": "Exercise 5"
+    },
+    "reference-a": {
+      "chapter": "reference-a",
+      "title": "Abs to Atn"
+    },
+    "ref-abs": {
+      "chapter": "reference-a",
+      "title": "Abs"
+    },
+    "ref-abs--parameters": {
+      "chapter": "reference-a",
+      "title": "Parameters"
+    },
+    "ref-abs--returns": {
+      "chapter": "reference-a",
+      "title": "Returns"
+    },
+    "ref-abs--errors": {
+      "chapter": "reference-a",
+      "title": "Errors"
+    },
+    "ref-abs--remarks": {
+      "chapter": "reference-a",
+      "title": "Remarks"
+    },
+    "ref-abs--example": {
+      "chapter": "reference-a",
+      "title": "Example"
+    },
+    "ref-abs--see-also": {
+      "chapter": "reference-a",
+      "title": "See also"
+    },
+    "ref-and": {
+      "chapter": "reference-a",
+      "title": "And"
+    },
+    "ref-and--parameters": {
+      "chapter": "reference-a",
+      "title": "Parameters"
+    },
+    "ref-and--returns": {
+      "chapter": "reference-a",
+      "title": "Returns"
+    },
+    "ref-and--errors": {
+      "chapter": "reference-a",
+      "title": "Errors"
+    },
+    "ref-and--remarks": {
+      "chapter": "reference-a",
+      "title": "Remarks"
+    },
+    "ref-and--example": {
+      "chapter": "reference-a",
+      "title": "Example"
+    },
+    "ref-and--see-also": {
+      "chapter": "reference-a",
+      "title": "See also"
+    },
+    "ref-andalso": {
+      "chapter": "reference-a",
+      "title": "AndAlso"
+    },
+    "ref-andalso--parameters": {
+      "chapter": "reference-a",
+      "title": "Parameters"
+    },
+    "ref-andalso--returns": {
+      "chapter": "reference-a",
+      "title": "Returns"
+    },
+    "ref-andalso--errors": {
+      "chapter": "reference-a",
+      "title": "Errors"
+    },
+    "ref-andalso--remarks": {
+      "chapter": "reference-a",
+      "title": "Remarks"
+    },
+    "ref-andalso--example": {
+      "chapter": "reference-a",
+      "title": "Example"
+    },
+    "ref-andalso--see-also": {
+      "chapter": "reference-a",
+      "title": "See also"
+    },
+    "ref-as": {
+      "chapter": "reference-a",
+      "title": "As"
+    },
+    "ref-as--parameters": {
+      "chapter": "reference-a",
+      "title": "Parameters"
+    },
+    "ref-as--errors": {
+      "chapter": "reference-a",
+      "title": "Errors"
+    },
+    "ref-as--remarks": {
+      "chapter": "reference-a",
+      "title": "Remarks"
+    },
+    "ref-as--example": {
+      "chapter": "reference-a",
+      "title": "Example"
+    },
+    "ref-as--see-also": {
+      "chapter": "reference-a",
+      "title": "See also"
+    },
+    "ref-asc": {
+      "chapter": "reference-a",
+      "title": "Asc"
+    },
+    "ref-asc--parameters": {
+      "chapter": "reference-a",
+      "title": "Parameters"
+    },
+    "ref-asc--returns": {
+      "chapter": "reference-a",
+      "title": "Returns"
+    },
+    "ref-asc--errors": {
+      "chapter": "reference-a",
+      "title": "Errors"
+    },
+    "ref-asc--remarks": {
+      "chapter": "reference-a",
+      "title": "Remarks"
+    },
+    "ref-asc--example": {
+      "chapter": "reference-a",
+      "title": "Example"
+    },
+    "ref-asc--see-also": {
+      "chapter": "reference-a",
+      "title": "See also"
+    },
+    "ref-atn": {
+      "chapter": "reference-a",
+      "title": "Atn"
+    },
+    "ref-atn--parameters": {
+      "chapter": "reference-a",
+      "title": "Parameters"
+    },
+    "ref-atn--returns": {
+      "chapter": "reference-a",
+      "title": "Returns"
+    },
+    "ref-atn--errors": {
+      "chapter": "reference-a",
+      "title": "Errors"
+    },
+    "ref-atn--remarks": {
+      "chapter": "reference-a",
+      "title": "Remarks"
+    },
+    "ref-atn--example": {
+      "chapter": "reference-a",
+      "title": "Example"
+    },
+    "ref-atn--see-also": {
+      "chapter": "reference-a",
+      "title": "See also"
+    },
+    "reference-b": {
+      "chapter": "reference-b",
+      "title": "Beep to ByVal"
+    },
+    "ref-beep": {
+      "chapter": "reference-b",
+      "title": "Beep"
+    },
+    "ref-beep--parameters": {
+      "chapter": "reference-b",
+      "title": "Parameters"
+    },
+    "ref-beep--errors": {
+      "chapter": "reference-b",
+      "title": "Errors"
+    },
+    "ref-beep--remarks": {
+      "chapter": "reference-b",
+      "title": "Remarks"
+    },
+    "ref-beep--example": {
+      "chapter": "reference-b",
+      "title": "Example"
+    },
+    "ref-beep--see-also": {
+      "chapter": "reference-b",
+      "title": "See also"
+    },
+    "ref-boolean": {
+      "chapter": "reference-b",
+      "title": "Boolean"
+    },
+    "ref-boolean--remarks": {
+      "chapter": "reference-b",
+      "title": "Remarks"
+    },
+    "ref-boolean--example": {
+      "chapter": "reference-b",
+      "title": "Example"
+    },
+    "ref-boolean--see-also": {
+      "chapter": "reference-b",
+      "title": "See also"
+    },
+    "ref-byref": {
+      "chapter": "reference-b",
+      "title": "ByRef"
+    },
+    "ref-byref--parameters": {
+      "chapter": "reference-b",
+      "title": "Parameters"
+    },
+    "ref-byref--errors": {
+      "chapter": "reference-b",
+      "title": "Errors"
+    },
+    "ref-byref--remarks": {
+      "chapter": "reference-b",
+      "title": "Remarks"
+    },
+    "ref-byref--example": {
+      "chapter": "reference-b",
+      "title": "Example"
+    },
+    "ref-byref--see-also": {
+      "chapter": "reference-b",
+      "title": "See also"
+    },
+    "ref-byval": {
+      "chapter": "reference-b",
+      "title": "ByVal"
+    },
+    "ref-byval--parameters": {
+      "chapter": "reference-b",
+      "title": "Parameters"
+    },
+    "ref-byval--errors": {
+      "chapter": "reference-b",
+      "title": "Errors"
+    },
+    "ref-byval--remarks": {
+      "chapter": "reference-b",
+      "title": "Remarks"
+    },
+    "ref-byval--example": {
+      "chapter": "reference-b",
+      "title": "Example"
+    },
+    "ref-byval--see-also": {
+      "chapter": "reference-b",
+      "title": "See also"
+    },
+    "reference-c": {
+      "chapter": "reference-c",
+      "title": "Call to CType"
+    },
+    "ref-call": {
+      "chapter": "reference-c",
+      "title": "Call"
+    },
+    "ref-call--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-call--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-call--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-call--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-call--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-camera": {
+      "chapter": "reference-c",
+      "title": "Camera"
+    },
+    "ref-camera--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-camera--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-camera--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-camera--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-camera--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-cameraoff": {
+      "chapter": "reference-c",
+      "title": "CameraOff"
+    },
+    "ref-cameraoff--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-cameraoff--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-cameraoff--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-cameraoff--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-cameraoff--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-case": {
+      "chapter": "reference-c",
+      "title": "Case"
+    },
+    "ref-case--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-case--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-case--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-case--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-case--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-catch": {
+      "chapter": "reference-c",
+      "title": "Catch"
+    },
+    "ref-catch--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-catch--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-catch--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-catch--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-catch--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-cdbl": {
+      "chapter": "reference-c",
+      "title": "CDbl"
+    },
+    "ref-cdbl--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-cdbl--returns": {
+      "chapter": "reference-c",
+      "title": "Returns"
+    },
+    "ref-cdbl--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-cdbl--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-cdbl--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-cdbl--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-chr": {
+      "chapter": "reference-c",
+      "title": "Chr"
+    },
+    "ref-chr--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-chr--returns": {
+      "chapter": "reference-c",
+      "title": "Returns"
+    },
+    "ref-chr--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-chr--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-chr--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-chr--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-cint": {
+      "chapter": "reference-c",
+      "title": "CInt"
+    },
+    "ref-cint--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-cint--returns": {
+      "chapter": "reference-c",
+      "title": "Returns"
+    },
+    "ref-cint--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-cint--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-cint--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-cint--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-circle": {
+      "chapter": "reference-c",
+      "title": "Circle"
+    },
+    "ref-circle--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-circle--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-circle--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-circle--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-circle--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-class": {
+      "chapter": "reference-c",
+      "title": "Class"
+    },
+    "ref-class--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-class--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-class--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-class--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-class--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-clng": {
+      "chapter": "reference-c",
+      "title": "CLng"
+    },
+    "ref-clng--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-clng--returns": {
+      "chapter": "reference-c",
+      "title": "Returns"
+    },
+    "ref-clng--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-clng--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-clng--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-clng--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-cls": {
+      "chapter": "reference-c",
+      "title": "Cls"
+    },
+    "ref-cls--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-cls--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-cls--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-cls--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-cls--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-color": {
+      "chapter": "reference-c",
+      "title": "Color"
+    },
+    "ref-color--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-color--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-color--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-color--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-color--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-const": {
+      "chapter": "reference-c",
+      "title": "Const"
+    },
+    "ref-const--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-const--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-const--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-const--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-const--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-continue": {
+      "chapter": "reference-c",
+      "title": "Continue"
+    },
+    "ref-continue--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-continue--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-continue--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-continue--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-continue--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-cos": {
+      "chapter": "reference-c",
+      "title": "Cos"
+    },
+    "ref-cos--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-cos--returns": {
+      "chapter": "reference-c",
+      "title": "Returns"
+    },
+    "ref-cos--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-cos--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-cos--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-cos--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-createimage": {
+      "chapter": "reference-c",
+      "title": "CreateImage"
+    },
+    "ref-createimage--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-createimage--returns": {
+      "chapter": "reference-c",
+      "title": "Returns"
+    },
+    "ref-createimage--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-createimage--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-createimage--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-createimage--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-crlf": {
+      "chapter": "reference-c",
+      "title": "CRLF"
+    },
+    "ref-crlf--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-crlf--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-crlf--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-crlf--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-crlf--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-csng": {
+      "chapter": "reference-c",
+      "title": "CSng"
+    },
+    "ref-csng--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-csng--returns": {
+      "chapter": "reference-c",
+      "title": "Returns"
+    },
+    "ref-csng--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-csng--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-csng--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-csng--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-ctype": {
+      "chapter": "reference-c",
+      "title": "CType"
+    },
+    "ref-ctype--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-ctype--returns": {
+      "chapter": "reference-c",
+      "title": "Returns"
+    },
+    "ref-ctype--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-ctype--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-ctype--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-ctype--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "reference-d": {
+      "chapter": "reference-d",
+      "title": "Data to DrawText"
+    },
+    "ref-data": {
+      "chapter": "reference-d",
+      "title": "Data"
+    },
+    "ref-data--parameters": {
+      "chapter": "reference-d",
+      "title": "Parameters"
+    },
+    "ref-data--errors": {
+      "chapter": "reference-d",
+      "title": "Errors"
+    },
+    "ref-data--remarks": {
+      "chapter": "reference-d",
+      "title": "Remarks"
+    },
+    "ref-data--example": {
+      "chapter": "reference-d",
+      "title": "Example"
+    },
+    "ref-data--see-also": {
+      "chapter": "reference-d",
+      "title": "See also"
+    },
+    "ref-deltatime": {
+      "chapter": "reference-d",
+      "title": "DeltaTime"
+    },
+    "ref-deltatime--parameters": {
+      "chapter": "reference-d",
+      "title": "Parameters"
+    },
+    "ref-deltatime--returns": {
+      "chapter": "reference-d",
+      "title": "Returns"
+    },
+    "ref-deltatime--errors": {
+      "chapter": "reference-d",
+      "title": "Errors"
+    },
+    "ref-deltatime--remarks": {
+      "chapter": "reference-d",
+      "title": "Remarks"
+    },
+    "ref-deltatime--example": {
+      "chapter": "reference-d",
+      "title": "Example"
+    },
+    "ref-deltatime--see-also": {
+      "chapter": "reference-d",
+      "title": "See also"
+    },
+    "ref-dim": {
+      "chapter": "reference-d",
+      "title": "Dim"
+    },
+    "ref-dim--parameters": {
+      "chapter": "reference-d",
+      "title": "Parameters"
+    },
+    "ref-dim--errors": {
+      "chapter": "reference-d",
+      "title": "Errors"
+    },
+    "ref-dim--remarks": {
+      "chapter": "reference-d",
+      "title": "Remarks"
+    },
+    "ref-dim--example": {
+      "chapter": "reference-d",
+      "title": "Example"
+    },
+    "ref-dim--see-also": {
+      "chapter": "reference-d",
+      "title": "See also"
+    },
+    "ref-directcast": {
+      "chapter": "reference-d",
+      "title": "DirectCast"
+    },
+    "ref-directcast--parameters": {
+      "chapter": "reference-d",
+      "title": "Parameters"
+    },
+    "ref-directcast--returns": {
+      "chapter": "reference-d",
+      "title": "Returns"
+    },
+    "ref-directcast--errors": {
+      "chapter": "reference-d",
+      "title": "Errors"
+    },
+    "ref-directcast--remarks": {
+      "chapter": "reference-d",
+      "title": "Remarks"
+    },
+    "ref-directcast--example": {
+      "chapter": "reference-d",
+      "title": "Example"
+    },
+    "ref-directcast--see-also": {
+      "chapter": "reference-d",
+      "title": "See also"
+    },
+    "ref-do": {
+      "chapter": "reference-d",
+      "title": "Do … Loop"
+    },
+    "ref-do--parameters": {
+      "chapter": "reference-d",
+      "title": "Parameters"
+    },
+    "ref-do--errors": {
+      "chapter": "reference-d",
+      "title": "Errors"
+    },
+    "ref-do--remarks": {
+      "chapter": "reference-d",
+      "title": "Remarks"
+    },
+    "ref-do--example": {
+      "chapter": "reference-d",
+      "title": "Example"
+    },
+    "ref-do--see-also": {
+      "chapter": "reference-d",
+      "title": "See also"
+    },
+    "ref-double": {
+      "chapter": "reference-d",
+      "title": "Double"
+    },
+    "ref-double--remarks": {
+      "chapter": "reference-d",
+      "title": "Remarks"
+    },
+    "ref-double--example": {
+      "chapter": "reference-d",
+      "title": "Example"
+    },
+    "ref-double--see-also": {
+      "chapter": "reference-d",
+      "title": "See also"
+    },
+    "ref-drawimage": {
+      "chapter": "reference-d",
+      "title": "DrawImage"
+    },
+    "ref-drawimage--parameters": {
+      "chapter": "reference-d",
+      "title": "Parameters"
+    },
+    "ref-drawimage--errors": {
+      "chapter": "reference-d",
+      "title": "Errors"
+    },
+    "ref-drawimage--remarks": {
+      "chapter": "reference-d",
+      "title": "Remarks"
+    },
+    "ref-drawimage--example": {
+      "chapter": "reference-d",
+      "title": "Example"
+    },
+    "ref-drawimage--see-also": {
+      "chapter": "reference-d",
+      "title": "See also"
+    },
+    "ref-drawsprite": {
+      "chapter": "reference-d",
+      "title": "DrawSprite"
+    },
+    "ref-drawsprite--parameters": {
+      "chapter": "reference-d",
+      "title": "Parameters"
+    },
+    "ref-drawsprite--errors": {
+      "chapter": "reference-d",
+      "title": "Errors"
+    },
+    "ref-drawsprite--remarks": {
+      "chapter": "reference-d",
+      "title": "Remarks"
+    },
+    "ref-drawsprite--example": {
+      "chapter": "reference-d",
+      "title": "Example"
+    },
+    "ref-drawsprite--see-also": {
+      "chapter": "reference-d",
+      "title": "See also"
+    },
+    "ref-drawtext": {
+      "chapter": "reference-d",
+      "title": "DrawText"
+    },
+    "ref-drawtext--parameters": {
+      "chapter": "reference-d",
+      "title": "Parameters"
+    },
+    "ref-drawtext--errors": {
+      "chapter": "reference-d",
+      "title": "Errors"
+    },
+    "ref-drawtext--remarks": {
+      "chapter": "reference-d",
+      "title": "Remarks"
+    },
+    "ref-drawtext--example": {
+      "chapter": "reference-d",
+      "title": "Example"
+    },
+    "ref-drawtext--see-also": {
+      "chapter": "reference-d",
+      "title": "See also"
+    },
+    "reference-e": {
+      "chapter": "reference-e",
+      "title": "Ellipse to Exp"
+    },
+    "ref-ellipse": {
+      "chapter": "reference-e",
+      "title": "Ellipse"
+    },
+    "ref-ellipse--parameters": {
+      "chapter": "reference-e",
+      "title": "Parameters"
+    },
+    "ref-ellipse--errors": {
+      "chapter": "reference-e",
+      "title": "Errors"
+    },
+    "ref-ellipse--remarks": {
+      "chapter": "reference-e",
+      "title": "Remarks"
+    },
+    "ref-ellipse--example": {
+      "chapter": "reference-e",
+      "title": "Example"
+    },
+    "ref-ellipse--see-also": {
+      "chapter": "reference-e",
+      "title": "See also"
+    },
+    "ref-else": {
+      "chapter": "reference-e",
+      "title": "Else"
+    },
+    "ref-else--remarks": {
+      "chapter": "reference-e",
+      "title": "Remarks"
+    },
+    "ref-else--example": {
+      "chapter": "reference-e",
+      "title": "Example"
+    },
+    "ref-else--errors": {
+      "chapter": "reference-e",
+      "title": "Errors"
+    },
+    "ref-else--see-also": {
+      "chapter": "reference-e",
+      "title": "See also"
+    },
+    "ref-elseif": {
+      "chapter": "reference-e",
+      "title": "ElseIf"
+    },
+    "ref-elseif--remarks": {
+      "chapter": "reference-e",
+      "title": "Remarks"
+    },
+    "ref-elseif--example": {
+      "chapter": "reference-e",
+      "title": "Example"
+    },
+    "ref-elseif--errors": {
+      "chapter": "reference-e",
+      "title": "Errors"
+    },
+    "ref-elseif--see-also": {
+      "chapter": "reference-e",
+      "title": "See also"
+    },
+    "ref-end": {
+      "chapter": "reference-e",
+      "title": "End"
+    },
+    "ref-end--parameters": {
+      "chapter": "reference-e",
+      "title": "Parameters"
+    },
+    "ref-end--errors": {
+      "chapter": "reference-e",
+      "title": "Errors"
+    },
+    "ref-end--remarks": {
+      "chapter": "reference-e",
+      "title": "Remarks"
+    },
+    "ref-end--example": {
+      "chapter": "reference-e",
+      "title": "Example"
+    },
+    "ref-end--see-also": {
+      "chapter": "reference-e",
+      "title": "See also"
+    },
+    "ref-enum": {
+      "chapter": "reference-e",
+      "title": "Enum"
+    },
+    "ref-enum--parameters": {
+      "chapter": "reference-e",
+      "title": "Parameters"
+    },
+    "ref-enum--remarks": {
+      "chapter": "reference-e",
+      "title": "Remarks"
+    },
+    "ref-enum--example": {
+      "chapter": "reference-e",
+      "title": "Example"
+    },
+    "ref-enum--see-also": {
+      "chapter": "reference-e",
+      "title": "See also"
+    },
+    "ref-eqv": {
+      "chapter": "reference-e",
+      "title": "Eqv"
+    },
+    "ref-eqv--remarks": {
+      "chapter": "reference-e",
+      "title": "Remarks"
+    },
+    "ref-eqv--example": {
+      "chapter": "reference-e",
+      "title": "Example"
+    },
+    "ref-eqv--see-also": {
+      "chapter": "reference-e",
+      "title": "See also"
+    },
+    "ref-erase": {
+      "chapter": "reference-e",
+      "title": "Erase"
+    },
+    "ref-erase--parameters": {
+      "chapter": "reference-e",
+      "title": "Parameters"
+    },
+    "ref-erase--errors": {
+      "chapter": "reference-e",
+      "title": "Errors"
+    },
+    "ref-erase--remarks": {
+      "chapter": "reference-e",
+      "title": "Remarks"
+    },
+    "ref-erase--example": {
+      "chapter": "reference-e",
+      "title": "Example"
+    },
+    "ref-erase--see-also": {
+      "chapter": "reference-e",
+      "title": "See also"
+    },
+    "cls-exception": {
+      "chapter": "reference-e",
+      "title": "Exception"
+    },
+    "cls-exception--remarks": {
+      "chapter": "reference-e",
+      "title": "Remarks"
+    },
+    "cls-exception--errors": {
+      "chapter": "reference-e",
+      "title": "Errors"
+    },
+    "cls-exception--example": {
+      "chapter": "reference-e",
+      "title": "Example"
+    },
+    "cls-exception--see-also": {
+      "chapter": "reference-e",
+      "title": "See also"
+    },
+    "cls-exception-new": {
+      "chapter": "reference-e",
+      "title": "Exception.New"
+    },
+    "cls-exception-new--parameters": {
+      "chapter": "reference-e",
+      "title": "Parameters"
+    },
+    "cls-exception-new--returns": {
+      "chapter": "reference-e",
+      "title": "Returns"
+    },
+    "cls-exception-new--remarks": {
+      "chapter": "reference-e",
+      "title": "Remarks"
+    },
+    "cls-exception-new--example": {
+      "chapter": "reference-e",
+      "title": "Example"
+    },
+    "cls-exception-new--see-also": {
+      "chapter": "reference-e",
+      "title": "See also"
+    },
+    "cls-exception-message": {
+      "chapter": "reference-e",
+      "title": "Exception.Message"
+    },
+    "cls-exception-message--returns": {
+      "chapter": "reference-e",
+      "title": "Returns"
+    },
+    "cls-exception-message--remarks": {
+      "chapter": "reference-e",
+      "title": "Remarks"
+    },
+    "cls-exception-message--example": {
+      "chapter": "reference-e",
+      "title": "Example"
+    },
+    "cls-exception-message--see-also": {
+      "chapter": "reference-e",
+      "title": "See also"
+    },
+    "ref-exit": {
+      "chapter": "reference-e",
+      "title": "Exit"
+    },
+    "ref-exit--remarks": {
+      "chapter": "reference-e",
+      "title": "Remarks"
+    },
+    "ref-exit--errors": {
+      "chapter": "reference-e",
+      "title": "Errors"
+    },
+    "ref-exit--example": {
+      "chapter": "reference-e",
+      "title": "Example"
+    },
+    "ref-exit--see-also": {
+      "chapter": "reference-e",
+      "title": "See also"
+    },
+    "ref-exp": {
+      "chapter": "reference-e",
+      "title": "Exp"
+    },
+    "ref-exp--parameters": {
+      "chapter": "reference-e",
+      "title": "Parameters"
+    },
+    "ref-exp--returns": {
+      "chapter": "reference-e",
+      "title": "Returns"
+    },
+    "ref-exp--errors": {
+      "chapter": "reference-e",
+      "title": "Errors"
+    },
+    "ref-exp--remarks": {
+      "chapter": "reference-e",
+      "title": "Remarks"
+    },
+    "ref-exp--example": {
+      "chapter": "reference-e",
+      "title": "Example"
+    },
+    "ref-exp--see-also": {
+      "chapter": "reference-e",
+      "title": "See also"
+    },
     "reference-f": {
       "chapter": "reference-f",
       "title": "False to Function"
@@ -2755,6 +4879,58 @@
     }
   },
   "names": {
+    "abs": "ref-abs",
+    "and": "ref-and",
+    "andalso": "ref-andalso",
+    "as": "ref-as",
+    "asc": "ref-asc",
+    "atn": "ref-atn",
+    "beep": "ref-beep",
+    "boolean": "ref-boolean",
+    "byref": "ref-byref",
+    "byval": "ref-byval",
+    "call": "ref-call",
+    "camera": "ref-camera",
+    "cameraoff": "ref-cameraoff",
+    "case": "ref-case",
+    "catch": "ref-catch",
+    "cdbl": "ref-cdbl",
+    "chr": "ref-chr",
+    "chr$": "ref-chr",
+    "cint": "ref-cint",
+    "circle": "ref-circle",
+    "class": "ref-class",
+    "clng": "ref-clng",
+    "cls": "ref-cls",
+    "color": "ref-color",
+    "const": "ref-const",
+    "continue": "ref-continue",
+    "cos": "ref-cos",
+    "createimage": "ref-createimage",
+    "crlf": "ref-crlf",
+    "csng": "ref-csng",
+    "ctype": "ref-ctype",
+    "data": "ref-data",
+    "deltatime": "ref-deltatime",
+    "dim": "ref-dim",
+    "directcast": "ref-directcast",
+    "do": "ref-do",
+    "double": "ref-double",
+    "drawimage": "ref-drawimage",
+    "drawsprite": "ref-drawsprite",
+    "drawtext": "ref-drawtext",
+    "ellipse": "ref-ellipse",
+    "else": "ref-else",
+    "elseif": "ref-elseif",
+    "end": "ref-end",
+    "enum": "ref-enum",
+    "eqv": "ref-eqv",
+    "erase": "ref-erase",
+    "exception": "cls-exception",
+    "exception.message": "cls-exception-message",
+    "exception.new": "cls-exception-new",
+    "exit": "ref-exit",
+    "exp": "ref-exp",
     "false": "ref-false",
     "finally": "ref-finally",
     "fix": "ref-fix",

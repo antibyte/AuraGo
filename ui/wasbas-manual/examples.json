@@ -11824,6 +11824,5396 @@
       "image": "img/ex-7630c1bb3e655e96.png"
     },
     {
+      "id": "classes-1",
+      "chapter": "classes",
+      "source": "en/32-classes.md",
+      "line": 19,
+      "title": "Two counters with a class",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Each Counter object keeps its own Count\nClass Counter\n    Public Count As Integer\n    Sub Hit()\n        Count += 1\n    End Sub\nEnd Class\n\nDim red As New Counter\nDim blue As New Counter\nred.Hit()\nred.Hit()\nblue.Hit()\nPrint \"red \" & red.Count & \", blue \" & blue.Count\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "red 2, blue 1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "classes-2",
+      "chapter": "classes",
+      "source": "en/32-classes.md",
+      "line": 66,
+      "title": "Field defaults and initializers",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A field without an initializer gets the default of its type\nClass Lamp\n    Public Watts As Integer = 40\n    Public Brand As String\n    Public Lit As Boolean\nEnd Class\n\nDim desk As New Lamp\nPrint \"watts \" & desk.Watts\nPrint \"brand [\" & desk.Brand & \"]\"\nPrint \"lit \" & desk.Lit\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "watts 40\nbrand []\nlit False\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "classes-3",
+      "chapter": "classes",
+      "source": "en/32-classes.md",
+      "line": 88,
+      "title": "A field that creates its own object",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Lamp\n    Public Watts As Integer = 40\nEnd Class\n\nClass Room\n    Public Light As New Lamp\nEnd Class\n\nDim kitchen As New Room\nDim hall As New Room\nkitchen.Light.Watts = 75\nPrint \"kitchen \" & kitchen.Light.Watts & \", hall \" & hall.Light.Watts\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "kitchen 75, hall 40\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "classes-4",
+      "chapter": "classes",
+      "source": "en/32-classes.md",
+      "line": 123,
+      "title": "Keeping a field private",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' balance is private: only the methods of Account read or change it\nClass Account\n    Private balance As Integer\n    Sub Deposit(amount As Integer)\n        balance += amount\n    End Sub\n    Function Total() As Integer\n        Return balance\n    End Function\nEnd Class\n\nDim acc As New Account\nacc.Deposit(50)\nacc.Deposit(25)\nPrint \"total \" & acc.Total()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "total 75\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "classes-5",
+      "chapter": "classes",
+      "source": "en/32-classes.md",
+      "line": 150,
+      "title": "The forms of New",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Note\n    Public Text As String\nEnd Class\n\nDim a As New Note          ' the declaration creates the object\nDim b As New Note()        ' the same, with parentheses\nDim c As Note = New Note() ' the object is created in the initializer\na.Text = \"first\"\nb.Text = \"second\"\nc.Text = \"third\"\nPrint a.Text & \" \" & b.Text & \" \" & c.Text\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "first second third\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "classes-6",
+      "chapter": "classes",
+      "source": "en/32-classes.md",
+      "line": 171,
+      "title": "Two variables, one object",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Note\n    Public Text As String\nEnd Class\n\nDim first As New Note\nfirst.Text = \"draft\"\nDim second As Note = first\nsecond.Text = \"final\"\nPrint \"first sees \" & first.Text\nPrint \"same object \" & (first Is second)\nDim third As New Note\nPrint \"third is new \" & (third IsNot first)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "first sees final\nsame object True\nthird is new True\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "classes-7",
+      "chapter": "classes",
+      "source": "en/32-classes.md",
+      "line": 199,
+      "title": "A constructor sets up the object",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Robot\n    Public Name As String\n    Public Battery As Integer = 100\n    Sub New(who As String)\n        Name = who\n        Battery -= 10\n        Print \"built \" & Name\n    End Sub\nEnd Class\n\nDim r1 As New Robot(\"Bolt\")\nDim r2 As New Robot(\"Nut\")\nPrint r1.Name & \" \" & r1.Battery & \" / \" & r2.Name & \" \" & r2.Battery\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "built Bolt\nbuilt Nut\nBolt 90 / Nut 90\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "classes-8",
+      "chapter": "classes",
+      "source": "en/32-classes.md",
+      "line": 228,
+      "title": "Overloaded constructors and an optional argument",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Panel\n    Public W As Integer\n    Public H As Integer\n    Public Kind As String = \"rect\"\n    Sub New(side As Integer)\n        W = side\n        H = side\n        Kind = \"square\"\n    End Sub\n    Sub New(w0 As Integer, h0 As Integer, Optional k As String = \"custom\")\n        W = w0\n        H = h0\n        Kind = k\n    End Sub\n    Function Describe() As String\n        Return Kind & \" \" & W & \"x\" & H\n    End Function\nEnd Class\n\nDim a As New Panel(4)\nDim b As New Panel(2, 5)\nDim c As Panel = New Panel(3, 7, \"tall\")\nPrint a.Describe()\nPrint b.Describe()\nPrint c.Describe()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "square 4x4\ncustom 2x5\ntall 3x7\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "classes-9",
+      "chapter": "classes",
+      "source": "en/32-classes.md",
+      "line": 265,
+      "title": "A parameter that hides a field",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Crate\n    Public Size As Integer\n    Sub New(size As Integer)\n        Size = size\n    End Sub\nEnd Class\n\nDim k As New Crate(7)\nPrint \"size \" & k.Size\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "size 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "classes-10",
+      "chapter": "classes",
+      "source": "en/32-classes.md",
+      "line": 293,
+      "title": "Returning Me for chained calls",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Basket\n    Private items As String\n    Private count As Integer\n    Function Add(item As String) As Basket\n        If count > 0 Then items &= \", \"\n        items &= item\n        count += 1\n        Return Me\n    End Function\n    Function Summary() As String\n        Return count & \" item(s): \" & items\n    End Function\nEnd Class\n\nDim basket As New Basket\nPrint basket.Add(\"tea\").Add(\"cake\").Add(\"jam\").Summary()\nPrint \"same object \" & (basket.Add(\"bread\") Is basket)\nPrint basket.Summary()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "3 item(s): tea, cake, jam\nsame object True\n4 item(s): tea, cake, jam, bread\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "classes-11",
+      "chapter": "classes",
+      "source": "en/32-classes.md",
+      "line": 337,
+      "title": "Nothing and Is",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Token\n    Public Label As String\nEnd Class\n\nDim slot As Token\nPrint \"empty \" & (slot Is Nothing)\nslot = New Token()\nslot.Label = \"key\"\nPrint \"filled \" & slot.Label\nslot = Nothing\nPrint \"cleared \" & (slot Is Nothing)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "empty True\nfilled key\ncleared True\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "classes-12",
+      "chapter": "classes",
+      "source": "en/32-classes.md",
+      "line": 366,
+      "title": "A full property with a check",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Thermometer\n    Private degrees As Integer\n    Public Property Celsius As Integer\n        Get\n            Return degrees\n        End Get\n        Set(value As Integer)\n            If value < -273 Then value = -273\n            degrees = value\n        End Set\n    End Property\n    Public ReadOnly Property Fahrenheit As Integer\n        Get\n            Return degrees * 9 \\ 5 + 32\n        End Get\n    End Property\nEnd Class\n\nDim t As New Thermometer\nt.Celsius = 100\nPrint \"C \" & t.Celsius & \", F \" & t.Fahrenheit\nt.Celsius = -500\nPrint \"clamped \" & t.Celsius\nt.Celsius += 10\nPrint \"after +10 \" & t.Celsius\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "C 100, F 212\nclamped -273\nafter +10 -263\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "classes-13",
+      "chapter": "classes",
+      "source": "en/32-classes.md",
+      "line": 406,
+      "title": "Auto-properties",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Badge\n    Public Property Owner As String = \"guest\"\n    Public Property Stock As Integer\nEnd Class\n\nDim badge As New Badge\nPrint badge.Owner & \" \" & badge.Stock\nbadge.Owner = \"ann\"\nbadge.Stock = 4\nPrint badge.Owner & \" \" & badge.Stock\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "guest 0\nann 4\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "classes-14",
+      "chapter": "classes",
+      "source": "en/32-classes.md",
+      "line": 432,
+      "title": "A default property",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Bookcase\n    Private books(3) As String\n    Public Default Property Item(slot As Integer) As String\n        Get\n            Return books(slot)\n        End Get\n        Set(value As String)\n            books(slot) = value\n        End Set\n    End Property\nEnd Class\n\nDim shelf As New Bookcase\nshelf(1) = \"Dune\"\nshelf.Item(2) = \"Emma\"\nshelf(1) &= \"!\"\nPrint shelf(1) & \" / \" & shelf.Item(2) & \" / [\" & shelf(0) & \"]\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Dune! / Emma / []\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "classes-15",
+      "chapter": "classes",
+      "source": "en/32-classes.md",
+      "line": 465,
+      "title": "Shared fields, a constant and a shared function",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Ticket\n    Public Shared Issued As Integer = 100\n    Public Const Limit As Integer = 103\n    Public Number As Integer\n    Sub New()\n        Issued += 1\n        Number = Issued\n    End Sub\n    Public Shared Function Remaining() As Integer\n        Return Limit - Issued\n    End Function\nEnd Class\n\nDim a As New Ticket\nDim b As New Ticket\nPrint \"a \" & a.Number & \", b \" & b.Number\nPrint \"issued \" & Ticket.Issued & \", left \" & Ticket.Remaining()\nPrint \"limit \" & Ticket.Limit\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "a 101, b 102\nissued 102, left 1\nlimit 103\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "classes-16",
+      "chapter": "classes",
+      "source": "en/32-classes.md",
+      "line": 504,
+      "title": "A private field read from outside",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Account\n    Private balance As Integer\nEnd Class\n\nDim acc As New Account\nPrint acc.balance\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2123",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "classes-17",
+      "chapter": "classes",
+      "source": "en/32-classes.md",
+      "line": 519,
+      "title": "A ReadOnly field set by a method",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Ticket\n    Public ReadOnly Number As Integer\n    Sub New(n As Integer)\n        Number = n\n    End Sub\n    Sub Renumber(n As Integer)\n        Number = n\n    End Sub\nEnd Class\n\nDim t As New Ticket(5)\nt.Renumber(6)\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2003",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "classes-18",
+      "chapter": "classes",
+      "source": "en/32-classes.md",
+      "line": 541,
+      "title": "An instance method through the class name",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Ticket\n    Public Number As Integer\n    Function Label() As String\n        Return \"T\" & Number\n    End Function\nEnd Class\n\nPrint Ticket.Label()\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2209",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "classes-19",
+      "chapter": "classes",
+      "source": "en/32-classes.md",
+      "line": 559,
+      "title": "A member of Nothing",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Token\n    Public Label As String\nEnd Class\n\nDim slot As New Token\nslot.Label = \"key\"\nPrint \"label \" & slot.Label\nslot = Nothing\nPrint \"reading\"\nPrint slot.Label\nPrint \"not reached\"\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "label key\nreading\n",
+      "error": "",
+      "runtimeError": 91,
+      "image": ""
+    },
+    {
+      "id": "classes-20",
+      "chapter": "classes",
+      "source": "en/32-classes.md",
+      "line": 584,
+      "title": "A class inside a Sub",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Sub Build()\n    Class Inner\n        Public Size As Integer\n    End Class\nEnd Sub\nBuild()\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1019",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "classes-21",
+      "chapter": "classes",
+      "source": "en/32-classes.md",
+      "line": 624,
+      "title": "Solution 1: a lamp",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The methods change the state of one lamp\nClass Lamp\n    Public Watts As Integer = 60\n    Public Lit As Boolean\n    Sub TurnOn()\n        Lit = True\n    End Sub\n    Sub TurnOff()\n        Lit = False\n    End Sub\nEnd Class\n\nDim desk As New Lamp\ndesk.TurnOn()\nPrint \"lit \" & desk.Lit & \" at \" & desk.Watts & \" W\"\ndesk.TurnOff()\nPrint \"lit \" & desk.Lit & \" at \" & desk.Watts & \" W\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "lit True at 60 W\nlit False at 60 W\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "classes-22",
+      "chapter": "classes",
+      "source": "en/32-classes.md",
+      "line": 652,
+      "title": "Solution 2: counting robots",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Made is shared: every robot adds 1 to the same counter\nClass Robot\n    Public Shared Made As Integer\n    Public Serial As Integer\n    Sub New()\n        Made += 1\n        Serial = Made\n    End Sub\nEnd Class\n\nDim r1 As New Robot\nDim r2 As New Robot\nDim r3 As New Robot\nPrint \"made \" & Robot.Made & \", last serial \" & r3.Serial\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "made 3, last serial 3\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "classes-23",
+      "chapter": "classes",
+      "source": "en/32-classes.md",
+      "line": 676,
+      "title": "Solution 3: a dimmer",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The Set accessor keeps the level between 0 and 100\nClass Dimmer\n    Private amount As Integer\n    Public Property Level As Integer\n        Get\n            Return amount\n        End Get\n        Set(value As Integer)\n            If value < 0 Then value = 0\n            If value > 100 Then value = 100\n            amount = value\n        End Set\n    End Property\nEnd Class\n\nDim lamp As New Dimmer\nlamp.Level = 150\nPrint \"after 150: \" & lamp.Level\nlamp.Level = -5\nPrint \"after -5: \" & lamp.Level\nlamp.Level = 40\nPrint \"after 40: \" & lamp.Level\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "after 150: 100\nafter -5: 0\nafter 40: 40\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "classes-24",
+      "chapter": "classes",
+      "source": "en/32-classes.md",
+      "line": 710,
+      "title": "Solution 4: a pizza order",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Add returns Me, so the calls form a chain\nClass Pizza\n    Private toppings As String\n    Private count As Integer\n    Function Add(topping As String) As Pizza\n        If count > 0 Then toppings &= \", \"\n        toppings &= topping\n        count += 1\n        Return Me\n    End Function\n    Function Describe() As String\n        Return \"pizza with \" & toppings\n    End Function\nEnd Class\n\nDim order As New Pizza\nPrint order.Add(\"ham\").Add(\"olives\").Describe()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "pizza with ham, olives\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "inheritance-1",
+      "chapter": "inheritance",
+      "source": "en/33-inheritance.md",
+      "line": 30,
+      "title": "A derived class uses inherited members",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Animal\n    Public Name As String\n    Function Describe() As String\n        Return Name & \" is an animal\"\n    End Function\nEnd Class\n\nClass Dog\n    Inherits Animal\n    Function Fetch() As String\n        Return Name & \" fetches the ball\"\n    End Function\nEnd Class\n\nDim d As New Dog\nd.Name = \"Rex\"\nPrint d.Describe()\nPrint d.Fetch()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Rex is an animal\nRex fetches the ball\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "inheritance-2",
+      "chapter": "inheritance",
+      "source": "en/33-inheritance.md",
+      "line": 71,
+      "title": "The order of constructors in a chain",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Each Announce call prints, so the order of the steps is visible\nFunction Announce(label As String) As Integer\n    Print label\n    Return 1\nEnd Function\n\nClass Vehicle\n    Public Wheels As Integer = Announce(\"vehicle field\")\n    Sub New(kind As String)\n        Print \"vehicle \" & kind\n    End Sub\nEnd Class\n\nClass Car\n    Inherits Vehicle\n    Public Doors As Integer = Announce(\"car field\")\n    Sub New()\n        MyBase.New(\"car\")\n        Print \"car body\"\n    End Sub\nEnd Class\n\nDim c As New Car\nPrint \"wheels \" & c.Wheels & \", doors \" & c.Doors\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "vehicle field\nvehicle car\ncar field\ncar body\nwheels 1, doors 1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "inheritance-3",
+      "chapter": "inheritance",
+      "source": "en/33-inheritance.md",
+      "line": 120,
+      "title": "Overrides and the class of the object",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Animal\n    Overridable Function Noise() As String\n        Return \"...\"\n    End Function\nEnd Class\n\nClass Dog\n    Inherits Animal\n    Overrides Function Noise() As String\n        Return \"woof\"\n    End Function\nEnd Class\n\nClass Puppy\n    Inherits Dog\nEnd Class\n\nClass Bird\n    Inherits Animal\n    Overrides Function Noise() As String\n        Return \"tweet\"\n    End Function\nEnd Class\n\nSub Speak(a As Animal)\n    Print a.Noise()\nEnd Sub\n\nSpeak(New Animal())\nSpeak(New Dog())\nSpeak(New Puppy())\nSpeak(New Bird())\nDim pet As Animal = New Puppy()\nPrint \"pet says \" & pet.Noise()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "...\nwoof\nwoof\ntweet\npet says woof\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "inheritance-4",
+      "chapter": "inheritance",
+      "source": "en/33-inheritance.md",
+      "line": 177,
+      "title": "An overridden property",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Gauge\n    Protected reading As Integer\n    Public Overridable Property Level As Integer\n        Get\n            Return reading\n        End Get\n        Set(value As Integer)\n            reading = value\n        End Set\n    End Property\nEnd Class\n\nClass CappedGauge\n    Inherits Gauge\n    Public Overrides Property Level As Integer\n        Get\n            Return reading\n        End Get\n        Set(value As Integer)\n            If value > 10 Then value = 10\n            reading = value\n        End Set\n    End Property\nEnd Class\n\nSub Fill(g As Gauge)\n    g.Level = 12\n    Print \"level \" & g.Level\nEnd Sub\n\nFill(New Gauge())\nFill(New CappedGauge())\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "level 12\nlevel 10\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "inheritance-5",
+      "chapter": "inheritance",
+      "source": "en/33-inheritance.md",
+      "line": 224,
+      "title": "Extending a method with MyBase",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Shape\n    Overridable Function Describe() As String\n        Return \"shape\"\n    End Function\nEnd Class\n\nClass Square\n    Inherits Shape\n    Overrides Function Describe() As String\n        Return \"square, a \" & MyBase.Describe()\n    End Function\nEnd Class\n\nClass Labelled\n    Inherits Square\n    Overrides Function Describe() As String\n        Return \"[\" & MyBase.Describe() & \"]\"\n    End Function\nEnd Class\n\nDim s As New Labelled\nPrint s.Describe()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "[square, a shape]\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "inheritance-6",
+      "chapter": "inheritance",
+      "source": "en/33-inheritance.md",
+      "line": 262,
+      "title": "An abstract class with a MustOverride member",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "MustInherit Class Shape\n    Public Label As String\n    MustOverride Function Area() As Integer\n    Function Info() As String\n        Return Label & \" area \" & Area()\n    End Function\nEnd Class\n\nClass Square\n    Inherits Shape\n    Public Side As Integer\n    Overrides Function Area() As Integer\n        Return Side * Side\n    End Function\nEnd Class\n\nDim sq As New Square\nsq.Label = \"square\"\nsq.Side = 4\nPrint sq.Info()\nDim s As Shape = sq\nPrint \"as shape \" & s.Area()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "square area 16\nas shape 16\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "inheritance-7",
+      "chapter": "inheritance",
+      "source": "en/33-inheritance.md",
+      "line": 308,
+      "title": "Inheriting from a NotInheritable class",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "NotInheritable Class Vault\nEnd Class\n\nClass SafeVault\n    Inherits Vault\nEnd Class\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2204",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "inheritance-8",
+      "chapter": "inheritance",
+      "source": "en/33-inheritance.md",
+      "line": 324,
+      "title": "Protected fields",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Account\n    Protected fee As Integer = 2\n    Function Charge(amount As Integer) As Integer\n        Return amount + fee\n    End Function\nEnd Class\n\nClass Premium\n    Inherits Account\n    Sub Waive()\n        fee = 0\n    End Sub\nEnd Class\n\nDim p As New Premium\np.Waive()\nPrint \"charge \" & p.Charge(10)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "charge 10\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "inheritance-9",
+      "chapter": "inheritance",
+      "source": "en/33-inheritance.md",
+      "line": 361,
+      "title": "Converting between base and derived classes",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Animal\n    Public Name As String\nEnd Class\n\nClass Dog\n    Inherits Animal\n    Function Bark() As String\n        Return Name & \" barks\"\n    End Function\nEnd Class\n\nClass Cat\n    Inherits Animal\nEnd Class\n\nDim pet As Animal = New Dog()\npet.Name = \"Rex\"\nDim dog As Dog = DirectCast(pet, Dog)\nPrint dog.Bark()\nDim cat As Cat = TryCast(pet, Cat)\nPrint \"cat is nothing: \" & (cat Is Nothing)\nDim back As Animal = CType(dog, Animal)\nPrint \"same object: \" & (back Is pet)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Rex barks\ncat is nothing: True\nsame object: True\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "inheritance-10",
+      "chapter": "inheritance",
+      "source": "en/33-inheritance.md",
+      "line": 395,
+      "title": "A DirectCast that fails",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Animal\nEnd Class\n\nClass Dog\n    Inherits Animal\nEnd Class\n\nClass Cat\n    Inherits Animal\nEnd Class\n\nDim pet As Animal = New Cat()\nPrint \"converting\"\nDim dog As Dog = DirectCast(pet, Dog)\nPrint \"not reached\"\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "converting\n",
+      "error": "",
+      "runtimeError": 13,
+      "image": ""
+    },
+    {
+      "id": "inheritance-11",
+      "chapter": "inheritance",
+      "source": "en/33-inheritance.md",
+      "line": 426,
+      "title": "TypeOf with a class hierarchy",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Vehicle\nEnd Class\n\nClass Car\n    Inherits Vehicle\nEnd Class\n\nClass Truck\n    Inherits Vehicle\nEnd Class\n\nFunction Kind(v As Vehicle) As String\n    If TypeOf v Is Car Then Return \"car\"\n    If TypeOf v Is Truck Then Return \"truck\"\n    Return \"vehicle\"\nEnd Function\n\nPrint Kind(New Car())\nPrint Kind(New Truck())\nPrint Kind(New Vehicle())\nPrint Kind(Nothing)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "car\ntruck\nvehicle\nvehicle\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "inheritance-12",
+      "chapter": "inheritance",
+      "source": "en/33-inheritance.md",
+      "line": 465,
+      "title": "Inherits after a member",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Animal\nEnd Class\n\nClass Dog\n    Public Name As String\n    Inherits Animal\nEnd Class\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1031",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "inheritance-13",
+      "chapter": "inheritance",
+      "source": "en/33-inheritance.md",
+      "line": 482,
+      "title": "MyBase.New after another statement",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Animal\n    Sub New(name As String)\n    End Sub\nEnd Class\n\nClass Dog\n    Inherits Animal\n    Sub New()\n        Print \"starting\"\n        MyBase.New(\"rex\")\n    End Sub\nEnd Class\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2210",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "inheritance-14",
+      "chapter": "inheritance",
+      "source": "en/33-inheritance.md",
+      "line": 503,
+      "title": "No default constructor in the base class",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Animal\n    Sub New(name As String)\n    End Sub\nEnd Class\n\nClass Dog\n    Inherits Animal\n    Sub New()\n        Print \"dog\"\n    End Sub\nEnd Class\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2211",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "inheritance-15",
+      "chapter": "inheritance",
+      "source": "en/33-inheritance.md",
+      "line": 524,
+      "title": "Overrides without Overridable",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Animal\n    Function Noise() As String\n        Return \"...\"\n    End Function\nEnd Class\n\nClass Cat\n    Inherits Animal\n    Overrides Function Noise() As String\n        Return \"meow\"\n    End Function\nEnd Class\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2207",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "inheritance-16",
+      "chapter": "inheritance",
+      "source": "en/33-inheritance.md",
+      "line": 546,
+      "title": "A method without Overrides",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Animal\n    Overridable Function Noise() As String\n        Return \"...\"\n    End Function\nEnd Class\n\nClass Cat\n    Inherits Animal\n    Function Noise() As String\n        Return \"meow\"\n    End Function\nEnd Class\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2208",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "inheritance-17",
+      "chapter": "inheritance",
+      "source": "en/33-inheritance.md",
+      "line": 598,
+      "title": "Solution 1: a bike",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Vehicle\n    Public Speed As Integer\n    Overridable Function Describe() As String\n        Return \"speed \" & Speed\n    End Function\nEnd Class\n\nClass Bike\n    Inherits Vehicle\n    Overrides Function Describe() As String\n        Return \"bike, \" & MyBase.Describe()\n    End Function\nEnd Class\n\nDim b As New Bike\nb.Speed = 18\nPrint b.Describe()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "bike, speed 18\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "inheritance-18",
+      "chapter": "inheritance",
+      "source": "en/33-inheritance.md",
+      "line": 625,
+      "title": "Solution 2: hourly pay",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "MustInherit Class Employee\n    MustOverride Function Pay() As Integer\n    Sub Report()\n        Print \"pay \" & Pay()\n    End Sub\nEnd Class\n\nClass Hourly\n    Inherits Employee\n    Public Hours As Integer\n    Overrides Function Pay() As Integer\n        Return Hours * 15\n    End Function\nEnd Class\n\nDim worker As New Hourly\nworker.Hours = 8\nworker.Report()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "pay 120\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "inheritance-19",
+      "chapter": "inheritance",
+      "source": "en/33-inheritance.md",
+      "line": 653,
+      "title": "Solution 3: sounds",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Animal\n    Overridable Function Sound() As String\n        Return \"...\"\n    End Function\nEnd Class\n\nClass Dog\n    Inherits Animal\n    Overrides Function Sound() As String\n        Return \"woof\"\n    End Function\nEnd Class\n\nClass Cat\n    Inherits Animal\n    Overrides Function Sound() As String\n        Return \"meow\"\n    End Function\nEnd Class\n\nSub Listen(a As Animal)\n    Print a.Sound()\nEnd Sub\n\nListen(New Dog())\nListen(New Cat())\nListen(New Animal())\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "woof\nmeow\n...\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "inheritance-20",
+      "chapter": "inheritance",
+      "source": "en/33-inheritance.md",
+      "line": 692,
+      "title": "Solution 4: savings",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Account\n    Protected balance As Integer = 100\n    Function Total() As Integer\n        Return balance\n    End Function\nEnd Class\n\nClass Savings\n    Inherits Account\n    Sub Pay()\n        balance += 10\n    End Sub\nEnd Class\n\nDim s As New Savings\ns.Pay()\nPrint \"total \" & s.Total()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "total 110\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "interfaces-1",
+      "chapter": "interfaces",
+      "source": "en/34-interfaces.md",
+      "line": 36,
+      "title": "Two unrelated classes, one interface",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Interface IGreeter\n    Function Greet(who As String) As String\nEnd Interface\n\nClass English\n    Implements IGreeter\n    Function Greet(who As String) As String\n        Return \"hello \" & who\n    End Function\nEnd Class\n\nClass Pirate\n    Implements IGreeter\n    Public Ship As String = \"pearl\"\n    Function Greet(who As String) As String\n        Return \"ahoy \" & who & \" from the \" & Ship\n    End Function\nEnd Class\n\nSub Welcome(g As IGreeter, who As String)\n    Print g.Greet(who)\nEnd Sub\n\nWelcome(New English(), \"ann\")\nWelcome(New Pirate(), \"bob\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "hello ann\nahoy bob from the pearl\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "interfaces-2",
+      "chapter": "interfaces",
+      "source": "en/34-interfaces.md",
+      "line": 93,
+      "title": "Interface variables",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Interface IGreeter\n    Function Greet(who As String) As String\n    Sub Wave(times As Integer)\nEnd Interface\n\nClass English\n    Implements IGreeter\n    Function Greet(who As String) As String\n        Return \"hello \" & who\n    End Function\n    Sub Wave(times As Integer)\n        Print \"waves \" & times\n    End Sub\nEnd Class\n\nClass Pirate\n    Implements IGreeter\n    Function Greet(who As String) As String\n        Return \"ahoy \" & who\n    End Function\n    Sub Wave(times As Integer)\n        Print \"yo ho ho \" & times\n    End Sub\nEnd Class\n\nDim g1 As IGreeter = New Pirate()\nDim g2 As IGreeter = g1\nPrint \"same: \" & (g1 Is g2)\ng1.Wave(2)\ng1 = New English()\nPrint g1.Greet(\"cy\")\ng1.Wave(2)\ng1 = Nothing\nPrint \"cleared: \" & (g1 Is Nothing)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "same: True\nyo ho ho 2\nhello cy\nwaves 2\ncleared: True\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "interfaces-3",
+      "chapter": "interfaces",
+      "source": "en/34-interfaces.md",
+      "line": 151,
+      "title": "Interface properties",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Interface IHasTitle\n    Property Title As String\n    ReadOnly Property Size As Integer\nEnd Interface\n\nClass Book\n    Implements IHasTitle\n    Public Property Title As String = \"untitled\"\n    Public Pages As Integer = 100\n    Public ReadOnly Property Size As Integer\n        Get\n            Return Pages\n        End Get\n    End Property\nEnd Class\n\nClass Song\n    Implements IHasTitle\n    Private text As String\n    Public Property Title As String\n        Get\n            Return \"~\" & text & \"~\"\n        End Get\n        Set(value As String)\n            text = UCase(value)\n        End Set\n    End Property\n    Public ReadOnly Property Size As Integer\n        Get\n            Return Len(text)\n        End Get\n    End Property\nEnd Class\n\nSub Retitle(h As IHasTitle, t As String)\n    Print \"before: \" & h.Title & \" (\" & h.Size & \")\"\n    h.Title = t\n    Print \"after: \" & h.Title & \" (\" & h.Size & \")\"\nEnd Sub\n\nRetitle(New Book(), \"Dune\")\nRetitle(New Song(), \"tune\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "before: untitled (100)\nafter: Dune (100)\nbefore: ~~ (0)\nafter: ~TUNE~ (4)\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "interfaces-4",
+      "chapter": "interfaces",
+      "source": "en/34-interfaces.md",
+      "line": 212,
+      "title": "An interface implemented by a base class",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Interface IPrice\n    Function Price() As Integer\nEnd Interface\n\nClass Item\n    Implements IPrice\n    Public Cost As Integer = 10\n    Overridable Function Price() As Integer\n        Return Cost\n    End Function\nEnd Class\n\nClass Sale\n    Inherits Item\n    Overrides Function Price() As Integer\n        Return MyBase.Price() - 3\n    End Function\nEnd Class\n\nClass Gift\n    Inherits Sale\nEnd Class\n\nSub Bill(p As IPrice)\n    Print \"price \" & p.Price()\nEnd Sub\n\nBill(New Item())\nBill(New Sale())\nDim g As New Gift\ng.Cost = 20\nBill(g)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "price 10\nprice 7\nprice 17\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "interfaces-5",
+      "chapter": "interfaces",
+      "source": "en/34-interfaces.md",
+      "line": 262,
+      "title": "Testing for an interface with TypeOf and TryCast",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Interface IFly\n    Sub Fly()\nEnd Interface\n\nClass Thing\nEnd Class\n\nClass Bird\n    Inherits Thing\n    Implements IFly\n    Sub Fly()\n        Print \"flap\"\n    End Sub\nEnd Class\n\nClass Rock\n    Inherits Thing\nEnd Class\n\nSub Test(t As Thing)\n    If TypeOf t Is IFly Then\n        Dim flyer As IFly = TryCast(t, IFly)\n        flyer.Fly()\n    Else\n        Print \"no flight\"\n    End If\nEnd Sub\n\nTest(New Bird())\nTest(New Rock())\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "flap\nno flight\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "interfaces-6",
+      "chapter": "interfaces",
+      "source": "en/34-interfaces.md",
+      "line": 306,
+      "title": "A missing interface member",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Interface IPriced\n    Function Price() As Integer\n    Function Label() As String\nEnd Interface\n\nClass Book\n    Implements IPriced\n    Function Price() As Integer\n        Return 12\n    End Function\nEnd Class\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2206",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "interfaces-7",
+      "chapter": "interfaces",
+      "source": "en/34-interfaces.md",
+      "line": 327,
+      "title": "A class that forgets Implements",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Interface IPriced\n    Function Price() As Integer\nEnd Interface\n\nClass Book\n    Function Price() As Integer\n        Return 12\n    End Function\nEnd Class\n\nDim item As IPriced = New Book()\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2104",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "interfaces-8",
+      "chapter": "interfaces",
+      "source": "en/34-interfaces.md",
+      "line": 348,
+      "title": "A private method does not implement a member",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Interface IPriced\n    Function Price() As Integer\nEnd Interface\n\nClass Book\n    Implements IPriced\n    Private Function Price() As Integer\n        Return 12\n    End Function\nEnd Class\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2206",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "interfaces-9",
+      "chapter": "interfaces",
+      "source": "en/34-interfaces.md",
+      "line": 367,
+      "title": "Implements a class",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Animal\nEnd Class\n\nClass Dog\n    Implements Animal\nEnd Class\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2203",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "interfaces-10",
+      "chapter": "interfaces",
+      "source": "en/34-interfaces.md",
+      "line": 383,
+      "title": "A modifier in an interface",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Interface IShape\n    Public Function Area() As Integer\nEnd Interface\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1031",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "interfaces-11",
+      "chapter": "interfaces",
+      "source": "en/34-interfaces.md",
+      "line": 392,
+      "title": "Inherits in an interface",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Interface IPriced\n    Function Price() As Integer\nEnd Interface\n\nInterface ISale\n    Inherits IPriced\n    Function Discount() As Integer\nEnd Interface\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1031",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "interfaces-12",
+      "chapter": "interfaces",
+      "source": "en/34-interfaces.md",
+      "line": 437,
+      "title": "Solution 1: shapes",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Interface IShape\n    Function Area() As Integer\nEnd Interface\n\nClass Square\n    Implements IShape\n    Public Side As Integer\n    Function Area() As Integer\n        Return Side * Side\n    End Function\nEnd Class\n\nClass Oblong\n    Implements IShape\n    Public W As Integer\n    Public H As Integer\n    Function Area() As Integer\n        Return W * H\n    End Function\nEnd Class\n\nDim sq As New Square\nsq.Side = 4\nDim ob As New Oblong\nob.W = 3\nob.H = 5\nDim shape As IShape = sq\nPrint \"square \" & shape.Area()\nshape = ob\nPrint \"oblong \" & shape.Area()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "square 16\noblong 15\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "interfaces-13",
+      "chapter": "interfaces",
+      "source": "en/34-interfaces.md",
+      "line": 478,
+      "title": "Solution 2: a chorus",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Interface ISpeaker\n    Function Say() As String\nEnd Interface\n\nClass Robot\n    Implements ISpeaker\n    Function Say() As String\n        Return \"beep\"\n    End Function\nEnd Class\n\nClass Parrot\n    Implements ISpeaker\n    Function Say() As String\n        Return \"squawk\"\n    End Function\nEnd Class\n\nSub Chorus(a As ISpeaker, b As ISpeaker)\n    Print a.Say() & \" and \" & b.Say()\nEnd Sub\n\nChorus(New Robot(), New Parrot())\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "beep and squawk\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "interfaces-14",
+      "chapter": "interfaces",
+      "source": "en/34-interfaces.md",
+      "line": 511,
+      "title": "Solution 3: a named cat",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Interface INamed\n    ReadOnly Property Name As String\nEnd Interface\n\nClass Cat\n    Implements INamed\n    Public ReadOnly Property Name As String\n        Get\n            Return \"cat\"\n        End Get\n    End Property\nEnd Class\n\nDim n As INamed = New Cat()\nPrint \"name: \" & n.Name\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "name: cat\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "interfaces-15",
+      "chapter": "interfaces",
+      "source": "en/34-interfaces.md",
+      "line": 536,
+      "title": "Solution 4: a tour",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Interface IRideable\n    Sub Ride()\nEnd Interface\n\nClass Thing\nEnd Class\n\nClass Bike\n    Inherits Thing\n    Implements IRideable\n    Sub Ride()\n        Print \"pedal, pedal\"\n    End Sub\nEnd Class\n\nClass Car\n    Inherits Thing\nEnd Class\n\nSub Tour(t As Thing)\n    If TypeOf t Is IRideable Then\n        Dim rider As IRideable = TryCast(t, IRideable)\n        rider.Ride()\n    Else\n        Print \"no ride\"\n    End If\nEnd Sub\n\nTour(New Bike())\nTour(New Car())\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "pedal, pedal\nno ride\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "enums-operators-1",
+      "chapter": "enums-operators",
+      "source": "en/35-enums-operators.md",
+      "line": 30,
+      "title": "Declaring an enum",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Enum Level\n    Low\n    Medium = 5\n    High\nEnd Enum\n\nDim lv As Level = Level.Medium\nPrint \"medium is \" & lv\nPrint \"high is \" & Level.High\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "medium is 5\nhigh is 6\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "enums-operators-2",
+      "chapter": "enums-operators",
+      "source": "en/35-enums-operators.md",
+      "line": 59,
+      "title": "Comparing and selecting enum values",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Enum Level\n    Low\n    Medium\n    High\nEnd Enum\n\nFunction Advice(lv As Level) As String\n    Select Case lv\n        Case Level.Low\n            Return \"rest\"\n        Case Level.Medium, Level.High\n            Return \"work\"\n    End Select\n    Return \"unknown\"\nEnd Function\n\nDim current As Level = Level.Medium\nPrint \"medium below high: \" & (current < Level.High)\nPrint \"advice for low: \" & Advice(Level.Low)\nPrint \"advice for high: \" & Advice(Level.High)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "medium below high: True\nadvice for low: rest\nadvice for high: work\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "enums-operators-3",
+      "chapter": "enums-operators",
+      "source": "en/35-enums-operators.md",
+      "line": 102,
+      "title": "Converting enums to numbers and back",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Enum Heading\n    North\n    East\n    South\n    West\nEnd Enum\n\nDim h As Heading = Heading.West\nPrint \"west is \" & CInt(h)\nDim turned As Heading = CType((CInt(h) + 1) Mod 4, Heading)\nPrint \"turned is \" & CInt(turned)\nDim n As Integer = 2\nDim fromNumber As Heading = DirectCast(n, Heading)\nPrint \"two is \" & fromNumber & \" and \" & (fromNumber = Heading.South)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "west is 3\nturned is 0\ntwo is 2 and True\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "enums-operators-4",
+      "chapter": "enums-operators",
+      "source": "en/35-enums-operators.md",
+      "line": 150,
+      "title": "A binary and a unary operator",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Money\n    Public Cents As Integer\n    Sub New(c As Integer)\n        Cents = c\n    End Sub\n    Public Operator +(a As Money, b As Money) As Money\n        Return New Money(a.Cents + b.Cents)\n    End Operator\n    Public Operator -(a As Money) As Money\n        Return New Money(-a.Cents)\n    End Operator\n    Function Show() As String\n        Return \"$\" & Cents\n    End Function\nEnd Class\n\nDim wallet As New Money(250)\nDim coin As New Money(75)\nDim total As Money = wallet + coin\nPrint \"total \" & total.Show()\nDim debt As Money = -wallet\nPrint \"debt \" & debt.Show()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "total $325\ndebt $-250\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "enums-operators-5",
+      "chapter": "enums-operators",
+      "source": "en/35-enums-operators.md",
+      "line": 186,
+      "title": "An operator with an Integer operand",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Money\n    Public Cents As Integer\n    Sub New(c As Integer)\n        Cents = c\n    End Sub\n    Public Operator *(a As Money, k As Integer) As Money\n        Return New Money(a.Cents * k)\n    End Operator\n    Function Show() As String\n        Return \"$\" & Cents\n    End Function\nEnd Class\n\nDim price As New Money(250)\nDim triple As Money = price * 3\nPrint \"triple \" & triple.Show()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "triple $750\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "enums-operators-6",
+      "chapter": "enums-operators",
+      "source": "en/35-enums-operators.md",
+      "line": 214,
+      "title": "Declaring equality for a class",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Money\n    Public Cents As Integer\n    Sub New(c As Integer)\n        Cents = c\n    End Sub\n    Public Operator =(a As Money, b As Money) As Boolean\n        Return a.Cents = b.Cents\n    End Operator\n    Public Operator <>(a As Money, b As Money) As Boolean\n        Return a.Cents <> b.Cents\n    End Operator\nEnd Class\n\nDim a As New Money(250)\nDim b As New Money(250)\nPrint \"equal \" & (a = b) & \", not equal \" & (a <> b) & \", same object \" & (a Is b)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "equal True, not equal False, same object False\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "enums-operators-7",
+      "chapter": "enums-operators",
+      "source": "en/35-enums-operators.md",
+      "line": 245,
+      "title": "Operators on a Type",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Type Vec\n    X As Integer\n    Y As Integer\n    Sub New(ax As Integer, ay As Integer)\n        X = ax\n        Y = ay\n    End Sub\n    Operator +(a As Vec, b As Vec) As Vec\n        Return Vec(a.X + b.X, a.Y + b.Y)\n    End Operator\n    Function Show() As String\n        Return \"(\" & X & \",\" & Y & \")\"\n    End Function\nEnd Type\n\nDim v As Vec = Vec(1, 2)\nDim w As Vec = Vec(10, 20)\nDim s As Vec = v + w\nPrint s.Show()\nv += w\nPrint v.Show() & \" \" & w.Show()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "(11,22)\n(11,22) (10,20)\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "enums-operators-8",
+      "chapter": "enums-operators",
+      "source": "en/35-enums-operators.md",
+      "line": 291,
+      "title": "Adding to an enum member",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Enum Level\n    Low\n    Medium\n    High\nEnd Enum\n\nPrint Level.Low + 1\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2102",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "enums-operators-9",
+      "chapter": "enums-operators",
+      "source": "en/35-enums-operators.md",
+      "line": 308,
+      "title": "Comparing an enum with a number",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Enum Level\n    Low\n    Medium\n    High\nEnd Enum\n\nDim current As Level = Level.Medium\nIf current = 1 Then Print \"medium\"\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2102",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "enums-operators-10",
+      "chapter": "enums-operators",
+      "source": "en/35-enums-operators.md",
+      "line": 326,
+      "title": "Assigning a number to an enum",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Enum Level\n    Low\n    Medium\nEnd Enum\n\nDim lv As Level = 1\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2104",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "enums-operators-11",
+      "chapter": "enums-operators",
+      "source": "en/35-enums-operators.md",
+      "line": 341,
+      "title": "A non-integer enum value",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Enum Grade\n    Low = 1.5\n    High\nEnd Enum\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2215",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "enums-operators-12",
+      "chapter": "enums-operators",
+      "source": "en/35-enums-operators.md",
+      "line": 352,
+      "title": "A statement inside an enum",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Enum Suit\n    Hearts\n    Print \"spades\"\n    Clubs\nEnd Enum\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1031",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "enums-operators-13",
+      "chapter": "enums-operators",
+      "source": "en/35-enums-operators.md",
+      "line": 365,
+      "title": "An operator without the declaring type",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Money\n    Public Cents As Integer\n    Public Operator +(a As Integer, b As Integer) As Integer\n        Return a + b\n    End Operator\nEnd Class\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2212",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "enums-operators-14",
+      "chapter": "enums-operators",
+      "source": "en/35-enums-operators.md",
+      "line": 378,
+      "title": "A unary multiplication",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Money\n    Public Cents As Integer\n    Public Operator *(a As Money) As Money\n        Return a\n    End Operator\nEnd Class\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2213",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "enums-operators-15",
+      "chapter": "enums-operators",
+      "source": "en/35-enums-operators.md",
+      "line": 392,
+      "title": "Comparing objects without an operator",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Money\n    Public Cents As Integer\nEnd Class\n\nDim a As New Money\nDim b As New Money\nPrint a = b\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2102",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "enums-operators-16",
+      "chapter": "enums-operators",
+      "source": "en/35-enums-operators.md",
+      "line": 434,
+      "title": "Solution 1: the next season",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Enum Season\n    Winter\n    Spring\n    Summer\n    Autumn\nEnd Enum\n\nFunction NextSeason(s As Season) As Season\n    Return CType((CInt(s) + 1) Mod 4, Season)\nEnd Function\n\nPrint \"after autumn: \" & CInt(NextSeason(Season.Autumn))\nPrint \"after winter: \" & CInt(NextSeason(Season.Winter))\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "after autumn: 0\nafter winter: 1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "enums-operators-17",
+      "chapter": "enums-operators",
+      "source": "en/35-enums-operators.md",
+      "line": 458,
+      "title": "Solution 2: adding degrees",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Temperature\n    Public Degrees As Integer\n    Sub New(d As Integer)\n        Degrees = d\n    End Sub\n    Public Operator +(t As Temperature, k As Integer) As Temperature\n        Return New Temperature(t.Degrees + k)\n    End Operator\nEnd Class\n\nDim morning As New Temperature(12)\nDim noon As Temperature = morning + 7\nPrint \"noon \" & noon.Degrees & \", morning \" & morning.Degrees\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "noon 19, morning 12\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "enums-operators-18",
+      "chapter": "enums-operators",
+      "source": "en/35-enums-operators.md",
+      "line": 481,
+      "title": "Solution 3: comparing pairs",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Type Pair\n    A As Integer\n    B As Integer\n    Sub New(first As Integer, second As Integer)\n        A = first\n        B = second\n    End Sub\n    Operator =(p As Pair, q As Pair) As Boolean\n        Return (p.A = q.A) And (p.B = q.B)\n    End Operator\nEnd Type\n\nDim x As Pair = Pair(1, 2)\nDim y As Pair = Pair(1, 2)\nDim z As Pair = Pair(1, 3)\nPrint \"x=y \" & (x = y) & \", x=z \" & (x = z)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "x=y True, x=z False\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "enums-operators-19",
+      "chapter": "enums-operators",
+      "source": "en/35-enums-operators.md",
+      "line": 507,
+      "title": "Solution 4: a traffic light",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Enum Light\n    Red\n    Amber\n    Green\nEnd Enum\n\nSub Signal(l As Light)\n    Select Case l\n        Case Light.Red\n            Print \"stop\"\n        Case Light.Amber\n            Print \"wait\"\n        Case Light.Green\n            Print \"go\"\n    End Select\nEnd Sub\n\nSignal(Light.Green)\nSignal(CType(0, Light))\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "go\nstop\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "lambdas-1",
+      "chapter": "lambdas",
+      "source": "en/36-lambdas.md",
+      "line": 24,
+      "title": "Storing a function in a variable",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim square As Function(Integer) As Integer = Function(n As Integer) n * n\nDim shout As Sub(String) = Sub(s As String) Print s & \"!\"\nPrint \"square of 7 is \" & square(7)\nshout(\"hello\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "square of 7 is 49\nhello!\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "lambdas-2",
+      "chapter": "lambdas",
+      "source": "en/36-lambdas.md",
+      "line": 38,
+      "title": "Function values and Nothing",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim twice As Function(Integer) As Integer = Function(v As Integer) v * 2\nDim later As Function(Integer) As Integer\nPrint \"unset \" & (later Is Nothing)\nlater = twice\nPrint \"same \" & (later Is twice) & \" \" & later(6)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "unset True\nsame True 12\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "lambdas-3",
+      "chapter": "lambdas",
+      "source": "en/36-lambdas.md",
+      "line": 70,
+      "title": "Single-line lambdas",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim triple As Function(Integer) As Integer = Function(n As Integer) n * 3\nDim report As Sub(String) = Sub(s As String) Print \"report: \" & s\nPrint \"triple of 4 is \" & triple(4)\nreport(\"ok\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "triple of 4 is 12\nreport: ok\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "lambdas-4",
+      "chapter": "lambdas",
+      "source": "en/36-lambdas.md",
+      "line": 97,
+      "title": "Multi-line lambdas",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim distance As Function(Integer, Integer) As Integer = Function(a As Integer, b As Integer) As Integer\n    Dim gap As Integer = a - b\n    If gap < 0 Then gap = -gap\n    Return gap\nEnd Function\nPrint \"distance 3 to 10: \" & distance(3, 10)\nPrint \"distance 10 to 3: \" & distance(10, 3)\n\nDim report As Sub(String) = Sub(text As String)\n    Print \"[\" & text & \"]\"\nEnd Sub\nreport(\"done\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "distance 3 to 10: 7\ndistance 10 to 3: 7\n[done]\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "lambdas-5",
+      "chapter": "lambdas",
+      "source": "en/36-lambdas.md",
+      "line": 127,
+      "title": "Lambdas take their types from the target",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function Apply(op As Function(Integer) As Integer, v As Integer) As Integer\n    Return op(v)\nEnd Function\n\nFunction Doubler() As Function(Integer) As Integer\n    Return Function(n) n * 2\nEnd Function\n\nDim inc As Function(Integer) As Integer = Function(n) n + 1\nPrint \"inc 4 is \" & inc(4)\nPrint \"apply 7 with minus 100: \" & Apply(Function(n) n - 100, 7)\nDim d As Function(Integer) As Integer = Doubler()\nPrint \"doubler 21 is \" & d(21)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "inc 4 is 5\napply 7 with minus 100: -93\ndoubler 21 is 42\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "lambdas-6",
+      "chapter": "lambdas",
+      "source": "en/36-lambdas.md",
+      "line": 160,
+      "title": "A callback passed to a procedure",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Sub Repeat(times As Integer, act As Sub(Integer))\n    Dim i As Integer\n    For i = 1 To times\n        act(i)\n    Next\nEnd Sub\n\nDim total As Integer\nDim add As Sub(Integer) = Sub(k) total += k\nRepeat(3, add)\nPrint \"total \" & total\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "total 6\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "lambdas-7",
+      "chapter": "lambdas",
+      "source": "en/36-lambdas.md",
+      "line": 187,
+      "title": "A closure keeps its variables",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function Counter(start As Integer) As Function() As Integer\n    Dim n As Integer = start\n    Return Function() As Integer\n        n += 1\n        Return n\n    End Function\nEnd Function\n\nDim first As Function() As Integer = Counter(10)\nDim second As Function() As Integer = Counter(20)\nPrint first() & \" \" & first() & \" \" & second() & \" \" & first()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "11 12 21 13\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "lambdas-8",
+      "chapter": "lambdas",
+      "source": "en/36-lambdas.md",
+      "line": 209,
+      "title": "The procedure and its lambda share a variable",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Sub Tally()\n    Dim total As Integer\n    Dim plus As Sub(Integer) = Sub(v) total += v\n    plus(3)\n    plus(4)\n    Print \"total \" & total\n    total = 100\n    plus(1)\n    Print \"after reset \" & total\nEnd Sub\n\nTally()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "total 7\nafter reset 101\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "lambdas-9",
+      "chapter": "lambdas",
+      "source": "en/36-lambdas.md",
+      "line": 237,
+      "title": "Each pass gets its own variable",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function Fetch(f As Function() As Integer) As Integer\n    Return f()\nEnd Function\n\nSub Run()\n    Dim fresh(2) As Function() As Integer\n    Dim same(2) As Function() As Integer\n    Dim i As Integer\n    For i = 0 To 2\n        Dim k As Integer = i * 10\n        fresh(i) = Function() k\n        same(i) = Function() i\n    Next\n    Print \"fresh \" & Fetch(fresh(0)) & \" \" & Fetch(fresh(1)) & \" \" & Fetch(fresh(2))\n    Print \"same \" & Fetch(same(0)) & \" \" & Fetch(same(2))\nEnd Sub\n\nRun()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "fresh 0 10 20\nsame 3 3\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "lambdas-10",
+      "chapter": "lambdas",
+      "source": "en/36-lambdas.md",
+      "line": 275,
+      "title": "A lambda in an instance member",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Account\n    Public Owner As String\n    Private balance As Integer\n    Sub New(who As String)\n        Owner = who\n    End Sub\n    Function Depositor() As Sub(Integer)\n        Return Sub(v) balance += v\n    End Function\n    Function Reporter() As Function() As String\n        Return Function() Owner & \" has \" & balance\n    End Function\nEnd Class\n\nDim acc As New Account(\"ann\")\nDim pay As Sub(Integer) = acc.Depositor()\nDim report As Function() As String = acc.Reporter()\npay(5)\npay(7)\nPrint report()\nacc.Owner = \"bob\"\nPrint report()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "ann has 12\nbob has 12\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "lambdas-11",
+      "chapter": "lambdas",
+      "source": "en/36-lambdas.md",
+      "line": 312,
+      "title": "A callback in a field",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Button\n    Public Caption As String\n    Public OnPress As Sub(String)\n    Sub Press()\n        Dim act As Sub(String) = OnPress\n        If act Is Nothing Then\n            Print Caption & \" does nothing\"\n        Else\n            act(Caption)\n        End If\n    End Sub\nEnd Class\n\nDim runButton As New Button\nrunButton.Caption = \"run\"\nrunButton.Press()\nrunButton.OnPress = Sub(name As String) Print UCase(name) & \"!\"\nrunButton.Press()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "run does nothing\nRUN!\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "lambdas-12",
+      "chapter": "lambdas",
+      "source": "en/36-lambdas.md",
+      "line": 343,
+      "title": "A table of operations",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim ops() As Function(Integer, Integer) As Integer = {Function(a, b) a + b, Function(a, b) a - b, Function(a, b) a * b}\nFor Each op As Function(Integer, Integer) As Integer In ops\n    Print \"7 and 3: \" & op(7, 3)\nNext\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "7 and 3: 10\n7 and 3: 4\n7 and 3: 21\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "lambdas-13",
+      "chapter": "lambdas",
+      "source": "en/36-lambdas.md",
+      "line": 371,
+      "title": "A parameter with no type",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim twice = Function(n) n * 2\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2217",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "lambdas-14",
+      "chapter": "lambdas",
+      "source": "en/36-lambdas.md",
+      "line": 382,
+      "title": "A Sub value used as a value",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim shout As Sub(String) = Sub(s As String) Print s\nPrint shout(\"hi\")\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2005",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "lambdas-15",
+      "chapter": "lambdas",
+      "source": "en/36-lambdas.md",
+      "line": 394,
+      "title": "A lambda with a ByRef parameter",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Sub Count(ByRef total As Integer)\n    Dim bump As Sub() = Sub() total += 1\n    bump()\nEnd Sub\n\nDim n As Integer\nCount(n)\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2218",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "lambdas-16",
+      "chapter": "lambdas",
+      "source": "en/36-lambdas.md",
+      "line": 411,
+      "title": "A ByRef parameter in a lambda",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim addOne As Sub(Integer) = Sub(ByRef n As Integer) n += 1\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB4001",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "lambdas-17",
+      "chapter": "lambdas",
+      "source": "en/36-lambdas.md",
+      "line": 422,
+      "title": "Calling a function value that is Nothing",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim twice As Function(Integer) As Integer = Function(v As Integer) v * 2\nDim later As Function(Integer) As Integer\nlater = twice\nPrint \"twice 4 is \" & later(4)\nlater = Nothing\nPrint \"before\"\nPrint later(1)\nPrint \"after\"\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "twice 4 is 8\nbefore\n",
+      "error": "",
+      "runtimeError": 91,
+      "image": ""
+    },
+    {
+      "id": "lambdas-18",
+      "chapter": "lambdas",
+      "source": "en/36-lambdas.md",
+      "line": 471,
+      "title": "Solution 1: applying a function twice",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function Twice(op As Function(Integer) As Integer, v As Integer) As Integer\n    Return op(op(v))\nEnd Function\n\nDim add3 As Function(Integer) As Integer = Function(n) n + 3\nPrint \"twice: \" & Twice(add3, 1)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "twice: 7\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "lambdas-19",
+      "chapter": "lambdas",
+      "source": "en/36-lambdas.md",
+      "line": 487,
+      "title": "Solution 2: visiting elements",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim sum As Integer\n\nSub Visit(xs() As Integer, act As Sub(Integer))\n    Dim i As Integer\n    For i = 0 To UBound(xs)\n        act(xs(i))\n    Next\nEnd Sub\n\nDim add As Sub(Integer) = Sub(v) sum += v\nDim nums() As Integer = {4, 5, 6}\nVisit(nums, add)\nPrint \"sum \" & sum\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "sum 15\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "lambdas-20",
+      "chapter": "lambdas",
+      "source": "en/36-lambdas.md",
+      "line": 510,
+      "title": "Solution 3: adders",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function MakeAdder(amount As Integer) As Function(Integer) As Integer\n    Return Function(n) n + amount\nEnd Function\n\nDim add5 As Function(Integer) As Integer = MakeAdder(5)\nDim add10 As Function(Integer) As Integer = MakeAdder(10)\nPrint \"1 + 5 = \" & add5(1) & \", 1 + 10 = \" & add10(1)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "1 + 5 = 6, 1 + 10 = 11\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "lambdas-21",
+      "chapter": "lambdas",
+      "source": "en/36-lambdas.md",
+      "line": 527,
+      "title": "Solution 4: squares from a loop",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Sub Squares()\n    Dim funcs(2) As Function() As Integer\n    Dim i As Integer\n    For i = 1 To 3\n        Dim sq As Integer = i * i\n        funcs(i - 1) = Function() sq\n    Next\n    Dim first As Function() As Integer = funcs(0)\n    Dim second As Function() As Integer = funcs(1)\n    Dim third As Function() As Integer = funcs(2)\n    Print \"squares \" & first() & \" \" & second() & \" \" & third()\nEnd Sub\n\nSquares()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "squares 1 4 9\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "generics-1",
+      "chapter": "generics",
+      "source": "en/37-generics.md",
+      "line": 15,
+      "title": "Two procedures for two types",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function LargerInt(a As Integer, b As Integer) As Integer\n    If a > b Then Return a\n    Return b\nEnd Function\n\nFunction LargerText(a As String, b As String) As String\n    If a > b Then Return a\n    Return b\nEnd Function\n\nPrint \"int: \" & LargerInt(3, 9)\nPrint \"text: \" & LargerText(\"pear\", \"apple\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "int: 9\ntext: pear\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "generics-2",
+      "chapter": "generics",
+      "source": "en/37-generics.md",
+      "line": 52,
+      "title": "One generic function for every type",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function Larger(Of T)(a As T, b As T) As T\n    If a > b Then Return a\n    Return b\nEnd Function\n\nPrint \"int: \" & Larger(3, 9)\nPrint \"text: \" & Larger(\"pear\", \"apple\")\nPrint \"double: \" & Larger(2.5, 1)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "int: 9\ntext: pear\ndouble: 2.5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "generics-3",
+      "chapter": "generics",
+      "source": "en/37-generics.md",
+      "line": 77,
+      "title": "A type argument written with Of",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function Larger(Of T)(a As T, b As T) As T\n    If a > b Then Return a\n    Return b\nEnd Function\n\nPrint \"as Double: \" & Larger(Of Double)(3, 5)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "as Double: 5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "generics-4",
+      "chapter": "generics",
+      "source": "en/37-generics.md",
+      "line": 95,
+      "title": "A generic Sub with ByRef parameters",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Sub Swap(Of T)(ByRef a As T, ByRef b As T)\n    Dim saved As T = a\n    a = b\n    b = saved\nEnd Sub\n\nDim first As String = \"red\"\nDim second As String = \"blue\"\nSwap first, second\nPrint \"first is \" & first & \", second is \" & second\nDim x As Integer = 1\nDim y As Integer = 2\nSwap x, y\nPrint \"x is \" & x & \", y is \" & y\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "first is blue, second is red\nx is 2, y is 1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "generics-5",
+      "chapter": "generics",
+      "source": "en/37-generics.md",
+      "line": 138,
+      "title": "Inference from arrays and an explicit type argument",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function FirstOf(Of T)(xs() As T) As T\n    Return xs(LBound(xs))\nEnd Function\n\nDim words() As String = {\"x\", \"y\", \"x\"}\nDim nums() As Integer = {4, 8}\nPrint \"first word: \" & FirstOf(words)\nPrint \"first number: \" & FirstOf(nums)\nPrint \"explicit: \" & FirstOf(Of Double)({0.5, 1.5})\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "first word: x\nfirst number: 4\nexplicit: 0.5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "generics-6",
+      "chapter": "generics",
+      "source": "en/37-generics.md",
+      "line": 171,
+      "title": "A generic class with one type parameter",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Box(Of T)\n    Private held As T\n    Sub New(v As T)\n        held = v\n    End Sub\n    Public Property Content As T\n        Get\n            Return held\n        End Get\n        Set(value As T)\n            held = value\n        End Set\n    End Property\n    Function Describe() As String\n        Return \"[\" & held & \"]\"\n    End Function\nEnd Class\n\nDim number As Box(Of Integer) = New Box(Of Integer)(7)\nDim text As New Box(Of String)(\"seven\")\nnumber.Content = number.Content * 6\ntext.Content &= \"!\"\nPrint number.Describe() & \" \" & text.Describe()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "[42] [seven!]\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "generics-7",
+      "chapter": "generics",
+      "source": "en/37-generics.md",
+      "line": 204,
+      "title": "Shared fields belong to each type argument",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Tag(Of T)\n    Public Shared Made As Integer\n    Public Value As T\n    Sub New(v As T)\n        Value = v\n        Made += 1\n    End Sub\nEnd Class\n\nDim a As New Tag(Of Integer)(1)\nDim b As New Tag(Of Integer)(2)\nDim c As New Tag(Of String)(\"c\")\nPrint \"integer \" & a.Made & \", string \" & c.Made\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "integer 2, string 1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "generics-8",
+      "chapter": "generics",
+      "source": "en/37-generics.md",
+      "line": 229,
+      "title": "Two type parameters and a Flip method",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Pair(Of A, B)\n    Public First As A\n    Public Second As B\n    Sub New(x As A, y As B)\n        First = x\n        Second = y\n    End Sub\n    Function Flip() As Pair(Of B, A)\n        Return New Pair(Of B, A)(Second, First)\n    End Function\n    Function Text() As String\n        Return \"(\" & First & \", \" & Second & \")\"\n    End Function\nEnd Class\n\nDim p As New Pair(Of Integer, String)(1, \"one\")\nDim f As Pair(Of String, Integer) = p.Flip()\nPrint p.Text() & \" \" & f.Text()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "(1, one) (one, 1)\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "generics-9",
+      "chapter": "generics",
+      "source": "en/37-generics.md",
+      "line": 269,
+      "title": "A runtime error inside a generic class",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Grid(Of T)\n    Private cells(3) As T\n    Sub Store(i As Integer, v As T)\n        cells(i) = v\n    End Sub\nEnd Class\n\nDim names As New Grid(Of String)\nnames.Store(1, \"one\")\nPrint \"stored one\"\nnames.Store(4, \"four\")\nPrint \"never\"\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "stored one\n",
+      "error": "",
+      "runtimeError": 9,
+      "image": ""
+    },
+    {
+      "id": "generics-10",
+      "chapter": "generics",
+      "source": "en/37-generics.md",
+      "line": 324,
+      "title": "A type parameter that no argument gives",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Box(Of T)\n    Public Content As T\n    Sub New(v As T)\n        Content = v\n    End Sub\nEnd Class\n\nFunction Describe(Of T)(b As Box(Of T)) As String\n    Return \"box holds \" & b.Content\nEnd Function\n\nDim tag As New Box(Of String)(\"open\")\nPrint Describe(tag)\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2220",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "generics-11",
+      "chapter": "generics",
+      "source": "en/37-generics.md",
+      "line": 346,
+      "title": "A generic class used without type arguments",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Box(Of T)\n    Public Content As T\nEnd Class\n\nDim b As Box\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2219",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "generics-12",
+      "chapter": "generics",
+      "source": "en/37-generics.md",
+      "line": 360,
+      "title": "An error inside an instance",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function Half(Of T)(v As T) As T\n    Return v \\ 2\nEnd Function\n\nPrint \"half: \" & Half(\"ten\")\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2301",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "generics-13",
+      "chapter": "generics",
+      "source": "en/37-generics.md",
+      "line": 374,
+      "title": "A method with its own type parameter",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Bag\n    Private items As Integer\n    Sub Put(Of T)(item As T)\n        items += 1\n    End Sub\nEnd Class\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1031",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "generics-14",
+      "chapter": "generics",
+      "source": "en/37-generics.md",
+      "line": 389,
+      "title": "A Shared initializer in a generic class",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Counter(Of T)\n    Public Shared Total As Integer = 5\nEnd Class\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB4001",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "generics-15",
+      "chapter": "generics",
+      "source": "en/37-generics.md",
+      "line": 422,
+      "title": "Solution 1: the smaller value",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function Smaller(Of T)(a As T, b As T) As T\n    If a < b Then Return a\n    Return b\nEnd Function\n\nPrint \"smaller number: \" & Smaller(8, 3)\nPrint \"smaller word: \" & Smaller(\"pear\", \"apple\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "smaller number: 3\nsmaller word: apple\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "generics-16",
+      "chapter": "generics",
+      "source": "en/37-generics.md",
+      "line": 440,
+      "title": "Solution 2: printing any array",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Sub ShowAll(Of T)(xs() As T)\n    Dim row As String\n    For Each x As T In xs\n        If row <> \"\" Then row &= \" \"\n        row &= x\n    Next\n    Print row\nEnd Sub\n\nDim primes() As Integer = {2, 3, 5}\nDim colours() As String = {\"red\", \"green\"}\nShowAll(primes)\nShowAll(colours)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "2 3 5\nred green\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "generics-17",
+      "chapter": "generics",
+      "source": "en/37-generics.md",
+      "line": 464,
+      "title": "Solution 3: a holder",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Holder(Of T)\n    Public Value As T\n    Sub New(start As T)\n        Value = start\n    End Sub\n    Function Replace(v As T) As T\n        Dim old As T = Value\n        Value = v\n        Return old\n    End Function\nEnd Class\n\nDim h As New Holder(Of Integer)(10)\nDim before As Integer = h.Replace(20)\nPrint \"old \" & before & \", now \" & h.Value\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "old 10, now 20\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "generics-18",
+      "chapter": "generics",
+      "source": "en/37-generics.md",
+      "line": 489,
+      "title": "Solution 4: counting matches",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function CountOf(Of T)(xs() As T, want As T) As Integer\n    Dim n As Integer\n    For Each x As T In xs\n        If x = want Then n += 1\n    Next\n    Return n\nEnd Function\n\nDim words() As String = {\"a\", \"b\", \"a\"}\nDim digits() As Integer = {1, 2, 2, 2}\nPrint \"a appears \" & CountOf(words, \"a\") & \" times\"\nPrint \"2 appears \" & CountOf(digits, 2) & \" times\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "a appears 2 times\n2 appears 3 times\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "generics-19",
+      "chapter": "generics",
+      "source": "en/37-generics.md",
+      "line": 512,
+      "title": "Solution 5: a labelled value",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Sub Show(Of T)(label As String, v As T)\n    Print label & \": \" & v\nEnd Sub\n\nShow(\"answer\", 42)\nShow(\"ratio\", 0.5)\nShow(\"status\", \"ok\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "answer: 42\nratio: 0.5\nstatus: ok\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "collections-1",
+      "chapter": "collections",
+      "source": "en/38-collections.md",
+      "line": 15,
+      "title": "Five scores in one list",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim scores As New List(Of Integer)\nDim player As Integer\nFor player = 1 To 5\n    scores.Add(player * 10)\nNext\nPrint \"players \" & scores.Count & \", last score \" & scores(4)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "players 5, last score 50\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "collections-2",
+      "chapter": "collections",
+      "source": "en/38-collections.md",
+      "line": 50,
+      "title": "Adding, inserting, searching and removing",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim scores As New List(Of Integer)\nscores.Add(70)\nscores.Add(85)\nscores.Add(90)\nscores.Insert(0, 60)\nPrint \"count \" & scores.Count & \", first \" & scores(0) & \", last \" & scores(scores.Count - 1)\nDim total As Integer\nFor Each score As Integer In scores\n    total += score\nNext\nPrint \"total \" & total\nPrint \"contains 85: \" & scores.Contains(85)\nPrint \"index of 90: \" & scores.IndexOf(90)\nscores.RemoveAt(1)\nPrint \"after RemoveAt(1): \" & scores(1)\nPrint \"removed 70: \" & scores.Remove(70)\nPrint \"items \" & scores.Count\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "count 4, first 60, last 90\ntotal 305\ncontains 85: True\nindex of 90: 3\nafter RemoveAt(1): 85\nremoved 70: False\nitems 3\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "collections-3",
+      "chapter": "collections",
+      "source": "en/38-collections.md",
+      "line": 83,
+      "title": "Copying to an array and clearing a list",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim letters As New List(Of String)\nletters.Add(\"a\")\nletters.Add(\"b\")\nletters.Add(\"c\")\nDim copy() As String = letters.ToArray()\nPrint \"array holds \" & (UBound(copy) + 1) & \" items, first \" & copy(0)\nletters.Clear()\nPrint \"list now has \" & letters.Count & \" items\"\nPrint \"copy upper bound \" & UBound(copy)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "array holds 3 items, first a\nlist now has 0 items\ncopy upper bound 2\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "collections-4",
+      "chapter": "collections",
+      "source": "en/38-collections.md",
+      "line": 112,
+      "title": "Sorting and filtering with a comparison",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim ages As New List(Of Integer)\nFor Each age As Integer In {34, 12, 58, 7, 23}\n    ages.Add(age)\nNext\nages.Sort(Function(p, q) p - q)\nPrint \"ascending: \" & ages(0) & \" \" & ages(1) & \" \" & ages(2) & \" \" & ages(3) & \" \" & ages(4)\nages.Sort(Function(p, q) q - p)\nPrint \"descending: \" & ages(0) & \" \" & ages(1) & \" \" & ages(2) & \" \" & ages(3) & \" \" & ages(4)\nDim removed As Integer = ages.RemoveAll(Function(a) a < 18)\nPrint \"removed \" & removed & \", left \" & ages.Count\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "ascending: 7 12 23 34 58\ndescending: 58 34 23 12 7\nremoved 2, left 3\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "collections-5",
+      "chapter": "collections",
+      "source": "en/38-collections.md",
+      "line": 134,
+      "title": "Sorting words with a multi-line comparison",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim words As New List(Of String)\nwords.Add(\"pear\")\nwords.Add(\"fig\")\nwords.Add(\"apple\")\nDim byText As Function(String, String) As Integer = Function(p As String, q As String) As Integer\n    If p < q Then Return -1\n    If p > q Then Return 1\n    Return 0\nEnd Function\nwords.Sort(byText)\nPrint \"sorted: \" & words(0) & \", \" & words(1) & \", \" & words(2)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "sorted: apple, fig, pear\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "collections-6",
+      "chapter": "collections",
+      "source": "en/38-collections.md",
+      "line": 153,
+      "title": "Sorting keeps equal items in their order",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Note\n    Public Key As Integer\n    Public Tag As String\n    Sub New(k As Integer, t As String)\n        Key = k\n        Tag = t\n    End Sub\nEnd Class\n\nDim notes As New List(Of Note)\nnotes.Add(New Note(2, \"a\"))\nnotes.Add(New Note(1, \"b\"))\nnotes.Add(New Note(2, \"c\"))\nnotes.Add(New Note(1, \"d\"))\nnotes.Sort(Function(p, q) p.Key - q.Key)\nFor Each item As Note In notes\n    Print item.Key & item.Tag\nNext\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "1b\n1d\n2a\n2c\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "collections-7",
+      "chapter": "collections",
+      "source": "en/38-collections.md",
+      "line": 199,
+      "title": "Looking up values by key",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim stock As New Map(Of String, Integer)\nstock(\"apple\") = 12\nstock(\"pear\") = 5\nstock(\"apple\") = 9\nPrint \"apples: \" & stock(\"apple\")\nPrint \"plums: \" & stock.GetOrDefault(\"plum\", 0)\nPrint \"has pear: \" & stock.ContainsKey(\"pear\")\nPrint \"removed pear: \" & stock.Remove(\"pear\")\nPrint \"removed pear again: \" & stock.Remove(\"pear\")\nstock(\"pear\") = 7\nDim names As List(Of String) = stock.Keys()\nFor Each name As String In names\n    Print name & \" = \" & stock(name)\nNext\nPrint \"entries: \" & stock.Count\nDim amounts As List(Of Integer) = stock.Values()\nPrint \"amounts: \" & amounts(0) & \" \" & amounts(1)\nstock.Clear()\nPrint \"after Clear: \" & stock.Count\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "apples: 9\nplums: 0\nhas pear: True\nremoved pear: True\nremoved pear again: False\napple = 9\npear = 7\nentries: 2\namounts: 9 7\nafter Clear: 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "collections-8",
+      "chapter": "collections",
+      "source": "en/38-collections.md",
+      "line": 255,
+      "title": "Sets keep one copy of each item",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim visited As New Set(Of String)\nDim trail As String\nFor Each town As String In {\"Oslo\", \"Rome\", \"Oslo\", \"Lima\", \"Rome\"}\n    If visited.Add(town) Then\n        trail &= \" new:\" & town\n    Else\n        trail &= \" again:\" & town\n    End If\nNext\nPrint \"trail\" & trail\nPrint \"towns: \" & visited.Count\nPrint \"Lima seen: \" & visited.Contains(\"Lima\")\nPrint \"removed Rome: \" & visited.Remove(\"Rome\")\nDim names As List(Of String) = visited.ToList()\nPrint \"left: \" & names(0) & \" \" & names(1)\nvisited.Clear()\nPrint \"after Clear: \" & visited.Count\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "trail new:Oslo new:Rome again:Oslo new:Lima again:Rome\ntowns: 3\nLima seen: True\nremoved Rome: True\nleft: Oslo Lima\nafter Clear: 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "collections-9",
+      "chapter": "collections",
+      "source": "en/38-collections.md",
+      "line": 299,
+      "title": "First in, first out and last in, first out",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim waiting As New Queue(Of String)\nwaiting.Enqueue(\"ann\")\nwaiting.Enqueue(\"ben\")\nwaiting.Enqueue(\"cy\")\nPrint \"next: \" & waiting.Peek() & \", waiting: \" & waiting.Count\nPrint \"served: \" & waiting.Dequeue()\nPrint \"served: \" & waiting.Dequeue()\nwaiting.Clear()\nPrint \"left after Clear: \" & waiting.Count\nDim plates As New Stack(Of Integer)\nplates.Push(1)\nplates.Push(2)\nplates.Push(3)\nPrint \"top: \" & plates.Peek()\nPrint \"took: \" & plates.Pop()\nPrint \"took: \" & plates.Pop()\nPrint \"left: \" & plates.Count\nplates.Clear()\nPrint \"left after Clear: \" & plates.Count\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "next: ann, waiting: 3\nserved: ann\nserved: ben\nleft after Clear: 0\ntop: 3\ntook: 3\ntook: 2\nleft: 1\nleft after Clear: 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "collections-10",
+      "chapter": "collections",
+      "source": "en/38-collections.md",
+      "line": 341,
+      "title": "For Each over a list",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim crew As New List(Of String)\ncrew.Add(\"Ada\")\ncrew.Add(\"Grace\")\nFor Each who As String In crew\n    Print who & \" has \" & Len(who) & \" letters\"\nNext\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Ada has 3 letters\nGrace has 5 letters\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "collections-11",
+      "chapter": "collections",
+      "source": "en/38-collections.md",
+      "line": 373,
+      "title": "Double keys: 0 and -0 are one key",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim byValue As New Map(Of Double, String)\nDim zero As Double = -1\nzero = zero * 0\nbyValue(0.5) = \"half\"\nbyValue(zero) = \"zero\"\nPrint \"keys: \" & byValue.Count & \", value at 0: \" & byValue(0)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "keys: 2, value at 0: zero\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "collections-12",
+      "chapter": "collections",
+      "source": "en/38-collections.md",
+      "line": 428,
+      "title": "Vectors with members and operators",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim a As Vec2 = Vec2(3, 4)\nDim b As Vec2 = Vec2(1, -2)\nPrint \"length \" & a.Length()\nPrint \"dot \" & a.Dot(b)\nDim plus As Vec2 = a + b\nDim minus As Vec2 = a - b\nPrint \"sum \" & plus.X & \",\" & plus.Y & \"; diff \" & minus.X & \",\" & minus.Y\nDim doubled As Vec2 = a * 2\nDim halved As Vec2 = a / 2\nPrint \"scaled \" & doubled.X & \",\" & doubled.Y & \"; half \" & halved.X & \",\" & halved.Y\nDim negated As Vec2 = -a\nDim tripled As Vec2 = 3 * a\nPrint \"negated \" & negated.X & \",\" & negated.Y & \"; tripled \" & tripled.X & \",\" & tripled.Y\nPrint \"same \" & (a = Vec2(3, 4)) & \", differ \" & (a <> b)\nDim up As Vec2 = Vec2(0, 5)\nDim unit As Vec2 = up.Normalized()\nPrint \"unit \" & unit.Y\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "length 5\ndot -5\nsum 4,2; diff 2,6\nscaled 6,8; half 1.5,2\nnegated -3,-4; tripled 9,12\nsame True, differ True\nunit 1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "collections-13",
+      "chapter": "collections",
+      "source": "en/38-collections.md",
+      "line": 459,
+      "title": "The cross product of two Vec3 values",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim x As Vec3 = Vec3(1, 0, 0)\nDim y As Vec3 = Vec3(0, 1, 0)\nDim z As Vec3 = x.Cross(y)\nPrint \"cross \" & z.X & \",\" & z.Y & \",\" & z.Z\nPrint \"dot of Vec3 \" & z.Dot(Vec3(0, 0, 2))\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "cross 0,0,1\ndot of Vec3 2\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "collections-14",
+      "chapter": "collections",
+      "source": "en/38-collections.md",
+      "line": 473,
+      "title": "Vectors in a list",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim points As New List(Of Vec2)\npoints.Add(Vec2(1, 2))\npoints.Add(Vec2(3, 4))\nPrint \"found (3, 4): \" & points.Contains(Vec2(3, 4))\nPrint \"index of (1, 2): \" & points.IndexOf(Vec2(1, 2))\nDim moved As Vec2 = points(1) + Vec2(1, 1)\nPrint \"moved: \" & moved.X & \",\" & moved.Y\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "found (3, 4): True\nindex of (1, 2): 0\nmoved: 4,5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "collections-15",
+      "chapter": "collections",
+      "source": "en/38-collections.md",
+      "line": 496,
+      "title": "Reading a key that is not in the map",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim ages As New Map(Of String, Integer)\nages(\"ann\") = 31\nPrint \"ann is \" & ages(\"ann\")\nPrint \"bob is \" & ages(\"bob\")\nPrint \"never\"\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "ann is 31\n",
+      "error": "",
+      "runtimeError": 9,
+      "image": ""
+    },
+    {
+      "id": "collections-16",
+      "chapter": "collections",
+      "source": "en/38-collections.md",
+      "line": 513,
+      "title": "Taking from an empty queue",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim jobs As New Queue(Of String)\njobs.Enqueue(\"wash\")\nPrint \"took \" & jobs.Dequeue()\nPrint \"took \" & jobs.Dequeue()\nPrint \"never\"\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "took wash\n",
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "collections-17",
+      "chapter": "collections",
+      "source": "en/38-collections.md",
+      "line": 530,
+      "title": "Walking a set with For Each",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim tags As New Set(Of String)\ntags.Add(\"red\")\nFor Each tag As String In tags\n    Print tag\nNext\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2129",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "collections-18",
+      "chapter": "collections",
+      "source": "en/38-collections.md",
+      "line": 544,
+      "title": "A class as a Map key",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Cell\n    Public Row As Integer\nEnd Class\n\nDim seen As New Map(Of Cell, Boolean)\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2301",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "collections-19",
+      "chapter": "collections",
+      "source": "en/38-collections.md",
+      "line": 580,
+      "title": "Solution 1: sorting five numbers",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim nums As New List(Of Integer)\nnums.Add(5)\nnums.Add(3)\nnums.Add(8)\nnums.Add(1)\nnums.Sort(Function(p, q) p - q)\nFor Each n As Integer In nums\n    Print n\nNext\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 1\n 3\n 5\n 8\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "collections-20",
+      "chapter": "collections",
+      "source": "en/38-collections.md",
+      "line": 602,
+      "title": "Solution 2: distinct letters",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim word As String = \"mississippi\"\nDim letters As New Set(Of String)\nDim first As String\nDim i As Integer\nFor i = 1 To Len(word)\n    Dim ch As String = Mid(word, i, 1)\n    If letters.Add(ch) And first = \"\" Then first = ch\nNext\nPrint \"distinct letters: \" & letters.Count\nPrint \"first letter: \" & first\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "distinct letters: 4\nfirst letter: m\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "collections-21",
+      "chapter": "collections",
+      "source": "en/38-collections.md",
+      "line": 625,
+      "title": "Solution 3: counting words",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim counts As New Map(Of String, Integer)\nFor Each word As String In {\"the\", \"cat\", \"and\", \"the\", \"hat\"}\n    counts(word) = counts.GetOrDefault(word, 0) + 1\nNext\nPrint \"the: \" & counts(\"the\")\nPrint \"dog: \" & counts.GetOrDefault(\"dog\", 0)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "the: 2\ndog: 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "collections-22",
+      "chapter": "collections",
+      "source": "en/38-collections.md",
+      "line": 642,
+      "title": "Solution 4: a print queue",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim printer As New Queue(Of String)\nprinter.Enqueue(\"report\")\nprinter.Enqueue(\"letter\")\nprinter.Enqueue(\"photo\")\nDo While printer.Count > 0\n    Print \"printing \" & printer.Dequeue()\nLoop\nPrint \"jobs left: \" & printer.Count\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "printing report\nprinting letter\nprinting photo\njobs left: 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "collections-23",
+      "chapter": "collections",
+      "source": "en/38-collections.md",
+      "line": 663,
+      "title": "Solution 5: a stack of words",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim words As New Stack(Of String)\nwords.Push(\"one\")\nwords.Push(\"two\")\nwords.Push(\"three\")\nDim row As String\nDo While words.Count > 0\n    If row <> \"\" Then row &= \" \"\n    row &= words.Pop()\nLoop\nPrint row\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "three two one\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "collections-24",
+      "chapter": "collections",
+      "source": "en/38-collections.md",
+      "line": 683,
+      "title": "Solution 6: the longest vector",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function Longest(points As List(Of Vec2)) As Double\n    Dim best As Double\n    For Each p As Vec2 In points\n        If p.Length() > best Then best = p.Length()\n    Next\n    Return best\nEnd Function\n\nDim pts As New List(Of Vec2)\npts.Add(Vec2(3, 4))\npts.Add(Vec2(1, 1))\npts.Add(Vec2(0, 6))\nPrint \"longest \" & Longest(pts)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "longest 6\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "exceptions-1",
+      "chapter": "exceptions",
+      "source": "en/39-exceptions.md",
+      "line": 15,
+      "title": "Checking before the division",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim values() As Integer = {4, 0, 2}\nDim i As Integer\nFor i = 0 To 2\n    If values(i) = 0 Then\n        Print \"skip zero\"\n    Else\n        Print 12 \\ values(i)\n    End If\nNext\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 3\nskip zero\n 6\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "exceptions-2",
+      "chapter": "exceptions",
+      "source": "en/39-exceptions.md",
+      "line": 48,
+      "title": "Catching a division by zero",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim d As Integer\nTry\n    Print \"before\"\n    Print 10 \\ d\n    Print \"never printed\"\nCatch e As RuntimeError\n    Print \"caught \" & e.Number & \": \" & e.Message\nEnd Try\nPrint \"after the Try\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "before\ncaught 11: Division by zero\nafter the Try\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "exceptions-3",
+      "chapter": "exceptions",
+      "source": "en/39-exceptions.md",
+      "line": 73,
+      "title": "A Catch that does not name the exception",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim d As Integer\nTry\n    Print 10 \\ d\nCatch\n    Print \"something went wrong\"\nEnd Try\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "something went wrong\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "exceptions-4",
+      "chapter": "exceptions",
+      "source": "en/39-exceptions.md",
+      "line": 89,
+      "title": "A custom exception class",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class BadInput\n    Inherits Exception\n    Sub New(text As String)\n        MyBase.New(text)\n    End Sub\nEnd Class\n\nSub Check(n As Integer)\n    If n < 0 Then Throw New BadInput(\"negative: \" & n)\n    Print \"ok \" & n\nEnd Sub\n\nTry\n    Check(4)\n    Check(-2)\n    Print \"never printed\"\nCatch e As BadInput\n    Print \"caught \" & e.Message\nEnd Try\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "ok 4\ncaught negative: -2\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "exceptions-5",
+      "chapter": "exceptions",
+      "source": "en/39-exceptions.md",
+      "line": 123,
+      "title": "Two Catch clauses with When",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function Describe(n As Integer) As String\n    Dim d As Integer\n    Dim q As Integer\n    Dim a(1) As Integer\n    Try\n        If n = 1 Then q = 10 \\ d\n        If n = 2 Then a(5) = 1\n        Return \"fine\"\n    Catch e As RuntimeError When e.Number = 11\n        Return \"division by zero\"\n    Catch e As RuntimeError\n        Return \"runtime error \" & e.Number\n    End Try\nEnd Function\n\nPrint Describe(0)\nPrint Describe(1)\nPrint Describe(2)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "fine\ndivision by zero\nruntime error 9\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "exceptions-6",
+      "chapter": "exceptions",
+      "source": "en/39-exceptions.md",
+      "line": 158,
+      "title": "Finally runs on every path",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim trace As String\nFunction Early(n As Integer) As Integer\n    Try\n        If n > 0 Then Return n * 2\n        trace &= \"[body]\"\n    Finally\n        trace &= \"[fin \" & n & \"]\"\n    End Try\n    Return -1\nEnd Function\n\nDim r As Integer\nr = Early(3)\nPrint r & \" \" & trace\ntrace = \"\"\nr = Early(0)\nPrint r & \" \" & trace\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "6 [fin 3]\n-1 [body][fin 0]\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "exceptions-7",
+      "chapter": "exceptions",
+      "source": "en/39-exceptions.md",
+      "line": 188,
+      "title": "Finally with Continue and Exit",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim trace As String\nDim i As Integer\nFor i = 1 To 5\n    Try\n        If i = 2 Then Continue For\n        If i = 4 Then Exit For\n        trace &= \"<\" & i & \">\"\n    Finally\n        trace &= \"f\" & i\n    End Try\nNext\nPrint trace & \" i=\" & i\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "<1>f1f2<3>f3f4 i=4\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "exceptions-8",
+      "chapter": "exceptions",
+      "source": "en/39-exceptions.md",
+      "line": 212,
+      "title": "Rethrowing to an outer handler",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Sub Inner()\n    Dim d As Integer\n    Print 1 \\ d\nEnd Sub\n\nSub Middle()\n    Try\n        Inner()\n    Catch e As RuntimeError\n        Print \"middle saw \" & e.Number\n        Throw\n    End Try\nEnd Sub\n\nTry\n    Middle()\nCatch e As RuntimeError\n    Print \"outer saw \" & e.Message\nEnd Try\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "middle saw 11\nouter saw Division by zero\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "exceptions-9",
+      "chapter": "exceptions",
+      "source": "en/39-exceptions.md",
+      "line": 242,
+      "title": "Throw with a new exception",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim attempts As Integer\nTry\n    attempts += 1\n    Throw New Exception(\"first try failed\")\nCatch e As Exception\n    Print e.Message & \" after \" & attempts & \" attempt\"\nEnd Try\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "first try failed after 1 attempt\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "exceptions-10",
+      "chapter": "exceptions",
+      "source": "en/39-exceptions.md",
+      "line": 261,
+      "title": "Throwing Nothing",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim none As Exception\nTry\n    Throw none\nCatch e As RuntimeError\n    Print \"error \" & e.Number & \" \" & e.Message\nEnd Try\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "error 91 Object variable not set\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "exceptions-11",
+      "chapter": "exceptions",
+      "source": "en/39-exceptions.md",
+      "line": 288,
+      "title": "An exception nobody catches",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Sub Launch(code As Integer)\n    Try\n        Print \"countdown \" & code\n        If code > 2 Then\n            Print \"abort\"\n            Throw New Exception(\"launch aborted\")\n        End If\n    Finally\n        Print \"pad cleared\"\n    End Try\nEnd Sub\n\nLaunch(1)\nLaunch(3)\nPrint \"never printed\"\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "countdown 1\npad cleared\ncountdown 3\nabort\npad cleared\n",
+      "error": "",
+      "runtimeError": 1000,
+      "image": ""
+    },
+    {
+      "id": "exceptions-12",
+      "chapter": "exceptions",
+      "source": "en/39-exceptions.md",
+      "line": 324,
+      "title": "A Try with no Catch and no Finally",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim d As Integer\nTry\n    Print 10 \\ d\nEnd Try\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1013",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "exceptions-13",
+      "chapter": "exceptions",
+      "source": "en/39-exceptions.md",
+      "line": 337,
+      "title": "Throwing a class that is not an exception",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Oops\n    Public Note As String\nEnd Class\n\nThrow New Oops()\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2401",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "exceptions-14",
+      "chapter": "exceptions",
+      "source": "en/39-exceptions.md",
+      "line": 351,
+      "title": "A bare Throw outside a Catch",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print \"start\"\nThrow\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2402",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "exceptions-15",
+      "chapter": "exceptions",
+      "source": "en/39-exceptions.md",
+      "line": 360,
+      "title": "A Return inside a Finally block",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function Value() As Integer\n    Try\n        Return 1\n    Finally\n        Return 2\n    End Try\nEnd Function\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2404",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "exceptions-16",
+      "chapter": "exceptions",
+      "source": "en/39-exceptions.md",
+      "line": 376,
+      "title": "A When test that does not match",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim d As Integer\nTry\n    Print \"dividing\"\n    Print 10 \\ d\nCatch e As RuntimeError When e.Number = 9\n    Print \"index problem\"\nEnd Try\nPrint \"never printed\"\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "dividing\n",
+      "error": "",
+      "runtimeError": 11,
+      "image": ""
+    },
+    {
+      "id": "exceptions-17",
+      "chapter": "exceptions",
+      "source": "en/39-exceptions.md",
+      "line": 419,
+      "title": "Solution 1: a safe division",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function SafeDiv(a As Integer, b As Integer) As String\n    Try\n        Return \"\" & (a \\ b)\n    Catch e As RuntimeError\n        Return \"undefined\"\n    End Try\nEnd Function\n\nPrint SafeDiv(12, 4)\nPrint SafeDiv(12, 0)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "3\nundefined\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "exceptions-18",
+      "chapter": "exceptions",
+      "source": "en/39-exceptions.md",
+      "line": 442,
+      "title": "Solution 2: a custom exception",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class TooLarge\n    Inherits Exception\n    Sub New(text As String)\n        MyBase.New(text)\n    End Sub\nEnd Class\n\nSub Store(n As Integer)\n    If n > 100 Then Throw New TooLarge(\"too large: \" & n)\n    Print \"stored\"\nEnd Sub\n\nTry\n    Store(5)\n    Store(500)\nCatch e As TooLarge\n    Print e.Message\nEnd Try\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "stored\ntoo large: 500\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "exceptions-19",
+      "chapter": "exceptions",
+      "source": "en/39-exceptions.md",
+      "line": 471,
+      "title": "Solution 3: a lookup with a fallback",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim items(2) As Integer\n\nFunction Lookup(i As Integer) As Integer\n    Try\n        Return items(i)\n    Catch e As RuntimeError When e.Number = 9\n        Return -1\n    End Try\nEnd Function\n\nitems(0) = 10\nitems(1) = 20\nitems(2) = 30\nPrint Lookup(1)\nPrint Lookup(7)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 20\n-1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "exceptions-20",
+      "chapter": "exceptions",
+      "source": "en/39-exceptions.md",
+      "line": 497,
+      "title": "Solution 4: clean-up on Exit For",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim i As Integer\nFor i = 1 To 10\n    Try\n        If i = 3 Then Exit For\n    Finally\n        Print \"cleanup\"\n    End Try\nNext\nPrint \"stopped at \" & i\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "cleanup\ncleanup\ncleanup\nstopped at 3\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "exceptions-21",
+      "chapter": "exceptions",
+      "source": "en/39-exceptions.md",
+      "line": 521,
+      "title": "Solution 5: rethrowing to the caller",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Sub Divide()\n    Dim d As Integer\n    Try\n        Print 1 \\ d\n    Catch e As RuntimeError\n        Print \"sub saw \" & e.Number\n        Throw\n    End Try\nEnd Sub\n\nTry\n    Divide()\nCatch e As RuntimeError\n    Print \"main saw \" & e.Number\nEnd Try\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "sub saw 11\nmain saw 11\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "performance-1",
+      "chapter": "performance",
+      "source": "en/40-performance.md",
+      "line": 49,
+      "title": "Integer arithmetic wraps around",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim x As Integer = 2147483647\nx = x + 1\nPrint x\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "-2147483648\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "performance-2",
+      "chapter": "performance",
+      "source": "en/40-performance.md",
+      "line": 60,
+      "title": "Checked arithmetic raises an error",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Option Checked On\nDim x As Integer = 2147483647\nPrint \"before\"\nx = x + 1\nPrint x\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "before\n",
+      "error": "",
+      "runtimeError": 6,
+      "image": ""
+    },
+    {
+      "id": "performance-3",
+      "chapter": "performance",
+      "source": "en/40-performance.md",
+      "line": 73,
+      "title": "A Long holds the larger sum",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim big As Long = 2147483647\nbig = big + 1\nPrint big\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 2147483648\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "performance-4",
+      "chapter": "performance",
+      "source": "en/40-performance.md",
+      "line": 88,
+      "title": "A loop that sums a hundred thousand numbers",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim total As Long\nDim i As Long\nFor i = 1 To 100000\n    total += i\nNext\nPrint total\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 5000050000\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "performance-5",
+      "chapter": "performance",
+      "source": "en/40-performance.md",
+      "line": 108,
+      "title": "Building a string in a loop",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim s As String\nDim i As Integer\nFor i = 1 To 1000\n    s = s & \"a\"\nNext\nPrint Len(s)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 1000\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "performance-6",
+      "chapter": "performance",
+      "source": "en/40-performance.md",
+      "line": 213,
+      "title": "Solution 1: the sum of the even numbers",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim total As Long\nDim i As Long\nFor i = 2 To 100000 Step 2\n    total += i\nNext\nPrint total\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 2500050000\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "performance-7",
+      "chapter": "performance",
+      "source": "en/40-performance.md",
+      "line": 229,
+      "title": "Solution 2: an Integer product that wraps",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim p As Integer = 65536 * 65536\nPrint p\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "performance-8",
+      "chapter": "performance",
+      "source": "en/40-performance.md",
+      "line": 241,
+      "title": "Solution 3: concatenation and a list join",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim s As String\nDim i As Integer\nFor i = 1 To 500\n    s = s & \"x\"\nNext\nPrint \"by concatenation: \" & Len(s)\n\nDim parts As New List(Of String)\nFor i = 1 To 500\n    parts.Add(\"x\")\nNext\nDim joined As String\nFor i = 0 To parts.Count - 1\n    joined = joined & parts(i)\nNext\nPrint \"by list: \" & Len(joined)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "by concatenation: 500\nby list: 500\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "performance-9",
+      "chapter": "performance",
+      "source": "en/40-performance.md",
+      "line": 270,
+      "title": "Solution 4: counting primes below 100",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim count As Integer\nDim n As Integer\nDim d As Integer\nDim prime As Boolean\nFor n = 2 To 99\n    prime = True\n    For d = 2 To n - 1\n        If d * d > n Then Exit For\n        If n Mod d = 0 Then\n            prime = False\n            Exit For\n        End If\n    Next\n    If prime Then count += 1\nNext\nPrint \"primes below 100: \" & count\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "primes below 100: 25\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "performance-10",
+      "chapter": "performance",
+      "source": "en/40-performance.md",
+      "line": 296,
+      "title": "Solution 5: moving a point",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim point As Vec2 = Vec2(0, 0)\nDim velocity As Vec2 = Vec2(0.5, 0.25)\nDim i As Integer\nFor i = 1 To 4\n    point = point + velocity\nNext\nPrint point.X & \",\" & point.Y\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "2,1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-a-1",
+      "chapter": "reference-a",
+      "source": "en/ref/a.md",
+      "line": 35,
+      "title": "Example A.1",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Abs keeps the type of its argument\nDim height As Integer = -350\nDim drop As Double = -2.5\nDim depth As Long = -5000000000\nPrint \"height: \" & Abs(height)\nPrint \"drop: \" & Abs(drop)\nPrint \"depth: \" & Abs(depth)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "height: 350\ndrop: 2.5\ndepth: 5000000000\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-a-2",
+      "chapter": "reference-a",
+      "source": "en/ref/a.md",
+      "line": 52,
+      "title": "Example A.2",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' With Option Checked On, the smallest Integer has no positive partner\nOption Checked On\nDim low As Integer = -2147483647 - 1\nPrint \"low: \" & low\nPrint Abs(low)\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "low: -2147483648\n",
+      "error": "",
+      "runtimeError": 6,
+      "image": ""
+    },
+    {
+      "id": "reference-a-3",
+      "chapter": "reference-a",
+      "source": "en/ref/a.md",
+      "line": 97,
+      "title": "Example A.3",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' And on Booleans is logical; on whole numbers it works bit by bit\nDim a As Boolean = True\nDim b As Boolean = False\nPrint \"a And b: \" & (a And b)\nPrint \"6 And 3: \" & (6 And 3)\nPrint \"5 And 4: \" & (5 And 4)\nPrint \"both positive: \" & (4 > 0 And 9 > 0)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "a And b: False\n6 And 3: 2\n5 And 4: 4\nboth positive: True\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-a-4",
+      "chapter": "reference-a",
+      "source": "en/ref/a.md",
+      "line": 146,
+      "title": "Example A.4",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' AndAlso does not divide by a zero divisor, because the left side is False\nDim divisors(1) As Integer\ndivisors(0) = 4\ndivisors(1) = 0\nDim i As Integer\nFor i = 0 To 1\n    If divisors(i) <> 0 AndAlso 12 \\ divisors(i) = 3 Then\n        Print \"12 \\ \" & divisors(i) & \" is 3\"\n    Else\n        Print \"skipped divisor \" & divisors(i)\n    End If\nNext\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "12 \\ 4 is 3\nskipped divisor 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-a-5",
+      "chapter": "reference-a",
+      "source": "en/ref/a.md",
+      "line": 205,
+      "title": "Example A.5",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' As gives a variable, a parameter and a result their types\nFunction Area(w As Integer, h As Integer) As Integer\n    Return w * h\nEnd Function\nDim rooms(1) As Integer\nrooms(0) = Area(3, 4)\nrooms(1) = Area(2, 5)\nPrint \"rooms: \" & rooms(0) & \" and \" & rooms(1)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "rooms: 12 and 10\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-a-6",
+      "chapter": "reference-a",
+      "source": "en/ref/a.md",
+      "line": 246,
+      "title": "Example A.6",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Asc gives the code of the first character; Chr turns a code back into a character\nDim word As String = \"Basic\"\nPrint \"first code: \" & Asc(word)\nPrint \"letter 3 code: \" & Asc(Mid(word, 3, 1))\nPrint \"back again: \" & Chr(Asc(word))\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "first code: 66\nletter 3 code: 115\nback again: B\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-a-7",
+      "chapter": "reference-a",
+      "source": "en/ref/a.md",
+      "line": 259,
+      "title": "Example A.7",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Asc needs one character to read, and an empty string has none\nDim empty As String\nPrint \"code: \" & Asc(empty)\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "reference-a-8",
+      "chapter": "reference-a",
+      "source": "en/ref/a.md",
+      "line": 291,
+      "title": "Example A.8",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Four times Atn(1) is pi; a 45 degree slope comes out of Atn(1) too\nDim pi As Double\npi = 4 * Atn(1)\nPrint \"pi is about \" & Int(pi * 100) / 100\nPrint \"a 45 degree slope is \" & Int(Atn(1) * 180 / pi + 0.5) & \" degrees\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "pi is about 3.14\na 45 degree slope is 45 degrees\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-b-1",
+      "chapter": "reference-b",
+      "source": "en/ref/b.md",
+      "line": 31,
+      "title": "Example B.1",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Beep queues its tone, and the program goes on at once\nPrint \"before the beep\"\nBeep\nPrint \"after the beep\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "before the beep\nafter the beep\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-b-2",
+      "chapter": "reference-b",
+      "source": "en/ref/b.md",
+      "line": 68,
+      "title": "Example B.2",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A Boolean holds True or False; as a number, False is 0 and True is -1\nDim ready As Boolean\nDim done As Boolean = True\nPrint \"ready: \" & ready\nPrint \"done: \" & done\nPrint \"not ready: \" & (Not ready)\nPrint \"as a number: \" & CInt(done)\nPrint \"3 > 5 is \" & (3 > 5)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "ready: False\ndone: True\nnot ready: True\nas a number: -1\n3 > 5 is False\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-b-3",
+      "chapter": "reference-b",
+      "source": "en/ref/b.md",
+      "line": 123,
+      "title": "Example B.3",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' ByRef lets a Sub change the caller's variables\nSub Swap(ByRef first As Integer, ByRef second As Integer)\n    Dim temp As Integer\n    temp = first\n    first = second\n    second = temp\nEnd Sub\nDim x As Integer = 1\nDim y As Integer = 2\nSwap x, y\nPrint \"x: \" & x & \", y: \" & y\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "x: 2, y: 1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-b-4",
+      "chapter": "reference-b",
+      "source": "en/ref/b.md",
+      "line": 142,
+      "title": "Example B.4",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The ByRef parameter is an Integer, and the argument is a Double\nSub Bump(ByRef n As Integer)\n    n += 1\nEnd Sub\nDim total As Double = 1.5\nBump total\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2015",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-b-5",
+      "chapter": "reference-b",
+      "source": "en/ref/b.md",
+      "line": 184,
+      "title": "Example B.5",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' ByVal passes a copy: the Sub changes its own number, and the caller keeps the original\nSub AddTen(ByVal n As Integer)\n    n += 10\n    Print \"inside: \" & n\nEnd Sub\nDim score As Integer = 5\nAddTen score\nPrint \"outside: \" & score\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "inside: 15\noutside: 5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-c-1",
+      "chapter": "reference-c",
+      "source": "en/ref/c.md",
+      "line": 42,
+      "title": "Example C.1",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Call runs a Sub; a Function can be called as a statement too\nSub Greet(who As String, Optional times As Integer = 1)\n    Dim i As Integer\n    For i = 1 To times\n        Print \"Hello, \" & who\n    Next\nEnd Sub\nFunction Twice(x As Integer) As Integer\n    Return x * 2\nEnd Function\nCall Greet(\"Ada\")\nCall Greet \"Linus\", 2\nTwice(21)\nPrint \"done\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Hello, Ada\nHello, Linus\nHello, Linus\ndone\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-c-2",
+      "chapter": "reference-c",
+      "source": "en/ref/c.md",
+      "line": 90,
+      "title": "Camera on a world point",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The camera shows world point 100, 60 at the centre, zoomed and turned\nScreen 320, 180\nCls RGB(16, 24, 48)\nCamera 100, 60, 2, 30\nRect 90, 50, 20, 20, RGB(255, 200, 0)\nCircle 100, 60, 6, RGB(255, 255, 255)\nCameraOff\nCircle 20, 20, 6, RGB(0, 200, 120)\nFlip\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-8f5588687693c6f2.png"
+    },
+    {
+      "id": "reference-c-3",
+      "chapter": "reference-c",
+      "source": "en/ref/c.md",
+      "line": 102,
+      "title": "Example C.3",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A zoom of 0 is not allowed: the camera needs a positive zoom\nScreen 320, 180\nCamera 0, 0, 0\nPrint \"not reached\"\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "reference-c-4",
+      "chapter": "reference-c",
+      "source": "en/ref/c.md",
+      "line": 130,
+      "title": "Camera off again",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A circle drawn under the camera is moved; the one after CameraOff stays put\nScreen 320, 180\nCls RGB(16, 24, 48)\nCamera 160, 90, 1, 0\nCircle 160, 90, 20, RGB(255, 200, 0)\nCameraOff\nCircle 20, 20, 8, RGB(0, 200, 120)\nFlip\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-62050dc4cd467f03.png"
+    },
+    {
+      "id": "reference-c-5",
+      "chapter": "reference-c",
+      "source": "en/ref/c.md",
+      "line": 182,
+      "title": "Example C.5",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Case lists values, ranges and comparisons; the first matching branch runs\nDim score As Integer\nFor score = 100 To 20 Step -40\n    Select Case score\n        Case 100\n            Print \"perfect\"\n        Case 65 To 99\n            Print \"good\"\n        Case Is >= 50, 30\n            Print \"pass\"\n        Case Else\n            Print \"try again\"\n    End Select\nNext\nDim word As String = \"kiwi\"\nSelect Case word\n    Case \"apple\", \"pear\"\n        Print \"pome fruit\"\n    Case Else\n        Print \"other fruit: \" & word\nEnd Select\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "perfect\npass\ntry again\nother fruit: kiwi\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-c-6",
+      "chapter": "reference-c",
+      "source": "en/ref/c.md",
+      "line": 212,
+      "title": "Example C.6",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Case belongs to a Select Case block, not to a plain program\nCase 2\n    Print \"two\"\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1028",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-c-7",
+      "chapter": "reference-c",
+      "source": "en/ref/c.md",
+      "line": 262,
+      "title": "Example C.7",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Catch clauses check the kind of error; When adds a condition\nDim values(2) As Integer\nDim index As Integer\nFor index = 0 To 3\n    Try\n        values(index) = 100 \\ (index - 1)\n        Print \"value \" & index & \" is \" & values(index)\n    Catch e As RuntimeError When e.Number = 11\n        Print \"index \" & index & \": division by zero\"\n    Catch e As RuntimeError\n        Print \"index \" & index & \": error \" & e.Number\n    End Try\nNext\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "value 0 is -100\nindex 1: division by zero\nvalue 2 is 100\nindex 3: error 9\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-c-8",
+      "chapter": "reference-c",
+      "source": "en/ref/c.md",
+      "line": 310,
+      "title": "Example C.8",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' CDbl widens a number so that a division keeps its fraction\nDim count As Integer = 7\nPrint \"half of \" & count & \" is \" & CDbl(count) / 2\nPrint \"CDbl(True) = \" & CDbl(True)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "half of 7 is 3.5\nCDbl(True) = -1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-c-9",
+      "chapter": "reference-c",
+      "source": "en/ref/c.md",
+      "line": 347,
+      "title": "Example C.9",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Chr makes a character from its code; Chr$ is the same function\nPrint \"Chr(65) = \" & Chr(65)\nPrint \"Asc of z: \" & Asc(\"z\")\nPrint \"Chr$(72) & Chr$(105) = \" & Chr$(72) & Chr$(105)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Chr(65) = A\nAsc of z: 122\nChr$(72) & Chr$(105) = Hi\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-c-10",
+      "chapter": "reference-c",
+      "source": "en/ref/c.md",
+      "line": 359,
+      "title": "Example C.10",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Chr accepts codes from 0 to 65535 only\nDim code As Integer = 65535\nPrint \"length: \" & Len(Chr(code))\ncode += 1\nPrint Chr(code)\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "length: 1\n",
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "reference-c-11",
+      "chapter": "reference-c",
+      "source": "en/ref/c.md",
+      "line": 400,
+      "title": "Example C.11",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' CInt rounds to the nearest whole number, and halves go to the even neighbour\nPrint \"CInt(2.5) = \" & CInt(2.5)\nPrint \"CInt(3.5) = \" & CInt(3.5)\nPrint \"CInt(2.4999) = \" & CInt(2.4999)\nPrint \"CInt(-2.5) = \" & CInt(-2.5)\nPrint \"CInt(True) = \" & CInt(True)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "CInt(2.5) = 2\nCInt(3.5) = 4\nCInt(2.4999) = 2\nCInt(-2.5) = -2\nCInt(True) = -1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-c-12",
+      "chapter": "reference-c",
+      "source": "en/ref/c.md",
+      "line": 416,
+      "title": "Example C.12",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' CInt rounds 2147483647.5 up to 2147483648, which no Integer can hold\nDim big As Double = 2147483647.5\nPrint \"converting\"\nPrint CInt(big)\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "converting\n",
+      "error": "",
+      "runtimeError": 6,
+      "image": ""
+    },
+    {
+      "id": "reference-c-13",
+      "chapter": "reference-c",
+      "source": "en/ref/c.md",
+      "line": 453,
+      "title": "Filled and outlined circles",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A filled circle, an outlined circle and a small circle inside the first one\nScreen 320, 180\nCls RGB(16, 24, 48)\nCircle 80, 90, 50, RGB(0, 180, 120)\nCircle 240, 90, 50, RGB(255, 200, 0), False\nCircle 240, 90, 25, RGB(200, 60, 200)\nFlip\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-b6913ba6fed4fe83.png"
+    },
+    {
+      "id": "reference-c-14",
+      "chapter": "reference-c",
+      "source": "en/ref/c.md",
+      "line": 514,
+      "title": "Example C.14",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A class groups a value with the code that works on it\nClass Counter\n    Private count As Integer\n    Sub New(start As Integer)\n        count = start\n    End Sub\n    Sub Tick()\n        count += 1\n    End Sub\n    Function Value() As Integer\n        Return count\n    End Function\nEnd Class\nDim clicks As New Counter(10)\nclicks.Tick()\nclicks.Tick()\nPrint \"count: \" & clicks.Value()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "count: 12\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-c-15",
+      "chapter": "reference-c",
+      "source": "en/ref/c.md",
+      "line": 537,
+      "title": "Example C.15",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A class variable starts as Nothing; using a member of Nothing stops the program\nClass Note\n    Public Text As String\nEnd Class\nDim memo As Note\nPrint \"start\"\nPrint memo.Text\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "start\n",
+      "error": "",
+      "runtimeError": 91,
+      "image": ""
+    },
+    {
+      "id": "reference-c-16",
+      "chapter": "reference-c",
+      "source": "en/ref/c.md",
+      "line": 550,
+      "title": "Example C.16",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A class belongs at the top level of the module, not inside a procedure\nSub Setup()\n    Class Inner\n    End Class\nEnd Sub\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1019",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-c-17",
+      "chapter": "reference-c",
+      "source": "en/ref/c.md",
+      "line": 583,
+      "title": "Example C.17",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' CLng keeps values beyond the Integer range; the halfway value rounds to the even neighbour\nPrint \"CLng(1e10 + 0.5) = \" & CLng(1e10 + 0.5)\nPrint \"CLng(-7.5) = \" & CLng(-7.5)\nDim population As Long = 3000000000\nPrint \"population / 2 = \" & CLng(population / 2)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "CLng(1e10 + 0.5) = 10000000000\nCLng(-7.5) = -8\npopulation / 2 = 1500000000\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-c-18",
+      "chapter": "reference-c",
+      "source": "en/ref/c.md",
+      "line": 621,
+      "title": "Cls with a colour",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Cls with a colour fills the graphics screen; the drawing then goes on top of it\nScreen 320, 180\nCls RGB(0, 0, 64)\nRect 20, 20, 120, 60, RGB(0, 200, 0)\nFlip\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-82249a29e85f6893.png"
+    },
+    {
+      "id": "reference-c-19",
+      "chapter": "reference-c",
+      "source": "en/ref/c.md",
+      "line": 651,
+      "title": "Example C.19",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Color sets the foreground and background of the text console\nColor 15, 1\nPrint \"white on blue\"\nColor 7, 0\nPrint \"back to the default\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "white on blue\nback to the default\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-c-20",
+      "chapter": "reference-c",
+      "source": "en/ref/c.md",
+      "line": 663,
+      "title": "Example C.20",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Colour numbers run from 0 to 15\nColor 16, 0\nPrint \"not reached\"\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "reference-c-21",
+      "chapter": "reference-c",
+      "source": "en/ref/c.md",
+      "line": 706,
+      "title": "Example C.21",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Const names a value that stays the same\nConst Lives = 3\nConst Title As String = \"Galaxy\"\nConst Bonus = Lives * 100\nPrint Title & \": \" & Lives & \" lives, bonus \" & Bonus\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Galaxy: 3 lives, bonus 300\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-c-22",
+      "chapter": "reference-c",
+      "source": "en/ref/c.md",
+      "line": 717,
+      "title": "Example C.22",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A constant needs a value that is known when the program is compiled; a call to a builtin is not\nConst Start = Millisecs()\nPrint \"start: \" & Start\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2112",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-c-23",
+      "chapter": "reference-c",
+      "source": "en/ref/c.md",
+      "line": 758,
+      "title": "Example C.23",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Continue For skips the multiples of 3; Continue Do skips the even numbers\nDim n As Integer\nFor n = 1 To 10\n    If n Mod 3 = 0 Then Continue For\n    Print n;\nNext\nPrint\nDim k As Integer\nDim odd As Integer\nDo While k < 7\n    k += 1\n    If k Mod 2 = 0 Then Continue Do\n    odd += 1\nLoop\nPrint \"odd numbers up to 7: \" & odd\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 1 2 4 5 7 8 10\nodd numbers up to 7: 4\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-c-24",
+      "chapter": "reference-c",
+      "source": "en/ref/c.md",
+      "line": 780,
+      "title": "Example C.24",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Continue For needs a For loop; this one stands inside a Do loop\nDim n As Integer\nDo While n < 3\n    n += 1\n    Continue For\nLoop\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1021",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-c-25",
+      "chapter": "reference-c",
+      "source": "en/ref/c.md",
+      "line": 815,
+      "title": "Example C.25",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Cos takes radians; Cos(0) is 1, and Cos of pi is close to -1\nPrint \"cos(0) = \" & Cos(0)\nDim pi As Double\npi = 4 * Atn(1)\nPrint \"cos(pi) rounded = \" & Int(Cos(pi) + 0.5)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "cos(0) = 1\ncos(pi) rounded = -1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-c-26",
+      "chapter": "reference-c",
+      "source": "en/ref/c.md",
+      "line": 857,
+      "title": "Example C.26",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' CreateImage makes a transparent image; ImageWidth and ImageHeight measure it\nDim sprite As Integer\nsprite = CreateImage(32, 16)\nPrint \"width: \" & ImageWidth(sprite) & \", height: \" & ImageHeight(sprite)\nPrint \"pixel 0, 0 is transparent: \" & (GetPixel(sprite, 0, 0) = -1)\nFreeImage sprite\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "width: 32, height: 16\npixel 0, 0 is transparent: True\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-c-27",
+      "chapter": "reference-c",
+      "source": "en/ref/c.md",
+      "line": 870,
+      "title": "Example C.27",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' An image needs at least one pixel in each direction\nPrint CreateImage(0, 10)\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "reference-c-28",
+      "chapter": "reference-c",
+      "source": "en/ref/c.md",
+      "line": 897,
+      "title": "Example C.28",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' CRLF is a carriage return followed by a line feed\nPrint \"length: \" & Len(CRLF)\nPrint \"codes: \" & Asc(CRLF) & \" and \" & Asc(Right(CRLF, 1))\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "length: 2\ncodes: 13 and 10\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-c-29",
+      "chapter": "reference-c",
+      "source": "en/ref/c.md",
+      "line": 934,
+      "title": "Example C.29",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' CSng keeps about seven digits; the rounding shows in the comparison\nPrint \"CSng(0.1) = \" & CSng(0.1)\nPrint \"CSng(16777217) = \" & CSng(16777217)\nPrint \"CDbl(CSng(0.1)) = 0.1 is \" & (CDbl(CSng(0.1)) = 0.1)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "CSng(0.1) = 0.1\nCSng(16777217) = 16777216\nCDbl(CSng(0.1)) = 0.1 is False\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-c-30",
+      "chapter": "reference-c",
+      "source": "en/ref/c.md",
+      "line": 982,
+      "title": "Example C.30",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' CType converts numbers, Booleans and enum values\nEnum Light\n    Red\n    Yellow\n    Green = 10\nEnd Enum\nDim lamp As Light = CType(10, Light)\nPrint \"lamp is green: \" & (lamp = Light.Green)\nPrint \"as a number: \" & CType(lamp, Integer)\nPrint \"CType(3.7, Integer) = \" & CType(3.7, Integer)\nPrint \"CType(True, Integer) = \" & CType(True, Integer)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "lamp is green: True\nas a number: 10\nCType(3.7, Integer) = 4\nCType(True, Integer) = -1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-c-31",
+      "chapter": "reference-c",
+      "source": "en/ref/c.md",
+      "line": 1002,
+      "title": "Example C.31",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' CType does not read numbers from text; Val does that\nDim text As String = \"42\"\nPrint CType(text, Integer)\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2132",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-d-1",
+      "chapter": "reference-d",
+      "source": "en/ref/d.md",
+      "line": 41,
+      "title": "Example D.1",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Read takes the DATA items in order and adds up the prices\nDim fruit As String\nDim price As Double\nDim total As Double\nDim i As Integer\nFor i = 1 To 3\n    Read fruit, price\n    Print fruit & \": \" & price\n    total += price\nNext\nPrint \"total: \" & total\nData \"apple\", 0.5, \"pear\", 0.75, \"plum\", 1.25\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "apple: 0.5\npear: 0.75\nplum: 1.25\ntotal: 2.5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-d-2",
+      "chapter": "reference-d",
+      "source": "en/ref/d.md",
+      "line": 62,
+      "title": "Example D.2",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Read past the last DATA item raises error 4\nDim n As Integer\nRead n\nPrint \"first: \" & n\nRead n\nData 7\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "first: 7\n",
+      "error": "",
+      "runtimeError": 4,
+      "image": ""
+    },
+    {
+      "id": "reference-d-3",
+      "chapter": "reference-d",
+      "source": "en/ref/d.md",
+      "line": 104,
+      "title": "Example D.3",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' DeltaTime before the first Flip is one frame, 1/60 second\nPrint \"frame time in ms: \" & Int(DeltaTime() * 1000 + 0.5)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "frame time in ms: 17\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-d-4",
+      "chapter": "reference-d",
+      "source": "en/ref/d.md",
+      "line": 112,
+      "title": "A ball moving at 120 pixels a second",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The ball moves 120 pixels in each second, however many frames pass\nScreen 320, 180\nDim x As Double = 20\nDim frame As Integer\nFor frame = 1 To 60\n    x += 120 * DeltaTime()\n    Cls RGB(16, 24, 48)\n    Circle x, 90, 8, RGB(255, 200, 0)\n    Flip\nNext\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 60,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-f7e933619077fb51.png"
+    },
+    {
+      "id": "reference-d-5",
+      "chapter": "reference-d",
+      "source": "en/ref/d.md",
+      "line": 168,
+      "title": "Example D.5",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Dim declares variables, with or without a type and a start value\nDim count As Integer\nDim a, b As Integer\nDim ratio As Double = 0.5\nDim label = \"items\"\nDim names(2) As String\ncount = 3\na = 4\nb = a * count\nnames(0) = \"Ada\"\nPrint label & \": \" & count & \", \" & b & \", \" & ratio\nPrint \"names(0) = \" & names(0) & \", names(2) empty: \" & (names(2) = \"\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "items: 3, 12, 0.5\nnames(0) = Ada, names(2) empty: True\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-d-6",
+      "chapter": "reference-d",
+      "source": "en/ref/d.md",
+      "line": 187,
+      "title": "Example D.6",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Static keeps its value between calls; a plain Dim starts again each time\nSub Tick()\n    Static calls As Integer\n    Dim fresh As Integer\n    calls += 1\n    fresh += 1\n    Print \"calls: \" & calls & \", fresh: \" & fresh\nEnd Sub\nTick\nTick\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "calls: 1, fresh: 1\ncalls: 2, fresh: 1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-d-7",
+      "chapter": "reference-d",
+      "source": "en/ref/d.md",
+      "line": 204,
+      "title": "Example D.7",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A Dim needs a type or a start value\nDim total\nPrint total\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2009",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-d-8",
+      "chapter": "reference-d",
+      "source": "en/ref/d.md",
+      "line": 247,
+      "title": "Example D.8",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' DirectCast gives an Apple reference back its real class\nClass Fruit\nEnd Class\nClass Apple\n    Inherits Fruit\nEnd Class\nClass Pear\n    Inherits Fruit\nEnd Class\nDim basket As Fruit = New Apple()\nDim crate As Apple = DirectCast(basket, Apple)\nPrint \"crate holds an apple: \" & (crate Is basket)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "crate holds an apple: True\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-d-9",
+      "chapter": "reference-d",
+      "source": "en/ref/d.md",
+      "line": 265,
+      "title": "Example D.9",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A Pear is a Fruit, but it is not an Apple, so the conversion stops the program\nClass Fruit\nEnd Class\nClass Apple\n    Inherits Fruit\nEnd Class\nClass Pear\n    Inherits Fruit\nEnd Class\nDim basket As Fruit = New Pear()\nPrint \"converting\"\nDim crate As Apple = DirectCast(basket, Apple)\nPrint \"not reached\"\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "converting\n",
+      "error": "",
+      "runtimeError": 13,
+      "image": ""
+    },
+    {
+      "id": "reference-d-10",
+      "chapter": "reference-d",
+      "source": "en/ref/d.md",
+      "line": 327,
+      "title": "Example D.10",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Do While tests before each pass; Loop Until tests after it\nDim n As Integer = 1\nDo While n < 4\n    Print n;\n    n += 1\nLoop\nPrint\nDim tries As Integer\nDo\n    tries += 1\nLoop Until tries >= 3\nPrint \"tries: \" & tries\nDim square As Integer\nDo\n    square += 1\n    If square * square > 50 Then Exit Do\nLoop\nPrint \"first square above 50 is \" & square * square\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 1 2 3\ntries: 3\nfirst square above 50 is 64\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-d-11",
+      "chapter": "reference-d",
+      "source": "en/ref/d.md",
+      "line": 383,
+      "title": "Example D.11",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Double stores fractions; / always gives a Double, and \\ cuts off the fraction\nDim price As Double = 2.5\nDim share As Double\nshare = 7 / 2\nPrint \"price: \" & price\nPrint \"7 / 2 = \" & share\nPrint \"7 \\ 2 = \" & 7 \\ 2\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "price: 2.5\n7 / 2 = 3.5\n7 \\ 2 = 3\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-d-12",
+      "chapter": "reference-d",
+      "source": "en/ref/d.md",
+      "line": 423,
+      "title": "DrawImage draws a whole image",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A small checked image, drawn at the top left of the screen\nScreen 320, 180\nCls RGB(16, 32, 64)\nDim tile As Integer\nDim x As Integer\nDim y As Integer\ntile = CreateImage(8, 8)\nFor x = 0 To 7\n    For y = 0 To 7\n        If (x + y) Mod 2 = 0 Then\n            SetPixel tile, x, y, RGB(255, 200, 0)\n        Else\n            SetPixel tile, x, y, RGB(200, 60, 200)\n        End If\n    Next\nNext\nDrawImage tile, 20, 20\nFlip\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-641f8be843f4cb5c.png"
+    },
+    {
+      "id": "reference-d-13",
+      "chapter": "reference-d",
+      "source": "en/ref/d.md",
+      "line": 444,
+      "title": "Example D.13",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' DrawImage needs the handle of an image that is still in use\nDrawImage 99, 0, 0\nPrint \"not reached\"\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "reference-d-14",
+      "chapter": "reference-d",
+      "source": "en/ref/d.md",
+      "line": 479,
+      "title": "DrawSprite turns and scales a tile",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The same checked tile drawn once plain and once turned and scaled\nScreen 320, 180\nCls RGB(16, 32, 64)\nDim tile As Integer\nDim x As Integer\nDim y As Integer\ntile = CreateImage(8, 8)\nFor x = 0 To 7\n    For y = 0 To 7\n        If (x + y) Mod 2 = 0 Then\n            SetPixel tile, x, y, RGB(255, 200, 0)\n        Else\n            SetPixel tile, x, y, RGB(200, 60, 200)\n        End If\n    Next\nNext\nDrawSprite tile, 60, 90\nDrawSprite tile, 200, 90, 45, 4\nFlip\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-90db5be4ca48cc87.png"
+    },
+    {
+      "id": "reference-d-15",
+      "chapter": "reference-d",
+      "source": "en/ref/d.md",
+      "line": 501,
+      "title": "Example D.15",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' An image without SetFrames has only frame 0\nDim tile As Integer\ntile = CreateImage(8, 8)\nDrawSprite tile, 20, 20, 0, 1, 1\nPrint \"not reached\"\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "reference-d-16",
+      "chapter": "reference-d",
+      "source": "en/ref/d.md",
+      "line": 533,
+      "title": "Text in two sizes",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Two lines of text, the second one drawn larger\nScreen 320, 180\nCls RGB(20, 20, 30)\nDrawText 20, 20, \"Hello, WasBas\", RGB(255, 255, 255)\nTextSize 32\nDrawText 20, 60, \"Bigger\", RGB(255, 200, 0)\nFlip\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-d2a60012c2d5e72a.png"
+    },
+    {
+      "id": "reference-e-1",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 35,
+      "title": "Filled and outlined ellipses",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A filled ellipse, an outlined one, and a small circle as an ellipse with equal radii\nScreen 320, 180\nCls RGB(16, 24, 48)\nEllipse 80, 90, 60, 30, RGB(0, 180, 120)\nEllipse 240, 90, 60, 30, RGB(255, 200, 0), False\nEllipse 160, 90, 12, 12, RGB(200, 60, 200)\nFlip\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-ace320ebb9f20c92.png"
+    },
+    {
+      "id": "reference-e-2",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 75,
+      "title": "Example E.2",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Else runs when the condition is False; the single-line form has one too\nDim n As Integer\nFor n = 1 To 3\n    If n Mod 2 = 0 Then\n        Print n & \" is even\"\n    Else\n        Print n & \" is odd\"\n    End If\nNext\nDim flag As Boolean = (n > 3)\nIf flag Then Print \"done\" Else Print \"not done\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "1 is odd\n2 is even\n3 is odd\ndone\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-e-3",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 130,
+      "title": "Example E.3",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' ElseIf tests the next condition only when the ones before it were False\nDim score As Integer\nFor score = 95 To 55 Step -20\n    If score >= 90 Then\n        Print score & \": A\"\n    ElseIf score >= 80 Then\n        Print score & \": B\"\n    ElseIf score >= 70 Then\n        Print score & \": C\"\n    Else\n        Print score & \": below C\"\n    End If\nNext\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "95: A\n75: C\n55: below C\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-e-4",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 187,
+      "title": "Example E.4",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' End stops the program; the lines after it never run\nDim n As Integer\nFor n = 1 To 10\n    If n = 4 Then End\n    Print n;\nNext\nPrint \"not reached\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 1 2 3\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-e-5",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 234,
+      "title": "Example E.5",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' An enum names related Integer constants and is a type of its own\nEnum Level\n    Low\n    Medium = 5\n    High\nEnd Enum\nDim lamp As Level = Level.Medium\nPrint \"Medium is \" & CInt(lamp)\nPrint \"High is \" & CInt(Level.High)\nPrint \"Medium < High: \" & (lamp < Level.High)\nDim spare As Level\nPrint \"unset is \" & CInt(spare)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Medium is 5\nHigh is 6\nMedium < High: True\nunset is 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-e-6",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 278,
+      "title": "Example E.6",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Eqv is True where both sides agree; on numbers it works bit by bit\nDim a As Integer = 12\nDim b As Integer = 10\nPrint a Eqv b\nPrint (3 > 2) Eqv (5 > 9)\nPrint True Eqv True\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "-7\nFalse\nTrue\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-e-7",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 320,
+      "title": "Example E.7",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Erase empties a dynamic array and clears a fixed one\nDim dyn() As Integer\nReDim dyn(2)\ndyn(1) = 5\nDim fixed(2) As Integer\nfixed(1) = 7\nErase dyn, fixed\nPrint \"dynamic upper bound: \" & UBound(dyn)\nPrint \"fixed element: \" & fixed(1)\nReDim dyn(2)\nPrint \"after ReDim: \" & dyn(1) & \" \" & UBound(dyn)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "dynamic upper bound: -1\nfixed element: 0\nafter ReDim: 0 2\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-e-8",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 368,
+      "title": "Example E.8",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Exception carries a message; Throw raises it and Catch receives it\nClass BadInput\n    Inherits Exception\n    Sub New(reason As String)\n        MyBase.New(\"bad input: \" & reason)\n    End Sub\nEnd Class\nSub Check(value As Integer)\n    If value < 0 Then Throw New BadInput(\"negative\")\n    Print \"ok \" & value\nEnd Sub\nTry\n    Check(5)\n    Check(-1)\n    Print \"not printed\"\nCatch e As Exception\n    Print \"caught: \" & e.Message\nEnd Try\nDim plain As New Exception()\nPrint \"plain: \" & plain.Message\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "ok 5\ncaught: bad input: negative\nplain: Exception\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-e-9",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 416,
+      "title": "Example E.9",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The constructor takes an optional message\nDim plain As New Exception()\nDim named As New Exception(\"disk full\")\nPrint plain.Message\nPrint named.Message\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Exception\ndisk full\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-e-10",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 444,
+      "title": "Example E.10",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A subclass replaces Message; the Catch clause sees the new text\nClass OutOfFuel\n    Inherits Exception\n    Public Level As Integer\n    Sub New(lvl As Integer)\n        MyBase.New(\"fuel\")\n        Level = lvl\n    End Sub\n    Overrides ReadOnly Property Message As String\n        Get\n            Return \"out of fuel at level \" & Level\n        End Get\n    End Property\nEnd Class\nDim boxed As Exception = New OutOfFuel(3)\nPrint boxed.Message\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "out of fuel at level 3\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-e-11",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 496,
+      "title": "Example E.11",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Exit Function leaves early with the value assigned so far\nFunction FirstDivisor(n As Integer) As Integer\n    FirstDivisor = n\n    Dim d As Integer\n    For d = 2 To n - 1\n        If n Mod d = 0 Then\n            FirstDivisor = d\n            Exit Function\n        End If\n    Next\nEnd Function\nPrint \"smallest divisor of 91: \" & FirstDivisor(91)\nPrint \"smallest divisor of 13: \" & FirstDivisor(13)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "smallest divisor of 91: 7\nsmallest divisor of 13: 13\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-e-12",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 540,
+      "title": "Example E.12",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Exp(0) is 1; the natural logarithm undoes Exp\nPrint \"Exp(0) = \" & Exp(0)\nPrint \"Log(Exp(2)) rounds to \" & CInt(Log(Exp(2)))\nPrint \"Exp(10) is above 22000: \" & (Exp(10) > 22000)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Exp(0) = 1\nLog(Exp(2)) rounds to 2\nExp(10) is above 22000: True\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
       "id": "reference-f-1",
       "chapter": "reference-f",
       "source": "en/ref/f.md",

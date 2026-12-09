@@ -1,0 +1,549 @@
+<article class="wbm-chapter" data-chapter="reference-d" data-part="reference">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Reference D</p><h1 id="reference-d">Data to DrawText</h1><p class="wbm-chapter-summary">The keywords and builtins from Data to DrawText, with their forms, rules and examples.</p></header>
+<p>This part of the reference covers every keyword and builtin whose name starts with D. Each entry gives the form, the
+rules and an example.</p>
+<section class="wbm-entry" data-anchor="ref-data">
+<h2 id="ref-data">Data</h2>
+<p><em>Statement</em></p>
+<pre class="wbm-syntax">Data <var>item</var> <span class="wbm-opt">[, <var>item</var> ...]</span></pre>
+<p>Lists constant numbers and strings for Read. The items of all <code>Data</code> statements form one list, in the order in
+which the statements stand in the program.</p>
+<h4 id="ref-data--parameters">Parameters</h4>
+<ul>
+<li><em>item</em> — a number, with an optional <code>+</code> or <code>-</code> sign, or a string in double quotes, as in <code>&quot;apple&quot;</code>. Every other item
+is a compile error.</li>
+</ul>
+<h4 id="ref-data--errors">Errors</h4>
+<ul>
+<li>Compile error WB1010 when an item is neither a number nor a string, for example a name or an expression such as
+<code>1 + 2</code>.</li>
+<li>Runtime error rt4 (Out of DATA) when Read needs an item after the last one in the list.</li>
+<li>Runtime error rt13 (Type mismatch) when Read takes a string item into a numeric variable.</li>
+</ul>
+<h4 id="ref-data--remarks">Remarks</h4>
+<ul>
+<li>A <code>Data</code> statement can stand anywhere in the module, before or after the code that reads it.</li>
+<li>Read takes the items in order, and each <code>Read</code> continues after the last item it took. Restore moves back to
+the first item, or to the first item after a label.</li>
+<li>A number is stored as a <code>Double</code> and converted when it is read. Reading it into an <code>Integer</code> variable converts it;
+reading it into a <code>String</code> variable gives the text as it was written in the <code>Data</code> statement.</li>
+<li>Only constants can be listed. To keep values that a program computes, store them in an array.</li>
+<li>The chapter <a class="wbm-xref" href="#data" data-anchor="data">data</a> teaches <code>Data</code>, <code>Read</code> and <code>Restore</code> in context.</li>
+</ul>
+<h4 id="ref-data--example">Example</h4>
+<figure class="wbm-example" data-example="reference-d-1" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.1</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Read takes the DATA items in order and adds up the prices</span>
+<span class="hl-kw">Dim</span> fruit <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">Dim</span> price <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+<span class="hl-kw">Dim</span> total <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">3</span>
+    <span class="hl-kw">Read</span> fruit, price
+    <span class="hl-kw">Print</span> fruit <span class="hl-op">&amp;</span> <span class="hl-str">&quot;: &quot;</span> <span class="hl-op">&amp;</span> price
+    total <span class="hl-op">+=</span> price
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;total: &quot;</span> <span class="hl-op">&amp;</span> total
+<span class="hl-kw">Data</span> <span class="hl-str">&quot;apple&quot;</span>, <span class="hl-num">0.5</span>, <span class="hl-str">&quot;pear&quot;</span>, <span class="hl-num">0.75</span>, <span class="hl-str">&quot;plum&quot;</span>, <span class="hl-num">1.25</span></code></pre>
+<pre class="wbm-output">apple: 0.5
+pear: 0.75
+plum: 1.25
+total: 2.5</pre>
+</figure>
+<figure class="wbm-example" data-example="reference-d-2" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.2</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Read past the last DATA item raises error 4</span>
+<span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Read</span> n
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;first: &quot;</span> <span class="hl-op">&amp;</span> n
+<span class="hl-kw">Read</span> n
+<span class="hl-kw">Data</span> <span class="hl-num">7</span></code></pre>
+<pre class="wbm-output">first: 7</pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 4: Out of DATA.</p>
+</figure>
+<h4 id="ref-data--see-also">See also</h4>
+<p>Read · Restore · <a class="wbm-xref" href="#ref-dim" data-anchor="ref-dim">Dim</a> · <a class="wbm-xref" href="#data" data-anchor="data">data</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-deltatime">
+<h2 id="ref-deltatime">DeltaTime</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Graphics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>DeltaTime As Double</code></td><td><code>Double</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns the time in seconds that the last frame took. A frame ends at each <a class="wbm-xref" href="#ref-flip" data-anchor="ref-flip">Flip</a>, so <code>DeltaTime</code> is the time between
+the last two <code>Flip</code> calls. Multiply a speed in units per second by it to move an object the right distance in each
+frame.</p>
+<h4 id="ref-deltatime--parameters">Parameters</h4>
+<p>None.</p>
+<h4 id="ref-deltatime--returns">Returns</h4>
+<p>A <code>Double</code> in seconds.</p>
+<h4 id="ref-deltatime--errors">Errors</h4>
+<p>None.</p>
+<h4 id="ref-deltatime--remarks">Remarks</h4>
+<ul>
+<li>Before the first <code>Flip</code>, <code>DeltaTime</code> is 1/60 second, about 0.0167.</li>
+<li>A frame that takes longer than a quarter of a second counts as a quarter of a second. A long pause, such as a hidden
+browser tab, therefore does not make the next frame jump far.</li>
+<li>A run without a display, such as the handbook's checks, counts every frame as exactly 1/60 second.</li>
+<li><a class="wbm-xref" href="#ref-fixedstep" data-anchor="ref-fixedstep">FixedStep</a> is the better tool for physics that must update in fixed steps, because it does not depend on the
+frame rate.</li>
+<li>Millisecs gives the time since the program started, when the program needs a clock instead of a frame time.</li>
+</ul>
+<h4 id="ref-deltatime--example">Example</h4>
+<figure class="wbm-example" data-example="reference-d-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.3</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' DeltaTime before the first Flip is one frame, 1/60 second</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;frame time in ms: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Int</span>(<span class="hl-fn">DeltaTime</span>() <span class="hl-op">*</span> <span class="hl-num">1000</span> <span class="hl-op">+</span> <span class="hl-num">0.5</span>)</code></pre>
+<pre class="wbm-output">frame time in ms: 17</pre>
+</figure>
+<figure class="wbm-example" data-example="reference-d-4" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A ball moving at 120 pixels a second</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The ball moves 120 pixels in each second, however many frames pass</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-kw">Dim</span> x <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">20</span>
+<span class="hl-kw">Dim</span> frame <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> frame <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">60</span>
+    x <span class="hl-op">+=</span> <span class="hl-num">120</span> <span class="hl-op">*</span> <span class="hl-fn">DeltaTime</span>()
+    <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">16</span>, <span class="hl-num">24</span>, <span class="hl-num">48</span>)
+    <span class="hl-fn">Circle</span> x, <span class="hl-num">90</span>, <span class="hl-num">8</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">200</span>, <span class="hl-num">0</span>)
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Next</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-f7e933619077fb51.png" alt="Screenshot of A ball moving at 120 pixels a second" width="320" height="180">
+</figure>
+<h4 id="ref-deltatime--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-flip" data-anchor="ref-flip">Flip</a> · <a class="wbm-xref" href="#ref-fixedstep" data-anchor="ref-fixedstep">FixedStep</a> · SetFPS · Millisecs · <a class="wbm-xref" href="#moving-pictures" data-anchor="moving-pictures">moving-pictures</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-dim">
+<h2 id="ref-dim">Dim</h2>
+<p><em>Statement</em></p>
+<pre class="wbm-syntax">Dim <span class="wbm-opt">[Shared]</span> <var>name</var> <span class="wbm-opt">[(<var>bounds</var>)]</span> <span class="wbm-opt">[As <var>type</var> <span class="wbm-opt">[= <var>value</var>]</span>]</span> <span class="wbm-opt">[, ...]</span>
+Dim <var>name</var> = <var>value</var>
+Static <var>name</var> <span class="wbm-opt">[(<var>bounds</var>)]</span> <span class="wbm-opt">[As <var>type</var> <span class="wbm-opt">[= <var>value</var>]</span>]</span></pre>
+<p>Declares variables and arrays. A variable is declared before its first use, as Option <code>Explicit</code> requires by
+default. <code>Static</code> declares a local variable that keeps its value between calls.</p>
+<h4 id="ref-dim--parameters">Parameters</h4>
+<ul>
+<li><em>name</em> — the name of the variable or array. Names are not case-sensitive.</li>
+<li><em>bounds</em> — the size of an array: <code>(10)</code> gives the indexes 0 to 10, <code>(1 To 3)</code> gives 1 to 3, and <code>(2, 3)</code> gives two
+dimensions. An empty pair <code>()</code> declares a dynamic array with no elements yet, which ReDim sets.</li>
+<li><em>type</em> — the type of the variable. <code>As New</code> followed by a class name and arguments creates an object at once.</li>
+<li><em>value</em> — the starting value. Without <code>As</code>, the type comes from the value. A <code>Static</code> value must be a constant.</li>
+</ul>
+<h4 id="ref-dim--errors">Errors</h4>
+<ul>
+<li>Compile error WB2009 when a name has neither <code>As</code> nor an initializer, because WasBas cannot tell its type.</li>
+<li>Compile error WB2002 when a name is declared twice in the same scope.</li>
+<li>Compile error WB2016 when <code>Static</code> stands outside a <code>Sub</code> or <code>Function</code>.</li>
+<li>Compile error WB2001 when a program uses a name that was never declared.</li>
+</ul>
+<h4 id="ref-dim--remarks">Remarks</h4>
+<ul>
+<li><code>Dim a, b As Integer</code> gives both names the type <code>Integer</code>. A name without <code>As</code> takes the type of the next <code>As</code> in the
+same statement.</li>
+<li>A new variable starts as 0, as <code>False</code>, as the empty string, or as Nothing for a class. An array's elements start
+the same way.</li>
+<li>A <code>Dim</code> at the top level of a module declares a global. Every <code>Sub</code> and <code>Function</code> can use it. Shared makes the same
+thing explicit.</li>
+<li>A <code>Dim</code> inside a <code>Sub</code>, a <code>Function</code> or a block such as <code>If</code> or <code>For</code> declares a local. The local starts fresh each
+time the <code>Dim</code> runs. A local may hide a global, but a second local of the same name in the same scope is an error.</li>
+<li><code>Static</code> inside a procedure gives the local a value that is kept from one call to the next. The first call starts it,
+and later calls continue from the last value.</li>
+<li>The chapter <a class="wbm-xref" href="#variables" data-anchor="variables">variables</a> teaches <code>Dim</code> with examples, and <a class="wbm-xref" href="#arrays" data-anchor="arrays">arrays</a> covers the array forms.</li>
+</ul>
+<h4 id="ref-dim--example">Example</h4>
+<figure class="wbm-example" data-example="reference-d-5" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.5</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Dim declares variables, with or without a type and a start value</span>
+<span class="hl-kw">Dim</span> count <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> a, b <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> ratio <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">0.5</span>
+<span class="hl-kw">Dim</span> label <span class="hl-op">=</span> <span class="hl-str">&quot;items&quot;</span>
+<span class="hl-kw">Dim</span> names(<span class="hl-num">2</span>) <span class="hl-kw">As</span> <span class="hl-type">String</span>
+count <span class="hl-op">=</span> <span class="hl-num">3</span>
+a <span class="hl-op">=</span> <span class="hl-num">4</span>
+b <span class="hl-op">=</span> a <span class="hl-op">*</span> count
+names(<span class="hl-num">0</span>) <span class="hl-op">=</span> <span class="hl-str">&quot;Ada&quot;</span>
+<span class="hl-kw">Print</span> label <span class="hl-op">&amp;</span> <span class="hl-str">&quot;: &quot;</span> <span class="hl-op">&amp;</span> count <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> b <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> ratio
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;names(0) = &quot;</span> <span class="hl-op">&amp;</span> names(<span class="hl-num">0</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, names(2) empty: &quot;</span> <span class="hl-op">&amp;</span> (names(<span class="hl-num">2</span>) <span class="hl-op">=</span> <span class="hl-str">&quot;&quot;</span>)</code></pre>
+<pre class="wbm-output">items: 3, 12, 0.5
+names(0) = Ada, names(2) empty: True</pre>
+</figure>
+<figure class="wbm-example" data-example="reference-d-6" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.6</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Static keeps its value between calls; a plain Dim starts again each time</span>
+<span class="hl-kw">Sub</span> Tick()
+    <span class="hl-kw">Static</span> calls <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Dim</span> fresh <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    calls <span class="hl-op">+=</span> <span class="hl-num">1</span>
+    fresh <span class="hl-op">+=</span> <span class="hl-num">1</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;calls: &quot;</span> <span class="hl-op">&amp;</span> calls <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, fresh: &quot;</span> <span class="hl-op">&amp;</span> fresh
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+Tick
+Tick</code></pre>
+<pre class="wbm-output">calls: 1, fresh: 1
+calls: 2, fresh: 1</pre>
+</figure>
+<figure class="wbm-example" data-example="reference-d-7" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.7</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A Dim needs a type or a start value</span>
+<span class="hl-kw">Dim</span> total
+<span class="hl-kw">Print</span> total</code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2009</code>.</p>
+</figure>
+<h4 id="ref-dim--see-also">See also</h4>
+<p>ReDim · <a class="wbm-xref" href="#ref-erase" data-anchor="ref-erase">Erase</a> · <a class="wbm-xref" href="#ref-const" data-anchor="ref-const">Const</a> · Static · Shared · <a class="wbm-xref" href="#variables" data-anchor="variables">variables</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-directcast">
+<h2 id="ref-directcast">DirectCast</h2>
+<p><em>Keyword</em></p>
+<pre class="wbm-syntax">DirectCast(<var>expression</var>, <var>type</var>)</pre>
+<p>Converts a value to <em>type</em> and checks at run time that the object really is of that class or interface. <code>DirectCast</code>
+keeps the object and gives it the type, so that its members can be used.</p>
+<h4 id="ref-directcast--parameters">Parameters</h4>
+<ul>
+<li><em>expression</em> — the object to convert. <code>Nothing</code> is also accepted and stays <code>Nothing</code>. An <code>Integer</code> can be converted to
+an enum type.</li>
+<li><em>type</em> — the class, the interface or the enum type to convert to.</li>
+</ul>
+<h4 id="ref-directcast--returns">Returns</h4>
+<p>The object as a value of <em>type</em>.</p>
+<h4 id="ref-directcast--errors">Errors</h4>
+<ul>
+<li>Compile error WB2132 when the conversion can never succeed, for example between two classes that are not related
+by inheritance, or to a numeric type from a different type.</li>
+<li>Runtime error rt13 (Type mismatch) when the object is not an instance of <em>type</em>, for example when a <code>Pear</code> object
+is converted to <code>Apple</code>.</li>
+</ul>
+<h4 id="ref-directcast--remarks">Remarks</h4>
+<ul>
+<li>Converting to a base class always works, because every subclass object is also an instance of its base class. Only a
+conversion to a subclass can fail.</li>
+<li>Use TryCast when a mismatch is expected and the program should continue. It gives <code>Nothing</code> in that case.</li>
+<li>Use TypeOf … Is when the program only needs to know the class of an object.</li>
+<li><a class="wbm-xref" href="#ref-ctype" data-anchor="ref-ctype">CType</a> does the same check for classes, and also converts numbers and enum values.</li>
+<li>The chapter <a class="wbm-xref" href="#inheritance" data-anchor="inheritance">inheritance</a> shows the class hierarchy that these conversions follow.</li>
+</ul>
+<h4 id="ref-directcast--example">Example</h4>
+<figure class="wbm-example" data-example="reference-d-8" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.8</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' DirectCast gives an Apple reference back its real class</span>
+<span class="hl-kw">Class</span> Fruit
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+<span class="hl-kw">Class</span> Apple
+    <span class="hl-kw">Inherits</span> Fruit
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+<span class="hl-kw">Class</span> Pear
+    <span class="hl-kw">Inherits</span> Fruit
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+<span class="hl-kw">Dim</span> basket <span class="hl-kw">As</span> Fruit <span class="hl-op">=</span> <span class="hl-kw">New</span> Apple()
+<span class="hl-kw">Dim</span> crate <span class="hl-kw">As</span> Apple <span class="hl-op">=</span> <span class="hl-kw">DirectCast</span>(basket, Apple)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;crate holds an apple: &quot;</span> <span class="hl-op">&amp;</span> (crate <span class="hl-kw">Is</span> basket)</code></pre>
+<pre class="wbm-output">crate holds an apple: True</pre>
+</figure>
+<figure class="wbm-example" data-example="reference-d-9" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.9</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A Pear is a Fruit, but it is not an Apple, so the conversion stops the program</span>
+<span class="hl-kw">Class</span> Fruit
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+<span class="hl-kw">Class</span> Apple
+    <span class="hl-kw">Inherits</span> Fruit
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+<span class="hl-kw">Class</span> Pear
+    <span class="hl-kw">Inherits</span> Fruit
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+<span class="hl-kw">Dim</span> basket <span class="hl-kw">As</span> Fruit <span class="hl-op">=</span> <span class="hl-kw">New</span> Pear()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;converting&quot;</span>
+<span class="hl-kw">Dim</span> crate <span class="hl-kw">As</span> Apple <span class="hl-op">=</span> <span class="hl-kw">DirectCast</span>(basket, Apple)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;not reached&quot;</span></code></pre>
+<pre class="wbm-output">converting</pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 13: Type mismatch.</p>
+</figure>
+<h4 id="ref-directcast--see-also">See also</h4>
+<p>TryCast · <a class="wbm-xref" href="#ref-ctype" data-anchor="ref-ctype">CType</a> · TypeOf · Is · <a class="wbm-xref" href="#inheritance" data-anchor="inheritance">inheritance</a> · <a class="wbm-xref" href="#interfaces" data-anchor="interfaces">interfaces</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-do">
+<h2 id="ref-do">Do … Loop</h2>
+<p><em>Statement</em></p>
+<pre class="wbm-syntax">Do <span class="wbm-opt">[{While | Until} <var>condition</var>]</span>
+    <var>statements</var>
+Loop
+
+Do
+    <var>statements</var>
+Loop <span class="wbm-opt">[{While | Until} <var>condition</var>]</span></pre>
+<p>Repeats <em>statements</em> until the loop is left. A condition can stand after <code>Do</code>, which tests it before each pass, or after
+<code>Loop</code>, which tests it after each pass. Without a condition, the loop repeats until an <a class="wbm-xref" href="#ref-exit" data-anchor="ref-exit">Exit</a> <code>Do</code> or an <a class="wbm-xref" href="#ref-end" data-anchor="ref-end">End</a>
+statement, or a jump, leaves it.</p>
+<h4 id="ref-do--parameters">Parameters</h4>
+<ul>
+<li><em>condition</em> — a <code>Boolean</code> or numeric expression. <code>While</code> repeats the body while the condition is true, and <code>Until</code>
+repeats it until the condition becomes true.</li>
+</ul>
+<h4 id="ref-do--errors">Errors</h4>
+<ul>
+<li>Compile error WB1016 when a condition stands both after <code>Do</code> and after <code>Loop</code>.</li>
+<li>Compile error WB1013 when a <code>Do</code> has no matching <code>Loop</code>.</li>
+<li>Compile error <a class="wbm-xref" href="#wb-1020" data-anchor="wb-1020">WB1020</a> when <code>Exit Do</code> stands outside a <code>Do</code> loop.</li>
+<li>Compile error <a class="wbm-xref" href="#wb-1021" data-anchor="wb-1021">WB1021</a> when <code>Continue Do</code> stands outside a <code>Do</code> loop.</li>
+</ul>
+<h4 id="ref-do--remarks">Remarks</h4>
+<ul>
+<li>A condition after <code>Do</code> can be tested before the first pass, so the body may not run at all. A condition after <code>Loop</code>
+is tested after each pass, so the body runs at least once.</li>
+<li><code>Do While</code> and <code>Do Until</code> are the same loop with the test reversed. <code>Do While x</code> runs while <code>x</code> is true, and
+<code>Do Until x</code> runs until <code>x</code> is true.</li>
+<li>A <code>Do</code> loop without a condition is an endless loop. It ends when <code>Exit Do</code> runs, and the chapter <a class="wbm-xref" href="#loops" data-anchor="loops">loops</a> shows the
+usual pattern.</li>
+<li><a class="wbm-xref" href="#ref-continue" data-anchor="ref-continue">Continue</a> <code>Do</code> skips the rest of the body and tests the condition again.</li>
+<li><code>While … Wend</code> is the older loop with a condition before each pass. While describes it.</li>
+<li>The chapter <a class="wbm-xref" href="#loops" data-anchor="loops">loops</a> compares the forms, with the table of the right loop for each job.</li>
+</ul>
+<h4 id="ref-do--example">Example</h4>
+<figure class="wbm-example" data-example="reference-d-10" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.10</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Do While tests before each pass; Loop Until tests after it</span>
+<span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">1</span>
+<span class="hl-kw">Do</span> <span class="hl-kw">While</span> n <span class="hl-op">&lt;</span> <span class="hl-num">4</span>
+    <span class="hl-kw">Print</span> n;
+    n <span class="hl-op">+=</span> <span class="hl-num">1</span>
+<span class="hl-kw">Loop</span>
+<span class="hl-kw">Print</span>
+<span class="hl-kw">Dim</span> tries <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Do</span>
+    tries <span class="hl-op">+=</span> <span class="hl-num">1</span>
+<span class="hl-kw">Loop</span> <span class="hl-kw">Until</span> tries <span class="hl-op">&gt;=</span> <span class="hl-num">3</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;tries: &quot;</span> <span class="hl-op">&amp;</span> tries
+<span class="hl-kw">Dim</span> square <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Do</span>
+    square <span class="hl-op">+=</span> <span class="hl-num">1</span>
+    <span class="hl-kw">If</span> square <span class="hl-op">*</span> square <span class="hl-op">&gt;</span> <span class="hl-num">50</span> <span class="hl-kw">Then</span> <span class="hl-kw">Exit</span> <span class="hl-kw">Do</span>
+<span class="hl-kw">Loop</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;first square above 50 is &quot;</span> <span class="hl-op">&amp;</span> square <span class="hl-op">*</span> square</code></pre>
+<pre class="wbm-output"> 1 2 3
+tries: 3
+first square above 50 is 64</pre>
+</figure>
+<h4 id="ref-do--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-exit" data-anchor="ref-exit">Exit</a> · <a class="wbm-xref" href="#ref-continue" data-anchor="ref-continue">Continue</a> · While · Until · Loop · <a class="wbm-xref" href="#loops" data-anchor="loops">loops</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-double">
+<h2 id="ref-double">Double</h2>
+<p><em>Type</em></p>
+<pre class="wbm-syntax">Double</pre>
+<p>The type of a 64-bit floating-point number. It is the default type of a number with a decimal point, and it holds
+fractions, such as 0.5 or 3.14159.</p>
+<h4 id="ref-double--remarks">Remarks</h4>
+<ul>
+<li>A literal with a decimal point, such as 2.5, is a <code>Double</code>. A whole number literal is an <code>Integer</code>, or a <code>Long</code> when it
+is too large for an <code>Integer</code>.</li>
+<li><code>/</code> always gives a <code>Double</code>, or a <code>Single</code> when both sides are <code>Single</code>. <code>^</code> gives a <code>Double</code> too.</li>
+<li>Arithmetic uses the wider of the two types: an <code>Integer</code> with a <code>Double</code> gives a <code>Double</code>.</li>
+<li>A <code>Double</code> converts to a whole number with <a class="wbm-xref" href="#ref-cint" data-anchor="ref-cint">CInt</a> or <a class="wbm-xref" href="#ref-clng" data-anchor="ref-clng">CLng</a>, which round. Int rounds down and <a class="wbm-xref" href="#ref-fix" data-anchor="ref-fix">Fix</a> cuts off
+the fraction.</li>
+<li>A <code>Double</code> holds about 15 to 16 significant digits. Values such as 0.1 have no exact binary form, so a sum of them can
+differ from the expected value by a tiny amount.</li>
+<li>A new <code>Double</code> variable starts as 0.</li>
+</ul>
+<aside class="wbm-callout wbm-callout-qbasic">
+<p class="wbm-callout-title">QBasic and VB</p>
+<p>QBasic marks a double-precision variable with the suffix <code>#</code>, as in <code>price# = 2.5</code>. WasBas writes <code>As Double</code> instead,
+as Visual Basic .NET does.</p>
+</aside>
+<h4 id="ref-double--example">Example</h4>
+<figure class="wbm-example" data-example="reference-d-11" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.11</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Double stores fractions; / always gives a Double, and \ cuts off the fraction</span>
+<span class="hl-kw">Dim</span> price <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">2.5</span>
+<span class="hl-kw">Dim</span> share <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+share <span class="hl-op">=</span> <span class="hl-num">7</span> <span class="hl-op">/</span> <span class="hl-num">2</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;price: &quot;</span> <span class="hl-op">&amp;</span> price
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;7 / 2 = &quot;</span> <span class="hl-op">&amp;</span> share
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;7 \ 2 = &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-num">7</span> <span class="hl-op">\</span> <span class="hl-num">2</span></code></pre>
+<pre class="wbm-output">price: 2.5
+7 / 2 = 3.5
+7 \ 2 = 3</pre>
+</figure>
+<h4 id="ref-double--see-also">See also</h4>
+<p>Single · Integer · <a class="wbm-xref" href="#ref-cdbl" data-anchor="ref-cdbl">CDbl</a> · <a class="wbm-xref" href="#ref-cint" data-anchor="ref-cint">CInt</a> · <a class="wbm-xref" href="#types" data-anchor="types">types</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-drawimage">
+<h2 id="ref-drawimage">DrawImage</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Graphics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>DrawImage img As Integer, x As Double, y As Double</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<p>Draws the whole image <em>img</em> with its top left corner at <em>x</em>, <em>y</em>. The image keeps its transparent pixels, so the
+background shows through them.</p>
+<h4 id="ref-drawimage--parameters">Parameters</h4>
+<ul>
+<li><em>img</em> — the handle of the image, from <a class="wbm-xref" href="#ref-createimage" data-anchor="ref-createimage">CreateImage</a> or LoadImage.</li>
+<li><em>x</em>, <em>y</em> — the top left corner in pixels, as <code>Double</code> values. They are world units while a <a class="wbm-xref" href="#ref-camera" data-anchor="ref-camera">Camera</a> is on.</li>
+</ul>
+<h4 id="ref-drawimage--errors">Errors</h4>
+<ul>
+<li>Runtime error rt5 (Illegal function call) when <em>img</em> is not the handle of a live image.</li>
+</ul>
+<h4 id="ref-drawimage--remarks">Remarks</h4>
+<ul>
+<li><code>DrawImage</code> always draws the whole image. To draw one frame of a sheet of frames, use <a class="wbm-xref" href="#ref-drawsprite" data-anchor="ref-drawsprite">DrawSprite</a>.</li>
+<li>Like every drawing command, <code>DrawImage</code> paints the frame that is being drawn. The picture reaches the screen with
+the next <a class="wbm-xref" href="#ref-flip" data-anchor="ref-flip">Flip</a>, as described there.</li>
+<li>To turn or scale an image, use <a class="wbm-xref" href="#ref-drawsprite" data-anchor="ref-drawsprite">DrawSprite</a>, which takes an angle and a scale.</li>
+<li>The chapter <a class="wbm-xref" href="#images" data-anchor="images">images</a> covers images, and <a class="wbm-xref" href="#drawing-commands" data-anchor="drawing-commands">drawing-commands</a> lists the other drawing commands.</li>
+</ul>
+<h4 id="ref-drawimage--example">Example</h4>
+<figure class="wbm-example" data-example="reference-d-12" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">DrawImage draws a whole image</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A small checked image, drawn at the top left of the screen</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">16</span>, <span class="hl-num">32</span>, <span class="hl-num">64</span>)
+<span class="hl-kw">Dim</span> tile <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> x <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> y <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+tile <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span class="hl-num">8</span>, <span class="hl-num">8</span>)
+<span class="hl-kw">For</span> x <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">7</span>
+    <span class="hl-kw">For</span> y <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">7</span>
+        <span class="hl-kw">If</span> (x <span class="hl-op">+</span> y) <span class="hl-kw">Mod</span> <span class="hl-num">2</span> <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span>
+            <span class="hl-fn">SetPixel</span> tile, x, y, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">200</span>, <span class="hl-num">0</span>)
+        <span class="hl-kw">Else</span>
+            <span class="hl-fn">SetPixel</span> tile, x, y, <span class="hl-fn">RGB</span>(<span class="hl-num">200</span>, <span class="hl-num">60</span>, <span class="hl-num">200</span>)
+        <span class="hl-kw">End</span> <span class="hl-kw">If</span>
+    <span class="hl-kw">Next</span>
+<span class="hl-kw">Next</span>
+<span class="hl-fn">DrawImage</span> tile, <span class="hl-num">20</span>, <span class="hl-num">20</span>
+<span class="hl-fn">Flip</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-641f8be843f4cb5c.png" alt="Screenshot of DrawImage draws a whole image" width="320" height="180">
+</figure>
+<figure class="wbm-example" data-example="reference-d-13" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.13</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' DrawImage needs the handle of an image that is still in use</span>
+<span class="hl-fn">DrawImage</span> <span class="hl-num">99</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;not reached&quot;</span></code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
+</figure>
+<h4 id="ref-drawimage--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-drawsprite" data-anchor="ref-drawsprite">DrawSprite</a> · <a class="wbm-xref" href="#ref-createimage" data-anchor="ref-createimage">CreateImage</a> · LoadImage · SetPixel · <a class="wbm-xref" href="#images" data-anchor="images">images</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-drawsprite">
+<h2 id="ref-drawsprite">DrawSprite</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Graphics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>DrawSprite img As Integer, x As Double, y As Double, angle As Double = 0, scale As Double = 1, frame As Integer = 0</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<p>Draws one frame of the image <em>img</em>, centred on <em>x</em>, <em>y</em>. The frame can be turned by <em>angle</em> degrees and scaled by
+<em>scale</em>. An image with no frames set by SetFrames has one frame, numbered 0.</p>
+<h4 id="ref-drawsprite--parameters">Parameters</h4>
+<ul>
+<li><em>img</em> — the handle of the image, from <a class="wbm-xref" href="#ref-createimage" data-anchor="ref-createimage">CreateImage</a> or LoadImage.</li>
+<li><em>x</em>, <em>y</em> — the centre of the frame, as <code>Double</code> values.</li>
+<li><em>angle</em> — the turn in degrees, a <code>Double</code> that defaults to 0. Positive angles turn the frame clockwise.</li>
+<li><em>scale</em> — the size factor, a <code>Double</code> that defaults to 1. A scale of 2 makes the frame twice as large.</li>
+<li><em>frame</em> — the number of the frame, an <code>Integer</code> that defaults to 0. The frames are numbered from 0, row by row.</li>
+</ul>
+<h4 id="ref-drawsprite--errors">Errors</h4>
+<ul>
+<li>Runtime error rt5 (Illegal function call) when <em>img</em> is not the handle of a live image, or when <em>frame</em> is below 0
+or not less than the number of frames.</li>
+</ul>
+<h4 id="ref-drawsprite--remarks">Remarks</h4>
+<ul>
+<li>SetFrames cuts an image into frames of the same size. <code>DrawSprite</code> then draws one of them, which is how a sheet of
+animation frames is used.</li>
+<li>The centre of the frame is at <em>x</em>, <em>y</em>, so the frame is drawn half its width to the left and half its height above.</li>
+<li><a class="wbm-xref" href="#ref-drawimage" data-anchor="ref-drawimage">DrawImage</a> draws the whole image at a corner, without a turn or a scale.</li>
+<li>The chapter <a class="wbm-xref" href="#images" data-anchor="images">images</a> shows sprite sheets and frames.</li>
+</ul>
+<h4 id="ref-drawsprite--example">Example</h4>
+<figure class="wbm-example" data-example="reference-d-14" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">DrawSprite turns and scales a tile</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The same checked tile drawn once plain and once turned and scaled</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">16</span>, <span class="hl-num">32</span>, <span class="hl-num">64</span>)
+<span class="hl-kw">Dim</span> tile <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> x <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> y <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+tile <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span class="hl-num">8</span>, <span class="hl-num">8</span>)
+<span class="hl-kw">For</span> x <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">7</span>
+    <span class="hl-kw">For</span> y <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">7</span>
+        <span class="hl-kw">If</span> (x <span class="hl-op">+</span> y) <span class="hl-kw">Mod</span> <span class="hl-num">2</span> <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span>
+            <span class="hl-fn">SetPixel</span> tile, x, y, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">200</span>, <span class="hl-num">0</span>)
+        <span class="hl-kw">Else</span>
+            <span class="hl-fn">SetPixel</span> tile, x, y, <span class="hl-fn">RGB</span>(<span class="hl-num">200</span>, <span class="hl-num">60</span>, <span class="hl-num">200</span>)
+        <span class="hl-kw">End</span> <span class="hl-kw">If</span>
+    <span class="hl-kw">Next</span>
+<span class="hl-kw">Next</span>
+<span class="hl-fn">DrawSprite</span> tile, <span class="hl-num">60</span>, <span class="hl-num">90</span>
+<span class="hl-fn">DrawSprite</span> tile, <span class="hl-num">200</span>, <span class="hl-num">90</span>, <span class="hl-num">45</span>, <span class="hl-num">4</span>
+<span class="hl-fn">Flip</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-90db5be4ca48cc87.png" alt="Screenshot of DrawSprite turns and scales a tile" width="320" height="180">
+</figure>
+<figure class="wbm-example" data-example="reference-d-15" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.15</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' An image without SetFrames has only frame 0</span>
+<span class="hl-kw">Dim</span> tile <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+tile <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span class="hl-num">8</span>, <span class="hl-num">8</span>)
+<span class="hl-fn">DrawSprite</span> tile, <span class="hl-num">20</span>, <span class="hl-num">20</span>, <span class="hl-num">0</span>, <span class="hl-num">1</span>, <span class="hl-num">1</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;not reached&quot;</span></code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
+</figure>
+<h4 id="ref-drawsprite--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-drawimage" data-anchor="ref-drawimage">DrawImage</a> · SetFrames · <a class="wbm-xref" href="#ref-createimage" data-anchor="ref-createimage">CreateImage</a> · LoadImage · <a class="wbm-xref" href="#images" data-anchor="images">images</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-drawtext">
+<h2 id="ref-drawtext">DrawText</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Graphics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>DrawText x As Double, y As Double, text As String, color As Integer = 16777215</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<p>Draws the string <em>text</em> with its top left corner at <em>x</em>, <em>y</em>. The text is drawn at the size set by TextSize, which
+is 16 pixels when the program does not set it.</p>
+<h4 id="ref-drawtext--parameters">Parameters</h4>
+<ul>
+<li><em>x</em>, <em>y</em> — the top left corner in pixels, as <code>Double</code> values.</li>
+<li><em>text</em> — the string to draw. It can be any text, including the result of <code>&amp;</code>.</li>
+<li><em>color</em> — the colour of the letters, an <code>Integer</code> that defaults to 16777215, which is white (<code>&amp;HFFFFFF</code>).</li>
+</ul>
+<h4 id="ref-drawtext--errors">Errors</h4>
+<p>None.</p>
+<h4 id="ref-drawtext--remarks">Remarks</h4>
+<ul>
+<li>Build the colour with RGB, as for the shapes.</li>
+<li>To write numbers, join them to text with <code>&amp;</code>, as in <code>DrawText 4, 4, &quot;Score &quot; &amp; score</code>.</li>
+<li>The chapter <a class="wbm-xref" href="#text-graphics" data-anchor="text-graphics">text-graphics</a> covers text on the graphics screen.</li>
+</ul>
+<h4 id="ref-drawtext--example">Example</h4>
+<figure class="wbm-example" data-example="reference-d-16" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Text in two sizes</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Two lines of text, the second one drawn larger</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">20</span>, <span class="hl-num">20</span>, <span class="hl-num">30</span>)
+<span class="hl-fn">DrawText</span> <span class="hl-num">20</span>, <span class="hl-num">20</span>, <span class="hl-str">&quot;Hello, WasBas&quot;</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">255</span>, <span class="hl-num">255</span>)
+<span class="hl-fn">TextSize</span> <span class="hl-num">32</span>
+<span class="hl-fn">DrawText</span> <span class="hl-num">20</span>, <span class="hl-num">60</span>, <span class="hl-str">&quot;Bigger&quot;</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">200</span>, <span class="hl-num">0</span>)
+<span class="hl-fn">Flip</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-d2a60012c2d5e72a.png" alt="Screenshot of Text in two sizes" width="320" height="180">
+</figure>
+<h4 id="ref-drawtext--see-also">See also</h4>
+<p>TextSize · RGB · Print · <a class="wbm-xref" href="#text-graphics" data-anchor="text-graphics">text-graphics</a></p>
+</section>
+</article>

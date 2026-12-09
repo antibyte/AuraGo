@@ -18,7 +18,7 @@ functions take a <code>Double</code>, and any number you pass is converted to <c
 </thead>
 <tbody>
 <tr>
-<td>Abs</td>
+<td><a class="wbm-xref" href="#ref-abs" data-anchor="ref-abs">Abs</a></td>
 <td>the type of the argument</td>
 <td>the absolute value, without the sign</td>
 </tr>
@@ -38,22 +38,22 @@ functions take a <code>Double</code>, and any number you pass is converted to <c
 <td>the argument without its fraction, rounded toward zero</td>
 </tr>
 <tr>
-<td>CInt</td>
+<td><a class="wbm-xref" href="#ref-cint" data-anchor="ref-cint">CInt</a></td>
 <td><code>Integer</code></td>
 <td>the argument rounded to the nearest whole number, halves to even</td>
 </tr>
 <tr>
-<td>CLng</td>
+<td><a class="wbm-xref" href="#ref-clng" data-anchor="ref-clng">CLng</a></td>
 <td><code>Long</code></td>
 <td>the same, as a <code>Long</code></td>
 </tr>
 <tr>
-<td>CSng</td>
+<td><a class="wbm-xref" href="#ref-csng" data-anchor="ref-csng">CSng</a></td>
 <td><code>Single</code></td>
 <td>the argument as a <code>Single</code></td>
 </tr>
 <tr>
-<td>CDbl</td>
+<td><a class="wbm-xref" href="#ref-cdbl" data-anchor="ref-cdbl">CDbl</a></td>
 <td><code>Double</code></td>
 <td>the argument as a <code>Double</code></td>
 </tr>
@@ -63,17 +63,17 @@ functions take a <code>Double</code>, and any number you pass is converted to <c
 <td>the square root</td>
 </tr>
 <tr>
-<td>Sin, Cos and Tan</td>
+<td>Sin, <a class="wbm-xref" href="#ref-cos" data-anchor="ref-cos">Cos</a> and Tan</td>
 <td><code>Double</code></td>
 <td>sine, cosine and tangent of an angle in radians</td>
 </tr>
 <tr>
-<td>Atn</td>
+<td><a class="wbm-xref" href="#ref-atn" data-anchor="ref-atn">Atn</a></td>
 <td><code>Double</code></td>
 <td>the arc tangent, the angle in radians whose tangent is the argument</td>
 </tr>
 <tr>
-<td>Exp</td>
+<td><a class="wbm-xref" href="#ref-exp" data-anchor="ref-exp">Exp</a></td>
 <td><code>Double</code></td>
 <td><em>e</em> raised to the power of the argument</td>
 </tr>
@@ -102,7 +102,7 @@ functions take a <code>Double</code>, and any number you pass is converted to <c
 <p>Powers are not in this table, because WasBas writes them with the <code>^</code> operator. WasBas
 has no built-in constant for pi. <code>4 * Atn(1)</code> computes it.</p>
 <h2 id="math--absolute-value-and-sign">Absolute value and sign</h2>
-<p>Abs drops the minus sign of a number, and it keeps the type of the argument. Sgn reports the direction of a
+<p><a class="wbm-xref" href="#ref-abs" data-anchor="ref-abs">Abs</a> drops the minus sign of a number, and it keeps the type of the argument. Sgn reports the direction of a
 number: -1 for a negative number, 1 for a positive one and 0 for zero. Its result is always an <code>Integer</code>:</p>
 <figure class="wbm-example" data-example="math-1" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Absolute value and sign</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
@@ -117,7 +117,7 @@ number: -1 for a negative number, 1 for a positive one and 0 for zero. Its resul
  0
  2.5</pre>
 </figure>
-<p>The smallest <code>Integer</code>, -2147483648, has no positive partner of the same type, so Abs returns it unchanged by
+<p>The smallest <code>Integer</code>, -2147483648, has no positive partner of the same type, so <a class="wbm-xref" href="#ref-abs" data-anchor="ref-abs">Abs</a> returns it unchanged by
 default. With <code>Option Checked On</code> it raises error 6 instead, as the next example shows:</p>
 <figure class="wbm-example" data-example="math-2" data-mode="runtime-error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Abs under Option Checked</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
@@ -131,7 +131,7 @@ default. With <code>Option Checked On</code> it raises error 6 instead, as the n
 </figure>
 <h2 id="math--rounding-to-whole-numbers">Rounding to whole numbers</h2>
 <p>WasBas has four functions that turn a fraction into a whole number, and they round differently. Int rounds down,
-toward negative infinity. <a class="wbm-xref" href="#ref-fix" data-anchor="ref-fix">Fix</a> cuts off the fraction, which rounds toward zero. CInt rounds to the nearest whole
+toward negative infinity. <a class="wbm-xref" href="#ref-fix" data-anchor="ref-fix">Fix</a> cuts off the fraction, which rounds toward zero. <a class="wbm-xref" href="#ref-cint" data-anchor="ref-cint">CInt</a> rounds to the nearest whole
 number. The example compares them on a positive and a negative value:</p>
 <figure class="wbm-example" data-example="math-3" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Floor, truncate and round</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
@@ -146,7 +146,7 @@ CInt: 3 and -3</pre>
 <p>For positive numbers Int and <a class="wbm-xref" href="#ref-fix" data-anchor="ref-fix">Fix</a> agree. For negative numbers they differ, because <a class="wbm-xref" href="#ref-fix" data-anchor="ref-fix">Fix</a> moves toward zero and
 Int moves down. Int and <a class="wbm-xref" href="#ref-fix" data-anchor="ref-fix">Fix</a> keep the type they are given: an <code>Integer</code> argument gives an <code>Integer</code> back.</p>
 <h3 id="math--halves-round-to-the-even-neighbor">Halves round to the even neighbor</h3>
-<p>When a number lies exactly halfway between two whole numbers, CInt and CLng round it to the even one. This
+<p>When a number lies exactly halfway between two whole numbers, <a class="wbm-xref" href="#ref-cint" data-anchor="ref-cint">CInt</a> and <a class="wbm-xref" href="#ref-clng" data-anchor="ref-clng">CLng</a> round it to the even one. This
 rule is called <em>banker's rounding</em>, and it keeps the totals of many rounded values from drifting up or down:</p>
 <figure class="wbm-example" data-example="math-4" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Halves round to the even neighbor</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
@@ -160,7 +160,7 @@ rule is called <em>banker's rounding</em>, and it keeps the totals of many round
 -2.5 becomes -2
 2.4999 becomes 2</pre>
 </figure>
-<p>CLng follows the same rule and gives a <code>Long</code>. A value that does not fit in the result type stops the program with
+<p><a class="wbm-xref" href="#ref-clng" data-anchor="ref-clng">CLng</a> follows the same rule and gives a <code>Long</code>. A value that does not fit in the result type stops the program with
 runtime error 6, &quot;Overflow&quot;:</p>
 <figure class="wbm-example" data-example="math-5" data-mode="runtime-error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Too big for an Integer</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
@@ -173,12 +173,12 @@ runtime error 6, &quot;Overflow&quot;:</p>
 </figure>
 <aside class="wbm-callout wbm-callout-warning">
 <p class="wbm-callout-title">Warning</p>
-<p>Storing a fraction in a whole-number variable without CInt also rounds to the even neighbor, but the compiler
-warns about it with WB3101. Write CInt or CLng yourself to say that you want the rounding, and the
+<p>Storing a fraction in a whole-number variable without <a class="wbm-xref" href="#ref-cint" data-anchor="ref-cint">CInt</a> also rounds to the even neighbor, but the compiler
+warns about it with WB3101. Write <a class="wbm-xref" href="#ref-cint" data-anchor="ref-cint">CInt</a> or <a class="wbm-xref" href="#ref-clng" data-anchor="ref-clng">CLng</a> yourself to say that you want the rounding, and the
 warning goes away.</p>
 </aside>
 <h2 id="math--converting-between-number-types">Converting between number types</h2>
-<p>The conversion functions CSng and CDbl change the type of a number without a loss of value, except for the
+<p>The conversion functions <a class="wbm-xref" href="#ref-csng" data-anchor="ref-csng">CSng</a> and <a class="wbm-xref" href="#ref-cdbl" data-anchor="ref-cdbl">CDbl</a> change the type of a number without a loss of value, except for the
 precision that a <code>Single</code> cannot hold. Use them when a value of one floating-point type must go into the other, which
 the compiler does not do by itself:</p>
 <figure class="wbm-example" data-example="math-6" data-mode="run">
@@ -209,7 +209,7 @@ such case, and so is a <code>Long</code> stored in an <code>Integer</code>:</p>
 <span class="hl-kw">Print</span> small</code></pre>
 <p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2105</code>.</p>
 </figure>
-<p>The fix is to say what you mean. For a value that fits, CInt does the conversion:</p>
+<p>The fix is to say what you mean. For a value that fits, <a class="wbm-xref" href="#ref-cint" data-anchor="ref-cint">CInt</a> does the conversion:</p>
 <figure class="wbm-example" data-example="math-8" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Narrowing with CInt</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' CInt converts the Long on purpose, and the value fits in an Integer</span>
@@ -219,7 +219,7 @@ such case, and so is a <code>Long</code> stored in an <code>Integer</code>:</p>
 <pre class="wbm-output"> 100000</pre>
 </figure>
 <h2 id="math--square-roots-exponents-and-logarithms">Square roots, exponents and logarithms</h2>
-<p>Sqr returns the square root of a number, Exp returns <em>e</em> raised to a power, and Log returns the natural
+<p>Sqr returns the square root of a number, <a class="wbm-xref" href="#ref-exp" data-anchor="ref-exp">Exp</a> returns <em>e</em> raised to a power, and Log returns the natural
 logarithm, the logarithm to base <em>e</em>. The results are <code>Double</code> values, and the calculations follow the IEEE rules
 for floating-point numbers. A result can therefore differ from the exact value by a tiny amount:</p>
 <figure class="wbm-example" data-example="math-9" data-mode="run">
@@ -236,9 +236,9 @@ False</pre>
 when you need to know that two values match.</p>
 <p>Sqr and Log are defined only for some arguments. The square root of a negative number and the logarithm of zero
 or of a negative number stop the program with runtime error 5. The next section rounds results for printing, and it
-uses Exp and Log as well as the trigonometric functions.</p>
+uses <a class="wbm-xref" href="#ref-exp" data-anchor="ref-exp">Exp</a> and Log as well as the trigonometric functions.</p>
 <h2 id="math--trigonometry-and-rounding-for-printing">Trigonometry and rounding for printing</h2>
-<p>Sin, Cos, Tan and Atn work with angles in radians. A full turn is 2 * pi radians, about 6.283185.
+<p>Sin, <a class="wbm-xref" href="#ref-cos" data-anchor="ref-cos">Cos</a>, Tan and <a class="wbm-xref" href="#ref-atn" data-anchor="ref-atn">Atn</a> work with angles in radians. A full turn is 2 * pi radians, about 6.283185.
 Printing these results shows many digits, so the next program rounds them to six decimal places with a function of its
 own. The function uses Int, which rounds down, so it adds half a unit before it cuts the number:</p>
 <figure class="wbm-example" data-example="math-10" data-mode="run">
@@ -262,7 +262,7 @@ tan 1 = 1.557408
 pi = 3.141593</pre>
 </figure>
 <p>The function rounds a half toward positive infinity, so for a negative number the last digit can differ from what you
-expect. For a rule that treats both signs alike, scale the number and pass it to CInt, which rounds halves to the
+expect. For a rule that treats both signs alike, scale the number and pass it to <a class="wbm-xref" href="#ref-cint" data-anchor="ref-cint">CInt</a>, which rounds halves to the
 even neighbor.</p>
 <h2 id="math--smaller-and-larger-values">Smaller and larger values</h2>
 <p>Min and Max return the smaller and the larger of two numbers. Both arguments must have the same type after the
@@ -314,7 +314,7 @@ on every run. The first example repeats a sequence by seeding the generator agai
 <pre class="wbm-output">outside the range: 0</pre>
 </figure>
 <p>To get a whole number in a range, multiply by the size of the range and cut off the fraction. The expression
-<code>Int(Rnd() * 6) + 1</code> gives the faces of a die, the numbers 1 to 6. Int returns a <code>Double</code>, so CInt converts it
+<code>Int(Rnd() * 6) + 1</code> gives the faces of a die, the numbers 1 to 6. Int returns a <code>Double</code>, so <a class="wbm-xref" href="#ref-cint" data-anchor="ref-cint">CInt</a> converts it
 before it is used as an index into an array:</p>
 <figure class="wbm-example" data-example="math-14" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Rolling dice</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
@@ -375,14 +375,14 @@ runtime error 5, &quot;Illegal function call&quot;. The same error comes from Lo
 value before the call whenever it can fall outside the domain.</p>
 <h2 id="math--summary">Summary</h2>
 <ul>
-<li>Abs and Sgn give the size and the sign of a number. Sgn returns an <code>Integer</code>.</li>
+<li><a class="wbm-xref" href="#ref-abs" data-anchor="ref-abs">Abs</a> and Sgn give the size and the sign of a number. Sgn returns an <code>Integer</code>.</li>
 <li>Int rounds down, <a class="wbm-xref" href="#ref-fix" data-anchor="ref-fix">Fix</a> rounds toward zero, and both keep the type of their argument.</li>
-<li>CInt and CLng round to the nearest whole number, and a half goes to the even neighbor. A value that does not fit
+<li><a class="wbm-xref" href="#ref-cint" data-anchor="ref-cint">CInt</a> and <a class="wbm-xref" href="#ref-clng" data-anchor="ref-clng">CLng</a> round to the nearest whole number, and a half goes to the even neighbor. A value that does not fit
 raises error 6.</li>
-<li>CSng and CDbl convert between the floating-point types. A <code>Double</code> stored in a <code>Single</code>, or a <code>Long</code> stored in an
+<li><a class="wbm-xref" href="#ref-csng" data-anchor="ref-csng">CSng</a> and <a class="wbm-xref" href="#ref-cdbl" data-anchor="ref-cdbl">CDbl</a> convert between the floating-point types. A <code>Double</code> stored in a <code>Single</code>, or a <code>Long</code> stored in an
 <code>Integer</code>, needs an explicit conversion when the value is not a constant. A fraction stored in an <code>Integer</code> rounds with
 warning WB3101.</li>
-<li>Sqr, Exp, Log, Sin, Cos, Tan and Atn return <code>Double</code> values. Sqr and Log raise
+<li>Sqr, <a class="wbm-xref" href="#ref-exp" data-anchor="ref-exp">Exp</a>, Log, Sin, <a class="wbm-xref" href="#ref-cos" data-anchor="ref-cos">Cos</a>, Tan and <a class="wbm-xref" href="#ref-atn" data-anchor="ref-atn">Atn</a> return <code>Double</code> values. Sqr and Log raise
 error 5 outside their domain.</li>
 <li>Min and Max return the smaller or larger of two numbers of the same type.</li>
 <li>Rnd returns a number from 0 up to, but not including, 1. Randomize with a seed repeats a sequence.
@@ -395,7 +395,7 @@ rounding function does in the section on trigonometry.</li>
 <li>Convert 25 degrees Celsius to Fahrenheit with the formula <code>F = C * 9 / 5 + 32</code>, and print the result as
 <code>fahrenheit: 77</code>.</li>
 <li>The sides of a right triangle are 3 and 4. Use Sqr to compute the hypotenuse and print <code>distance: 5</code>.</li>
-<li>Use Randomize with the seed 99 to toss a coin 100 times, with Rnd and CInt on each toss. Count the heads and
+<li>Use Randomize with the seed 99 to toss a coin 100 times, with Rnd and <a class="wbm-xref" href="#ref-cint" data-anchor="ref-cint">CInt</a> on each toss. Count the heads and
 the tails, and print <code>heads and tails make 100: True</code>.</li>
 <li>Write a function <code>Clamp(value As Double, low As Double, high As Double) As Double</code> that returns <code>value</code> limited to the
 range from <code>low</code> to <code>high</code>, using Min and Max. Print <code>clamped: 100</code> for <code>Clamp(150, 0, 100)</code> and

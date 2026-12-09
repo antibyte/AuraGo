@@ -1,0 +1,454 @@
+<article class="wbm-chapter" data-chapter="enums-operators" data-part="advanced">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Chapter 35</p><h1 id="enums-operators">Enums and operators</h1><p class="wbm-chapter-summary">Give names to a set of numbers with Enum, and let your own classes and types use the + and other operators with Operator.</p></header>
+<p>Two features let you give your own types the same kind of readability as the built-in ones. An <em>enumeration</em>, declared
+with <code>Enum</code>, names a small set of values such as <code>Low</code>, <code>Medium</code> and <code>High</code>, so that a program says <code>Level.High</code> instead
+of a bare number. An <em>operator</em> is a procedure that gives a class or a <code>Type</code> one of the symbols <code>+</code>, <code>-</code>, <code>=</code> and the
+others, so that <code>total = wallet + coin</code> works for your own objects. An enum is declared at the top level of a module, and an operator is declared inside a
+class or a <code>Type</code>. This chapter covers the declaration and use of enums,
+the conversions between enums and numbers, and the declaration of operators for classes and <code>Type</code> values. Chapter
+<a class="wbm-xref" href="#classes" data-anchor="classes">classes</a> describes the classes that hold operators, and chapter <a class="wbm-xref" href="#user-types" data-anchor="user-types">user-types</a> describes the <code>Type</code> declaration.</p>
+<h2 id="enums-operators--declaring-an-enum">Declaring an enum</h2>
+<p>An enum begins with <code>Enum</code> and ends with <code>End Enum</code>. Each line between them names one member. A member may be given a
+value with <code>=</code>:</p>
+<pre class="wbm-syntax"><span class="wbm-opt">[Public | Private]</span> Enum <var>name</var>
+    <var>member</var> <span class="wbm-opt">[= <var>value</var>]</span>
+    ...
+End Enum</pre>
+<p>The first member has the value 0. Each member without a value has the value of the member before it plus 1. A value
+you give must be an <code>Integer</code> constant, such as <code>5</code> or <code>-1</code>:</p>
+<figure class="wbm-example" data-example="enums-operators-1" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Declaring an enum</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Enum</span> Level
+    Low
+    Medium <span class="hl-op">=</span> <span class="hl-num">5</span>
+    High
+<span class="hl-kw">End</span> <span class="hl-kw">Enum</span>
+
+<span class="hl-kw">Dim</span> lv <span class="hl-kw">As</span> Level <span class="hl-op">=</span> Level.Medium
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;medium is &quot;</span> <span class="hl-op">&amp;</span> lv
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;high is &quot;</span> <span class="hl-op">&amp;</span> Level.High</code></pre>
+<pre class="wbm-output">medium is 5
+high is 6</pre>
+</figure>
+<p><code>Low</code> is 0, <code>Medium</code> is 5 because it is given, and <code>High</code> is 6 because it follows <code>Medium</code>. The members are used
+as <code>Level.Medium</code> and never as bare names, except inside the enum itself. An enum is a type of its own. A variable of
+type <code>Level</code> takes <code>Level</code> values, and a number needs a conversion, as the next sections show.</p>
+<p>When the program prints an enum value with <code>&amp;</code> or <code>Print</code>, it shows the number of the member and not its name, as the
+output above shows. A program that needs a name for each member keeps the text itself, for example in a <code>Select Case</code>
+or in an array of strings.</p>
+<h2 id="enums-operators--comparing-and-selecting">Comparing and selecting</h2>
+<p>Two values of the same enum can be compared with <code>=</code>, <code>&lt;&gt;</code>, <code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code> and <code>&gt;=</code>. The comparison uses the numbers
+of the members, so <code>Level.Medium &lt; Level.High</code> is true. <code>Select Case</code> also takes an enum, and each <code>Case</code> names a member:</p>
+<figure class="wbm-example" data-example="enums-operators-2" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Comparing and selecting enum values</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Enum</span> Level
+    Low
+    Medium
+    High
+<span class="hl-kw">End</span> <span class="hl-kw">Enum</span>
+
+<span class="hl-kw">Function</span> Advice(lv <span class="hl-kw">As</span> Level) <span class="hl-kw">As</span> <span class="hl-type">String</span>
+    <span class="hl-kw">Select</span> <span class="hl-kw">Case</span> lv
+        <span class="hl-kw">Case</span> Level.Low
+            <span class="hl-kw">Return</span> <span class="hl-str">&quot;rest&quot;</span>
+        <span class="hl-kw">Case</span> Level.Medium, Level.High
+            <span class="hl-kw">Return</span> <span class="hl-str">&quot;work&quot;</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">Select</span>
+    <span class="hl-kw">Return</span> <span class="hl-str">&quot;unknown&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+
+<span class="hl-kw">Dim</span> current <span class="hl-kw">As</span> Level <span class="hl-op">=</span> Level.Medium
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;medium below high: &quot;</span> <span class="hl-op">&amp;</span> (current <span class="hl-op">&lt;</span> Level.High)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;advice for low: &quot;</span> <span class="hl-op">&amp;</span> Advice(Level.Low)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;advice for high: &quot;</span> <span class="hl-op">&amp;</span> Advice(Level.High)</code></pre>
+<pre class="wbm-output">medium below high: True
+advice for low: rest
+advice for high: work</pre>
+</figure>
+<p>A <code>Case</code> may list several members, as <code>Case Level.Medium, Level.High</code> does. The function ends with <code>Return &quot;unknown&quot;</code>
+for a value that matches no <code>Case</code>, which is only possible for a number that was converted into the enum. The next
+section shows how such a conversion is written.</p>
+<h2 id="enums-operators--converting-between-enums-and-numbers">Converting between enums and numbers</h2>
+<p>An enum is not a number. Arithmetic on an enum is not defined, and an enum never converts to or from a number on its
+own. You convert explicitly with the functions and casts below:</p>
+<ul>
+<li><code>CInt</code>, <code>CLng</code>, <code>CSng</code> and <code>CDbl</code> give the number of an enum value.</li>
+<li><code>CType(n, Heading)</code> and <code>DirectCast(n, Heading)</code> turn an <code>Integer</code> into the enum.</li>
+</ul>
+<p>The conversion from an integer does not check the value. <code>CType(9, Heading)</code> gives a <code>Heading</code> whose number is 9, even
+when <code>Heading</code> has no member with that number.</p>
+<figure class="wbm-example" data-example="enums-operators-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Converting enums to numbers and back</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Enum</span> Heading
+    North
+    East
+    South
+    West
+<span class="hl-kw">End</span> <span class="hl-kw">Enum</span>
+
+<span class="hl-kw">Dim</span> h <span class="hl-kw">As</span> Heading <span class="hl-op">=</span> Heading.West
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;west is &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CInt</span>(h)
+<span class="hl-kw">Dim</span> turned <span class="hl-kw">As</span> Heading <span class="hl-op">=</span> <span class="hl-kw">CType</span>((<span class="hl-fn">CInt</span>(h) <span class="hl-op">+</span> <span class="hl-num">1</span>) <span class="hl-kw">Mod</span> <span class="hl-num">4</span>, Heading)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;turned is &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CInt</span>(turned)
+<span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">2</span>
+<span class="hl-kw">Dim</span> fromNumber <span class="hl-kw">As</span> Heading <span class="hl-op">=</span> <span class="hl-kw">DirectCast</span>(n, Heading)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;two is &quot;</span> <span class="hl-op">&amp;</span> fromNumber <span class="hl-op">&amp;</span> <span class="hl-str">&quot; and &quot;</span> <span class="hl-op">&amp;</span> (fromNumber <span class="hl-op">=</span> Heading.South)</code></pre>
+<pre class="wbm-output">west is 3
+turned is 0
+two is 2 and True</pre>
+</figure>
+<p><code>CInt(h)</code> is 3, the number of <code>West</code>. Adding 1 and taking the remainder after division by 4 wraps the value back to 0,
+which is <code>North</code>. The conversion <code>CType</code> then turns the number back into a <code>Heading</code>. The comparison with <code>Heading.South</code>
+is allowed because both values have the same enum type.</p>
+<h2 id="enums-operators--operators">Operators</h2>
+<p>An <em>operator</em> is a procedure whose name is an operator symbol. You declare it inside a <code>Class</code> or a <code>Type</code>, with the word
+<code>Operator</code> followed by the symbol and the parameters:</p>
+<pre class="wbm-syntax"><span class="wbm-opt">[Public | Private | Protected]</span> Operator <var>symbol</var>(<var>parameters</var>) As <var>type</var>
+    <var>statements</var>
+End Operator</pre>
+<p>The symbols you may declare are the binary operators <code>+</code>, <code>-</code>, <code>*</code>, <code>/</code>, <code>\</code>, <code>^</code>, <code>&amp;</code>, <code>=</code>, <code>&lt;&gt;</code>, <code>&lt;</code>, <code>&gt;</code>, <code>&lt;=</code>,
+<code>&gt;=</code>, <code>Mod</code>, <code>And</code>, <code>Or</code> and <code>Xor</code>, and the unary operators <code>-</code>, <code>+</code> and <code>Not</code>. An operator is always <code>Shared</code>, so it
+is called with its operands and does not belong to one object. The rules are:</p>
+<ul>
+<li>A binary operator takes two parameters, and a unary operator takes one. The operators <code>+</code> and <code>-</code> take one or two.</li>
+<li>At least one parameter has the type of the class or <code>Type</code> that declares the operator.</li>
+<li>The operators <code>AndAlso</code>, <code>OrElse</code>, <code>Is</code> and <code>IsNot</code> cannot be declared.</li>
+</ul>
+<p>A class with a <code>+</code> operator can add two of its objects. The operator is a procedure, so it returns the new value
+with <code>Return</code>. The program below declares <code>+</code> and unary <code>-</code> for a <code>Money</code> class:</p>
+<figure class="wbm-example" data-example="enums-operators-4" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A binary and a unary operator</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Class</span> Money
+    Public Cents <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Sub</span> <span class="hl-kw">New</span>(c <span class="hl-kw">As</span> <span class="hl-type">Integer</span>)
+        Cents <span class="hl-op">=</span> c
+    <span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+    Public <span class="hl-kw">Operator</span> <span class="hl-op">+</span>(a <span class="hl-kw">As</span> Money, b <span class="hl-kw">As</span> Money) <span class="hl-kw">As</span> Money
+        <span class="hl-kw">Return</span> <span class="hl-kw">New</span> Money(a.Cents <span class="hl-op">+</span> b.Cents)
+    <span class="hl-kw">End</span> <span class="hl-kw">Operator</span>
+    Public <span class="hl-kw">Operator</span> <span class="hl-op">-</span>(a <span class="hl-kw">As</span> Money) <span class="hl-kw">As</span> Money
+        <span class="hl-kw">Return</span> <span class="hl-kw">New</span> Money(<span class="hl-op">-</span>a.Cents)
+    <span class="hl-kw">End</span> <span class="hl-kw">Operator</span>
+    <span class="hl-kw">Function</span> Show() <span class="hl-kw">As</span> <span class="hl-type">String</span>
+        <span class="hl-kw">Return</span> <span class="hl-str">&quot;$&quot;</span> <span class="hl-op">&amp;</span> Cents
+    <span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Dim</span> wallet <span class="hl-kw">As</span> <span class="hl-kw">New</span> Money(<span class="hl-num">250</span>)
+<span class="hl-kw">Dim</span> coin <span class="hl-kw">As</span> <span class="hl-kw">New</span> Money(<span class="hl-num">75</span>)
+<span class="hl-kw">Dim</span> total <span class="hl-kw">As</span> Money <span class="hl-op">=</span> wallet <span class="hl-op">+</span> coin
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;total &quot;</span> <span class="hl-op">&amp;</span> total.Show()
+<span class="hl-kw">Dim</span> debt <span class="hl-kw">As</span> Money <span class="hl-op">=</span> <span class="hl-op">-</span>wallet
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;debt &quot;</span> <span class="hl-op">&amp;</span> debt.Show()</code></pre>
+<pre class="wbm-output">total $325
+debt $-250</pre>
+</figure>
+<p><code>wallet + coin</code> calls the first operator, which builds a new <code>Money</code> from the two amounts. <code>-wallet</code> calls the unary
+version. Neither operator changes its operands, so <code>wallet</code> still holds 250 cents.</p>
+<p>An operator can take an <code>Integer</code> as its second operand, and then the expression <code>price * 3</code> calls it with the number 3.
+Several operators with the same symbol may exist, if their parameter types differ. The compiler then chooses the
+operator whose parameter types fit the operands best, as it does for procedures.</p>
+<figure class="wbm-example" data-example="enums-operators-5" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">An operator with an Integer operand</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Class</span> Money
+    Public Cents <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Sub</span> <span class="hl-kw">New</span>(c <span class="hl-kw">As</span> <span class="hl-type">Integer</span>)
+        Cents <span class="hl-op">=</span> c
+    <span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+    Public <span class="hl-kw">Operator</span> <span class="hl-op">*</span>(a <span class="hl-kw">As</span> Money, k <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> Money
+        <span class="hl-kw">Return</span> <span class="hl-kw">New</span> Money(a.Cents <span class="hl-op">*</span> k)
+    <span class="hl-kw">End</span> <span class="hl-kw">Operator</span>
+    <span class="hl-kw">Function</span> Show() <span class="hl-kw">As</span> <span class="hl-type">String</span>
+        <span class="hl-kw">Return</span> <span class="hl-str">&quot;$&quot;</span> <span class="hl-op">&amp;</span> Cents
+    <span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Dim</span> price <span class="hl-kw">As</span> <span class="hl-kw">New</span> Money(<span class="hl-num">250</span>)
+<span class="hl-kw">Dim</span> triple <span class="hl-kw">As</span> Money <span class="hl-op">=</span> price <span class="hl-op">*</span> <span class="hl-num">3</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;triple &quot;</span> <span class="hl-op">&amp;</span> triple.Show()</code></pre>
+<pre class="wbm-output">triple $750</pre>
+</figure>
+<h2 id="enums-operators--equality-operators">Equality operators</h2>
+<p><code>=</code> and <code>&lt;&gt;</code> are not defined for classes or <code>Type</code> values unless you declare them. <code>Is</code> and <code>IsNot</code> always compare the
+references, as chapter <a class="wbm-xref" href="#classes" data-anchor="classes">classes</a> describes. An <code>=</code> operator that compares the contents therefore gives a second kind
+of equality beside <code>Is</code>:</p>
+<figure class="wbm-example" data-example="enums-operators-6" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Declaring equality for a class</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Class</span> Money
+    Public Cents <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Sub</span> <span class="hl-kw">New</span>(c <span class="hl-kw">As</span> <span class="hl-type">Integer</span>)
+        Cents <span class="hl-op">=</span> c
+    <span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+    Public <span class="hl-kw">Operator</span> <span class="hl-op">=</span>(a <span class="hl-kw">As</span> Money, b <span class="hl-kw">As</span> Money) <span class="hl-kw">As</span> <span class="hl-type">Boolean</span>
+        <span class="hl-kw">Return</span> a.Cents <span class="hl-op">=</span> b.Cents
+    <span class="hl-kw">End</span> <span class="hl-kw">Operator</span>
+    Public <span class="hl-kw">Operator</span> <span class="hl-op">&lt;&gt;</span>(a <span class="hl-kw">As</span> Money, b <span class="hl-kw">As</span> Money) <span class="hl-kw">As</span> <span class="hl-type">Boolean</span>
+        <span class="hl-kw">Return</span> a.Cents <span class="hl-op">&lt;&gt;</span> b.Cents
+    <span class="hl-kw">End</span> <span class="hl-kw">Operator</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> <span class="hl-kw">New</span> Money(<span class="hl-num">250</span>)
+<span class="hl-kw">Dim</span> b <span class="hl-kw">As</span> <span class="hl-kw">New</span> Money(<span class="hl-num">250</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;equal &quot;</span> <span class="hl-op">&amp;</span> (a <span class="hl-op">=</span> b) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, not equal &quot;</span> <span class="hl-op">&amp;</span> (a <span class="hl-op">&lt;&gt;</span> b) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, same object &quot;</span> <span class="hl-op">&amp;</span> (a <span class="hl-kw">Is</span> b)</code></pre>
+<pre class="wbm-output">equal True, not equal False, same object False</pre>
+</figure>
+<p>The two objects have the same contents, so <code>=</code> is true. They are two different objects, so <code>Is</code> is false. The operator
+<code>=</code> returns a <code>Boolean</code>, which the <code>&amp;</code> shows as <code>True</code> or <code>False</code>.</p>
+<h2 id="enums-operators--operators-on-a-type">Operators on a Type</h2>
+<p>A <code>Type</code> may declare operators too. Its members are always <code>Public</code>, and its operators are <code>Shared</code>, as they are for a
+class. An operator returns a new value and does not change its operands. The compound assignment <code>v += w</code> is the same
+as <code>v = v + w</code>. The next program declares <code>+</code> for a two-dimensional vector:</p>
+<figure class="wbm-example" data-example="enums-operators-7" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Operators on a Type</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Type</span> Vec
+    X <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    Y <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Sub</span> <span class="hl-kw">New</span>(ax <span class="hl-kw">As</span> <span class="hl-type">Integer</span>, ay <span class="hl-kw">As</span> <span class="hl-type">Integer</span>)
+        X <span class="hl-op">=</span> ax
+        Y <span class="hl-op">=</span> ay
+    <span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+    <span class="hl-kw">Operator</span> <span class="hl-op">+</span>(a <span class="hl-kw">As</span> Vec, b <span class="hl-kw">As</span> Vec) <span class="hl-kw">As</span> Vec
+        <span class="hl-kw">Return</span> Vec(a.X <span class="hl-op">+</span> b.X, a.Y <span class="hl-op">+</span> b.Y)
+    <span class="hl-kw">End</span> <span class="hl-kw">Operator</span>
+    <span class="hl-kw">Function</span> Show() <span class="hl-kw">As</span> <span class="hl-type">String</span>
+        <span class="hl-kw">Return</span> <span class="hl-str">&quot;(&quot;</span> <span class="hl-op">&amp;</span> X <span class="hl-op">&amp;</span> <span class="hl-str">&quot;,&quot;</span> <span class="hl-op">&amp;</span> Y <span class="hl-op">&amp;</span> <span class="hl-str">&quot;)&quot;</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Type</span>
+
+<span class="hl-kw">Dim</span> v <span class="hl-kw">As</span> Vec <span class="hl-op">=</span> Vec(<span class="hl-num">1</span>, <span class="hl-num">2</span>)
+<span class="hl-kw">Dim</span> w <span class="hl-kw">As</span> Vec <span class="hl-op">=</span> Vec(<span class="hl-num">10</span>, <span class="hl-num">20</span>)
+<span class="hl-kw">Dim</span> s <span class="hl-kw">As</span> Vec <span class="hl-op">=</span> v <span class="hl-op">+</span> w
+<span class="hl-kw">Print</span> s.Show()
+v <span class="hl-op">+=</span> w
+<span class="hl-kw">Print</span> v.Show() <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> w.Show()</code></pre>
+<pre class="wbm-output">(11,22)
+(11,22) (10,20)</pre>
+</figure>
+<p><code>Vec(1, 2)</code> creates a value through the <code>Sub New</code> of the <code>Type</code>, as chapter <a class="wbm-xref" href="#user-types" data-anchor="user-types">user-types</a> describes. The <code>+</code> builds
+a new <code>Vec</code> in <code>s</code>. The compound assignment <code>v += w</code> stores the sum in <code>v</code>, and <code>w</code> keeps its value.</p>
+<h2 id="enums-operators--how-the-compiler-chooses-an-operator">How the compiler chooses an operator</h2>
+<p>When an operand is an object or a <code>Type</code> value, the compiler looks first at the operators declared for that type, and it
+picks the one whose parameter types fit the operands best. For <code>wallet + coin</code> above, that is the <code>+</code> of <code>Money</code>. When
+no declared operator fits, the built-in rules for the operand types apply, and for objects they define almost nothing,
+so the result is WB2102. Where two declared operators fit the operands equally well, the compiler reports an
+ambiguous call, as it does for procedures, rather than choosing one.</p>
+<h2 id="enums-operators--common-mistakes">Common mistakes</h2>
+<h3 id="enums-operators--arithmetic-on-an-enum">Arithmetic on an enum</h3>
+<p>An enum has no arithmetic. Adding 1 to a member gives an error, WB2102, because the operator <code>+</code> is not defined for
+an enum and an <code>Integer</code>:</p>
+<figure class="wbm-example" data-example="enums-operators-8" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Adding to an enum member</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Enum</span> Level
+    Low
+    Medium
+    High
+<span class="hl-kw">End</span> <span class="hl-kw">Enum</span>
+
+<span class="hl-kw">Print</span> Level.Low <span class="hl-op">+</span> <span class="hl-num">1</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2102</code>.</p>
+</figure>
+<p>Convert the enum to a number first with <code>CInt</code>, and then convert the result back with <code>CType</code> if it must be an enum.</p>
+<h3 id="enums-operators--comparing-an-enum-with-a-number">Comparing an enum with a number</h3>
+<p>A comparison of an enum with an <code>Integer</code> is also an error, because the two types differ. Compare the enum with its
+members, and convert the number with <code>CType</code> when you need the comparison:</p>
+<figure class="wbm-example" data-example="enums-operators-9" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Comparing an enum with a number</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Enum</span> Level
+    Low
+    Medium
+    High
+<span class="hl-kw">End</span> <span class="hl-kw">Enum</span>
+
+<span class="hl-kw">Dim</span> current <span class="hl-kw">As</span> Level <span class="hl-op">=</span> Level.Medium
+<span class="hl-kw">If</span> current <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">Then</span> <span class="hl-kw">Print</span> <span class="hl-str">&quot;medium&quot;</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2102</code>.</p>
+</figure>
+<p>Write <code>If current = Level.Medium Then</code> instead.</p>
+<h3 id="enums-operators--assigning-a-number-to-an-enum-variable">Assigning a number to an enum variable</h3>
+<p>An <code>Integer</code> does not convert to an enum by assignment. The compiler reports the assignment as a type mismatch,
+WB2104:</p>
+<figure class="wbm-example" data-example="enums-operators-10" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Assigning a number to an enum</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Enum</span> Level
+    Low
+    Medium
+<span class="hl-kw">End</span> <span class="hl-kw">Enum</span>
+
+<span class="hl-kw">Dim</span> lv <span class="hl-kw">As</span> Level <span class="hl-op">=</span> <span class="hl-num">1</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2104</code>.</p>
+</figure>
+<p>Use <code>CType(1, Level)</code> for an explicit conversion, or write <code>Level.Medium</code>.</p>
+<h3 id="enums-operators--an-enum-value-that-is-not-an-integer">An enum value that is not an integer</h3>
+<p>The value of an enum member must be an <code>Integer</code> constant. A <code>Double</code> value is reported as WB2215:</p>
+<figure class="wbm-example" data-example="enums-operators-11" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A non-integer enum value</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Enum</span> Grade
+    Low <span class="hl-op">=</span> <span class="hl-num">1.5</span>
+    High
+<span class="hl-kw">End</span> <span class="hl-kw">Enum</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2215</code>.</p>
+</figure>
+<h3 id="enums-operators--a-line-other-than-a-member-in-an-enum">A line other than a member in an enum</h3>
+<p>An enum body holds only member names and their values. Any other statement is reported as WB1031:</p>
+<figure class="wbm-example" data-example="enums-operators-12" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A statement inside an enum</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Enum</span> Suit
+    Hearts
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;spades&quot;</span>
+    Clubs
+<span class="hl-kw">End</span> <span class="hl-kw">Enum</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB1031</code>.</p>
+</figure>
+<h3 id="enums-operators--an-operator-without-the-declaring-type">An operator without the declaring type</h3>
+<p>At least one parameter of an operator must have the type of the class or <code>Type</code> that declares it. An operator for two
+integers would be an operator of the language, not of the class, and the compiler reports it as WB2212:</p>
+<figure class="wbm-example" data-example="enums-operators-13" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">An operator without the declaring type</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Class</span> Money
+    Public Cents <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    Public <span class="hl-kw">Operator</span> <span class="hl-op">+</span>(a <span class="hl-kw">As</span> <span class="hl-type">Integer</span>, b <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+        <span class="hl-kw">Return</span> a <span class="hl-op">+</span> b
+    <span class="hl-kw">End</span> <span class="hl-kw">Operator</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2212</code>.</p>
+</figure>
+<h3 id="enums-operators--an-operator-with-the-wrong-number-of-parameters">An operator with the wrong number of parameters</h3>
+<p>A binary operator takes two parameters. An operator with one parameter that is not <code>+</code> or <code>-</code> is reported as WB2213:</p>
+<figure class="wbm-example" data-example="enums-operators-14" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A unary multiplication</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Class</span> Money
+    Public Cents <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    Public <span class="hl-kw">Operator</span> <span class="hl-op">*</span>(a <span class="hl-kw">As</span> Money) <span class="hl-kw">As</span> Money
+        <span class="hl-kw">Return</span> a
+    <span class="hl-kw">End</span> <span class="hl-kw">Operator</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2213</code>.</p>
+</figure>
+<h3 id="enums-operators--comparing-objects-without-an-equality-operator">Comparing objects without an equality operator</h3>
+<p>Without an <code>=</code> operator, two objects of a class cannot be compared with <code>=</code>. The compiler reports the comparison as
+WB2102. Compare the references with <code>Is</code>, or declare the operator:</p>
+<figure class="wbm-example" data-example="enums-operators-15" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Comparing objects without an operator</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Class</span> Money
+    Public Cents <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> <span class="hl-kw">New</span> Money
+<span class="hl-kw">Dim</span> b <span class="hl-kw">As</span> <span class="hl-kw">New</span> Money
+<span class="hl-kw">Print</span> a <span class="hl-op">=</span> b</code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2102</code>.</p>
+</figure>
+<h2 id="enums-operators--summary">Summary</h2>
+<ul>
+<li>An enum names a set of <code>Integer</code> values. The first member is 0, and each later member without a value is the one
+before it plus 1.</li>
+<li>Enum values compare with each other and work with <code>Select Case</code>. They have no arithmetic, and they convert to numbers
+with <code>CInt</code>, <code>CLng</code>, <code>CSng</code> and <code>CDbl</code>.</li>
+<li><code>CType</code> and <code>DirectCast</code> convert an <code>Integer</code> into an enum without a range check.</li>
+<li>An <code>Operator</code> in a class or <code>Type</code> gives its symbol a meaning for the objects of that type. It is always <code>Shared</code>.</li>
+<li>A binary operator takes two parameters, a unary operator one. One parameter has the declaring type.</li>
+<li><code>=</code> and <code>&lt;&gt;</code> on objects are defined only when you declare them. <code>Is</code> and <code>IsNot</code> always compare references.</li>
+<li><code>v += w</code> calls the <code>+</code> operator and stores the result in <code>v</code>.</li>
+</ul>
+<p>The reference entries <a class="wbm-xref" href="#ref-enum" data-anchor="ref-enum">Enum</a> and Operator collect every rule of the two declarations.</p>
+<h2 id="enums-operators--exercises">Exercises</h2>
+<ol>
+<li>Declare an enum <code>Season</code> with the members <code>Winter</code>, <code>Spring</code>, <code>Summer</code> and <code>Autumn</code>. Write a function <code>NextSeason</code>
+that returns the season after the one it is given, with <code>CType</code> and <code>Mod</code>, and wraps from <code>Autumn</code> to <code>Winter</code>.
+Print the number of the next season after <code>Autumn</code> and after <code>Winter</code>.</li>
+<li>Write a class <code>Temperature</code> with a field <code>Degrees</code> and a constructor. Declare a <code>+</code> operator that takes a
+<code>Temperature</code> and an <code>Integer</code> and returns a new <code>Temperature</code>. Add 7 to a temperature of 12, and print both values.</li>
+<li>Write a <code>Type</code> <code>Pair</code> with two <code>Integer</code> fields and a constructor. Declare an <code>=</code> operator that returns <code>True</code> when
+both fields are equal. Compare two equal pairs and two pairs that differ.</li>
+<li>Declare an enum <code>Light</code> with <code>Red</code>, <code>Amber</code> and <code>Green</code>. Write a <code>Sub Signal</code> that prints &quot;stop&quot; for <code>Red</code>, &quot;wait&quot; for
+<code>Amber</code> and &quot;go&quot; for <code>Green</code>, using <code>Select Case</code>. Call it with <code>Light.Green</code> and with <code>CType(0, Light)</code>.</li>
+</ol>
+<h2 id="enums-operators--solutions">Solutions</h2>
+<h3 id="enums-operators--exercise-1">Exercise 1</h3>
+<p><code>CType</code> converts the number back into a <code>Season</code>, and the remainder after division by 4 wraps the value:</p>
+<figure class="wbm-example" data-example="enums-operators-16" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 1: the next season</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Enum</span> Season
+    Winter
+    Spring
+    Summer
+    Autumn
+<span class="hl-kw">End</span> <span class="hl-kw">Enum</span>
+
+<span class="hl-kw">Function</span> NextSeason(s <span class="hl-kw">As</span> Season) <span class="hl-kw">As</span> Season
+    <span class="hl-kw">Return</span> <span class="hl-kw">CType</span>((<span class="hl-fn">CInt</span>(s) <span class="hl-op">+</span> <span class="hl-num">1</span>) <span class="hl-kw">Mod</span> <span class="hl-num">4</span>, Season)
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;after autumn: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CInt</span>(NextSeason(Season.Autumn))
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;after winter: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CInt</span>(NextSeason(Season.Winter))</code></pre>
+<pre class="wbm-output">after autumn: 0
+after winter: 1</pre>
+</figure>
+<h3 id="enums-operators--exercise-2">Exercise 2</h3>
+<p>The operator builds a new object, so the first temperature keeps its value:</p>
+<figure class="wbm-example" data-example="enums-operators-17" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 2: adding degrees</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Class</span> Temperature
+    Public Degrees <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Sub</span> <span class="hl-kw">New</span>(d <span class="hl-kw">As</span> <span class="hl-type">Integer</span>)
+        Degrees <span class="hl-op">=</span> d
+    <span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+    Public <span class="hl-kw">Operator</span> <span class="hl-op">+</span>(t <span class="hl-kw">As</span> Temperature, k <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> Temperature
+        <span class="hl-kw">Return</span> <span class="hl-kw">New</span> Temperature(t.Degrees <span class="hl-op">+</span> k)
+    <span class="hl-kw">End</span> <span class="hl-kw">Operator</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Dim</span> morning <span class="hl-kw">As</span> <span class="hl-kw">New</span> Temperature(<span class="hl-num">12</span>)
+<span class="hl-kw">Dim</span> noon <span class="hl-kw">As</span> Temperature <span class="hl-op">=</span> morning <span class="hl-op">+</span> <span class="hl-num">7</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;noon &quot;</span> <span class="hl-op">&amp;</span> noon.Degrees <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, morning &quot;</span> <span class="hl-op">&amp;</span> morning.Degrees</code></pre>
+<pre class="wbm-output">noon 19, morning 12</pre>
+</figure>
+<h3 id="enums-operators--exercise-3">Exercise 3</h3>
+<p>The parentheses make each comparison a <code>Boolean</code> before <code>And</code> combines them:</p>
+<figure class="wbm-example" data-example="enums-operators-18" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 3: comparing pairs</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Type</span> Pair
+    A <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    B <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Sub</span> <span class="hl-kw">New</span>(first <span class="hl-kw">As</span> <span class="hl-type">Integer</span>, second <span class="hl-kw">As</span> <span class="hl-type">Integer</span>)
+        A <span class="hl-op">=</span> first
+        B <span class="hl-op">=</span> second
+    <span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+    <span class="hl-kw">Operator</span> <span class="hl-op">=</span>(p <span class="hl-kw">As</span> Pair, q <span class="hl-kw">As</span> Pair) <span class="hl-kw">As</span> <span class="hl-type">Boolean</span>
+        <span class="hl-kw">Return</span> (p.A <span class="hl-op">=</span> q.A) <span class="hl-kw">And</span> (p.B <span class="hl-op">=</span> q.B)
+    <span class="hl-kw">End</span> <span class="hl-kw">Operator</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Type</span>
+
+<span class="hl-kw">Dim</span> x <span class="hl-kw">As</span> Pair <span class="hl-op">=</span> Pair(<span class="hl-num">1</span>, <span class="hl-num">2</span>)
+<span class="hl-kw">Dim</span> y <span class="hl-kw">As</span> Pair <span class="hl-op">=</span> Pair(<span class="hl-num">1</span>, <span class="hl-num">2</span>)
+<span class="hl-kw">Dim</span> z <span class="hl-kw">As</span> Pair <span class="hl-op">=</span> Pair(<span class="hl-num">1</span>, <span class="hl-num">3</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;x=y &quot;</span> <span class="hl-op">&amp;</span> (x <span class="hl-op">=</span> y) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, x=z &quot;</span> <span class="hl-op">&amp;</span> (x <span class="hl-op">=</span> z)</code></pre>
+<pre class="wbm-output">x=y True, x=z False</pre>
+</figure>
+<h3 id="enums-operators--exercise-4">Exercise 4</h3>
+<p><code>CType(0, Light)</code> gives <code>Red</code>, because <code>Red</code> is the first member:</p>
+<figure class="wbm-example" data-example="enums-operators-19" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 4: a traffic light</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Enum</span> Light
+    Red
+    Amber
+    Green
+<span class="hl-kw">End</span> <span class="hl-kw">Enum</span>
+
+<span class="hl-kw">Sub</span> Signal(l <span class="hl-kw">As</span> Light)
+    <span class="hl-kw">Select</span> <span class="hl-kw">Case</span> l
+        <span class="hl-kw">Case</span> Light.Red
+            <span class="hl-kw">Print</span> <span class="hl-str">&quot;stop&quot;</span>
+        <span class="hl-kw">Case</span> Light.Amber
+            <span class="hl-kw">Print</span> <span class="hl-str">&quot;wait&quot;</span>
+        <span class="hl-kw">Case</span> Light.Green
+            <span class="hl-kw">Print</span> <span class="hl-str">&quot;go&quot;</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">Select</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+
+Signal(Light.Green)
+Signal(<span class="hl-kw">CType</span>(<span class="hl-num">0</span>, Light))</code></pre>
+<pre class="wbm-output">go
+stop</pre>
+</figure>
+</article>
