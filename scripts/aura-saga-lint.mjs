@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadCore, ROOT_DIR } from './aura-saga-test-kit.mjs';
+import { checkAssets } from './aura-saga-assets.mjs';
 
 export const PACK_FILES = ['story', 'places', 'things', 'people', 'dialogue', 'beats', 'rules', 'windows', 'ai'];
 export const ID_RE = /^[a-z][a-z0-9_]{0,39}$/;
@@ -557,7 +558,11 @@ export function lintStory(storyId, { locale = 'de', root = ROOT_DIR } = {}) {
     }
     const artDir = path.join(packDir(storyId, root), 'art');
     const artFiles = fs.existsSync(artDir) ? fs.readdirSync(artDir) : null;
-    return lintFiles(files, table, { locale, artFiles });
+    const result = lintFiles(files, table, { locale, artFiles });
+    for (const item of checkAssets(root, storyId)) {
+        (item.level === 'error' ? result.errors : result.warnings).push(`assets: ${item.where}: ${item.text}`);
+    }
+    return result;
 }
 
 function parseArgs(argv) {
