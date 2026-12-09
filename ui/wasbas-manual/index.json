@@ -1145,6 +1145,86 @@
       "chapter": "operators",
       "title": "Exercise 5"
     },
+    "control-flow": {
+      "chapter": "control-flow",
+      "title": "Making decisions and jumping"
+    },
+    "control-flow--if": {
+      "chapter": "control-flow",
+      "title": "If"
+    },
+    "control-flow--select-case": {
+      "chapter": "control-flow",
+      "title": "Select Case"
+    },
+    "control-flow--for-next": {
+      "chapter": "control-flow",
+      "title": "For … Next"
+    },
+    "control-flow--for-each": {
+      "chapter": "control-flow",
+      "title": "For Each"
+    },
+    "control-flow--do-loop": {
+      "chapter": "control-flow",
+      "title": "Do … Loop"
+    },
+    "control-flow--while-wend": {
+      "chapter": "control-flow",
+      "title": "While … Wend"
+    },
+    "control-flow--exit-and-continue": {
+      "chapter": "control-flow",
+      "title": "Exit and Continue"
+    },
+    "control-flow--labels-and-goto": {
+      "chapter": "control-flow",
+      "title": "Labels and GoTo"
+    },
+    "control-flow--return-in-a-flow": {
+      "chapter": "control-flow",
+      "title": "Return in a flow"
+    },
+    "control-flow--forms-that-this-build-rejects": {
+      "chapter": "control-flow",
+      "title": "Forms that this build rejects"
+    },
+    "control-flow--common-mistakes": {
+      "chapter": "control-flow",
+      "title": "Common mistakes"
+    },
+    "control-flow--summary": {
+      "chapter": "control-flow",
+      "title": "Summary"
+    },
+    "control-flow--exercises": {
+      "chapter": "control-flow",
+      "title": "Exercises"
+    },
+    "control-flow--solutions": {
+      "chapter": "control-flow",
+      "title": "Solutions"
+    },
+    "control-flow--exercise-1": {
+      "chapter": "control-flow",
+      "title": "Exercise 1"
+    },
+    "control-flow--exercise-2": {
+      "chapter": "control-flow",
+      "title": "Exercise 2"
+    },
+    "control-flow--exercise-3": {
+      "chapter": "control-flow",
+      "title": "Exercise 3"
+    },
+    "control-flow--exercise-4": {
+      "chapter": "control-flow",
+      "title": "Exercise 4"
+    },
+    "control-flow--exercise-5": {
+      "chapter": "control-flow",
+      "title": "Exercise 5"
+    },
     "reference-f": {
       "chapter": "reference-f",
       "title": "False to Function"

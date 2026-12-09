@@ -1500,6 +1500,110 @@
               "level": 3
             }
           ]
+        },
+        {
+          "id": "control-flow",
+          "label": "14",
+          "title": "Making decisions and jumping",
+          "summary": "Every If, Select Case and loop form, Exit and Continue, labels and GoTo, and the forms that this build rejects.",
+          "file": "chapters/control-flow.html",
+          "sections": [
+            {
+              "id": "control-flow--if",
+              "title": "If",
+              "level": 2
+            },
+            {
+              "id": "control-flow--select-case",
+              "title": "Select Case",
+              "level": 2
+            },
+            {
+              "id": "control-flow--for-next",
+              "title": "For … Next",
+              "level": 2
+            },
+            {
+              "id": "control-flow--for-each",
+              "title": "For Each",
+              "level": 3
+            },
+            {
+              "id": "control-flow--do-loop",
+              "title": "Do … Loop",
+              "level": 2
+            },
+            {
+              "id": "control-flow--while-wend",
+              "title": "While … Wend",
+              "level": 2
+            },
+            {
+              "id": "control-flow--exit-and-continue",
+              "title": "Exit and Continue",
+              "level": 2
+            },
+            {
+              "id": "control-flow--labels-and-goto",
+              "title": "Labels and GoTo",
+              "level": 2
+            },
+            {
+              "id": "control-flow--return-in-a-flow",
+              "title": "Return in a flow",
+              "level": 2
+            },
+            {
+              "id": "control-flow--forms-that-this-build-rejects",
+              "title": "Forms that this build rejects",
+              "level": 2
+            },
+            {
+              "id": "control-flow--common-mistakes",
+              "title": "Common mistakes",
+              "level": 2
+            },
+            {
+              "id": "control-flow--summary",
+              "title": "Summary",
+              "level": 2
+            },
+            {
+              "id": "control-flow--exercises",
+              "title": "Exercises",
+              "level": 2
+            },
+            {
+              "id": "control-flow--solutions",
+              "title": "Solutions",
+              "level": 2
+            },
+            {
+              "id": "control-flow--exercise-1",
+              "title": "Exercise 1",
+              "level": 3
+            },
+            {
+              "id": "control-flow--exercise-2",
+              "title": "Exercise 2",
+              "level": 3
+            },
+            {
+              "id": "control-flow--exercise-3",
+              "title": "Exercise 3",
+              "level": 3
+            },
+            {
+              "id": "control-flow--exercise-4",
+              "title": "Exercise 4",
+              "level": 3
+            },
+            {
+              "id": "control-flow--exercise-5",
+              "title": "Exercise 5",
+              "level": 3
+            }
+          ]
         }
       ]
     },

@@ -5019,6 +5019,556 @@
       "image": ""
     },
     {
+      "id": "control-flow-1",
+      "chapter": "control-flow",
+      "source": "en/14-control-flow.md",
+      "line": 30,
+      "title": "A block If with ElseIf and Else",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim score As Integer = 72\nIf score >= 90 Then\n    Print \"A\"\nElseIf score >= 70 Then\n    Print \"B\"\nElseIf score >= 50 Then\n    Print \"C\"\nElse\n    Print \"F\"\nEnd If\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "B\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "control-flow-2",
+      "chapter": "control-flow",
+      "source": "en/14-control-flow.md",
+      "line": 53,
+      "title": "Single-line If",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim x As Integer = 5\nIf x > 3 Then Print \"big\"\nIf x Mod 2 = 0 Then Print \"even\" Else Print \"odd\"\nIf x = 5 Then Print \"a\"; : Print \"b\"\nIf 0 Then Print \"never\" Else Print \"zero is false\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "big\nodd\nab\nzero is false\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "control-flow-3",
+      "chapter": "control-flow",
+      "source": "en/14-control-flow.md",
+      "line": 92,
+      "title": "Values, ranges and Case Else",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim x As Double = 2.5\nSelect Case x\n    Case Is < 3\n        Print \"below 3\"\n    Case 2 To 4\n        Print \"2 to 4\"\n    Case Else\n        Print \"else\"\nEnd Select\nSelect Case 7\n    Case 1 To 5\n        Print \"no\"\nEnd Select\nPrint \"end\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "below 3\nend\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "control-flow-4",
+      "chapter": "control-flow",
+      "source": "en/14-control-flow.md",
+      "line": 117,
+      "title": "Comma lists with strings",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim fruit As String = \"pear\"\nSelect Case fruit\n    Case \"apple\", \"pear\"\n        Print \"pome\"\n    Case \"plum\"\n        Print \"drupe\"\nEnd Select\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "pome\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "control-flow-5",
+      "chapter": "control-flow",
+      "source": "en/14-control-flow.md",
+      "line": 147,
+      "title": "Zero trips and the counter after the loop",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim i As Integer\nDim n As Integer\nFor i = 5 To 1\n    n += 1\nNext\nPrint n; i\nFor i = 1 To 0 Step -1\n    n += 1\nNext\nPrint n; i\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 0 5\n 2-1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "control-flow-6",
+      "chapter": "control-flow",
+      "source": "en/14-control-flow.md",
+      "line": 173,
+      "title": "Exit For and Continue For in nested loops",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim i As Integer\nDim j As Integer\nFor i = 1 To 3\n    For j = 1 To 3\n        If j = 2 Then Continue For\n        If i = 2 Then Exit For\n        Print i; j\n    Next\nNext\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 1 1\n 1 3\n 3 1\n 3 3\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "control-flow-7",
+      "chapter": "control-flow",
+      "source": "en/14-control-flow.md",
+      "line": 220,
+      "title": "A bottom test and a top-of-loop Until",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim n As Integer = 10\nDo\n    Print n;\n    n += 1\nLoop While n < 3\nPrint\nn = 0\nDo\n    n += 1\n    Print n;\nLoop Until n = 3\nPrint\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 10\n 1 2 3\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "control-flow-8",
+      "chapter": "control-flow",
+      "source": "en/14-control-flow.md",
+      "line": 245,
+      "title": "Exit Do and Continue Do",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim n As Integer\nDo\n    n += 1\n    If n Mod 2 = 0 Then Continue Do\n    If n > 7 Then Exit Do\n    Print n;\nLoop\nPrint\nPrint n\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 1 3 5 7\n 9\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "control-flow-9",
+      "chapter": "control-flow",
+      "source": "en/14-control-flow.md",
+      "line": 269,
+      "title": "While and Wend",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim k As Integer = 0\nWhile k < 3\n    k += 1\n    Print k;\nWend\nPrint\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 1 2 3\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "control-flow-10",
+      "chapter": "control-flow",
+      "source": "en/14-control-flow.md",
+      "line": 302,
+      "title": "Exit Select inside a loop",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim i As Integer\nFor i = 1 To 3\n    Select Case i\n        Case 2\n            Print \"two\";\n            If i = 2 Then Exit Select\n            Print \" never\";\n        Case Else\n            Print i;\n    End Select\n    Print \"|\";\nNext\nPrint\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 1|two| 3|\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "control-flow-11",
+      "chapter": "control-flow",
+      "source": "en/14-control-flow.md",
+      "line": 334,
+      "title": "GoTo with numeric line labels",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim i As Integer\n10 i += 1\n20 If i < 3 Then GoTo 10\n30 Print \"i =\"; i\nGoTo 50\n40 Print \"skipped\"\n50 Print \"end\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "i = 3\nend\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "control-flow-12",
+      "chapter": "control-flow",
+      "source": "en/14-control-flow.md",
+      "line": 352,
+      "title": "GoTo with named labels, forward and backward",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim n As Integer\nPrint \"start\"\nGoTo Skip\nPrint \"never\"\nSkip:\nn += 1\nPrint \"pass\"; n\nIf n < 3 Then GoTo Skip\nPrint \"end\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "start\npass 1\npass 2\npass 3\nend\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "control-flow-13",
+      "chapter": "control-flow",
+      "source": "en/14-control-flow.md",
+      "line": 394,
+      "title": "Example 14.13",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim x As Integer = 1\nOn x GoTo 10\n10 Print \"ten\"\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB4001",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "control-flow-14",
+      "chapter": "control-flow",
+      "source": "en/14-control-flow.md",
+      "line": 400,
+      "title": "Example 14.14",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "GoSub Greet\nEnd\nGreet:\nPrint \"hello\"\nReturn\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB4001",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "control-flow-15",
+      "chapter": "control-flow",
+      "source": "en/14-control-flow.md",
+      "line": 412,
+      "title": "Example 14.15",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim n As Integer\nDo While n < 3\n    n += 1\nLoop While n < 3\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1016",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "control-flow-16",
+      "chapter": "control-flow",
+      "source": "en/14-control-flow.md",
+      "line": 419,
+      "title": "Example 14.16",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Exit For\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1020",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "control-flow-17",
+      "chapter": "control-flow",
+      "source": "en/14-control-flow.md",
+      "line": 423,
+      "title": "Example 14.17",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "If 1 > 2 Then\n    Print \"a\"\nElse\n    Print \"b\"\nElseIf 2 > 1 Then\n    Print \"c\"\nEnd If\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1018",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "control-flow-18",
+      "chapter": "control-flow",
+      "source": "en/14-control-flow.md",
+      "line": 433,
+      "title": "Example 14.18",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim i As Integer\nDim j As Integer\nFor i = 1 To 3\n    Print i\nNext j\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1015",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "control-flow-19",
+      "chapter": "control-flow",
+      "source": "en/14-control-flow.md",
+      "line": 441,
+      "title": "Example 14.19",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim x As Integer = 1\nIf x > 0 Then While x < 3\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1027",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "control-flow-20",
+      "chapter": "control-flow",
+      "source": "en/14-control-flow.md",
+      "line": 467,
+      "title": "Example 14.20",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim n As Integer\nDo While n < 3\n    n += 1\n    Print n;\nLoop While n < 3\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1016",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "control-flow-21",
+      "chapter": "control-flow",
+      "source": "en/14-control-flow.md",
+      "line": 479,
+      "title": "A pass mark",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim score As Integer = 49\nIf score >= 50 Then\n    Print \"pass\"\nElse\n    Print \"fail\"\nEnd If\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "fail\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "control-flow-22",
+      "chapter": "control-flow",
+      "source": "en/14-control-flow.md",
+      "line": 493,
+      "title": "Sum of the odd numbers",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim k As Integer\nDim total As Integer\nFor k = 1 To 9 Step 2\n    total += k\nNext\nPrint total\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 25\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "control-flow-23",
+      "chapter": "control-flow",
+      "source": "en/14-control-flow.md",
+      "line": 507,
+      "title": "The first square above 50",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim n As Integer = 0\nDo\n    n += 1\n    If n * n > 50 Then Exit Do\nLoop\nPrint n\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 8\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "control-flow-24",
+      "chapter": "control-flow",
+      "source": "en/14-control-flow.md",
+      "line": 521,
+      "title": "Three size classes",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim v As Integer = 15\nSelect Case v\n    Case Is < 10\n        Print \"small\"\n    Case 10 To 20\n        Print \"medium\"\n    Case Else\n        Print \"large\"\nEnd Select\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "medium\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "control-flow-25",
+      "chapter": "control-flow",
+      "source": "en/14-control-flow.md",
+      "line": 541,
+      "title": "One test only",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim n As Integer\nDo\n    n += 1\n    Print n;\nLoop While n < 3\nPrint\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 1 2 3\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
       "id": "reference-f-1",
       "chapter": "reference-f",
       "source": "en/ref/f.md",

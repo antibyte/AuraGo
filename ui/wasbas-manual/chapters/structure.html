@@ -143,11 +143,11 @@ not pause the program and does not end it.</p>
 two</pre>
 </figure>
 <p>Code that follows an <code>End</code> with no label in between cannot run. The checker reports it as WB3002, a warning. Code after a label
-is reachable again when a <code>GoTo</code> jumps to that label, as control-flow shows.</p>
+is reachable again when a <code>GoTo</code> jumps to that label, as <a class="wbm-xref" href="#control-flow" data-anchor="control-flow">control-flow</a> shows.</p>
 <h2 id="structure--lines-that-are-not-supported">Lines that are not supported</h2>
 <p><code>GoSub</code>, <code>Return</code> used with <code>GoSub</code>, and the <code>On … GoTo</code> and <code>On … GoSub</code> forms are not supported in this build of the
 default dialect. The parser reports each of them as WB4001. The same code applies to the QBasic dialect and to the
-keywords reserved for later versions, such as <code>With</code>, <code>Module</code> and <code>Structure</code>. The control chapter, control-flow,
+keywords reserved for later versions, such as <code>With</code>, <code>Module</code> and <code>Structure</code>. The control chapter, <a class="wbm-xref" href="#control-flow" data-anchor="control-flow">control-flow</a>,
 gives the working alternatives.</p>
 <figure class="wbm-example" data-example="structure-9" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Example 11.9</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>

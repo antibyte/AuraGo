@@ -1,0 +1,503 @@
+<article class="wbm-chapter" data-chapter="control-flow" data-part="language">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Chapter 14</p><h1 id="control-flow">Making decisions and jumping</h1><p class="wbm-chapter-summary">Every If, Select Case and loop form, Exit and Continue, labels and GoTo, and the forms that this build rejects.</p></header>
+<p>A program that only runs its statements from top to bottom can do one thing only. Control flow adds the choices and the
+repetitions: a statement runs when a condition holds, a block runs for each value of a selector, a group of statements
+runs again and again. This chapter describes every control statement that WasBas accepts. The loops are introduced with
+examples in <a class="wbm-xref" href="#loops" data-anchor="loops">loops</a>, and this chapter gives the complete set of forms and their rules. Two forms that other languages
+use, <code>GoSub</code> and <code>On … GoTo</code>, are rejected by this build and are covered at the end.</p>
+<h2 id="control-flow--if">If</h2>
+<p>An <code>If</code> statement runs its statements when a condition is true. The condition may be a <code>Boolean</code> or a number, and a
+number counts as true when it is not zero. A condition of any other type is WB2106.</p>
+<p>The block form ends with <code>End If</code>, and it may have any number of <code>ElseIf</code> clauses and at most one <code>Else</code> clause:</p>
+<pre class="wbm-syntax">If condition Then
+    statements
+<span class="wbm-opt">[ElseIf condition Then
+    statements]</span>
+<span class="wbm-opt">[Else
+    statements]</span>
+End If</pre>
+<figure class="wbm-example" data-example="control-flow-1" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A block If with ElseIf and Else</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> score <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">72</span>
+<span class="hl-kw">If</span> score <span class="hl-op">&gt;=</span> <span class="hl-num">90</span> <span class="hl-kw">Then</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;A&quot;</span>
+<span class="hl-kw">ElseIf</span> score <span class="hl-op">&gt;=</span> <span class="hl-num">70</span> <span class="hl-kw">Then</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;B&quot;</span>
+<span class="hl-kw">ElseIf</span> score <span class="hl-op">&gt;=</span> <span class="hl-num">50</span> <span class="hl-kw">Then</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;C&quot;</span>
+<span class="hl-kw">Else</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;F&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">If</span></code></pre>
+<pre class="wbm-output">B</pre>
+</figure>
+<p>The clauses are tested from top to bottom, and the first true condition wins. The rest are skipped. An <code>ElseIf</code> placed
+after <code>Else</code> is WB1018, because the <code>Else</code> clause has to be the last one.</p>
+<p>The single-line form puts the whole <code>If</code> on one line. Its statements follow <code>Then</code> and are separated by colons. An <code>Else</code>
+on the same line starts the second group. A single-line <code>If</code> takes simple statements only, so a loop or a <code>Select</code> inside
+it is WB1027.</p>
+<figure class="wbm-example" data-example="control-flow-2" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Single-line If</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> x <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">5</span>
+<span class="hl-kw">If</span> x <span class="hl-op">&gt;</span> <span class="hl-num">3</span> <span class="hl-kw">Then</span> <span class="hl-kw">Print</span> <span class="hl-str">&quot;big&quot;</span>
+<span class="hl-kw">If</span> x <span class="hl-kw">Mod</span> <span class="hl-num">2</span> <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span> <span class="hl-kw">Print</span> <span class="hl-str">&quot;even&quot;</span> <span class="hl-kw">Else</span> <span class="hl-kw">Print</span> <span class="hl-str">&quot;odd&quot;</span>
+<span class="hl-kw">If</span> x <span class="hl-op">=</span> <span class="hl-num">5</span> <span class="hl-kw">Then</span> <span class="hl-kw">Print</span> <span class="hl-str">&quot;a&quot;</span>; : <span class="hl-kw">Print</span> <span class="hl-str">&quot;b&quot;</span>
+<span class="hl-kw">If</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span> <span class="hl-kw">Print</span> <span class="hl-str">&quot;never&quot;</span> <span class="hl-kw">Else</span> <span class="hl-kw">Print</span> <span class="hl-str">&quot;zero is false&quot;</span></code></pre>
+<pre class="wbm-output">big
+odd
+ab
+zero is false</pre>
+</figure>
+<aside class="wbm-callout wbm-callout-tip">
+<p class="wbm-callout-title">Tip</p>
+<p>Use the block form as soon as a branch has more than one statement, or when a later reader will want to add one. The
+single-line form is best for a single guard, such as <code>If x &lt; 0 Then x = 0</code>.</p>
+</aside>
+<h2 id="control-flow--select-case">Select Case</h2>
+<p><code>Select Case</code> compares one value, the subject, with several values in turn. Each <code>Case</code> clause lists one or more items,
+and the body of the first matching clause runs. The other clauses are skipped, even when they would also match.</p>
+<pre class="wbm-syntax">Select Case subject
+    Case item<span class="wbm-opt">[, item ...]</span>
+        statements
+    <span class="wbm-opt">[Case Else
+        statements]</span>
+End Select</pre>
+<p>Each item has one of four forms:</p>
+<ul>
+<li>A single value, such as <code>Case 3</code> or <code>Case &quot;red&quot;</code>.</li>
+<li>A list of values separated by commas, such as <code>Case 1, 2, 3</code>.</li>
+<li>A range with <code>To</code>, such as <code>Case 2 To 4</code>. Both ends are included.</li>
+<li>A comparison with <code>Is</code>, such as <code>Case Is &lt; 3</code>. The keyword <code>Is</code> must be followed by one of the comparison operators.</li>
+</ul>
+<figure class="wbm-example" data-example="control-flow-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Values, ranges and Case Else</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> x <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">2.5</span>
+<span class="hl-kw">Select</span> <span class="hl-kw">Case</span> x
+    <span class="hl-kw">Case</span> <span class="hl-kw">Is</span> <span class="hl-op">&lt;</span> <span class="hl-num">3</span>
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;below 3&quot;</span>
+    <span class="hl-kw">Case</span> <span class="hl-num">2</span> <span class="hl-kw">To</span> <span class="hl-num">4</span>
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;2 to 4&quot;</span>
+    <span class="hl-kw">Case</span> <span class="hl-kw">Else</span>
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;else&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Select</span>
+<span class="hl-kw">Select</span> <span class="hl-kw">Case</span> <span class="hl-num">7</span>
+    <span class="hl-kw">Case</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">5</span>
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;no&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Select</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;end&quot;</span></code></pre>
+<pre class="wbm-output">below 3
+end</pre>
+</figure>
+<p>The first clause matched, so <code>2 To 4</code> was not tried for the value 2.5. The second <code>Select</code> has no matching clause and no
+<code>Case Else</code>, so it runs nothing. Each value in a <code>Case</code> must be comparable with the subject. A string item with a numeric
+subject is WB2102.</p>
+<figure class="wbm-example" data-example="control-flow-4" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Comma lists with strings</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> fruit <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;pear&quot;</span>
+<span class="hl-kw">Select</span> <span class="hl-kw">Case</span> fruit
+    <span class="hl-kw">Case</span> <span class="hl-str">&quot;apple&quot;</span>, <span class="hl-str">&quot;pear&quot;</span>
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;pome&quot;</span>
+    <span class="hl-kw">Case</span> <span class="hl-str">&quot;plum&quot;</span>
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;drupe&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Select</span></code></pre>
+<pre class="wbm-output">pome</pre>
+</figure>
+<p><code>Case Else</code> must be the last clause. Any <code>Case</code> clause after <code>Case Else</code> is WB1017.</p>
+<h2 id="control-flow--for-next">For … Next</h2>
+<p><code>For … Next</code> repeats its body for each value of a counter, from a start value to an end value, in steps of <code>Step</code>. When
+<code>Step</code> is missing, the step is 1.</p>
+<pre class="wbm-syntax">For counter = start To end <span class="wbm-opt">[Step step]</span>
+    statements
+Next <span class="wbm-opt">[counter]</span></pre>
+<p>The loop works in this order. First it sets the counter to the start value. Then it tests the counter against the end
+value, and the body runs only if the counter has not passed the end. After the body it adds the step and tests again.
+This test-first order means that the body may run zero times.</p>
+<figure class="wbm-example" data-example="control-flow-5" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Zero trips and the counter after the loop</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">5</span> <span class="hl-kw">To</span> <span class="hl-num">1</span>
+    n <span class="hl-op">+=</span> <span class="hl-num">1</span>
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> n; i
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">0</span> <span class="hl-kw">Step</span> <span class="hl-op">-</span><span class="hl-num">1</span>
+    n <span class="hl-op">+=</span> <span class="hl-num">1</span>
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> n; i</code></pre>
+<pre class="wbm-output"> 0 5
+ 2-1</pre>
+</figure>
+<p>The first loop runs zero times, and the counter keeps the start value 5. The second loop has a negative step, so it runs
+for 1 and then 0, and the counter ends at -1, one step past the end. The counter of a loop holds the value that failed the
+test, which is the value after the last step.</p>
+<p>The counter must be a numeric variable, of type <code>Integer</code>, <code>Long</code>, <code>Single</code> or <code>Double</code>. Any other counter is WB2115. The name after <code>Next</code> is optional, but when it is given it must match the counter, or the checker reports
+WB1015.</p>
+<p><code>Exit For</code> leaves the innermost <code>For</code> loop at once, and <code>Continue For</code> skips to the next value of the counter.</p>
+<figure class="wbm-example" data-example="control-flow-6" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Exit For and Continue For in nested loops</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> j <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">3</span>
+    <span class="hl-kw">For</span> j <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">3</span>
+        <span class="hl-kw">If</span> j <span class="hl-op">=</span> <span class="hl-num">2</span> <span class="hl-kw">Then</span> <span class="hl-kw">Continue</span> <span class="hl-kw">For</span>
+        <span class="hl-kw">If</span> i <span class="hl-op">=</span> <span class="hl-num">2</span> <span class="hl-kw">Then</span> <span class="hl-kw">Exit</span> <span class="hl-kw">For</span>
+        <span class="hl-kw">Print</span> i; j
+    <span class="hl-kw">Next</span>
+<span class="hl-kw">Next</span></code></pre>
+<pre class="wbm-output"> 1 1
+ 1 3
+ 3 1
+ 3 3</pre>
+</figure>
+<p><code>Exit For</code> in the inner loop left only the inner loop, and the outer loop went on with <code>i</code> equal to 3. <code>Continue For</code> in
+the inner loop went to <code>j</code> equal to 3 without running the rest of the body.</p>
+<h3 id="control-flow--for-each">For Each</h3>
+<p><code>For Each</code> visits each element of an array or of a collection in order. It has no counter, and its loop variable is set
+to the element. The form is:</p>
+<pre class="wbm-syntax">For Each name <span class="wbm-opt">[As type]</span> In collection
+    statements
+Next <span class="wbm-opt">[name]</span></pre>
+<p>The array form is described in arrays, and the form that reads through a class with a <code>Count</code> property and an
+item access is described in classes.</p>
+<h2 id="control-flow--do-loop">Do … Loop</h2>
+<p>The <code>Do</code> loop has four forms, which differ in where the test stands and whether it is a <code>While</code> or an <code>Until</code> test.</p>
+<ul>
+<li><code>Do … Loop</code> has no test. It runs until an <code>Exit Do</code> leaves it.</li>
+<li><code>Do While cond … Loop</code> tests at the top, so the body may run zero times.</li>
+<li><code>Do … Loop While cond</code> tests at the bottom, so the body runs at least once.</li>
+<li><code>Do Until cond … Loop</code> and <code>Do … Loop Until cond</code> place the test at the top and at the bottom in the same way, with the
+test reversed. The body runs while the condition is false.</li>
+</ul>
+<p>Writing a test at both the top and the bottom is WB1016.</p>
+<figure class="wbm-example" data-example="control-flow-7" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A bottom test and a top-of-loop Until</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">10</span>
+<span class="hl-kw">Do</span>
+    <span class="hl-kw">Print</span> n;
+    n <span class="hl-op">+=</span> <span class="hl-num">1</span>
+<span class="hl-kw">Loop</span> <span class="hl-kw">While</span> n <span class="hl-op">&lt;</span> <span class="hl-num">3</span>
+<span class="hl-kw">Print</span>
+n <span class="hl-op">=</span> <span class="hl-num">0</span>
+<span class="hl-kw">Do</span>
+    n <span class="hl-op">+=</span> <span class="hl-num">1</span>
+    <span class="hl-kw">Print</span> n;
+<span class="hl-kw">Loop</span> <span class="hl-kw">Until</span> n <span class="hl-op">=</span> <span class="hl-num">3</span>
+<span class="hl-kw">Print</span></code></pre>
+<pre class="wbm-output"> 10
+ 1 2 3</pre>
+</figure>
+<p>The first loop runs once, even though its condition is false from the start. The second loop tests after each pass, and it
+stops when <code>n</code> reaches 3.</p>
+<p><code>Exit Do</code> leaves the innermost <code>Do</code> loop, and <code>Continue Do</code> skips the rest of the body and starts the next pass. In the
+next example, <code>Continue Do</code> skips the even numbers, and <code>Exit Do</code> stops at the first odd number above 7.</p>
+<figure class="wbm-example" data-example="control-flow-8" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Exit Do and Continue Do</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Do</span>
+    n <span class="hl-op">+=</span> <span class="hl-num">1</span>
+    <span class="hl-kw">If</span> n <span class="hl-kw">Mod</span> <span class="hl-num">2</span> <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span> <span class="hl-kw">Continue</span> <span class="hl-kw">Do</span>
+    <span class="hl-kw">If</span> n <span class="hl-op">&gt;</span> <span class="hl-num">7</span> <span class="hl-kw">Then</span> <span class="hl-kw">Exit</span> <span class="hl-kw">Do</span>
+    <span class="hl-kw">Print</span> n;
+<span class="hl-kw">Loop</span>
+<span class="hl-kw">Print</span>
+<span class="hl-kw">Print</span> n</code></pre>
+<pre class="wbm-output"> 1 3 5 7
+ 9</pre>
+</figure>
+<p>The <code>Continue Do</code> comes before the <code>Exit Do</code> test, so the even values never reach the <code>Print</code>. The <code>Exit Do</code> finds 9, and
+the program prints the counter after the loop.</p>
+<h2 id="control-flow--while-wend">While … Wend</h2>
+<p><code>While … Wend</code> is the older loop form. It tests the condition at the top, as <code>Do While</code> does, and it has no bottom test.
+Use it when you want the form that most BASIC readers know.</p>
+<figure class="wbm-example" data-example="control-flow-9" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">While and Wend</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> k <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">0</span>
+<span class="hl-kw">While</span> k <span class="hl-op">&lt;</span> <span class="hl-num">3</span>
+    k <span class="hl-op">+=</span> <span class="hl-num">1</span>
+    <span class="hl-kw">Print</span> k;
+<span class="hl-kw">Wend</span>
+<span class="hl-kw">Print</span></code></pre>
+<pre class="wbm-output"> 1 2 3</pre>
+</figure>
+<p><code>Exit While</code> leaves the innermost <code>While</code> loop, and <code>Continue While</code> starts its next pass. Both forms are accepted, because
+<code>While</code> is one of the words that <code>Exit</code> and <code>Continue</code> take. The full list is in the table in the next section.</p>
+<h2 id="control-flow--exit-and-continue">Exit and Continue</h2>
+<p><code>Exit</code> names the kind of block that it leaves, and it must stand inside a block of that kind.</p>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Statement</th>
+<th>Leaves or continues</th>
+<th>Allowed inside</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Exit For</code></td>
+<td>The innermost <code>For</code> loop</td>
+<td>A <code>For</code> loop</td>
+</tr>
+<tr>
+<td><code>Exit Do</code></td>
+<td>The innermost <code>Do</code> loop</td>
+<td>A <code>Do</code> loop</td>
+</tr>
+<tr>
+<td><code>Exit While</code></td>
+<td>The innermost <code>While</code> loop</td>
+<td>A <code>While</code> loop</td>
+</tr>
+<tr>
+<td><code>Exit Select</code></td>
+<td>The <code>Select</code> block</td>
+<td>A <code>Select</code> block</td>
+</tr>
+<tr>
+<td><code>Exit Sub</code></td>
+<td>The current Sub</td>
+<td>A Sub</td>
+</tr>
+<tr>
+<td><code>Exit Function</code></td>
+<td>The current Function</td>
+<td>A Function</td>
+</tr>
+<tr>
+<td><code>Exit Try</code></td>
+<td>The <code>Try</code> block</td>
+<td>A <code>Try</code> block</td>
+</tr>
+<tr>
+<td><code>Continue For</code>, <code>Continue Do</code>, <code>Continue While</code></td>
+<td>The next pass of that loop</td>
+<td>A loop of the same kind</td>
+</tr>
+</tbody>
+</table></div>
+<p>An <code>Exit</code> or <code>Continue</code> that is not inside a block of its kind is WB1020 or WB1021. The <code>Exit Select</code> example below
+shows the statement inside a <code>Select</code> that is itself inside a loop.</p>
+<figure class="wbm-example" data-example="control-flow-10" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Exit Select inside a loop</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">3</span>
+    <span class="hl-kw">Select</span> <span class="hl-kw">Case</span> i
+        <span class="hl-kw">Case</span> <span class="hl-num">2</span>
+            <span class="hl-kw">Print</span> <span class="hl-str">&quot;two&quot;</span>;
+            <span class="hl-kw">If</span> i <span class="hl-op">=</span> <span class="hl-num">2</span> <span class="hl-kw">Then</span> <span class="hl-kw">Exit</span> <span class="hl-kw">Select</span>
+            <span class="hl-kw">Print</span> <span class="hl-str">&quot; never&quot;</span>;
+        <span class="hl-kw">Case</span> <span class="hl-kw">Else</span>
+            <span class="hl-kw">Print</span> i;
+    <span class="hl-kw">End</span> <span class="hl-kw">Select</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;|&quot;</span>;
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span></code></pre>
+<pre class="wbm-output"> 1|two| 3|</pre>
+</figure>
+<p><code>Exit Select</code> stopped the <code>Select</code> block for the value 2 and nothing else, so the <code>Print &quot;|&quot;</code> after the block still ran.</p>
+<h2 id="control-flow--labels-and-goto">Labels and GoTo</h2>
+<p>A label gives a name to a place in the program, so that <code>GoTo</code> can jump there. A label has one of two forms:</p>
+<ul>
+<li>A name followed by a colon, alone on its line, such as <code>Start:</code>. The colon must be followed by the end of the line.</li>
+<li>A whole number at the start of a line, such as <code>10</code>. The number is the label, and the statement after it on the same
+line is the labelled statement.</li>
+</ul>
+<p><code>GoTo</code> jumps to a label in the same procedure. A jump to a label that does not exist is WB2007. A label name that is used
+twice in one procedure is WB2008. The label may stand before or after the jump.</p>
+<figure class="wbm-example" data-example="control-flow-11" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">GoTo with numeric line labels</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-num">10</span> i <span class="hl-op">+=</span> <span class="hl-num">1</span>
+<span class="hl-num">20</span> <span class="hl-kw">If</span> i <span class="hl-op">&lt;</span> <span class="hl-num">3</span> <span class="hl-kw">Then</span> <span class="hl-kw">GoTo</span> <span class="hl-num">10</span>
+<span class="hl-num">30</span> <span class="hl-kw">Print</span> <span class="hl-str">&quot;i =&quot;</span>; i
+<span class="hl-kw">GoTo</span> <span class="hl-num">50</span>
+<span class="hl-num">40</span> <span class="hl-kw">Print</span> <span class="hl-str">&quot;skipped&quot;</span>
+<span class="hl-num">50</span> <span class="hl-kw">Print</span> <span class="hl-str">&quot;end&quot;</span></code></pre>
+<pre class="wbm-output">i = 3
+end</pre>
+</figure>
+<p>The statement <code>GoTo 50</code> skipped the <code>Print &quot;skipped&quot;</code> line. The jump backwards to <code>10</code> repeated the increment. The checker
+reports the statement after an unconditional jump as unreachable, WB3002, until the next label. The label on line 40
+ends that stretch, so the statement there is not reported.</p>
+<figure class="wbm-example" data-example="control-flow-12" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">GoTo with named labels, forward and backward</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;start&quot;</span>
+<span class="hl-kw">GoTo</span> Skip
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;never&quot;</span>
+Skip:
+n <span class="hl-op">+=</span> <span class="hl-num">1</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;pass&quot;</span>; n
+<span class="hl-kw">If</span> n <span class="hl-op">&lt;</span> <span class="hl-num">3</span> <span class="hl-kw">Then</span> <span class="hl-kw">GoTo</span> Skip
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;end&quot;</span></code></pre>
+<pre class="wbm-output">start
+pass 1
+pass 2
+pass 3
+end</pre>
+</figure>
+<p>The forward jump skips the <code>Print &quot;never&quot;</code> statement. The backward jump repeats the block after <code>Skip:</code> until <code>n</code> reaches 3.</p>
+<p><code>GoTo</code> may not jump into or out of a <code>Try</code> block, which is WB2403, and the label must be in the same procedure as the
+jump. The <code>GoTo</code> statement is not a substitute for the loops above, and most programs need no <code>GoTo</code> at all.</p>
+<aside class="wbm-callout wbm-callout-warning">
+<p class="wbm-callout-title">Warning</p>
+<p>A <code>GoTo</code> into the middle of a block, such as an <code>If</code> body or a loop body, is not part of the rules that this chapter
+states. Write your jumps to the level of the statements around them, and use a loop or an <code>Exit</code> when you want to leave
+a block.</p>
+</aside>
+<h2 id="control-flow--return-in-a-flow">Return in a flow</h2>
+<p><code>Return</code> ends a procedure and gives its value. Its rules belong to the chapter on procedures, procedures. At the top
+level of a program, a <code>Return</code> is WB1024. A Sub may not return a value, which is WB1022, and a Function must return one,
+which is WB1023.</p>
+<h2 id="control-flow--forms-that-this-build-rejects">Forms that this build rejects</h2>
+<p>The <code>GoSub</code> statement and the <code>Return</code> that goes with it are not supported in this build. The <code>On</code> statement is not
+supported in any of its forms, including <code>On … GoTo</code>, <code>On … GoSub</code> and <code>On Error</code>. The parser reports each of them as
+WB4001, &quot;not supported in this version of WasBas&quot;. Use <code>Select Case</code> for a choice among several values, and use a
+Sub for the code that a <code>GoSub</code> would have called.</p>
+<figure class="wbm-example" data-example="control-flow-13" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 14.13</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> x <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">1</span>
+<span class="hl-kw">On</span> x <span class="hl-kw">GoTo</span> <span class="hl-num">10</span>
+<span class="hl-num">10</span> <span class="hl-kw">Print</span> <span class="hl-str">&quot;ten&quot;</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB4001</code>.</p>
+</figure>
+<figure class="wbm-example" data-example="control-flow-14" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 14.14</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">GoSub</span> Greet
+<span class="hl-kw">End</span>
+Greet:
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;hello&quot;</span>
+<span class="hl-kw">Return</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB4001</code>.</p>
+</figure>
+<h2 id="control-flow--common-mistakes">Common mistakes</h2>
+<p>The mistakes below are the ones that the checker catches most often in control flow.</p>
+<figure class="wbm-example" data-example="control-flow-15" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 14.15</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Do</span> <span class="hl-kw">While</span> n <span class="hl-op">&lt;</span> <span class="hl-num">3</span>
+    n <span class="hl-op">+=</span> <span class="hl-num">1</span>
+<span class="hl-kw">Loop</span> <span class="hl-kw">While</span> n <span class="hl-op">&lt;</span> <span class="hl-num">3</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB1016</code>.</p>
+</figure>
+<figure class="wbm-example" data-example="control-flow-16" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 14.16</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Exit</span> <span class="hl-kw">For</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-1020" data-anchor="wb-1020">WB1020</a>.</p>
+</figure>
+<figure class="wbm-example" data-example="control-flow-17" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 14.17</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">If</span> <span class="hl-num">1</span> <span class="hl-op">&gt;</span> <span class="hl-num">2</span> <span class="hl-kw">Then</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;a&quot;</span>
+<span class="hl-kw">Else</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;b&quot;</span>
+<span class="hl-kw">ElseIf</span> <span class="hl-num">2</span> <span class="hl-op">&gt;</span> <span class="hl-num">1</span> <span class="hl-kw">Then</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;c&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">If</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB1018</code>.</p>
+</figure>
+<figure class="wbm-example" data-example="control-flow-18" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 14.18</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> j <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">3</span>
+    <span class="hl-kw">Print</span> i
+<span class="hl-kw">Next</span> j</code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB1015</code>.</p>
+</figure>
+<figure class="wbm-example" data-example="control-flow-19" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 14.19</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> x <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">1</span>
+<span class="hl-kw">If</span> x <span class="hl-op">&gt;</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span> <span class="hl-kw">While</span> x <span class="hl-op">&lt;</span> <span class="hl-num">3</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB1027</code>.</p>
+</figure>
+<h2 id="control-flow--summary">Summary</h2>
+<ul>
+<li><code>If</code> runs its block when the condition is true. <code>ElseIf</code> and <code>Else</code> follow in order, and only the first true branch runs.
+The single-line form takes simple statements only.</li>
+<li><code>Select Case</code> runs the first matching clause. Items are values, comma lists, <code>To</code> ranges, or <code>Is</code> comparisons.</li>
+<li><code>For</code> runs for each value of its counter, with <code>Step</code> as the increment. The counter keeps its failing value after the loop.</li>
+<li><code>Do</code> has a top test or a bottom test, using <code>While</code> or <code>Until</code>. A <code>Do</code> without a test runs until <code>Exit Do</code>.</li>
+<li><code>While … Wend</code> tests at the top.</li>
+<li><code>Exit</code> and <code>Continue</code> name the kind of block they act on, and they must stand inside a block of that kind.</li>
+<li>Labels are names with a colon alone on a line, or line numbers. <code>GoTo</code> jumps within a procedure.</li>
+<li><code>GoSub</code>, <code>Return</code> used with <code>GoSub</code>, and every form of <code>On</code> are not supported in this build, and they are WB4001.</li>
+</ul>
+<h2 id="control-flow--exercises">Exercises</h2>
+<ol>
+<li>Write an <code>If</code> block that prints <code>pass</code> for a score of 50 or more and <code>fail</code> otherwise, and check it with the score 49.</li>
+<li>Use a <code>For</code> loop with <code>Step 2</code> to add the odd numbers from 1 to 9, and print the sum.</li>
+<li>Use a <code>Do</code> loop with <code>Exit Do</code> to find the first whole number whose square is greater than 50, and print it.</li>
+<li>Write a <code>Select Case</code> that prints <code>small</code> for values below 10, <code>medium</code> for values from 10 to 20, and <code>large</code> for
+everything else. Test it with 15.</li>
+<li>The program below has an error, WB1016. Fix it so that it prints the numbers 1 to 3.</li>
+</ol>
+<figure class="wbm-example" data-example="control-flow-20" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 14.20</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Do</span> <span class="hl-kw">While</span> n <span class="hl-op">&lt;</span> <span class="hl-num">3</span>
+    n <span class="hl-op">+=</span> <span class="hl-num">1</span>
+    <span class="hl-kw">Print</span> n;
+<span class="hl-kw">Loop</span> <span class="hl-kw">While</span> n <span class="hl-op">&lt;</span> <span class="hl-num">3</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB1016</code>.</p>
+</figure>
+<h2 id="control-flow--solutions">Solutions</h2>
+<h3 id="control-flow--exercise-1">Exercise 1</h3>
+<figure class="wbm-example" data-example="control-flow-21" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A pass mark</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> score <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">49</span>
+<span class="hl-kw">If</span> score <span class="hl-op">&gt;=</span> <span class="hl-num">50</span> <span class="hl-kw">Then</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;pass&quot;</span>
+<span class="hl-kw">Else</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;fail&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">If</span></code></pre>
+<pre class="wbm-output">fail</pre>
+</figure>
+<h3 id="control-flow--exercise-2">Exercise 2</h3>
+<figure class="wbm-example" data-example="control-flow-22" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Sum of the odd numbers</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> k <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> total <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> k <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">9</span> <span class="hl-kw">Step</span> <span class="hl-num">2</span>
+    total <span class="hl-op">+=</span> k
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> total</code></pre>
+<pre class="wbm-output"> 25</pre>
+</figure>
+<h3 id="control-flow--exercise-3">Exercise 3</h3>
+<figure class="wbm-example" data-example="control-flow-23" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">The first square above 50</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">0</span>
+<span class="hl-kw">Do</span>
+    n <span class="hl-op">+=</span> <span class="hl-num">1</span>
+    <span class="hl-kw">If</span> n <span class="hl-op">*</span> n <span class="hl-op">&gt;</span> <span class="hl-num">50</span> <span class="hl-kw">Then</span> <span class="hl-kw">Exit</span> <span class="hl-kw">Do</span>
+<span class="hl-kw">Loop</span>
+<span class="hl-kw">Print</span> n</code></pre>
+<pre class="wbm-output"> 8</pre>
+</figure>
+<h3 id="control-flow--exercise-4">Exercise 4</h3>
+<figure class="wbm-example" data-example="control-flow-24" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Three size classes</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> v <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">15</span>
+<span class="hl-kw">Select</span> <span class="hl-kw">Case</span> v
+    <span class="hl-kw">Case</span> <span class="hl-kw">Is</span> <span class="hl-op">&lt;</span> <span class="hl-num">10</span>
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;small&quot;</span>
+    <span class="hl-kw">Case</span> <span class="hl-num">10</span> <span class="hl-kw">To</span> <span class="hl-num">20</span>
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;medium&quot;</span>
+    <span class="hl-kw">Case</span> <span class="hl-kw">Else</span>
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;large&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Select</span></code></pre>
+<pre class="wbm-output">medium</pre>
+</figure>
+<h3 id="control-flow--exercise-5">Exercise 5</h3>
+<p>The loop tests <code>n &lt; 3</code> at the bottom as well as at the top, which is the double test that WB1016 reports. The fix keeps
+the bottom test and removes the top one, so the body runs at least once.</p>
+<figure class="wbm-example" data-example="control-flow-25" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">One test only</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Do</span>
+    n <span class="hl-op">+=</span> <span class="hl-num">1</span>
+    <span class="hl-kw">Print</span> n;
+<span class="hl-kw">Loop</span> <span class="hl-kw">While</span> n <span class="hl-op">&lt;</span> <span class="hl-num">3</span>
+<span class="hl-kw">Print</span></code></pre>
+<pre class="wbm-output"> 1 2 3</pre>
+</figure>
+</article>
