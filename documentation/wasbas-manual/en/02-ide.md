@@ -1,0 +1,369 @@
+---
+id: ide
+title: The WasBas IDE
+summary: A tour of the WasBas window, with its projects, editor, runner, console, problems list, examples and handbook buttons.
+---
+
+The *IDE* is the window in which you write, check, run and save WasBas programs. IDE stands for integrated
+development environment, which means that the editor, the checker, the compiler and the runner all live in one
+window. You do not need a separate tool for any step. This chapter shows you every part of the window and explains
+how to read what it tells you. It also shows how your files are stored, so that you know where to find them later.
+
+No WasBas program is needed to read this chapter. The examples in this chapter are about the IDE itself. Chapter 3
+writes your first program.
+
+## The window at a glance
+
+The WasBas window is split into several areas. Each area has one job:
+
+- **The toolbar** runs across the top of the window. It holds the buttons that run, stop and restart a program, the
+  build profile, and the buttons for formatting, saving, full screen and the handbook.
+- **The left column** holds two lists. The upper list, *Projects*, shows your projects. The lower list, *Examples*,
+  shows the example programs that come with WasBas.
+- **The center** holds the editor. Above the editor is a row of tabs, one tab for each file of the project that you
+  are working on.
+- **The right pane** is the *runner*. It shows the text screen of your program, and the graphics screen when the
+  program draws a picture. It also takes your keyboard input while the program is running.
+- **The bottom panel** has three tabs: *Console*, *Problems* and *Output*. The console shows what the program prints,
+  the problems list shows the errors and warnings that the checker found, and the output tab shows the result of the
+  last build.
+
+The window looks like this. The sketch is a map of the areas, not a picture of the screen:
+
+```text
++-----------------------------------------------------------------------+
+| Run  Stop  Restart  [profile]  Format  Save  Full screen  Handbook    |
++------------------+------------------------------+---------------------+
+| Projects         | main.bas  util.bas           |                     |
+|                  |                              |  runner             |
+| Examples         |  editor                      |  (program screen)   |
+|                  |                              |                     |
++------------------+------------------------------+---------------------+
+| Console   Problems   Output                                           |
++-----------------------------------------------------------------------+
+```
+
+When the window is narrow, the runner moves below the editor, so that the editor keeps its width.
+
+## The toolbar
+
+Each button of the toolbar does one thing. Some buttons have a shortcut key, which is shown in the tooltip when you
+point at the button.
+
+- **Run** builds the project and starts the program. Its shortcut is F5. The button is off when the project has no
+  `.bas` file.
+- **Stop** ends a running program. Its shortcut is Shift+F5, and it works in the runner too. A program that does
+  not answer the stop request in half a second is replaced by a fresh runner, and the console says so.
+- **Restart** stops the program and runs it again. When the project has not changed since the last run, Restart runs
+  the same program again. When the project has changed, Restart does what Run does: it builds the new version first.
+- **Build profile** chooses how the program is built. The profiles are called *Debug*, *IDE* and *Release*. The IDE
+  profile is the one that is selected at first. Your choice is remembered in this browser. A profile changes how the
+  compiler builds the program, but a program that ends prints the same in every profile. Only a loop that never ends
+  behaves differently: Debug and IDE stop it with a limit error, Release lets it run. Chapter 40 explains the
+  differences between the profiles.
+- **Format** arranges the text of the current file. Its shortcut is Shift+Alt+F. Section "The editor" below describes
+  when formatting works.
+- **Save** writes every changed file of the project. Its shortcut is Ctrl+S. Section "Projects and files" explains
+  what happens when a file changed somewhere else.
+- **Full screen** shows the runner over the whole screen. Press Escape to leave full screen.
+- **Handbook** opens this handbook. Section "The handbook and F1" below describes the handbook buttons.
+
+Beside the buttons, the toolbar shows the name of the open project and a short status. The status tells you what the
+runner is doing. It shows one of these words:
+
+- **Ready** when no program is running.
+- **Building** while the compiler works on the project.
+- **Running** while the program runs.
+- **Waiting for input** when the program waits for you to type a line and press Enter.
+- **Sleeping** when the program pauses for a moment on purpose.
+- **Press a key** when the program waits for a key press.
+
+## Projects and files
+
+A *project* is a folder of WasBas files. The IDE keeps every project in a folder called `WasBas`, which lives in your
+AuraGo files. Each project is a folder whose name you choose, such as `WasBas/My program`. The folder holds a file
+named `wasbas.json` and the `.bas` files of the program. A `.bas` file is the text of a WasBas program or part of a
+program.
+
+The file `wasbas.json` names the *entry file*, the file that starts the program. A new project has this content:
+
+```text
+{
+  "entry": "src/main.bas"
+}
+```
+
+When the IDE opens a project, it looks for the entry file in this order: the file that `wasbas.json` names, then
+`src/main.bas`, then `main.bas`, and then the only `.bas` file of the project, if there is one. A project can have
+more `.bas` files, in folders as deep as you like. The statements of the entry file form the program. Other files
+hold code that the program can use through `Import`. Chapter 21 explains modules.
+
+A project can hold up to 200 `.bas` files. When a project has more, the IDE opens the first 200 and tells you.
+
+### Creating a project
+
+Click the plus button beside *Projects*, and type a name for the new project. A name starts with a letter or a digit,
+and it can contain letters, digits, spaces, dots, dashes and underscores. It can be up to 64 characters long, and it
+cannot end in a dot or a space. The IDE creates the folder with the file `wasbas.json` and a file `src/main.bas`. The
+file `src/main.bas` starts with a comment that holds the project name, and then one line of program text. In a new
+project it looks like this:
+
+```text
+' My program
+Print "Hello, WasBas!"
+```
+
+The line `' My program` is a *comment*. The IDE writes a comment in every new file, so that you can see its name. Chapter
+3 explains comments and the `Print` line.
+
+### Adding a file
+
+Click the plus button in the row of tabs, and type a path for the new file, such as `src/util.bas`. The path must end
+in `.bas`. You can write folders in the path with a slash between them. The IDE creates the file with a comment line
+that holds its file name, and it opens the file in a new tab. A file name can use letters, digits, spaces, dots,
+dashes and underscores. A name that already exists is refused.
+
+The row of tabs shows one tab for each `.bas` file of the project. Click a tab to show that file in the editor. The
+Left and Right arrow keys move between the tabs when a tab has the focus. A tab whose text has changed and has not
+been saved says so in its tooltip, with the words "(unsaved)".
+
+### Opening one file
+
+A `.bas` file outside a `WasBas` project folder opens as a *single-file project*. Its label in the toolbar ends in
+"(single file)". The IDE does not scan the folder that holds such a file, so the file stands alone. You can run it and
+save it like any other file.
+
+### Saving
+
+Click Save, or press Ctrl+S. The IDE writes every changed file of the project. When the save succeeds, a short
+message appears in the toolbar. When a file has changed in another place since you opened it, the IDE does not
+overwrite that change. It asks you what to do. You can replace the file,
+or keep both versions. When you keep both, your text goes to a new file, and the message names that file.
+
+### Examples and read-only workspaces
+
+The examples that come with WasBas are listed under *Examples*. Click an example to copy it into a new project of
+your own. The copy opens in the editor, and you can change it and save it. Section "The examples gallery" below
+explains the gallery in detail.
+
+Some AuraGo workspaces are read-only. The IDE then shows the note "The workspace is read-only: programs run, but
+changes cannot be saved." In a read-only workspace an example opens as a *preview*. A preview runs, and you can
+change its text, but the Save button stays off. The label of a preview ends in "(preview, read-only)".
+
+## Running a program
+
+Press F5 or click Run. The IDE does three things in order. First it builds the project, which means it compiles every
+`.bas` file into a program. Then it starts the program in the runner. Then the runner shows the program's screen.
+The status in the toolbar changes from Building to Running while these steps happen.
+
+The runner shows the *text screen*. The text screen has 25 rows and 80 columns. Text that the program prints appears
+there, and the runner also shows the input line that the program waits for. When the program draws, the runner also
+shows the graphics screen. Chapter 3 explains the text screen in detail, and Part III explains the graphics screen.
+
+### Typing into a program
+
+When the program asks for a value with `Input` or `LineInput`, the runner shows the question with a blinking cursor
+after it. Type your answer there and press Enter. The answer then appears in the console too, after the question. The
+console keeps a record of the whole conversation, which is why the handbook shows each answer after its question.
+Chapter 5 explains input.
+
+### Stopping and restarting
+
+Click Stop, or press Shift+F5, to end a program. A program that ends by itself is finished, and the console says
+"Program finished (exit code 0)". A program that you stopped says "Program stopped".
+
+Click Restart to run the program again from the beginning. Use Restart after you change a program and want to see
+the new result, or after a program has stopped in a state you do not want.
+
+### Full screen
+
+Click Full screen to show the runner over the whole screen. Full screen is the best view for a game or a picture.
+Press Escape to return to the normal window.
+
+### Build errors and runtime errors
+
+A program with errors does not run. The IDE shows the errors in the problems list, and it selects the Problems tab.
+The console says how many errors there are, in the words "Build failed with 2 errors" with the actual count. Section
+"Reading a diagnostic" explains how to read each error.
+
+A program that compiles can still stop with a *runtime error*. A runtime error happens while the program runs, for
+example when it divides a number by zero or uses a row that does not exist on the screen. The console then shows a
+line such as:
+
+```text
+Runtime error 11: Division by zero (line 5)
+```
+
+The line of the console offers two buttons. A *Go to line* button moves the editor to the line where the error
+happened. A question mark button opens the handbook entry for that error. Appendix B lists every runtime error.
+
+## The console, the problems list and the output tab
+
+The bottom panel has three tabs. Click a tab to show its contents. The tabs keep their contents while you work in the
+editor.
+
+### Console
+
+The console shows the text that the program prints, in the order it was printed. Under the text, the console shows
+one line that tells you how the last run ended: finished, stopped, or stopped with a runtime error. A Clear button,
+at the right end of the bar above the console, empties the console. Clearing the console does not change the program or the problems
+list.
+
+The console keeps every line that the program prints, even when the program clears the screen. This matters for the
+examples in later chapters. The runner shows only what is on the screen. The console shows all of it.
+
+### Problems
+
+The problems list shows every error and warning that the checker found in the last check or build. The tab shows a
+number, which is the count of problems. The tab says "No problems" when the list is empty. Click a problem to move
+the editor to the line where it starts.
+
+### Output
+
+The output tab shows what the last build produced. After a build that succeeded, it names the entry file and the
+profile, gives the size of the program in bytes, and lists the modules and imports that the program uses. After a
+build that failed, the tab says how many errors there were. The tab says "No build yet" before the first build.
+
+## Reading a diagnostic
+
+The checker reports every problem it finds as a *diagnostic*. A diagnostic has a severity, a code, a message and a
+location. Each problem in the problems list shows all four:
+
+```text
+error    WB1002    Unterminated string literal    src/main.bas:1:1
+```
+
+From left to right, the row shows:
+
+- **The severity dot.** The dot shows the severity, and its tooltip names it: Error, Warning, Information or Hint. An
+  error stops the program from running. A warning tells you about something that probably does not do what you
+  meant, and the program still runs. Information and hints are notes that you may read or ignore.
+- **The code.** Each code has a number that never changes, such as WB1002. A code always leads to the same entry in
+  Appendix A.
+- **The message.** The message describes the problem in words.
+- **The location.** The location gives the file, then the line and the column where the problem starts. Lines and
+  columns count from 1.
+
+A question mark button stands beside each code in the problems list. Click it to open the entry for that code in
+Appendix A. Appendix A explains the cause of each error and shows the fix.
+
+The checker runs by itself while you type. It checks the file 300 milliseconds after you stop typing. The editor
+marks each problem in the text, and the problems list changes with it. Fix the problems from the top of the list
+down. One mistake can cause several problems, and fixing the first one often clears the others.
+
+Here is a program with an error. The line starts a text and does not close it. The program does not compile. The
+entry for its code, WB1002, is in Appendix A:
+
+```basic error=WB1002 title="A text without its closing quotation mark"
+"Hello
+```
+
+> [!NOTE]
+> Lines and columns in a message count from 1. The first character of a line is in column 1, and the first line of a
+> file is line 1.
+
+> [!WARNING]
+> A warning does not stop the program, but it still points at a real problem. Most warnings say that a variable is not
+> used, or that a value was rounded. Read each warning, and fix it before you rely on the result.
+
+## The editor
+
+The editor is the area in which you type programs. It has the features that you expect from a code editor:
+
+- **Colors.** The editor colors keywords, names, text and comments in different colors, so that the structure of a
+  program is clear to see.
+- **Hover.** Point at a name for a moment. The editor shows the signature of a builtin, or the kind and type of a name
+  that you declared.
+- **Completion.** Press Ctrl+Space to see the names that fit at the cursor. The list holds keywords, builtins and the
+  names that are in scope.
+- **Go to definition.** Press F12 with the cursor on a name. The editor moves to the place where the name is declared.
+  When it finds no declaration, it says "No definition found".
+- **Format.** Press Shift+Alt+F, or click Format. The editor rearranges the text of the current file. It changes
+  nothing when the file has syntax errors, and it says "Fix the syntax errors before formatting" instead. When the
+  file is formatted, the editor says "Formatted".
+- **Search.** Press Ctrl+F to open the search panel of the editor.
+- **Help.** Press F1 with the cursor on a word. The handbook opens at the entry for that word. Section "The handbook and
+  F1" describes this in detail.
+
+A small status pill in a corner of the editor shows the word "Checking" while the checker works, the number of
+problems, and short notices such as "Formatted". The toolbar shows the line and the column of the cursor.
+
+## The examples gallery
+
+The left column lists the examples under *Examples*. Each example has a title and a short description. Click one to
+open it:
+
+- In a writable workspace, the example is copied into a new project of its own, and the copy opens in the editor.
+  The copy is an ordinary project. You can change it and save it, and the original example stays unchanged.
+- In a read-only workspace, the example opens as a preview. It runs, and you can change its text, but you cannot save
+  it.
+
+The examples show a range of WasBas programs, from short programs that draw a single picture to longer games and
+simulations. Each example is a complete program. Read an example after you finish Part I, and run it, to see how a
+larger program is built.
+
+## The handbook and F1
+
+The handbook is the book you are reading now. The IDE gives you three ways to reach it:
+
+- **The Handbook button** in the toolbar opens the handbook at its first chapter. The tooltip of the button says that
+  F1 looks up the word at the cursor.
+- **F1 in the editor** looks up the word under the cursor. If the handbook has an entry for that word, the entry
+  opens at once. If the handbook has no entry for the word, the handbook searches for it, and the search lists the
+  places where the word appears.
+- **The question mark buttons** in the problems list and in the console open the entry for an error code or a runtime
+  error. Each button opens the entry of its own error.
+
+Use F1 when you see a keyword and want to know what it does. Use the question mark buttons when the IDE reports an
+error that you do not understand.
+
+When you open an example from the handbook with its "Open in editor" button, the example opens in WasBas as a preview.
+It runs at once, and you can change its text, but the preview cannot be saved. To keep your changes, copy the text
+first. Then create a new project with the plus button beside *Projects*, and paste the text into its file.
+
+## Common mistakes
+
+Four mistakes come up again and again when readers start with the IDE:
+
+- **Trying to save a preview.** A preview cannot be saved. The Save button stays off for a preview. Copy the text
+  into a project of your own before you change it.
+- **Running a program with errors.** A program with errors does not run. Look at the problems list, and fix the errors
+  from the top down. The console says "Build failed" and selects the Problems tab for you.
+- **Forgetting the closing quotation mark.** A text that is not closed stops the build with the error WB1002. The
+  example in section "Reading a diagnostic" shows this error.
+- **Expecting `Cls` to empty the console.** The command `Cls` clears the screen of the runner. The console keeps every
+  line that the program has printed. Chapter 3 explains the difference.
+
+## Summary
+
+- The IDE has a toolbar, a left column with projects and examples, the editor, the runner and a bottom panel with the
+  console, the problems list and the output tab.
+- F5 runs the program, and Shift+F5 stops it. Restart runs it again. Ctrl+S saves every changed file.
+- A project is a folder under `WasBas` that holds `wasbas.json` and the `.bas` files. The entry file starts the program.
+- The checker reports each problem with a severity, a code, a message and a location. A question mark button opens the
+  entry for the code in Appendix A.
+- F1 in the editor opens the handbook at the word under the cursor, and the question mark buttons open the entries for
+  errors.
+
+## Exercises
+
+1. Create a project named `Practice`. Name the file that the IDE opens first, and the file that the project holds.
+2. Add the file `src/helpers.bas` to the project. Name the first line that the IDE writes into it.
+3. Change the text of a file, and press Ctrl+S. Describe the message that appears, and the tab that changes.
+4. Open an example from the gallery. Decide whether the example is now a project of your own, or a preview.
+5. Type a line with a text that is not closed into the editor. Read the problems list, and click its question mark
+   button. Name the entry that opens.
+6. Find the status that the runner shows while a program waits for you to type. Name the word.
+
+## Solutions
+
+1. The IDE opens `src/main.bas`, and the project holds the file `wasbas.json`, which names `src/main.bas` as its
+   entry file. The folder is `WasBas/Practice`.
+2. The first line is `' helpers.bas`. It is a comment that holds the file name.
+3. The message "Saved" appears in the toolbar for a few seconds. The tab of the file no longer says "(unsaved)" in its
+   tooltip.
+4. In a writable workspace the example is a new project of your own, and you can save it. In a read-only workspace it
+   is a preview, and Save stays off.
+5. The problems list shows the error WB1002, "Unterminated string literal". The question mark button opens the entry
+   for WB1002 in Appendix A.
+6. The status reads "Waiting for input".

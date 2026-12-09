@@ -122,6 +122,214 @@
       "words": "negative its minus sign place chapter 3 explains this detail word italics placeholder square brackets optional words separated by vertical bar braces are choice three dots mean before them may repeat search finds teaches print entry for your first"
     },
     {
+      "id": "ide",
+      "chapter": "ide",
+      "kind": "chapter",
+      "title": "The WasBas IDE",
+      "text": "A tour of the WasBas window, with its projects, editor, runner, console, problems list, examples and handbook buttons.",
+      "words": ""
+    },
+    {
+      "id": "ide--the-window-at-a-glance",
+      "chapter": "ide",
+      "kind": "section",
+      "title": "The window at a glance",
+      "text": "The WasBas window is split into several areas. Each area has one job: The toolbar runs across the top of the window. It holds the buttons that run, stop and restart a program, the build profile, and the buttons for formatting, saving, full screen and the handbook. The left column holds two lists. T…",
+      "words": "upper list projects shows your lower examples example programs come with center editor above row tabs tab file project you are working on right pane runner text graphics when draws picture also takes keyboard input while running bottom panel three console problems output what prints errors warnings checker found result last looks like this sketch map not narrow moves below so keeps its width"
+    },
+    {
+      "id": "ide--the-toolbar",
+      "chapter": "ide",
+      "kind": "section",
+      "title": "The toolbar",
+      "text": "Each button of the toolbar does one thing. Some buttons have a shortcut key, which is shown in the tooltip when you point at the button. Run builds the project and starts the program. Its shortcut is F5. The button is off when the project has no .bas file. Stop ends a running program. Its shortcut…",
+      "words": "shift it works runner too that not answer request half second replaced by fresh console says so restart stops runs again changed since last same what new version first build profile chooses how built profiles are called debug ide release selected your choice remembered this browser changes compiler but prints every only loop never behaves differently with limit error lets chapter 40 explains differences between format arranges text current alt f section editor below describes formatting save writes ctrl s projects files happens somewhere else full screen shows over whole press escape to leave handbook opens f1 beside name open short status tells doing these words ready building while on waiting for input waits type line enter sleeping pauses moment purpose"
+    },
+    {
+      "id": "ide--projects-and-files",
+      "chapter": "ide",
+      "kind": "section",
+      "title": "Projects and files",
+      "text": "A project is a folder of WasBas files. The IDE keeps every project in a folder called WasBas, which lives in your AuraGo files. Each project is a folder whose name you choose, such as WasBas/My program. The folder holds a file named wasbas.json and the .bas files of the program. A .bas file is the…",
+      "words": "text or part names entry that starts new has this content when opens it looks for order then src main only if there one can have more folders deep like statements form other hold code use through import chapter 21 explains modules up to 200 first tells"
+    },
+    {
+      "id": "ide--creating-a-project",
+      "chapter": "ide",
+      "kind": "section",
+      "title": "Creating a project",
+      "text": "Click the plus button beside Projects, and type a name for the new project. A name starts with a letter or a digit, and it can contain letters, digits, spaces, dots, dashes and underscores. It can be up to 64 characters long, and it cannot end in a dot or a space. The IDE creates the folder with th…",
+      "words": "file wasbas json src main bas comment that holds then one line of program text looks like this my is writes every so you see its chapter 3 explains comments print"
+    },
+    {
+      "id": "ide--adding-a-file",
+      "chapter": "ide",
+      "kind": "section",
+      "title": "Adding a file",
+      "text": "Click the plus button in the row of tabs, and type a path for the new file, such as src/util.bas. The path must end in .bas. You can write folders in the path with a slash between them. The IDE creates the file with a comment line that holds its file name, and it opens the file in a new tab. A file…",
+      "words": "use letters digits spaces dots dashes underscores already exists is refused shows one each project to show editor left right arrow keys move when has focus whose text changed not been saved says so tooltip words unsaved"
+    },
+    {
+      "id": "ide--opening-one-file",
+      "chapter": "ide",
+      "kind": "section",
+      "title": "Opening one file",
+      "text": "A .bas file outside a WasBas project folder opens as a single-file project. Its label in the toolbar ends in \"(single file)\". The IDE does not scan the folder that holds such a file, so the file stands alone. You can run it and save it like any other file.",
+      "words": ""
+    },
+    {
+      "id": "ide--saving",
+      "chapter": "ide",
+      "kind": "section",
+      "title": "Saving",
+      "text": "Click Save, or press Ctrl+S. The IDE writes every changed file of the project. When the save succeeds, a short message appears in the toolbar. When a file has changed in another place since you opened it, the IDE does not overwrite that change. It asks you what to do. You can replace the file, or k…",
+      "words": "keep both versions your text goes new and names"
+    },
+    {
+      "id": "ide--examples-and-read-only-workspaces",
+      "chapter": "ide",
+      "kind": "section",
+      "title": "Examples and read-only workspaces",
+      "text": "The examples that come with WasBas are listed under Examples. Click an example to copy it into a new project of your own. The copy opens in the editor, and you can change it and save it. Section \"The examples gallery\" below explains the gallery in detail. Some AuraGo workspaces are read-only. The I…",
+      "words": "ide then shows note workspace is programs run but changes cannot be saved as preview runs its text button stays off label ends"
+    },
+    {
+      "id": "ide--running-a-program",
+      "chapter": "ide",
+      "kind": "section",
+      "title": "Running a program",
+      "text": "Press F5 or click Run. The IDE does three things in order. First it builds the project, which means it compiles every .bas file into a program. Then it starts the program in the runner. Then the runner shows the program's screen. The status in the toolbar changes from Building to Running while thes…",
+      "words": "these steps happen text has 25 rows and 80 columns that prints appears there also input line waits for when draws graphics chapter 3 explains detail part iii"
+    },
+    {
+      "id": "ide--typing-into-a-program",
+      "chapter": "ide",
+      "kind": "section",
+      "title": "Typing into a program",
+      "text": "When the program asks for a value with Input or LineInput, the runner shows the question with a blinking cursor after it. Type your answer there and press Enter. The answer then appears in the console too, after the question. The console keeps a record of the whole conversation, which is why the ha…",
+      "words": "handbook each its chapter 5 explains"
+    },
+    {
+      "id": "ide--stopping-and-restarting",
+      "chapter": "ide",
+      "kind": "section",
+      "title": "Stopping and restarting",
+      "text": "Click Stop, or press Shift+F5, to end a program. A program that ends by itself is finished, and the console says \"Program finished (exit code 0)\". A program that you stopped says \"Program stopped\". Click Restart to run the program again from the beginning. Use Restart after you change a program and…",
+      "words": "want see new result has in state do not"
+    },
+    {
+      "id": "ide--full-screen",
+      "chapter": "ide",
+      "kind": "section",
+      "title": "Full screen",
+      "text": "Click Full screen to show the runner over the whole screen. Full screen is the best view for a game or a picture. Press Escape to return to the normal window.",
+      "words": ""
+    },
+    {
+      "id": "ide--build-errors-and-runtime-errors",
+      "chapter": "ide",
+      "kind": "section",
+      "title": "Build errors and runtime errors",
+      "text": "A program with errors does not run. The IDE shows the errors in the problems list, and it selects the Problems tab. The console says how many errors there are, in the words \"Build failed with 2 errors\" with the actual count. Section \"Reading a diagnostic\" explains how to read each error. A program…",
+      "words": "that compiles can still stop happens while runs for example when divides number by zero or uses row exist on screen then line such as of offers two buttons go button moves editor where happened question mark opens handbook entry appendix b lists every"
+    },
+    {
+      "id": "ide--the-console-the-problems-list-and-the-output-tab",
+      "chapter": "ide",
+      "kind": "section",
+      "title": "The console, the problems list and the output tab",
+      "text": "The bottom panel has three tabs. Click a tab to show its contents. The tabs keep their contents while you work in the editor.",
+      "words": ""
+    },
+    {
+      "id": "ide--console",
+      "chapter": "ide",
+      "kind": "section",
+      "title": "Console",
+      "text": "The console shows the text that the program prints, in the order it was printed. Under the text, the console shows one line that tells you how the last run ended: finished, stopped, or stopped with a runtime error. A Clear button, at the right end of the bar above the console, empties the console.…",
+      "words": "clearing does not change problems list keeps every even when clears screen this matters for examples later chapters runner only what is on all"
+    },
+    {
+      "id": "ide--problems",
+      "chapter": "ide",
+      "kind": "section",
+      "title": "Problems",
+      "text": "The problems list shows every error and warning that the checker found in the last check or build. The tab shows a number, which is the count of problems. The tab says \"No problems\" when the list is empty. Click a problem to move the editor to the line where it starts.",
+      "words": ""
+    },
+    {
+      "id": "ide--output",
+      "chapter": "ide",
+      "kind": "section",
+      "title": "Output",
+      "text": "The output tab shows what the last build produced. After a build that succeeded, it names the entry file and the profile, gives the size of the program in bytes, and lists the modules and imports that the program uses. After a build that failed, the tab says how many errors there were. The tab says…",
+      "words": "no yet before first"
+    },
+    {
+      "id": "ide--reading-a-diagnostic",
+      "chapter": "ide",
+      "kind": "section",
+      "title": "Reading a diagnostic",
+      "text": "The checker reports every problem it finds as a diagnostic. A diagnostic has a severity, a code, a message and a location. Each problem in the problems list shows all four: From left to right, the row shows: The severity dot. The dot shows the severity, and its tooltip names it: Error, Warning, Inf…",
+      "words": "information or hint an stops program running tells you about something that probably does not do what meant still runs hints are notes may read ignore number never changes such wb1002 always leads same entry appendix describes words gives file then line column where starts lines columns count 1 question mark button stands beside click open for explains cause of fix by itself while type checks 300 milliseconds after stop typing editor marks text with top down one mistake can several fixing first often clears others here is close compile character but points at real most warnings say variable used value was rounded before rely on result"
+    },
+    {
+      "id": "ide--the-editor",
+      "chapter": "ide",
+      "kind": "section",
+      "title": "The editor",
+      "text": "The editor is the area in which you type programs. It has the features that you expect from a code editor: Colors. The editor colors keywords, names, text and comments in different colors, so that the structure of a program is clear to see. Hover. Point at a name for a moment. The editor shows the…",
+      "words": "signature builtin or kind declared completion press ctrl space fit cursor list holds builtins are scope go definition f12 with on moves place where when finds no declaration says found format shift alt f click rearranges current file changes nothing syntax errors fix before formatting instead formatted search open panel help f1 word handbook opens entry section describes this detail small status pill corner checking while checker works number problems short notices such as toolbar line column"
+    },
+    {
+      "id": "ide--the-examples-gallery",
+      "chapter": "ide",
+      "kind": "section",
+      "title": "The examples gallery",
+      "text": "The left column lists the examples under Examples. Each example has a title and a short description. Click one to open it: In a writable workspace, the example is copied into a new project of its own, and the copy opens in the editor. The copy is an ordinary project. You can change it and save it,…",
+      "words": "original stays unchanged read only as preview runs text but cannot show range wasbas programs from that draw single picture longer games simulations complete program after finish part i run see how larger built"
+    },
+    {
+      "id": "ide--the-handbook-and-f1",
+      "chapter": "ide",
+      "kind": "section",
+      "title": "The handbook and F1",
+      "text": "The handbook is the book you are reading now. The IDE gives you three ways to reach it: The Handbook button in the toolbar opens the handbook at its first chapter. The tooltip of the button says that F1 looks up the word at the cursor. F1 in the editor looks up the word under the cursor. If the han…",
+      "words": "has an entry for once no searches search lists places where appears question mark buttons problems list console open error code or a runtime each own use when see keyword want know what does reports do not understand example from with wasbas as preview runs can change text but cannot be saved keep your changes copy then create new project plus beside projects paste into file"
+    },
+    {
+      "id": "ide--common-mistakes",
+      "chapter": "ide",
+      "kind": "section",
+      "title": "Common mistakes",
+      "text": "Four mistakes come up again and again when readers start with the IDE: Trying to save a preview. A preview cannot be saved. The Save button stays off for a preview. Copy the text into a project of your own before you change it. Running a program with errors. A program with errors does not run. Look…",
+      "words": "at problems list fix from top down console says build failed selects tab forgetting closing quotation mark that is closed stops error wb1002 example in section reading diagnostic shows this expecting cls empty command clears screen runner keeps every line has printed chapter 3 explains difference"
+    },
+    {
+      "id": "ide--summary",
+      "chapter": "ide",
+      "kind": "section",
+      "title": "Summary",
+      "text": "The IDE has a toolbar, a left column with projects and examples, the editor, the runner and a bottom panel with the console, the problems list and the output tab. F5 runs the program, and Shift+F5 stops it. Restart runs it again. Ctrl+S saves every changed file. A project is a folder under WasBas t…",
+      "words": "that holds json bas files entry starts checker reports each problem severity code message location question mark button opens for in appendix f1 handbook at word cursor buttons open entries errors"
+    },
+    {
+      "id": "ide--exercises",
+      "chapter": "ide",
+      "kind": "section",
+      "title": "Exercises",
+      "text": "Create a project named Practice. Name the file that the IDE opens first, and the file that the project holds. Add the file src/helpers.bas to the project. Name the first line that the IDE writes into it. Change the text of a file, and press Ctrl+S. Describe the message that appears, and the tab tha…",
+      "words": "changes open an example from gallery decide whether is now your own or preview type with not closed editor read problems list click its question mark button entry find status runner shows while program waits for you word"
+    },
+    {
+      "id": "ide--solutions",
+      "chapter": "ide",
+      "kind": "section",
+      "title": "Solutions",
+      "text": "The IDE opens src/main.bas, and the project holds the file wasbas.json, which names src/main.bas as its entry file. The folder is WasBas/Practice. The first line is ' helpers.bas. It is a comment that holds the file name. The message \"Saved\" appears in the toolbar for a few seconds. The tab of the…",
+      "words": "no longer says unsaved tooltip writable workspace example new your own you can save read only preview stays off problems list shows error wb1002 unterminated string literal question mark button appendix status reads waiting input"
+    },
+    {
       "id": "loops",
       "chapter": "loops",
       "kind": "chapter",

@@ -61,6 +61,110 @@
       "chapter": "welcome",
       "title": "Solutions"
     },
+    "ide": {
+      "chapter": "ide",
+      "title": "The WasBas IDE"
+    },
+    "ide--the-window-at-a-glance": {
+      "chapter": "ide",
+      "title": "The window at a glance"
+    },
+    "ide--the-toolbar": {
+      "chapter": "ide",
+      "title": "The toolbar"
+    },
+    "ide--projects-and-files": {
+      "chapter": "ide",
+      "title": "Projects and files"
+    },
+    "ide--creating-a-project": {
+      "chapter": "ide",
+      "title": "Creating a project"
+    },
+    "ide--adding-a-file": {
+      "chapter": "ide",
+      "title": "Adding a file"
+    },
+    "ide--opening-one-file": {
+      "chapter": "ide",
+      "title": "Opening one file"
+    },
+    "ide--saving": {
+      "chapter": "ide",
+      "title": "Saving"
+    },
+    "ide--examples-and-read-only-workspaces": {
+      "chapter": "ide",
+      "title": "Examples and read-only workspaces"
+    },
+    "ide--running-a-program": {
+      "chapter": "ide",
+      "title": "Running a program"
+    },
+    "ide--typing-into-a-program": {
+      "chapter": "ide",
+      "title": "Typing into a program"
+    },
+    "ide--stopping-and-restarting": {
+      "chapter": "ide",
+      "title": "Stopping and restarting"
+    },
+    "ide--full-screen": {
+      "chapter": "ide",
+      "title": "Full screen"
+    },
+    "ide--build-errors-and-runtime-errors": {
+      "chapter": "ide",
+      "title": "Build errors and runtime errors"
+    },
+    "ide--the-console-the-problems-list-and-the-output-tab": {
+      "chapter": "ide",
+      "title": "The console, the problems list and the output tab"
+    },
+    "ide--console": {
+      "chapter": "ide",
+      "title": "Console"
+    },
+    "ide--problems": {
+      "chapter": "ide",
+      "title": "Problems"
+    },
+    "ide--output": {
+      "chapter": "ide",
+      "title": "Output"
+    },
+    "ide--reading-a-diagnostic": {
+      "chapter": "ide",
+      "title": "Reading a diagnostic"
+    },
+    "ide--the-editor": {
+      "chapter": "ide",
+      "title": "The editor"
+    },
+    "ide--the-examples-gallery": {
+      "chapter": "ide",
+      "title": "The examples gallery"
+    },
+    "ide--the-handbook-and-f1": {
+      "chapter": "ide",
+      "title": "The handbook and F1"
+    },
+    "ide--common-mistakes": {
+      "chapter": "ide",
+      "title": "Common mistakes"
+    },
+    "ide--summary": {
+      "chapter": "ide",
+      "title": "Summary"
+    },
+    "ide--exercises": {
+      "chapter": "ide",
+      "title": "Exercises"
+    },
+    "ide--solutions": {
+      "chapter": "ide",
+      "title": "Solutions"
+    },
     "loops": {
       "chapter": "loops",
       "title": "Repeating things"

@@ -91,6 +91,140 @@
           ]
         },
         {
+          "id": "ide",
+          "label": "2",
+          "title": "The WasBas IDE",
+          "summary": "A tour of the WasBas window, with its projects, editor, runner, console, problems list, examples and handbook buttons.",
+          "file": "chapters/ide.html",
+          "sections": [
+            {
+              "id": "ide--the-window-at-a-glance",
+              "title": "The window at a glance",
+              "level": 2
+            },
+            {
+              "id": "ide--the-toolbar",
+              "title": "The toolbar",
+              "level": 2
+            },
+            {
+              "id": "ide--projects-and-files",
+              "title": "Projects and files",
+              "level": 2
+            },
+            {
+              "id": "ide--creating-a-project",
+              "title": "Creating a project",
+              "level": 3
+            },
+            {
+              "id": "ide--adding-a-file",
+              "title": "Adding a file",
+              "level": 3
+            },
+            {
+              "id": "ide--opening-one-file",
+              "title": "Opening one file",
+              "level": 3
+            },
+            {
+              "id": "ide--saving",
+              "title": "Saving",
+              "level": 3
+            },
+            {
+              "id": "ide--examples-and-read-only-workspaces",
+              "title": "Examples and read-only workspaces",
+              "level": 3
+            },
+            {
+              "id": "ide--running-a-program",
+              "title": "Running a program",
+              "level": 2
+            },
+            {
+              "id": "ide--typing-into-a-program",
+              "title": "Typing into a program",
+              "level": 3
+            },
+            {
+              "id": "ide--stopping-and-restarting",
+              "title": "Stopping and restarting",
+              "level": 3
+            },
+            {
+              "id": "ide--full-screen",
+              "title": "Full screen",
+              "level": 3
+            },
+            {
+              "id": "ide--build-errors-and-runtime-errors",
+              "title": "Build errors and runtime errors",
+              "level": 3
+            },
+            {
+              "id": "ide--the-console-the-problems-list-and-the-output-tab",
+              "title": "The console, the problems list and the output tab",
+              "level": 2
+            },
+            {
+              "id": "ide--console",
+              "title": "Console",
+              "level": 3
+            },
+            {
+              "id": "ide--problems",
+              "title": "Problems",
+              "level": 3
+            },
+            {
+              "id": "ide--output",
+              "title": "Output",
+              "level": 3
+            },
+            {
+              "id": "ide--reading-a-diagnostic",
+              "title": "Reading a diagnostic",
+              "level": 2
+            },
+            {
+              "id": "ide--the-editor",
+              "title": "The editor",
+              "level": 2
+            },
+            {
+              "id": "ide--the-examples-gallery",
+              "title": "The examples gallery",
+              "level": 2
+            },
+            {
+              "id": "ide--the-handbook-and-f1",
+              "title": "The handbook and F1",
+              "level": 2
+            },
+            {
+              "id": "ide--common-mistakes",
+              "title": "Common mistakes",
+              "level": 2
+            },
+            {
+              "id": "ide--summary",
+              "title": "Summary",
+              "level": 2
+            },
+            {
+              "id": "ide--exercises",
+              "title": "Exercises",
+              "level": 2
+            },
+            {
+              "id": "ide--solutions",
+              "title": "Solutions",
+              "level": 2
+            }
+          ]
+        },
+        {
           "id": "loops",
           "label": "7",
           "title": "Repeating things",

@@ -2,6 +2,28 @@
   "version": 1,
   "examples": [
     {
+      "id": "ide-1",
+      "chapter": "ide",
+      "source": "en/02-ide.md",
+      "line": 257,
+      "title": "A text without its closing quotation mark",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "\"Hello\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1002",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
       "id": "loops-1",
       "chapter": "loops",
       "source": "en/07-loops.md",
