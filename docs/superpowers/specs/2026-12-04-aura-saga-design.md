@@ -64,10 +64,10 @@ Three rules keep option 1 honest:
 | JS modules | `ui/js/desktop/apps/aura-saga/*.js`, classic IIFE scripts, namespace `window.AuraSaga` (`SG`), entry `AuraSagaApp` |
 | Load order | `assets/aura-saga/modules.json` (`file`, `kind: core\|dom`), mirrored in `module-loader.js` and a Go guard |
 | CSS | `ui/css/desktop-app-aura-saga.css` (split into `-stage`, `-panels` if it grows); prefix `sg-`, scoped under `.sg-app`, chrome from `--vd-mat-*` |
-| Story packs (shipped) | `ui/3d/aura-saga/v1/shelf.json`, `ui/3d/aura-saga/v1/<story>/` with the pack files, `art/*.webp`, `art/atlas.json`, `audio/*.ogg`, `audio/manifest.json`, `LICENSE.txt` |
+| Story packs (shipped) | `ui/3d/aura-saga/v1/shelf.json`, `ui/3d/aura-saga/v1/<story>/` with the pack files, `art/*.webp`, `art/atlas.json`, `audio/*.ogg`, `LICENSE.txt` (no `audio/manifest.json`: the shipped manifest had no reader; P4) |
 | UI text and base parser words | `ui/lang/aura-saga/<16 locales>.json` (`saga.ui.*`, `saga.lex.*`) |
 | Story text, names and aliases | `ui/lang/aura-saga/<story>/<locale>.json` (`saga.<story>.*`) |
-| Sources (not shipped) | `assets/aura-saga/stories/<story>/text/de/*.md`, `art-spec.json` (every Codex prompt and reference), `yue2-songs.json`, `glossary.json`, `tone.md`; `assets/aura-saga/parser-golden/<locale>.json` |
+| Sources (not shipped) | `assets/aura-saga/stories/<story>/text/de/*.md`, `art-spec.json` (every Codex prompt and reference), `songs.json` (amended in P4 from `yue2-songs.json`: each song has an `origin`, `yue2` or `synthetic`), `glossary.json`, `tone.md`; `assets/aura-saga/parser-golden/<locale>.json` |
 | Scripts | `scripts/aura-saga-new.mjs`, `aura-saga-text.mjs`, `aura-saga-lint.mjs`, `aura-saga-sim.mjs`, `aura-saga-i18n.mjs`, `build-aura-saga-art.py`, `build-aura-saga-audio.mjs`, `test-aura-saga-*.mjs` |
 | Go package | `internal/aurasaga/` (pack reader, prompt assembly, validation, narration cache) |
 | Handlers | `internal/server/aura_saga_handlers.go`, `aura_saga_ai.go`, `aura_saga_model.go`, `aura_saga_narrate.go` |
@@ -226,6 +226,16 @@ call, four in parallel; sprite sheets as regular grids with real alpha; alpha fo
 consistency through a written description plus a reference strip; people are kept out of background paintings; raw
 PNGs stay outside the repo; `art-spec.json` records every prompt.
 
+*P4 (as built).* One builder, `scripts/build-aura-saga-art.py` (`gen`, `build`, `contact`), turns `art-spec.json` into
+the story's `art/` folder, `atlas.json`, `provenance.json` and the shelf entry's `art` list. Codex makes every picture
+and sheet; the builder only crops, scales, cleans alpha and encodes WebP (quality 80). Raw PNGs, logs and contact sheets
+stay in `C:/disposable/aura-saga-art/<story>/`, and a dry run's raws are reused so the judged art is the shipped art.
+Sheets are regular grids stored as one row of equal cells, cropped to the union of the alpha boxes, pivot at the feet;
+a sheet that boils on the stage ships as one still frame. Place pictures, the prologue and the cover show no people and
+nothing the player can take. The cover replaces the painted cover once loaded. At an ending the stage shows the picture
+`ending_<id>` when the shelf lists it, and the ending page then sits in the lower part of the stage so the panel stays
+visible; without the picture the page covers the stage as before.
+
 | Per story | Count |
 |---|---|
 | Place pictures (1600×900 WebP) | 20 (fantasy: +8 drowned variants) |
@@ -242,8 +252,10 @@ For comparison, StarTrader's budget is 58 MiB plus 4 MiB of text.
 ## 10. Audio
 
 - **Songs for key scenes:** YuE2 Studio, instrumental, three per story (theme, turning point, endings). Same pipeline
-  as Aura Drift: `yue2-songs.json` with style prompt, bpm and the hash of the FLAC master (masters stay outside the
-  repo), encoding with silence trim, baked loop crossfade, loudness normalisation and Ogg Vorbis 96 kbps.
+  as Aura Drift: `songs.json` with style prompt, bpm, `origin` and the hash of the FLAC master (masters stay outside the
+  repo), encoding with silence trim, baked loop crossfade, loudness normalisation and Ogg Vorbis 96 kbps. A song loops
+  from its baked loop at a fixed level (`SONG_LEVEL` 0.4 of the music bus) when the story's `music` map names the cue;
+  a song that cannot be loaded or decoded falls back to the procedural mood of the same cue.
 - **Otherwise:** quiet procedural music per story preset (scale, tempo, voices; modelled on `runenpfad/music.js`) and
   procedural ambience beds with timed events (modelled on `minigolf-audio-synth.js`).
 - Own volume, mute and unlock, stored in localStorage, as every other game does.
@@ -283,7 +295,7 @@ For comparison, StarTrader's budget is 58 MiB plus 4 MiB of text.
 | P1 | Core engine, pack schema, linter, simulator, and a six-place test story that exercises all five mechanics, one AI window and one AI persona | approval | — | about 14 |
 | P2 | Stage, UI, procedural audio, saves, registration, UI and parser words in 16 locales | P1 | P3, P4 | about 18 |
 | P3 | Server AI, narrator, config, model picker | P1 | P2, P4 | about 12 |
-| P4 | Asset pipeline (Codex art, atlas, WebP, YuE2 encoding) proven on test-story art | — | P2, P3 | about 7 |
+| P4 | Asset pipeline (Codex art, atlas, WebP, YuE2 encoding) proven on test-story art. Done: the probe's art (12 pictures, 4 sheets) and one synthetic song ship | — | P2, P3 | about 7 |
 | P5 | Vertical slice: one complete story in German with real art, music, AI and narrator | P2–P4 | — | about 12 |
 | Gate | The user plays the slice: feel, prose, AI interludes, a run without AI, timing | P5 | — | — |
 | P6 | Stories 2–5, one work stream per story | gate | each other | 4 × 11 |

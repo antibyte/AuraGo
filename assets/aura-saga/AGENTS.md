@@ -290,6 +290,35 @@ costs the effect, not the game: run the linter.
 `true` entry exists, or when the player has set `dev.v1`; it carries the "Test story" ribbon) or `false`. The first
 `true` entry hides the probe. `TestAuraSagaShelf` checks that each id has a pack folder and each listed picture exists.
 
+### Art and songs (P4)
+
+- Work folder: `C:/disposable/aura-saga-art/<story>/` holds `raw/`, `logs/`, `contact/` and the song masters. Raw PNGs,
+  FLAC masters and logs never enter the repository.
+- `assets/aura-saga/stories/<story>/art-spec.json` is the single source of art: every prompt and every processing
+  parameter (pictures 1600x900, sheets as a grid with `cellH`, `refH` and clips). The builder writes `art/`, `atlas.json`,
+  `provenance.json` and the shelf entry's `art` list and `atlas` flag; never edit those by hand.
+- Builder (Python 3.13 with Pillow), with `CODEX` set to the Codex binary (else `codex` on `PATH`):
+  `py -3.13 scripts/build-aura-saga-art.py gen <story> [ids] [--force [ids]]` (one image per Codex call, four at a time,
+  reuses raws that exist), `... build <story>` (crop, scale, clean alpha, encode WebP, check everything before writing),
+  `... contact <story>` (contact sheets in `contact/`).
+- Water level: draw it into the picture and use a variant picture per level (the probe's `ufer` and `ufer_flut`); the
+  `pegel` effect is for places without a picture (lint warns about `pegel` on a place or variant that has one).
+- Judge the contact sheets before building: no people on place pictures, nothing the player can take, no text or logos,
+  sheets without boiling frames (a restless sheet ships as a still frame, `frames: [0]`), fog and transparency inside the
+  limits the builder prints. Then judge the composites on the stage, not the sheets alone.
+- Placing sprites: the pivot is at the feet. A sprite's `x`, `y` are fractions of the 1600x900 frame; `refH` is the
+  figure's height in 900-px picture units, so `scale` 1 draws it `refH` high. A regenerated picture needs its `stand` and
+  sprite positions checked again on a composite.
+- A variant shows a person in another pose through a sprite with `hit: { "kind": "person", "id": "<person>" }` (the probe's
+  `kind_flut` in `ufer.flut`); the person then gets no automatic sprite, and the hit still opens the talk.
+- Songs: `node scripts/build-aura-saga-audio.mjs <story>` encodes the masters named in
+  `assets/aura-saga/stories/<story>/songs.json` (one entry per song with `file`, `origin` `yue2` or `synthetic`, master
+  hash, loop and level data) into `audio/<name>.ogg`; `story.json` `music` maps a cue id to that file. A changed master
+  needs `--accept-new-master <id>`; `--make-test-master <id>` renders the synthetic probe master.
+- Checks: `node scripts/aura-saga-lint.mjs <story>` reports asset findings as `assets: ...`;
+  `node scripts/test-aura-saga-assets.mjs` keeps spec, shelf, files, atlas, provenance and songs in step. Budgets: 14 MiB of
+  art and audio per story (`fantasy` 18), 75 MiB for all stories, 3 MiB of locale text per story.
+
 ### Interface texts and how locale files become shipped files
 
 - The texts of the app itself (shelf, menu, refusals, the words of the command line) are not in a pack. They are

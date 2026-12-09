@@ -95,10 +95,12 @@ func auraSagaVersioned(fx *auraSagaFixtures) http.Handler {
 		if v := r.URL.Query().Get("v"); v != "" && v != auraSagaBuildVersion {
 			fx.note("stale-version", nil)
 			w.Header().Set("Cache-Control", "no-store")
+			w.Header().Set("X-Content-Type-Options", "nosniff")
 			http.Error(w, "Asset version changed. Reload this page.", http.StatusConflict)
 			return
 		}
 		fx.note("versioned", nil)
+		w.Header().Set("X-Content-Type-Options", "nosniff")
 		static.ServeHTTP(w, r)
 	})
 }
@@ -213,7 +215,7 @@ func (b *auraSagaBrowser) shot(nn int, station string) {
 		b.t.Fatal(err)
 	}
 	b.sleep(250 * time.Millisecond)
-	if err := os.WriteFile(filepath.Join(dir, fmt.Sprintf("aura-saga-p3-%02d-%s.png", nn, station)), b.page.MustScreenshot(), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, fmt.Sprintf("aura-saga-%02d-%s.png", nn, station)), b.page.MustScreenshot(), 0o644); err != nil {
 		b.t.Fatal(err)
 	}
 }
@@ -272,6 +274,9 @@ func TestDesktopAuraSagaBrowser(t *testing.T) {
 	if got := b.str(`()=>document.querySelector('.sg-cover[data-sg-story="probe"] .sg-cover-title')?.textContent||''`); got != "Die letzte Fähre" {
 		t.Fatalf("shelf: the probe cover title is %q", got)
 	}
+	// P4 station 1: the real cover picture replaces the painted cover (the real files go through the versioned handler).
+	b.wait(20*time.Second, "cover picture on the shelf", `()=>document.querySelector('.sg-cover[data-sg-story="probe"]')?.dataset.sgCover==='art'`)
+	b.shot(10, "shelf-cover")
 	b.check("shelf")
 
 	// 2. Enter opens the story; the prolog plays; the stage canvas has a size and is painted.
@@ -287,12 +292,20 @@ func TestDesktopAuraSagaBrowser(t *testing.T) {
 	if got := b.str(`()=>document.querySelector('.sg-app').dataset.sgMode`); got != "explore" {
 		t.Fatalf("prolog: mode is %q after the prolog, want explore", got)
 	}
+	// P4 station 2: the prolog picture is drawn without sprites, and the song of the cue starts after the beat's lines (the
+	// Enter presses of the prolog were the user gesture that unlocks audio).
+	b.wait(20*time.Second, "prolog picture drawn", `()=>{const a=window.AuraSagaApp.debug.snapshot().art;return !!a&&a.picture==='prolog'&&a.pictureDrawn===true&&a.drawn.length===0}`)
+	b.wait(20*time.Second, "the song plays", `()=>{const m=window.AuraSagaApp.debug.snapshot().music;return !!m&&m.kind==='song'&&m.id==='thema'&&m.status==='playing'}`)
+	b.shot(11, "prolog")
 	b.check("prolog")
 
 	// 3. A typed command: the log shows the text of the river.
 	page.MustElement("input.sg-cmd-input").MustInput("untersuche Fluss")
 	b.key(input.Enter)
 	b.idle()
+	// P4 station 3: the command left the prolog picture; the jetty is drawn with the ferryman's sprite.
+	b.wait(20*time.Second, "jetty picture with the ferryman", `()=>{const a=window.AuraSagaApp.debug.snapshot().art;return !!a&&a.picture==='steg'&&a.pictureDrawn===true&&a.drawn.indexOf('faehrmann')>=0}`)
+	b.shot(12, "jetty-sprite")
 	b.wait(20*time.Second, "log shows the river text", fmt.Sprintf(`()=>{const t=Array.from(document.querySelectorAll('.sg-log .sg-sr p, .sg-log .sg-line .sg-text')).map(n=>n.textContent).join(' ');return t.includes(%s)}`, auraSagaJSString(probe.riverStart)))
 	b.check("typed command")
 
@@ -548,6 +561,50 @@ func TestDesktopAuraSagaBrowser(t *testing.T) {
 	b.sleep(2 * time.Second)
 	if second := frames(); second != first {
 		t.Fatalf("reduced motion: the idle stage drew frames (%d to %d in 2 s)", first, second)
+	}
+	b.check("reduced motion")
+
+	// 10. P4 station 4: a fresh run to the ending bleiben (the walk of the probe suite: warten x3, pfeifen, choice bleiben).
+	// The ending picture swaps in only after it loaded and faded, so the check waits for it.
+	page.MustEval(`async()=>{await auditTest.closeWindow(auditTest.state.activeWindowId)}`)
+	b.wait(10*time.Second, "window closed", `()=>!document.querySelector('.sg-app')`)
+	if err := (proto.EmulationSetDeviceMetricsOverride{Width: 1280, Height: 800, DeviceScaleFactor: 1}).Call(page); err != nil {
+		t.Fatalf("resize for the ending walk: %v", err)
+	}
+	if err := (proto.EmulationSetEmulatedMedia{Features: []*proto.EmulationMediaFeature{{Name: "prefers-reduced-motion", Value: "no-preference"}}}).Call(page); err != nil {
+		t.Fatalf("emulate the motion preference: %v", err)
+	}
+	b.open()
+	b.startProbe()
+	for i := 0; i < 3; i++ {
+		b.say("warte")
+		b.idle()
+		// The third wait opens the dream window; press Enter until the story waits in explore mode again.
+		b.finishText(fmt.Sprintf("wait %d", i+1))
+	}
+	b.say("pfeife")
+	b.mode("beat")
+	b.wait(20*time.Second, "answer beat page", `()=>!!document.querySelector('.sg-page[data-sg-page="beat"] .sg-page-line')`)
+	b.key(input.Digit1)
+	b.wait(30*time.Second, "ending page", `()=>!!document.querySelector('.sg-page[data-sg-page="ending"]')`)
+	b.wait(20*time.Second, "ending picture", `()=>{const a=window.AuraSagaApp.debug.snapshot().art;return !!a&&a.picture==='ending_bleiben'&&a.pictureDrawn===true&&a.drawn.length===0}`)
+	if !b.page.MustHas(`.sg-page[data-sg-page="ending"][data-sg-art]`) {
+		t.Fatalf("ending: the page lacks data-sg-art; game: %s", b.snapshot())
+	}
+	// art.picture switches when the 1.5 s fade starts; the screenshot waits for the fade to end.
+	if os.Getenv("AURAGO_AURA_SAGA_SCREENSHOTS") != "" {
+		b.sleep(1800 * time.Millisecond)
+	}
+	b.shot(13, "ending")
+	b.check("ending")
+
+	// 11. Station 5: no request under /3d/aura-saga/ failed or met the version rule (check reports page errors; the counters
+	// say the files passed the rule).
+	if stale := fx.count("stale-version"); stale != 0 {
+		t.Fatalf("version rule: %d request(s) carried another build version", stale)
+	}
+	if bad := fx.unexpected(); len(bad) > 0 {
+		t.Fatalf("fixtures: requests no route answers: %v", bad)
 	}
 	b.check("end of the run")
 	t.Logf("fixture calls: %s", fx.summary())
