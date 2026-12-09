@@ -522,8 +522,71 @@ function p2aModelCore() {
     assert.equal(po.subtunes[0][0].restart, 0); M.validate(po);
 }
 
+function p2aModelExtras() {
+    const M = p2aM();
+    const s = p2aEdgeSong(M);
+    assert.deepEqual(Array.from(M.instrumentRecord(s, 1).subarray(0, 13)), [0x09, 0xA0, 1, 1, 0, 0, 0, 2, 9, 0x4C, 0x65, 0x61, 0x64]);
+
+    const gti = M.serializeInstrument(s, 63);
+    assert.equal(String.fromCharCode(...gti.subarray(0, 4)), 'GTI5');
+    const parsed = M.parseInstrument(gti);
+    assert.equal(parsed.instrument.name, 'F'.repeat(15)); assert.equal(parsed.instrument.gateTimer, 0x82);
+    assert.equal(parsed.parts[0].left.length, 253, 'wave part runs to the end of the table (pos 2 to 255, gettablepartlen)'); // deviation: plan said 252
+    assert.equal(parsed.parts[3].left.length, 1, 'speed part is one row');
+    assert.equal(parsed.parts[1].left.length, 0); assert.equal(parsed.ident, 'GTI5'); assert.equal(parsed.vibParam, 0);
+
+    const gti3 = p2aBytes('GTI3', 0x09, 0x00, 0, 1, 0, 0, 0, 0x02, 0x80, p2aStr('P', 16), 0, 2, 0x88, 0x10, 0x00, 0x30, 0, 0);
+    const p3 = M.parseInstrument(gti3);
+    assert.equal(p3.instrument.gateTimer, 0xC2); assert.equal(p3.instrument.firstWave, 0);
+    assert.deepEqual(Array.from(p3.parts[1].right), [0x00, 0x60], 'GTI3 pulse speed doubled');
+    const gti2 = p2aBytes('GTI2', 0x09, 0x00, 0, 0, 0, 0x05, 0x23, 0x02, 0x09, p2aStr('V', 16), 0, 0, 0);
+    const p2 = M.parseInstrument(gti2);
+    assert.equal(p2.ident, 'GTI2'); assert.equal(p2.vibParam, 0x23); assert.equal(p2.instrument.vibDelay, 5); assert.equal(p2.parts.length, 4);
+    p2aExpectCode(() => M.parseInstrument(p2aBytes('GTI9', 0)), 'unsupported_format');
+    p2aExpectCode(() => M.parseInstrument(p2aBytes('GTI5', 1, 2)), 'truncated');
+
+    const st = M.normalizeSettings({ multiplier: 40, adparam: -3, model: 7, playerAddr: 0x1234, zeroPage: 1, playerOptions: 0xFFFF, curve6581: 2000 });
+    assert.deepEqual([st.multiplier, st.adparam, st.model, st.playerAddr, st.zeroPage, st.playerOptions, st.curve6581], [16, 0, 1, 0x1200, 2, 0x3F8, 1000]);
+    assert.deepEqual(M.normalizeSettings(null), Object.assign({}, M.DEFAULT_SETTINGS));
+
+    // deviation: version 3, because the second SID address at 0x7A only exists from PSID v3
+    const hdr = new Uint8Array(0x7C + 4);
+    hdr.set(p2aBytes('PSID', 0x00, 0x03, 0x00, 0x7C, 0x00, 0x00, 0x10, 0x00, 0x10, 0x03, 0x00, 0x03, 0x00, 0x02, 0, 0, 0, 0));
+    hdr.set(p2aStr('Tune', 32), 0x16); hdr.set(p2aStr('Me', 32), 0x36); hdr.set(p2aStr('1987 X', 32), 0x56);
+    hdr[0x76] = 0x00; hdr[0x77] = 0x24; hdr[0x7A] = 0x42; hdr.set([0x00, 0x10, 0xEA, 0x60], 0x7C);
+    const h = M.parseSidHeader(hdr);
+    assert.deepEqual([h.magic, h.version, h.dataOffset, h.loadAddress, h.initAddress, h.playAddress, h.songs, h.startSong],
+        ['PSID', 3, 0x7C, 0x1000, 0x1000, 0x1003, 3, 2]);
+    assert.deepEqual([h.title, h.author, h.released, h.clock, h.models[0], h.sid2Address, h.sid3Address, h.basic, h.musPlayer, h.dataBytes],
+        ['Tune', 'Me', '1987 X', 1, 2, 0xD420, 0, false, false, 2]); // deviation: load address 0 means the first two data bytes are the address, so 2 payload bytes remain
+    assert.equal(M.parseSidHeader(p2aBytes('ABCD', new Array(130).fill(0))), null);
+    p2aExpectCode(() => M.parseSidHeader(hdr.subarray(0, 40)), 'bad_header');
+
+    const sl = M.parseSonglengths('; comment\r\n[Database]\r\n0123456789ABCDEF0123456789abcdef=1:05 0:30.500(G) 12:00\r\n');
+    assert.deepEqual(sl.get('0123456789abcdef0123456789abcdef'), [65000, 30500, 720000]);
+    const stil = M.parseStil('### header\r\n/MUSICIANS/H/Hubbard_Rob/\r\n  COMMENT: dir\r\n\r\n/MUSICIANS/H/Hubbard_Rob/Commando.sid\r\n  TITLE: Commando\r\n\r\n');
+    assert.equal(stil.get('/MUSICIANS/H/Hubbard_Rob/Commando.sid'), '  TITLE: Commando');
+    assert.equal(stil.get('/MUSICIANS/H/Hubbard_Rob/'), '  COMMENT: dir');
+
+    const regs = new Uint8Array(96);
+    const f = Math.round(440 * 16777216 / 985248);
+    regs[0] = f & 255; regs[1] = f >> 8; regs[2] = 0x00; regs[3] = 0x08; regs[4] = 0x41; regs[5] = 0x1A; regs[6] = 0xF3;
+    regs[0x15] = 0x05; regs[0x16] = 0x20; regs[0x17] = 0xF3; regs[0x18] = 0x1F;
+    const d = M.decodeRegs(regs, 0, 1);
+    assert.equal(d.voices[0].note, 0x60 + 57); assert.equal(d.voices[0].pulse, 0x800);
+    assert.ok(d.voices[0].wave.pulse && d.voices[0].wave.gate && !d.voices[0].wave.saw);
+    assert.deepEqual([d.voices[0].attack, d.voices[0].decay, d.voices[0].sustain, d.voices[0].release], [1, 10, 15, 3]);
+    assert.deepEqual([d.filter.cutoff, d.filter.resonance, d.filter.lp, d.filter.voice3off, d.volume], [0x105, 15, true, false, 15]);
+    assert.deepEqual(d.filter.route, [true, true, false, false]);
+    assert.equal(M.decodeRegs(regs, 0, 2).voices[0].note, 0x60 + 58); // deviation: the NTSC clock is faster, so the same register value sounds higher (plan said 56)
+
+    assert.equal(M.formatMs(65000), '1:05'); assert.equal(M.formatMs(0), '0:00'); assert.equal(M.formatMs(-5), '0:00');
+    assert.equal(M.hvscFileName('/MUSICIANS/H/Hubbard_Rob/Commando (v2).sid'), 'musicians__h__hubbard_rob__commando__v2_.sid');
+}
+
 async function p2aRuntime() {
     p2aModelCore();
+    p2aModelExtras();
     // p2aRuntime: end of calls
 }
 // ==== end p2aRuntime ====

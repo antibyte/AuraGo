@@ -502,10 +502,139 @@
       return { type: 'cells', cells: [{ pattern: at.pattern, row: 0, cmd: C.SETTEMPO, data: t }] };
   }
 
-  // ---- plan 2a Task 2 adds instruments, settings, SID header, text files and registers here ----
+  // ---- instrument files (saveinstrument gsong.c 127-175, loadinstrument 848-1228) ---------------
+
+  function partLen(t, num, pos) { // gettablepartlen, gtable.c 771-787
+      if (pos < 0) return 0;
+      if (num === TABLE.SPEED) return 1;
+      let c = pos;
+      for (; c < 255; c++) if (t.left[c] === 0xFF) { c++; break; }
+      return c - pos;
+  }
+  function serializeInstrument(song, slot) {
+      const out = [0x47, 0x54, 0x49, 0x35, ...instrumentRecord(song, slot)];
+      const ins = song.instruments[slot], ptrs = [ins.wave, ins.pulse, ins.filter, ins.speed];
+      for (let c = 0; c < 4; c++) {
+          if (!ptrs[c]) { out.push(0); continue; }
+          const pos = ptrs[c] - 1, t = song.tables[c], n = partLen(t, c, pos);
+          out.push(n, ...t.left.subarray(pos, pos + n), ...t.right.subarray(pos, pos + n));
+      }
+      return Uint8Array.from(out);
+  }
+  // Returns {instrument, parts:[{left,right}×4], ident, vibParam}. Table pointers keep the file values
+  // (needed for jump relocation); GTI2 vibrato is converted by the importInstrument op (plan 2a).
+  function parseInstrument(bytes) {
+      const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || 0);
+      const ident = b.length >= 4 ? String.fromCharCode(b[0], b[1], b[2], b[3]) : '';
+      if (!/^GTI[2-5]$/.test(ident)) fail('unsupported_format');
+      const r = reader(b);
+      const ins = blankInstrument(1, 1);
+      let vibParam = 0;
+      ins.ad = r.u8(); ins.sr = r.u8(); ins.wave = r.u8(); ins.pulse = r.u8(); ins.filter = r.u8();
+      if (ident === 'GTI2') { ins.vibDelay = r.u8(); vibParam = r.u8(); ins.speed = 0; } else { ins.speed = r.u8(); ins.vibDelay = r.u8(); }
+      ins.gateTimer = r.u8(); ins.firstWave = r.u8(); ins.name = latin1(r.take(16)).slice(0, LIMITS.instrumentNameChars);
+      const parts = [];
+      for (let c = 0; c < 4; c++) {
+          if (c === 3 && ident === 'GTI2') { parts.push({ left: new Uint8Array(0), right: new Uint8Array(0) }); continue; }
+          const n = r.u8();
+          parts.push({ left: Uint8Array.from(r.take(n)), right: Uint8Array.from(r.take(n)) });
+      }
+      const v = ident.charCodeAt(3);
+      if (v < 0x34) { const p = parts[1]; for (let c = 0; c < p.left.length; c++) if (p.left[c] < 0x80 && p.right[c]) p.right[c] = Math.max(-128, Math.min(127, (p.right[c] << 24 >> 24) * 2)) & 255; }
+      if (v < 0x35) { if (ins.firstWave >= 0x80) { ins.firstWave &= 0x7F; ins.gateTimer |= 0x80; } if (!ins.firstWave) ins.gateTimer |= 0x40; }
+      return { instrument: ins, parts, ident, vibParam };
+  }
+
+  // ---- settings ---------------------------------------------------------------------------------
+
+  function normalizeSettings(partial) {
+      const p = partial || {}, d = DEFAULT_SETTINGS;
+      const int = (v, lo, hi, dflt) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : dflt; };
+      const pick = (k, lo, hi) => (p[k] === undefined || p[k] === null ? d[k] : int(p[k], lo, hi, d[k]));
+      const out = { multiplier: pick('multiplier', 0, 16), adparam: pick('adparam', 0, 0xFFFF), clock: pick('clock', 1, 2), model: pick('model', 1, 2),
+          fineVibrato: pick('fineVibrato', 0, 1), optimizePulse: pick('optimizePulse', 0, 1), optimizeRealtime: pick('optimizeRealtime', 0, 1),
+          curve6581: pick('curve6581', 0, 1000), range6581: pick('range6581', 0, 1000), curve8580: pick('curve8580', 0, 1000),
+          playerAddr: pick('playerAddr', 0, 0xFF00) & 0xFF00, zeroPage: pick('zeroPage', 2, 0xFE), playerOptions: pick('playerOptions', 0, 0xFFFF) & 0x3F8 };
+      if (p.model !== undefined && (p.model | 0) !== 1 && (p.model | 0) !== 2) out.model = d.model;
+      return out;
+  }
+
+  // ---- .sid header, Songlengths.md5, STIL.txt -----------------------------------------------------
+
+  function parseSidHeader(bytes) {
+      const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || 0);
+      if (b.length < 4) return null;
+      const magic = String.fromCharCode(b[0], b[1], b[2], b[3]);
+      if (magic !== 'PSID' && magic !== 'RSID') return null;
+      if (b.length < 0x76) fail('bad_header', 'truncated');
+      const be16 = (o) => (b[o] << 8) | b[o + 1];
+      const version = be16(4), dataOffset = be16(6);
+      if (dataOffset > b.length || (version >= 2 && b.length < 0x7C)) fail('bad_header', 'truncated');
+      let loadAddress = be16(8), dataStart = dataOffset;
+      if (!loadAddress) { if (dataOffset + 2 > b.length) fail('bad_header', 'truncated'); loadAddress = b[dataOffset] | (b[dataOffset + 1] << 8); dataStart += 2; }
+      const flags = version >= 2 ? be16(0x76) : 0;
+      const addr = (x) => (x ? 0xD000 | (x << 4) : 0);
+      return { magic, version, dataOffset, loadAddress, initAddress: be16(0x0A), playAddress: be16(0x0C), songs: be16(0x0E), startSong: be16(0x10),
+          speed: ((b[0x12] << 24) | (b[0x13] << 16) | (b[0x14] << 8) | b[0x15]) >>> 0,
+          title: latin1(b.subarray(0x16, 0x36)), author: latin1(b.subarray(0x36, 0x56)), released: latin1(b.subarray(0x56, 0x76)),
+          flags, clock: (flags >> 2) & 3, models: [(flags >> 4) & 3, (flags >> 6) & 3, (flags >> 8) & 3],
+          sid2Address: version >= 3 ? addr(b[0x7A]) : 0, sid3Address: version >= 4 ? addr(b[0x7B]) : 0,
+          basic: magic === 'RSID' && !!(flags & 2), musPlayer: !!(flags & 1), dataBytes: b.length - dataStart };
+  }
+  function parseSonglengths(text) {
+      const out = new Map();
+      for (const raw of String(text || '').replace(/\r\n/g, '\n').split('\n')) {
+          const line = raw.trim();
+          if (!line || line[0] === ';' || line[0] === '[') continue;
+          const m = /^([0-9a-fA-F]{32})=(.*)$/.exec(line);
+          if (!m) continue;
+          const ms = [];
+          for (const tok of m[2].trim().split(/\s+/)) {
+              const t = /^(\d+):(\d{1,2})(?:\.(\d{1,3}))?/.exec(tok);
+              if (t) ms.push((+t[1] * 60 + +t[2]) * 1000 + (t[3] ? +t[3].padEnd(3, '0') : 0));
+          }
+          out.set(m[1].toLowerCase(), ms);
+      }
+      return out;
+  }
+  function parseStil(text) {
+      const out = new Map();
+      let key = null, body = [];
+      const flush = () => { if (key) out.set(key, body.join('\n').replace(/\s+$/, '')); key = null; body = []; };
+      for (const line of String(text || '').replace(/\r\n/g, '\n').split('\n')) {
+          if (line[0] === '#') continue;
+          if (line[0] === '/') { flush(); key = line.trim(); continue; }
+          if (!line.trim()) { flush(); continue; }
+          if (key) body.push(line);
+      }
+      flush();
+      return out;
+  }
+
+  // ---- registers ---------------------------------------------------------------------------------
+
+  function decodeRegs(regs96, sid, clock) {
+      const r = regs96.subarray((sid | 0) * 32, (sid | 0) * 32 + 32);
+      const clockHz = clock === 2 ? 1022727 : 985248;
+      const voices = [];
+      for (let v = 0; v < 3; v++) {
+          const o = v * 7, freq = r[o] | (r[o + 1] << 8), ctrl = r[o + 4];
+          const hz = freq * clockHz / 16777216;
+          let note = null;
+          if (hz > 0) { const n = Math.round(57 + 12 * Math.log2(hz / 440)); if (n >= 0 && n < LIMITS.notes - 3) note = NOTE.FIRST + n; }
+          voices.push({ freq, hz, note, pulse: r[o + 2] | ((r[o + 3] & 0x0F) << 8),
+              wave: { tri: !!(ctrl & 0x10), saw: !!(ctrl & 0x20), pulse: !!(ctrl & 0x40), noise: !!(ctrl & 0x80), test: !!(ctrl & 8), ring: !!(ctrl & 4), sync: !!(ctrl & 2), gate: !!(ctrl & 1) },
+              attack: r[o + 5] >> 4, decay: r[o + 5] & 15, sustain: r[o + 6] >> 4, release: r[o + 6] & 15 });
+      }
+      return { voices, filter: { cutoff: (r[0x15] & 7) | (r[0x16] << 3), resonance: r[0x17] >> 4, route: [!!(r[0x17] & 1), !!(r[0x17] & 2), !!(r[0x17] & 4), !!(r[0x17] & 8)],
+          lp: !!(r[0x18] & 0x10), bp: !!(r[0x18] & 0x20), hp: !!(r[0x18] & 0x40), voice3off: !!(r[0x18] & 0x80) }, volume: r[0x18] & 15 };
+  }
+  function formatMs(ms) { const s = Math.max(0, Math.floor((Number(ms) || 0) / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+  const hvscFileName = (path) => String(path || '').replace(/^\//, '').toLowerCase().split('/').join('__').replace(/[^a-z0-9._-]/g, '_');
 
   // ---- plan 2a Task 3 adds the editor here ----
 
   return { LIMITS, NOTE, ORDER, TABLE, CMD, PLAYER_OPTIONS, DEFAULT_SETTINGS, SidModelError, emptySong, parse, serialize, validate, detectSong,
-      subtuneCount, decodeOrder, encodeOrder, patternAt, freePattern, noteName, noteForKey, midiToNote, startTempo, setStartTempo, instrumentRecord };
+      subtuneCount, decodeOrder, encodeOrder, patternAt, freePattern, noteName, noteForKey, midiToNote, startTempo, setStartTempo, instrumentRecord,
+      parseInstrument, serializeInstrument, normalizeSettings, parseSidHeader, parseSonglengths, parseStil, decodeRegs, formatMs, hvscFileName };
 });
