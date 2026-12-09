@@ -8690,6 +8690,38 @@
       "words": "reference nothing name true otherwise false isnot opposite no so gives for compile error wb2131 wb2202 wb1010 neither nor follows expression works in if condition as item car then put parentheses around you print larger binds tighter than andalso ready first trycast back converted to test succeeds compares two references chapter interfaces uses qbasic has visual basic net same meaning"
     },
     {
+      "id": "reference-u",
+      "chapter": "reference-u",
+      "kind": "chapter",
+      "title": "UBound to Until",
+      "text": "The builtins and keyword from UBound to Until, with their forms, rules and examples.",
+      "words": ""
+    },
+    {
+      "id": "ref-ubound",
+      "chapter": "reference-u",
+      "kind": "ref",
+      "title": "UBound",
+      "text": "Returns the highest index of one dimension of the array a. An array of one dimension has one bound. An array of two or more dimensions has one bound for each dimension, and dimension chooses which one to read. a() — the array, written with its empty parentheses. It can have any number of dimensions…",
+      "words": "where 1 is first default integer runtime error rt9 subscript out range when less than greater dynamic that not been allocated upper why new dim names as string until redim gives size 4 indexes 0 so such b 3 lower lbound same elements dimensional usual loop over every element runs from works bounds chapter arrays describes their"
+    },
+    {
+      "id": "ref-ucase",
+      "chapter": "reference-u",
+      "kind": "ref",
+      "title": "UCase",
+      "text": "Returns s with its letters changed to capitals. The letters that change are the ASCII letters and the Latin-1 letters, such as the letter ü, which becomes Ü. s — the string to convert. A String. The result is a new string, and s keeps its value. None. UCase$ is an alias of UCase, with the same resu…",
+      "words": "characters not digits spaces punctuation stay they outside ranges greek or cyrillic unchanged lcase opposite function it changes small comparison case sensitive so yes false compare two strings without regard their both first len trim"
+    },
+    {
+      "id": "ref-until",
+      "chapter": "reference-u",
+      "kind": "ref",
+      "title": "Until",
+      "text": "Keyword A secondary keyword of Do. It stands after Do or after Loop, and it says that the loop repeats until the condition becomes true. A Do Until loop therefore runs while the condition is still false. With Until after Do, the condition is tested before each pass, and the body may run zero times.…",
+      "words": "at least once has one writing both compile error wb1016 same as not choose form reads more naturally chapter loops explains are two words used wend"
+    },
+    {
       "id": "compile-errors",
       "chapter": "compile-errors",
       "kind": "chapter",

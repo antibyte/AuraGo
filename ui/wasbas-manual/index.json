@@ -9081,6 +9081,82 @@
       "chapter": "reference-t",
       "title": "See also"
     },
+    "reference-u": {
+      "chapter": "reference-u",
+      "title": "UBound to Until"
+    },
+    "ref-ubound": {
+      "chapter": "reference-u",
+      "title": "UBound"
+    },
+    "ref-ubound--parameters": {
+      "chapter": "reference-u",
+      "title": "Parameters"
+    },
+    "ref-ubound--returns": {
+      "chapter": "reference-u",
+      "title": "Returns"
+    },
+    "ref-ubound--errors": {
+      "chapter": "reference-u",
+      "title": "Errors"
+    },
+    "ref-ubound--remarks": {
+      "chapter": "reference-u",
+      "title": "Remarks"
+    },
+    "ref-ubound--example": {
+      "chapter": "reference-u",
+      "title": "Example"
+    },
+    "ref-ubound--see-also": {
+      "chapter": "reference-u",
+      "title": "See also"
+    },
+    "ref-ucase": {
+      "chapter": "reference-u",
+      "title": "UCase"
+    },
+    "ref-ucase--parameters": {
+      "chapter": "reference-u",
+      "title": "Parameters"
+    },
+    "ref-ucase--returns": {
+      "chapter": "reference-u",
+      "title": "Returns"
+    },
+    "ref-ucase--errors": {
+      "chapter": "reference-u",
+      "title": "Errors"
+    },
+    "ref-ucase--remarks": {
+      "chapter": "reference-u",
+      "title": "Remarks"
+    },
+    "ref-ucase--example": {
+      "chapter": "reference-u",
+      "title": "Example"
+    },
+    "ref-ucase--see-also": {
+      "chapter": "reference-u",
+      "title": "See also"
+    },
+    "ref-until": {
+      "chapter": "reference-u",
+      "title": "Until"
+    },
+    "ref-until--remarks": {
+      "chapter": "reference-u",
+      "title": "Remarks"
+    },
+    "ref-until--example": {
+      "chapter": "reference-u",
+      "title": "Example"
+    },
+    "ref-until--see-also": {
+      "chapter": "reference-u",
+      "title": "See also"
+    },
     "compile-errors": {
       "chapter": "compile-errors",
       "title": "Compile errors"
@@ -9365,6 +9441,10 @@
     "trycast": "ref-trycast",
     "type": "ref-type",
     "typeof": "ref-typeof",
+    "ubound": "ref-ubound",
+    "ucase": "ref-ucase",
+    "ucase$": "ref-ucase",
+    "until": "ref-until",
     "wb1020": "wb-1020",
     "wb1021": "wb-1021"
   }

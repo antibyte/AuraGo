@@ -22142,6 +22142,94 @@
       "image": ""
     },
     {
+      "id": "reference-u-1",
+      "chapter": "reference-u",
+      "source": "en/ref/u.md",
+      "line": 39,
+      "title": "Example U.1",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' UBound and LBound of a two-dimensional array, and of an array that is not sized yet\nDim grid(1 To 3, 0 To 4) As Integer\nPrint \"rows: \" & LBound(grid) & \" to \" & UBound(grid)\nPrint \"columns: \" & LBound(grid, 2) & \" to \" & UBound(grid, 2)\n\nDim names() As String\nPrint \"empty: \" & UBound(names)\nReDim names(1 To 5)\nPrint \"after ReDim: \" & UBound(names)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "rows: 1 to 3\ncolumns: 0 to 4\nempty: -1\nafter ReDim: 5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-u-2",
+      "chapter": "reference-u",
+      "source": "en/ref/u.md",
+      "line": 57,
+      "title": "Example U.2",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A one-dimensional array has no second dimension, so the second UBound stops the program\nDim a(4) As Integer\nDim d As Integer = 2\nPrint \"first: \" & UBound(a)\nPrint \"second: \" & UBound(a, d)\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "first: 4\n",
+      "error": "",
+      "runtimeError": 9,
+      "image": ""
+    },
+    {
+      "id": "reference-u-3",
+      "chapter": "reference-u",
+      "source": "en/ref/u.md",
+      "line": 96,
+      "title": "Example U.3",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' UCase makes letters capital; compare text with UCase on both sides\nDim word As String = \"WasBas\"\nPrint UCase(word)\nPrint UCase$(\"hello, world 2\")\nPrint \"Yes = yes: \" & (\"Yes\" = \"yes\")\nPrint \"same after UCase: \" & (UCase(\"yes\") = UCase(\"Yes\"))\nPrint \"müde becomes \" & UCase(\"müde\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "WASBAS\nHELLO, WORLD 2\nYes = yes: False\nsame after UCase: True\nmüde becomes MÜDE\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-u-4",
+      "chapter": "reference-u",
+      "source": "en/ref/u.md",
+      "line": 142,
+      "title": "Example U.4",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Do Until repeats while the condition is still false\nDim tries As Integer\nDo Until tries = 3\n    tries += 1\n    Print \"try \" & tries\nLoop\nPrint \"stopped after \" & tries & \" tries\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "try 1\ntry 2\ntry 3\nstopped after 3 tries\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
       "id": "compile-errors-1",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",

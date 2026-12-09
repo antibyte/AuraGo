@@ -1,0 +1,159 @@
+<article class="wbm-chapter" data-chapter="reference-u" data-part="reference">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Reference U</p><h1 id="reference-u">UBound to Until</h1><p class="wbm-chapter-summary">The builtins and keyword from UBound to Until, with their forms, rules and examples.</p></header>
+<p>This part of the reference covers every builtin and keyword whose name starts with U: the array function <code>UBound</code>, the
+string function <code>UCase</code>, and the <code>Until</code> keyword of the <code>Do</code> loop. Each entry gives the form, the rules and an example.</p>
+<section class="wbm-entry" data-anchor="ref-ubound">
+<h2 id="ref-ubound">UBound</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Array</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>UBound(a(), dimension As Integer = 1) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns the highest index of one dimension of the array <em>a</em>. An array of one dimension has one bound. An array of
+two or more dimensions has one bound for each dimension, and <em>dimension</em> chooses which one to read.</p>
+<h4 id="ref-ubound--parameters">Parameters</h4>
+<ul>
+<li><em>a()</em> — the array, written with its empty parentheses. It can have any number of dimensions.</li>
+<li><em>dimension</em> — the dimension to read, where 1 is the first. The default is 1.</li>
+</ul>
+<h4 id="ref-ubound--returns">Returns</h4>
+<p>An <code>Integer</code>.</p>
+<h4 id="ref-ubound--errors">Errors</h4>
+<ul>
+<li>Runtime error rt9 (Subscript out of range) when <em>dimension</em> is less than 1 or greater than the number of dimensions
+of <em>a</em>.</li>
+</ul>
+<h4 id="ref-ubound--remarks">Remarks</h4>
+<ul>
+<li>A dynamic array that has not been allocated has the upper bound -1. That is why <code>UBound</code> of a new <code>Dim names() As String</code>
+is -1, until a <code>ReDim</code> gives the array its size.</li>
+<li><code>Dim a(4) As Integer</code> has the indexes 0 to 4, so <code>UBound(a)</code> is 4. With a bound such as <code>Dim b(1 To 3)</code>, the lower
+bound is 1 and <code>UBound(b)</code> is 3.</li>
+<li><a class="wbm-xref" href="#ref-lbound" data-anchor="ref-lbound">LBound</a> returns the lower bound of the same dimension.</li>
+<li>The number of elements of a one-dimensional array is <code>UBound(a) - LBound(a) + 1</code>.</li>
+<li>The usual loop over every element runs from <code>LBound(a)</code> to <code>UBound(a)</code>, so that it works with any bounds. The chapter
+<a class="wbm-xref" href="#arrays" data-anchor="arrays">arrays</a> describes arrays and their bounds.</li>
+</ul>
+<h4 id="ref-ubound--example">Example</h4>
+<figure class="wbm-example" data-example="reference-u-1" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example U.1</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' UBound and LBound of a two-dimensional array, and of an array that is not sized yet</span>
+<span class="hl-kw">Dim</span> grid(<span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">3</span>, <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">4</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;rows: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">LBound</span>(grid) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; to &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">UBound</span>(grid)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;columns: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">LBound</span>(grid, <span class="hl-num">2</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; to &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">UBound</span>(grid, <span class="hl-num">2</span>)
+
+<span class="hl-kw">Dim</span> names() <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;empty: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">UBound</span>(names)
+<span class="hl-kw">ReDim</span> names(<span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">5</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;after ReDim: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">UBound</span>(names)</code></pre>
+<pre class="wbm-output">rows: 1 to 3
+columns: 0 to 4
+empty: -1
+after ReDim: 5</pre>
+</figure>
+<figure class="wbm-example" data-example="reference-u-2" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example U.2</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A one-dimensional array has no second dimension, so the second UBound stops the program</span>
+<span class="hl-kw">Dim</span> a(<span class="hl-num">4</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> d <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">2</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;first: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">UBound</span>(a)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;second: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">UBound</span>(a, d)</code></pre>
+<pre class="wbm-output">first: 4</pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 9: Subscript out of range.</p>
+</figure>
+<h4 id="ref-ubound--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-lbound" data-anchor="ref-lbound">LBound</a> · <a class="wbm-xref" href="#ref-redim" data-anchor="ref-redim">ReDim</a> · <a class="wbm-xref" href="#ref-dim" data-anchor="ref-dim">Dim</a> · <a class="wbm-xref" href="#arrays" data-anchor="arrays">arrays</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-ucase">
+<h2 id="ref-ucase">UCase</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · String</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>UCase(s As String) As String</code></td><td><code>String</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns <em>s</em> with its letters changed to capitals. The letters that change are the ASCII letters and the Latin-1 letters,
+such as the letter ü, which becomes Ü.</p>
+<h4 id="ref-ucase--parameters">Parameters</h4>
+<ul>
+<li><em>s</em> — the string to convert.</li>
+</ul>
+<h4 id="ref-ucase--returns">Returns</h4>
+<p>A <code>String</code>. The result is a new string, and <em>s</em> keeps its value.</p>
+<h4 id="ref-ucase--errors">Errors</h4>
+<p>None.</p>
+<h4 id="ref-ucase--remarks">Remarks</h4>
+<ul>
+<li><code>UCase$</code> is an alias of <code>UCase</code>, with the same result.</li>
+<li>Characters that are not letters, such as digits, spaces and punctuation, stay as they are.</li>
+<li>Letters outside the ASCII and Latin-1 ranges, such as Greek or Cyrillic letters, stay unchanged.</li>
+<li><a class="wbm-xref" href="#ref-lcase" data-anchor="ref-lcase">LCase</a> is the opposite function. It changes the letters to small letters.</li>
+<li>String comparison is case-sensitive, so <code>&quot;Yes&quot; = &quot;yes&quot;</code> is <code>False</code>. To compare two strings without regard to their case,
+change both with <code>UCase</code> first.</li>
+</ul>
+<h4 id="ref-ucase--example">Example</h4>
+<figure class="wbm-example" data-example="reference-u-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example U.3</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' UCase makes letters capital; compare text with UCase on both sides</span>
+<span class="hl-kw">Dim</span> word <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;WasBas&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-fn">UCase</span>(word)
+<span class="hl-kw">Print</span> <span class="hl-fn">UCase$</span>(<span class="hl-str">&quot;hello, world 2&quot;</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Yes = yes: &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-str">&quot;Yes&quot;</span> <span class="hl-op">=</span> <span class="hl-str">&quot;yes&quot;</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;same after UCase: &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-fn">UCase</span>(<span class="hl-str">&quot;yes&quot;</span>) <span class="hl-op">=</span> <span class="hl-fn">UCase</span>(<span class="hl-str">&quot;Yes&quot;</span>))
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;müde becomes &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">UCase</span>(<span class="hl-str">&quot;müde&quot;</span>)</code></pre>
+<pre class="wbm-output">WASBAS
+HELLO, WORLD 2
+Yes = yes: False
+same after UCase: True
+müde becomes MÜDE</pre>
+</figure>
+<h4 id="ref-ucase--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-lcase" data-anchor="ref-lcase">LCase</a> · <a class="wbm-xref" href="#ref-len" data-anchor="ref-len">Len</a> · <a class="wbm-xref" href="#ref-trim" data-anchor="ref-trim">Trim</a> · <a class="wbm-xref" href="#strings" data-anchor="strings">strings</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-until">
+<h2 id="ref-until">Until</h2>
+<p><em>Keyword</em></p>
+<pre class="wbm-syntax">Do Until <var>condition</var>
+    <var>statements</var>
+Loop
+
+Do
+    <var>statements</var>
+Loop Until <var>condition</var></pre>
+<p>A secondary keyword of <a class="wbm-xref" href="#ref-do" data-anchor="ref-do">Do</a>. It stands after <code>Do</code> or after <code>Loop</code>, and it says that the loop repeats until the
+<em>condition</em> becomes true. A <code>Do Until</code> loop therefore runs while the condition is still false.</p>
+<h4 id="ref-until--remarks">Remarks</h4>
+<ul>
+<li>With <code>Until</code> after <code>Do</code>, the condition is tested before each pass, and the body may run zero times.</li>
+<li>With <code>Until</code> after <code>Loop</code>, the condition is tested after each pass, and the body runs at least once.</li>
+<li>A loop has one condition. Writing a condition after both <code>Do</code> and <code>Loop</code> is compile error WB1016.</li>
+<li><code>Do Until</code> is the same loop as <code>Do While Not</code>. Choose the form that reads more naturally, as the chapter <a class="wbm-xref" href="#loops" data-anchor="loops">loops</a>
+explains.</li>
+<li><code>While</code> and <code>Until</code> are the two words of the <code>Do</code> loop. <code>Until</code> is not used with <code>While … Wend</code>.</li>
+</ul>
+<h4 id="ref-until--example">Example</h4>
+<figure class="wbm-example" data-example="reference-u-4" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example U.4</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Do Until repeats while the condition is still false</span>
+<span class="hl-kw">Dim</span> tries <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Do</span> <span class="hl-kw">Until</span> tries <span class="hl-op">=</span> <span class="hl-num">3</span>
+    tries <span class="hl-op">+=</span> <span class="hl-num">1</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;try &quot;</span> <span class="hl-op">&amp;</span> tries
+<span class="hl-kw">Loop</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;stopped after &quot;</span> <span class="hl-op">&amp;</span> tries <span class="hl-op">&amp;</span> <span class="hl-str">&quot; tries&quot;</span></code></pre>
+<pre class="wbm-output">try 1
+try 2
+try 3
+stopped after 3 tries</pre>
+</figure>
+<h4 id="ref-until--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-do" data-anchor="ref-do">Do</a> · <a class="wbm-xref" href="#ref-loop" data-anchor="ref-loop">Loop</a> · While · <a class="wbm-xref" href="#loops" data-anchor="loops">loops</a></p>
+</section>
+</article>
