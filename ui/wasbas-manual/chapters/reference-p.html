@@ -1,0 +1,345 @@
+<article class="wbm-chapter" data-chapter="reference-p" data-part="reference">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Reference P</p><h1 id="reference-p">PlaySound to PSet</h1><p class="wbm-chapter-summary">The entries from PlaySound to PSet, covering sound, array resizing, the Print statement, class properties and the pixel command.</p></header>
+<p>This part of the reference covers the entries whose names run from PlaySound to PSet. <code>Print</code> has the most rules, so its
+entry lists the separators, the print zones and the number formats in full. <code>Preserve</code> is the option of <code>ReDim</code> that keeps
+values, and <code>Property</code> declares a member that reads and writes like a field.</p>
+<section class="wbm-entry" data-anchor="ref-playsound">
+<h2 id="ref-playsound">PlaySound</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Sound</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>PlaySound snd As Integer, volume As Double = 1, pan As Double = 0, pitch As Double = 1</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<p>Plays a sound that was loaded with <code>LoadSound</code>. The optional arguments set its volume, its pan and its pitch.</p>
+<h4 id="ref-playsound--parameters">Parameters</h4>
+<ul>
+<li><em>snd</em> — the sound handle, an <code>Integer</code>, as returned by <code>LoadSound</code>.</li>
+<li><em>volume</em> — optional, a <code>Double</code>. The volume runs from 0 to 4, and the default is 1. A value outside the range is clamped to
+it.</li>
+<li><em>pan</em> — optional, a <code>Double</code>. The pan runs from -1 (left) to 1 (right), and the default is 0. A value outside the range
+is clamped.</li>
+<li><em>pitch</em> — optional, a <code>Double</code>. The pitch runs from 0.25 to 4, and the default is 1. A value outside the range is clamped.</li>
+</ul>
+<h4 id="ref-playsound--errors">Errors</h4>
+<ul>
+<li>Runtime error 5 (Illegal function call) when <em>snd</em> is not a live sound handle, for example when it is 0, when the sound
+was freed with <code>FreeSound</code>, or when the sound was never loaded.</li>
+</ul>
+<h4 id="ref-playsound--remarks">Remarks</h4>
+<ul>
+<li><code>PlaySound</code> starts the sound and returns at once. Several sounds can play together, each with its own settings.</li>
+<li><code>StopSound</code> stops every voice of a sound, and <code>FreeSound</code> stops it and makes its handle invalid. A freed handle raises
+runtime error 5 when it is used again.</li>
+<li>The audio is described at <a class="wbm-xref" href="#sound" data-anchor="sound">sound</a>.</li>
+</ul>
+<h4 id="ref-playsound--example">Example</h4>
+<figure class="wbm-example" data-example="reference-p-1" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.1</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A handle that was never loaded is not a live sound</span>
+<span class="hl-kw">Dim</span> snd <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">0</span>
+<span class="hl-fn">PlaySound</span> snd</code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
+</figure>
+<h4 id="ref-playsound--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-loadsound" data-anchor="ref-loadsound">LoadSound</a> · StopSound · <a class="wbm-xref" href="#ref-freesound" data-anchor="ref-freesound">FreeSound</a> · <a class="wbm-xref" href="#sound" data-anchor="sound">sound</a> · runtime-errors</p>
+</section>
+<section class="wbm-entry" data-anchor="ref-preserve">
+<h2 id="ref-preserve">Preserve</h2>
+<p><em>Keyword</em></p>
+<pre class="wbm-syntax">ReDim Preserve <var>name</var>(<var>bounds</var>)</pre>
+<p>The <code>Preserve</code> option of <code>ReDim</code> changes the size of a dynamic array and keeps the values that still have an index in
+the new size.</p>
+<h4 id="ref-preserve--parameters">Parameters</h4>
+<ul>
+<li><em>name</em> — the dynamic array to resize. Its bounds are given as in a <code>ReDim</code> without <code>Preserve</code>, as in <code>ReDim Preserve a(1 To 5)</code>.</li>
+</ul>
+<h4 id="ref-preserve--remarks">Remarks</h4>
+<ul>
+<li>Each element whose index lies in both the old and the new bounds keeps its value. The check is made for every dimension,
+so a two-dimensional array keeps the elements that are inside the new size on both axes.</li>
+<li>Elements that are outside the new bounds are dropped. Elements that are new are set to the default value of the type,
+which is 0 for a number and an empty string for a <code>String</code>.</li>
+<li>The lower bound can change. The values are matched by index, so after <code>ReDim Preserve a(2 To 4)</code> the old element 2 is
+still element 2.</li>
+<li>A <code>ReDim</code> without <code>Preserve</code> gives the array new bounds and new values.</li>
+<li>The examples use a dynamic array, which is declared without bounds, as in <code>Dim a() As Integer</code>.</li>
+<li><a class="wbm-xref" href="#ref-erase" data-anchor="ref-erase">erase</a> empties a dynamic array, and <a class="wbm-xref" href="#arrays" data-anchor="arrays">arrays</a> describes the array forms.</li>
+</ul>
+<h4 id="ref-preserve--example">Example</h4>
+<figure class="wbm-example" data-example="reference-p-2" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.2</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Preserve keeps the values that have an index in the new bounds</span>
+<span class="hl-kw">Dim</span> a() <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">ReDim</span> a(<span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">3</span>)
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">3</span>
+    a(i) <span class="hl-op">=</span> i <span class="hl-op">*</span> <span class="hl-num">10</span>
+<span class="hl-kw">Next</span>
+<span class="hl-kw">ReDim</span> <span class="hl-kw">Preserve</span> a(<span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">5</span>)
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">5</span>
+    <span class="hl-kw">Print</span> a(i);
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span>
+<span class="hl-kw">ReDim</span> <span class="hl-kw">Preserve</span> a(<span class="hl-num">2</span> <span class="hl-kw">To</span> <span class="hl-num">4</span>)
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">2</span> <span class="hl-kw">To</span> <span class="hl-num">4</span>
+    <span class="hl-kw">Print</span> a(i);
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span></code></pre>
+<pre class="wbm-output"> 10 20 30 0 0
+ 20 30 0</pre>
+</figure>
+<figure class="wbm-example" data-example="reference-p-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.3</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A two-dimensional array keeps its elements by index on both axes</span>
+<span class="hl-kw">Dim</span> m(,) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> r <span class="hl-kw">As</span> <span class="hl-type">Integer</span>, c <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">ReDim</span> m(<span class="hl-num">1</span>, <span class="hl-num">1</span>)
+<span class="hl-kw">For</span> r <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">1</span>
+    <span class="hl-kw">For</span> c <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">1</span>
+        m(r, c) <span class="hl-op">=</span> (r <span class="hl-op">+</span> <span class="hl-num">1</span>) <span class="hl-op">*</span> <span class="hl-num">10</span> <span class="hl-op">+</span> c <span class="hl-op">+</span> <span class="hl-num">1</span>
+    <span class="hl-kw">Next</span>
+<span class="hl-kw">Next</span>
+<span class="hl-kw">ReDim</span> <span class="hl-kw">Preserve</span> m(<span class="hl-num">2</span>, <span class="hl-num">2</span>)
+<span class="hl-kw">For</span> r <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">2</span>
+    <span class="hl-kw">For</span> c <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">2</span>
+        <span class="hl-kw">Print</span> m(r, c);
+    <span class="hl-kw">Next</span>
+    <span class="hl-kw">Print</span>
+<span class="hl-kw">Next</span></code></pre>
+<pre class="wbm-output"> 11 12 0
+ 21 22 0
+ 0 0 0</pre>
+</figure>
+<h4 id="ref-preserve--see-also">See also</h4>
+<p>ReDim · <a class="wbm-xref" href="#ref-erase" data-anchor="ref-erase">Erase</a> · UBound · <a class="wbm-xref" href="#arrays" data-anchor="arrays">arrays</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-print">
+<h2 id="ref-print">Print</h2>
+<p><em>Statement</em></p>
+<pre class="wbm-syntax">Print <span class="wbm-opt">[<var>item</var>]</span><span class="wbm-opt">[<var>separator</var> <var>item</var>]</span>... <span class="wbm-opt">[;|,]</span>
+? <span class="wbm-opt">[<var>item</var>]</span>...</pre>
+<p>Writes its items to the console, one after another. A <code>;</code> between items joins them with no space. A <code>,</code> moves to the next
+print zone. A line ends with a newline, unless the statement ends with <code>;</code> or <code>,</code>. <code>?</code> is an alias of <code>Print</code>.</p>
+<h4 id="ref-print--parameters">Parameters</h4>
+<ul>
+<li><em>item</em> — any expression of a type that can be written as text: a <code>String</code>, a number or a <code>Boolean</code>. A value of another
+type, such as a class object, is compile error WB2101.</li>
+<li><em>separator</em> — <code>;</code> or <code>,</code>, as described under Remarks.</li>
+</ul>
+<h4 id="ref-print--remarks">Remarks</h4>
+<ul>
+<li><strong>Items with <code>;</code></strong> are written one after another, with nothing added between them. A number that is not negative has a
+leading space, so <code>Print 1; 2; 3</code> shows <code> 1 2 3</code>, and <code>Print -1; -2; -3</code> shows <code>-1-2-3</code>.</li>
+<li><strong>Items with <code>,</code></strong> move the cursor to the next print zone. The zones are 14 columns wide and start at columns 1, 15, 29,
+43, 57, 71, and so on. The text of the item is written from the start of the zone, and the rest of the zone is spaces.</li>
+<li><strong>A zone past the end of the screen</strong> starts a new line. The screen is 80 columns wide, so a comma after the zone at
+column 71 goes to a new line, because the next zone at column 85 is past the edge.</li>
+<li><strong>A trailing <code>;</code> or <code>,</code></strong> keeps the cursor on the same line, so the next <code>Print</code> continues it. A trailing <code>,</code> pads the
+line to the next zone, and an empty item between two commas pads one more zone.</li>
+<li><strong>A <code>Print</code> with no items</strong> writes only the newline. <code>Print</code> with <code>;</code> at the end and a following <code>Print</code> on the same
+line is the way to build a line in parts.</li>
+<li><strong>Strings</strong> are written as they are, with no space added. A line feed inside a string (<code>LF</code>, as in <code>&quot;a&quot; &amp; LF &amp; &quot;b&quot;</code>)
+starts a new line.</li>
+<li><strong>Numbers</strong> are written in their shortest form that reads back as the same value, with a leading space when they are not
+negative. Str writes the same digits without the leading space, and the <code>&amp;</code> operator uses the <code>Str</code> rule, so
+<code>&quot;n=&quot; &amp; 5</code> gives <code>n=5</code>.</li>
+<li><strong>Integers and Longs</strong> are written with all their digits: <code>Print 2147483647</code> shows <code> 2147483647</code>, and <code>Print -2147483647 - 1</code>
+shows <code>-2147483648</code>.</li>
+<li><strong>Doubles</strong> are written in fixed form when the decimal exponent is from -5 to 15, so <code>1e15</code> shows <code> 1000000000000000</code>.
+Outside that range they use E-notation with a sign on the exponent, as in <code> 1E+16</code>, <code> 1E-6</code> and <code>-2.5E+20</code>. Values such
+as <code>0.1 + 0.2</code> show all the digits that are needed, as <code> 0.30000000000000004</code>.</li>
+<li><strong>Singles</strong> use the same rule with a range of -5 to 7 for the exponent, and their digits are the shortest that read back
+as the same single value: <code>Print 1 / 3</code> with a <code>Single</code> shows <code> 0.33333334</code>.</li>
+<li><strong>Special values</strong> are written as <code>Inf</code>, <code>-Inf</code> and <code>NaN</code>. Minus zero is written as <code> 0</code>.</li>
+<li><strong>Booleans</strong> are written as <code>True</code> and <code>False</code>, with no leading space: <code>Print True; False</code> shows <code>TrueFalse</code>.</li>
+<li><strong><code>?</code></strong> is an alias of <code>Print</code>, so <code>? &quot;hello&quot;</code> and <code>Print &quot;hello&quot;</code> are the same statement.</li>
+<li><strong>The screen</strong> is 80 columns wide. Text longer than that wraps onto the next screen row, but the printed stream keeps
+the text as one line.</li>
+</ul>
+<h4 id="ref-print--example">Example</h4>
+<figure class="wbm-example" data-example="reference-p-4" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.4</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Separators: ; joins with no space, , moves to the next zone</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;a&quot;</span>, <span class="hl-str">&quot;b&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;x&quot;</span>; <span class="hl-num">1</span>; <span class="hl-str">&quot;y&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;ab&quot;</span>,
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;cd&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;sum&quot;</span>, <span class="hl-num">7</span> <span class="hl-op">-</span> <span class="hl-num">2</span></code></pre>
+<pre class="wbm-output">a             b
+x 1y
+ab            cd
+sum            5</pre>
+</figure>
+<figure class="wbm-example" data-example="reference-p-5" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.5</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Number and Boolean forms</span>
+<span class="hl-kw">Dim</span> x <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-op">-</span><span class="hl-num">3</span>
+<span class="hl-kw">Dim</span> y <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">1.5</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;x=&quot;</span>; x; <span class="hl-str">&quot; y=&quot;</span>; y
+<span class="hl-kw">Print</span> x; y; <span class="hl-str">&quot;!&quot;</span>
+<span class="hl-kw">Dim</span> t <span class="hl-kw">As</span> <span class="hl-type">Boolean</span> <span class="hl-op">=</span> <span class="hl-kw">True</span>
+<span class="hl-kw">Dim</span> f <span class="hl-kw">As</span> <span class="hl-type">Boolean</span>
+<span class="hl-kw">Print</span> t; f
+<span class="hl-kw">Print</span> <span class="hl-fn">Str</span>(<span class="hl-num">42</span>)
+<span class="hl-kw">Print</span> <span class="hl-num">0.1</span> <span class="hl-op">+</span> <span class="hl-num">0.2</span>
+<span class="hl-kw">Print</span> <span class="hl-num">1</span> <span class="hl-op">/</span> <span class="hl-num">3</span></code></pre>
+<pre class="wbm-output">x=-3 y= 1.5
+-3 1.5!
+TrueFalse
+42
+ 0.30000000000000004
+ 0.3333333333333333</pre>
+</figure>
+<figure class="wbm-example" data-example="reference-p-6" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.6</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' ? is the same statement as Print; a trailing comma keeps the line open</span>
+? <span class="hl-str">&quot;hello&quot;</span>
+? <span class="hl-num">1</span> <span class="hl-op">+</span> <span class="hl-num">1</span>
+? <span class="hl-str">&quot;a&quot;</span>; <span class="hl-str">&quot;b&quot;</span>,
+? <span class="hl-str">&quot;c&quot;</span></code></pre>
+<pre class="wbm-output">hello
+ 2
+ab            c</pre>
+</figure>
+<figure class="wbm-example" data-example="reference-p-7" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.7</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Zones 1 to 71 fit on one line; the zone at column 85 starts a new line</span>
+<span class="hl-kw">Print</span> <span class="hl-num">1</span>, <span class="hl-num">2</span>, <span class="hl-num">3</span>, <span class="hl-num">4</span>, <span class="hl-num">5</span>, <span class="hl-num">6</span>, <span class="hl-num">7</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;done&quot;</span></code></pre>
+<pre class="wbm-output"> 1             2             3             4             5             6
+ 7
+done</pre>
+</figure>
+<figure class="wbm-example" data-example="reference-p-8" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.8</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' An object has no text form that Print can write</span>
+<span class="hl-kw">Class</span> Box
+    Public Size <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+<span class="hl-kw">Dim</span> b <span class="hl-kw">As</span> <span class="hl-kw">New</span> Box
+<span class="hl-kw">Print</span> b</code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2101</code>.</p>
+</figure>
+<h4 id="ref-print--see-also">See also</h4>
+<p>Str · <a class="wbm-xref" href="#ref-input" data-anchor="ref-input">Input</a> · <a class="wbm-xref" href="#ref-lineinput" data-anchor="ref-lineinput">LineInput</a> · WB2101</p>
+</section>
+<section class="wbm-entry" data-anchor="ref-property">
+<h2 id="ref-property">Property</h2>
+<p><em>Keyword</em></p>
+<pre class="wbm-syntax"><span class="wbm-opt">[Default]</span> Property <var>name</var><span class="wbm-opt">[(<var>params</var>)]</span> As <var>type</var> <span class="wbm-opt">[= <var>value</var>]</span>
+<span class="wbm-opt">[ReadOnly]</span> Property <var>name</var> As <var>type</var>
+    Get
+        <span class="wbm-opt">[statements]</span>
+    End Get
+    Set(<var>value</var> As <var>type</var>)
+        <span class="wbm-opt">[statements]</span>
+    End Set
+End Property</pre>
+<p>Declares a member of a class that is read and written like a field, <code>obj.name</code>, but runs code in its <code>Get</code> and <code>Set</code>
+accessors. A property without accessors stores its value, like a field; this is an auto-property. A property can also
+take parameters, which makes it an indexed property such as <code>Item(i)</code>.</p>
+<h4 id="ref-property--parameters">Parameters</h4>
+<ul>
+<li><em>name</em> — the name of the property. It follows the same rules as a field name.</li>
+<li><em>params</em> — optional parameters for an indexed property.</li>
+<li><em>type</em> — the type of the value.</li>
+<li><em>value</em> — for an auto-property, the initial value written after <code>=</code>.</li>
+</ul>
+<h4 id="ref-property--remarks">Remarks</h4>
+<ul>
+<li>A <strong>full property</strong> has a <code>Get</code> accessor, and it may have a <code>Set</code> accessor. <code>Set</code> receives the new value as its one
+parameter, under the name the programmer gives it.</li>
+<li>A <code>ReadOnly</code> property has no <code>Set</code> accessor. Writing a <code>Set</code> to a <code>ReadOnly</code> property is compile error WB2214.</li>
+<li>A full property needs a <code>Get</code> accessor. Without one the compiler reports WB2216, <code>Property '{name}' needs a Get accessor</code>.</li>
+<li>A <code>Default</code> property is the one that <code>obj(i)</code> uses. It must have parameters, and a class can have only one. A second one
+is WB2214, and a <code>Default</code> property without parameters is WB2214 too.</li>
+<li>In an <code>Interface</code>, a property is declared without accessors, and only <code>ReadOnly</code> may come before <code>Property</code>.</li>
+<li><a class="wbm-xref" href="#classes" data-anchor="classes">classes</a> describes class members, and <a class="wbm-xref" href="#cls-map" data-anchor="cls-map">Map</a> uses <code>Default Property Item</code> for its <code>name(key)</code> form.</li>
+</ul>
+<h4 id="ref-property--example">Example</h4>
+<figure class="wbm-example" data-example="reference-p-9" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.9</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A full property converts on the way in and out; a ReadOnly one only reads</span>
+<span class="hl-kw">Class</span> Thermo
+    Private m_c <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+    Public <span class="hl-kw">Property</span> Celsius <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+        Get
+            <span class="hl-kw">Return</span> m_c
+        <span class="hl-kw">End</span> Get
+        Set(value <span class="hl-kw">As</span> <span class="hl-type">Double</span>)
+            m_c <span class="hl-op">=</span> value
+        <span class="hl-kw">End</span> Set
+    <span class="hl-kw">End</span> <span class="hl-kw">Property</span>
+    Public ReadOnly <span class="hl-kw">Property</span> Kelvin <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+        Get
+            <span class="hl-kw">Return</span> m_c <span class="hl-op">+</span> <span class="hl-num">273.15</span>
+        <span class="hl-kw">End</span> Get
+    <span class="hl-kw">End</span> <span class="hl-kw">Property</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+<span class="hl-kw">Dim</span> t <span class="hl-kw">As</span> <span class="hl-kw">New</span> Thermo
+t.Celsius <span class="hl-op">=</span> <span class="hl-num">0</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Kelvin: &quot;</span> <span class="hl-op">&amp;</span> t.Kelvin</code></pre>
+<pre class="wbm-output">Kelvin: 273.15</pre>
+</figure>
+<figure class="wbm-example" data-example="reference-p-10" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.10</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' ReadOnly forbids a Set accessor</span>
+<span class="hl-kw">Class</span> Thermo
+    Private m_c <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+    Public ReadOnly <span class="hl-kw">Property</span> Kelvin <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+        Get
+            <span class="hl-kw">Return</span> m_c <span class="hl-op">+</span> <span class="hl-num">273.15</span>
+        <span class="hl-kw">End</span> Get
+        Set(value <span class="hl-kw">As</span> <span class="hl-type">Double</span>)
+            m_c <span class="hl-op">=</span> value <span class="hl-op">-</span> <span class="hl-num">273.15</span>
+        <span class="hl-kw">End</span> Set
+    <span class="hl-kw">End</span> <span class="hl-kw">Property</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2214</code>.</p>
+</figure>
+<h4 id="ref-property--see-also">See also</h4>
+<p><a class="wbm-xref" href="#classes" data-anchor="classes">classes</a> · <a class="wbm-xref" href="#cls-map" data-anchor="cls-map">Map</a> · <code>Default</code> · <code>ReadOnly</code> · WB2214 · WB2216</p>
+</section>
+<section class="wbm-entry" data-anchor="ref-pset">
+<h2 id="ref-pset">PSet</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Graphics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>PSet x As Double, y As Double, color As Integer</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<p>Sets the pixel at <em>x</em>, <em>y</em> to <em>color</em>.</p>
+<h4 id="ref-pset--parameters">Parameters</h4>
+<ul>
+<li><em>x</em>, <em>y</em> — the position of the pixel in screen pixels, counted from the top left corner. They are <code>Double</code> values, so a
+whole number is accepted.</li>
+<li><em>color</em> — the colour, an <code>Integer</code> such as the one that RGB returns.</li>
+</ul>
+<h4 id="ref-pset--errors">Errors</h4>
+<ul>
+<li>None. The statement raises no error at run time.</li>
+</ul>
+<h4 id="ref-pset--remarks">Remarks</h4>
+<ul>
+<li>The colour is an <code>Integer</code> with the red, green and blue parts of RGB, so <code>PSet x, y, RGB(255, 0, 0)</code> draws a red pixel.</li>
+<li>For a shape, <a class="wbm-xref" href="#ref-line" data-anchor="ref-line">Line</a> and Rect draw in one call. <a class="wbm-xref" href="#screen" data-anchor="screen">screen</a> describes the screen and the coordinate system.</li>
+</ul>
+<h4 id="ref-pset--example">Example</h4>
+<figure class="wbm-example" data-example="reference-p-11" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.11</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' One red pixel, then a line of text to show the program went on</span>
+<span class="hl-fn">PSet</span> <span class="hl-num">10</span>, <span class="hl-num">20</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;pixel set&quot;</span></code></pre>
+<pre class="wbm-output">pixel set</pre>
+</figure>
+<h4 id="ref-pset--see-also">See also</h4>
+<p>RGB · <a class="wbm-xref" href="#ref-line" data-anchor="ref-line">Line</a> · Rect · <a class="wbm-xref" href="#ref-flip" data-anchor="ref-flip">Flip</a> · <a class="wbm-xref" href="#screen" data-anchor="screen">screen</a></p>
+</section>
+</article>

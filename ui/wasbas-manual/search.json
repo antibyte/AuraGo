@@ -7986,6 +7986,54 @@
       "words": "result so call on does run one to use check that guards second write if index 0 list read below whole numbers there no form andalso operators"
     },
     {
+      "id": "reference-p",
+      "chapter": "reference-p",
+      "kind": "chapter",
+      "title": "PlaySound to PSet",
+      "text": "The entries from PlaySound to PSet, covering sound, array resizing, the Print statement, class properties and the pixel command.",
+      "words": ""
+    },
+    {
+      "id": "ref-playsound",
+      "chapter": "reference-p",
+      "kind": "ref",
+      "title": "PlaySound",
+      "text": "Plays a sound that was loaded with LoadSound. The optional arguments set its volume, its pan and its pitch. snd — the sound handle, an Integer, as returned by LoadSound. volume — optional, a Double. The volume runs from 0 to 4, and the default is 1. A value outside the range is clamped to it. pan —…",
+      "words": "left right 25 runtime error 5 illegal function call when not live for example freed freesound or never starts returns at once several sounds can play together each own settings stopsound stops every voice of makes invalid raises used again audio described errors"
+    },
+    {
+      "id": "ref-preserve",
+      "chapter": "reference-p",
+      "kind": "ref",
+      "title": "Preserve",
+      "text": "Keyword The Preserve option of ReDim changes the size of a dynamic array and keeps the values that still have an index in the new size. name — the dynamic array to resize. Its bounds are given as in a ReDim without Preserve, as in ReDim Preserve a(1 To 5). Each element whose index lies in both the…",
+      "words": "old value check is made for every dimension so two dimensional elements inside on axes outside dropped set default type which 0 number empty string lower bound can change matched by after 2 4 gives examples use declared dim integer erase empties arrays describes forms ubound"
+    },
+    {
+      "id": "ref-print",
+      "chapter": "reference-p",
+      "kind": "ref",
+      "title": "Print",
+      "text": "Statement Writes its items to the console, one after another. A ; between items joins them with no space. A , moves to the next print zone. A line ends with a newline, unless the statement ends with ; or ,. ? is an alias of Print. item — any expression of a type that can be written as text: a Strin…",
+      "words": "string number boolean value such class object compile error wb2101 separator described under remarks are nothing added not negative has leading so 1 2 3 shows and move cursor zones 14 columns wide start at 15 29 43 57 71 on from rest spaces past end screen starts new 80 comma column goes because 85 edge trailing keeps same continues it pads empty two commas more only following way build in parts strings they feed inside lf b numbers their shortest form reads back when str digits without operator uses rule n 5 gives integers longs all 2147483647 2147483648 doubles fixed decimal exponent 1e15 1000000000000000 outside range use e notation sign 1e 16 6 5e 20 values 0 show needed 30000000000000004 singles 7 for read single 33333334 special inf nan minus zero booleans true false truefalse hello longer than wraps onto row but printed stream input lineinput"
+    },
+    {
+      "id": "ref-property",
+      "chapter": "reference-p",
+      "kind": "ref",
+      "title": "Property",
+      "text": "Keyword Declares a member of a class that is read and written like a field, obj.name, but runs code in its Get and Set accessors. A property without accessors stores its value, like a field; this is an auto-property. A property can also take parameters, which makes it an indexed property such as It…",
+      "words": "item i the follows same rules params optional for type initial after full has accessor may have receives new one parameter under programmer gives readonly no writing to compile error wb2214 needs compiler reports wb2216 default uses must only second too interface declared come before classes describes members map key form"
+    },
+    {
+      "id": "ref-pset",
+      "chapter": "reference-p",
+      "kind": "ref",
+      "title": "PSet",
+      "text": "Sets the pixel at x, y to color. x, y — the position of the pixel in screen pixels, counted from the top left corner. They are Double values, so a whole number is accepted. color — the colour, an Integer such as the one that RGB returns. None. The statement raises no error at run time. The colour i…",
+      "words": "with red green and blue parts 255 0 draws for shape line rect draw call describes coordinate system flip"
+    },
+    {
       "id": "compile-errors",
       "chapter": "compile-errors",
       "kind": "chapter",

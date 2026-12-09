@@ -19788,6 +19788,248 @@
       "image": ""
     },
     {
+      "id": "reference-p-1",
+      "chapter": "reference-p",
+      "source": "en/ref/p.md",
+      "line": 36,
+      "title": "Example P.1",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A handle that was never loaded is not a live sound\nDim snd As Integer = 0\nPlaySound snd\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "reference-p-2",
+      "chapter": "reference-p",
+      "source": "en/ref/p.md",
+      "line": 71,
+      "title": "Example P.2",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Preserve keeps the values that have an index in the new bounds\nDim a() As Integer\nDim i As Integer\nReDim a(1 To 3)\nFor i = 1 To 3\n    a(i) = i * 10\nNext\nReDim Preserve a(1 To 5)\nFor i = 1 To 5\n    Print a(i);\nNext\nPrint\nReDim Preserve a(2 To 4)\nFor i = 2 To 4\n    Print a(i);\nNext\nPrint\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 10 20 30 0 0\n 20 30 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-p-3",
+      "chapter": "reference-p",
+      "source": "en/ref/p.md",
+      "line": 95,
+      "title": "Example P.3",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A two-dimensional array keeps its elements by index on both axes\nDim m(,) As Integer\nDim r As Integer, c As Integer\nReDim m(1, 1)\nFor r = 0 To 1\n    For c = 0 To 1\n        m(r, c) = (r + 1) * 10 + c + 1\n    Next\nNext\nReDim Preserve m(2, 2)\nFor r = 0 To 2\n    For c = 0 To 2\n        Print m(r, c);\n    Next\n    Print\nNext\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 11 12 0\n 21 22 0\n 0 0 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-p-4",
+      "chapter": "reference-p",
+      "source": "en/ref/p.md",
+      "line": 169,
+      "title": "Example P.4",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Separators: ; joins with no space, , moves to the next zone\nPrint \"a\", \"b\"\nPrint \"x\"; 1; \"y\"\nPrint \"ab\",\nPrint \"cd\"\nPrint \"sum\", 7 - 2\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "a             b\nx 1y\nab            cd\nsum            5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-p-5",
+      "chapter": "reference-p",
+      "source": "en/ref/p.md",
+      "line": 184,
+      "title": "Example P.5",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Number and Boolean forms\nDim x As Integer = -3\nDim y As Double = 1.5\nPrint \"x=\"; x; \" y=\"; y\nPrint x; y; \"!\"\nDim t As Boolean = True\nDim f As Boolean\nPrint t; f\nPrint Str(42)\nPrint 0.1 + 0.2\nPrint 1 / 3\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "x=-3 y= 1.5\n-3 1.5!\nTrueFalse\n42\n 0.30000000000000004\n 0.3333333333333333\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-p-6",
+      "chapter": "reference-p",
+      "source": "en/ref/p.md",
+      "line": 206,
+      "title": "Example P.6",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' ? is the same statement as Print; a trailing comma keeps the line open\n? \"hello\"\n? 1 + 1\n? \"a\"; \"b\",\n? \"c\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "hello\n 2\nab            c\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-p-7",
+      "chapter": "reference-p",
+      "source": "en/ref/p.md",
+      "line": 219,
+      "title": "Example P.7",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Zones 1 to 71 fit on one line; the zone at column 85 starts a new line\nPrint 1, 2, 3, 4, 5, 6, 7\nPrint \"done\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 1             2             3             4             5             6\n 7\ndone\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-p-8",
+      "chapter": "reference-p",
+      "source": "en/ref/p.md",
+      "line": 230,
+      "title": "Example P.8",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' An object has no text form that Print can write\nClass Box\n    Public Size As Integer\nEnd Class\nDim b As New Box\nPrint b\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2101",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-p-9",
+      "chapter": "reference-p",
+      "source": "en/ref/p.md",
+      "line": 279,
+      "title": "Example P.9",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A full property converts on the way in and out; a ReadOnly one only reads\nClass Thermo\n    Private m_c As Double\n    Public Property Celsius As Double\n        Get\n            Return m_c\n        End Get\n        Set(value As Double)\n            m_c = value\n        End Set\n    End Property\n    Public ReadOnly Property Kelvin As Double\n        Get\n            Return m_c + 273.15\n        End Get\n    End Property\nEnd Class\nDim t As New Thermo\nt.Celsius = 0\nPrint \"Kelvin: \" & t.Kelvin\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Kelvin: 273.15\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-p-10",
+      "chapter": "reference-p",
+      "source": "en/ref/p.md",
+      "line": 305,
+      "title": "Example P.10",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' ReadOnly forbids a Set accessor\nClass Thermo\n    Private m_c As Double\n    Public ReadOnly Property Kelvin As Double\n        Get\n            Return m_c + 273.15\n        End Get\n        Set(value As Double)\n            m_c = value - 273.15\n        End Set\n    End Property\nEnd Class\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2214",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-p-11",
+      "chapter": "reference-p",
+      "source": "en/ref/p.md",
+      "line": 342,
+      "title": "Example P.11",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' One red pixel, then a line of text to show the program went on\nPSet 10, 20, RGB(255, 0, 0)\nPrint \"pixel set\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "pixel set\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
       "id": "compile-errors-1",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",

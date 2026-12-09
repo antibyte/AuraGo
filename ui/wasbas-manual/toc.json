@@ -5248,6 +5248,40 @@
               "level": 2
             }
           ]
+        },
+        {
+          "id": "reference-p",
+          "label": "Reference P",
+          "title": "PlaySound to PSet",
+          "summary": "The entries from PlaySound to PSet, covering sound, array resizing, the Print statement, class properties and the pixel command.",
+          "file": "chapters/reference-p.html",
+          "sections": [
+            {
+              "id": "ref-playsound",
+              "title": "PlaySound",
+              "level": 2
+            },
+            {
+              "id": "ref-preserve",
+              "title": "Preserve",
+              "level": 2
+            },
+            {
+              "id": "ref-print",
+              "title": "Print",
+              "level": 2
+            },
+            {
+              "id": "ref-property",
+              "title": "Property",
+              "level": 2
+            },
+            {
+              "id": "ref-pset",
+              "title": "PSet",
+              "level": 2
+            }
+          ]
         }
       ]
     },

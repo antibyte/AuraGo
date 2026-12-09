@@ -6949,6 +6949,118 @@
       "chapter": "reference-o",
       "title": "See also"
     },
+    "reference-p": {
+      "chapter": "reference-p",
+      "title": "PlaySound to PSet"
+    },
+    "ref-playsound": {
+      "chapter": "reference-p",
+      "title": "PlaySound"
+    },
+    "ref-playsound--parameters": {
+      "chapter": "reference-p",
+      "title": "Parameters"
+    },
+    "ref-playsound--errors": {
+      "chapter": "reference-p",
+      "title": "Errors"
+    },
+    "ref-playsound--remarks": {
+      "chapter": "reference-p",
+      "title": "Remarks"
+    },
+    "ref-playsound--example": {
+      "chapter": "reference-p",
+      "title": "Example"
+    },
+    "ref-playsound--see-also": {
+      "chapter": "reference-p",
+      "title": "See also"
+    },
+    "ref-preserve": {
+      "chapter": "reference-p",
+      "title": "Preserve"
+    },
+    "ref-preserve--parameters": {
+      "chapter": "reference-p",
+      "title": "Parameters"
+    },
+    "ref-preserve--remarks": {
+      "chapter": "reference-p",
+      "title": "Remarks"
+    },
+    "ref-preserve--example": {
+      "chapter": "reference-p",
+      "title": "Example"
+    },
+    "ref-preserve--see-also": {
+      "chapter": "reference-p",
+      "title": "See also"
+    },
+    "ref-print": {
+      "chapter": "reference-p",
+      "title": "Print"
+    },
+    "ref-print--parameters": {
+      "chapter": "reference-p",
+      "title": "Parameters"
+    },
+    "ref-print--remarks": {
+      "chapter": "reference-p",
+      "title": "Remarks"
+    },
+    "ref-print--example": {
+      "chapter": "reference-p",
+      "title": "Example"
+    },
+    "ref-print--see-also": {
+      "chapter": "reference-p",
+      "title": "See also"
+    },
+    "ref-property": {
+      "chapter": "reference-p",
+      "title": "Property"
+    },
+    "ref-property--parameters": {
+      "chapter": "reference-p",
+      "title": "Parameters"
+    },
+    "ref-property--remarks": {
+      "chapter": "reference-p",
+      "title": "Remarks"
+    },
+    "ref-property--example": {
+      "chapter": "reference-p",
+      "title": "Example"
+    },
+    "ref-property--see-also": {
+      "chapter": "reference-p",
+      "title": "See also"
+    },
+    "ref-pset": {
+      "chapter": "reference-p",
+      "title": "PSet"
+    },
+    "ref-pset--parameters": {
+      "chapter": "reference-p",
+      "title": "Parameters"
+    },
+    "ref-pset--errors": {
+      "chapter": "reference-p",
+      "title": "Errors"
+    },
+    "ref-pset--remarks": {
+      "chapter": "reference-p",
+      "title": "Remarks"
+    },
+    "ref-pset--example": {
+      "chapter": "reference-p",
+      "title": "Example"
+    },
+    "ref-pset--see-also": {
+      "chapter": "reference-p",
+      "title": "See also"
+    },
     "compile-errors": {
       "chapter": "compile-errors",
       "title": "Compile errors"
@@ -6991,6 +7103,7 @@
     }
   },
   "names": {
+    "?": "ref-print",
     "abs": "ref-abs",
     "and": "ref-and",
     "andalso": "ref-andalso",
@@ -7143,6 +7256,11 @@
     "optional": "ref-optional",
     "or": "ref-or",
     "orelse": "ref-orelse",
+    "playsound": "ref-playsound",
+    "preserve": "ref-preserve",
+    "print": "ref-print",
+    "property": "ref-property",
+    "pset": "ref-pset",
     "wb1020": "wb-1020",
     "wb1021": "wb-1021"
   }
