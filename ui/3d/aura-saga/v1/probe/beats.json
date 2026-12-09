@@ -1,5 +1,5 @@
 {
-  "prolog": { "lines": 3 },
+  "prolog": { "lines": 3, "scene": { "image": "prolog", "music": "thema" } },
   "eintrag": {
     "lines": 2,
     "choices": [

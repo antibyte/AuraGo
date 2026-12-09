@@ -521,6 +521,13 @@ await check('page numbers and keys pick', () => {
     assert.equal(env.document.activeElement, ends[1], 'default is back to the shelf');
     env.pressKey(null, 'ArrowLeft');
     assert.equal(env.document.activeElement, ends[0]);
+    assert.equal(page.el.hasAttribute('data-sg-art'), false, 'no panel picture, the full page');
+    page.ending({ title: 'Ankunft', lines: ['Das Boot legt an.'], found: 1, total: 3, isNew: false, art: true });
+    assert.equal(page.el.getAttribute('data-sg-art'), '1', 'the ending page carries data-sg-art');
+    page.choices([{ id: 'a', label: 'Weiter' }], { kind: 'beat' });
+    assert.equal(page.el.hasAttribute('data-sg-art'), false, 'the next page drops it');
+    page.ending({ title: 'Ankunft', lines: [], found: 0, total: 0, art: false });
+    assert.equal(page.el.hasAttribute('data-sg-art'), false);
     page.dispose();
 });
 

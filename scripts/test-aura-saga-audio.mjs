@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { check, summary } from './aura-saga-test-kit.mjs';
 import { loadApp } from './aura-saga-dom-kit.mjs';
 
-const NEED = ['kit', 'audio-synth', 'audio-music', 'audio-ambience', 'audio'];
+const NEED = ['kit', 'net', 'audio-synth', 'audio-music', 'audio-ambience', 'audio'];
 const j = (v) => JSON.parse(JSON.stringify(v));
 const pack = (extra) => ({
     story: Object.assign({
@@ -350,6 +350,219 @@ await check('every SFX id renders; at most 16 voices', async () => {
     assert.ok(handles[19].sources.every((s) => s.stopTime > now + 2));
     await env.elapse(8000);
     assert.equal(S.voices(ctx), 0);
+});
+
+// ---- songs ----------------------------------------------------------------------------------
+
+const OGG = [0x4f, 0x67, 0x67, 0x53, 0, 2, 0, 0];
+const songPath = (story, name) => '/3d/aura-saga/v1/' + story + '/audio/' + (name || 'thema') + '.ogg';
+const song = (file, fallback) => ({ kind: 'song', id: 'thema', file: file || 'audio/thema.ogg', fallback: fallback || { kind: 'synth', preset: 'calm', mood: 'tense' } });
+
+function songSetup(opts) {
+    const s = setup(Object.assign({ buildVersion: 'v1' }, opts));
+    s.NEED = null;
+    s.audio.music.setStory(pack());
+    s.env.route(songPath('probe'), { bytes: OGG });
+    s.env.route(songPath('probe', 'zwei'), { bytes: OGG });
+    s.env.route(songPath('probe', 'drei'), { bytes: OGG });
+    s.env.route(songPath('other'), { bytes: OGG });
+    s.music = s.audio.music;
+    s.count = (path) => s.env.requests(path).length;
+    s.sources = () => s.env.audio.last().nodesOf('bufferSource').filter((n) => n.loop && n.started && !n.stopped);
+    return s;
+}
+
+await check('song: a looped buffer plays at SONG_LEVEL; the same URL keeps it; synth layers stay out of its way', async () => {
+    const { env, audio, music, count, sources } = songSetup();
+    audio.unlock();
+    assert.deepEqual(j(music.state()), { kind: 'none', id: null, status: 'idle' });
+    music.play(song());
+    assert.deepEqual(j(music.state()), { kind: 'song', id: 'thema', status: 'loading' });
+    await env.elapse(100);
+    assert.deepEqual(j(music.state()), { kind: 'song', id: 'thema', status: 'playing' });
+    const ctx = env.audio.last();
+    const [src] = sources();
+    assert.ok(src && src.loop === true && src.started, 'one looped source');
+    assert.ok(ctx.reaches(src, audio.bus('music')));
+    const gain = ctx.nodes.find((n) => n.kind === 'gain' && ctx.isConnected(src, n));
+    assert.equal(gain.gain.events[0].value, 0);
+    assert.equal(gain.gain.final(), 0.4, 'SONG_LEVEL');
+    const t = gain.gain.last();
+    assert.equal(t.type, 'target');
+    assert.equal(count(songPath('probe')), 1);
+    assert.equal(env.fetches[0].url, songPath('probe') + '?v=v1');
+
+    const nodes = ctx.nodes.length;
+    music.play(song());
+    music.play(song('audio/thema.ogg', { kind: 'synth', preset: 'calm', mood: 'end' }));
+    await env.elapse(20000);
+    assert.equal(count(songPath('probe')), 1, 'same key: no second request');
+    assert.equal(sources().length, 1);
+    assert.ok(ctx.nodes.length === nodes, 'the scheduler makes no notes for a song: ' + (ctx.nodes.length - nodes) + ' new nodes');
+    assert.equal(ctx.nodesOf('oscillator').length, 0);
+    audio.setActive(false);
+    assert.equal(sources().length, 1, 'setActive(false) leaves the song to the suspended context');
+    audio.setActive(true);
+
+    music.stop(500);
+    assert.deepEqual(j(music.state()), { kind: 'none', id: null, status: 'idle' });
+    await env.elapse(2000);
+    assert.equal(sources().length, 0, 'stop stops the source');
+    music.play(song());
+    await env.elapse(100);
+    assert.equal(count(songPath('probe')), 1, 'the decoded buffer is cached');
+    assert.equal(sources().length, 1);
+    audio.dispose();
+    assert.equal(sources().length, 0, 'dispose stops the source');
+});
+
+await check('song: a wish before the unlock starts on ready; a synth cue crossfades into a song', async () => {
+    const { env, audio, music, sources } = songSetup();
+    music.play(song());
+    assert.equal(env.fetches.length, 0, 'nothing before the unlock');
+    assert.equal(music.state().status, 'idle');
+    audio.unlock();
+    await env.elapse(100);
+    assert.equal(music.state().status, 'playing');
+    assert.equal(sources().length, 1);
+    music.play(calmCue);
+    await env.elapse(4000);
+    assert.deepEqual(j(music.state()), { kind: 'synth', id: 'calm', status: 'playing' });
+    assert.equal(sources().length, 0, 'the song retired');
+    assert.ok(env.audio.last().nodesOf('oscillator').length > 0, 'the scheduler runs for the synth layer again');
+    // the song replaces a playing synth layer only once it is decoded
+    env.audio.decode.delay = 3000;
+    music.play(song('audio/zwei.ogg'));
+    assert.equal(music.state().status, 'loading');
+    await env.elapse(1000);
+    assert.equal(env.audio.last().liveSources().filter((s) => s.kind === 'oscillator').length > 0, true, 'the previous layer keeps playing while loading');
+    await env.elapse(3000);
+    assert.equal(music.state().status, 'playing');
+    assert.equal(sources().length, 1);
+});
+
+await check('song: a failed load or decode plays the fallback and is remembered; abort is not', async () => {
+    const { SG, env, audio, music, count } = songSetup();
+    audio.unlock();
+    env.route(songPath('probe'), { status: 404 });
+    music.play(song());
+    await env.elapse(200);
+    assert.deepEqual(j(music.state()), { kind: 'song', id: 'thema', status: 'failed' });
+    await env.elapse(4000);
+    assert.ok(env.audio.last().nodesOf('oscillator').length > 0, 'the fallback synth mood plays');
+    music.play(calmCue);
+    music.play(song());
+    await env.elapse(200);
+    assert.equal(count(songPath('probe')), 1, 'the failure is remembered by URL: no new request');
+    assert.equal(music.state().status, 'failed');
+
+    // not an Ogg file, and an undecodable one
+    env.route(songPath('probe', 'zwei'), { bytes: [1, 2, 3, 4, 5] });
+    music.play(song('audio/zwei.ogg'));
+    await env.elapse(200);
+    assert.equal(music.state().status, 'failed');
+    env.audio.decode.fail = true;
+    music.play(song('audio/drei.ogg'));
+    await env.elapse(200);
+    assert.equal(music.state().status, 'failed');
+    env.audio.decode.fail = false;
+    music.play(song('audio/drei.ogg'));
+    await env.elapse(200);
+    assert.equal(count(songPath('probe', 'drei')), 1);
+    assert.equal(music.state().status, 'failed', 'a decode failure is remembered too');
+
+    // an empty URL (a file name the path builder refuses) is a failure without a request
+    const before = env.fetches.length;
+    music.play(song('audio/../x.ogg'));
+    assert.equal(music.state().status, 'failed');
+    assert.equal(env.fetches.length, before);
+
+    // an abort says nothing about the file
+    const real = SG.net.bytes;
+    let calls = 0;
+    SG.net.bytes = (url, o) => { calls += 1; return Promise.resolve({ ok: false, value: null, status: 0, error: 'abort' }); };
+    music.play(song('audio/zwei.ogg').file === '' ? song() : { kind: 'song', id: 'a', file: 'audio/abgebrochen.ogg', fallback: calmCue });
+    await env.elapse(200);
+    assert.notEqual(music.state().status, 'failed');
+    music.play(calmCue);
+    music.play({ kind: 'song', id: 'a', file: 'audio/abgebrochen.ogg', fallback: calmCue });
+    await env.elapse(200);
+    assert.equal(calls, 2, 'asked again');
+    SG.net.bytes = real;
+});
+
+await check('song: a newer play and a stop during the load win', async () => {
+    const { env, audio, music, sources, count } = songSetup();
+    audio.unlock();
+    env.audio.decode.delay = 2000;
+    music.play(song());
+    await env.elapse(500);
+    music.play(song('audio/zwei.ogg'));
+    await env.settle();
+    await env.elapse(3000);
+    assert.equal(sources().length, 1, 'only the newer song plays');
+    assert.deepEqual(j(music.state()), { kind: 'song', id: 'thema', status: 'playing' });
+    assert.equal(count(songPath('probe')), 1);
+    assert.equal(sources()[0].buffer, env.audio.last().nodesOf('bufferSource').filter((n) => n.loop)[0].buffer);
+    assert.equal(env.audio.last().nodesOf('bufferSource').filter((n) => n.loop).length, 1, 'the older load started nothing');
+
+    music.play(song('audio/drei.ogg'));
+    await env.settle();
+    await env.elapse(500);
+    music.stop();
+    await env.elapse(5000);
+    assert.equal(env.audio.last().nodesOf('bufferSource').filter((n) => n.loop).length, 1, 'a stop during the load starts nothing');
+    assert.deepEqual(j(music.state()), { kind: 'none', id: null, status: 'idle' });
+    // the load that ended is cached: playing it again needs no request
+    music.play(song('audio/drei.ogg'));
+    await env.elapse(100);
+    assert.equal(count(songPath('probe', 'drei')), 1);
+
+    // dispose during a load: nothing starts afterwards
+    const d = songSetup();
+    d.audio.unlock();
+    d.env.audio.decode.delay = 2000;
+    d.music.play(song());
+    await d.env.settle();
+    await d.env.elapse(500);
+    d.audio.dispose();
+    await d.env.elapse(3000);
+    assert.equal(d.env.audio.last().nodesOf('bufferSource').filter((n) => n.loop).length, 0);
+});
+
+await check('song: the cache is keyed by URL and holds two; a buffer over MAX_SONG_S is refused', async () => {
+    const { env, audio, music, count } = songSetup();
+    audio.unlock();
+    // two stories with the same file name are two entries
+    music.play(song());
+    await env.elapse(100);
+    music.setStory(pack({ id: 'other' }));
+    music.play(song());
+    await env.elapse(100);
+    assert.equal(count(songPath('probe')) + count(songPath('other')), 2);
+    music.play(song('audio/zwei.ogg'));
+    await env.elapse(100);
+    // the oldest (probe thema) was dropped: it is fetched again, the newest stay cached
+    music.setStory(pack({ id: 'probe' }));
+    music.play(song('audio/zwei.ogg'));
+    await env.elapse(100);
+    assert.equal(count(songPath('probe', 'zwei')), 1, 'a cached entry is not fetched again');
+    music.play(song());
+    await env.elapse(100);
+    assert.equal(count(songPath('probe')), 2, 'the oldest entry was dropped');
+    assert.equal(music.state().status, 'playing');
+
+    env.audio.decode.duration = 240;
+    music.play(song('audio/drei.ogg'));
+    await env.elapse(100);
+    assert.equal(music.state().status, 'playing', '240 s is allowed');
+    env.audio.decode.duration = 240.5;
+    env.route(songPath('probe', 'vier'), { bytes: OGG });
+    music.play(song('audio/vier.ogg'));
+    await env.elapse(100);
+    assert.equal(music.state().status, 'failed', 'over 240 s is refused');
+    await env.elapse(4000);
+    assert.ok(env.audio.last().nodesOf('oscillator').length > 0, 'the fallback synth mood plays instead');
 });
 
 summary();

@@ -154,6 +154,17 @@
     box-shadow: 0 -8px 22px rgba(0, 0, 0, .4);
 }
 .sg-app .sg-page[data-sg-page=ending] { top: 0; max-height: none; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; border-top: 0; box-shadow: none; }
+/* with an ending picture the page sits in the lower part of the stage; the full page stays where it would cover the panel anyway */
+.sg-app .sg-page[data-sg-page=ending][data-sg-art] {
+    top: auto; max-height: 55%; justify-content: flex-start; overflow-y: auto; padding-top: 22px;
+    background: color-mix(in srgb, var(--sg-paper) 92%, transparent); border-top: 1px solid var(--sg-frame);
+}
+.sg-app[data-sg-layout=narrow] .sg-page[data-sg-page=ending][data-sg-art] {
+    top: 0; max-height: none; justify-content: center; background: var(--sg-paper); border-top: 0;
+}
+@container sg (max-height: 460px) {
+    .sg-app .sg-page[data-sg-page=ending][data-sg-art] { top: 0; max-height: none; justify-content: center; background: var(--sg-paper); border-top: 0; }
+}
 .sg-app .sg-page-title {
     font-size: 1.05em; font-weight: 600; text-align: center; font-variant-caps: all-small-caps; letter-spacing: .16em;
     color: var(--sg-accent-ink); padding-bottom: 6px; margin-bottom: 6px; border-bottom: 1px solid var(--sg-hair);

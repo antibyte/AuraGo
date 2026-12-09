@@ -187,6 +187,7 @@
             session.audio.music.play(SG.scene.musicOf(pack, { music: 'end' }));
             sfx('ending');
             page.ending({
+                art: stage.showEnding(id),
                 title: plainOf(text.titleKey), lines: text.lineKeys.map(plainOf), isNew: isNew,
                 found: SG.prefs.found(session.progress, pack.id).length, total: pack.story.endings.length
             });
@@ -319,7 +320,10 @@
                     }
                     return null;
                 case 'ending': endingStep(step); return null;
-                case 'render': renderUi(step.hud !== false); return null;
+                case 'render':
+                    stage.update(sceneDesc());
+                    renderUi(step.hud !== false);
+                    return null;
                 default:
                     return null;
             }
@@ -537,9 +541,14 @@
             autosaver = SG.save.autosaver(session.store, { onResult: onSaved });
         }
 
+        function feedMeters() {
+            Object.keys(state.meters).forEach(function (id) { stage.setMeter(id, state.meters[id]); });
+        }
+
         function resumeFrom(loaded) {
             state = loaded.state;
             sticky = loaded.sticky;
+            feedMeters();
             log.restore(loaded.entries, state);
             renderUi(true);
             sceneShown = true;
@@ -587,6 +596,7 @@
                 } else {
                     const begun = SG.engine.start(pack, typeof o.seed === 'string' ? o.seed : 'seed');
                     state = begun.state;
+                    feedMeters();
                     hud.render(pack, state, lang);
                     pendingSave = 'forced';
                     queue.push(plan(begun.events, null, null));

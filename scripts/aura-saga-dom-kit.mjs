@@ -1142,7 +1142,12 @@ export function createEnv(opts = {}) {
         }
         _schedule(atSeconds) {
             const delay = Math.max(0, (atSeconds - this.context.currentTime) * 1000);
-            setTimer(() => this._end(), delay, false);
+            if (this._timer !== undefined) clearTimer(this._timer);
+            this._timer = setTimer(() => this._end(), delay, false);
+        }
+        _clearTimer() {
+            if (this._timer !== undefined) clearTimer(this._timer);
+            this._timer = undefined;
         }
         start(when = 0, offset = 0, duration) {
             if (this.started) throw domError('InvalidStateError', 'start called twice');
@@ -1186,7 +1191,12 @@ export function createEnv(opts = {}) {
         }
         resume() { this.calls.push('resume'); if (this.state === 'closed') return Promise.reject(domError('InvalidStateError')); this._set('running'); return Promise.resolve(); }
         suspend() { this.calls.push('suspend'); if (this.state === 'closed') return Promise.reject(domError('InvalidStateError')); this._set('suspended'); return Promise.resolve(); }
-        close() { this.calls.push('close'); this._set('closed'); return Promise.resolve(); }
+        close() {
+            this.calls.push('close');
+            this.nodes.forEach((n) => { if (typeof n._clearTimer === 'function') n._clearTimer(); });
+            this._set('closed');
+            return Promise.resolve();
+        }
         decodeAudioData(data) {
             const cfg = env.audio.decode;
             const size = data && typeof data.byteLength === 'number' ? data.byteLength : 0;

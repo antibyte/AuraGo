@@ -42,15 +42,18 @@
     }
 
     // opts: { reduced, alpha }. With reduced motion every sprite holds frame 0 of its clip.
+    // Returns the sheet ids it drew (for the debug snapshot).
     function draw(ctx, lay, layer, t, opts) {
-        if (!lay || !lay.art) return;
+        const drawn = [];
+        if (!lay || !lay.art) return drawn;
         const o = opts || {};
         for (let i = 0; i < lay.items.length; i++) {
             const it = lay.items[i];
             if (!it.ready || it.layer !== layer) continue;
             const frame = o.reduced ? lay.art.frameAt(it.clipKey, 0) : lay.art.frameAt(it.clipKey, t);
-            lay.art.drawFrame(ctx, it.sheet, frame, it.x, it.ay, it.cellH, { flip: it.flip, alpha: o.alpha });
+            if (lay.art.drawFrame(ctx, it.sheet, frame, it.x, it.ay, it.cellH, { flip: it.flip, alpha: o.alpha }) !== false) drawn.push(it.sheet);
         }
+        return drawn;
     }
 
     function inside(r, px, py) {

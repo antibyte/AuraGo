@@ -110,6 +110,31 @@ await check('boot shows probe in dev interim', async () => {
     ctx.app.dispose('w1');
 });
 
+await check('shelf cover: paint first, art once loaded, paint on a failure', async () => {
+    const shelfWith = (art) => Object.assign({}, SHELF, { stories: SHELF.stories.map((e) => (e.id === 'probe' ? Object.assign({}, e, { art, atlas: false }) : e)) });
+    const coverUrl = '/3d/aura-saga/v1/probe/art/cover.webp';
+    const good = setup();
+    good.env.json('/3d/aura-saga/v1/shelf.json', shelfWith(['cover']));
+    good.env.images.set(coverUrl, { w: 1600, h: 900 });
+    await open(good);
+    assert.equal(good.env.byData(rootOf(good), 'story', 'probe').getAttribute('data-sg-cover'), 'art');
+    const canvas = good.env.find(good.env.byData(rootOf(good), 'story', 'probe'), 'sg-cover-art');
+    assert.ok(canvas.getContext('2d').images.some((a) => a[0] && a[0].naturalWidth === 1600), 'the picture is drawn on the cover');
+    good.app.dispose('w1');
+    const bad = setup();
+    bad.env.json('/3d/aura-saga/v1/shelf.json', shelfWith(['cover']));
+    bad.env.images.set(coverUrl, { error: true });
+    await open(bad);
+    assert.equal(bad.env.byData(rootOf(bad), 'story', 'probe').getAttribute('data-sg-cover'), 'paint');
+    bad.app.dispose('w1');
+    const none = setup();
+    none.env.json('/3d/aura-saga/v1/shelf.json', shelfWith([]));
+    await open(none);
+    assert.equal(none.env.byData(rootOf(none), 'story', 'probe').getAttribute('data-sg-cover'), 'paint', 'no cover listed: no request');
+    assert.equal(none.env.images.requests.length, 0);
+    none.app.dispose('w1');
+});
+
 await check('begin plays prolog then explore with offers', async () => {
     const ctx = setup();
     await open(ctx);
@@ -144,7 +169,9 @@ await check('begin plays prolog then explore with offers', async () => {
     assert.ok(ctx.env.byData(root, 'dir', 'n'), 'the compass has an exit north');
     assert.ok(ctx.env.byData(root, 'meter', 'watches'), 'the HUD shows the watches');
     const s = snap(ctx);
-    assert.deepEqual(Object.keys(s).sort(), ['frames', 'meterIds', 'mode', 'placeId', 'queueBusy', 'saveStatus', 'screen', 'storyId', 'turns'].sort());
+    assert.deepEqual(Object.keys(s).sort(), ['art', 'frames', 'meterIds', 'mode', 'music', 'placeId', 'queueBusy', 'saveStatus', 'screen', 'storyId', 'turns'].sort());
+    assert.deepEqual(Object.keys(s.art).sort(), ['drawn', 'picture', 'pictureDrawn', 'sheets']);
+    assert.deepEqual(Object.keys(s.music).sort(), ['id', 'kind', 'status']);
     assert.equal(s.mode, 'explore');
     assert.equal(s.placeId, 'steg');
     assert.deepEqual(plain(s.meterIds), ['watches', 'tide', 'helfer']);
@@ -208,6 +235,47 @@ await check('typed walkthrough to ueberfahrt', async () => {
     assert.equal(s.placeId, 'drueben');
     assert.equal(pageOf(ctx).getAttribute('data-sg-page'), 'ending');
     assert.ok(ctx.env.text(pageOf(ctx)).includes(plainText(ctx, 'saga.probe.ending.ueberfahrt.title')));
+    ctx.app.dispose('w1');
+});
+
+// Records what the play flow tells the stage: meters first (start and resume), updates at every render step.
+function spyStage(ctx) {
+    const log = [];
+    const make = ctx.SG.stage.create;
+    ctx.SG.stage.create = (...a) => {
+        const st = make(...a);
+        const setMeter = st.setMeter;
+        const update = st.update;
+        const show = st.show;
+        st.setMeter = (id, v) => { log.push('meter:' + id + '=' + v); return setMeter(id, v); };
+        st.update = (scene) => { log.push('update:' + scene.place); return update(scene); };
+        st.show = (scene, o) => { log.push('show:' + scene.place); return show(scene, o); };
+        return st;
+    };
+    return log;
+}
+
+await check('meters reach the stage at start and resume; render steps update the stage', async () => {
+    const ctx = setup();
+    const log = spyStage(ctx);
+    await begin(ctx);
+    const first = log.findIndex((e) => !e.startsWith('meter:'));
+    assert.ok(first >= 3, 'every meter is fed before the first show or update: ' + log.slice(0, 6).join(','));
+    assert.deepEqual(log.slice(0, 3).map((e) => e.split(':')[1].split('=')[0]).sort(), ['helfer', 'tide', 'watches']);
+    await say(ctx, 'gehe zu Fährhaus');
+    assert.equal(log.filter((e) => e === 'update:haus').length > 0, true, 'the render step updates the stage with the new place');
+    await say(ctx, 'Warten');
+    ctx.env.advance(3000);
+    await ctx.env.settle(4);
+    ctx.app.dispose('w1');
+    ctx.host.replaceChildren();
+    log.length = 0;
+    await open(ctx);
+    const resume = ctx.env.byData(rootOf(ctx), 'act', 'resume');
+    assert.ok(resume, 'the autosave offers Resume');
+    ctx.env.click(resume);
+    await ctx.env.settle();
+    assert.ok(log.length >= 3 && log.slice(0, 3).every((e) => e.startsWith('meter:')), 'resume feeds the meters first: ' + log.slice(0, 5).join(','));
     ctx.app.dispose('w1');
 });
 
@@ -561,12 +629,10 @@ await check('dispose stops loop, audio and timers', async () => {
     assert.ok(snap(ctx).frames > 0, 'the stage drew frames');
     ctx.app.dispose('w1');
     assert.ok(audio.calls.includes('close'), 'the audio context is closed');
-    // The fake audio sources keep their scheduled "ended" callbacks after stop(); they die out on their own.
-    assert.ok(ctx.env.pendingTimers() <= 4, 'only the fake source end callbacks are left');
+    assert.equal(ctx.env.pendingTimers(), 0, 'no timer is pending right after the dispose');
     assert.equal(ctx.env.pendingFrames(), 0, 'no frame is requested');
     assert.equal(snap(ctx), null);
     assert.equal(ctx.env.find(ctx.host, 'sg-app'), null);
-    ctx.env.advance(5000);
     await ctx.env.settle();
     assert.equal(ctx.env.pendingTimers(), 0);
 });

@@ -91,6 +91,8 @@
             }, session.signal));
         }
 
+        let arts = Object.create(null);   // one art object per story and shelf render
+
         function coverNode(entry, prog, slots) {
             const title = titleOf(entry);
             const look = SG.scene.look({ story: { look: entry.look } });
@@ -101,7 +103,16 @@
             const art = kit.canvas(COVER_W, COVER_H);
             art.className = 'sg-cover-art';
             SG.stagePaint.cover(art, { look: look, title: title, seed: entry.id });
+            kit.attr(node, 'data-sg-cover', 'paint');
             node.appendChild(art);
+            if (Array.isArray(entry.art) && entry.art.indexOf('cover') >= 0) {
+                if (!arts[entry.id]) arts[entry.id] = SG.art.create(entry.id, { art: entry.art }, session.signal);
+                arts[entry.id].cover().then(function (img) {
+                    if (!img || !node.parentNode || (session.signal && session.signal.aborted)) return;
+                    SG.stagePaint.coverPicture(art, img, look);
+                    kit.attr(node, 'data-sg-cover', 'art');
+                });
+            }
             if (entry.shelf === 'dev') node.appendChild(kit.el('span', 'sg-cover-ribbon', T.t('shelf.test')));
             node.appendChild(kit.el('h2', 'sg-cover-title', title));
             node.appendChild(kit.el('p', 'sg-cover-tag', textOf(entry.tagline, entry)));
@@ -132,6 +143,7 @@
                 kit.clear(row);
                 kit.clear(notesEl);
                 covers = [];
+                arts = Object.create(null);
                 const list = Array.isArray(entries) ? entries : [];
                 const stories = progress && progress.stories ? progress.stories : {};
                 const all = Array.isArray(notes) ? notes.slice() : [];

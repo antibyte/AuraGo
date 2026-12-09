@@ -1,12 +1,15 @@
 {
   "steg": {
+    "image": "steg",
     "exits": { "n": { "to": "haus" }, "down": { "to": "ufer" } },
     "things": ["fluss", "bank"],
     "people": [ { "id": "faehrmann" } ],
+    "stand": { "faehrmann": { "x": 0.66, "y": 0.445 } },
     "fx": ["dunst"],
     "ambience": "wasser"
   },
   "haus": {
+    "image": "haus",
     "open": { "phase": "daemmerung" },
     "exits": { "s": { "to": "steg" }, "in": { "to": "kammer", "when": { "has": "schluessel" } } },
     "things": ["buch", "schrank", { "id": "lampe", "when": { "not": { "flag": "found_lampe" } } }],
@@ -15,6 +18,7 @@
     "grade": "candle"
   },
   "kammer": {
+    "image": "kammer",
     "exits": { "out": { "to": "haus" }, "down": { "to": "ufer" } },
     "things": [ { "id": "brief", "when": { "not": { "flag": "found_brief" } } } ],
     "fx": ["lampe"],
@@ -22,23 +26,29 @@
     "grade": "candle"
   },
   "ufer": {
+    "image": "ufer",
     "exits": { "up": { "to": "steg" } },
     "things": ["fluss", { "id": "muschel", "when": { "not": { "flag": "found_muschel" } } }],
     "people": [ { "id": "kind" } ],
-    "fx": ["dunst", "pegel"],
+    "stand": { "kind": { "x": 0.30, "y": 0.90 } },
+    "sprites": [ { "sheet": "boot", "x": 0.80, "y": 0.60, "layer": 0, "scale": 1 } ],
+    "fx": ["dunst"],
     "ambience": "wasser",
     "variants": [
-      { "id": "flut", "when": { "meter": "tide", "gte": 2 }, "text": true,
+      { "id": "flut", "when": { "meter": "tide", "gte": 2 }, "text": true, "image": "ufer_flut",
+        "sprites": [ { "sheet": "boot", "x": 0.72, "y": 0.78, "layer": 0, "scale": 1.8 }, { "sheet": "kind_flut", "x": 0.47, "y": 0.825, "layer": 1, "hit": { "kind": "person", "id": "kind" } } ],
         "exits": { "up": null, "boat": { "to": "kahn" } } }
     ]
   },
   "kahn": {
+    "image": "kahn",
     "exits": { "out": { "to": "ufer" } },
     "things": ["ruder"],
-    "fx": ["dunst", "pegel"],
+    "fx": ["dunst"],
     "ambience": "wasser"
   },
   "drueben": {
+    "image": "drueben",
     "exits": {},
     "ambience": "wind"
   }

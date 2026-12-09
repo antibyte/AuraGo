@@ -30,7 +30,7 @@ await check('describe merges place, variant, sticky', () => {
     assert.equal(d0.place, 'steg');
     assert.equal(d0.title, 'saga.probe.place.steg.name');
     assert.equal(d0.seed, 'place:steg:');
-    assert.equal(d0.image, null);
+    assert.equal(d0.image, 'steg');
     same(d0.fx.map((f) => [f.id, f.type, f.pass]), [['dunst', 'fog', 'back']]);
     assert.equal(d0.ambience, 'wasser');
     assert.equal(d0.grade, null);
@@ -43,7 +43,9 @@ await check('describe merges place, variant, sticky', () => {
     same(SG.scene.describe(pack, start.state, sticky).fx.map((f) => f.id), ['dunst', 'staub']);
     assert.equal(SG.scene.describe(pack, at('haus'), sticky).grade, 'candle');
     // The variant of the flooded shore has its own seed and replaces nothing it does not carry.
-    const flut = SG.scene.describe(pack, at('ufer', { meters: Object.assign({}, start.state.meters, { tide: 2 }) }), none());
+    // The probe draws its water level into the pictures; the pegel effect is covered on a copy of the pack.
+    const tidal = build((f) => { f.places.ufer.fx.push('pegel'); });
+    const flut = SG.scene.describe(tidal, at('ufer', { meters: Object.assign({}, start.state.meters, { tide: 2 }) }), none());
     assert.equal(flut.variant, 'flut');
     assert.equal(flut.seed, 'place:ufer:flut');
     same(flut.fx.map((f) => f.id), ['dunst', 'pegel']);
@@ -51,6 +53,8 @@ await check('describe merges place, variant, sticky', () => {
     const rich = build((f) => {
         const ufer = f.places.ufer;
         ufer.image = 'plate';
+        delete ufer.sprites; // the probe's boat would be a second sprite here
+        delete f.places.steg.stand; // this check is about the automatic x of a person without a stand
         ufer.hotspots = [{ kind: 'thing', id: 'fluss', rect: [0.1, 0.2, 0.3, 0.4] }, { kind: 'exit', id: 'up', rect: [0, 0, 1, 1] },
             { kind: 'thing', id: 'ruder', rect: [0, 0, 1, 1] }, { kind: 'person', id: 'kind', rect: [0.5, 0.5, 0.2, 7] }];
         ufer.stand = { kind: { x: 0.4, y: 0.9 } };
@@ -77,6 +81,42 @@ await check('describe merges place, variant, sticky', () => {
     same([wet.fx.length, wet.ambience, wet.grade], [0, 'wind', 'night']);
     const steg = SG.scene.describe(rich, start.state, none());
     same(steg.sprites.map((s) => [s.sheet, s.x]), [['fm_sheet', 0.3]]);
+    // A beat picture is another place: no sprites and no hotspots of the current one.
+    const beat = SG.scene.describe(rich, at('ufer'), { grade: null, music: null, fx: [], sprites: ['geist'] }, { beatImage: 'szene' });
+    same([beat.image, beat.sprites, beat.hotspots], ['szene', [], []]);
+    assert.ok(SG.scene.describe(rich, start.state, none()).sprites.length > 0, 'the same place has sprites without the picture');
+});
+
+await check('a variant sprite that answers for a person replaces the automatic one', () => {
+    const tide = (n) => at('ufer', { meters: Object.assign({}, start.state.meters, { tide: n }) });
+    const flood = SG.scene.describe(pack, tide(2), none()).sprites;
+    const answers = flood.filter((s) => s.hit && s.hit.kind === 'person' && s.hit.id === 'kind');
+    assert.equal(answers.length, 1);
+    assert.equal(answers[0].sheet, 'kind_flut');
+    same([answers[0].x, answers[0].y], [0.47, 0.825]);
+    assert.equal(flood.some((s) => s.key === 'person:kind'), false);
+    const dry = SG.scene.describe(pack, tide(0), none()).sprites.filter((s) => s.key === 'person:kind');
+    assert.equal(dry.length, 1);
+    assert.equal(dry[0].sheet, 'kind');
+    same([dry[0].x, dry[0].y], [0.3, 0.9]);
+});
+
+await check('musicOf: a cue in story.music is a song with its synth mood as fallback', () => {
+    const songs = build((f) => { f.story.music = { thema: 'audio/thema.ogg', tense: 'audio/angst.ogg' }; });
+    // the schema refuses bad files, so the runtime check is exercised on a pack changed after the build
+    const loose = { story: { synth: 'calm', music: { thema: 'audio/thema.ogg', bad: 'audio/x.mp3', evil: '../a.ogg' } } };
+    const music = (id, p) => SG.scene.musicOf(p || songs, Object.assign(none(), { music: id }));
+    same(music('thema'), { kind: 'song', id: 'thema', file: 'audio/thema.ogg', fallback: { kind: 'synth', preset: 'calm', mood: 'calm' } });
+    same(music('tense'), { kind: 'song', id: 'tense', file: 'audio/angst.ogg', fallback: { kind: 'synth', preset: 'calm', mood: 'tense' } });
+    same(music('bad', loose), { kind: 'synth', preset: 'calm', mood: 'calm' });
+    same(music('evil', loose), { kind: 'synth', preset: 'calm', mood: 'calm' });
+    same(music('end'), { kind: 'synth', preset: 'calm', mood: 'end' });
+    same(music('none'), { kind: 'none' });
+    same(music('constructor'), { kind: 'synth', preset: 'calm', mood: 'calm' });
+    // each song desc carries its own copy of the fallback
+    assert.notEqual(music('thema').fallback, music('thema').fallback);
+    same(SG.scene.describe(songs, start.state, Object.assign(none(), { music: 'thema' })).music.kind, 'song');
+    same(music('thema', build((f) => { delete f.story.music; })), { kind: 'synth', preset: 'calm', mood: 'calm' }); // a pack without songs
 });
 
 await check('fx ids resolve to defs or built-ins, unknown dropped, limits applied', () => {
@@ -92,7 +132,7 @@ await check('fx ids resolve to defs or built-ins, unknown dropped, limits applie
     assert.equal(fx[1].params.alpha, 0.8);
     assert.equal(fx[1].pass, 'front');
     assert.equal(fx[0].params.maxParticles, 400);
-    const pegel = SG.scene.describe(pack, at('ufer'), none()).fx.filter((f) => f.id === 'pegel')[0];
+    const pegel = SG.scene.describe(build((f) => { f.places.ufer.fx.push('pegel'); }), at('ufer'), none()).fx.filter((f) => f.id === 'pegel')[0];
     same(pegel.params.levels, [0.88, 0.82, 0.74, 0.66]);
     assert.equal(pegel.params.meter, 'tide');
     const many = build((f) => { f.places.steg.fx = Object.keys(SG.scene.FX_TYPES); });
@@ -264,7 +304,8 @@ await check('pacing stops at choices, window, ending; ending last', () => {
     const both = plan([choices, { t: 'ending', id: 'nacht' }]);
     same(stepKinds(both), ['pause', 'ending']);
     // Pauses between the lines of one beat grow with the words and a speaker change adds 200 ms.
-    const two = plan([txt(key('beat', 'prolog', 1)), txt(key('beat', 'prolog', 2))]);
+    // prolog now carries a picture: its stageImage step is not part of the pacing under test
+    const two = plan([txt(key('beat', 'prolog', 1)), txt(key('beat', 'prolog', 2))]).filter((s) => s.s !== 'stageImage');
     const words = two[0].words;
     same([two[1].s, two[1].ms], ['pause', Math.min(1200, 350 + 15 * words)]);
     const talk = plan([txt(key('greet', 'faehrmann', 'default'), 'faehrmann'), txt(key('topic', 'faehrmann', 'fahrt', 1), 'kind')]);
@@ -292,7 +333,9 @@ await check('pacing beat image override, also for a beat without lines', () => {
     // The picture decides the scene: beatImage overrides the place picture.
     assert.equal(SG.scene.describe(shown, start.state, none(), { beatImage: 'prolog_bild' }).image, 'prolog_bild');
     // A beat without a picture inserts nothing.
-    assert.equal(stepKinds(plan(start.events)).indexOf('stageImage'), -1);
+    const bare = build((f) => { delete f.beats.prolog.scene; });
+    const bareSteps = SG.pacing.plan(bare, lang, SG.engine.start(bare, 'seed').events, { command: null, reduced: false, prevChapter: null });
+    assert.equal(stepKinds(bareSteps).indexOf('stageImage'), -1);
 });
 
 await check('interlude fallback lines and option keys; null without fallback', () => {

@@ -10,9 +10,11 @@
     const VERSION_RE = /^[A-Za-z0-9._-]{1,128}$/;
     const NAME_RE = /^[a-z0-9_-]{1,64}$/;
     const WEBP_RE = /^[a-z0-9_-]{1,64}\.webp$/;
+    const AUDIO_FILE_RE = /^audio\/[a-z0-9_-]{1,64}\.ogg$/;
+    const MAX_SONG_BYTES = 6 * 1024 * 1024;
     const SAFE_PATH_RE = /^\/[A-Za-z0-9._\/-]*$/;
     const MAX_IMAGE_SIDE = 4096;
-    const DEFAULTS = { maxChars: 1048576, jsonMs: 8000, imageMs: 15000 };
+    const DEFAULTS = { maxChars: 1048576, jsonMs: 8000, imageMs: 15000, bytesMs: 20000 };
 
     function version() {
         const v = root.BUILD_VERSION;
@@ -94,6 +96,9 @@
         art: function (story, file) {
             const f = artFile(file);
             return isStoryId(story) && f ? url(BASE + story + '/art/' + f) : '';
+        },
+        audio: function (story, file) {
+            return isStoryId(story) && typeof file === 'string' && AUDIO_FILE_RE.test(file) ? url(BASE + story + '/' + file) : '';
         }
     };
 
@@ -339,5 +344,50 @@
         });
     }
 
-    SG.net = { url: url, paths: paths, json: json, send: send, speech: speech, image: image };
+    // Song bytes of a versioned path. The content type is not checked (the asset server's MIME table varies); the
+    // file must start with "OggS".
+    function bytes(target, opts) {
+        const o = opts || {};
+        const timeoutMs = positive(o.timeoutMs, DEFAULTS.bytesMs);
+        const href = typeof target === 'string' ? url(target) : '';
+        if (!href) return Promise.resolve(fail('path'));
+        let controller = null;
+        return guarded(o, timeoutMs, function (finish) {
+            if (typeof AbortController === 'function') controller = new AbortController();
+            fetch(href, {
+                method: 'GET',
+                credentials: 'same-origin',
+                signal: controller ? controller.signal : undefined
+            }).then(function (res) {
+                const status = res && typeof res.status === 'number' ? res.status : 0;
+                if (status < 200 || status > 299) {
+                    finish(fail('http', status));
+                    return null;
+                }
+                const length = Number(headerOf(res, 'content-length'));
+                if (Number.isFinite(length) && length > MAX_SONG_BYTES) {
+                    finish(fail('size', status));
+                    return null;
+                }
+                return res.arrayBuffer().then(function (buf) {
+                    if (!buf || typeof buf.byteLength !== 'number' || buf.byteLength > MAX_SONG_BYTES) {
+                        finish(fail('size', status));
+                        return;
+                    }
+                    const head = new Uint8Array(buf, 0, Math.min(4, buf.byteLength));
+                    if (head.length < 4 || head[0] !== 0x4f || head[1] !== 0x67 || head[2] !== 0x67 || head[3] !== 0x53) {
+                        finish(fail('type', status));
+                        return;
+                    }
+                    finish({ ok: true, value: buf, status: status, error: '' });
+                });
+            }).catch(function () {
+                finish(fail('network'));
+            });
+        }, function () {
+            if (controller) controller.abort();
+        });
+    }
+
+    SG.net = { url: url, paths: paths, json: json, send: send, speech: speech, image: image, bytes: bytes };
 })(typeof window !== 'undefined' ? window : globalThis);

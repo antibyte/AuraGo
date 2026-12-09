@@ -473,4 +473,74 @@ await check('art requests only listed files', async () => {
     assert.deepEqual(pic.env.images.requests.map((u) => u.split('?')[0].slice(ART.length)).sort(), ['steg.webp', 'weg.webp']);
 });
 
+await check('showEnding swaps to the panel picture; artState and sprite ids; coverPicture', async () => {
+    // without a listed panel nothing changes
+    const none = setup({ assets: { art: ['steg'], atlas: false } });
+    none.stage.show(none.scene({ image: 'steg' }), { fadeMs: 0 });
+    assert.equal(none.stage.showEnding('gut'), false);
+    assert.equal(none.stage.artState().picture, 'steg');
+    // the stand-in art of a stage made without an art object
+    const bare = SG_bare();
+    assert.equal(bare.showEnding('gut'), false);
+    function SG_bare() {
+        const t = setup();
+        const s = t.SG.stage.create(t.host, t.session);
+        s.show(t.scene(), { fadeMs: 0 });
+        return s;
+    }
+
+    const t = setup({ assets: { art: ['steg', 'guide', 'ending_gut', 'ending_boese'], atlas: true } });
+    const { env, SG, scene, stage } = t;
+    env.json(ART + 'atlas.json', ATLAS);
+    for (const f of ['steg', 'ending_gut']) env.images.set(ART + f + '.webp', { w: 1600, h: 900 });
+    env.images.set(ART + 'guide.webp', { w: 128, h: 64 });
+    env.images.set(ART + 'ending_boese.webp', { error: true });
+    const sprite = { key: 'p0', sheet: 'guide', clip: null, x: 0.5, y: 0.9, layer: 1, scale: 1, flip: false, h: null, hit: null };
+    stage.show(scene({ image: 'steg', sprites: [sprite], hotspots: [{ kind: 'thing', id: 'fluss', rect: [0.1, 0.5, 0.2, 0.2] }] }), { fadeMs: 0 });
+    await env.settle();
+    env.frames(3);
+    let st = plain(stage.artState());
+    assert.deepEqual(st, { picture: 'steg', pictureDrawn: true, sheets: ['guide'], drawn: ['guide'] });
+
+    // a failed picture keeps the scene (true is still returned at once)
+    assert.equal(stage.showEnding('boese'), true);
+    await env.settle();
+    env.advance(2000);
+    assert.equal(stage.artState().picture, 'steg');
+
+    assert.equal(stage.showEnding('gut'), true, 'listed: true at once');
+    assert.equal(stage.artState().picture, 'steg', 'the scene changes only after the load');
+    await env.settle();
+    env.advance(2000);
+    st = plain(stage.artState());
+    assert.equal(st.picture, 'ending_gut');
+    assert.equal(st.pictureDrawn, true, 'the picture is there at the first frame, not the plate');
+    assert.deepEqual(st.drawn, [], 'no sprites on the panel picture');
+    // no hotspots: a click on the old hotspot reports nothing
+    const seen = [];
+    stage.onHit((h) => seen.push(h));
+    env.fire(stage.canvas, 'click', { clientX: 128, clientY: 216, button: 0 });
+    assert.equal(seen.length, 0);
+
+    // a stage disposed during the load keeps nothing
+    const late = setup({ assets: { art: ['steg', 'ending_gut'], atlas: false } });
+    late.env.images.set(ART + 'ending_gut.webp', { w: 1600, h: 900, delay: 50 });
+    late.stage.show(late.scene({ image: 'steg' }), { fadeMs: 0 });
+    assert.equal(late.stage.showEnding('gut'), true);
+    late.stage.dispose();
+    await late.env.settle();
+    late.env.advance(2000);
+
+    // the cover picture: cover-fit over the whole canvas, then the frame line
+    const cv = SG.kit.canvas(320, 180);
+    const g = cv.getContext('2d');
+    SG.stagePaint.coverPicture(cv, { naturalWidth: 1600, naturalHeight: 900 }, scene().look);
+    assert.equal(g.images.length, 1);
+    assert.deepEqual(plain(g.images[0].slice(1)), [0, 0, 320, 180], 'a 16:9 picture fits exactly');
+    assert.ok(g.ofOp('strokeRect').length >= 1, 'the frame line');
+    const sq = SG.kit.canvas(320, 180).getContext('2d');
+    SG.stagePaint.coverPicture(sq.canvas, { naturalWidth: 900, naturalHeight: 900 }, scene().look);
+    assert.deepEqual(plain(sq.images[0].slice(1)), [0, -70, 320, 320], 'a square picture is cropped to fill');
+});
+
 summary();

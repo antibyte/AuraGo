@@ -18,6 +18,7 @@
   "endings": ["ueberfahrt", "bleiben", "nacht"],
   "grades": { "nacht": { "tint": "#1a2a4a", "mode": "multiply", "amount": 0.55, "vignette": 0.35 } },
   "synth": "calm",
+  "music": { "thema": "audio/thema.ogg" },
   "look": {
     "palette": { "ink": "#1d2730", "paper": "#d9d2c2", "accent": "#b4643c", "shade": "#3a4a58", "glow": "#f2c879" },
     "type": "serif",

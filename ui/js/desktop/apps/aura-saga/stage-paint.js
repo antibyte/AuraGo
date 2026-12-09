@@ -537,6 +537,25 @@
         drawOrnament(ctx, o.look && o.look.ornament ? o.look.ornament : 'rule', w * 0.2, top + lines.length * px * 1.2, w * 0.6, px * 0.9, rgba(c.accent, 0.85));
     }
 
+    // The cover picture, cover-fit over the whole canvas, with the thin inner frame the painted cover has.
+    function coverPicture(canvas, img, look) {
+        const ctx = canvas && canvas.getContext ? canvas.getContext('2d') : null;
+        if (!ctx || !img) return;
+        const w = canvas.width;
+        const h = canvas.height;
+        const iw = img.naturalWidth || img.width || w;
+        const ih = img.naturalHeight || img.height || h;
+        const k = Math.max(w / iw, h / ih);
+        ctx.save();
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(img, (w - iw * k) / 2, (h - ih * k) / 2, iw * k, ih * k);
+        ctx.strokeStyle = rgba(palOf(look).accent, 0.45);
+        ctx.lineWidth = Math.max(1, w / 160);
+        ctx.strokeRect(w * 0.04, h * 0.04, w * 0.92, h * 0.92);
+        ctx.restore();
+    }
+
     // A rune-like mark: strokes on a 3 by 3 grid chosen by the hash of the member id; the set decides the frame.
     // Only ids are used, never story text.
     function glyph(canvas, setId, memberId, look) {
@@ -588,5 +607,5 @@
         ctx.restore();
     }
 
-    SG.stagePaint = { backdrop: backdrop, plate: plate, cover: cover, ornament: ornament, glyph: glyph };
+    SG.stagePaint = { backdrop: backdrop, plate: plate, cover: cover, coverPicture: coverPicture, ornament: ornament, glyph: glyph };
 })(typeof window !== 'undefined' ? window : globalThis);

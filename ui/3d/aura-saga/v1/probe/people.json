@@ -1,4 +1,4 @@
 {
-  "faehrmann": { "dialogue": "faehrmann", "ai": "faehrmann" },
-  "kind": { "dialogue": "kind" }
+  "faehrmann": { "dialogue": "faehrmann", "ai": "faehrmann", "sheet": "faehrmann" },
+  "kind": { "dialogue": "kind", "sheet": "kind" }
 }

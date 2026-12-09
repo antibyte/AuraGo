@@ -14,6 +14,8 @@
     });
     const MOODS = Object.freeze(['calm', 'tense', 'end']);
     const AMBIENCE_IDS = Object.freeze(['water', 'wind', 'room']);
+    // Own copy of the song file pattern (net.js and the schema have theirs; this is a core module).
+    const SONG_FILE_RE = /^audio\/[a-z0-9_-]{1,64}\.ogg$/;
     const MAX_FX = 6;
     const MAX_SPRITES = 24;
     const MAX_HOTSPOTS = 64;
@@ -170,7 +172,13 @@
             extra = obj(synth.moods);
         }
         const mood = MOODS.indexOf(id) >= 0 || own(extra, id) ? id : 'calm';
-        return { kind: 'synth', preset: preset, mood: mood };
+        const synthDesc = { kind: 'synth', preset: preset, mood: mood };
+        // A cue that is a key of story.music plays that song; the synth mood it would give is its fallback.
+        const songs = obj(pack.story.music);
+        if (own(songs, id) && typeof songs[id] === 'string' && SONG_FILE_RE.test(songs[id])) {
+            return { kind: 'song', id: id, file: songs[id], fallback: synthDesc };
+        }
+        return synthDesc;
     }
 
     // ---- sticky presentation ----------------------------------------------------------------
@@ -258,7 +266,11 @@
         view.people.forEach(function (id) {
             const person = pack.people[id];
             if (!person || typeof person.sheet !== 'string' || !NAME_RE.test(person.sheet)) return;
-            if (out.some(function (s) { return s.sheet === person.sheet; })) return;
+            // No automatic sprite when a place or variant sprite already shows this person: it uses the person's
+            // sheet, or it answers for the person (hit person:<id>), e.g. a variant that swaps in another sheet.
+            if (out.some(function (s) {
+                return s.sheet === person.sheet || (s.hit && s.hit.kind === 'person' && s.hit.id === id);
+            })) return;
             const at = own(stand, id) && SG.util.isObj(stand[id]) ? stand[id] : null;
             if (!at) auto += 1;
             out.push({
@@ -316,8 +328,9 @@
             image: beatImage || (typeof view.image === 'string' ? view.image : null),
             title: SG.pack.textKey(pack, 'place', view.place, 'name'),
             seed: 'place:' + view.place + ':' + (view.variant || ''),
-            sprites: spritesOf(pack, state, view, pick, st),
-            hotspots: hotspotsOf(view, pick('hotspots')),
+            // A beat picture is another place: no sprites or hotspots of the current one.
+            sprites: beatImage ? [] : spritesOf(pack, state, view, pick, st),
+            hotspots: beatImage ? [] : hotspotsOf(view, pick('hotspots')),
             fx: fxList(pack, arr(pick('fx')).concat(st.fx)),
             grade: gradeKnown(pack, placeGrade) ? placeGrade : st.grade,
             ambience: ambienceKnown(pack, ambience) ? ambience : null,

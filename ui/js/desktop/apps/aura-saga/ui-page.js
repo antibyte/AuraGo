@@ -45,6 +45,7 @@
             at = 0;
             kind = KINDS.indexOf(nextKind) >= 0 ? nextKind : 'beat';
             kit.attr(el, 'data-sg-page', kind);
+            kit.attr(el, 'data-sg-art', false);
             kit.attr(el, 'hidden', false);
             open = true;
         }
@@ -133,6 +134,7 @@
                 if (disposed) return;
                 const v = view || {};
                 reset('ending');
+                if (v.art === true) kit.attr(el, 'data-sg-art', '1');
                 el.appendChild(kit.el('h2', 'sg-page-title', v.title || ''));
                 (Array.isArray(v.lines) ? v.lines : []).forEach(function (t) {
                     el.appendChild(kit.el('p', 'sg-page-text', t));

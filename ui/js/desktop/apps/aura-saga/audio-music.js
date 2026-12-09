@@ -15,6 +15,9 @@
     const VOICE_NAMES = ['pad', 'pluck', 'bell', 'bass', 'pulse'];
     const MOOD_NAMES = ['calm', 'tense', 'end'];
     const LEVEL_CAP = 0.12;      // no voice is ever louder than this, whatever a story asks for
+    const SONG_LEVEL = 0.4;      // songs are normalised to -16 LUFS, the synth voices stay below 0.12
+    const MAX_SONG_S = 240;      // a decoded song is about 23 MB per minute
+    const SONG_CACHE = 2;
 
     // The built-in preset. Numbers live here, the scheduler below has none of its own.
     const CALM = {
@@ -139,7 +142,13 @@
         let pumpOff = null;
         let disposed = false;
         let layerCount = 0;
+        let gen = 0;              // bumped when the wanted music changes, so a late song load does nothing
+        let loading = null;       // URL of the song being loaded for the current wish
+        let controller = null;
+        const cache = [];         // { url, promise }: in-flight or decoded songs, oldest first
+        const failed = Object.create(null);
         const timers = [];
+        const retired = [];       // layers fading out, killed by a timer or by dispose
 
         function ctx() { return audio.ctx(); }
         function ready() { return !disposed && !!ctx() && !!audio.bus('music'); }
@@ -168,7 +177,12 @@
         function retire(l, ms) {
             fade(l, 0, ms);
             l.dead = true;
-            later(ms + 600, function () { kill(l); });
+            retired.push(l);
+            later(ms + 600, function () {
+                const i = retired.indexOf(l);
+                if (i >= 0) retired.splice(i, 1);
+                kill(l);
+            });
         }
 
         function configOf(desc) {
@@ -272,13 +286,13 @@
 
         function pump() {
             pumpOff = null;
-            if (!layer || layer.dead || !canRun || !ready()) return;
+            if (!layer || layer.dead || layer.song || !canRun || !ready()) return;
             schedule(layer);
             pumpOff = SG.kit.clock.after(PUMP_MS, pump);
         }
 
         function arm() {
-            if (pumpOff || !layer || layer.dead || !canRun || !ready()) return;
+            if (pumpOff || !layer || layer.dead || layer.song || !canRun || !ready()) return;
             pumpOff = SG.kit.clock.after(PUMP_MS, pump);
         }
 
@@ -286,19 +300,123 @@
             if (pumpOff) { pumpOff(); pumpOff = null; }
         }
 
-        function apply() {
-            if (!ready()) return;
-            if (!wanted || wanted.kind !== 'synth') {
-                if (layer) { retire(layer, SILENCE_MS); layer = null; }
-                disarm();
-                return;
-            }
-            const key = keyOf(wanted);
+        function silence() {
+            if (layer) { retire(layer, SILENCE_MS); layer = null; }
+            disarm();
+        }
+
+        function applySynth(d) {
+            const key = keyOf(d);
             if (layer && !layer.dead && layer.key === key) { arm(); return; }
             if (layer) retire(layer, CROSSFADE_MS);
-            layer = startLayer(wanted, CROSSFADE_MS);
+            layer = startLayer(d, CROSSFADE_MS);
             disarm();
             arm();
+        }
+
+        // ---- songs: decoded once per URL, looped (the loop is baked into the file) ------------------
+
+        function songFail(error) { return { ok: false, buffer: null, error: error }; }
+
+        function decode(bytes) {
+            return new Promise(function (resolve) {
+                const c = ctx();
+                if (!c) { resolve(songFail('context')); return; }
+                let p;
+                try { p = c.decodeAudioData(bytes); } catch (err) { resolve(songFail('decode')); return; }
+                Promise.resolve(p).then(function (buf) {
+                    if (!buf || !(buf.duration > 0)) resolve(songFail('decode'));
+                    else if (buf.duration > MAX_SONG_S) resolve(songFail('long'));
+                    else resolve({ ok: true, buffer: buf, error: '' });
+                }, function () { resolve(songFail('decode')); });
+            });
+        }
+
+        // The cached promise of a song's decoded buffer; only successes stay cached.
+        function songBuffer(url) {
+            for (let i = 0; i < cache.length; i++) if (cache[i].url === url) return cache[i].promise;
+            if (!controller && typeof AbortController === 'function') controller = new AbortController();
+            const entry = { url: url, promise: null };
+            entry.promise = SG.net.bytes(url, { signal: controller ? controller.signal : undefined }).then(function (r) {
+                return r.ok ? decode(r.value) : songFail(r.error || 'network');
+            }).then(function (r) {
+                if (!r.ok) {
+                    const i = cache.indexOf(entry);
+                    if (i >= 0) cache.splice(i, 1);
+                }
+                return r;
+            });
+            cache.push(entry);
+            if (cache.length > SONG_CACHE) cache.shift();
+            return entry.promise;
+        }
+
+        function startSong(url, buffer) {
+            const c = ctx();
+            const g = c.createGain();
+            g.gain.value = 0;
+            g.connect(audio.bus('music'));
+            const src = c.createBufferSource();
+            src.buffer = buffer;
+            src.loop = true;
+            src.connect(g);
+            src.start(0);
+            const l = { key: url, gain: g, handles: [src], dead: false, song: true };
+            if (layer) retire(layer, CROSSFADE_MS);
+            layer = l;
+            disarm();
+            fade(l, SONG_LEVEL, CROSSFADE_MS);
+        }
+
+        function songFailed(w) {
+            if (w.fallback) applySynth(w.fallback); else silence();
+        }
+
+        function applySong(w) {
+            const url = w.url;
+            if (!url || failed[url] === true) { songFailed(w); return; }
+            if (layer && !layer.dead && layer.key === url) return;
+            if (loading === url) return;
+            loading = url;
+            const mine = gen;
+            songBuffer(url).then(function (r) {
+                if (mine !== gen || disposed) return;
+                loading = null;
+                if (!r.ok) {
+                    // Our own abort or a vanished context is no verdict on the file.
+                    if (r.error === 'abort' || r.error === 'context') return;
+                    failed[url] = true;
+                    songFailed(w);
+                    return;
+                }
+                if (ready()) startSong(url, r.buffer);
+            });
+        }
+
+        function apply() {
+            if (!ready()) return;
+            if (!wanted) { loading = null; silence(); return; }
+            if (wanted.kind === 'song') { applySong(wanted); return; }
+            loading = null;
+            applySynth(wanted);
+        }
+
+        function synthOf(d) {
+            return d && d.kind === 'synth' ? { kind: 'synth', preset: String(d.preset || 'calm'), mood: String(d.mood || 'calm') } : null;
+        }
+
+        function wantedOf(desc) {
+            if (desc && desc.kind === 'song') {
+                const file = typeof desc.file === 'string' ? desc.file : '';
+                const url = SG.net && SG.net.paths ? SG.net.paths.audio(story.id, file) : '';
+                return { kind: 'song', id: String(desc.id || ''), url: url, fallback: synthOf(desc.fallback) };
+            }
+            return synthOf(desc);
+        }
+
+        function wishKey(w) {
+            if (!w) return '';
+            return w.kind === 'song' ? 'song|' + w.url + '|' + w.id : keyOf(w);
         }
 
         return {
@@ -307,11 +425,15 @@
                 story = { id: typeof s.id === 'string' ? s.id : '', cfg: s.synth === undefined ? null : resolve(s.synth) };
             },
             play: function (desc) {
-                wanted = desc && desc.kind === 'synth' ? { kind: 'synth', preset: String(desc.preset || 'calm'), mood: String(desc.mood || 'calm') } : null;
+                const next = wantedOf(desc);
+                if (wishKey(next) !== wishKey(wanted)) { gen += 1; loading = null; }
+                wanted = next;
                 apply();
             },
             stop: function (fadeMs) {
                 wanted = null;
+                gen += 1;
+                loading = null;
                 if (!ready() || !layer) return;
                 retire(layer, num(fadeMs, 0, 20000, SILENCE_MS));
                 layer = null;
@@ -324,10 +446,28 @@
             // Called by audio after the context exists: starts what was asked for before the unlock.
             ready: apply,
             preset: function () { return story.cfg || CALM; },
+            state: function () {
+                const w = wanted;
+                const live = function (key) { return !!layer && !layer.dead && layer.key === key; };
+                if (!w) return { kind: 'none', id: null, status: 'idle' };
+                if (w.kind === 'song') {
+                    let status = 'idle';
+                    if (!w.url || failed[w.url] === true) status = 'failed';
+                    else if (live(w.url)) status = 'playing';
+                    else if (loading === w.url) status = 'loading';
+                    return { kind: 'song', id: w.id, status: status };
+                }
+                return { kind: 'synth', id: w.mood, status: live(keyOf(w)) ? 'playing' : 'idle' };
+            },
             dispose: function () {
                 disposed = true;
+                gen += 1;
+                loading = null;
+                if (controller) controller.abort();
+                cache.length = 0;
                 disarm();
                 timers.splice(0).forEach(function (cancel) { cancel(); });
+                retired.splice(0).forEach(function (l) { try { kill(l); } catch (err) { /* context closed */ } });
                 if (layer) { try { kill(layer); } catch (err) { /* context closed */ } }
                 layer = null;
                 wanted = null;

@@ -33,6 +33,8 @@
     // Used when the caller passes no art object: nothing loads and nothing draws from sheets.
     const NO_ART = Object.freeze({
         picture: function () { return Promise.resolve(null); },
+        has: function () { return false; },
+        ending: function () { return Promise.resolve(null); },
         sheet: function () { return Promise.resolve(false); },
         info: function () { return null; },
         frameAt: function () { return 0; },
@@ -69,7 +71,7 @@
         let reduced = kit.reduced(sess.settings);
         let bw = canvas.width;
         let bh = canvas.height;
-        let cur = null;                 // { scene, pic, phase, sx, sy, plate, plateKey }
+        let cur = null;                 // { scene, pic, phase, sx, sy, plate, plateKey, sheets, picDrawn }
         let layout = null;
         let layoutDirty = true;
         let dirty = true;
@@ -85,6 +87,7 @@
         const meters = Object.create(null);
         const loaded = Object.create(null);
         let loadedCount = 0;
+        let drawnIds = [];              // sheet ids drawn in the last frame
         let pack = null;
         let hovered = null;
         let hoverBox = null;
@@ -218,6 +221,7 @@
                 const ih = pic.naturalHeight || pic.height || 900;
                 const k = Math.max(bw / iw, bh / ih);
                 ctx.drawImage(pic, (bw - iw * k) / 2, (bh - ih * k) / 2, iw * k, ih * k);
+                cur.picDrawn = true;
                 return;
             }
             const key = bw + 'x' + bh;
@@ -242,21 +246,22 @@
             }
             const sprites = layout.items.length > 0;
             spriteOpts.reduced = reduced;
+            drawnIds = [];
             driftNow(now);
             enterWorld();
             drawPicture();
-            if (sprites) SG.stageSprites.draw(ctx, layout, 0, t, spriteOpts);
+            if (sprites) drawnIds = drawnIds.concat(SG.stageSprites.draw(ctx, layout, 0, t, spriteOpts));
             ctx.restore();
             drawFx(PASSES[0], now);
             if (sprites) {
                 enterWorld();
-                SG.stageSprites.draw(ctx, layout, 1, t, spriteOpts);
+                drawnIds = drawnIds.concat(SG.stageSprites.draw(ctx, layout, 1, t, spriteOpts));
                 ctx.restore();
             }
             drawFx(PASSES[1], now);
             if (sprites) {
                 enterWorld();
-                SG.stageSprites.draw(ctx, layout, 2, t, spriteOpts);
+                drawnIds = drawnIds.concat(SG.stageSprites.draw(ctx, layout, 2, t, spriteOpts));
                 ctx.restore();
             }
             drawFx(PASSES[2], now);
@@ -349,7 +354,8 @@
                 if (seen[s.sheet]) return;
                 seen[s.sheet] = true;
                 art.sheet(s.sheet).then(function (ok) {
-                    if (disposed || !ok) return;
+                    if (disposed || !ok || cur !== entry) return;
+                    if (entry.sheets.indexOf(s.sheet) < 0) entry.sheets.push(s.sheet);
                     layoutDirty = true;
                     markDirty();
                 });
@@ -370,7 +376,7 @@
             cur = {
                 scene: scene, pic: scene.image && loaded[scene.image] ? loaded[scene.image] : null,
                 phase: rg.next(), sx: (rg.next() < 0.5 ? -1 : 1) * (0.5 + 0.5 * rg.next()), sy: (rg.next() < 0.5 ? -1 : 1) * (0.5 + 0.5 * rg.next()),
-                plate: null, plateKey: ''
+                plate: null, plateKey: '', sheets: [], picDrawn: false
             };
             sceneStart = kit.clock.now();
             layoutDirty = true;
@@ -416,6 +422,20 @@
             if (disposed || !scene) return Promise.resolve();
             const wanted = opts && typeof opts.fadeMs === 'number' && Number.isFinite(opts.fadeMs) ? opts.fadeMs : FADE_MS;
             return swap(scene, Math.max(0, Math.min(5000, wanted)));
+        }
+
+        // The ending panel: true at once when the story lists the picture; the scene changes once it has loaded.
+        // A failed load or a disposed stage keeps the current scene.
+        function showEnding(id) {
+            const name = 'ending_' + id;
+            if (!art.has(name)) return false;
+            art.ending(id).then(function (img) {
+                if (disposed || !img || !cur) return;
+                remember(name, img);
+                const s = Object.assign({}, cur.scene, { image: name, sprites: [], hotspots: [], fx: [], grade: null, seed: 'ending:' + id });
+                swap(s, 1500);
+            });
+            return true;
         }
 
         // Cue-driven changes of the same place: grade mix, effects in or out, sprites. A new place or picture fades.
@@ -605,6 +625,11 @@
             canvas: canvas,
             show: show,
             update: update,
+            showEnding: showEnding,
+            artState: function () {
+                const id = cur && cur.scene.image ? cur.scene.image : null;
+                return { picture: id, pictureDrawn: !!cur && cur.picDrawn, sheets: cur ? cur.sheets.slice() : [], drawn: drawnIds.slice() };
+            },
             card: showCard,
             hover: setLabel,
             onHit: function (fn) { onHitFn = typeof fn === 'function' ? fn : null; },

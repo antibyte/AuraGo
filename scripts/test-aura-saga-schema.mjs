@@ -80,6 +80,25 @@ await check('valid pack has no errors', () => {
     assert.deepEqual(j(SG.packSchema.check(validPack())), []);
 });
 
+await check('story.music: an object of up to 16 cue ids with audio/<name>.ogg files', () => {
+    const errorsOf = (music) => {
+        const files = validPack();
+        files.story.music = music;
+        return j(SG.packSchema.check(files));
+    };
+    assert.deepEqual(errorsOf({ thema: 'audio/thema.ogg', other_1: 'audio/a-b_c.ogg' }), []);
+    assert.deepEqual(errorsOf({}), []);
+    const has = (errors, fragment) => errors.some((e) => e.startsWith('story.json: ') && e.includes(fragment));
+    assert.ok(has(errorsOf([]), 'music: must be an object'));
+    for (const bad of ['thema.ogg', 'audio/thema.mp3', 'audio/../a.ogg', 'audio/A.ogg', 'audio/a/b.ogg', 'https://x.test/a.ogg', 5, null]) {
+        assert.ok(has(errorsOf({ thema: bad }), 'music.thema: must be a file like audio/name.ogg'), String(bad));
+    }
+    assert.ok(has(errorsOf({ 'Bad-Id': 'audio/a.ogg' }), 'invalid cue id "Bad-Id"'));
+    const many = {};
+    for (let i = 0; i < 17; i++) many['s' + i] = 'audio/s' + i + '.ogg';
+    assert.ok(has(errorsOf(many), 'at most 16'));
+});
+
 await check('exports file and node lists', () => {
     assert.deepEqual(j(SG.packSchema.FILES), ['story', 'places', 'things', 'people', 'dialogue', 'beats', 'rules', 'windows', 'ai']);
     assert.equal(SG.packSchema.CONDITIONS.length, 16);

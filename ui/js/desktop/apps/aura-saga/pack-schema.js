@@ -19,6 +19,8 @@
     const TRIGGERS = ['enter', 'phase'];
     const RESERVED_VERBS = ['go', 'topic', 'leave', 'choose', 'slot'];
     const ID_RE = /^[a-z][a-z0-9_]{0,39}$/;
+    const SONG_FILE_RE = /^audio\/[a-z0-9_-]{1,64}\.ogg$/;
+    const MAX_SONGS = 16;
 
     function isId(s) { return typeof s === 'string' && ID_RE.test(s); }
     function isObj(v) { return v !== null && typeof v === 'object' && !Array.isArray(v); }
@@ -349,7 +351,20 @@
             if (!isObj(vb) || TARGETS.indexOf(vb.target) < 0) err(cx, F, at(p, 'target'), 'must be one of ' + TARGETS.join(', '));
         });
         if (s.endings !== undefined) idList(cx, F, 'endings', s.endings, false);
-        ['grades', 'music'].forEach((k) => { if (s[k] !== undefined && !isObj(s[k])) err(cx, F, k, 'must be an object'); });
+        if (s.grades !== undefined && !isObj(s.grades)) err(cx, F, 'grades', 'must be an object');
+        if (s.music !== undefined) {
+            if (!isObj(s.music)) err(cx, F, 'music', 'must be an object');
+            else {
+                const keys = Object.keys(s.music);
+                if (keys.length > MAX_SONGS) err(cx, F, 'music', 'has ' + keys.length + ' songs, at most ' + MAX_SONGS);
+                keys.forEach((k) => {
+                    if (!isId(k)) err(cx, F, at('music', k), 'invalid cue id ' + q(k));
+                    if (typeof s.music[k] !== 'string' || !SONG_FILE_RE.test(s.music[k])) {
+                        err(cx, F, at('music', k), 'must be a file like audio/name.ogg');
+                    }
+                });
+            }
+        }
         if (s.synth !== undefined && typeof s.synth !== 'string' && !isObj(s.synth)) err(cx, F, 'synth', 'must be a string or an object');
     }
 

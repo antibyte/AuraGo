@@ -204,7 +204,9 @@
             return typeof id === 'string' && NAME_RE.test(id) ? picture('ending_' + id) : Promise.resolve(null);
         }
 
-        return { picture: picture, atlas: atlas, sheet: sheet, info: info, frameAt: frameAt, drawFrame: drawFrame, cover: cover, ending: ending };
+        function has(id) { return typeof id === 'string' && NAME_RE.test(id) && listed[id] === true; }
+
+        return { has: has, picture: picture, atlas: atlas, sheet: sheet, info: info, frameAt: frameAt, drawFrame: drawFrame, cover: cover, ending: ending };
     }
 
     SG.art = { create: create };

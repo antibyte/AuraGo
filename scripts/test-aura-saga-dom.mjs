@@ -443,4 +443,73 @@ await check('net.paths.api, send and speech: paths, bodies, codes, audio, timeou
     assert.equal(r.error, 'path');
 });
 
+await check('net.paths.audio and net.bytes: names, caps, OggS, timeout, abort', async () => {
+    const { SG, env } = loadApp(['kit', 'net'], { buildVersion: '1.2.3' });
+    const { net } = SG;
+    assert.equal(net.paths.audio('probe', 'audio/thema.ogg'), '/3d/aura-saga/v1/probe/audio/thema.ogg?v=1.2.3');
+    assert.equal(net.paths.audio('probe', 'audio/a_b-1.ogg'), '/3d/aura-saga/v1/probe/audio/a_b-1.ogg?v=1.2.3');
+    for (const file of ['', 'thema.ogg', 'audio/thema.mp3', 'audio/../x.ogg', 'audio/A.ogg', 'audio/.ogg', 'audio/a/b.ogg', '/audio/a.ogg',
+        'audio/' + 'a'.repeat(65) + '.ogg', null, 5]) assert.equal(net.paths.audio('probe', file), '', String(file));
+    for (const story of ['', 'Bad', '../x', null]) assert.equal(net.paths.audio(story, 'audio/thema.ogg'), '', String(story));
+
+    const run = async (p, ms) => {
+        if (ms) env.advance(ms);
+        await env.settle();
+        return p;
+    };
+    const P = '/3d/aura-saga/v1/probe/audio/thema.ogg';
+    const U = net.paths.audio('probe', 'audio/thema.ogg');
+    const OGG = [0x4f, 0x67, 0x67, 0x53, 1, 2, 3];
+    env.route(P, { bytes: OGG, headers: { 'Content-Type': 'text/plain' } });
+    let r = await run(net.bytes(U));
+    assert.deepEqual([r.ok, r.status, r.error], [true, 200, '']);
+    assert.deepEqual(Array.from(new Uint8Array(r.value)), OGG, 'the content type is not checked');
+    const call = env.fetches[env.fetches.length - 1];
+    assert.deepEqual([call.url, call.method, call.opts.credentials], [U, 'GET', 'same-origin']);
+    r = await run(net.bytes(P));
+    assert.equal(r.ok, true, 'a bare path gets the version');
+
+    env.route(P, { bytes: [0x52, 0x49, 0x46, 0x46, 1] });
+    r = await run(net.bytes(U));
+    assert.deepEqual([r.ok, r.error, r.value], [false, 'type', null]);
+    env.route(P, { bytes: [0x4f, 0x67, 0x67] });
+    r = await run(net.bytes(U));
+    assert.equal(r.error, 'type', 'shorter than the magic');
+    env.route(P, { status: 404 });
+    r = await run(net.bytes(U));
+    assert.deepEqual([r.ok, r.error, r.status], [false, 'http', 404]);
+    env.route(P, { bytes: OGG, headers: { 'Content-Length': String(6 * 1024 * 1024 + 1) } });
+    r = await run(net.bytes(U));
+    assert.equal(r.error, 'size', 'cap by header');
+    env.route(P, { bytes: OGG.concat(new Array(6 * 1024 * 1024).fill(0)) });
+    r = await run(net.bytes(U));
+    assert.equal(r.error, 'size', 'cap by buffer');
+    env.route(P, { reject: 'down' });
+    r = await run(net.bytes(U));
+    assert.equal(r.error, 'network');
+    env.route(P, { hang: true });
+    let p = net.bytes(U);
+    env.advance(19999);
+    await env.settle();
+    env.advance(1);
+    r = await p;
+    assert.equal(r.error, 'timeout', 'default timeout 20 s');
+    p = net.bytes(U, { timeoutMs: 500 });
+    r = await run(p, 500);
+    assert.equal(r.error, 'timeout');
+    const ctl = new AbortController();
+    p = net.bytes(U, { signal: ctl.signal });
+    await env.settle();
+    ctl.abort();
+    r = await p;
+    assert.deepEqual([r.ok, r.error], [false, 'abort']);
+    const before = env.fetches.length;
+    for (const bad of ['', null, 'https://evil.test/a.ogg', '//evil.test/a.ogg', '/a/../b.ogg']) {
+        r = await net.bytes(bad);
+        assert.deepEqual([r.ok, r.error], [false, 'path'], String(bad));
+    }
+    assert.equal(env.fetches.length, before);
+    assert.equal(env.pendingTimers(), 0);
+});
+
 summary();

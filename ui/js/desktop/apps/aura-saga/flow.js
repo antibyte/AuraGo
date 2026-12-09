@@ -414,7 +414,9 @@
                     frames: session.stage ? session.stage.frames() : 0,
                     queueBusy: p ? p.queueBusy : false,
                     saveStatus: !session.store.available ? 'off' : (session.saveStatus || 'none'),
-                    meterIds: p ? p.meterIds : []
+                    meterIds: p ? p.meterIds : [],
+                    art: session.stage ? session.stage.artState() : null,
+                    music: session.audio.music.state()
                 };
             },
             dispose: function () {
