@@ -10809,6 +10809,459 @@
       "image": ""
     },
     {
+      "id": "input-devices-1",
+      "chapter": "input-devices",
+      "source": "en/29-input-devices.md",
+      "line": 48,
+      "title": "Held and hit for one key",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The Space key goes down after the first Flip and stays down for two frames\nDim frame As Integer\nFor frame = 1 To 4\n    Flip\n    Print \"frame \" & frame & \": held \" & KeyDown(KEY_SPACE) & \", hit \" & KeyHit(KEY_SPACE)\nNext\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [
+        {
+          "frame": 1,
+          "key": "SPACE",
+          "hold": 2
+        }
+      ],
+      "frames": 0,
+      "output": "frame 1: held True, hit True\nframe 2: held True, hit False\nframe 3: held False, hit False\nframe 4: held False, hit False\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "input-devices-2",
+      "chapter": "input-devices",
+      "source": "en/29-input-devices.md",
+      "line": 70,
+      "title": "A press before the first frame",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The Space key is already down before the first Flip\nPrint \"before Flip: held \" & KeyDown(KEY_SPACE) & \", hit \" & KeyHit(KEY_SPACE)\nPrint \"hit again: \" & KeyHit(KEY_SPACE)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [
+        {
+          "frame": 0,
+          "key": "SPACE",
+          "hold": 1
+        }
+      ],
+      "frames": 0,
+      "output": "before Flip: held True, hit True\nhit again: False\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "input-devices-3",
+      "chapter": "input-devices",
+      "source": "en/29-input-devices.md",
+      "line": 83,
+      "title": "A hit that waits for the reader",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The key is up again when the program looks, but the hit is still waiting\nDim frame As Integer\nFor frame = 1 To 3\n    Flip\n    If frame = 3 Then Print \"held \" & KeyDown(KEY_SPACE) & \", hit \" & KeyHit(KEY_SPACE)\nNext\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [
+        {
+          "frame": 1,
+          "key": "SPACE",
+          "hold": 1
+        }
+      ],
+      "frames": 0,
+      "output": "held False, hit True\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "input-devices-4",
+      "chapter": "input-devices",
+      "source": "en/29-input-devices.md",
+      "line": 120,
+      "title": "Moving with the arrow keys",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The ship moves while an arrow key is held; KeyDown reads the state each frame\nScreen 320, 180\nDim shipX As Double = 160\nDim frame As Integer\nFor frame = 1 To 40\n    If KeyDown(KEY_LEFT) Then shipX -= 3\n    If KeyDown(KEY_RIGHT) Then shipX += 3\n    Cls RGB(12, 16, 28)\n    Rect shipX - 12, 160, 24, 8, RGB(120, 220, 255)\n    Flip\nNext\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [
+        {
+          "frame": 0,
+          "key": "LEFT",
+          "hold": 20
+        },
+        {
+          "frame": 20,
+          "key": "RIGHT",
+          "hold": 10
+        }
+      ],
+      "frames": 40,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-ebda165cfb06c062.png"
+    },
+    {
+      "id": "input-devices-5",
+      "chapter": "input-devices",
+      "source": "en/29-input-devices.md",
+      "line": 141,
+      "title": "A menu that moves once per press",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Each press of Down moves the choice once, however long the key is held\nDim choice As Integer = 1\nDim frame As Integer\nFor frame = 1 To 4\n    Flip\n    If KeyHit(KEY_DOWN) Then choice += 1\nNext\nPrint \"choice \" & choice\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [
+        {
+          "frame": 1,
+          "key": "DOWN",
+          "hold": 1
+        },
+        {
+          "frame": 3,
+          "key": "DOWN",
+          "hold": 1
+        }
+      ],
+      "frames": 0,
+      "output": "choice 3\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "input-devices-6",
+      "chapter": "input-devices",
+      "source": "en/29-input-devices.md",
+      "line": 181,
+      "title": "Example 29.6",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' InKey returns the typed characters one at a time, then the empty string\nDim k As String\nDim n As Integer\nk = InKey\nDo While k <> \"\"\n    n += 1\n    Print \"key \" & n & \": \" & k\n    k = InKey\nLoop\nPrint \"queue empty after \" & n & \" keys\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "wasd",
+      "hold": [],
+      "frames": 0,
+      "output": "key 1: w\nkey 2: a\nkey 3: s\nkey 4: d\nqueue empty after 4 keys\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "input-devices-7",
+      "chapter": "input-devices",
+      "source": "en/29-input-devices.md",
+      "line": 230,
+      "title": "A dot under the pointer, with the camera on",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Convert the pointer position into world coordinates, then draw a dot there\nScreen 320, 180\nConst Zoom = 2\nDim worldX As Double\nDim worldY As Double\nCamera 500, 300, Zoom\nworldX = 500 + (MouseX() - ScreenWidth() \\ 2) / Zoom\nworldY = 300 + (MouseY() - ScreenHeight() \\ 2) / Zoom\nCls RGB(12, 16, 28)\nCircle worldX, worldY, 4, RGB(255, 220, 90)\nCameraOff\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-4dec4ae6285d0769.png"
+    },
+    {
+      "id": "input-devices-8",
+      "chapter": "input-devices",
+      "source": "en/29-input-devices.md",
+      "line": 263,
+      "title": "Reading the mouse buttons",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Without a pointer no button is held and no press is waiting\nPrint \"left held: \" & MouseDown(1)\nPrint \"left hit: \" & MouseHit(1)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "left held: False\nleft hit: False\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "input-devices-9",
+      "chapter": "input-devices",
+      "source": "en/29-input-devices.md",
+      "line": 278,
+      "title": "The wheel total",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The wheel total stays at zero when the mouse wheel is not used\nPrint \"wheel total \" & MouseZ()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "wheel total 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "input-devices-10",
+      "chapter": "input-devices",
+      "source": "en/29-input-devices.md",
+      "line": 304,
+      "title": "Touches and the first finger",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' With no touch on the screen, there is no position to read\nIf TouchCount() = 0 Then\n    Print \"no touch\"\nElse\n    Print \"first touch at \" & TouchX(1) & \", \" & TouchY(1)\nEnd If\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "no touch\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "input-devices-11",
+      "chapter": "input-devices",
+      "source": "en/29-input-devices.md",
+      "line": 335,
+      "title": "Gamepads when none is connected",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Without a gamepad the count is 0 and every reading is zero or False\nPrint \"gamepads: \" & JoyCount()\nPrint \"pad 1 button 0 held: \" & JoyDown(0)\nPrint \"pad 1 stick x: \" & JoyAxis(0)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "gamepads: 0\npad 1 button 0 held: False\npad 1 stick x: 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "input-devices-12",
+      "chapter": "input-devices",
+      "source": "en/29-input-devices.md",
+      "line": 378,
+      "title": "KeyDown without a key",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: KeyDown needs the key to test\nIf KeyDown() Then Print \"pressed\"\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2010",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "input-devices-13",
+      "chapter": "input-devices",
+      "source": "en/29-input-devices.md",
+      "line": 390,
+      "title": "KeyHit for steady movement",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: KeyHit is True only once per press, so the ship moves once\nDim shipX As Integer = 100\nDim frame As Integer\nFor frame = 1 To 5\n    Flip\n    If KeyHit(KEY_LEFT) Then shipX -= 2\nNext\nPrint \"ship at x \" & shipX\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [
+        {
+          "frame": 0,
+          "key": "LEFT",
+          "hold": 5
+        }
+      ],
+      "frames": 0,
+      "output": "ship at x 98\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "input-devices-14",
+      "chapter": "input-devices",
+      "source": "en/29-input-devices.md",
+      "line": 436,
+      "title": "Solution 1: key codes",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The codes of four keys from the key table\nPrint \"ENTER = \" & KEY_ENTER\nPrint \"ESCAPE = \" & KEY_ESCAPE\nPrint \"UP = \" & KEY_UP\nPrint \"DOWN = \" & KEY_DOWN\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "ENTER = 28\nESCAPE = 1\nUP = 200\nDOWN = 208\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "input-devices-15",
+      "chapter": "input-devices",
+      "source": "en/29-input-devices.md",
+      "line": 454,
+      "title": "Solution 2: counting a letter",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Count the letters a in the typed text\nDim k As String\nDim count As Integer\nk = InKey\nDo While k <> \"\"\n    If k = \"a\" Then count += 1\n    k = InKey\nLoop\nPrint \"letters a: \" & count\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "banana",
+      "hold": [],
+      "frames": 0,
+      "output": "letters a: 3\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "input-devices-16",
+      "chapter": "input-devices",
+      "source": "en/29-input-devices.md",
+      "line": 474,
+      "title": "Solution 3: a crosshair",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A horizontal and a vertical line that cross at the pointer\nScreen 320, 180\nCls RGB(12, 16, 28)\nLine 0, MouseY(), ScreenWidth(), MouseY(), RGB(255, 255, 255)\nLine MouseX(), 0, MouseX(), ScreenHeight(), RGB(255, 255, 255)\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-eaffa0ce64199586.png"
+    },
+    {
+      "id": "input-devices-17",
+      "chapter": "input-devices",
+      "source": "en/29-input-devices.md",
+      "line": 486,
+      "title": "Solution 4: a gamepad check",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Report whether a gamepad is connected\nIf JoyCount() > 0 Then\n    Print \"gamepad ready\"\nElse\n    Print \"no gamepad\"\nEnd If\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "no gamepad\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "input-devices-18",
+      "chapter": "input-devices",
+      "source": "en/29-input-devices.md",
+      "line": 503,
+      "title": "Solution 5: presses of Space",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Count the presses of Space in three frames\nDim frame As Integer\nDim presses As Integer\nFor frame = 1 To 3\n    Flip\n    If KeyHit(KEY_SPACE) Then presses += 1\nNext\nPrint \"presses \" & presses\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [
+        {
+          "frame": 1,
+          "key": "SPACE",
+          "hold": 1
+        },
+        {
+          "frame": 3,
+          "key": "SPACE",
+          "hold": 1
+        }
+      ],
+      "frames": 0,
+      "output": "presses 2\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
       "id": "reference-f-1",
       "chapter": "reference-f",
       "source": "en/ref/f.md",

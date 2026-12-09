@@ -2963,6 +2963,125 @@
               "level": 3
             }
           ]
+        },
+        {
+          "id": "input-devices",
+          "label": "29",
+          "title": "Keyboard, mouse, touch and gamepads",
+          "summary": "Read the keyboard, the mouse, the touch screen and gamepads, and tell a held key from a key press.",
+          "file": "chapters/input-devices.html",
+          "sections": [
+            {
+              "id": "input-devices--held-and-hit",
+              "title": "Held and hit",
+              "level": 2
+            },
+            {
+              "id": "input-devices--the-keyboard",
+              "title": "The keyboard",
+              "level": 2
+            },
+            {
+              "id": "input-devices--keydown-and-keyhit",
+              "title": "KeyDown and KeyHit",
+              "level": 3
+            },
+            {
+              "id": "input-devices--reading-typed-characters-with-inkey",
+              "title": "Reading typed characters with InKey",
+              "level": 3
+            },
+            {
+              "id": "input-devices--the-mouse",
+              "title": "The mouse",
+              "level": 2
+            },
+            {
+              "id": "input-devices--position",
+              "title": "Position",
+              "level": 3
+            },
+            {
+              "id": "input-devices--buttons",
+              "title": "Buttons",
+              "level": 3
+            },
+            {
+              "id": "input-devices--the-wheel",
+              "title": "The wheel",
+              "level": 3
+            },
+            {
+              "id": "input-devices--touch",
+              "title": "Touch",
+              "level": 2
+            },
+            {
+              "id": "input-devices--gamepads",
+              "title": "Gamepads",
+              "level": 2
+            },
+            {
+              "id": "input-devices--without-a-device",
+              "title": "Without a device",
+              "level": 2
+            },
+            {
+              "id": "input-devices--common-mistakes",
+              "title": "Common mistakes",
+              "level": 2
+            },
+            {
+              "id": "input-devices--an-input-function-without-its-argument",
+              "title": "An input function without its argument",
+              "level": 3
+            },
+            {
+              "id": "input-devices--expecting-keyhit-to-stay-true",
+              "title": "Expecting KeyHit to stay True",
+              "level": 3
+            },
+            {
+              "id": "input-devices--summary",
+              "title": "Summary",
+              "level": 2
+            },
+            {
+              "id": "input-devices--exercises",
+              "title": "Exercises",
+              "level": 2
+            },
+            {
+              "id": "input-devices--solutions",
+              "title": "Solutions",
+              "level": 2
+            },
+            {
+              "id": "input-devices--exercise-1",
+              "title": "Exercise 1",
+              "level": 3
+            },
+            {
+              "id": "input-devices--exercise-2",
+              "title": "Exercise 2",
+              "level": 3
+            },
+            {
+              "id": "input-devices--exercise-3",
+              "title": "Exercise 3",
+              "level": 3
+            },
+            {
+              "id": "input-devices--exercise-4",
+              "title": "Exercise 4",
+              "level": 3
+            },
+            {
+              "id": "input-devices--exercise-5",
+              "title": "Exercise 5",
+              "level": 3
+            }
+          ]
         }
       ]
     },

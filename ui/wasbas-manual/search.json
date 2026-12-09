@@ -4522,6 +4522,190 @@
       "words": ""
     },
     {
+      "id": "input-devices",
+      "chapter": "input-devices",
+      "kind": "chapter",
+      "title": "Keyboard, mouse, touch and gamepads",
+      "text": "Read the keyboard, the mouse, the touch screen and gamepads, and tell a held key from a key press.",
+      "words": ""
+    },
+    {
+      "id": "input-devices--held-and-hit",
+      "chapter": "input-devices",
+      "kind": "section",
+      "title": "Held and hit",
+      "text": "A program that moves a ship has to know two things about the left arrow key. It has to know whether the key is held down right now, so that the ship keeps moving for as long as the key stays down. It also has to know whether the key has been pressed, so that a menu moves one item per press and not…",
+      "words": "frame wasbas answers first question with functions second keyboard mouse button behavior keydown mousedown true every while or was since i last asked keyhit mousehit once each then false until next cleared when you read call returns named in resets another unless again meantime do clear anything recorded even released before your looks at if player taps space between frames still several presses calls count repeated by does handbook keys hold attribute of an example its value list separated spaces form name constant without key_ prefix such says goes 0 flip n after number part how defaults 1 start graphics holds from prints both four just started waiting clears 2 but no new 3 nothing already starts this state any passed asks reads releases third run feeds only inkey touch screen gamepads receive input their examples show values missing device"
+    },
+    {
+      "id": "input-devices--the-keyboard",
+      "chapter": "input-devices",
+      "kind": "section",
+      "title": "The keyboard",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "input-devices--keydown-and-keyhit",
+      "chapter": "input-devices",
+      "kind": "section",
+      "title": "KeyDown and KeyHit",
+      "text": "key is a key code, an Integer that names one key. WasBas has one constant for every key on its key table, named with the prefix KEY_ followed by the key's name, such as KEY_LEFT, KEY_SPACE or KEY_A. Both functions return a Boolean. Use the constants rather than numbers, so that your program reads w…",
+      "words": "well of all 80 their values in keys colors does not gives false number 300 moves ship arrow keeps test inside game loop next holds left 20 frames from start then right 10 frame each pass sees down three pixels first passes 60 to back 30 picture shows at x 130 after 40 ide while you hold it stops soon let go menu needs because press should move choice item presses flip again third once however long held"
+    },
+    {
+      "id": "input-devices--reading-typed-characters-with-inkey",
+      "chapter": "input-devices",
+      "kind": "section",
+      "title": "Reading typed characters with InKey",
+      "text": "KeyDown and KeyHit follow the physical keys, so they know about Shift and arrows but never about the letters that the player types. InKey reads the typed text instead. It returns the next character of the key queue as a String, and it returns the empty string \"\" when no character is waiting: Each c…",
+      "words": "call takes one out loop whole calls until gets an keeps in order were holds more than 64 oldest ones are dropped ide receives every printable keyboard layout applied enter 13 backspace 8 tab 9 escape 27 arrow home end page up down delete insert two 0 followed by letter qbasic codes function f1 to f10 59 68 pressed ctrl alt or windows do not browser s own shortcuts keep working handbook feeds attribute for this lets run test commands example shows rule all prints them number use move such picks menu entry space fires holding repeats only after short delay read through stutters if you steady movement inkey$ which code extended wasbas has its match adds held"
+    },
+    {
+      "id": "input-devices--the-mouse",
+      "chapter": "input-devices",
+      "kind": "section",
+      "title": "The mouse",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "input-devices--position",
+      "chapter": "input-devices",
+      "kind": "section",
+      "title": "Position",
+      "text": "MouseX() and MouseY() return the position of the pointer in pixels of the graphics screen. The origin is the top left corner of the screen, as for all drawing, and the values are whole numbers: The position is clamped to the screen. A value left of or above the screen gives 0, and a value right of…",
+      "words": "below it last pixel screenwidth 1 screenheight while not open browser returns both measured on world camera with program converts itself next example draws small dot at place under sets zoom 2 point 500 300 into coordinates formula works without an angle distance d from appears times center so divides by get back turns offset before which this does do handbook s ide follows"
+    },
+    {
+      "id": "input-devices--buttons",
+      "chapter": "input-devices",
+      "kind": "section",
+      "title": "Buttons",
+      "text": "MouseDown(*button*) returns True while a mouse button is held down. MouseHit(*button*) returns True once for each press of the button since the last MouseHit for it. Both use the same numbers for the buttons: Button Number left 1 right 2 middle 3 A button number outside 1 to 3 gives False. A touch…",
+      "words": "on screen counts as next section explains"
+    },
+    {
+      "id": "input-devices--the-wheel",
+      "chapter": "input-devices",
+      "kind": "section",
+      "title": "The wheel",
+      "text": "MouseZ() returns the sum of the wheel steps since the program started. A step down adds 1, and a step up subtracts 1. The value never resets, so the program keeps the last value it read and compares it with the next one to find the steps of a frame:",
+      "words": ""
+    },
+    {
+      "id": "input-devices--touch",
+      "chapter": "input-devices",
+      "kind": "section",
+      "title": "Touch",
+      "text": "On a touch screen each finger is a touch. TouchCount() returns the number of fingers on the screen, and TouchX(i) and TouchY(i) return the position of touch number i, where i runs from 1 to TouchCount(): The touches are numbered in the order in which they started, so touch 1 is the finger that touc…",
+      "words": "touched first positions pixels graphics as for mouse value outside gives 0 also acts it moves pointer mousex mousey follow holds left button mousedown true while stays program uses both devices therefore sees one twice what most games want"
+    },
+    {
+      "id": "input-devices--gamepads",
+      "chapter": "input-devices",
+      "kind": "section",
+      "title": "Gamepads",
+      "text": "A gamepad has buttons and sticks, and WasBas can read up to four of them, which are the pads 1 to 4. JoyCount() returns the number of gamepads that are connected: JoyDown returns True while a button is held. button is a number from 0 to 16, the buttons of a standard gamepad in the order of the brow…",
+      "words": "browser s mapping pad defaults outside gives false not joyaxis position an analog stick or trigger as double axis 3 works for value whose size less than 15 so resting its middle small drift game needs should check first show message when it keyboard usually stays available second way play"
+    },
+    {
+      "id": "input-devices--without-a-device",
+      "chapter": "input-devices",
+      "kind": "section",
+      "title": "Without a device",
+      "text": "A program can run on a machine that has no mouse, touch screen or gamepad, and it must not fail there. The input functions give a fixed value when their device is missing: Function Without the device KeyDown, KeyHit False while no key is pressed MouseX, MouseY 0 MouseZ 0 MouseDown, MouseHit False T…",
+      "words": "touchcount touchx touchy joycount joydown joyaxis inkey queue empty handbook s runs have pointer so each of them reads these values examples above show in ide same real devices connected later seen from then"
+    },
+    {
+      "id": "input-devices--common-mistakes",
+      "chapter": "input-devices",
+      "kind": "section",
+      "title": "Common mistakes",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "input-devices--an-input-function-without-its-argument",
+      "chapter": "input-devices",
+      "kind": "section",
+      "title": "An input function without its argument",
+      "text": "KeyDown needs the key code it tests. A call with no argument has the wrong number of arguments, and the checker reports WB2010, \"'KeyDown' expects 1 argument(s) but got 0\": Name the key, as in KeyDown(KEY_SPACE).",
+      "words": ""
+    },
+    {
+      "id": "input-devices--expecting-keyhit-to-stay-true",
+      "chapter": "input-devices",
+      "kind": "section",
+      "title": "Expecting KeyHit to stay True",
+      "text": "KeyHit is True once for each press, not for as long as the key stays down. A program that moves a ship with KeyHit moves it once per press, and it stops when the player holds the key: The left arrow is held for five frames, but the program moves the ship only once, so it prints 98. With KeyDown in…",
+      "words": "same loop would move of use movement continues while keep actions should happen"
+    },
+    {
+      "id": "input-devices--summary",
+      "chapter": "input-devices",
+      "kind": "section",
+      "title": "Summary",
+      "text": "A held key or button is a state, read with KeyDown and MouseDown. A press is an event, read with KeyHit and MouseHit, and each call clears the hit that it returns. KEY_ constants name the keys. KeyDown(KEY_LEFT) is True while the left arrow key is held. InKey returns the typed characters one at a t…",
+      "words": "time when none waiting handbook feeds example presses for hold frame frames are separated by spaces mousex mousey return pointer position in screen pixels clamped to camera program converts 1 2 3 right middle buttons mousez running wheel total touchcount touchx i touchy fingers on first touch also acts as mouse joycount joydown pad joyaxis axis up four gamepads smaller than 0 15 reads without device functions false keeps"
+    },
+    {
+      "id": "input-devices--exercises",
+      "chapter": "input-devices",
+      "kind": "section",
+      "title": "Exercises",
+      "text": "Print the key codes of KEY_ENTER, KEY_ESCAPE, KEY_UP and KEY_DOWN, one line each, in the form UP = 200. Read the typed text \"banana\" with InKey and print how many letters \"a\" the player typed. Draw a crosshair on a 320 by 180 screen: a horizontal line and a vertical line that cross at the pointer p…",
+      "words": "position gamepad ready when joycount is greater than 0 no otherwise count presses space over three frames keyhit"
+    },
+    {
+      "id": "input-devices--solutions",
+      "chapter": "input-devices",
+      "kind": "section",
+      "title": "Solutions",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "input-devices--exercise-1",
+      "chapter": "input-devices",
+      "kind": "section",
+      "title": "Exercise 1",
+      "text": "Each constant is printed with its name and its value:",
+      "words": ""
+    },
+    {
+      "id": "input-devices--exercise-2",
+      "chapter": "input-devices",
+      "kind": "section",
+      "title": "Exercise 2",
+      "text": "The loop reads the queue until it is empty and counts each \"a\":",
+      "words": ""
+    },
+    {
+      "id": "input-devices--exercise-3",
+      "chapter": "input-devices",
+      "kind": "section",
+      "title": "Exercise 3",
+      "text": "The two lines are drawn across the whole screen, at the pointer position. In the handbook the pointer is at (0, 0), so the lines meet in the top left corner:",
+      "words": ""
+    },
+    {
+      "id": "input-devices--exercise-4",
+      "chapter": "input-devices",
+      "kind": "section",
+      "title": "Exercise 4",
+      "text": "With no gamepad, JoyCount() is 0, so the second message is printed:",
+      "words": ""
+    },
+    {
+      "id": "input-devices--exercise-5",
+      "chapter": "input-devices",
+      "kind": "section",
+      "title": "Exercise 5",
+      "text": "KeyHit is called once in each frame. The Space key is pressed after the first Flip and again after the third, so the program counts two presses:",
+      "words": ""
+    },
+    {
       "id": "reference-f",
       "chapter": "reference-f",
       "kind": "chapter",

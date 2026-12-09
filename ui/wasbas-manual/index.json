@@ -2261,6 +2261,98 @@
       "chapter": "sound",
       "title": "Exercise 4"
     },
+    "input-devices": {
+      "chapter": "input-devices",
+      "title": "Keyboard, mouse, touch and gamepads"
+    },
+    "input-devices--held-and-hit": {
+      "chapter": "input-devices",
+      "title": "Held and hit"
+    },
+    "input-devices--the-keyboard": {
+      "chapter": "input-devices",
+      "title": "The keyboard"
+    },
+    "input-devices--keydown-and-keyhit": {
+      "chapter": "input-devices",
+      "title": "KeyDown and KeyHit"
+    },
+    "input-devices--reading-typed-characters-with-inkey": {
+      "chapter": "input-devices",
+      "title": "Reading typed characters with InKey"
+    },
+    "input-devices--the-mouse": {
+      "chapter": "input-devices",
+      "title": "The mouse"
+    },
+    "input-devices--position": {
+      "chapter": "input-devices",
+      "title": "Position"
+    },
+    "input-devices--buttons": {
+      "chapter": "input-devices",
+      "title": "Buttons"
+    },
+    "input-devices--the-wheel": {
+      "chapter": "input-devices",
+      "title": "The wheel"
+    },
+    "input-devices--touch": {
+      "chapter": "input-devices",
+      "title": "Touch"
+    },
+    "input-devices--gamepads": {
+      "chapter": "input-devices",
+      "title": "Gamepads"
+    },
+    "input-devices--without-a-device": {
+      "chapter": "input-devices",
+      "title": "Without a device"
+    },
+    "input-devices--common-mistakes": {
+      "chapter": "input-devices",
+      "title": "Common mistakes"
+    },
+    "input-devices--an-input-function-without-its-argument": {
+      "chapter": "input-devices",
+      "title": "An input function without its argument"
+    },
+    "input-devices--expecting-keyhit-to-stay-true": {
+      "chapter": "input-devices",
+      "title": "Expecting KeyHit to stay True"
+    },
+    "input-devices--summary": {
+      "chapter": "input-devices",
+      "title": "Summary"
+    },
+    "input-devices--exercises": {
+      "chapter": "input-devices",
+      "title": "Exercises"
+    },
+    "input-devices--solutions": {
+      "chapter": "input-devices",
+      "title": "Solutions"
+    },
+    "input-devices--exercise-1": {
+      "chapter": "input-devices",
+      "title": "Exercise 1"
+    },
+    "input-devices--exercise-2": {
+      "chapter": "input-devices",
+      "title": "Exercise 2"
+    },
+    "input-devices--exercise-3": {
+      "chapter": "input-devices",
+      "title": "Exercise 3"
+    },
+    "input-devices--exercise-4": {
+      "chapter": "input-devices",
+      "title": "Exercise 4"
+    },
+    "input-devices--exercise-5": {
+      "chapter": "input-devices",
+      "title": "Exercise 5"
+    },
     "reference-f": {
       "chapter": "reference-f",
       "title": "False to Function"

@@ -1,0 +1,484 @@
+<article class="wbm-chapter" data-chapter="input-devices" data-part="media">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Chapter 29</p><h1 id="input-devices">Keyboard, mouse, touch and gamepads</h1><p class="wbm-chapter-summary">Read the keyboard, the mouse, the touch screen and gamepads, and tell a held key from a key press.</p></header>
+<p>A program that only runs is not a game. The player has to steer, choose and answer, and WasBas reads that input from four kinds of
+device: the keyboard, the mouse, the touch screen and gamepads. Each device has functions that you call inside your loop, and
+the functions answer one question each: is this key held down now, did this key go down since I last asked, where is the pointer,
+how many fingers touch the screen. This chapter describes every input function, its arguments, its results and what it returns
+when the device is missing.</p>
+<p>The most important idea comes first. Some input functions tell you the <em>state</em> of a device, and others tell you about an
+<em>event</em>. A held key is a state, and a key press is an event. The next section explains the difference, and the sections after it
+cover each device in turn.</p>
+<p>The handbook runs its examples without a pointer, a touch screen or a gamepad, so the examples for those devices show the
+values that a program reads when the device is missing. The keyboard examples press their keys with the <code>hold</code> attribute,
+explained in the next section. Where a difference matters, the text says what you see in the IDE.</p>
+<h2 id="input-devices--held-and-hit">Held and hit</h2>
+<p>A program that moves a ship has to know two things about the left arrow key. It has to know whether the key is held down right
+now, so that the ship keeps moving for as long as the key stays down. It also has to know whether the key has been pressed, so
+that a menu moves one item per press and not one item per frame. WasBas answers the first question with the <em>held</em> functions
+and the second with the <em>hit</em> functions:</p>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Question</th>
+<th>Keyboard</th>
+<th>Mouse button</th>
+<th>Behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Is it held down now?</td>
+<td><code>KeyDown</code></td>
+<td><code>MouseDown</code></td>
+<td><code>True</code> for every frame while the key or button stays down</td>
+</tr>
+<tr>
+<td>Was it pressed since I last asked?</td>
+<td><code>KeyHit</code></td>
+<td><code>MouseHit</code></td>
+<td><code>True</code> once for each press, and then <code>False</code> until the next press</td>
+</tr>
+</tbody>
+</table></div>
+<p>A hit is cleared when you read it. Each call to <code>KeyHit</code> or <code>MouseHit</code> returns <code>True</code> once, for the key or button named in the
+call, and then resets it. Another call returns <code>False</code> unless the key was pressed again in the meantime. <code>KeyDown</code> and <code>MouseDown</code>
+do not clear anything.</p>
+<p>A hit is recorded even when the key is released before your program looks at it. If the player taps Space between two frames,
+<code>KeyHit</code> still returns <code>True</code> at the next frame. Several presses between two calls count as one. A key that is held down and
+repeated by the keyboard does not count again while it stays down.</p>
+<p>The handbook presses keys with the <code>hold</code> attribute of an example. Its value is a list of presses separated by spaces, and each
+press has the form <code>KEY@frame+frames</code>. <code>KEY</code> is the name of a key constant without the <code>KEY_</code> prefix, such as <code>LEFT</code> or <code>SPACE</code>.
+The frame says when the key goes down: 0 is before the first <code>Flip</code>, and <em>n</em> is after <code>Flip</code> number <em>n</em>. The <code>+frames</code> part says
+how long the key stays down, and it defaults to 1 frame. A press has to start before the last frame of a graphics example.</p>
+<p>The next example holds the Space key from frame 1 for two frames, and it prints both answers in each of four frames:</p>
+<figure class="wbm-example" data-example="input-devices-1" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Held and hit for one key</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The Space key goes down after the first Flip and stays down for two frames</span>
+<span class="hl-kw">Dim</span> frame <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> frame <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">4</span>
+    <span class="hl-fn">Flip</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;frame &quot;</span> <span class="hl-op">&amp;</span> frame <span class="hl-op">&amp;</span> <span class="hl-str">&quot;: held &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">KeyDown</span>(<span class="hl-fn">KEY_SPACE</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, hit &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">KeyHit</span>(<span class="hl-fn">KEY_SPACE</span>)
+<span class="hl-kw">Next</span></code></pre>
+<pre class="wbm-output">frame 1: held True, hit True
+frame 2: held True, hit False
+frame 3: held False, hit False
+frame 4: held False, hit False</pre>
+</figure>
+<p>In frame 1 the press has just started, so the key is held and the hit is waiting. <code>KeyHit</code> returns <code>True</code> and clears the hit.
+In frame 2 the key is still held, but no new press has started, so <code>KeyHit</code> returns <code>False</code>. In frame 3 the key has been
+released, and nothing is held or waiting.</p>
+<p>A press before the first <code>Flip</code> is already down when the program starts. This example prints the state before any frame
+has passed, and then asks for the hit again:</p>
+<figure class="wbm-example" data-example="input-devices-2" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A press before the first frame</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The Space key is already down before the first Flip</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;before Flip: held &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">KeyDown</span>(<span class="hl-fn">KEY_SPACE</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, hit &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">KeyHit</span>(<span class="hl-fn">KEY_SPACE</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;hit again: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">KeyHit</span>(<span class="hl-fn">KEY_SPACE</span>)</code></pre>
+<pre class="wbm-output">before Flip: held True, hit True
+hit again: False</pre>
+</figure>
+<p>A hit stays until the program reads it, even when the key has been released in the meantime. The next example presses Space
+after the first <code>Flip</code>, releases it after the second, and reads both answers in the third frame:</p>
+<figure class="wbm-example" data-example="input-devices-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A hit that waits for the reader</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The key is up again when the program looks, but the hit is still waiting</span>
+<span class="hl-kw">Dim</span> frame <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> frame <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">3</span>
+    <span class="hl-fn">Flip</span>
+    <span class="hl-kw">If</span> frame <span class="hl-op">=</span> <span class="hl-num">3</span> <span class="hl-kw">Then</span> <span class="hl-kw">Print</span> <span class="hl-str">&quot;held &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">KeyDown</span>(<span class="hl-fn">KEY_SPACE</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, hit &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">KeyHit</span>(<span class="hl-fn">KEY_SPACE</span>)
+<span class="hl-kw">Next</span></code></pre>
+<pre class="wbm-output">held False, hit True</pre>
+</figure>
+<aside class="wbm-callout wbm-callout-note">
+<p class="wbm-callout-title">Note</p>
+<p>The <code>hold</code> attribute presses keys for <code>KeyDown</code> and <code>KeyHit</code> in a handbook run. The <code>keys=&quot;…&quot;</code> attribute feeds only <code>InKey</code>.
+The mouse, the touch screen and the gamepads receive no input in a handbook run, so their examples show the values of a
+missing device.</p>
+</aside>
+<h2 id="input-devices--the-keyboard">The keyboard</h2>
+<h3 id="input-devices--keydown-and-keyhit">KeyDown and KeyHit</h3>
+<pre class="wbm-syntax">KeyDown(<var>key</var>)
+KeyHit(<var>key</var>)</pre>
+<p><em>key</em> is a key code, an <code>Integer</code> that names one key. WasBas has one constant for every key on its key table, named with the
+prefix <code>KEY_</code> followed by the key's name, such as <code>KEY_LEFT</code>, <code>KEY_SPACE</code> or <code>KEY_A</code>. Both functions return a <code>Boolean</code>. Use the
+constants rather than numbers, so that your program reads well. The table of all 80 constants with their values is in
+keys-colors.</p>
+<p>A key that the table does not name gives <code>False</code>. A number that is not a key code, such as 300, gives <code>False</code> as well.</p>
+<p>A program that moves a ship with the arrow keys keeps the test inside the game loop. The next program holds the left arrow for
+20 frames, from the start, and then the right arrow for 10 frames, from frame 20. In each pass that sees an arrow key down, the
+ship moves three pixels:</p>
+<figure class="wbm-example" data-example="input-devices-4" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Moving with the arrow keys</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The ship moves while an arrow key is held; KeyDown reads the state each frame</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-kw">Dim</span> shipX <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">160</span>
+<span class="hl-kw">Dim</span> frame <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> frame <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">40</span>
+    <span class="hl-kw">If</span> <span class="hl-fn">KeyDown</span>(<span class="hl-fn">KEY_LEFT</span>) <span class="hl-kw">Then</span> shipX <span class="hl-op">-=</span> <span class="hl-num">3</span>
+    <span class="hl-kw">If</span> <span class="hl-fn">KeyDown</span>(<span class="hl-fn">KEY_RIGHT</span>) <span class="hl-kw">Then</span> shipX <span class="hl-op">+=</span> <span class="hl-num">3</span>
+    <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">12</span>, <span class="hl-num">16</span>, <span class="hl-num">28</span>)
+    <span class="hl-fn">Rect</span> shipX <span class="hl-op">-</span> <span class="hl-num">12</span>, <span class="hl-num">160</span>, <span class="hl-num">24</span>, <span class="hl-num">8</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">120</span>, <span class="hl-num">220</span>, <span class="hl-num">255</span>)
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Next</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-ebda165cfb06c062.png" alt="Screenshot of Moving with the arrow keys" width="320" height="180">
+</figure>
+<p>The left arrow is down for the first 20 passes, so the ship moves 60 pixels to the left. The right arrow is down for the next 10
+passes, so the ship moves back 30 pixels. The picture shows the ship at x = 130 after frame 40. In the IDE, the ship moves while
+you hold an arrow key, and it stops as soon as you let go.</p>
+<p>A menu needs <code>KeyHit</code>, because one press should move the choice by one item. The next program presses Down after the first
+<code>Flip</code> and again after the third, and each press moves the choice once, however long the key is held:</p>
+<figure class="wbm-example" data-example="input-devices-5" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A menu that moves once per press</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Each press of Down moves the choice once, however long the key is held</span>
+<span class="hl-kw">Dim</span> choice <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">1</span>
+<span class="hl-kw">Dim</span> frame <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> frame <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">4</span>
+    <span class="hl-fn">Flip</span>
+    <span class="hl-kw">If</span> <span class="hl-fn">KeyHit</span>(<span class="hl-fn">KEY_DOWN</span>) <span class="hl-kw">Then</span> choice <span class="hl-op">+=</span> <span class="hl-num">1</span>
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;choice &quot;</span> <span class="hl-op">&amp;</span> choice</code></pre>
+<pre class="wbm-output">choice 3</pre>
+</figure>
+<h3 id="input-devices--reading-typed-characters-with-inkey">Reading typed characters with InKey</h3>
+<p><code>KeyDown</code> and <code>KeyHit</code> follow the physical keys, so they know about Shift and arrows but never about the letters that the player
+types. <code>InKey</code> reads the typed text instead. It returns the next character of the key queue as a <code>String</code>, and it returns the
+empty string <code>&quot;&quot;</code> when no character is waiting:</p>
+<pre class="wbm-syntax"><var>text</var> = InKey
+<var>text</var> = InKey$()</pre>
+<p>Each call takes one character out of the queue, so a loop that reads the whole queue calls <code>InKey</code> until it gets an empty string.
+The queue keeps the characters in the order they were typed. When the queue holds more than 64 characters, the oldest ones are
+dropped. In the IDE, the queue receives:</p>
+<ul>
+<li>every printable character that the player types, with Shift and the keyboard layout applied;</li>
+<li>Enter as character 13, Backspace as 8, Tab as 9 and Escape as 27;</li>
+<li>the arrow keys, Home, End, Page Up, Page Down, Delete and Insert as two characters: character 0 followed by a letter, as in the
+QBasic codes;</li>
+<li>the function keys F1 to F10 as character 0 followed by characters 59 to 68.</li>
+</ul>
+<p>Keys that are pressed with Ctrl, Alt or the Windows key do not enter the queue, so the browser's own shortcuts keep working.</p>
+<p>The handbook feeds <code>InKey</code> with the text of the <code>keys=&quot;…&quot;</code> attribute, one character for each call. This lets a handbook run test
+typed commands, and the next example shows the rule. It reads all characters of the queue and prints them with a number:</p>
+<figure class="wbm-example" data-example="input-devices-6" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 29.6</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' InKey returns the typed characters one at a time, then the empty string</span>
+<span class="hl-kw">Dim</span> k <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+k <span class="hl-op">=</span> <span class="hl-fn">InKey</span>
+<span class="hl-kw">Do</span> <span class="hl-kw">While</span> k <span class="hl-op">&lt;&gt;</span> <span class="hl-str">&quot;&quot;</span>
+    n <span class="hl-op">+=</span> <span class="hl-num">1</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;key &quot;</span> <span class="hl-op">&amp;</span> n <span class="hl-op">&amp;</span> <span class="hl-str">&quot;: &quot;</span> <span class="hl-op">&amp;</span> k
+    k <span class="hl-op">=</span> <span class="hl-fn">InKey</span>
+<span class="hl-kw">Loop</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;queue empty after &quot;</span> <span class="hl-op">&amp;</span> n <span class="hl-op">&amp;</span> <span class="hl-str">&quot; keys&quot;</span></code></pre>
+<pre class="wbm-output">key 1: w
+key 2: a
+key 3: s
+key 4: d
+queue empty after 4 keys</pre>
+</figure>
+<aside class="wbm-callout wbm-callout-tip">
+<p class="wbm-callout-title">Tip</p>
+<p>Use <code>KeyDown</code> to move a character that the player holds, and <code>InKey</code> for typed commands such as a letter that picks a menu entry or
+a space that fires. Holding a key in the browser repeats the character only after a short delay, so a character read through
+<code>InKey</code> stutters if you use it for steady movement.</p>
+</aside>
+<aside class="wbm-callout wbm-callout-qbasic">
+<p class="wbm-callout-title">QBasic and VB</p>
+<p>QBasic reads the keyboard with <code>INKEY$</code>, which returns the character or the two-character code of an extended key. WasBas has
+<code>InKey</code> for this, and its codes match the QBasic codes of the arrow and function keys. QBasic has no <code>KeyDown</code>; WasBas adds it
+for the held keys.</p>
+</aside>
+<h2 id="input-devices--the-mouse">The mouse</h2>
+<h3 id="input-devices--position">Position</h3>
+<p><code>MouseX()</code> and <code>MouseY()</code> return the position of the pointer in pixels of the graphics screen. The origin is the top left corner
+of the screen, as for all drawing, and the values are whole numbers:</p>
+<pre class="wbm-syntax">MouseX()
+MouseY()</pre>
+<p>The position is clamped to the screen. A value left of or above the screen gives 0, and a value right of or below it gives the last
+pixel, <code>ScreenWidth() - 1</code> or <code>ScreenHeight() - 1</code>. While the graphics screen is not open, the browser returns 0 for both.</p>
+<p>The pointer position is measured on the screen, not in the world of a camera. With the camera on, the program converts the position
+itself. The next example draws a small dot at the place under the pointer. It sets a camera with zoom 2 on the world point
+(500, 300), converts the pointer position into world coordinates, and draws the dot with the camera on:</p>
+<figure class="wbm-example" data-example="input-devices-7" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A dot under the pointer, with the camera on</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Convert the pointer position into world coordinates, then draw a dot there</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-kw">Const</span> Zoom <span class="hl-op">=</span> <span class="hl-num">2</span>
+<span class="hl-kw">Dim</span> worldX <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+<span class="hl-kw">Dim</span> worldY <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+<span class="hl-fn">Camera</span> <span class="hl-num">500</span>, <span class="hl-num">300</span>, Zoom
+worldX <span class="hl-op">=</span> <span class="hl-num">500</span> <span class="hl-op">+</span> (<span class="hl-fn">MouseX</span>() <span class="hl-op">-</span> <span class="hl-fn">ScreenWidth</span>() <span class="hl-op">\</span> <span class="hl-num">2</span>) <span class="hl-op">/</span> Zoom
+worldY <span class="hl-op">=</span> <span class="hl-num">300</span> <span class="hl-op">+</span> (<span class="hl-fn">MouseY</span>() <span class="hl-op">-</span> <span class="hl-fn">ScreenHeight</span>() <span class="hl-op">\</span> <span class="hl-num">2</span>) <span class="hl-op">/</span> Zoom
+<span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">12</span>, <span class="hl-num">16</span>, <span class="hl-num">28</span>)
+<span class="hl-fn">Circle</span> worldX, worldY, <span class="hl-num">4</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">220</span>, <span class="hl-num">90</span>)
+<span class="hl-fn">CameraOff</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-4dec4ae6285d0769.png" alt="Screenshot of A dot under the pointer, with the camera on" width="320" height="180">
+</figure>
+<p>The formula works for a camera without an angle. A point at a distance <em>d</em> from the camera point appears at <em>d</em> times the zoom from
+the center of the screen, so the program divides the distance on the screen by the zoom to get back to the world. A camera with an
+angle turns the offset back before it divides, which this example does not do. The handbook's pointer is at (0, 0), so the dot
+appears at the top left corner of the screen. In the IDE the dot follows the pointer.</p>
+<h3 id="input-devices--buttons">Buttons</h3>
+<p><code>MouseDown(*button*)</code> returns <code>True</code> while a mouse button is held down. <code>MouseHit(*button*)</code> returns <code>True</code> once for each press of
+the button since the last <code>MouseHit</code> for it. Both use the same numbers for the buttons:</p>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Button</th>
+<th>Number</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>left</td>
+<td>1</td>
+</tr>
+<tr>
+<td>right</td>
+<td>2</td>
+</tr>
+<tr>
+<td>middle</td>
+<td>3</td>
+</tr>
+</tbody>
+</table></div>
+<p>A button number outside 1 to 3 gives <code>False</code>. A touch on a touch screen counts as a press of the left button, as the next section
+explains.</p>
+<figure class="wbm-example" data-example="input-devices-8" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Reading the mouse buttons</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Without a pointer no button is held and no press is waiting</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;left held: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">MouseDown</span>(<span class="hl-num">1</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;left hit: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">MouseHit</span>(<span class="hl-num">1</span>)</code></pre>
+<pre class="wbm-output">left held: False
+left hit: False</pre>
+</figure>
+<h3 id="input-devices--the-wheel">The wheel</h3>
+<p><code>MouseZ()</code> returns the sum of the wheel steps since the program started. A step down adds 1, and a step up subtracts 1. The value
+never resets, so the program keeps the last value it read and compares it with the next one to find the steps of a frame:</p>
+<figure class="wbm-example" data-example="input-devices-9" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">The wheel total</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The wheel total stays at zero when the mouse wheel is not used</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;wheel total &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">MouseZ</span>()</code></pre>
+<pre class="wbm-output">wheel total 0</pre>
+</figure>
+<h2 id="input-devices--touch">Touch</h2>
+<p>On a touch screen each finger is a <em>touch</em>. <code>TouchCount()</code> returns the number of fingers on the screen, and <code>TouchX(i)</code> and
+<code>TouchY(i)</code> return the position of touch number <em>i</em>, where <em>i</em> runs from 1 to <code>TouchCount()</code>:</p>
+<pre class="wbm-syntax">TouchCount()
+TouchX(<var>i</var>)
+TouchY(<var>i</var>)</pre>
+<p>The touches are numbered in the order in which they started, so touch 1 is the finger that touched the screen first. The
+positions are in pixels of the graphics screen, as for the mouse. A value of <em>i</em> outside 1 to <code>TouchCount()</code> gives 0.</p>
+<p>The first touch also acts as the mouse. It moves the pointer, so <code>MouseX()</code> and <code>MouseY()</code> follow it, and it holds the left button,
+so <code>MouseDown(1)</code> is <code>True</code> while the finger stays on the screen. A program that uses both devices therefore sees one touch twice,
+which is what most games want.</p>
+<figure class="wbm-example" data-example="input-devices-10" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Touches and the first finger</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' With no touch on the screen, there is no position to read</span>
+<span class="hl-kw">If</span> <span class="hl-fn">TouchCount</span>() <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;no touch&quot;</span>
+<span class="hl-kw">Else</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;first touch at &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">TouchX</span>(<span class="hl-num">1</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">TouchY</span>(<span class="hl-num">1</span>)
+<span class="hl-kw">End</span> <span class="hl-kw">If</span></code></pre>
+<pre class="wbm-output">no touch</pre>
+</figure>
+<h2 id="input-devices--gamepads">Gamepads</h2>
+<p>A gamepad has buttons and sticks, and WasBas can read up to four of them, which are the <em>pads</em> 1 to 4. <code>JoyCount()</code> returns the
+number of gamepads that are connected:</p>
+<pre class="wbm-syntax">JoyCount()
+JoyDown(<var>button</var> <span class="wbm-opt">[, <var>pad</var>]</span>)
+JoyAxis(<var>axis</var> <span class="wbm-opt">[, <var>pad</var>]</span>)</pre>
+<p><code>JoyDown</code> returns <code>True</code> while a button is held. <em>button</em> is a number from 0 to 16, the buttons of a standard gamepad in the order
+of the browser's gamepad mapping. <em>pad</em> is the pad number from 1 to 4 and defaults to 1. A button number outside 0 to 16 gives
+<code>False</code>, and a pad that is not connected gives <code>False</code>.</p>
+<p><code>JoyAxis</code> returns the position of an analog stick or trigger as a <code>Double</code> from -1 to 1. <em>axis</em> is a number from 0 to 3, and <em>pad</em>
+works as for <code>JoyDown</code>. A value whose size is less than 0.15 is read as 0, so a stick resting in its middle gives 0 and not a small
+drift. An axis number outside 0 to 3 gives 0.</p>
+<figure class="wbm-example" data-example="input-devices-11" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Gamepads when none is connected</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Without a gamepad the count is 0 and every reading is zero or False</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;gamepads: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">JoyCount</span>()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;pad 1 button 0 held: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">JoyDown</span>(<span class="hl-num">0</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;pad 1 stick x: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">JoyAxis</span>(<span class="hl-num">0</span>)</code></pre>
+<pre class="wbm-output">gamepads: 0
+pad 1 button 0 held: False
+pad 1 stick x: 0</pre>
+</figure>
+<p>A game that needs a gamepad should check <code>JoyCount()</code> first, and show a message when it is 0. The keyboard usually stays available as
+a second way to play.</p>
+<h2 id="input-devices--without-a-device">Without a device</h2>
+<p>A program can run on a machine that has no mouse, touch screen or gamepad, and it must not fail there. The input functions give a
+fixed value when their device is missing:</p>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Function</th>
+<th>Without the device</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>KeyDown</code>, <code>KeyHit</code></td>
+<td><code>False</code> while no key is pressed</td>
+</tr>
+<tr>
+<td><code>MouseX</code>, <code>MouseY</code></td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>MouseZ</code></td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>MouseDown</code>, <code>MouseHit</code></td>
+<td><code>False</code></td>
+</tr>
+<tr>
+<td><code>TouchCount</code></td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>TouchX</code>, <code>TouchY</code></td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>JoyCount</code></td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>JoyDown</code></td>
+<td><code>False</code></td>
+</tr>
+<tr>
+<td><code>JoyAxis</code></td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>InKey</code></td>
+<td><code>&quot;&quot;</code> when the queue is empty</td>
+</tr>
+</tbody>
+</table></div>
+<p>The handbook's runs have no pointer, no touch and no gamepad, so each of them reads these fixed values. The examples above show
+them. In the IDE, the same program reads the real devices, and a device that is connected later is seen from then on.</p>
+<h2 id="input-devices--common-mistakes">Common mistakes</h2>
+<h3 id="input-devices--an-input-function-without-its-argument">An input function without its argument</h3>
+<p><code>KeyDown</code> needs the key code it tests. A call with no argument has the wrong number of arguments, and the checker reports
+WB2010, &quot;'KeyDown' expects 1 argument(s) but got 0&quot;:</p>
+<figure class="wbm-example" data-example="input-devices-12" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">KeyDown without a key</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: KeyDown needs the key to test</span>
+<span class="hl-kw">If</span> <span class="hl-fn">KeyDown</span>() <span class="hl-kw">Then</span> <span class="hl-kw">Print</span> <span class="hl-str">&quot;pressed&quot;</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2010</code>.</p>
+</figure>
+<p>Name the key, as in <code>KeyDown(KEY_SPACE)</code>.</p>
+<h3 id="input-devices--expecting-keyhit-to-stay-true">Expecting KeyHit to stay True</h3>
+<p><code>KeyHit</code> is <code>True</code> once for each press, not for as long as the key stays down. A program that moves a ship with <code>KeyHit</code> moves it
+once per press, and it stops when the player holds the key:</p>
+<figure class="wbm-example" data-example="input-devices-13" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">KeyHit for steady movement</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: KeyHit is True only once per press, so the ship moves once</span>
+<span class="hl-kw">Dim</span> shipX <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">100</span>
+<span class="hl-kw">Dim</span> frame <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> frame <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">5</span>
+    <span class="hl-fn">Flip</span>
+    <span class="hl-kw">If</span> <span class="hl-fn">KeyHit</span>(<span class="hl-fn">KEY_LEFT</span>) <span class="hl-kw">Then</span> shipX <span class="hl-op">-=</span> <span class="hl-num">2</span>
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;ship at x &quot;</span> <span class="hl-op">&amp;</span> shipX</code></pre>
+<pre class="wbm-output">ship at x 98</pre>
+</figure>
+<p>The left arrow is held for five frames, but the program moves the ship only once, so it prints 98. With <code>KeyDown</code> in
+the same loop, the ship would move in each of the five frames.</p>
+<p>Use <code>KeyDown</code> for movement that continues while the key is held, and keep <code>KeyHit</code> for the actions that should happen once.</p>
+<h2 id="input-devices--summary">Summary</h2>
+<ul>
+<li>A held key or button is a state, read with <code>KeyDown</code> and <code>MouseDown</code>. A press is an event, read with <code>KeyHit</code> and <code>MouseHit</code>, and
+each call clears the hit that it returns.</li>
+<li><code>KEY_</code> constants name the keys. <code>KeyDown(KEY_LEFT)</code> is <code>True</code> while the left arrow key is held.</li>
+<li><code>InKey</code> returns the typed characters one at a time, and <code>&quot;&quot;</code> when none is waiting. The handbook feeds it with <code>keys=&quot;…&quot;</code>.</li>
+<li>A handbook example presses keys for <code>KeyDown</code> and <code>KeyHit</code> with <code>hold=&quot;KEY@frame+frames&quot;</code>. Presses are separated by spaces.</li>
+<li><code>MouseX()</code> and <code>MouseY()</code> return the pointer position in screen pixels, clamped to the screen. With a camera, the program converts the position.</li>
+<li><code>MouseDown(1)</code>, <code>MouseDown(2)</code> and <code>MouseDown(3)</code> read the left, right and middle buttons. <code>MouseZ()</code> is the running wheel total.</li>
+<li><code>TouchCount()</code>, <code>TouchX(i)</code> and <code>TouchY(i)</code> read the fingers on the screen. The first touch also acts as the left mouse button.</li>
+<li><code>JoyCount()</code>, <code>JoyDown(button, pad)</code> and <code>JoyAxis(axis, pad)</code> read up to four gamepads. An axis smaller than 0.15 reads as 0.</li>
+<li>Without a device the functions return 0 or <code>False</code>, and the program keeps running.</li>
+</ul>
+<h2 id="input-devices--exercises">Exercises</h2>
+<ol>
+<li>Print the key codes of <code>KEY_ENTER</code>, <code>KEY_ESCAPE</code>, <code>KEY_UP</code> and <code>KEY_DOWN</code>, one line each, in the form <code>UP = 200</code>.</li>
+<li>Read the typed text &quot;banana&quot; with <code>InKey</code> and print how many letters &quot;a&quot; the player typed.</li>
+<li>Draw a crosshair on a 320 by 180 screen: a horizontal line and a vertical line that cross at the pointer position.</li>
+<li>Print &quot;gamepad ready&quot; when <code>JoyCount()</code> is greater than 0, and &quot;no gamepad&quot; otherwise.</li>
+<li>Count the presses of the Space key over three frames with <code>KeyHit</code>, and print the count.</li>
+</ol>
+<h2 id="input-devices--solutions">Solutions</h2>
+<h3 id="input-devices--exercise-1">Exercise 1</h3>
+<p>Each constant is printed with its name and its value:</p>
+<figure class="wbm-example" data-example="input-devices-14" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 1: key codes</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The codes of four keys from the key table</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;ENTER = &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">KEY_ENTER</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;ESCAPE = &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">KEY_ESCAPE</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;UP = &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">KEY_UP</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;DOWN = &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">KEY_DOWN</span></code></pre>
+<pre class="wbm-output">ENTER = 28
+ESCAPE = 1
+UP = 200
+DOWN = 208</pre>
+</figure>
+<h3 id="input-devices--exercise-2">Exercise 2</h3>
+<p>The loop reads the queue until it is empty and counts each &quot;a&quot;:</p>
+<figure class="wbm-example" data-example="input-devices-15" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 2: counting a letter</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Count the letters a in the typed text</span>
+<span class="hl-kw">Dim</span> k <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">Dim</span> count <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+k <span class="hl-op">=</span> <span class="hl-fn">InKey</span>
+<span class="hl-kw">Do</span> <span class="hl-kw">While</span> k <span class="hl-op">&lt;&gt;</span> <span class="hl-str">&quot;&quot;</span>
+    <span class="hl-kw">If</span> k <span class="hl-op">=</span> <span class="hl-str">&quot;a&quot;</span> <span class="hl-kw">Then</span> count <span class="hl-op">+=</span> <span class="hl-num">1</span>
+    k <span class="hl-op">=</span> <span class="hl-fn">InKey</span>
+<span class="hl-kw">Loop</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;letters a: &quot;</span> <span class="hl-op">&amp;</span> count</code></pre>
+<pre class="wbm-output">letters a: 3</pre>
+</figure>
+<h3 id="input-devices--exercise-3">Exercise 3</h3>
+<p>The two lines are drawn across the whole screen, at the pointer position. In the handbook the pointer is at (0, 0), so the lines
+meet in the top left corner:</p>
+<figure class="wbm-example" data-example="input-devices-16" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 3: a crosshair</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A horizontal and a vertical line that cross at the pointer</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">12</span>, <span class="hl-num">16</span>, <span class="hl-num">28</span>)
+<span class="hl-kw">Line</span> <span class="hl-num">0</span>, <span class="hl-fn">MouseY</span>(), <span class="hl-fn">ScreenWidth</span>(), <span class="hl-fn">MouseY</span>(), <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">255</span>, <span class="hl-num">255</span>)
+<span class="hl-kw">Line</span> <span class="hl-fn">MouseX</span>(), <span class="hl-num">0</span>, <span class="hl-fn">MouseX</span>(), <span class="hl-fn">ScreenHeight</span>(), <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">255</span>, <span class="hl-num">255</span>)</code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-eaffa0ce64199586.png" alt="Screenshot of Solution 3: a crosshair" width="320" height="180">
+</figure>
+<h3 id="input-devices--exercise-4">Exercise 4</h3>
+<p>With no gamepad, <code>JoyCount()</code> is 0, so the second message is printed:</p>
+<figure class="wbm-example" data-example="input-devices-17" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 4: a gamepad check</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Report whether a gamepad is connected</span>
+<span class="hl-kw">If</span> <span class="hl-fn">JoyCount</span>() <span class="hl-op">&gt;</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;gamepad ready&quot;</span>
+<span class="hl-kw">Else</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;no gamepad&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">If</span></code></pre>
+<pre class="wbm-output">no gamepad</pre>
+</figure>
+<h3 id="input-devices--exercise-5">Exercise 5</h3>
+<p><code>KeyHit</code> is called once in each frame. The Space key is pressed after the first <code>Flip</code> and again after the third, so the
+program counts two presses:</p>
+<figure class="wbm-example" data-example="input-devices-18" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 5: presses of Space</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Count the presses of Space in three frames</span>
+<span class="hl-kw">Dim</span> frame <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> presses <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> frame <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">3</span>
+    <span class="hl-fn">Flip</span>
+    <span class="hl-kw">If</span> <span class="hl-fn">KeyHit</span>(<span class="hl-fn">KEY_SPACE</span>) <span class="hl-kw">Then</span> presses <span class="hl-op">+=</span> <span class="hl-num">1</span>
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;presses &quot;</span> <span class="hl-op">&amp;</span> presses</code></pre>
+<pre class="wbm-output">presses 2</pre>
+</figure>
+</article>
