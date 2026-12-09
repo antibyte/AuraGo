@@ -7242,6 +7242,38 @@
       "words": "byval byref as default are unless marked an needs constant given return or last assigned s without either 0 empty string false nothing compile error wb2009 when is missing wb1023 has no warning wb3003 path through can end runtime 28 out stack space calls itself too deeply call expression with parentheses y square 4 arguments match by position in area width 3 height ends at once exit so far stand anywhere file runs only called may several functions share their types differ wasbas picks right one compiles module other than main public makes visible modules class method x 2 lambda written qbasic marks suffix half there assigns its own which accepts work visual basic net sub"
     },
     {
+      "id": "reference-g",
+      "chapter": "reference-g",
+      "kind": "chapter",
+      "title": "GetPixel to GoTo",
+      "text": "The builtin GetPixel and the statements GoSub and GoTo, with their forms, rules and examples.",
+      "words": ""
+    },
+    {
+      "id": "ref-getpixel",
+      "chapter": "reference-g",
+      "kind": "ref",
+      "title": "GetPixel",
+      "text": "Returns the colour of one pixel of an image. The colour has the form &HRRGGBB, the same form that RGB returns. img — a handle that CreateImage or LoadImage returned. x, y — the position of the pixel, counted from 0 at the top left of the image. An Integer: the colour of the pixel, or -1 when the pi…",
+      "words": "is transparent lies outside runtime error 5 illegal function call not live was never painted so gives for it makes coordinates give and do raise only bad raises setpixel writes reads back use two together to inspect edit by images themselves are described in imagewidth"
+    },
+    {
+      "id": "ref-gosub",
+      "chapter": "reference-g",
+      "kind": "ref",
+      "title": "GoSub",
+      "text": "Statement The classic BASIC subroutine call: it jumps to a label and continues after the GoSub when a Return is reached. It is not supported in this version of WasBas. Compile error WB4001 (feature not supported) at every GoSub. The rest of the statement is skipped. Write the subroutine as a Sub or…",
+      "words": "function instead has name its own variables parameters can be called from any place program see procedures ends where stands so takes on goto are either each same work by"
+    },
+    {
+      "id": "ref-goto",
+      "chapter": "reference-g",
+      "kind": "ref",
+      "title": "GoTo",
+      "text": "Statement Continues the program at a label. A label is a name followed by a colon at the start of a line, such as Again:, or a line number at the start of a line, such as 20 Print \"done\". label — the name or the line number of the label. The name is not case-sensitive. Compile error WB2007 when no…",
+      "words": "that stands in procedure top level code where another does count wb2008 defined twice same wb2403 jumps into out try catch finally block belongs to one can jump forward backward inside part follows an unconditional cannot be reached until next compiler reports it with warning wb3002 restore also takes which marks place data lines see loops and select say things more clearly use for programs are built around keep new loop sub job gosub do control flow"
+    },
+    {
       "id": "compile-errors",
       "chapter": "compile-errors",
       "kind": "chapter",

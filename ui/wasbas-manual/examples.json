@@ -17412,6 +17412,94 @@
       "image": ""
     },
     {
+      "id": "reference-g-1",
+      "chapter": "reference-g",
+      "source": "en/ref/g.md",
+      "line": 33,
+      "title": "Example G.1",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Make a 2 by 2 image, paint one pixel, and read the pixels back\nDim img As Integer = CreateImage(2, 2)\nSetPixel img, 1, 0, RGB(255, 0, 0)\nPrint \"painted: \" & GetPixel(img, 1, 0)\nPrint \"empty: \" & GetPixel(img, 0, 0)\nPrint \"outside: \" & GetPixel(img, 5, 5)\nFreeImage img\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "painted: 16711680\nempty: -1\noutside: -1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-g-2",
+      "chapter": "reference-g",
+      "source": "en/ref/g.md",
+      "line": 76,
+      "title": "Example G.2",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' GoSub is not supported in this version; the subroutine must be a Sub\nGoSub Show\nShow:\nPrint \"shown\"\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB4001",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-g-3",
+      "chapter": "reference-g",
+      "source": "en/ref/g.md",
+      "line": 85,
+      "title": "Example G.3",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A Sub holds the work that the subroutine used to do\nSub Show()\n    Print \"shown\"\nEnd Sub\nShow\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "shown\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-g-4",
+      "chapter": "reference-g",
+      "source": "en/ref/g.md",
+      "line": 131,
+      "title": "Example G.4",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' GoTo jumps to a name label, and a line number works as a label too\nDim n As Integer\nAgain:\nn += 1\nIf n Mod 2 = 0 Then GoTo Even\nPrint n & \" is odd\"\nGoTo Check\nEven:\nPrint n & \" is even\"\nCheck:\nIf n < 4 Then GoTo Again\n20 Print \"done at \" & n\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "1 is odd\n2 is even\n3 is odd\n4 is even\ndone at 4\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
       "id": "compile-errors-1",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",

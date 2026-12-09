@@ -1,0 +1,146 @@
+<article class="wbm-chapter" data-chapter="reference-g" data-part="reference">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Reference G</p><h1 id="reference-g">GetPixel to GoTo</h1><p class="wbm-chapter-summary">The builtin GetPixel and the statements GoSub and GoTo, with their forms, rules and examples.</p></header>
+<p>This part of the reference covers every builtin and statement whose name starts with G. Each entry gives the form, the
+rules and an example.</p>
+<section class="wbm-entry" data-anchor="ref-getpixel">
+<h2 id="ref-getpixel">GetPixel</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Graphics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>GetPixel(img As Integer, x As Integer, y As Integer) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns the colour of one pixel of an image. The colour has the form <code>&amp;HRRGGBB</code>, the same form that <code>RGB</code> returns.</p>
+<h4 id="ref-getpixel--parameters">Parameters</h4>
+<ul>
+<li><em>img</em> — a handle that <code>CreateImage</code> or <code>LoadImage</code> returned.</li>
+<li><em>x</em>, <em>y</em> — the position of the pixel, counted from 0 at the top left of the image.</li>
+</ul>
+<h4 id="ref-getpixel--returns">Returns</h4>
+<p>An <code>Integer</code>: the colour of the pixel, or -1 when the pixel is transparent or lies outside the image.</p>
+<h4 id="ref-getpixel--errors">Errors</h4>
+<p>Runtime error 5 (Illegal function call) when <em>img</em> is not the handle of a live image.</p>
+<h4 id="ref-getpixel--remarks">Remarks</h4>
+<ul>
+<li>A pixel that was never painted is transparent, so <code>GetPixel</code> gives -1 for it. <code>CreateImage</code> makes a transparent image.</li>
+<li>Coordinates outside the image give -1 and do not raise an error. Only a bad handle raises runtime error 5.</li>
+<li><code>SetPixel</code> writes a pixel, and <code>GetPixel</code> reads it back. Use the two together to inspect or edit an image pixel by pixel.</li>
+<li>The images themselves are described in <a class="wbm-xref" href="#images" data-anchor="images">images</a>.</li>
+</ul>
+<h4 id="ref-getpixel--example">Example</h4>
+<figure class="wbm-example" data-example="reference-g-1" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example G.1</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Make a 2 by 2 image, paint one pixel, and read the pixels back</span>
+<span class="hl-kw">Dim</span> img <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span class="hl-num">2</span>, <span class="hl-num">2</span>)
+<span class="hl-fn">SetPixel</span> img, <span class="hl-num">1</span>, <span class="hl-num">0</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;painted: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">GetPixel</span>(img, <span class="hl-num">1</span>, <span class="hl-num">0</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;empty: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">GetPixel</span>(img, <span class="hl-num">0</span>, <span class="hl-num">0</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;outside: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">GetPixel</span>(img, <span class="hl-num">5</span>, <span class="hl-num">5</span>)
+<span class="hl-fn">FreeImage</span> img</code></pre>
+<pre class="wbm-output">painted: 16711680
+empty: -1
+outside: -1</pre>
+</figure>
+<h4 id="ref-getpixel--see-also">See also</h4>
+<p>SetPixel · <a class="wbm-xref" href="#ref-createimage" data-anchor="ref-createimage">CreateImage</a> · LoadImage · ImageWidth · RGB · <a class="wbm-xref" href="#images" data-anchor="images">images</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-gosub">
+<h2 id="ref-gosub">GoSub</h2>
+<p><em>Statement</em></p>
+<pre class="wbm-syntax">GoSub <var>label</var>
+    ...
+<var>label</var>:
+    ...
+Return</pre>
+<p>The classic BASIC subroutine call: it jumps to a label and continues after the <code>GoSub</code> when a <code>Return</code> is reached. It
+is not supported in this version of WasBas.</p>
+<h4 id="ref-gosub--errors">Errors</h4>
+<ul>
+<li>Compile error WB4001 (feature not supported) at every <code>GoSub</code>. The rest of the statement is skipped.</li>
+</ul>
+<h4 id="ref-gosub--remarks">Remarks</h4>
+<ul>
+<li>Write the subroutine as a <code>Sub</code> or a <code>Function</code> instead. A <code>Sub</code> has a name, its own variables and parameters, and it
+can be called from any place in the program. See <a class="wbm-xref" href="#procedures" data-anchor="procedures">procedures</a>.</li>
+<li><code>Return</code> ends a <code>Sub</code> where it stands, so the <code>Sub</code> takes the place of the subroutine. See Return.</li>
+<li><code>On ... GoSub</code> and <code>On ... GoTo</code> are not supported in this version either; each is compile error WB4001.</li>
+</ul>
+<h4 id="ref-gosub--example">Example</h4>
+<figure class="wbm-example" data-example="reference-g-2" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example G.2</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' GoSub is not supported in this version; the subroutine must be a Sub</span>
+<span class="hl-kw">GoSub</span> Show
+Show:
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;shown&quot;</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB4001</code>.</p>
+</figure>
+<p>Write the same work as a <code>Sub</code>, and call it by its name:</p>
+<figure class="wbm-example" data-example="reference-g-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example G.3</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A Sub holds the work that the subroutine used to do</span>
+<span class="hl-kw">Sub</span> Show()
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;shown&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+Show</code></pre>
+<pre class="wbm-output">shown</pre>
+</figure>
+<h4 id="ref-gosub--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-goto" data-anchor="ref-goto">GoTo</a> · Sub · Return · WB4001 · <a class="wbm-xref" href="#procedures" data-anchor="procedures">procedures</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-goto">
+<h2 id="ref-goto">GoTo</h2>
+<p><em>Statement</em></p>
+<pre class="wbm-syntax">GoTo <var>label</var>
+
+<var>label</var>:
+GoTo <var>label</var></pre>
+<p>Continues the program at a label. A label is a name followed by a colon at the start of a line, such as <code>Again:</code>, or a
+line number at the start of a line, such as <code>20 Print &quot;done&quot;</code>.</p>
+<h4 id="ref-goto--parameters">Parameters</h4>
+<ul>
+<li><em>label</em> — the name or the line number of the label. The name is not case-sensitive.</li>
+</ul>
+<h4 id="ref-goto--errors">Errors</h4>
+<ul>
+<li>Compile error WB2007 when no label of that name stands in the procedure, or in the top-level code, where the <code>GoTo</code>
+is. A label of another procedure does not count.</li>
+<li>Compile error WB2008 when a label is defined twice in the same procedure.</li>
+<li>Compile error WB2403 when the <code>GoTo</code> jumps into or out of a <code>Try</code>, <code>Catch</code> or <code>Finally</code> block.</li>
+</ul>
+<h4 id="ref-goto--remarks">Remarks</h4>
+<ul>
+<li>A label belongs to one procedure or to the top-level code. A <code>GoTo</code> can jump forward or backward inside that part.</li>
+<li>A statement that follows an unconditional <code>GoTo</code> cannot be reached until the next label. The compiler reports it with
+warning WB3002.</li>
+<li><code>Restore</code> also takes a label, which marks a place in the <code>Data</code> lines. See <a class="wbm-xref" href="#data" data-anchor="data">data</a>.</li>
+<li>Loops and <code>Select Case</code> say the same things more clearly. Use <code>GoTo</code> for programs that are built around jumps, and
+keep it out of new code where a loop or a <code>Sub</code> does the job.</li>
+</ul>
+<h4 id="ref-goto--example">Example</h4>
+<figure class="wbm-example" data-example="reference-g-4" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example G.4</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' GoTo jumps to a name label, and a line number works as a label too</span>
+<span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+Again:
+n <span class="hl-op">+=</span> <span class="hl-num">1</span>
+<span class="hl-kw">If</span> n <span class="hl-kw">Mod</span> <span class="hl-num">2</span> <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span> <span class="hl-kw">GoTo</span> Even
+<span class="hl-kw">Print</span> n <span class="hl-op">&amp;</span> <span class="hl-str">&quot; is odd&quot;</span>
+<span class="hl-kw">GoTo</span> Check
+Even:
+<span class="hl-kw">Print</span> n <span class="hl-op">&amp;</span> <span class="hl-str">&quot; is even&quot;</span>
+Check:
+<span class="hl-kw">If</span> n <span class="hl-op">&lt;</span> <span class="hl-num">4</span> <span class="hl-kw">Then</span> <span class="hl-kw">GoTo</span> Again
+<span class="hl-num">20</span> <span class="hl-kw">Print</span> <span class="hl-str">&quot;done at &quot;</span> <span class="hl-op">&amp;</span> n</code></pre>
+<pre class="wbm-output">1 is odd
+2 is even
+3 is odd
+4 is even
+done at 4</pre>
+</figure>
+<h4 id="ref-goto--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-gosub" data-anchor="ref-gosub">GoSub</a> · <a class="wbm-xref" href="#ref-do" data-anchor="ref-do">Do</a> · <a class="wbm-xref" href="#ref-for" data-anchor="ref-for">For</a> · <a class="wbm-xref" href="#control-flow" data-anchor="control-flow">control-flow</a> · WB2007 · WB2403</p>
+</section>
+</article>

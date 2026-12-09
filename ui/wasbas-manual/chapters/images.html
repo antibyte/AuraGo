@@ -10,7 +10,7 @@ copy the image: both variables name the same image.</p>
 <h2 id="images--creating-an-image">Creating an image</h2>
 <p><code>CreateImage(width, height)</code> makes a new image of the given size in pixels, and it returns the handle of that image. Both sides
 must be from 1 to 2048. A new image is transparent, so nothing shows until you paint it. You paint an image with SetPixel,
-which <a class="wbm-xref" href="#drawing-commands" data-anchor="drawing-commands">drawing-commands</a> explains together with GetPixel.</p>
+which <a class="wbm-xref" href="#drawing-commands" data-anchor="drawing-commands">drawing-commands</a> explains together with <a class="wbm-xref" href="#ref-getpixel" data-anchor="ref-getpixel">GetPixel</a>.</p>
 <p>The next program makes a disc of yellow pixels in a 16 by 16 image. The loops test each pixel: a pixel lies inside the disc when
 its distance from the center, which is at (7, 7), is at most 7 pixels. The other pixels stay transparent. Then the program draws the
 image three ways:</p>

@@ -4837,6 +4837,82 @@
       "chapter": "reference-f",
       "title": "See also"
     },
+    "reference-g": {
+      "chapter": "reference-g",
+      "title": "GetPixel to GoTo"
+    },
+    "ref-getpixel": {
+      "chapter": "reference-g",
+      "title": "GetPixel"
+    },
+    "ref-getpixel--parameters": {
+      "chapter": "reference-g",
+      "title": "Parameters"
+    },
+    "ref-getpixel--returns": {
+      "chapter": "reference-g",
+      "title": "Returns"
+    },
+    "ref-getpixel--errors": {
+      "chapter": "reference-g",
+      "title": "Errors"
+    },
+    "ref-getpixel--remarks": {
+      "chapter": "reference-g",
+      "title": "Remarks"
+    },
+    "ref-getpixel--example": {
+      "chapter": "reference-g",
+      "title": "Example"
+    },
+    "ref-getpixel--see-also": {
+      "chapter": "reference-g",
+      "title": "See also"
+    },
+    "ref-gosub": {
+      "chapter": "reference-g",
+      "title": "GoSub"
+    },
+    "ref-gosub--errors": {
+      "chapter": "reference-g",
+      "title": "Errors"
+    },
+    "ref-gosub--remarks": {
+      "chapter": "reference-g",
+      "title": "Remarks"
+    },
+    "ref-gosub--example": {
+      "chapter": "reference-g",
+      "title": "Example"
+    },
+    "ref-gosub--see-also": {
+      "chapter": "reference-g",
+      "title": "See also"
+    },
+    "ref-goto": {
+      "chapter": "reference-g",
+      "title": "GoTo"
+    },
+    "ref-goto--parameters": {
+      "chapter": "reference-g",
+      "title": "Parameters"
+    },
+    "ref-goto--errors": {
+      "chapter": "reference-g",
+      "title": "Errors"
+    },
+    "ref-goto--remarks": {
+      "chapter": "reference-g",
+      "title": "Remarks"
+    },
+    "ref-goto--example": {
+      "chapter": "reference-g",
+      "title": "Example"
+    },
+    "ref-goto--see-also": {
+      "chapter": "reference-g",
+      "title": "See also"
+    },
     "compile-errors": {
       "chapter": "compile-errors",
       "title": "Compile errors"
@@ -4940,6 +5016,9 @@
     "freeimage": "ref-freeimage",
     "freesound": "ref-freesound",
     "function": "ref-function",
+    "getpixel": "ref-getpixel",
+    "gosub": "ref-gosub",
+    "goto": "ref-goto",
     "wb1020": "wb-1020",
     "wb1021": "wb-1021"
   }

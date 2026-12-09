@@ -4751,6 +4751,30 @@
               "level": 2
             }
           ]
+        },
+        {
+          "id": "reference-g",
+          "label": "Reference G",
+          "title": "GetPixel to GoTo",
+          "summary": "The builtin GetPixel and the statements GoSub and GoTo, with their forms, rules and examples.",
+          "file": "chapters/reference-g.html",
+          "sections": [
+            {
+              "id": "ref-getpixel",
+              "title": "GetPixel",
+              "level": 2
+            },
+            {
+              "id": "ref-gosub",
+              "title": "GoSub",
+              "level": 2
+            },
+            {
+              "id": "ref-goto",
+              "title": "GoTo",
+              "level": 2
+            }
+          ]
         }
       ]
     },
