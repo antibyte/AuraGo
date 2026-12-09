@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>WasBas Handbook screenshot harness</title>
+<style>
+html, body { margin: 0; background: #000000; }
+canvas { display: block; }
+</style>
+<script src="/js/wasbas/runtime/core.js"></script>
+<script src="/js/wasbas/runtime/console.js"></script>
+<script src="/js/wasbas/runtime/gfx2d.js"></script>
+<script src="/js/wasbas/runtime/input.js"></script>
+<script src="/js/wasbas/runtime/audio.js"></script>
+<script src="/js/wasbas/runtime/screen-view.js"></script>
+<script src="/js/wasbas/runtime/runner.js"></script>
+</head>
+<body>
+<script>
+// Screenshot harness of the handbook build (Part 0 H-17, §9.5). screenshots.mjs opens this page through serve.mjs
+// and calls wbmShot.run(spec) once per graphics example; spec is {wasm, map, frames, stdin, keys, assets}.
+// The harness drives WasBasRuntime.createRunnerSession with its own env:
+//   - a virtual clock that moves only when no tick, fetch or decode is pending;
+//   - frames exactly 1/60 s apart;
+//   - a canvas device whose clock is the virtual one, and a silent audio device;
+//   - the example's keys typed when the run starts, and its Input lines typed when the runner asks;
+//   - assets fetched from /__assets/.
+// The wbmShot installer sets host.maxFrames, so Flip number frames + 1 ends the run with the frame limit and the
+// canvas keeps frame number frames. That is the picture the Go example test's MaxFrames run ends on. runner.js's
+// own boot() does nothing here: the page has no #wb-screen and no parent window.
+(function () {
+  'use strict';
+
+  const R = globalThis.WasBasRuntime;
+  const FRAME_MS = 1000 / 60;
+  const RUN_LIMIT_MS = 60000;
+  const NOON_SECONDS = 12 * 3600;
+  const KEYS_MAX = 64;
+  const RUN_ID = 'wbm-shot';
+  // The keydown keys that produce the QB key codes of screen-view.js NAMED_KEYS, so a keys string can be typed.
+  const NAMED = new Map([[13, 'Enter'], [27, 'Escape'], [8, 'Backspace'], [9, 'Tab']]);
+  const EXTENDED = new Map([['H', 'ArrowUp'], ['P', 'ArrowDown'], ['K', 'ArrowLeft'], ['M', 'ArrowRight'], ['G', 'Home'], ['O', 'End'], ['I', 'PageUp'], ['Q', 'PageDown'], ['S', 'Delete'], ['R', 'Insert']]);
+  for (let i = 1; i <= 10; i++) {
+    // F5 is the runner's own shortcut and never reaches the program.
+    if (i !== 5) EXTENDED.set(String.fromCharCode(58 + i), 'F' + i);
+  }
+
+  let current = null;
+
+  // The runner's createHost call passes no maxFrames. This installer runs inside it, after the runtime's own
+  // modules, and sets the limit of the run being shot.
+  R.modules.wbmShot = function (host) {
+    if (!current || current.host) return;
+    current.host = host;
+    host.maxFrames = current.frames;
+  };
+
+  // keyEvents turns a keys string (the format of interp.Options.Keys) into keydown events for session.keydown.
+  function keyEvents(text) {
+    const events = [];
+    for (let i = 0; i < text.length; i++) {
+      const code = text.charCodeAt(i);
+      if (code === 0) {
+        const name = EXTENDED.get(text.charAt(i + 1));
+        if (!name) throw new Error('unsupported extended key at position ' + i);
+        events.push({ key: name });
+        i++;
+      } else if (NAMED.has(code)) {
+        events.push({ key: NAMED.get(code) });
+      } else if (code >= 32 && code !== 127) {
+        events.push({ key: text.charAt(i) });
+      } else {
+        throw new Error('unsupported key code ' + code);
+      }
+    }
+    return events;
+  }
+
+  const channel = new MessageChannel();
+  const macrotasks = [];
+  channel.port1.onmessage = function () {
+    const resolve = macrotasks.shift();
+    if (resolve) resolve();
+  };
+
+  // macrotask lets every pending promise job run before the driver decides to move the clock.
+  function macrotask() {
+    return new Promise(function (resolve) {
+      macrotasks.push(resolve);
+      channel.port2.postMessage(0);
+    });
+  }
+
+  function sleep(ms) {
+    return new Promise(function (resolve) {
+      setTimeout(resolve, ms);
+    });
+  }
+
+  async function fetchOk(url) {
+    const res = await fetch(url, { cache: 'no-store' });
+    if (!res.ok) throw new Error('cannot load ' + url + ' (HTTP ' + res.status + ')');
+    return res;
+  }
+
+  function removeFrom(list, entry) {
+    return function () {
+      const i = list.indexOf(entry);
+      if (i >= 0) list.splice(i, 1);
+    };
+  }
+
+  async function shoot(spec) {
+    const frames = spec.frames | 0;
+    if (frames < 1 || frames > 600) throw new Error('frames must be 1 to 600, got ' + spec.frames);
+    const keys = keyEvents(String(spec.keys || ''));
+    if (keys.length > KEYS_MAX) throw new Error('more than ' + KEYS_MAX + ' keys');
+    const lines = (Array.isArray(spec.stdin) ? spec.stdin : []).map(function (line) {
+      return keyEvents(String(line)).concat([{ key: 'Enter' }]);
+    });
+    const wasm = await (await fetchOk(spec.wasm)).arrayBuffer();
+    const debugMap = await (await fetchOk(spec.map)).json();
+
+    const clock = { now: 0 };
+    const ticks = [];
+    const frameQueue = [];
+    const timers = [];
+    let timerSeq = 0;
+    let busy = 0;
+    let exit = null;
+    let failure = '';
+    let nextLine = 0;
+    let session = null;
+
+    const canvas = document.createElement('canvas');
+    document.body.appendChild(canvas);
+    const device = R.createCanvasDevice(canvas);
+    const decodeImage = device.decodeImage;
+    device.now = function () {
+      return clock.now;
+    };
+    device.decodeImage = function (bytes) {
+      busy++;
+      let promise;
+      try {
+        promise = Promise.resolve(decodeImage(bytes));
+      } catch (err) {
+        promise = Promise.reject(err);
+      }
+      return promise.finally(function () {
+        busy--;
+      });
+    };
+    const audio = {
+      start: function () {},
+      blocked: function () {
+        return false;
+      },
+      resume: function () {},
+      decodeSound: function () {
+        return Promise.resolve(null);
+      },
+      play: function () {},
+      stopOwner: function () {},
+      tone: function () {},
+      reset: function () {},
+    };
+
+    function type(events) {
+      for (const event of events) session.keydown(event);
+    }
+
+    // answerAsset replies to wb:asset-request with the file under spec.assets ("assets/a/b.png" → a/b.png).
+    function answerAsset(msg) {
+      const reply = { type: 'wb:asset', runId: msg.runId, reqId: msg.reqId, ok: false, bytes: null, error: 'not_found' };
+      const rel = String(msg.path || '').slice('assets/'.length);
+      busy++;
+      fetch(spec.assets + rel.split('/').map(encodeURIComponent).join('/'), { cache: 'no-store' }).then(function (res) {
+        return res.ok ? res.arrayBuffer() : null;
+      }).then(function (bytes) {
+        if (bytes) {
+          reply.ok = true;
+          reply.bytes = bytes;
+          reply.error = null;
+        }
+      }, function () {
+        reply.error = 'network';
+      }).then(function () {
+        session.handle(reply);
+      }).finally(function () {
+        busy--;
+      });
+    }
+
+    function onMessage(msg) {
+      if (!msg || typeof msg.type !== 'string') return;
+      if (msg.type === 'wb:started') {
+        if (keys.length > 0) env.tick(function () {
+          type(keys);
+        });
+      } else if (msg.type === 'wb:status' && msg.state === 'input') {
+        if (nextLine >= lines.length) {
+          failure = 'the program asks for more Input lines than the example gives (' + lines.length + ')';
+          return;
+        }
+        const events = lines[nextLine++];
+        env.tick(function () {
+          type(events);
+        });
+      } else if (msg.type === 'wb:status' && msg.state === 'waiting_key') {
+        failure = 'the program waits for a key press (Sleep without a duration)';
+      } else if (msg.type === 'wb:asset-request') {
+        answerAsset(msg);
+      } else if (msg.type === 'wb:exit') {
+        exit = msg;
+      }
+    }
+
+    const env = {
+      post: onMessage,
+      view: null,
+      now: function () {
+        return clock.now;
+      },
+      localSeconds: function () {
+        return NOON_SECONDS + clock.now / 1000;
+      },
+      tick: function (fn) {
+        const entry = { fn: fn };
+        ticks.push(entry);
+        return removeFrom(ticks, entry);
+      },
+      frame: function (fn) {
+        const entry = { fn: fn };
+        frameQueue.push(entry);
+        return removeFrom(frameQueue, entry);
+      },
+      wait: function (ms, fn) {
+        const entry = { at: clock.now + Math.max(0, Number(ms) || 0), seq: ++timerSeq, fn: fn };
+        timers.push(entry);
+        return removeFrom(timers, entry);
+      },
+      focus: function () {},
+      instantiate: function (bytes, imports) {
+        busy++;
+        return WebAssembly.compile(bytes).then(function (module) {
+          return WebAssembly.instantiate(module, imports);
+        }).finally(function () {
+          busy--;
+        });
+      },
+      gfxDevice: device,
+      audioDevice: audio,
+      gamepads: function () {
+        return [];
+      },
+      showCanvas: function () {},
+    };
+
+    // drive runs ticks first, then lets promise jobs settle, waits while a fetch, compile or decode is pending,
+    // and only then moves the clock to the next frame boundary or the earliest timer, whichever comes first.
+    async function drive() {
+      const deadline = performance.now() + RUN_LIMIT_MS;
+      while (!exit && !failure) {
+        if (performance.now() > deadline) throw new Error('the run did not finish within ' + RUN_LIMIT_MS / 1000 + ' s of real time');
+        if (ticks.length > 0) {
+          ticks.shift().fn();
+          continue;
+        }
+        await macrotask();
+        if (exit || failure || ticks.length > 0) continue;
+        if (busy > 0) {
+          await sleep(1);
+          continue;
+        }
+        let timer = null;
+        for (const t of timers) {
+          if (!timer || t.at < timer.at || (t.at === timer.at && t.seq < timer.seq)) timer = t;
+        }
+        const nextFrame = frameQueue.length > 0 ? (Math.floor(clock.now / FRAME_MS + 1e-9) + 1) * FRAME_MS : Infinity;
+        const nextTimer = timer ? timer.at : Infinity;
+        if (nextFrame === Infinity && nextTimer === Infinity) {
+          throw new Error('the program waits for something the example does not give (input or a key)');
+        }
+        if (nextFrame <= nextTimer) {
+          clock.now = nextFrame;
+          const due = frameQueue.splice(0, frameQueue.length);
+          for (const entry of due) entry.fn();
+        } else {
+          clock.now = Math.max(clock.now, nextTimer);
+          timers.splice(timers.indexOf(timer), 1);
+          timer.fn();
+        }
+      }
+    }
+
+    current = { frames: frames, host: null };
+    const shot = current;
+    session = R.createRunnerSession(env);
+    try {
+      const started = session.handle({ type: 'wb:run', runId: RUN_ID, wasm: wasm, debugMap: debugMap, profile: 'release' });
+      if (started && typeof started.catch === 'function') {
+        started.catch(function (err) {
+          failure = 'runner: ' + (err && err.message ? err.message : String(err));
+        });
+      }
+      await drive();
+      if (failure) throw new Error(failure);
+      const host = shot.host;
+      const g = host ? host.gfx : null;
+      const limit = exit.status === 'trap' && /^WasBasFrameLimit/.test(String(exit.detail || ''));
+      if (exit.status === 'error' && exit.error) {
+        throw new Error('runtime error ' + exit.error.number + ' (' + exit.error.message + ') at line ' + exit.error.line);
+      }
+      if (exit.status !== 'done' && !limit) {
+        throw new Error('the run ended with status ' + exit.status + (exit.detail ? ': ' + exit.detail : ''));
+      }
+      if (!g || !g.open) throw new Error('the program never opened the graphics screen');
+      if (limit && g.frames !== frames) throw new Error('the frame limit hit after frame ' + g.frames + ' instead of ' + frames);
+      const url = canvas.toDataURL('image/png');
+      return {
+        ok: true,
+        png: url.slice(url.indexOf(',') + 1),
+        width: canvas.width,
+        height: canvas.height,
+        frames: g.frames,
+        status: limit ? 'frame_limit' : 'done',
+      };
+    } finally {
+      current = null;
+      if (!exit) session.handle({ type: 'wb:stop', runId: RUN_ID });
+      canvas.remove();
+    }
+  }
+
+  // run never throws: a failure comes back as {ok: false, error}.
+  async function run(spec) {
+    try {
+      return await shoot(spec || {});
+    } catch (err) {
+      return { ok: false, error: err && err.message ? err.message : String(err) };
+    }
+  }
+
+  globalThis.wbmShot = { run: run };
+})();
+</script>
+</body>
+</html>
