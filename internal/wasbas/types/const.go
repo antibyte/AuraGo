@@ -8,7 +8,7 @@ import (
 )
 
 // ConstValue is a typed constant with exact runtime semantics:
-// Integer/Long/Boolean in I (Integer sign-extended, Boolean -1/0), Single (a float32 value) and Double in F, String in S.
+// Integer, Long, Boolean and enum values in I (Integer sign-extended, Boolean -1/0), Single (a float32 value) and Double in F, String in S.
 type ConstValue struct {
 	Type Type
 	I    int64
@@ -86,7 +86,7 @@ func NewString(s string) ConstValue { return ConstValue{Type: TString, S: s} }
 // String renders the value for messages and the symbol index.
 func (c ConstValue) String() string {
 	switch kindOf(c.Type) {
-	case Integer, Long:
+	case Integer, Long, Enum:
 		return strconv.FormatInt(c.I, 10)
 	case Boolean:
 		if c.I != 0 {
@@ -106,9 +106,23 @@ func (c ConstValue) String() string {
 // Convert converts c to type to with runtime semantics: float to integer rounds
 // half to even with the check.f2i range (ErrOverflow outside), Long to Integer is
 // range-checked, Boolean converts to -1/0, Double to Single rounds once. String
-// and numeric never convert (ErrMismatch), nor does anything to Boolean.
+// and numeric never convert (ErrMismatch), nor does anything to Boolean. An
+// enum value converts like an Integer; only Integer and Long convert to an enum
+// (range-checked to Integer).
 func Convert(c ConstValue, to Type) (ConstValue, error) {
 	from, dst := kindOf(c.Type), kindOf(to)
+	if dst == Enum && from != Enum {
+		if from != Integer && from != Long {
+			return ConstValue{}, ErrMismatch
+		}
+		if c.I < math.MinInt32 || c.I > math.MaxInt32 {
+			return ConstValue{}, ErrOverflow
+		}
+		return ConstValue{Type: to, I: c.I}, nil
+	}
+	if from == Enum && dst != Enum {
+		from = Integer
+	}
 	if from == dst && from != Invalid {
 		return ConstValue{Type: to, I: c.I, F: c.F, S: c.S}, nil
 	}
@@ -360,7 +374,7 @@ func concatText(c ConstValue) (string, error) {
 	switch kindOf(c.Type) {
 	case String:
 		return c.S, nil
-	case Integer, Long:
+	case Integer, Long, Enum:
 		return strconv.FormatInt(c.I, 10), nil
 	case Boolean:
 		if c.I != 0 {
@@ -410,7 +424,7 @@ func foldCompare(op Op, x, y ConstValue) (ConstValue, error) {
 	switch kindOf(x.Type) {
 	case String:
 		c = compareUTF16(x.S, y.S)
-	case Integer, Long, Boolean:
+	case Integer, Long, Boolean, Enum:
 		switch {
 		case x.I < y.I:
 			c = -1

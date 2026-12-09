@@ -214,11 +214,27 @@ func (c *checker) implicitVar(id *ast.Ident) *Symbol {
 // use marks sym as read.
 func (c *checker) use(sym *Symbol) { sym.Used = true }
 
-// resolveType resolves a TypeRef to a basic type or a TYPE and records the use.
+// resolveType resolves a TypeRef to a basic type, a TYPE, a class, an
+// interface or an enum, or with Rank to an array of it, and records it in
+// Info.TypeRefs. Function types and (Of ...) arguments are WB4001 until Part C.
 func (c *checker) resolveType(tr *ast.TypeRef) types.Type {
-	if tr == nil || tr.Name == nil {
+	if tr == nil || c.pendingTypeRef(tr) || tr.Name == nil {
 		return nil
 	}
+	t := c.namedType(tr)
+	if t != nil && tr.Rank > 0 {
+		t = c.arrayOf(t, tr.Rank, tr.S)
+	}
+	if t == nil {
+		return nil
+	}
+	c.info.TypeRefs[tr] = t
+	return t
+}
+
+// namedType resolves the name of a TypeRef: a primitive, or a type declared in
+// the current or an imported module (the use is recorded).
+func (c *checker) namedType(tr *ast.TypeRef) types.Type {
 	if t := types.Primitive(tr.Name.Name); t != nil {
 		return t
 	}
