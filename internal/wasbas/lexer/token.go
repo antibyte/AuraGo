@@ -13,7 +13,8 @@ type Kind uint16
 
 // Token kinds. String() returns the matching kindNames entry: "EOF", "NEWLINE",
 // "IDENT", "INT", "FLOAT", "STRING", "METACMD", operator spellings ("+", "<=",
-// "+=") and keyword names in upper case. The order here and in kindNames must match.
+// "+=", "{", ":=") and keyword names in upper case. The order here and in
+// kindNames must match.
 const (
 	EOF Kind = iota
 	NEWLINE
@@ -48,6 +49,9 @@ const (
 	INTDIVASSIGN
 	POWASSIGN
 	CATASSIGN
+	LBRACE
+	RBRACE
+	COLONEQ
 	keywordBeg
 	AND
 	ANDALSO
@@ -56,11 +60,14 @@ const (
 	BYVAL
 	CALL
 	CASE
+	CATCH
 	CLASS
 	CONST
 	CONTINUE
+	CTYPE
 	DATA
 	DIM
+	DIRECTCAST
 	DO
 	ELSE
 	ELSEIF
@@ -70,29 +77,40 @@ const (
 	ERASE
 	EXIT
 	FALSE
+	FINALLY
 	FOR
 	FUNCTION
 	GOSUB
 	GOTO
 	IF
 	IMP
+	IMPLEMENTS
 	IMPORT
+	INHERITS
 	INPUT
+	INTERFACE
 	IS
+	ISNOT
 	LET
 	LINE
 	LINEINPUT
 	LOOP
+	ME
 	MOD
+	MYBASE
+	NEW
 	NEXT
 	NOT
+	NOTHING
 	ON
+	OPERATOR
 	OPTION
 	OPTIONAL
 	OR
 	ORELSE
 	PRESERVE
 	PRINT
+	PROPERTY
 	READ
 	REDIM
 	RESTORE
@@ -104,10 +122,13 @@ const (
 	STOP
 	SUB
 	THEN
+	THROW
 	TO
 	TRUE
 	TRY
+	TRYCAST
 	TYPE
+	TYPEOF
 	UNTIL
 	WEND
 	WHILE
@@ -121,14 +142,16 @@ var kindNames = []string{
 	"=", "<>", "<", "<=", ">", ">=",
 	"(", ")", ",", ";", ":", ".",
 	"+=", "-=", "*=", "/=", "\x5c=", "^=", "&=",
+	"{", "}", ":=",
 	"",
-	"AND", "ANDALSO", "AS", "BYREF", "BYVAL", "CALL", "CASE", "CLASS", "CONST", "CONTINUE",
-	"DATA", "DIM", "DO", "ELSE", "ELSEIF", "END", "ENUM", "EQV", "ERASE", "EXIT",
-	"FALSE", "FOR", "FUNCTION", "GOSUB", "GOTO", "IF", "IMP", "IMPORT", "INPUT", "IS",
-	"LET", "LINE", "LINEINPUT", "LOOP", "MOD", "NEXT", "NOT", "ON", "OPTION", "OPTIONAL",
-	"OR", "ORELSE", "PRESERVE", "PRINT", "READ", "REDIM", "RESTORE", "RETURN", "SELECT", "SHARED",
-	"STATIC", "STEP", "STOP", "SUB", "THEN", "TO", "TRUE", "TRY", "TYPE", "UNTIL",
-	"WEND", "WHILE", "XOR",
+	"AND", "ANDALSO", "AS", "BYREF", "BYVAL", "CALL", "CASE", "CATCH", "CLASS", "CONST",
+	"CONTINUE", "CTYPE", "DATA", "DIM", "DIRECTCAST", "DO", "ELSE", "ELSEIF", "END", "ENUM",
+	"EQV", "ERASE", "EXIT", "FALSE", "FINALLY", "FOR", "FUNCTION", "GOSUB", "GOTO", "IF",
+	"IMP", "IMPLEMENTS", "IMPORT", "INHERITS", "INPUT", "INTERFACE", "IS", "ISNOT", "LET", "LINE",
+	"LINEINPUT", "LOOP", "ME", "MOD", "MYBASE", "NEW", "NEXT", "NOT", "NOTHING", "ON",
+	"OPERATOR", "OPTION", "OPTIONAL", "OR", "ORELSE", "PRESERVE", "PRINT", "PROPERTY", "READ", "REDIM",
+	"RESTORE", "RETURN", "SELECT", "SHARED", "STATIC", "STEP", "STOP", "SUB", "THEN", "THROW",
+	"TO", "TRUE", "TRY", "TRYCAST", "TYPE", "TYPEOF", "UNTIL", "WEND", "WHILE", "XOR",
 	"",
 }
 

@@ -12,7 +12,8 @@ import (
 
 // Tokenize scans f. The result always ends with an EOF token. Comments and line
 // continuations produce no tokens. A NEWLINE token ends each line, except inside
-// open parentheses; a block comment that spans lines yields one zero-width NEWLINE.
+// open parentheses or braces; a block comment that spans lines yields one
+// zero-width NEWLINE.
 func Tokenize(f *source.File) ([]Token, []diag.Diagnostic) {
 	lx := &lexer{f: f, src: f.Text, lineStart: true}
 	lx.run()
@@ -209,9 +210,9 @@ func (lx *lexer) ident() {
 	lx.emit(IDENT, start, i, word, suffix)
 }
 
-var twoCharOps = map[string]Kind{"<>": NE, "<=": LE, ">=": GE, "+=": ADDASSIGN, "-=": SUBASSIGN, "*=": MULASSIGN, "/=": DIVASSIGN, "\x5c=": INTDIVASSIGN, "^=": POWASSIGN, "&=": CATASSIGN}
+var twoCharOps = map[string]Kind{"<>": NE, "<=": LE, ">=": GE, "+=": ADDASSIGN, "-=": SUBASSIGN, "*=": MULASSIGN, "/=": DIVASSIGN, "\x5c=": INTDIVASSIGN, "^=": POWASSIGN, "&=": CATASSIGN, ":=": COLONEQ}
 
-var oneCharOps = map[byte]Kind{'+': PLUS, '-': MINUS, '*': STAR, '/': SLASH, '\x5c': BACKSLASH, '^': CARET, '&': AMP, '=': EQ, '<': LT, '>': GT, '(': LPAREN, ')': RPAREN, ',': COMMA, ';': SEMI, ':': COLON, '.': DOT, '?': PRINT}
+var oneCharOps = map[byte]Kind{'+': PLUS, '-': MINUS, '*': STAR, '/': SLASH, '\x5c': BACKSLASH, '^': CARET, '&': AMP, '=': EQ, '<': LT, '>': GT, '(': LPAREN, ')': RPAREN, ',': COMMA, ';': SEMI, ':': COLON, '.': DOT, '?': PRINT, '{': LBRACE, '}': RBRACE}
 
 func (lx *lexer) punct() {
 	start := lx.pos
@@ -225,9 +226,9 @@ func (lx *lexer) punct() {
 	if k, ok := oneCharOps[lx.src[start]]; ok {
 		lx.pos++
 		switch k {
-		case LPAREN:
+		case LPAREN, LBRACE:
 			lx.depth++
-		case RPAREN:
+		case RPAREN, RBRACE:
 			if lx.depth > 0 {
 				lx.depth--
 			}

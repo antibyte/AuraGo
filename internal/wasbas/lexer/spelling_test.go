@@ -18,10 +18,11 @@ func TestCanonicalSpelling(t *testing.T) {
 		}
 		n++
 	}
-	if n != 63 || len(spellings) != 63 {
-		t.Errorf("%d keyword kinds and %d spellings, want 63", n, len(spellings))
+	if n != 80 || len(spellings) != 80 {
+		t.Errorf("%d keyword kinds and %d spellings, want 80", n, len(spellings))
 	}
-	want := map[Kind]string{ANDALSO: "AndAlso", BYVAL: "ByVal", ELSEIF: "ElseIf", END: "End", GOTO: "GoTo", LINEINPUT: "LineInput", ORELSE: "OrElse", REDIM: "ReDim"}
+	want := map[Kind]string{ANDALSO: "AndAlso", BYVAL: "ByVal", ELSEIF: "ElseIf", END: "End", GOTO: "GoTo", LINEINPUT: "LineInput", ORELSE: "OrElse", REDIM: "ReDim",
+		CTYPE: "CType", DIRECTCAST: "DirectCast", ISNOT: "IsNot", MYBASE: "MyBase", TRYCAST: "TryCast", TYPEOF: "TypeOf"}
 	for k, s := range want {
 		if got, _ := CanonicalSpelling(k); got != s {
 			t.Errorf("CanonicalSpelling(%s) = %q, want %q", k, got, s)
@@ -36,7 +37,7 @@ func TestCanonicalSpelling(t *testing.T) {
 
 func TestKeywords(t *testing.T) {
 	kw := Keywords()
-	if len(kw) != 63 || kw[0] != "And" || kw[len(kw)-1] != "Xor" {
+	if len(kw) != 80 || kw[0] != "And" || kw[len(kw)-1] != "Xor" {
 		t.Fatalf("Keywords() = %v", kw)
 	}
 	if !sort.SliceIsSorted(kw, func(i, j int) bool { return strings.ToLower(kw[i]) < strings.ToLower(kw[j]) }) {
