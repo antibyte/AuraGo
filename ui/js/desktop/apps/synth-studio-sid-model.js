@@ -632,9 +632,321 @@
   function formatMs(ms) { const s = Math.max(0, Math.floor((Number(ms) || 0) / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
   const hvscFileName = (path) => String(path || '').replace(/^\//, '').toLowerCase().split('/').join('__').replace(/[^a-z0-9._-]/g, '_');
 
-  // ---- plan 2a Task 3 adds the editor here ----
+  // ---- editor -------------------------------------------------------------------------------------
+
+  const INSTR_KEYS = ['ad', 'sr', 'wave', 'pulse', 'filter', 'speed', 'vibDelay', 'gateTimer', 'firstWave'];
+  const byte = (v, what) => { const n = Number(v); if (!Number.isInteger(n) || n < 0 || n > 255) fail('bad_value', what); return n; };
+  const rangeInt = (v, lo, hi, what) => { const n = Number(v); if (!Number.isInteger(n) || n < lo || n > hi) fail('bad_value', what); return n; };
+  const cellRec = (song, p, row) => { const a = song.patterns[p]; return [p, row, a[row * 4], a[row * 4 + 1], a[row * 4 + 2], a[row * 4 + 3]]; };
+  const cellsSync = (recs) => ({ type: 'cells', list: Uint8Array.from([].concat(...recs)) });
+  const tablesSync = (recs) => ({ type: 'tables', list: Uint8Array.from([].concat(...recs)) });
+  const orderSync = (song, s, v) => ({ type: 'order', subtune: s, voice: v, list: Uint8Array.from(song.subtunes[s][v].list), restart: song.subtunes[s][v].restart });
+  const RELOAD = () => [{ type: 'reload' }];
+
+  // Copy-on-write snapshot of everything a structural op can touch; '_restore' puts it back (new in plan 2a).
+  function snapshotAll(song) {
+      return { patterns: song.patterns.slice(), instruments: song.instruments.map((i) => Object.assign({}, i)),
+          tables: song.tables.map((t) => ({ left: t.left, right: t.right })), subtunes: song.subtunes.map((st) => st.slice()) };
+  }
+  function restoreAll(song, snap) {
+      const prev = snapshotAll(song);
+      song.patterns = snap.patterns.slice(); song.instruments = snap.instruments.map((i) => Object.assign({}, i));
+      song.tables = snap.tables.map((t) => ({ left: t.left, right: t.right })); song.subtunes = snap.subtunes.map((st) => st.slice());
+      return prev;
+  }
+  function cloneTables(song) { song.tables = song.tables.map((t) => ({ left: Uint8Array.from(t.left), right: Uint8Array.from(t.right) })); }
+  function clonePatterns(song) { song.patterns = song.patterns.map((p) => Uint8Array.from(p)); }
+
+  function checkPatternRow(song, p, row) {
+      rangeInt(p, 0, LIMITS.patterns - 1, 'pattern');
+      rangeInt(row, 0, song.patterns[p].length / 4 - 1, 'row ' + row + ' of pattern ' + p);
+  }
+
+  function opCells(song, cells) {
+      const before = [], after = [];
+      const list = Array.isArray(cells) ? cells : [];
+      for (const c of list) {
+          checkPatternRow(song, c.pattern, c.row);
+          if (c.note !== undefined) rangeInt(c.note, NOTE.FIRST, NOTE.KEYON, 'note');
+          if (c.instr !== undefined) rangeInt(c.instr, 0, LIMITS.instruments, 'instr');
+          if (c.cmd !== undefined) rangeInt(c.cmd, 0, 15, 'cmd');
+          if (c.data !== undefined) byte(c.data, 'data');
+      }
+      const touched = new Set();
+      for (const c of list) {
+          if (!touched.has(c.pattern)) { touched.add(c.pattern); song.patterns[c.pattern] = Uint8Array.from(song.patterns[c.pattern]); }
+          before.push(cellRec(song, c.pattern, c.row));
+          const a = song.patterns[c.pattern], o = c.row * 4;
+          if (c.note !== undefined) a[o] = c.note;
+          if (c.instr !== undefined) a[o + 1] = c.instr;
+          if (c.cmd !== undefined) a[o + 2] = c.cmd;
+          if (c.data !== undefined) a[o + 3] = c.data;
+          after.push(cellRec(song, c.pattern, c.row));
+      }
+      const inverse = { type: 'cells', cells: before.reverse().map((r) => ({ pattern: r[0], row: r[1], note: r[2], instr: r[3], cmd: r[4], data: r[5] })) };
+      return { inverse, syncs: list.length ? [cellsSync(after)] : [] };
+  }
+
+  function shiftRows(song, p, row, insert) {
+      checkPatternRow(song, p, row);
+      const a = song.patterns[p], rows = a.length / 4, cells = [];
+      for (let r = row; r < rows; r++) {
+          const from = insert ? r - 1 : r + 1;
+          const src = insert ? (r === row ? null : from) : (from < rows ? from : null);
+          const v = src === null ? [NOTE.REST, 0, 0, 0] : Array.from(a.subarray(src * 4, src * 4 + 4));
+          cells.push({ pattern: p, row: r, note: v[0], instr: v[1], cmd: v[2], data: v[3] });
+      }
+      return opCells(song, cells);
+  }
+
+  function opOrder(song, op) {
+      const s = rangeInt(op.subtune, 0, LIMITS.subtunes - 1, 'subtune'), v = rangeInt(op.voice, 0, 2, 'voice');
+      const list = Uint8Array.from(op.list || []);
+      if (list.length > LIMITS.orderEntries) fail('order_too_long', String(list.length));
+      for (const x of list) if (x === ORDER.LOOP || (x >= LIMITS.patterns && x < ORDER.REPEAT)) fail('bad_value', 'order byte ' + x);
+      orderGrammar(list, 'subtune ' + s + ' voice ' + v); // deviation: engine order-list grammar (plan 1 review fixes)
+      const restart = Number(op.restart) || 0;
+      if (list.length ? !Number.isInteger(restart) || restart < 0 || restart >= list.length : restart !== 0) fail('bad_value', 'restart');
+      const old = song.subtunes[s][v];
+      song.subtunes[s] = song.subtunes[s].slice();
+      song.subtunes[s][v] = { list, restart };
+      return { inverse: { type: 'order', subtune: s, voice: v, list: Array.from(old.list), restart: old.restart }, syncs: [orderSync(song, s, v)] };
+  }
+
+  function opInstrument(song, op) {
+      const slot = rangeInt(op.slot, 1, LIMITS.instruments, 'slot');
+      const old = song.instruments[slot], next = Object.assign({}, old), inverse = { type: 'instrument', slot };
+      for (const k of INSTR_KEYS) if (op[k] !== undefined) { next[k] = byte(op[k], k); inverse[k] = old[k]; }
+      if (op.name !== undefined) {
+          const n = clampName(op.name, LIMITS.instrumentNameChars);
+          if (/[^\x00-\xff]/.test(n)) fail('bad_value', 'name');
+          next.name = n; inverse.name = old.name;
+      }
+      song.instruments = song.instruments.slice();
+      song.instruments[slot] = next;
+      return { inverse, syncs: [{ type: 'instrument', slot, record: instrumentRecord(song, slot) }] };
+  }
+
+  function opTable(song, op) {
+      const t = rangeInt(op.table, 0, 3, 'table');
+      const entries = Array.isArray(op.entries) ? op.entries : [];
+      for (const e of entries) { rangeInt(e.index, 0, 254, 'index'); byte(e.left, 'left'); byte(e.right, 'right'); }
+      const tb = song.tables[t], left = Uint8Array.from(tb.left), right = Uint8Array.from(tb.right), before = [], after = [];
+      for (const e of entries) { before.push({ index: e.index, left: left[e.index], right: right[e.index] }); left[e.index] = e.left; right[e.index] = e.right; after.push([t, e.index, e.left, e.right]); }
+      song.tables = song.tables.slice();
+      song.tables[t] = { left, right };
+      return { inverse: { type: 'table', table: t, entries: before.reverse() }, syncs: entries.length ? [tablesSync(after)] : [] };
+  }
+
+  // gtable.c pointer fixes shared by insert (mode 0: >= pos) and delete (> pos).
+  function shiftPointers(song, num, pos, delta) {
+      const hit = (ptr) => (delta > 0 ? ptr - 1 >= pos : ptr - 1 > pos);
+      const isRef = (cmd) => (num < TABLE.SPEED ? cmd === C.SETWAVEPTR + num : cmd === C.FUNKTEMPO || (cmd >= C.PORTAUP && cmd <= C.VIBRATO));
+      const ptrKey = ['wave', 'pulse', 'filter', 'speed'][num];
+      song.instruments = song.instruments.map((ins, i) => (i && ins[ptrKey] && hit(ins[ptrKey]) ? Object.assign({}, ins, { [ptrKey]: (ins[ptrKey] + delta) & 255 }) : ins));
+      const W = song.tables[TABLE.WAVE];
+      for (let c = 0; c < 255; c++) if (W.left[c] >= 0xF0 && W.left[c] <= 0xFE && isRef(W.left[c] & 15) && hit(W.right[c])) W.right[c] = (W.right[c] + delta) & 255;
+      for (const a of song.patterns) for (let o = 0; o < a.length; o += 4) if (isRef(a[o + 2]) && hit(a[o + 3])) a[o + 3] = (a[o + 3] + delta) & 255;
+      if (num !== TABLE.SPEED) { const T = song.tables[num]; for (let c = 0; c < 255; c++) if (T.left[c] === 0xFF && hit(T.right[c])) T.right[c] = (T.right[c] + delta) & 255; }
+  }
+  function insertTable(song, num, pos) {
+      const T = song.tables[num];
+      if (T.left[254] | T.right[254]) fail('table_full', 'table ' + num);
+      shiftPointers(song, num, pos, 1);
+      T.left.copyWithin(pos + 1, pos, 254); T.right.copyWithin(pos + 1, pos, 254);
+      T.left[pos] = 0; T.right[pos] = 0;
+  }
+  function deleteTable(song, num, pos) {
+      const T = song.tables[num];
+      shiftPointers(song, num, pos, -1);
+      T.left.copyWithin(pos, pos + 1); T.right.copyWithin(pos, pos + 1);
+      T.left[254] = 0; T.right[254] = 0;
+  }
+  // deleteinstrtable, gtable.c 915-940 (eraseok is never reset between tables, as upstream).
+  function deleteInstrTable(song, slot) {
+      let eraseOk = true;
+      const keys = ['wave', 'pulse', 'filter', 'speed'];
+      for (let c = 0; c < 4; c++) {
+          const ptr = song.instruments[slot][keys[c]];
+          if (!ptr) continue;
+          const pos = ptr - 1;
+          let len = partLen(song.tables[c], c, pos);
+          for (let d = 1; d <= LIMITS.instruments; d++) {
+              const q = song.instruments[d][keys[c]];
+              if (d !== slot && q && q - 1 >= pos && q - 1 < pos + len) eraseOk = false;
+          }
+          if (eraseOk) while (len--) deleteTable(song, c, pos);
+      }
+  }
+  // speed-table helper for GTI2 vibrato (makespeedtable with fine vibrato, gtable.c 857-913)
+  function speedRow(song, data) {
+      if (!data) return 0;
+      const l = (data & 0x70) >> 4, r = (((data & 0x0F) << 4) | ((data & 0x80) >> 4)) & 255, S = song.tables[3];
+      for (let c = 0; c < 255; c++) if (S.left[c] === l && S.right[c] === r) return c + 1;
+      for (let c = 0; c < 255; c++) if (!S.left[c] && !S.right[c]) { S.left[c] = l; S.right[c] = r; return c + 1; }
+      return fail('table_full', 'speed table');
+  }
+  function importInstrument(song, slot, bytes) {
+      const gi = parseInstrument(bytes);
+      const ins = Object.assign({}, gi.instrument);
+      const optr = [ins.wave, ins.pulse, ins.filter, ins.speed];
+      song.instruments = song.instruments.slice();
+      song.instruments[slot] = Object.assign({}, song.instruments[slot]);
+      deleteInstrTable(song, slot);
+      const keys = ['wave', 'pulse', 'filter', 'speed'];
+      for (let c = 0; c < 4; c++) {
+          const part = gi.parts[c], n = part.left.length;
+          if (gi.ident === 'GTI2' && c === 3) continue;
+          if (!n) { ins[keys[c]] = 0; continue; }
+          const start = tableLen(song.tables[c]);
+          if (start + n > 255) fail('table_full', 'table ' + c);
+          const T = song.tables[c];
+          T.left.set(part.left, start); T.right.set(part.right, start);
+          if (c !== TABLE.SPEED) for (let d = start; d < start + n; d++) if (T.left[d] === 0xFF && T.right[d]) T.right[d] = (T.right[d] - optr[c] + start + 1) & 255;
+          ins[keys[c]] = start + 1;
+      }
+      if (gi.ident === 'GTI2') ins.speed = speedRow(song, gi.vibParam);
+      song.instruments[slot] = ins;
+  }
+
+  function structural(song, fn) {
+      const snap = snapshotAll(song);
+      cloneTables(song); clonePatterns(song);
+      try { fn(); } catch (err) { restoreAll(song, snap); throw err; }
+      return { inverse: { type: '_restore', snap }, syncs: RELOAD() };
+  }
+
+  function run(song, op) {
+      switch (op && op.type) {
+          case 'cells': return opCells(song, op.cells);
+          case 'insertRow': return shiftRows(song, op.pattern, op.row, true);
+          case 'deleteRow': return shiftRows(song, op.pattern, op.row, false);
+          case 'patternRows': {
+              const p = rangeInt(op.pattern, 0, LIMITS.patterns - 1, 'pattern');
+              const rows = Number(op.rows);
+              if (!Number.isInteger(rows) || rows < 1 || rows > LIMITS.rows) fail('pattern_too_long', String(op.rows));
+              const old = song.patterns[p], next = defaultPattern(rows);
+              next.set(old.subarray(0, Math.min(old.length, next.length)));
+              song.patterns = song.patterns.slice(); song.patterns[p] = next;
+              return { inverse: { type: '_restore', snap: Object.assign(snapshotAll(song), { patterns: Object.assign(song.patterns.slice(), { [p]: old }) }) }, syncs: RELOAD() };
+          }
+          case 'order': return opOrder(song, op);
+          case 'instrument': return opInstrument(song, op);
+          case 'importInstrument': { const slot = rangeInt(op.slot, 1, LIMITS.instruments, 'slot'); return structural(song, () => importInstrument(song, slot, op.bytes)); }
+          case 'table': return opTable(song, op);
+          case 'insertTableRow': case 'deleteTableRow': {
+              const t = rangeInt(op.table, 0, 3, 'table'), i = rangeInt(op.index, 0, 254, 'index');
+              return structural(song, () => (op.type === 'insertTableRow' ? insertTable(song, t, i) : deleteTable(song, t, i)));
+          }
+          case 'copyPattern': {
+              const from = rangeInt(op.from, 0, LIMITS.patterns - 1, 'from'), to = rangeInt(op.to, 0, LIMITS.patterns - 1, 'to');
+              const snap = snapshotAll(song);
+              song.patterns = song.patterns.slice(); song.patterns[to] = Uint8Array.from(song.patterns[from]);
+              return { inverse: { type: '_restore', snap }, syncs: RELOAD() };
+          }
+          case 'clearPattern': {
+              const p = rangeInt(op.pattern, 0, LIMITS.patterns - 1, 'pattern'), cells = [];
+              for (let r = 0; r < song.patterns[p].length / 4; r++) cells.push({ pattern: p, row: r, note: NOTE.REST, instr: 0, cmd: 0, data: 0 });
+              return opCells(song, cells);
+          }
+          case 'addSubtune': {
+              const at = subtuneCount(song);
+              if (at >= LIMITS.subtunes) fail('too_many_subtunes');
+              const skip = new Set(), picks = [];
+              for (let v = 0; v < 3; v++) { const p = freePattern(song, skip); if (p < 0) fail('no_free_pattern'); skip.add(p); picks.push(p); }
+              const snap = snapshotAll(song);
+              song.subtunes = song.subtunes.slice();
+              song.subtunes[at] = picks.map((p) => ({ list: Uint8Array.of(p), restart: 0 }));
+              return { inverse: { type: '_restore', snap }, syncs: RELOAD() };
+          }
+          case 'removeSubtune': {
+              const count = subtuneCount(song), s = rangeInt(op.subtune, 0, LIMITS.subtunes - 1, 'subtune');
+              if (count <= 1) fail('last_subtune');
+              const snap = snapshotAll(song);
+              const list = song.subtunes.slice();
+              list.splice(s, 1);
+              list.push([0, 1, 2].map(() => ({ list: new Uint8Array(0), restart: 0 })));
+              song.subtunes = list;
+              return { inverse: { type: '_restore', snap }, syncs: RELOAD() };
+          }
+          case 'names': {
+              const inverse = { type: 'names' };
+              for (const k of ['name', 'author', 'copyright']) if (op[k] !== undefined) {
+                  const v = clampName(op[k], LIMITS.nameChars);
+                  if (/[^\x00-\xff]/.test(v)) fail('bad_value', k);
+                  inverse[k] = song[k]; song[k] = v;
+              }
+              return { inverse, syncs: [] };
+          }
+          case '_restore': { const prev = restoreAll(song, op.snap); return { inverse: { type: '_restore', snap: prev }, syncs: RELOAD() }; }
+          case 'batch': {
+              const done = [];
+              try { for (const sub of op.ops || []) done.push(run(song, sub)); } catch (err) { for (let i = done.length - 1; i >= 0; i--) run(song, done[i].inverse); throw err; }
+              return { inverse: { type: 'batch', ops: done.map((d) => d.inverse).reverse() }, syncs: mergeSyncs([].concat(...done.map((d) => d.syncs))) };
+          }
+          default: return fail('bad_value', 'op ' + (op && op.type));
+      }
+  }
+
+  // Any reload collapses to one reload; neighbouring cells/tables syncs merge into one message.
+  function mergeSyncs(list) {
+      if (list.some((s) => s.type === 'reload')) return RELOAD();
+      const out = [];
+      for (const s of list) {
+          const last = out[out.length - 1];
+          if (last && last.type === s.type && (s.type === 'cells' || s.type === 'tables')) {
+              const m = new Uint8Array(last.list.length + s.list.length); m.set(last.list); m.set(s.list, last.list.length); last.list = m;
+          } else out.push(s);
+      }
+      return out;
+  }
+
+  function createEditor(initial, opts) {
+      const limit = Math.max(1, (opts && opts.historyLimit) || 200);
+      let song = initial, undoStack = [], redoStack = [], counter = 0, current = 0, saved = 0;
+      const step = (entry, from, to) => {
+          const r = run(song, entry.inverse);
+          to.push({ inverse: r.inverse, id: entry.id });
+          current = from.length ? from[from.length - 1].id : 0;
+          return r.syncs;
+      };
+      return {
+          get song() { return song; },
+          apply(op) {
+              const r = run(song, op);
+              const id = ++counter;
+              undoStack.push({ inverse: r.inverse, id, prev: current });
+              if (undoStack.length > limit) undoStack.shift();
+              redoStack = [];
+              current = id;
+              return r.syncs;
+          },
+          undo() {
+              const e = undoStack.pop();
+              if (!e) return null;
+              const r = run(song, e.inverse);
+              redoStack.push({ inverse: r.inverse, id: e.id, prev: e.prev });
+              current = e.prev;
+              return r.syncs;
+          },
+          redo() {
+              const e = redoStack.pop();
+              if (!e) return null;
+              const r = run(song, e.inverse);
+              undoStack.push({ inverse: r.inverse, id: e.id, prev: e.prev });
+              current = e.id;
+              return r.syncs;
+          },
+          canUndo() { return undoStack.length > 0; },
+          canRedo() { return redoStack.length > 0; },
+          get modified() { return current !== saved; },
+          markSaved() { saved = current; },
+          replace(next) { song = next; undoStack = []; redoStack = []; current = saved = ++counter; return RELOAD(); },
+          _step: step
+      };
+  }
 
   return { LIMITS, NOTE, ORDER, TABLE, CMD, PLAYER_OPTIONS, DEFAULT_SETTINGS, SidModelError, emptySong, parse, serialize, validate, detectSong,
       subtuneCount, decodeOrder, encodeOrder, patternAt, freePattern, noteName, noteForKey, midiToNote, startTempo, setStartTempo, instrumentRecord,
-      parseInstrument, serializeInstrument, normalizeSettings, parseSidHeader, parseSonglengths, parseStil, decodeRegs, formatMs, hvscFileName };
+      parseInstrument, serializeInstrument, normalizeSettings, parseSidHeader, parseSonglengths, parseStil, decodeRegs, formatMs, hvscFileName, createEditor };
 });

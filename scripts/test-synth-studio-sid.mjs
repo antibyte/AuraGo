@@ -584,9 +584,114 @@ function p2aModelExtras() {
     assert.equal(M.hvscFileName('/MUSICIANS/H/Hubbard_Rob/Commando (v2).sid'), 'musicians__h__hubbard_rob__commando__v2_.sid');
 }
 
+function p2aEditor() {
+    const M = p2aM();
+    const ed = M.createEditor(M.emptySong());
+    assert.equal(ed.modified, false); assert.equal(ed.canUndo(), false);
+
+    let syncs = ed.apply({ type: 'cells', cells: [{ pattern: 0, row: 2, note: 0x90, instr: 1 }, { pattern: 0, row: 3, cmd: 15, data: 6 }] });
+    assert.equal(syncs.length, 1); assert.equal(syncs[0].type, 'cells');
+    assert.deepEqual(Array.from(syncs[0].list), [0, 2, 0x90, 1, 0, 0, 0, 3, 0xBD, 0, 15, 6]);
+    assert.equal(ed.modified, true);
+    const undo = ed.undo();
+    assert.deepEqual(Array.from(undo[0].list), [0, 3, 0xBD, 0, 0, 0, 0, 2, 0xBD, 0, 0, 0]); // deviation: undo replays the cells in reverse order (plan listed ascending)
+    assert.equal(ed.song.patterns[0][8], 0xBD); assert.equal(ed.modified, false);
+    assert.deepEqual(Array.from(ed.redo()[0].list.subarray(0, 6)), [0, 2, 0x90, 1, 0, 0]);
+    p2aExpectCode(() => ed.apply({ type: 'cells', cells: [{ pattern: 0, row: 64, note: 0x90 }] }), 'bad_value');
+    p2aExpectCode(() => ed.apply({ type: 'cells', cells: [{ pattern: 0, row: 0, note: 0x10 }] }), 'bad_value');
+
+    syncs = ed.apply({ type: 'insertRow', pattern: 0, row: 1 });
+    assert.equal(ed.song.patterns[0][12], 0x90, 'row 2 moved to 3'); assert.equal(ed.song.patterns[0].length, 256);
+    assert.equal(syncs[0].list.length, 63 * 6);
+    ed.apply({ type: 'deleteRow', pattern: 0, row: 1 });
+    assert.equal(ed.song.patterns[0][8], 0x90); assert.equal(ed.song.patterns[0][252], 0xBD);
+
+    const before = ed.song.patterns[0];
+    assert.deepEqual(ed.apply({ type: 'patternRows', pattern: 0, rows: 32 }), [{ type: 'reload' }]);
+    assert.equal(ed.song.patterns[0].length, 128); assert.notEqual(ed.song.patterns[0], before);
+    assert.deepEqual(ed.undo(), [{ type: 'reload' }]); assert.equal(ed.song.patterns[0], before);
+    p2aExpectCode(() => ed.apply({ type: 'patternRows', pattern: 0, rows: 129 }), 'pattern_too_long');
+
+    syncs = ed.apply({ type: 'order', subtune: 0, voice: 1, list: [1, 0xD1, 3], restart: 2 });
+    assert.deepEqual([syncs[0].type, syncs[0].subtune, syncs[0].voice, Array.from(syncs[0].list), syncs[0].restart], ['order', 0, 1, [1, 0xD1, 3], 2]);
+    p2aExpectCode(() => ed.apply({ type: 'order', subtune: 0, voice: 1, list: [208], restart: 0 }), 'bad_value');
+    p2aExpectCode(() => ed.apply({ type: 'order', subtune: 0, voice: 1, list: new Array(255).fill(0), restart: 0 }), 'order_too_long');
+    p2aExpectCode(() => ed.apply({ type: 'order', subtune: 0, voice: 1, list: [1], restart: 1 }), 'bad_value');
+    // Deviation 1: order ops leave a list the engine grammar accepts, or throw bad_value and change nothing.
+    for (const bad of [[1, 0xE5], [0xE5, 0xE6, 1], [0xD2, 0xE5, 1], [0xD2]]) {
+        p2aExpectCode(() => ed.apply({ type: 'order', subtune: 0, voice: 1, list: bad, restart: 0 }), 'bad_value');
+    }
+    assert.deepEqual(Array.from(ed.song.subtunes[0][1].list), [1, 0xD1, 3]);
+    M.validate(ed.song);
+
+    syncs = ed.apply({ type: 'instrument', slot: 2, ad: 0x33, wave: 1, name: 'A very long instrument name' });
+    assert.equal(ed.song.instruments[2].name, 'A very long ins'); assert.equal(syncs[0].slot, 2); assert.equal(syncs[0].record[0], 0x33);
+    syncs = ed.apply({ type: 'table', table: 0, entries: [{ index: 0, left: 0x41, right: 0 }, { index: 1, left: 0xFF, right: 0 }] });
+    assert.deepEqual(Array.from(syncs[0].list), [0, 0, 0x41, 0, 0, 1, 0xFF, 0]);
+
+    // insertTableRow / deleteTableRow move pointers like gtable.c inserttable(mode 0) / deletetable.
+    const t = M.createEditor(M.emptySong());
+    t.apply({ type: 'table', table: 0, entries: [{ index: 0, left: 0x41, right: 0 }, { index: 1, left: 0x21, right: 0 }, { index: 2, left: 0xFF, right: 2 }] });
+    t.apply({ type: 'instrument', slot: 1, wave: 2 }); t.apply({ type: 'instrument', slot: 2, wave: 1 });
+    t.apply({ type: 'cells', cells: [{ pattern: 0, row: 0, cmd: 8, data: 3 }] });
+    assert.deepEqual(t.apply({ type: 'insertTableRow', table: 0, index: 1 }), [{ type: 'reload' }]);
+    assert.deepEqual([t.song.instruments[1].wave, t.song.instruments[2].wave, t.song.tables[0].right[3], t.song.patterns[0][3]], [3, 1, 3, 4]);
+    assert.deepEqual(Array.from(t.song.tables[0].left.subarray(0, 4)), [0x41, 0, 0x21, 0xFF]);
+    t.apply({ type: 'deleteTableRow', table: 0, index: 1 });
+    assert.deepEqual([t.song.instruments[1].wave, t.song.tables[0].right[2], t.song.patterns[0][3]], [2, 2, 3]);
+    const full = M.createEditor(M.emptySong());
+    full.apply({ type: 'table', table: 1, entries: [{ index: 254, left: 1, right: 1 }] });
+    p2aExpectCode(() => full.apply({ type: 'insertTableRow', table: 1, index: 0 }), 'table_full');
+
+    // importInstrument appends the parts at the table ends and relocates jumps (loadinstrument).
+    const src = M.emptySong();
+    src.tables[0].left.set([0x11, 0x41, 0xFF]); src.tables[0].right.set([0, 0, 2]);
+    src.instruments[1] = Object.assign(src.instruments[1], { ad: 0x0A, wave: 2, name: 'Imp' });
+    const gti = M.serializeInstrument(src, 1);
+    const im = M.createEditor(M.emptySong());
+    im.apply({ type: 'table', table: 0, entries: [{ index: 0, left: 0x81, right: 0 }, { index: 1, left: 0xFF, right: 0 }] });
+    assert.deepEqual(im.apply({ type: 'importInstrument', slot: 5, bytes: gti }), [{ type: 'reload' }]);
+    assert.equal(im.song.instruments[5].wave, 3); assert.equal(im.song.instruments[5].name, 'Imp');
+    assert.deepEqual(Array.from(im.song.tables[0].left.subarray(2, 4)), [0x41, 0xFF]); assert.equal(im.song.tables[0].right[3], 3);
+    im.undo(); assert.equal(im.song.instruments[5].wave, 0); assert.equal(im.song.tables[0].left[2], 0);
+
+    const cp = M.createEditor(M.emptySong());
+    cp.apply({ type: 'cells', cells: [{ pattern: 1, row: 0, note: 0x70 }] });
+    cp.apply({ type: 'copyPattern', from: 1, to: 9 });
+    assert.equal(cp.song.patterns[9][0], 0x70); assert.notEqual(cp.song.patterns[9], cp.song.patterns[1]);
+    syncs = cp.apply({ type: 'clearPattern', pattern: 9 });
+    assert.equal(syncs[0].type, 'cells'); assert.equal(cp.song.patterns[9][0], 0xBD);
+
+    const sub = M.createEditor(M.emptySong());
+    assert.deepEqual(sub.apply({ type: 'addSubtune' }), [{ type: 'reload' }]);
+    assert.equal(M.subtuneCount(sub.song), 2);
+    assert.deepEqual(sub.song.subtunes[1].map((v) => v.list[0]), [3, 4, 5]);
+    sub.apply({ type: 'addSubtune' });
+    sub.apply({ type: 'removeSubtune', subtune: 0 });
+    assert.deepEqual(sub.song.subtunes[0].map((v) => v.list[0]), [3, 4, 5]); assert.equal(M.subtuneCount(sub.song), 2);
+    sub.apply({ type: 'removeSubtune', subtune: 0 });
+    p2aExpectCode(() => sub.apply({ type: 'removeSubtune', subtune: 0 }), 'last_subtune');
+
+    const nm = M.createEditor(M.emptySong());
+    assert.deepEqual(nm.apply({ type: 'names', name: 'X'.repeat(40), author: 'Me' }), []);
+    assert.equal(nm.song.name.length, 31); assert.equal(nm.modified, true);
+    nm.markSaved(); assert.equal(nm.modified, false);
+    const b = nm.apply({ type: 'batch', ops: [{ type: 'cells', cells: [{ pattern: 0, row: 0, note: 0x61 }] }, { type: 'cells', cells: [{ pattern: 0, row: 1, note: 0x62 }] }] });
+    assert.equal(b.length, 1); assert.equal(b[0].list.length, 12);
+    assert.deepEqual(nm.apply({ type: 'batch', ops: [{ type: 'cells', cells: [{ pattern: 0, row: 0, note: 0x63 }] }, { type: 'patternRows', pattern: 5, rows: 8 }] }), [{ type: 'reload' }]);
+    assert.throws(() => nm.apply({ type: 'batch', ops: [{ type: 'cells', cells: [{ pattern: 0, row: 0, note: 0x64 }] }, { type: 'patternRows', pattern: 5, rows: 0 }] }));
+    assert.equal(nm.song.patterns[0][0], 0x63, 'failed batch rolled back');
+    assert.deepEqual(nm.replace(M.emptySong()), [{ type: 'reload' }]); assert.equal(nm.canUndo(), false); assert.equal(nm.modified, false);
+
+    const lim = M.createEditor(M.emptySong(), { historyLimit: 2 });
+    for (let i = 0; i < 4; i++) lim.apply({ type: 'cells', cells: [{ pattern: 0, row: i, note: 0x70 }] });
+    assert.ok(lim.undo() && lim.undo()); assert.equal(lim.undo(), null);
+}
+
 async function p2aRuntime() {
     p2aModelCore();
     p2aModelExtras();
+    p2aEditor();
     // p2aRuntime: end of calls
 }
 // ==== end p2aRuntime ====
