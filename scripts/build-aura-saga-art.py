@@ -154,6 +154,9 @@ def validate_spec(spec: dict, story: str) -> None:
         bad("style", "must be a non-empty string")
     if not isinstance(spec.get("paper"), str) or not PAPER_PATTERN.fullmatch(spec["paper"]):
         bad("paper", "must be a #rrggbb colour")
+    pq = spec.get("pictureQuality", 80)
+    if not is_int(pq) or not 40 <= pq <= 95:
+        bad("pictureQuality", "must be an integer 40..95")
     pics = spec.get("pictures", {})
     sheets = spec.get("sheets", {})
     if not isinstance(pics, dict) or not isinstance(sheets, dict):
@@ -570,7 +573,7 @@ def cmd_build(a) -> int:
     for pid in sorted(spec.get("pictures", {})):
         e = spec["pictures"][pid]
         raw, rawbytes = open_raw(work, pid)
-        data = webp_bytes(make_picture(raw, e, pid, True, spec["paper"]), quality=80)
+        data = webp_bytes(make_picture(raw, e, pid, True, spec["paper"]), quality=spec.get("pictureQuality", 80))
         files[f"{pid}.webp"] = data
         prov.append({"file": f"{pid}.webp", "kind": "picture", "bytes": len(data), "sha256": sha256(data),
                      "prompt": full_prompt(spec, pid), "ref": e.get("ref"), "source": f"{pid}.png",

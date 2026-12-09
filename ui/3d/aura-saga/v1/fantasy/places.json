@@ -22,7 +22,7 @@
         "when": {"all":[{"flag":"lir_verstecken"},{"not":{"chapter":"sturm"}},{"not":{"flag":"lir_mit"}}]}
       }
     ],
-    "stand": {"tam":{"x":0.62,"y":0.8},"lir":{"x":0.3,"y":0.88}},
+    "stand": {"tam":{"x":0.62,"y":0.6,"scale":1.6},"lir":{"x":0.42,"y":0.78,"scale":1.9}},
     "fx": ["kerze"],
     "ambience": "haus",
     "grade": "candle"
@@ -36,9 +36,15 @@
     },
     "things": ["lampen"],
     "sprites": [
-      {"sheet":"lampen","x":0.3,"y":0.45,"layer":0,"scale":1},
-      {"sheet":"lampen","x":0.55,"y":0.45,"layer":0,"scale":1},
-      {"sheet":"lampen","x":0.8,"y":0.45,"layer":0,"scale":1}
+      {"sheet":"lampen","x":0.336,"y":0.364,"layer":1,"scale":1.1},
+      {"sheet":"lampen","x":0.572,"y":0.362,"layer":1,"scale":1.1},
+      {"sheet":"lampen","x":0.786,"y":0.364,"layer":1,"scale":1.1},
+      {"sheet":"lampen","x":0.199,"y":0.381,"layer":1,"scale":0.6},
+      {"sheet":"lampen","x":0.131,"y":0.389,"layer":1,"scale":0.5},
+      {"sheet":"lampen","x":0.0925,"y":0.387,"layer":1,"scale":0.3},
+      {"sheet":"lampen","x":0.863,"y":0.414,"layer":1,"scale":0.45},
+      {"sheet":"lampen","x":0.899,"y":0.437,"layer":1,"scale":0.35},
+      {"sheet":"lampen","x":0.924,"y":0.457,"layer":1,"scale":0.3}
     ],
     "fx": ["funken"],
     "ambience": "haus",
@@ -51,8 +57,8 @@
         "ambience": "wasser",
         "grade": "unterwasser",
         "sprites": [
-          {"sheet":"fische","x":0.35,"y":0.8,"layer":1,"scale":1},
-          {"sheet":"naar_umrisse","x":0.92,"y":0.62,"layer":0,"scale":1}
+          {"sheet":"fische","x":0.45,"y":0.62,"layer":1,"scale":1},
+          {"sheet":"naar_umrisse","x":0.9241,"y":0.62,"layer":0,"scale":1,"flip":true}
         ]
       }
     ]
@@ -69,7 +75,7 @@
       {"id":"pfandzeichen","when":{"all":[{"seen":"beat:fund"},{"not":{"record":"lir"}}]}}
     ],
     "people": [{"id":"lir","when":{"all":[{"seen":"beat:fund"},{"not":{"record":"lir"}}]}}],
-    "stand": {"lir":{"x":0.42,"y":0.86}},
+    "stand": {"lir":{"x":0.12,"y":0.93,"scale":1.8}},
     "fx": ["funken"],
     "ambience": "haus",
     "grade": "candle",
@@ -83,8 +89,8 @@
         "grade": "unterwasser",
         "exits": {"up":{"to":"tam"}},
         "sprites": [
-          {"sheet":"fische","x":0.35,"y":0.8,"layer":1,"scale":1},
-          {"sheet":"naar_umrisse","x":0.9,"y":0.6,"layer":0,"scale":1}
+          {"sheet":"fische","x":0.62,"y":0.55,"layer":1,"scale":1},
+          {"sheet":"naar_umrisse","x":0.0759,"y":0.5,"layer":0,"scale":1}
         ]
       },
       {
@@ -94,8 +100,8 @@
         "image": "schwellenhaus_nass",
         "ambience": "wasser",
         "sprites": [
-          {"sheet":"fische","x":0.4,"y":0.9,"layer":1,"scale":1},
-          {"sheet":"schilf","x":0.1,"y":0.9,"layer":0,"scale":1}
+          {"sheet":"fische","x":0.58,"y":0.8,"layer":1,"scale":1},
+          {"sheet":"schilf","x":0.1,"y":0.8,"layer":0,"scale":1}
         ]
       }
     ]
@@ -121,8 +127,8 @@
         "ambience": "wasser",
         "grade": "unterwasser",
         "sprites": [
-          {"sheet":"fische","x":0.4,"y":0.8,"layer":1,"scale":1},
-          {"sheet":"naar_umrisse","x":0.1,"y":0.6,"layer":0,"scale":1}
+          {"sheet":"fische","x":0.5,"y":0.62,"layer":1,"scale":1},
+          {"sheet":"naar_umrisse","x":0.0759,"y":0.62,"layer":0,"scale":1}
         ]
       },
       {
@@ -133,7 +139,7 @@
         "ambience": "wasser",
         "sprites": [
           {"sheet":"fische","x":0.45,"y":0.9,"layer":1,"scale":1},
-          {"sheet":"schilf","x":0.9,"y":0.9,"layer":0,"scale":1}
+          {"sheet":"schilf","x":0.93,"y":0.93,"layer":0,"scale":1}
         ]
       }
     ]
@@ -143,7 +149,7 @@
     "exits": {"s":{"to":"markt","when":{"any":[{"meter":"tide","lte":4},{"flag":"boot"}]}},"up":{"to":"rathalle"}},
     "things": ["brunnen"],
     "people": [{"id":"wenna","when":{"not":{"chapter":"sturm"}}}],
-    "stand": {"wenna":{"x":0.78,"y":0.4}},
+    "stand": {"wenna":{"x":0.745,"y":0.325,"scale":0.65}},
     "fx": ["dunst"],
     "ambience": "wind",
     "variants": [
@@ -156,7 +162,7 @@
         "grade": "unterwasser",
         "sprites": [
           {"sheet":"fische","x":0.4,"y":0.82,"layer":1,"scale":1},
-          {"sheet":"naar_umrisse","x":0.08,"y":0.6,"layer":0,"scale":1}
+          {"sheet":"naar_umrisse","x":0.0759,"y":0.6,"layer":0,"scale":1}
         ]
       }
     ]
@@ -177,9 +183,9 @@
         "grade": "unterwasser",
         "exits": {"up":{"to":"rathalle"},"boat":{"to":"schrein","when":{"flag":"boot"}}},
         "sprites": [
-          {"sheet":"fische","x":0.4,"y":0.8,"layer":1,"scale":1},
-          {"sheet":"naar_umrisse","x":0.92,"y":0.62,"layer":0,"scale":1},
-          {"sheet":"kahn","x":0.6,"y":0.78,"layer":1,"scale":1.2}
+          {"sheet":"fische","x":0.56,"y":0.74,"layer":1,"scale":1},
+          {"sheet":"naar_umrisse","x":0.0759,"y":0.67,"layer":0,"scale":1},
+          {"sheet":"kahn","x":0.5,"y":0.565,"layer":1,"scale":1.2}
         ]
       },
       {
@@ -187,10 +193,7 @@
         "when": {"meter":"tide","gte":3},
         "text": true,
         "ambience": "wasser",
-        "sprites": [
-          {"sheet":"fische","x":0.45,"y":0.9,"layer":1,"scale":1},
-          {"sheet":"naar_umrisse","x":0.08,"y":0.7,"layer":0,"scale":1}
-        ]
+        "sprites": [{"sheet":"fische","x":0.7,"y":0.87,"layer":1,"scale":0.7}]
       }
     ]
   },
@@ -203,7 +206,7 @@
     "things": ["brutringe","tang"],
     "sprites": [
       {"sheet":"reiher","x":0.78,"y":0.68,"layer":0,"scale":1},
-      {"sheet":"schilf","x":0.1,"y":0.9,"layer":0,"scale":1.2}
+      {"sheet":"schilf","x":0.36,"y":0.8,"layer":0,"scale":1}
     ],
     "fx": ["dunst"],
     "ambience": "wind",
@@ -217,8 +220,8 @@
         "grade": "unterwasser",
         "exits": {"up":{"to":"muehle"}},
         "sprites": [
-          {"sheet":"fische","x":0.4,"y":0.8,"layer":1,"scale":1},
-          {"sheet":"naar_umrisse","x":0.9,"y":0.62,"layer":0,"scale":1}
+          {"sheet":"fische","x":0.5,"y":0.78,"layer":1,"scale":1},
+          {"sheet":"naar_umrisse","x":0.9241,"y":0.55,"layer":0,"scale":1,"flip":true}
         ]
       },
       {
@@ -227,8 +230,8 @@
         "text": true,
         "ambience": "wasser",
         "sprites": [
-          {"sheet":"fische","x":0.45,"y":0.9,"layer":1,"scale":1},
-          {"sheet":"schilf","x":0.1,"y":0.9,"layer":0,"scale":1.2}
+          {"sheet":"fische","x":0.66,"y":0.59,"layer":1,"scale":0.8},
+          {"sheet":"schilf","x":0.36,"y":0.8,"layer":0,"scale":1}
         ]
       }
     ]
@@ -258,7 +261,7 @@
         "exits": {"up":{"to":"muehle"}},
         "sprites": [
           {"sheet":"fische","x":0.4,"y":0.8,"layer":1,"scale":1},
-          {"sheet":"naar_umrisse","x":0.9,"y":0.62,"layer":0,"scale":1}
+          {"sheet":"naar_umrisse","x":0.9241,"y":0.6,"layer":0,"scale":1,"flip":true}
         ]
       }
     ]
@@ -268,7 +271,7 @@
     "exits": {"out":{"to":"furt","when":{"any":[{"meter":"tide","lte":2},{"flag":"boot"}]}}},
     "things": ["kahn"],
     "people": [{"id":"brannoch","when":{"chapter":"uebergabe"}}],
-    "stand": {"brannoch":{"x":0.4,"y":0.84}},
+    "stand": {"brannoch":{"x":0.4,"y":0.84,"scale":1.2}},
     "sprites": [{"sheet":"kahn","x":0.62,"y":0.78,"layer":0,"scale":1.3}],
     "ambience": "wasser",
     "variants": [
@@ -281,8 +284,8 @@
         "grade": "unterwasser",
         "exits": {"up":{"to":"muehle"}},
         "sprites": [
-          {"sheet":"fische","x":0.35,"y":0.8,"layer":1,"scale":1},
-          {"sheet":"naar_umrisse","x":0.92,"y":0.62,"layer":0,"scale":1},
+          {"sheet":"fische","x":0.75,"y":0.62,"layer":1,"scale":1},
+          {"sheet":"naar_umrisse","x":0.9241,"y":0.62,"layer":0,"scale":1,"flip":true},
           {"sheet":"kahn","x":0.58,"y":0.72,"layer":0,"scale":1.5}
         ]
       }
@@ -296,7 +299,7 @@
       "up": {"to":"becken"}
     },
     "things": ["buecher","muehlrad"],
-    "sprites": [{"sheet":"muehlrad","x":0.28,"y":0.82,"layer":0,"scale":1.6}],
+    "sprites": [{"sheet":"muehlrad","x":0.229,"y":0.732,"layer":0,"scale":1.6}],
     "fx": ["dunst"],
     "ambience": "wasser"
   },
@@ -328,7 +331,7 @@
       {"id":"odalys","when":{"not":{"chapter":"sturm"}}},
       {"id":"lir","when":{"all":[{"flag":"lir_rat"},{"not":{"chapter":"sturm"}},{"not":{"flag":"lir_mit"}}]}}
     ],
-    "stand": {"odalys":{"x":0.55,"y":0.82},"lir":{"x":0.3,"y":0.88}},
+    "stand": {"odalys":{"x":0.6,"y":0.88,"scale":1.25},"lir":{"x":0.3,"y":0.9,"scale":1.45}},
     "ambience": "haus",
     "grade": "candle"
   },
@@ -338,7 +341,7 @@
     "exits": {"e":{"to":"rathalle"},"w":{"to":"deich"}},
     "things": ["deichplan"],
     "people": [{"id":"sela","when":{"chapter":"uebergabe"}}],
-    "stand": {"sela":{"x":0.55,"y":0.84}},
+    "stand": {"sela":{"x":0.64,"y":0.88,"scale":1.6}},
     "ambience": "haus",
     "grade": "candle"
   },
@@ -346,7 +349,7 @@
     "image": "deich",
     "exits": {"e":{"to":"werkstatt"},"s":{"to":"muehle"},"down":{"to":"siel"},"n":{"to":"klippe"}},
     "people": [{"id":"sela","when":{"chapter":"deich"}},{"id":"brannoch","when":{"chapter":"deich"}}],
-    "stand": {"sela":{"x":0.35,"y":0.84},"brannoch":{"x":0.65,"y":0.84}},
+    "stand": {"sela":{"x":0.35,"y":0.84,"scale":1.1},"brannoch":{"x":0.6,"y":0.83,"scale":1.15}},
     "fx": ["dunst"],
     "ambience": "wind",
     "variants": [{"id":"sturm","when":{"chapter":"sturm"},"text":true}]
@@ -362,10 +365,10 @@
       {"id":"lir","when":{"all":[{"chapter":"sturm"},{"not":{"flag":"lir_mit"}}]}}
     ],
     "stand": {
-      "odalys": {"x":0.2,"y":0.84},
-      "sela": {"x":0.45,"y":0.86},
-      "brannoch": {"x":0.7,"y":0.86},
-      "lir": {"x":0.9,"y":0.9}
+      "odalys": {"x":0.2,"y":0.84,"scale":1},
+      "sela": {"x":0.45,"y":0.87,"scale":1.05},
+      "brannoch": {"x":0.7,"y":0.9,"scale":1.1},
+      "lir": {"x":0.8,"y":0.95,"scale":1.3}
     },
     "ambience": "wasser",
     "variants": [{"id":"sturm","when":{"chapter":"sturm"},"text":true}]
@@ -401,7 +404,7 @@
         "when": {"all":[{"flag":"lir_hochweide"},{"not":{"chapter":"sturm"}},{"not":{"flag":"lir_mit"}}]}
       }
     ],
-    "stand": {"gwyll":{"x":0.6,"y":0.84},"lir":{"x":0.3,"y":0.88}},
+    "stand": {"gwyll":{"x":0.6,"y":0.84,"scale":1.15},"lir":{"x":0.3,"y":0.88,"scale":1.4}},
     "fx": ["funken"],
     "ambience": "wind"
   },
@@ -414,7 +417,7 @@
     },
     "things": ["scheiben",{"id":"pfandzeichen","when":{"flag":"lir_mit"}}],
     "people": [{"id":"lir","when":{"flag":"lir_mit"}}],
-    "stand": {"lir":{"x":0.5,"y":0.88}},
+    "stand": {"lir":{"x":0.83,"y":0.92,"scale":1.3}},
     "ambience": "wasser",
     "grade": "unterwasser",
     "variants": [{"id":"offen","when":{"flag":"lir_mit"},"text":true}]
@@ -425,7 +428,7 @@
     "exits": {"up":{"to":"schrein"}},
     "things": [{"id":"pfandzeichen","when":{"flag":"lir_mit"}}],
     "people": [{"id":"sprecherin","when":{"meter":"tide","gte":4}},{"id":"lir","when":{"flag":"lir_mit"}}],
-    "stand": {"sprecherin":{"x":0.6,"y":0.7},"lir":{"x":0.3,"y":0.85}},
+    "stand": {"sprecherin":{"x":0.6,"y":0.7,"scale":1},"lir":{"x":0.3,"y":0.85,"scale":1.2}},
     "ambience": "wasser",
     "grade": "unterwasser"
   }

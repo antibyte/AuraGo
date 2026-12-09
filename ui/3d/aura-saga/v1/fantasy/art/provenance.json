@@ -1,0 +1,558 @@
+{
+  "files": [
+    {
+      "bytes": 217390,
+      "file": "aecker.webp",
+      "kind": "picture",
+      "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. Wide landscape composition, 16:9. Farmland and seaweed gardens on a windy grey day. Furrows of black earth run across the picture, the field edges lined with pole frames on which seaweed hangs drying in brown glossy sheets. In the furrows lie flat grey stones arranged in circles, each the size of a table, three or four rings clearly visible at different distances; the furrows bend in an arc around each ring. In the open soil at the right of the picture, at about 78 percent of the width and 68 percent of the height, nothing stands. A footpath leads left to a road and at the right edge the field rises to a low slope with a path. Pale wind-driven clouds. No animals, no birds. Empty bare earth at the lower left. No people unless the description names them.",
+      "ref": null,
+      "sha256": "12b2bb9254bed4f76b2bf7e1b46737f114294274e57d34adb0a8aa5599548396",
+      "source": "aecker.png",
+      "sourceSha256": "2560532fb4cebde687ba2a4f879b73a50936a294db6afdc36aedc427a421c558"
+    },
+    {
+      "bytes": 169364,
+      "file": "aecker_flut.webp",
+      "kind": "picture",
+      "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. Wide landscape composition, 16:9. The same fields from the same viewpoint, now a flat lake under a low grey sky. Below the surface the stone rings shimmer, round and regular, like coins on the bottom of a well, in cold turquoise light. Of the seaweed frames only the bare poles stick out, long green seaweed banners drifting along them. At the right edge the low slope rises out of the water, with a path climbing it. Calm dark open water at the right and in the middle. No boat, no figure, no birds. No people unless the description names them.",
+      "ref": "aecker",
+      "sha256": "0ae9a08f5911286c2c7f4eae49e1fb1616e0240169a0bac4bb31d34054d68fcc",
+      "source": "aecker_flut.png",
+      "sourceSha256": "2d76c487310a0fb53c7cfcefc7f3735750c4e40489f319c1c3eabf3469acbdf3"
+    },
+    {
+      "bytes": 228942,
+      "file": "becken.webp",
+      "kind": "picture",
+      "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. Wide landscape composition, 16:9. A walled basin the size of a farmyard, filled to the brim, the water grey and heavy, the wind ruffling it. On the inner masonry of the near side, white salt lines at many heights, one above another, the topmost crowded close like pages in a book, the highest still damp. At the overflow in the back wall a thin thread of water runs over the moss and drops into the depth. Behind the basin the hillside falls away to the roofs of the valley far below, and a thin strip of grey sea at the horizon. A wooden stair leads down at the left. Windy open sky. No people unless the description names them.",
+      "ref": null,
+      "sha256": "9173073bfc0d125e7ebf76ac9f848fbf01b4c1ff10f7f386e4361784db365014",
+      "source": "becken.png",
+      "sourceSha256": "4656a5234e36c5ec944741047849eb4a69a431d5b472a20292e316514acf9bdd"
+    },
+    {
+      "bytes": 127594,
+      "file": "brannoch.webp",
+      "kind": "sheet",
+      "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. A sprite sheet: exactly 4 frames of the same subject in a regular 2×2 grid of equal cells, on a genuinely transparent alpha background (not a painted checkerboard, no ground, no shadow plate). The subject is the same size and in the same position in every cell and fills about 80 % of the cell height. No text, no grid lines. A broad, stocky boatbuilder and ferryman from the coast: a cap pulled deep over his forehead, weathered face with a short dark beard, tar in every line of his hands, a thick wool smock, sleeves rolled up over strong forearms, canvas trousers, tall rubber boots. He is whittling a wooden thole pin with a short knife in his hands at waist height, listening without looking up. Full figure from cap to boots, seen from the front at a slight three-quarter angle. Between the frames only his hands and the knife move a little; body, face, clothes and feet stay exactly the same.",
+      "ref": null,
+      "sha256": "fc025b2a956ba8c49436bb2ba66f153ba0b2d3ce31d712b8d002259f186ff80e",
+      "source": "brannoch.png",
+      "sourceSha256": "08d181ab78f7e1fef365e7fb170fad33f0e4e7bd3e68b1662f0378eec3b4a2cb"
+    },
+    {
+      "bytes": 283532,
+      "file": "brunnenplatz.webp",
+      "kind": "picture",
+      "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. Wide landscape composition, 16:9. A small square at morning. In the middle a well: a stone ring with moss in the joints and a wooden frame with a pulley and a bucket chain. All around, two-storey houses under steep roofs with the shutters of the attic rooms closed. At the upper right, at about 78 percent of the width and 40 percent of the height, one open attic window with a dark opening and a pole sticking out of it, a faded blue cloth hanging limp from the pole. The paving is laid in a herringbone pattern and dry to the cracks. A bunch of onions is tied to a door, forgotten, drying. At the front left a road leads south, at the right a short flight of steps climbs towards a larger hall. Empty cobbles in the foreground with standing room. No people unless the description names them.",
+      "ref": null,
+      "sha256": "6290f6f4dae3b2c89f9a05174c7f16b60920907db3c29bd70794fdaa2d9bda93",
+      "source": "brunnenplatz.png",
+      "sourceSha256": "482a433cd2decaa2ea7c8de98f5b109488c6cec328eee23bc2fcbdd34d9ed87f"
+    },
+    {
+      "bytes": 218644,
+      "file": "brunnenplatz_flut.webp",
+      "kind": "picture",
+      "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. Wide landscape composition, 16:9. The same square from the same viewpoint, but far deeper under water: the flood has swallowed both lower storeys. A wide calm sheet of teal-green water covers the picture from about 40 percent of the height down to the bottom edge. Above the water only the steep slate roofs and the small attic storey of each house show, with their attic windows right at the waterline, the water lapping at the window sills; no doors, no ground-floor windows, no shop fronts and no lamps are visible above water, they are all under the surface. In the middle the well is completely drowned: only the very tip of its little wooden roof just breaks the surface, with ripples around it. The faded blue cloth hangs limp from a pole at the attic window at the upper right. Floating debris on the surface: onions, planks, a barrel lid, scraps of cloth. Luminous turquoise light glows under the surface showing the sunken walls below. Water colour: teal-green and turquoise, never brown. Open calm water at the left and in the foreground. No boat, no figure. No people unless the description names them.",
+      "ref": "brunnenplatz",
+      "sha256": "c443f44fc0bf57bf93878064a69a211f638fef0041a0d2e777629f8e2b75bea0",
+      "source": "brunnenplatz_flut.png",
+      "sourceSha256": "3aaf3a147f7c0c3436f368bdf8b58cd018369d2d88f3d91b3cdc7b7154714e09"
+    },
+    {
+      "bytes": 188050,
+      "file": "cover.webp",
+      "kind": "picture",
+      "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. Wide landscape composition, 16:9. A quiet cover image, with strong simple shapes that still read when small: a valley at the seventh year, at the last warm hour before the sea comes. In the foreground a stone threshold of a low house, and on it, seen from behind and very small, a child sitting beside a round stone water hearth with a faint red glow, facing out over the valley. Below, the valley with two-storey houses, each with a second small round door above the ground, their roofs in ochre and teal; along a rock gallery in the hillside a long row of oil lamps is lit in warm yellow. In the distance the grey sea beyond a dark rock gap with a thin white line of foam, and a faint turquoise glow in the water at the sound. A great deal of calm pale sky. No people other than the small child. No people unless the description names them.",
+      "ref": null,
+      "sha256": "1cb44e26836af5fee37f7f99b9c66fe784bebf048be4fa3552fbf4815ffe7e9a",
+      "source": "cover.png",
+      "sourceSha256": "d7b45b744cbb149845bb5556dfa2e0809eb3505819d0ec0bcbe507a8cf2b633c"
+    },
+    {
+      "bytes": 235150,
+      "file": "deich.webp",
+      "kind": "picture",
+      "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. Wide landscape composition, 16:9. The building site of a great sea dike on a grey windy day. Scaffolds of tree trunks, frame saws with iron blades biting through stone blocks, a winch with a treadwheel. The half-finished dike reaches like a tongue of fitted stones out into a narrow sound; between its end and the rock wall opposite a gap still yawns. Beyond lies the grey sea with white streaks, fine spray blown in the wind. In the foreground a flat working platform of timber planks with free standing room. No workers. No people unless the description names them.",
+      "ref": null,
+      "sha256": "9060c4d00654fa209c11f18a838b0dcd11bdbc0f161d2f777ae54a6b89976c44",
+      "source": "deich.png",
+      "sourceSha256": "9425906770a4bcf0aa78cf47c583ff69ea127ff0daf82cfe65f715d64d6ccf82"
+    },
+    {
+      "bytes": 253504,
+      "file": "ending_alter_pakt.webp",
+      "kind": "picture",
+      "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. Wide landscape composition, 16:9. Grey dawn at the sluice passage of the sea dike, the same place as in the attached picture: the wooden sluice gate is raised and wedged open, and water from the broken high basins pours back out through the open passage into the sound, then runs calm. On the slope behind, the broken wall of a basin with a torn gap, spilled water scouring the hillside. Flat turquoise tide waters beyond the dike, a pale gleam on them, a promise of quiet. In the foreground the plank walkway is wet and empty. Nobody in the picture. No people unless the description names them.",
+      "ref": "siel",
+      "sha256": "9a368c42b72c9a46a24305649327640386bc4c21be65b9aea35b8084d8e51595",
+      "source": "ending_alter_pakt.png",
+      "sourceSha256": "eb3e54e1921642f42bf8076f82a02ba431af3c8576a817cac3c7d3b9ce6260a8"
+    },
+    {
+      "bytes": 350550,
+      "file": "ending_ewiger_deich.webp",
+      "kind": "picture",
+      "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. Wide landscape composition, 16:9. Morning at the sluice passage of the sea dike, the same place as in the attached picture: the sluice gate is closed, the oak wedges hammered tight and holding, spray on the planks, the sea shut out beyond. Landward the lower village lies in grey flood up to its window sills, the water slowly draining, rooftops and a mill wheel standing. In the foreground a few flat stone rings lie dry in a furrow of earth near the wall. Hard clear light, the sense of something kept and something lost. Nobody in the picture. No people unless the description names them.",
+      "ref": "siel",
+      "sha256": "54fe3563c4bdc44e78932bfabb03e05de1a65bf8c538d18a5503d2b3700be058",
+      "source": "ending_ewiger_deich.png",
+      "sourceSha256": "c0f266f23836b936d570cba61a207237efb918c2a4e62bd2b17ef7cfc2d3610f"
+    },
+    {
+      "bytes": 330084,
+      "file": "ending_geteiltes_jahr.webp",
+      "kind": "picture",
+      "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. Wide landscape composition, 16:9. The new gate at the place of the old sluice, the same passage as in the attached picture, in morning light: it has two halves, a sluice gate of oak for the sea and beside it a broad low arched door-like gate at the waterline for all who come, dry-footed or not. It has held through the night; the basins above are broken. On the wet stone of the threshold there are two sets of prints side by side, one of bare human feet and one of webbed feet. A small canal runs from the old mill pumps behind. Warm gold light over turquoise water, calm hope. Nobody in the picture. No people unless the description names them.",
+      "ref": "siel",
+      "sha256": "88da0d8a0b747eec55c7695483c614db66679e20b00b4465c428f23b31e3164e",
+      "source": "ending_geteiltes_jahr.png",
+      "sourceSha256": "da4a498d96e292b16e265415eea10ba1c2b71b4cde6c03096784f1b79713b780"
+    },
+    {
+      "bytes": 310682,
+      "file": "ending_pfandkind.webp",
+      "kind": "picture",
+      "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. Wide landscape composition, 16:9. The tidal mill at the sound, the same place as in the attached picture, after the water has gone: the great mill wheel hangs full of seaweed and does not turn, the frame saws rust in their frames, the stone blocks lie in the yard overgrown with moss, the lifting chains hang still. It is quiet, as in a house where a child sleeps: in an upper window a small warm lamp burns, a small blanket hangs over the sill. Soft evening light, turquoise water at the lowered ford. Nobody in the picture. No people unless the description names them.",
+      "ref": "muehle",
+      "sha256": "10cfc309c39bc16036df103ae5dfaaa9c7d24cb67ed8f0130576b5143bdadacc",
+      "source": "ending_pfandkind.png",
+      "sourceSha256": "eb788776324a91e0dd7f1264bebbdc3747716506d7013b0fc37e41beb7cbfab2"
+    },
+    {
+      "bytes": 239792,
+      "file": "ending_wilde_flut.webp",
+      "kind": "picture",
+      "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. Wide landscape composition, 16:9. The dike building site after the sea took it, the same place as in the attached picture: the dike broken stone by stone, a long scatter of blocks in the sound, the scaffolds fallen, the mills and wheels gone, bare foundations, the slope scoured clean by water that ran down from the basins. The water that remains rises quietly, flat and grey-turquoise, in the grey light of morning. On the far slope above, a few small points of camp fire on the high pasture. Wide, empty, still. Nobody in the picture. No people unless the description names them.",
+      "ref": "deich",
+      "sha256": "1a7ffc1b8b1fb97e108a24fa0faf34ba67eae3730bf38557050169b308b8340e",
+      "source": "ending_wilde_flut.png",
+      "sourceSha256": "230d8a1ca9873db929f95e5afd95f32f2b9c47d4e6d9c846c9bf23700829559e"
+    },
+    {
+      "bytes": 58264,
+      "file": "fische.webp",
+      "kind": "sheet",
+      "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. A sprite sheet: exactly 4 frames of the same subject in a regular 2×2 grid of equal cells, on a genuinely transparent alpha background (not a painted checkerboard, no ground, no shadow plate). The subject is the same size and in the same position in every cell and fills about 80 % of the cell height. No text, no grid lines. A small loose school of five silver-teal fish with ochre fins swimming left to right, seen from the side, close together at slightly different heights. No water, no bubbles, no background. Between the frames only their tails and fins swish a little and the group drifts slightly; the fish stay the same size and the group stays in the same place in the cell.",
+      "ref": null,
+      "sha256": "3e788c2e39405ff65e4829a71a10d3d0c5e1812ad87eceaa9d56dded4fc5ea58",
+      "source": "fische.png",
+      "sourceSha256": "32ecd73d03f10df16d7e6c0d03690079e717543fea8ba3e35a30a7de2a30706b"
+    },
+    {
+      "bytes": 221166,
+      "file": "furt.webp",
+      "kind": "picture",
+      "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. Wide landscape composition, 16:9. An old ford on a river: a row of flat stepping stones crosses the river, the water between them running faster than it looks, a green moss on the stone flanks, the third stone pale and rubbed smooth at its edge. Both banks stand in man-high dry reeds. On the near bank at the left, at about 30 percent of the width, a wooden post with notches stands up; in one spot the wood is scoured blank, where a hand lay for a long time. A footpath runs along the right bank to a small timber roof far away; on the left a hillside rises with a path. The river is brown-green and nearly silent. In the shallows at the right, at 70 percent of the width and 70 percent of the height, there is only clear water; no animals, no birds. Soft overcast light. No people unless the description names them.",
+      "ref": null,
+      "sha256": "84f79b0aafa4939b2881faaa0c6c9eea85c597fa9caec013ecc300c095384321",
+      "source": "furt.png",
+      "sourceSha256": "375af95de26cce2054cd20bebb45e9b23daacdb715e95708b38e191555490c85"
+    },
+    {
+      "bytes": 102192,
+      "file": "furt_flut.webp",
+      "kind": "picture",
+      "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. Wide landscape composition, 16:9. The same ford from the same viewpoint, now drowned in flood: the stepping stones are gone, the river is twice as wide, deep teal-green water with a calm heavy current, only long smooth diagonal swells and no white rapids, no brown water. Light turquoise glows under the surface. Of the reeds only the tips stick out of the surface in a line where the bank was, a row of ochre reed tips all leaning in the same direction. The wooden notched post on the left bank stands out of the water, water reaching up to its notches. A path climbs the hillside at the left. Open calm teal water at the right edge. No boat, no figure, no birds. No people unless the description names them.",
+      "ref": "furt",
+      "sha256": "1bad14993134efa87deb77b00627de1ddae365c9bfd45cfff030b52cba32b6af",
+      "source": "furt_flut.png",
+      "sourceSha256": "8b5a3d4bd3b3be85bbe11f0a5c4e93f9f5d690fba1321a6cfe7c690950963050"
+    },
+    {
+      "bytes": 253780,
+      "file": "gasse.webp",
+      "kind": "picture",
+      "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. Wide landscape composition, 16:9. A narrow lane between two high walls, so narrow you could touch both, seen in one-point perspective running away from the viewer to a small bright opening at the far end. The foundations are older than any house above, huge ashlar blocks, green in the joints. On both walls at knee height a white band of salt repeats several times one above another like the rings of a felled tree. Set in the left wall at chest height, a blind pane of milky glass with scratched abstract marks. The ground is dry, cracked, the lane smells of silt and shows damp patches. Cool grey light from above. Empty paving at the front. No people unless the description names them.",
+      "ref": null,
+      "sha256": "444cece835aafb5549b7463c2c8656b7eb978c16d8ea7e84b3f04e5fe248eff4",
+      "source": "gasse.png",
+      "sourceSha256": "f4f516546beef9c691e5b605d6c15e67a55986a621a7276c0ed82c6fac4507d5"
+    },
+    {
+      "bytes": 193136,
+      "file": "gasse_flut.webp",
+      "kind": "picture",
+      "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. Wide landscape composition, 16:9. The same lane from the same viewpoint, now a canal between the two walls, filled with dark green water; the water surface lies at about 55 percent of the picture height so that an unseen boat would touch both walls. Under the surface the milky salt-glass pane in the left wall shimmers pale, its scratched marks wavering with the water. At the far end of the lane under the water lies the flat shimmering dome of a shrine. A stone stair climbs out of the right wall up to a landing above the water. Cold cold turquoise light below the surface, wet stone above it. Clear open water in the middle and right foreground. No boat and no figure. No people unless the description names them.",
+      "ref": "gasse",
+      "sha256": "a36f7ba3de672af7bf975ab60f1def75fe6ae782000047a43ba492f60d76ba6d",
+      "source": "gasse_flut.png",
+      "sourceSha256": "6c7415d9b27563656186acf4c4a263b0d2152296a9657449ac84a808ce171129"
+    },
+    {
+      "bytes": 33922,
+      "file": "glyphs_flutworte.webp",
+      "kind": "sheet",
+      "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. A sprite sheet: exactly 7 frames of the same subject in a regular 4×2 grid of equal cells, on a genuinely transparent alpha background (not a painted checkerboard, no ground, no shadow plate). The subject is the same size and in the same position in every cell and fills about 80 % of the cell height. No text, no grid lines. Seven different signs of an ancient sea-people script, each one a single dark ink (#1f3a3d) brush sign painted with a wet brush, thick and thin strokes, one sign per cell, centred and the same size, in a 4 by 2 grid, reading order left to right then top to bottom; the eighth cell stays empty. Signs: 1. a flame: a teardrop outline with one dot above it. 2. two small figures side by side, one with a tail fin and one with two legs, made of simple strokes. 3. a threshold: a horizontal bar with a small half-circle arch resting on it. 4. a year: seven short vertical notches in a row, the seventh one much longer and deeper. 5. a pledge: two curved arcs, one above the other, forming an almost closed ring that does not quite touch. 6. homecoming: a wavy line that curls back inwards into a small circle. 7. one: two wave lines flowing together into one single thick stroke. Plain signs only, no letters of any real alphabet, no background, no paper texture.",
+      "ref": null,
+      "sha256": "2bf58ce7b4545a6cf6acdd4e32ecdcfac0bd4989457a7acd7b238c282c932470",
+      "source": "glyphs_flutworte.png",
+      "sourceSha256": "6a2c796d85fd65a7eee747ef5bb328894309ebd13dd088da2721338c7429d70b"
+    },
+    {
+      "bytes": 110810,
+      "file": "grund.webp",
+      "kind": "picture",
+      "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. Wide landscape composition, 16:9. An enormous hall of clear black water without walls, seen from within a bubble of air: faint curved shimmer of trapped air at the bottom left and right corners. Swarms of luminous turquoise points (#8fe3d6) drift through the dark like sparks under ice. Pale silt on the floor with ripple lines, stone rings in the distance. Long soft shafts of glow descend from a round opening high in the middle. At the far edges unclear shapes of water in water, no figures. A wide empty space in the middle, with clear room to stand. No people unless the description names them.",
+      "ref": null,
+      "sha256": "10fd1cf5239907a1115fbeeb0f2b78a16b134e6bcb8bd3bf8e863bf0648cd415",
+      "source": "grund.png",
+      "sourceSha256": "7111af65da29f5a0f273b20c50e62e877c62ade6916d717c670a038f3033ffdb"
+    },
+    {
+      "bytes": 199072,
+      "file": "gwyll.webp",
+      "kind": "sheet",
+      "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. A sprite sheet: exactly 4 frames of the same subject in a regular 2×2 grid of equal cells, on a genuinely transparent alpha background (not a painted checkerboard, no ground, no shadow plate). The subject is the same size and in the same position in every cell and fills about 80 % of the cell height. No text, no grid lines. An old weather-beaten woman, the elder of the highland herders: deep lines, sharp kind eyes, grey braids under a patched wool shawl, layers of worn patched wool clothing, strong boots. A walking staff of hawthorn is gripped in her fist. She hums, her lips slightly parted, and gazes out over the heads of the viewer down into a valley as if counting it. Full figure from head to boots, seen from the front at a slight three-quarter angle. Between the frames only her head tilts a little and the knuckles on the staff shift; body, clothes and feet stay exactly the same.",
+      "ref": null,
+      "sha256": "1be54e993c286dbe4cdeedcd8e368bbaac371018c142e8011216c2af0430216d",
+      "source": "gwyll.png",
+      "sourceSha256": "190c48c9e85eb8fbf701c7ece22b06e3b0ca076b34b2e502eb963bc2b35362d4"
+    },
+    {
+      "bytes": 147550,
+      "file": "kahn.webp",
+      "kind": "sheet",
+      "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. A sprite sheet: exactly 4 frames of the same subject in a regular 2×2 grid of equal cells, on a genuinely transparent alpha background (not a painted checkerboard, no ground, no shadow plate). The subject is the same size and in the same position in every cell and fills about 80 % of the cell height. No text, no grid lines. A narrow tarred wooden rowing boat seen from the side, dark pitch-black planks with ochre rim, two oars lying crosswise over the middle thwart, a mooring rope hanging from the bow, an empty boat. Only the boat: no water, no reflection, no shadow. Between the frames the boat rocks gently, tilting a few degrees back and forth around its middle.",
+      "ref": null,
+      "sha256": "92bcddd7d50c5ef36b48ce2401376c1c228c14e9d6e87915e04022d83ba9ebec",
+      "source": "kahn.png",
+      "sourceSha256": "1db0990d783f5051c1a7b48ed0a41d168da11c5e6f577b24abc4934205bf67e2"
+    },
+    {
+      "bytes": 231176,
+      "file": "klippe.webp",
+      "kind": "picture",
+      "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. Wide landscape composition, 16:9. A rock promontory above a sound, windcombed grass on its edges. Far below lies the rock sill across the sound, a dark bar over which the water piles up and foams white; behind it the open sea to the horizon. Inland on the slope the high basins glisten, water running over their rims. Gulls are carried sideways by the wind. Grey cold light, wide sky. No people unless the description names them.",
+      "ref": null,
+      "sha256": "67aae5691f67026395a4602f6e31aab4ef4895063e06702226d0bc47bd2c6e79",
+      "source": "klippe.png",
+      "sourceSha256": "73ad4996e96649eda5f4765f917c45bb659aeb863b1ed8ca2c006d543d246a10"
+    },
+    {
+      "bytes": 272386,
+      "file": "lager.webp",
+      "kind": "picture",
+      "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. Wide landscape composition, 16:9. A camp on the high pastures in the evening. A fire in a ring of stones at about 45 percent of the width, the smoke drifting flat across the meadow. Wagons stand in a half circle, their canvas covers stretched taut by the wind, wool tents behind, then livestock on ropes with bells. Washing hangs on lines, a kettle steams. Everything is in use, nothing is new. A path leads down at the left. Nobody is in sight. Clear meadow at the front with standing room. No people unless the description names them.",
+      "ref": null,
+      "sha256": "69dfba8d5f0173e98826e6fd9470e780a1fc0e0523b56736b2aca838ad99e13b",
+      "source": "lager.png",
+      "sourceSha256": "f677519da6c9e959c9579773d973c0cb054c19f4db020e95e9a73f7f143d7c43"
+    },
+    {
+      "bytes": 17338,
+      "file": "lampen.webp",
+      "kind": "sheet",
+      "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. A sprite sheet: exactly 4 frames of the same subject in a regular 2×2 grid of equal cells, on a genuinely transparent alpha background (not a painted checkerboard, no ground, no shadow plate). The subject is the same size and in the same position in every cell and fills about 80 % of the cell height. No text, no grid lines. A single small lamp flame on a wick, warm ochre-orange with a pale yellow core, tall and teardrop shaped, its narrow base at the bottom of the cell where the wick would be. Only the flame: no bowl, no wick, no smoke, no glow halo, no background. Between the frames the flame flickers and leans a little left and right and its height changes slightly; the base stays in the same place.",
+      "ref": null,
+      "sha256": "4b7cb2819b3462342aafcb6d7f6a69a25be4327fc679612e8340d690781c4d5a",
+      "source": "lampen.png",
+      "sourceSha256": "7c2cd03d7af842f92e28d007ea7a2893f9c86944bb6d8ed7f43779582d69179d"
+    },
+    {
+      "bytes": 178228,
+      "file": "lampengang.webp",
+      "kind": "picture",
+      "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. Wide landscape composition, 16:9. A tunnel hewn into rock, shoulder-wide and long, its walls blackened with smoke, drawn as a wide side-on view so the whole length runs across the picture. At the far left a narrow stone stair climbs out of the picture to cool daylight. The smooth worn paving slopes gently down towards the right, and at the right end the tunnel opens into a side passage in darkness. Along the back wall, at one even height about 45 percent from the top, three clay bowls with unlit wicks sit on iron hooks, at about 30, 55 and 80 percent of the width, and above each bowl is a dark soot smudge shaped like a thumbprint. More hooks with bowls recede along the wall. No flame is lit anywhere; the tunnel is dim blue-black stone with only cool light from the stair. Damp stone, fish-oil stains. Empty paving at the front with standing room. No people unless the description names them.",
+      "ref": null,
+      "sha256": "120bee2acfcc2be523525def214aa700dcecbadf52d908cacb2c336a61b02c82",
+      "source": "lampengang.png",
+      "sourceSha256": "03e80200bec201864da39137cc9981d018ee880f7bb1ede0129ec497fc7d4c2f"
+    },
+    {
+      "bytes": 146198,
+      "file": "lampengang_flut.webp",
+      "kind": "picture",
+      "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. Wide landscape composition, 16:9. The same rock tunnel from the same viewpoint, now flooded to just under the ceiling: a cut-away view. Only a narrow air gap remains under the rock vault at the top, where a few topmost iron hooks stick out above the dark water surface and one single wick still burns with a small yellow flame. The water fills the rest of the picture and is clear: below the surface the submerged hooks and clay bowls, the soot-smudged wall and the worn paving at the bottom glow faintly in cold turquoise light, and the yellow flame has a trembling reflection under the surface that turns green in the dark. The stair at the far left disappears into the water; at the far right the dark side passage is a black opening. Calm open water in the middle and at the right edge, leaving space for fish. No people unless the description names them.",
+      "ref": "lampengang",
+      "sha256": "414c18ade0198d150a80652671782807ccd6c9f0f4ca425b0ecece61cd75accf",
+      "source": "lampengang_flut.png",
+      "sourceSha256": "6fa7fd84f33c0e98d7a876a1585424d61637130c2f369dc9a45d541e166ca834"
+    },
+    {
+      "bytes": 59224,
+      "file": "lir.webp",
+      "kind": "sheet",
+      "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. A sprite sheet: exactly 4 frames of the same subject in a regular 2×2 grid of equal cells, on a genuinely transparent alpha background (not a painted checkerboard, no ground, no shadow plate). The subject is the same size and in the same position in every cell and fills about 80 % of the cell height. No text, no grid lines. An ordinary human girl of about eight, standing, seen from the front at a slight three-quarter angle: natural light skin, cold-reddened at the nose and hands, round ordinary human ears, no gills, no webbing, no scales. Wet dark hair stuck to her face and head, a thin small frame, silt under her fingernails, bare feet. She wears a plain dark wool smock, too thin for the weather. Around her neck on a plain cord hangs a thumb-sized disc of milky salt glass with scratched marks. She wraps her arms around herself and shivers, watching with wary eyes. Full figure from hair to bare feet. Between the frames only a small shiver of her shoulders and arms moves; body, face, clothes and feet stay exactly the same.",
+      "ref": null,
+      "sha256": "026eb87dc51dbf94cd544abee2416ef1659e20a7e1405c007289aac7f9ce392e",
+      "source": "lir.png",
+      "sourceSha256": "9ba84406f579c619a19f34f9b8c136a24c262b97714fd6221b114863675aa7ae"
+    },
+    {
+      "bytes": 59736,
+      "file": "lir_singt.webp",
+      "kind": "sheet",
+      "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. A sprite sheet: exactly 4 frames of the same subject in a regular 2×2 grid of equal cells, on a genuinely transparent alpha background (not a painted checkerboard, no ground, no shadow plate). The subject is the same size and in the same position in every cell and fills about 80 % of the cell height. No text, no grid lines. The same ordinary human girl, same face, same wet dark hair, same plain dark wool smock, same cord with the salt-glass disc, bare feet. She stands upright with her face slightly raised, her mouth a little open as if humming one low tone, eyes half closed, arms loosely at her sides. Round human ears, natural skin, no gills, no webbing, no scales. Full figure from hair to bare feet. Between the frames only her chin and her throat move a little; body, face, clothes and feet stay exactly the same.",
+      "ref": "lir",
+      "sha256": "8b21652019fea504e74e0382e9663444d85363503f31516a8b005fb0ce680cbb",
+      "source": "lir_singt.png",
+      "sourceSha256": "bbef0aa4176e609847dcbee1f3f9f8261de0e36694eb48be5b62fc70fad6026e"
+    },
+    {
+      "bytes": 310068,
+      "file": "markt.webp",
+      "kind": "picture",
+      "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. Wide landscape composition, 16:9. A market square of cobbles between tall gabled houses on a grey morning with a little thin mist. The upper storeys are dry plastered, the ground-floor shop fronts are shuttered with nailed boards, and under every house door a second, smaller, round door sits just above the ground. The stalls stand empty, torn cloth scraps flutter from the stall poles, one basket lies on its side. Cart tracks run away to the north through a gap between the houses at the back. At the right of the picture, at about 72 percent of the width, a tall weathered wooden gauge post with deep notches like scars stands in the cobbles. At the back right, a broad flight of stone steps rises towards a hall with a heavy roof. A passage on the left leads away. Empty open cobbles at the front with standing room. No people unless the description names them.",
+      "ref": null,
+      "sha256": "728d9e3afd95e9a81984ef6ba04ef746cf2d875741b973aa4910c16e7b1370fc",
+      "source": "markt.png",
+      "sourceSha256": "b2125e4a8437254ffe2c958fa8f8b3129d84e7171b7cd1975aa8dc8f76c6c1a3"
+    },
+    {
+      "bytes": 225310,
+      "file": "markt_flut.webp",
+      "kind": "picture",
+      "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. Wide landscape composition, 16:9. The same market square from the same viewpoint, now flooded up to the shop shutters: seen from a boat, the water surface runs across the picture at about 55 percent height, rippled by surges. Under the surface, dimly visible in cold turquoise light, lie the cobbles, the stalls, benches and baskets; one wooden table floats on the surface like a raft. Of the gauge post at the right only its tip sticks out. The upper storeys of the gables rise above, dry and grey. At the back right the stone steps climb out of the flood towards the heavy roofed hall. Open dark water at the left edge. No boat and no figure in the picture. No people unless the description names them.",
+      "ref": "markt",
+      "sha256": "03181201a895826711b8bc7bf32454da0cb3b7df3940e981673ea5b990f3a428",
+      "source": "markt_flut.png",
+      "sourceSha256": "721bb7c595c92851d97490372857ce5fc1bad53af24e8074ee2fff4990c684d1"
+    },
+    {
+      "bytes": 247168,
+      "file": "markt_nass.webp",
+      "kind": "picture",
+      "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. Wide landscape composition, 16:9. The same market square from the same viewpoint, now with knee-deep flat grey water lying over the cobbles. The shuttered shop fronts and the stalls stand in it, long fronds of seaweed hang from the stall posts, the gauge post stands deeper in the water than it should and its lowest notches are gone, small silver fish dart in the shallow water. In two of the upper windows the shutters are open and the dim pale shapes of old people look down, motionless. Soft grey light and reflections of the gables in the water. The steps up to the hall at the back right are dry. No people unless the description names them.",
+      "ref": "markt",
+      "sha256": "be2d033dab4b87f05346e4a91c8cc4c55e83491f8915b048fb41852c0b6baf50",
+      "source": "markt_nass.png",
+      "sourceSha256": "40691ba8f95593e1f32f4c9d81c2130283138387606e3bc4ce93fe5f6a603119"
+    },
+    {
+      "bytes": 256628,
+      "file": "muehle.webp",
+      "kind": "picture",
+      "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. Wide landscape composition, 16:9. A tidal mill: a loud open timber mill hall with a yard, nothing in it still. At the left, at about 28 percent of the width, a wooden flume with the empty axle bearings and posts of a mill wheel, water pouring through it, white salt crust on the timbers. In the middle, stone saws with iron blades cutting through stone blocks, grit in the air. At the right a lifting frame with chains hauling up a stone block and letting it fall. In the yard stacks of ashlar blocks for a dike. At the lower right a reading desk with thick account books lying open, flour and stone dust on the pages, unreadable scribbles only. At the very right a wooden stair climbs up out of the picture. Pale dust haze. Clear floor at the front. No people unless the description names them.",
+      "ref": null,
+      "sha256": "ad87918c95fbfd742cc5d8285e22bb132c888a1c73d1b0adf74703af1b4635b9",
+      "source": "muehle.png",
+      "sourceSha256": "5bccc4b885719d53018e24a3c181e3fdb70607837741d3a3be04dabf3ca8e8d6"
+    },
+    {
+      "bytes": 234970,
+      "file": "muehlrad.webp",
+      "kind": "sheet",
+      "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. A sprite sheet: exactly 4 frames of the same subject in a regular 2×2 grid of equal cells, on a genuinely transparent alpha background (not a painted checkerboard, no ground, no shadow plate). The subject is the same size and in the same position in every cell and fills about 80 % of the cell height. No text, no grid lines. A wooden mill wheel seen from the side as a circle with twelve flat paddles evenly spaced round the rim, the paddles crusted white with salt, eight spokes, an iron hub. Only the wheel: no flume, no water, no house. Between the frames the wheel turns slowly clockwise by exactly 7.5 degrees, so the paddles shift a little each time; the wheel stays the same size and in the same place in every cell.",
+      "ref": null,
+      "sha256": "348dd561643dd08f1d321cecc8b780b5f9e3db04bc045e3a315b9b13ba2e3dde",
+      "source": "muehlrad.png",
+      "sourceSha256": "5059eca165b0a32a3f202a62a1e7608e7b5afee867db681f519851f553dfa1aa"
+    },
+    {
+      "bytes": 216550,
+      "file": "naar_umrisse.webp",
+      "kind": "sheet",
+      "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. A sprite sheet: exactly 4 frames of the same subject in a regular 2×2 grid of equal cells, on a genuinely transparent alpha background (not a painted checkerboard, no ground, no shadow plate). The subject is the same size and in the same position in every cell and fills about 80 % of the cell height. No text, no grid lines. Hints of someone in the water, never a whole figure: a few bold pale glowing turquoise (#8fe3d6) brush lines forming only a fragment, the curve of a shoulder and back, an arc of an arm with a webbed hand, long trailing hair strands, cut off by the edge of the shape; no face, no head, no complete body. Opaque brush strokes with crisp edges, a deep teal contour, no soft transparent glow. Between the frames the fragment drifts slightly and the strands wave; it stays in the same place in the cell.",
+      "ref": null,
+      "sha256": "e261b04f30f1c274964a9ffaaad9c052d46b7e0645a020bc94484e107aa7c54e",
+      "source": "naar_umrisse.png",
+      "sourceSha256": "1d9e5182f22aafef6ef1e1a053fa048a71facdc65aab5f472d9c7e3c7cabbd66"
+    },
+    {
+      "bytes": 115416,
+      "file": "odalys.webp",
+      "kind": "sheet",
+      "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. A sprite sheet: exactly 4 frames of the same subject in a regular 2×2 grid of equal cells, on a genuinely transparent alpha background (not a painted checkerboard, no ground, no shadow plate). The subject is the same size and in the same position in every cell and fills about 80 % of the cell height. No text, no grid lines. A woman of about fifty, the miller master and head of the mill council: very straight in the back, grey-streaked dark hair tied back tightly, strong calm face with measuring eyes, a dark teal wool dress with a long apron, flour dust in the folds of her sleeves, sturdy leather shoes. In her left hand she holds a wax tablet crowded with fine scratched tally marks, her right hand rests steady at her side. She looks straight at the viewer as if counting them. Full figure from hair to shoes, seen from the front at a slight three-quarter angle. Between the frames only her eyes blink and her right hand makes a small movement; body, face, clothes and feet stay exactly the same.",
+      "ref": null,
+      "sha256": "bf7561f1c2a2ac1516cf7a85f4f5474ce08246a6519d2992dcd36e62e01ccae6",
+      "source": "odalys.png",
+      "sourceSha256": "e5d4ee3c98ef915ce18814c71da0c7e6ca9dd60a04811f2d6d6aa1730010cb78"
+    },
+    {
+      "bytes": 205440,
+      "file": "prolog.webp",
+      "kind": "picture",
+      "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. Wide landscape composition, 16:9. The same hut as in the attached picture, from the same viewpoint, at the evening of the handover. Old Tam lies on the cot with the rest of him under the grey wool blanket, seen small and from a distance, his hands flat on the blanket, his face turned away towards the candle that burns on the stool beside his head. The thick leather book lies open on the chest below the last entry, its page below the final line empty. The notched walking staff leans on the wall. Beside the cot head a long wooden pole with an iron hook and a small horn lantern leans within reach. Warm candle glow in a cold blue dusk, the door ajar to a violet-orange evening sky over fields. Quiet, still, a little sad. No people unless the description names them.",
+      "ref": "tam",
+      "sha256": "de2a0bcb2f384f636315fd4ce167969305e737315ecec19281df701ee256b201",
+      "source": "prolog.png",
+      "sourceSha256": "9356b92d04070d0ee40fb9228e2270dcbfcf82c2e3070cf5b89c94a282a5a694"
+    },
+    {
+      "bytes": 188544,
+      "file": "rathalle.webp",
+      "kind": "picture",
+      "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. Wide landscape composition, 16:9. A tall hall of timber beams and grey stone with high small windows far above head height, cool light with dust. In the middle at the back a very long oak council table with knife notches, wax stains and rings of cups, narrow benches on both sides; the places are rubbed bare, only the seat in the middle has a dip. On the walls rows of chalk and charcoal tally strokes and crowded columns of scribbles that overwrite each other, too small to read. In the corner a huge cold hearth. It is draughty; a curtain and a banner hang still. Doors at the left and right and steps going down at the side. Empty stone floor at the front with plenty of standing room. No people unless the description names them.",
+      "ref": null,
+      "sha256": "3e74b1f4069bd8a2e1cd40c2f22956c51d272ce43ad4ade34266f4c7ce747ac1",
+      "source": "rathalle.png",
+      "sourceSha256": "a9052c190060d015e2485f869a0468403f1488989ae9b0e0ab354f67b5419a8f"
+    },
+    {
+      "bytes": 84888,
+      "file": "reiher.webp",
+      "kind": "sheet",
+      "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. A sprite sheet: exactly 4 frames of the same subject in a regular 2×2 grid of equal cells, on a genuinely transparent alpha background (not a painted checkerboard, no ground, no shadow plate). The subject is the same size and in the same position in every cell and fills about 80 % of the cell height. No text, no grid lines. A grey heron standing still on its long legs, seen from the side, its neck bent and its beak pointed down at the ground, as if watching for something. Only the bird, no ground, no grass, no shadow. Full figure from beak to feet. Between the frames only the neck feathers stir and the head moves a very little; the body and legs stay exactly the same.",
+      "ref": null,
+      "sha256": "82adfd59e3a0484cc3f876863112b13ad539b8c3ea5b5ed18f29c760bed62cc7",
+      "source": "reiher.png",
+      "sourceSha256": "7ab83610088114fe1b7303978d8f213234e24da6b3d8b43d6ae464067e4176f0"
+    },
+    {
+      "bytes": 210154,
+      "file": "schilf.webp",
+      "kind": "sheet",
+      "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. A sprite sheet: exactly 4 frames of the same subject in a regular 2×2 grid of equal cells, on a genuinely transparent alpha background (not a painted checkerboard, no ground, no shadow plate). The subject is the same size and in the same position in every cell and fills about 80 % of the cell height. No text, no grid lines. A tuft of tall reeds with dry ochre and green blades and brown seed heads, growing from one spot at the bottom of the cell, about man-high, seen from the side. Cut-out object only: the background around the reeds is completely empty transparent alpha, no paper, no wash, no mist, no ground, no water, no shadow. Between the frames the whole tuft sways a little in the wind, bending a few degrees to one side and back; the roots stay in the same place.",
+      "ref": null,
+      "sha256": "086384c80bd629e9e968e40f407df3f1b37f6c44779e8ccbd0cd85b2fec4760a",
+      "source": "schilf.png",
+      "sourceSha256": "62cd078fc9e5f733e8db33751341f7f32170120dbbc4c0e62d588766c7ae014f"
+    },
+    {
+      "bytes": 202860,
+      "file": "schrein.webp",
+      "kind": "picture",
+      "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. Wide landscape composition, 16:9. Inside a dome at the end of a sunken lane, built of shell limestone and glass shards, dry inside and still, cold bluish light. All round the curved wall stand stained-glass pictures in lead frames, blue and amber, with shapes that are not at first readable. In the middle front of the floor lies a dark round lower glass plate set into the stone. At the front left a pool of dark water touches the floor, with an iron ring set in the stone and a rope end hanging into the water; no boat. A narrow stone opening leads up at the left. Salt on the stone. Clear floor around the dark glass plate. No people unless the description names them.",
+      "ref": null,
+      "sha256": "bb8c0f89acf47029d6d5a77257f276909208ea54a84cee403229e5a913dfb13f",
+      "source": "schrein.png",
+      "sourceSha256": "678ef37c669be51de333cbbc3513b1cee942fb062c2fcf73f0c50cd7a40ebfc6"
+    },
+    {
+      "bytes": 291046,
+      "file": "schuppen.webp",
+      "kind": "picture",
+      "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. Wide landscape composition, 16:9. Interior of a boatbuilder's shed. Roof ribs of curved timbers hang like the ribs of a whale under the roof, plane shavings lie in waves on the floor. Rows of tar barrels along the left side, against the back wall dike stones stacked and numbered in chalk with abstract tally strokes. In the right half of the picture a wide empty timber slip, a ramp of planks with rollers, slopes down towards the big open double doors, which look out on a bright river shore; the slip is empty, no boat on it. On a nail on the wall hangs a rope with a thick knot that never came undone. A roof hatch with a wooden ladder leads up at the back right. It smells of tar and wood; warm ochre light from the doors. Clear floor in front of the barrels with standing room. No people unless the description names them.",
+      "ref": null,
+      "sha256": "217a909abf987e0bdf61b58852dad63868c2d63cf31bc82c279c3480520ea73f",
+      "source": "schuppen.png",
+      "sourceSha256": "815b157c0b687936091563ac4a597374684446baaa07bd31e322930b541bc0fb"
+    },
+    {
+      "bytes": 266316,
+      "file": "schuppen_flut.webp",
+      "kind": "picture",
+      "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. Wide landscape composition, 16:9. The same shed from the same viewpoint, now flooded to chest height, the water surface running across the picture at about 60 percent. The slip is under water, with the big doors half submerged. Tar barrels float and bump against each other, plane shavings form a pale carpet on the water, green light falls through gaps in the roof and wanders across the wall of numbered stones. The ladder to the roof hatch at the back right stands in the water. A frayed rope drifts. Clear open water in the middle right. No boat and no figure in the picture. No people unless the description names them.",
+      "ref": "schuppen",
+      "sha256": "a5ccf73ec249873d312eee987115db64767f4c0de97d0709d8136257b03bec03",
+      "source": "schuppen_flut.png",
+      "sourceSha256": "ccb63e1766c57e2eaa477b22622447f6651a405e4b69b6a218440d31aeab9c0d"
+    },
+    {
+      "bytes": 211414,
+      "file": "schwellenhaus.webp",
+      "kind": "picture",
+      "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. Wide landscape composition, 16:9. The lower half of a house that belongs to the sea people, a quiet stone room that seems to be waiting. On the back wall at right the double hearth: above, a fire hearth with an iron grate and grey cold ash, a soot streak rising to the ceiling; directly below it the water hearth, a round stone basin knee high, its water steaming gently with red glowing stones shimmering under the surface. Low and round just above the floor, to the left of the hearth, a round flood door of planks with an iron band, white with salt along the lower edge, a bolt on the inner side. Right in the middle of the room a flat stone worn hollow by a hundred gifts, with abstract worn scratches on its rim; it is completely empty. At the foot of the water hearth, a bed of damp seaweed shaped like a nest, empty. At the far left a stone stair climbs out of the picture. Blue stone dusk, with the red hearth glow the only warm light. Clear empty floor in front of the stone. No people unless the description names them.",
+      "ref": null,
+      "sha256": "661e642a97a3a0229904490324d472a219ba071e24fece6935f3546a21256782",
+      "source": "schwellenhaus.png",
+      "sourceSha256": "0fe5c8f9da492362fba16b3ec02b507d30d21801f5ccb908110ac355246a6530"
+    },
+    {
+      "bytes": 178902,
+      "file": "schwellenhaus_flut.webp",
+      "kind": "picture",
+      "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. Wide landscape composition, 16:9. The same room from the same viewpoint, now completely drowned: seen from just above the water surface, which runs as a rippling silver-turquoise line high in the picture with only the top of the vaulted ceiling and the stair doorway at the far left above it. Below the surface the whole room is visible in clear cold water: both hearths deep down, the water hearth a single spot of red in the darkness, the seaweed nest rising and sinking on the current, the round flood door wide open at the left with water streaming through it, the flat stone on the floor. The water glows by itself in blue-green turquoise (#8fe3d6). A stone stair on the left wall rises out of the water to a doorway above the surface. Calm dark water at the right edge. No boat and no figure in the picture. No people unless the description names them.",
+      "ref": "schwellenhaus",
+      "sha256": "7dd0914ce34bc06091433d54368494bb723de4d618df0816880451cb2d340fea",
+      "source": "schwellenhaus_flut.png",
+      "sourceSha256": "5dc64126c719db8c21a00fb483799de94eeae4957e09f6bc2e7010bb16c970a5"
+    },
+    {
+      "bytes": 190626,
+      "file": "schwellenhaus_nass.webp",
+      "kind": "picture",
+      "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. Wide landscape composition, 16:9. The same stone room with the double hearth, flood door, flat worn stone and seaweed nest, from the same viewpoint, now with knee-deep grey-green water standing across the whole floor. The water came over the threshold: the flat stone sticks out of it like a small island, the lower stair steps are under water, the seaweed nest floats low, and only a dim red glow under the surface shows where the water hearth basin is. The round flood door stands open and a few small silver fish drift through the gap. Torn green seaweed shreds drift against the wall. The fire hearth above stays dry with grey ash. Cold light, reflections of the hearth on the water. No people unless the description names them.",
+      "ref": "schwellenhaus",
+      "sha256": "9f90553c4e265cca2fb6b0aeb2e7afdeb872db28fdde94e7693233bb3057fc29",
+      "source": "schwellenhaus_nass.png",
+      "sourceSha256": "06281842404ab4a90640ea92a8473fd205e5a4cef883d40688046e9696d188b2"
+    },
+    {
+      "bytes": 102360,
+      "file": "sela.webp",
+      "kind": "sheet",
+      "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. A sprite sheet: exactly 4 frames of the same subject in a regular 2×2 grid of equal cells, on a genuinely transparent alpha background (not a painted checkerboard, no ground, no shadow plate). The subject is the same size and in the same position in every cell and fills about 80 % of the cell height. No text, no grid lines. A young woman of eighteen, a dike draughtswoman: slim, restless, ink stains on her thumb, linen drawing rolls under one arm, a pencil behind her ear and another stuck in her hair knot, sleeves rolled up, a linen smock with an ochre apron and practical boots. Her gaze flicks sideways towards a door as if someone could come in any moment. Full figure from hair to boots, seen from the front at a slight three-quarter angle. Between the frames only her head turns a little and her free hand fidgets; body, clothes and feet stay exactly the same.",
+      "ref": null,
+      "sha256": "7c9c87eba4b65ac4abcdd965d3f7924503f22ce29187ec48288b7f1fd12be750",
+      "source": "sela.png",
+      "sourceSha256": "ad7c3903b3a470e0bc7516bb3c898fd5045519d3cf8a09bd52fdb55ca2f41a82"
+    },
+    {
+      "bytes": 278886,
+      "file": "siel.webp",
+      "kind": "picture",
+      "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. Wide landscape composition, 16:9. A sluice passage through a dike, wide enough for two boats, seen from the landward side. In the middle a wooden sluice gate in an oak frame hangs on two chains over the water; the frame has empty mortise holes for a second layer of planks. At the left, at about 20 percent of the width, the winch with its crank and rusty chain links. In holders along the frame stand dark oak wedges, an arm long, and a heavy hammer with a black handle leans beside them. The stone joints are partly unfilled with soft mortar, and in one place a thin lath is wedged where a strut should be. Water gurgles in the stone below. Grey sea light over the gate's crown. In front a plank walkway with standing room, at the right a low stone edge to the water. No people unless the description names them.",
+      "ref": null,
+      "sha256": "a5e693a0870ed1127148ae8e31430745b463fb7cb642f7565c7975aa420cd0fc",
+      "source": "siel.png",
+      "sourceSha256": "759b415cb4015c42163844532fe815bc0cad344bed0e4ee6f758e0e0d5b0598a"
+    },
+    {
+      "bytes": 180344,
+      "file": "sprecherin.webp",
+      "kind": "sheet",
+      "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. A sprite sheet: exactly 4 frames of the same subject in a regular 2×2 grid of equal cells, on a genuinely transparent alpha background (not a painted checkerboard, no ground, no shadow plate). The subject is the same size and in the same position in every cell and fills about 80 % of the cell height. No text, no grid lines. The tide speaker of the sea people: an upright standing human outline made of flowing water, with no face, graceful and dignified like someone who has waited a long time without bitterness. Drawn with a bold deep teal (#1f3a3d) contour and opaque interior filled with flowing wave lines in turquoise and shade teal, no soft transparent edges. Small bright glow points (#8fe3d6) come and go within the body like breaths. One hand is raised, palm open, as if she were showing a sign. Full figure from head to the lower end of the outline, seen from the front. Between the frames only the glow points change places and the raised hand's water ripples a little; the outline stays exactly the same.",
+      "ref": null,
+      "sha256": "1a36c6be297882b30291fbedac6f788cee6564168e94b824829e802f05da377f",
+      "source": "sprecherin.png",
+      "sourceSha256": "21d413a698dfd131a400d39905912fd8450ef0e6ab512f6074c15e1247835bb8"
+    },
+    {
+      "bytes": 203154,
+      "file": "tam.webp",
+      "kind": "picture",
+      "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. Wide landscape composition, 16:9. Interior of a tiny stone and timber hut under a hillside, four paces wide, at evening, lit by one candle. Right of centre a low wooden cot against the wall, its grey wool blanket thrown back, the straw pallet rumpled but empty. On a three-legged stool at about 30 percent of the picture width stands a burnt-down candle stub in a clay dish with a small steady flame; its warm ochre glow lights the stool and the floor. Beside the stool at the left a wooden chest with a thick leather book lying open on it, water stains on the pages, only unreadable brown scribbles. A worn walking staff with a polished knob leans against a post at the right. In the far right corner a small stove of fieldstones with an iron hook and a pot, and under its grate a shallow dry stone basin full of wood shavings. At the far left of the floor a dark stair opening with steps leading down; in the back wall a plank door and a small window with cool blue dusk outside. Smoke-darkened beams, herbs hung to dry. Clear empty floor at the front with standing room. No people unless the description names them.",
+      "ref": null,
+      "sha256": "dbbdfb40bbd2953627c4872661d9421a2a4a1b0094fbc13587e39afc9d5b083e",
+      "source": "tam.png",
+      "sourceSha256": "6671b2f7bc5cfb55bcc72f90630d0ffa3269fdeb5755279248f11d3d6c1641f1"
+    },
+    {
+      "bytes": 302774,
+      "file": "tam_liegt.webp",
+      "kind": "sheet",
+      "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. A sprite sheet: exactly 4 frames of the same subject in a regular 2×2 grid of equal cells, on a genuinely transparent alpha background (not a painted checkerboard, no ground, no shadow plate). The subject is the same size and in the same position in every cell and fills about 80 % of the cell height. No text, no grid lines. An old man of seventy lying on his side on a thin straw pallet, covered to the waist with a grey-brown wool blanket, seen from a little further away so the whole body from head to the blanket's foot end is visible. Calm weathered face with white stubble and thin white hair, a rumpled undyed wool shirt, head on a flat bolster, eyes turned to the left. His two hands pull the blanket straight, smooth it, pull it again. No candle, no stool, no furniture, no background: only the man, the blanket, the bolster and the thin pallet. Between the frames only his hands and the edge of the blanket move a little; body, face and pallet stay exactly the same.",
+      "ref": null,
+      "sha256": "0b1cbc41e9f2386b90accd2dd7022a77954e7592e94bbfebb1f3f653645264dc",
+      "source": "tam_liegt.png",
+      "sourceSha256": "e30c7305313ff2f2f3d09ee15f8f0d71f278d2e6eda754737ea985f6476e0625"
+    },
+    {
+      "bytes": 224434,
+      "file": "treckpfad.webp",
+      "kind": "picture",
+      "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. Wide landscape composition, 16:9. A worn track over upland, deep cart ruts filled with pebbles, grass in the middle; gorse on both sides. At the right edge of the track lies a flat heap of fieldstones as high as a child, one stone on top with lichen on it and tiny scratches. The ruts are seven years old and older, all running the same direction, uphill to a ridge. Moss only on the north side of the heap. Cool morning light, a wide sky. No people unless the description names them.",
+      "ref": null,
+      "sha256": "55c9f7628053de10d6669c65ad7d29e1924546be98b544ad81a769a747c1039e",
+      "source": "treckpfad.png",
+      "sourceSha256": "5c9db75ab7d7a24de35c8fd34c16818763464b689c34c471c087b5716947a3b7"
+    },
+    {
+      "bytes": 287044,
+      "file": "turm.webp",
+      "kind": "picture",
+      "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. Wide landscape composition, 16:9. Inside a bell tower at its open top: a spiral stair of narrow steps winds up along the wall, the handrail is a rope. Under the open timber roof hangs a bronze bell stained green, its rope reaching down to the floor. On the wall at the right a mannshoch stone tablet with two rows of weathered abstract signs worn smooth by the wind; at its foot two small child hands are pressed side by side into the stone, one slimmer with longer fingers. Through narrow slits the valley lies spread out: roofs, hillside, the sea as a grey strip. Wind, bright pale light. Clear floor in front. No people unless the description names them.",
+      "ref": null,
+      "sha256": "954e54a72c5908c65c1932692adecaa9edc44d96825718f5fee7552cbd51f5cb",
+      "source": "turm.png",
+      "sourceSha256": "54bdd2cad07ac883a94093f0471e21b73e06fd3ac36971b44d787af85f3bda0f"
+    },
+    {
+      "bytes": 163358,
+      "file": "wenna.webp",
+      "kind": "sheet",
+      "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. A sprite sheet: exactly 4 frames of the same subject in a regular 2×2 grid of equal cells, on a genuinely transparent alpha background (not a painted checkerboard, no ground, no shadow plate). The subject is the same size and in the same position in every cell and fills about 80 % of the cell height. No text, no grid lines. A small old woman of eighty-one leaning forward on her elbow, drawn from the waist up, the cut-off bottom edge a clean straight horizontal line. White hair under a plain linen cap, a kind sharp face with a warm smile, a faded grey-green wool bodice. One small hand rests on a flat ledge at her side; the other holds up a faded blue cloth that she lets flutter on purpose. Seen from the front. Cut-out figure only: no window, no frame, no wall, no paper border, no background. Between the frames only the blue cloth flutters and her head tilts a little; body, face and clothes stay exactly the same.",
+      "ref": null,
+      "sha256": "6584df70a502f949aacbc210d642bb523713a2861ed5cbda12fe50b939d90571",
+      "source": "wenna.png",
+      "sourceSha256": "345aea3a73de81077d8aba5be81292950754f5bd3c70f403d68cab7f48daa4e7"
+    },
+    {
+      "bytes": 212030,
+      "file": "werkstatt.webp",
+      "kind": "picture",
+      "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. Wide landscape composition, 16:9. A draughtswoman's workshop in warm lamp light: a long table under the window with rolls of drawing linen stacked, ink jars in a neat row by size, a brass compass, a measuring rod of knotted cord. On the right wall the dike plan hangs pinned at its corners: a long ink drawing of a dike running into the sea with a small box at its end. A small stove glows warm. Everything lies at right angles, except one chewed quill at the table edge. Shelves with rolled linen. Clear floor in the middle with standing room. No people unless the description names them.",
+      "ref": null,
+      "sha256": "f76aad9aae7236aa631cd794bc2762baf81d737292a8932257e18d628423a1aa",
+      "source": "werkstatt.png",
+      "sourceSha256": "8d4183ae8e3ba057974f89ba3bfd6c45a449080b4c42144efd30ec711772c576"
+    }
+  ],
+  "note": "Original generated art for AuraGo AuraSaga; not copied from any third-party game or asset pack.",
+  "story": "fantasy",
+  "tool": "Codex CLI, built-in image generation (codex exec, low reasoning effort)",
+  "version": 1
+}

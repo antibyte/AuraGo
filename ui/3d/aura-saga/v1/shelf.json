@@ -2,6 +2,23 @@
   "v": 1,
   "stories": [
     {
+      "id": "fantasy",
+      "shelf": true,
+      "order": 1,
+      "sourceLocale": "de",
+      "locales": ["de"],
+      "endings": 5,
+      "look": {
+        "palette": { "ink": "#1f3a3d", "paper": "#efe6d0", "accent": "#c8873a", "shade": "#3f6f6a", "glow": "#8fe3d6" },
+        "type": "serif",
+        "ornament": "wave"
+      },
+      "title": { "de": "Das siebte Jahr" },
+      "tagline": { "de": "Sechs Jahre Land, ein Jahr Wasser, und keiner sieht den anderen." },
+      "art": ["aecker", "aecker_flut", "becken", "brannoch", "brunnenplatz", "brunnenplatz_flut", "cover", "deich", "ending_alter_pakt", "ending_ewiger_deich", "ending_geteiltes_jahr", "ending_pfandkind", "ending_wilde_flut", "fische", "furt", "furt_flut", "gasse", "gasse_flut", "glyphs_flutworte", "grund", "gwyll", "kahn", "klippe", "lager", "lampen", "lampengang", "lampengang_flut", "lir", "lir_singt", "markt", "markt_flut", "markt_nass", "muehle", "muehlrad", "naar_umrisse", "odalys", "prolog", "rathalle", "reiher", "schilf", "schrein", "schuppen", "schuppen_flut", "schwellenhaus", "schwellenhaus_flut", "schwellenhaus_nass", "sela", "siel", "sprecherin", "tam", "tam_liegt", "treckpfad", "turm", "wenna", "werkstatt"],
+      "atlas": true
+    },
+    {
       "id": "probe",
       "shelf": "dev",
       "order": 99,

@@ -278,7 +278,7 @@
                 x: at ? num(at.x, 0, 1, 0.5) : AUTO_X[(auto - 1) % AUTO_X.length],
                 y: at ? num(at.y, 0, 1, 0.88) : 0.88,
                 layer: at ? Math.round(num(at.layer, 0, 2, 1)) : 1,
-                scale: 1, flip: false, h: null, hit: { kind: 'person', id: id }
+                scale: at ? num(at.scale, 0.2, 3, 1) : 1, flip: at ? at.flip === true : false, h: null, hit: { kind: 'person', id: id }
             });
         });
         const defs = obj(pack.story.sprites);

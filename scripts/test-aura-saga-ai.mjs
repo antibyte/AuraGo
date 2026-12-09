@@ -433,7 +433,9 @@ const PACKFILES = readPackFiles(PROBE);
 const EN = readJson('ui/lang/aura-saga/en.json');
 const DE = readJson('ui/lang/aura-saga/de.json');
 const TABLE = readJson('ui/3d/aura-saga/v1/probe/text/de.json');
-const SHELF = readJson('ui/3d/aura-saga/v1/shelf.json');
+const SHELF_FILE = readJson('ui/3d/aura-saga/v1/shelf.json');
+// the suite drives the dev interim: the probe alone on the shelf (a public story hides it)
+const SHELF = Object.assign({}, SHELF_FILE, { stories: SHELF_FILE.stories.filter((e) => e.id === 'probe') });
 const AIVAL = { id: 'w1', paragraphs: ['Der Nebel hebt sich ueber dem Steg.'], grade: 'nacht', options: [{ label: 'Mitgehen', bundle: 'mut' }, { label: 'Zusehen' }], fact: 'Der Fremde half mit.' };
 const TRAUM = { id: 'w2', paragraphs: ['Im Traum rauscht der Fluss.'] };
 

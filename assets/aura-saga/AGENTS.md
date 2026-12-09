@@ -281,7 +281,7 @@ costs the effect, not the game: run the linter.
   and an interior keeps its own light.
 - Places: `fx`, `ambience`, `grade`, `drift` (slow camera drift, default true; it needs a picture), `sprites`,
   `hotspots` (`{ "kind": "thing" | "person" | "exit", "id", "rect": [x, y, w, h] }`, so the stage can be clicked) and
-  `stand` (`{ "<person>": { "x", "y", "layer" } }`). A variant may replace `sprites`, `fx`, `ambience`, `grade` and
+  `stand` (`{ "<person>": { "x", "y", "layer", "scale", "flip" } }`; `scale` 0.2 to 3 and `flip` are optional and default to 1 and false, so a close interior can draw its people larger). A variant may replace `sprites`, `fx`, `ambience`, `grade` and
   `hotspots`. Without art the stage is not clickable and the chips are the way in.
 - Cues: the effect `{ "cue": { "kind": "music" | "sfx" | "sprite" | "fx" | "grade", "id": … } }` in any `do` list changes
   the presentation from then on; `"id": "none"` clears it (for `sfx` nothing is kept, it plays once). Cues stay in
@@ -309,6 +309,7 @@ costs the effect, not the game: run the linter.
 - `assets/aura-saga/stories/<story>/art-spec.json` is the single source of art: every prompt and every processing
   parameter (pictures 1600x900, sheets as a grid with `cellH`, `refH` and clips). The builder writes `art/`, `atlas.json`,
   `provenance.json` and the shelf entry's `art` list and `atlas` flag; never edit those by hand.
+  The optional top-level `pictureQuality` (integer 40..95, default 80) sets the WebP quality of pictures (sheets stay lossless-ish); lower it for a story that would break the 18 MiB budget.
 - Builder (Python 3.13 with Pillow), with `CODEX` set to the Codex binary (else `codex` on `PATH`):
   `py -3.13 scripts/build-aura-saga-art.py gen <story> [ids] [--force [ids]]` (one image per Codex call, four at a time,
   reuses raws that exist), `... build <story>` (crop, scale, clean alpha, encode WebP, check everything before writing),

@@ -10,7 +10,9 @@ const plain = (v) => JSON.parse(JSON.stringify(v));
 const EN = readJson('ui/lang/aura-saga/en.json');
 const DE = readJson('ui/lang/aura-saga/de.json');
 const TABLE = readJson('ui/3d/aura-saga/v1/probe/text/de.json');
-const SHELF = readJson('ui/3d/aura-saga/v1/shelf.json');
+const SHELF_FILE = readJson('ui/3d/aura-saga/v1/shelf.json');
+// the suite drives the dev interim: the probe alone on the shelf (a public story hides it)
+const SHELF = Object.assign({}, SHELF_FILE, { stories: SHELF_FILE.stories.filter((e) => e.id === 'probe') });
 const FILES = readPackFiles(DIR);
 
 function setup(opts) {

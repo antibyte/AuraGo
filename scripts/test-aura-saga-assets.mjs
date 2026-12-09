@@ -122,7 +122,7 @@ await check('a provenance sha256 that does not match is an error', () => {
 await check('a listed name that nothing uses is an error', () => {
     const root = copyProbe();
     fs.copyFileSync(packFile(root, 'probe', 'art', 'steg.webp'), packFile(root, 'probe', 'art', 'zz_spare.webp'));
-    editJson(packFile(root, 'shelf.json'), (s) => { s.stories[0].art.push('zz_spare'); });
+    editJson(packFile(root, 'shelf.json'), (s) => { s.stories.find((x) => x.id === 'probe').art.push('zz_spare'); });
     expectError(root, (t) => t.includes('zz_spare') && t.includes('not used'), 'unused name reported');
 });
 
@@ -154,7 +154,7 @@ await check('art removed while the pack keeps its sheets is an error, and a pict
     const root = copyProbe();
     fs.rmSync(packFile(root, 'probe', 'art'), { recursive: true });
     fs.rmSync(path.join(root, 'assets', 'aura-saga', 'stories', 'probe', 'art-spec.json'));
-    editJson(packFile(root, 'shelf.json'), (s) => { s.stories[0].art = []; delete s.stories[0].atlas; });
+    editJson(packFile(root, 'shelf.json'), (s) => { s.stories.find((x) => x.id === 'probe').art = []; delete s.stories.find((x) => x.id === 'probe').atlas; });
     expectError(root, (t) => t.includes('not in the atlas'), 'used sheet without an atlas reported');
     assert.ok(checkAssets(root, 'probe').some((f) => f.level === 'warning' && f.text.includes('no art')), 'picture without art warns');
 });

@@ -87,6 +87,17 @@ await check('describe merges place, variant, sticky', () => {
     assert.ok(SG.scene.describe(rich, start.state, none()).sprites.length > 0, 'the same place has sprites without the picture');
 });
 
+await check('a stand entry may carry scale and flip; without them a person is drawn as before', () => {
+    const sized = build((f) => { f.places.steg.stand = { faehrmann: { x: 0.4, y: 0.9, scale: 1.6, flip: true } }; });
+    const a = SG.scene.describe(sized, start.state, none()).sprites.find((s) => s.key === 'person:faehrmann');
+    same([a.scale, a.flip], [1.6, true]);
+    const bad = build((f) => { f.places.steg.stand = { faehrmann: { x: 0.4, y: 0.9, scale: 'x', flip: 1 } }; });
+    const b = SG.scene.describe(bad, start.state, none()).sprites.find((s) => s.key === 'person:faehrmann');
+    same([b.scale, b.flip], [1, false]);
+    const c = SG.scene.describe(pack, start.state, none()).sprites.find((s) => s.key === 'person:faehrmann');
+    same([c.scale, c.flip], [1, false]);
+});
+
 await check('a variant sprite that answers for a person replaces the automatic one', () => {
     const tide = (n) => at('ufer', { meters: Object.assign({}, start.state.meters, { tide: n }) });
     const flood = SG.scene.describe(pack, tide(2), none()).sprites;
