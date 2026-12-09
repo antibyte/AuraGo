@@ -7,7 +7,8 @@
 // - a theme that follows the desktop scheme (like storymaker-code.js and Code Studio), swapped when the body's
 //   data-theme, data-fruity-mode or data-scheme changes;
 // - one editor state per file path, so switching files keeps undo history, selection and folds;
-// - F5 (onRequestRun), F12 (go to definition), Shift+Alt+F (format), Ctrl+Space (completion);
+// - F1 (onHelp with the word at the cursor, for the handbook), F5 (onRequestRun), F12 (go to definition),
+//   Shift+Alt+F (format), Ctrl+Space (completion);
 // - a status pill in the editor corner (checking, problem count, short notices), styled by the editor theme.
 // When the bundle cannot load, host shows wasbas.editor.load_failed and the promise rejects. Classic script.
 (function () {
@@ -19,6 +20,29 @@
     const CHECKING_DELAY_MS = 200;
     const MONO = 'var(--vd-mat-mono-font, var(--ds-font-mono, ui-monospace, SFMono-Regular, Consolas, monospace))';
     let codeMirrorPromise = null;
+
+    // helpWord is the handbook lookup word at the cursor for F1 (handbook Part 0 section 8). It follows the checker's
+    // word rules and lower-cases the word. A trailing $ stays, the other type suffixes go, and a member access a.b
+    // stays one word. It returns '' when the cursor is not on a word or wasbas-check.js is missing.
+    function helpWord(state) {
+        const wordAt = IDE.checkInternal && typeof IDE.checkInternal.wordAt === 'function' ? IDE.checkInternal.wordAt : null;
+        if (!wordAt || !state) return '';
+        const pos = state.selection.main.head;
+        const line = state.doc.lineAt(pos);
+        const text = line.text;
+        const hit = wordAt(text, pos - line.from);
+        if (!hit || !hit.text) return '';
+        const bare = word => word.replace(/[%!#]$/, '');
+        let word = bare(hit.text);
+        if (hit.from > 0 && text[hit.from - 1] === '.') {
+            const prev = wordAt(text, hit.from - 1);
+            if (prev && prev.to === hit.from - 1) word = bare(prev.text) + '.' + word;
+        } else if (text[hit.to] === '.') {
+            const next = wordAt(text, hit.to + 1);
+            if (next && next.from === hit.to + 1) word += '.' + bare(next.text);
+        }
+        return word.toLowerCase();
+    }
 
     // loadCodeMirror imports the bundle once; a failed import is retried on the next call. The import runs inside a
     // promise callback, so an environment without dynamic import rejects instead of throwing.
@@ -198,6 +222,15 @@
         }
 
         const ideKeys = [
+            {
+                // Without onHelp the key falls through to the desktop's F1 (the shortcuts overview).
+                key: 'F1',
+                run: target => {
+                    if (typeof o.onHelp !== 'function') return false;
+                    o.onHelp(helpWord(target.state));
+                    return true;
+                }
+            },
             {
                 key: 'F5',
                 preventDefault: true,
@@ -379,7 +412,8 @@
     }
 
     // createEditor(host, options) -> Promise<handle> (Part 0 §8.1). options: {t, api, readonly, lang, getFiles,
-    // onChange, onDiagnostics, onCursor, onRequestRun}. host needs a definite height; the editor fills it.
+    // onChange, onDiagnostics, onCursor, onRequestRun, onHelp}. host needs a definite height; the editor fills it.
+    // onHelp(word) receives the F1 word at the cursor (handbook Part 0 section 8; '' when the cursor is on no word).
     function createEditor(host, options) {
         const o = options || {};
         const translate = typeof o.t === 'function' ? o.t : key => key;

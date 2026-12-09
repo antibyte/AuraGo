@@ -100,6 +100,10 @@
 .wb-problem-code, .wb-problem-loc { color: var(--vd-theme-muted); font: 12px/1.4 var(--wb-mono); white-space: nowrap; }
 .wb-problem-msg { min-width: 0; overflow-wrap: anywhere; }
 .wb-problems-empty { padding: 8px 10px; color: var(--vd-theme-muted); }
+.wb-problem-item { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.wb-problem-item > .wb-problem { flex: 1 1 0; min-width: 0; }
+.wb-help { display: inline-grid; place-items: center; flex: 0 0 auto; width: 20px; height: 20px; margin-right: 2px; padding: 0; border: 1px solid var(--vd-mat-btn-border, var(--vd-theme-border)); border-radius: 50%; background: transparent; color: var(--vd-theme-muted); font-size: 11px; font-weight: 700; line-height: 1; cursor: pointer; }
+.wb-help:hover { background: var(--vd-mat-hover, var(--vd-theme-control-hover)); color: var(--vd-text); }
 .wb-output { padding: 6px 10px; }
 .wb-output-line { margin: 0 0 2px; font: 12px/1.5 var(--wb-mono); overflow-wrap: anywhere; }
 .wb-output-line[data-kind="error"] { color: var(--wb-err); }
@@ -112,5 +116,5 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-    .wb-btn, .wb-icon-btn, .wb-item, .wb-tab, .wb-console-tab, .wb-problem { transition: background-color .12s ease, color .12s ease; }
+    .wb-btn, .wb-icon-btn, .wb-item, .wb-tab, .wb-console-tab, .wb-problem, .wb-help { transition: background-color .12s ease, color .12s ease; }
 }

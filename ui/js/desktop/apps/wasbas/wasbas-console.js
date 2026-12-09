@@ -6,8 +6,10 @@
    - Problems: the diagnostics of the last check or build, localized through wasbas.diag.<code> (the server message
      otherwise); a click calls onJump({file, line, col}).
    - Output: what the last build produced (entry, profile, sizes, modules, imports).
-   The run state texts come from wasbas.run.<state>. Publishes WasBasIDE.createConsole(host, {t, onJump}) and
-   WasBasIDE.consoleUtil (the pure helpers, unit-tested by scripts/wasbas/test-desktop-console.mjs). */
+   A "?" button beside each WB code row and on a runtime error line calls onHelp with the handbook anchor
+   ("wb-<digits>" or "rt-<n>"). The run state texts come from wasbas.run.<state>. Publishes
+   WasBasIDE.createConsole(host, {t, onJump, onHelp}) and WasBasIDE.consoleUtil (the pure helpers, unit-tested by
+   scripts/wasbas/test-desktop-console.mjs). */
 (function () {
     'use strict';
 
@@ -97,6 +99,7 @@
         const rawT = typeof opts.t === 'function' ? opts.t : key => key;
         const t = (key, vars) => fill(rawT(key, vars), vars);
         const onJump = typeof opts.onJump === 'function' ? opts.onJump : () => {};
+        const onHelp = typeof opts.onHelp === 'function' ? opts.onHelp : null;
         const uid = 'wb-console-' + (++serial);
         const controller = new AbortController();
         const signal = controller.signal;
@@ -184,6 +187,18 @@
             status.textContent = t('wasbas.run.' + name, info || {});
         }
 
+        // helpButton is the "?" beside a problem row or on the runtime error line, never inside the row button; the
+        // click handler passes its anchor to onHelp.
+        function helpButton(anchor, label) {
+            const button = el('button', 'wb-help', '?');
+            button.type = 'button';
+            button.dataset.wb = 'help';
+            button.dataset.anchor = anchor;
+            button.title = label;
+            button.setAttribute('aria-label', label);
+            return button;
+        }
+
         function showProblems(diagnostics) {
             const list = Array.isArray(diagnostics) ? diagnostics.filter(Boolean) : [];
             problems.dataset.count = String(list.length);
@@ -208,8 +223,10 @@
                 dot.setAttribute('aria-label', t('wasbas.console.severity_' + severity));
                 dot.title = dot.getAttribute('aria-label');
                 button.append(dot, el('span', 'wb-problem-code', d.code || ''), el('span', 'wb-problem-msg', diagMessage(t, d)), el('span', 'wb-problem-loc', locationText(file, line, col)));
-                const item = el('li');
+                const item = el('li', 'wb-problem-item');
                 item.append(button);
+                const code = String(d.code || '');
+                if (onHelp && /^WB\d+$/i.test(code)) item.append(helpButton('wb-' + code.slice(2), t('wasbas.console.help_code', { code: code.toUpperCase() })));
                 return item;
             }));
         }
@@ -248,6 +265,8 @@
                 Object.assign(jump.dataset, { wb: 'console-jump', file: exit.jump.file, line: String(exit.jump.line), col: String(exit.jump.col) });
                 exitLine.append(jump);
             }
+            const number = !(info && info.message) && exit.status === 'error' && info.error ? Number(info.error.number) || 0 : 0;
+            if (onHelp && number > 0) exitLine.append(helpButton('rt-' + number, t('wasbas.console.help_runtime', { number })));
             exitLine.hidden = false;
             if (exit.status === 'build_failed') {
                 if (info && Array.isArray(info.diagnostics)) showProblems(info.diagnostics);
@@ -269,11 +288,14 @@
         }
 
         host.addEventListener('click', event => {
-            const target = event.target instanceof Element ? event.target.closest('[data-wb="console-tab"], [data-wb="console-clear"], [data-wb="problem"], [data-wb="console-jump"]') : null;
+            const target = event.target instanceof Element ? event.target.closest('[data-wb="console-tab"], [data-wb="console-clear"], [data-wb="problem"], [data-wb="console-jump"], [data-wb="help"]') : null;
             if (!target || !host.contains(target)) return;
             const kind = target.dataset.wb;
             if (kind === 'console-tab') selectTab(target.dataset.tab);
             else if (kind === 'console-clear') clear();
+            else if (kind === 'help') {
+                if (onHelp) onHelp(target.dataset.anchor || '');
+            }
             else onJump({ file: target.dataset.file || '', line: Number(target.dataset.line) || 0, col: Number(target.dataset.col) || 0 });
         }, { signal });
 

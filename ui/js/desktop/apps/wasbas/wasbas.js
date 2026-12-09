@@ -4,7 +4,8 @@
 // on window.WasBasIDE (createProjects, createConsole, createExamples, createRunner, createEditor). It owns the open
 // project, the unsaved-changes guard and the window context path that session restore reopens (P2-12). Check and
 // build always send every project file with entry "" (section 8.6), so the P1 entry rule picks the entry file.
-// Classic script; publishes window.WasBasApp only.
+// The Handbook button, F1 and the console's "?" buttons open the WasBas Handbook (handbook Part 0 section 8); a {source}
+// launch opens handbook example files as a preview. Classic script; publishes window.WasBasApp only.
 (function () {
     'use strict';
 
@@ -16,14 +17,16 @@
     const MANIFEST = 'wasbas.json';
     const FLASH_MS = 4000;
     const BAS_RE = /\.bas$/i;
+    const MANUAL_INDEX_URL = '/wasbas-manual/index.json';
     // The fixed nodes of the markup, looked up once before the panels render their own data-wb hooks.
     const NODE_NAMES = [
-        'run', 'stop', 'restart', 'profile', 'format', 'save', 'fullscreen', 'project-name', 'message', 'cursor', 'status',
+        'run', 'stop', 'restart', 'profile', 'format', 'save', 'fullscreen', 'handbook', 'project-name', 'message', 'cursor', 'status',
         'projects', 'projects-empty', 'new-project', 'examples-host', 'tabs', 'new-file', 'editor', 'editor-empty', 'runner',
         'console-host'
     ];
     const instances = new Map();
     let uidCounter = 0;
+    let manualNamesPromise = null;
 
     // 16 x 16 glyphs, drawn with currentColor (.wb-glyph).
     const ICONS = {
@@ -33,7 +36,8 @@
         format: '<path d="M2 2.5h12V4H2zm3 3.5h9v1.5H5zm0 3.5h9V11H5zM2 13h12v1.5H2z"/>',
         save: '<path fill-rule="evenodd" d="M2.5 2h8.8L14 4.7v8.8a.5.5 0 0 1-.5.5h-11a.5.5 0 0 1-.5-.5v-11a.5.5 0 0 1 .5-.5zm2 1.5V6h6V3.5zM8 8.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/>',
         fullscreen: '<path d="M2 2h4.5v1.5h-3v3H2zm7.5 0H14v4.5h-1.5v-3h-3zM2 9.5h1.5v3h3V14H2zm10.5 0H14V14H9.5v-1.5h3z"/>',
-        plus: '<path d="M7.25 2.5h1.5v4.75h4.75v1.5H8.75v4.75h-1.5V8.75H2.5v-1.5h4.75z"/>'
+        plus: '<path d="M7.25 2.5h1.5v4.75h4.75v1.5H8.75v4.75h-1.5V8.75H2.5v-1.5h4.75z"/>',
+        handbook: '<path d="M1.5 3.1c2.1-.9 4.3-.8 5.75.4v10c-1.45-.95-3.65-1.05-5.75-.2zm13 0c-2.1-.9-4.3-.8-5.75.4v10c1.45-.95 3.65-1.05 5.75-.2z"/>'
     };
 
     // fill replaces {name} and {{name}} placeholders; the desktop t() returns the key itself for a missing key.
@@ -53,6 +57,36 @@
 
     function glyph(name) {
         return '<svg class="wb-glyph" viewBox="0 0 16 16" aria-hidden="true" focusable="false">' + ICONS[name] + '</svg>';
+    }
+
+    // manualNames loads the names table of the handbook index once, for F1. A failed load answers an empty table, and
+    // the next F1 tries again.
+    function manualNames() {
+        if (!manualNamesPromise) {
+            manualNamesPromise = fetch(MANUAL_INDEX_URL, { credentials: 'same-origin' })
+                .then(res => {
+                    if (!res.ok) throw new Error(MANUAL_INDEX_URL + ': HTTP ' + res.status);
+                    return res.json();
+                })
+                .then(index => (index && index.names && typeof index.names === 'object' ? index.names : {}));
+            manualNamesPromise.catch(() => {
+                manualNamesPromise = null;
+            });
+        }
+        return manualNamesPromise.catch(() => ({}));
+    }
+
+    // helpAnchor maps an F1 word to a handbook anchor (handbook CR-M2-3). It tries the names table first. A member
+    // access a.b missing from the table maps to the only <class>.b entry. Otherwise it searches for the word, or for
+    // the member name alone.
+    function helpAnchor(names, word) {
+        const named = key => (Object.prototype.hasOwnProperty.call(names, key) && typeof names[key] === 'string' ? names[key] : '');
+        if (named(word)) return named(word);
+        const dot = word.lastIndexOf('.');
+        if (dot < 0) return 'search:' + word;
+        const member = word.slice(dot + 1);
+        const owners = Object.keys(names).filter(key => key.endsWith('.' + member) && named(key));
+        return owners.length === 1 ? named(owners[0]) : 'search:' + member;
     }
 
     function readStore(key) {
@@ -137,7 +171,7 @@
         });
 
         const projects = IDE.createProjects({ api, t, readonly });
-        const consolePanel = IDE.createConsole(nodes['console-host'], { t, onJump: jumpTo });
+        const consolePanel = IDE.createConsole(nodes['console-host'], { t, onJump: jumpTo, onHelp: openHandbook });
         const examples = IDE.createExamples(nodes['examples-host'], {
             api, t, lang, readonly,
             onOpen: detail => act(() => openExample(detail))
@@ -168,6 +202,7 @@
                 toolButton('format', t('wasbas.toolbar.format'), t('wasbas.toolbar.format_title'), 'format') +
                 toolButton('save', t('wasbas.toolbar.save'), t('wasbas.toolbar.save_title'), 'save') +
                 toolButton('fullscreen', t('wasbas.toolbar.fullscreen'), t('wasbas.toolbar.fullscreen_title'), 'fullscreen') +
+                toolButton('handbook', t('wasbas.toolbar.handbook'), t('wasbas.toolbar.handbook_title'), 'handbook') +
                 '<span class="wb-fill"></span>' +
                 '<span class="wb-project-name" data-wb="project-name"></span>' +
                 '<span class="wb-flash" data-wb="message" role="status" aria-live="polite"></span>' +
@@ -232,7 +267,8 @@
                         if (!state.disposed) consolePanel.showProblems(Array.isArray(list) ? list : []);
                     },
                     onCursor,
-                    onRequestRun: () => act(runProgram)
+                    onRequestRun: () => act(runProgram),
+                    onHelp: word => act(() => helpFor(word))
                 });
             } catch (err) {
                 pending = Promise.reject(err);
@@ -633,6 +669,50 @@
             }
         }
 
+        // ---- Handbook (handbook Part 0 section 8) ----
+
+        function openHandbook(anchor) {
+            if (typeof ctx.openApp === 'function') ctx.openApp('wasbas-manual', anchor ? { anchor } : {});
+        }
+
+        // helpFor answers F1 in the editor: the word's handbook anchor, else a handbook search for it.
+        async function helpFor(word) {
+            const key = String(word || '').trim().toLowerCase();
+            if (!key) {
+                openHandbook('');
+                return;
+            }
+            const names = await manualNames();
+            if (!state.disposed) openHandbook(helpAnchor(names, key));
+        }
+
+        // sourceFiles keeps the valid, distinct .bas files of a handbook source, at most util.MAX_BAS.
+        function sourceFiles(source) {
+            const list = source && Array.isArray(source.files) ? source.files : [];
+            const seen = new Set();
+            const files = [];
+            for (const file of list) {
+                if (!file || files.length >= (util.MAX_BAS || 200)) continue;
+                const path = util.normalize(String(file.path || file.name || ''));
+                if (!util.validNewFile(path) || seen.has(path.toLowerCase())) continue;
+                seen.add(path.toLowerCase());
+                files.push({ path, text: String(file.text == null ? '' : file.text), version: '' });
+            }
+            return files;
+        }
+
+        // openSource opens handbook example files ({title, files: [{path, text}]}) like a read-only gallery example:
+        // a preview that runs at once and is never saved over a project.
+        async function openSource(source) {
+            const files = sourceFiles(source);
+            if (state.disposed || !files.length) return false;
+            if (!(await confirmDiscard('wasbas.app.switch_unsaved')) || state.disposed) return false;
+            state.token += 1;
+            const title = String(source.title || '').replace(/\s+/g, ' ').trim().slice(0, 120) || basename(files[0].path);
+            loadProject({ root: null, single: false, preview: true, entry: '', title }, files);
+            return true;
+        }
+
         // saveAll writes every dirty buffer with If-Match. A conflict answered with "keep both" saves under another
         // path; the buffer then stays dirty against its own file. A cancelled conflict also leaves the buffer dirty.
         async function saveAll() {
@@ -751,20 +831,24 @@
             else if (target === nodes.format) act(formatCurrent);
             else if (target === nodes.save) act(saveAll);
             else if (target === nodes.fullscreen) runner.fullscreen();
+            else if (target === nodes.handbook) openHandbook('');
             else if (target === nodes['new-project']) act(newProject);
             else if (target === nodes['new-file']) act(newFile);
             else if (target.dataset.wb === 'project' && nodes.projects.contains(target)) act(() => openPath(target.dataset.root, { ask: true }));
             else if (target.dataset.wb === 'tab' && nodes.tabs.contains(target) && target.dataset.path !== state.current) showBuffer(target.dataset.path);
         }
 
-        // The editor handles F5, F12 and Shift+Alt+F itself and marks them defaultPrevented; the root covers the rest of
-        // the window.
+        // The editor handles F1, F5, F12 and Shift+Alt+F itself and marks them defaultPrevented; the root covers the rest
+        // of the window (F1 there opens the handbook without a word).
         function onKeydown(event) {
             if (event.defaultPrevented || state.disposed) return;
             const mod = event.ctrlKey || event.metaKey;
             if (event.key === 'F5' && !mod && !event.altKey) {
                 event.preventDefault();
                 act(event.shiftKey ? stopRun : runProgram);
+            } else if (event.key === 'F1' && !mod && !event.altKey && !event.shiftKey) {
+                event.preventDefault();
+                openHandbook('');
             } else if (mod && !event.altKey && !event.shiftKey && (event.key === 's' || event.key === 'S')) {
                 event.preventDefault();
                 act(saveAll);
@@ -778,14 +862,24 @@
             }
         }
 
-        // start opens the launch path (file manager, agent, restored session), else the last project of this browser.
+        // start opens what launched the window, first match wins:
+        // - a handbook source ("Open in editor");
+        // - the launch path (file manager, agent, restored session);
+        // - the last project of this browser.
+        // The source is dropped from the window context, so a re-render does not reopen it (it is no session key).
         async function start() {
             await refreshProjects();
             if (state.disposed) return;
             const launch = typeof ctx.path === 'string' ? ctx.path.trim() : '';
             const last = readStore(LAST_PROJECT_KEY);
-            if (launch) await openPath(launch, { ask: false });
-            else if (last) await openPath(last, { ask: false, quiet: true });
+            const source = ctx.source && typeof ctx.source === 'object' ? ctx.source : null;
+            let opened = false;
+            if (source) {
+                if (typeof ctx.updateWindowContext === 'function') ctx.updateWindowContext(windowId, { source: null });
+                opened = await openSource(source);
+            }
+            if (!opened && launch) await openPath(launch, { ask: false });
+            else if (!opened && last) await openPath(last, { ask: false, quiet: true });
             if (state.disposed) return;
             updateEmpty();
             syncButtons();
@@ -828,6 +922,7 @@
 
         return {
             openPath: target => act(() => openPath(target, { ask: true })),
+            openSource: source => act(() => openSource(source)),
             dispose: disposeApp
         };
     }
@@ -845,10 +940,12 @@
         app.dispose();
     }
 
-    // open answers the desktop's reuse branch: an already open WasBas window gets a new launch path.
+    // open answers the desktop's reuse branch: an already open WasBas window gets a handbook source or a launch path.
     function open(windowId, launch) {
         const app = instances.get(windowId);
-        if (app && launch && typeof launch.path === 'string' && launch.path) app.openPath(launch.path);
+        if (!app || !launch) return;
+        if (launch.source && typeof launch.source === 'object') app.openSource(launch.source);
+        else if (typeof launch.path === 'string' && launch.path) app.openPath(launch.path);
     }
 
     window.WasBasApp = { render, dispose, open };
