@@ -9976,6 +9976,134 @@
       "title": "WB9003",
       "text": "This is an internal error, and it is a bug in WasBas. The compiler generates the WebAssembly module from the program, and then checks the module before it returns it. The placeholder {detail} is the message of that check. When the check fails, the compiler reports WB9003 and returns no module. A pr…",
       "words": "normally cannot trigger example shown because correct produces valid if you see report together with caused change compile again comes back"
+    },
+    {
+      "id": "runtime-errors",
+      "chapter": "runtime-errors",
+      "kind": "chapter",
+      "title": "Runtime errors",
+      "text": "Every runtime error number with its message, the statements and builtins that raise it, a program that causes it, and the fix.",
+      "words": ""
+    },
+    {
+      "id": "runtime-errors--stopping-and-catching",
+      "chapter": "runtime-errors",
+      "kind": "section",
+      "title": "Stopping and catching",
+      "text": "A runtime error stops the program at the statement that raised it. No later statement runs. A Try block can catch most runtime errors, as chapter errors describes, and then the program goes on in the Catch clause. Two numbers cannot be caught: 7 (Out of memory) and 28 (Out of stack space), when the…",
+      "words": "raises them directly those stop even inside some ends run are not they have number this appendix console reports reason instead meaning input_exhausted asked for input after given to had see rt62 memory_limit used more than limit allows its heap is limited 256 mb rt7 time_limit ran longer time allowed table below lists order entries 3 62 by their explain message catchable rt3 return without gosub rt4 data yes rt5 illegal function call rt6 overflow rt9 subscript range rt11 division zero rt13 type mismatch rt28 rt52 bad file name or rt53 found past end rt91 object variable set rt1000 unhandled exception"
+    },
+    {
+      "id": "rt-3",
+      "chapter": "runtime-errors",
+      "kind": "rt",
+      "title": "3 · Return without GoSub",
+      "text": "WasBas never raises this error. The GoSub statement, which would push a return address, is not supported in this version. Writing GoSub is the compile error WB4001, so no program reaches a Return that could fail for lack of a GoSub. The number is listed only so that the message has a name. For a su…",
+      "words": "subroutine write sub or function and call it by its"
+    },
+    {
+      "id": "rt-4",
+      "chapter": "runtime-errors",
+      "kind": "rt",
+      "title": "4 · Out of DATA",
+      "text": "A Read statement needs the next item of the Data statements, and no items are left. The program read the items in order, from the first Data line to the last, unless a Restore statement moved the reading back. Each Read variable takes one item. This error happens when the variable list asks for mor…",
+      "words": "more than lines hold count or change so that they ask here holds third"
+    },
+    {
+      "id": "rt-5",
+      "chapter": "runtime-errors",
+      "kind": "rt",
+      "title": "5 · Illegal function call",
+      "text": "A builtin received an argument that its definition does not allow. The builtins that raise this error are: Sqr, for an argument below zero or NaN. The square root of a negative number is not a real number. Log, for an argument of zero or below, or NaN. The string builtins, for a start position belo…",
+      "words": "1 count character code above 65535 screen size outside 16 to 2048 pixels and color text colour 0 15 width 40 80 columns height 25 43 50 rows other sizes also sound frequency duration out range dequeue peek queue pop stack when collection empty prelude collections in these cases pow it returns inf arguments cannot be computed check before give value accepts"
+    },
+    {
+      "id": "rt-6",
+      "chapter": "runtime-errors",
+      "kind": "rt",
+      "title": "6 · Overflow",
+      "text": "A result does not fit in its type. This error happens only under Option Checked On. With the default Option Checked Off, an Integer or Long result that is too large wraps around and no error is reported, as chapter types describes. The operations that check the result are: +, -, * and unary minus o…",
+      "words": "values cint clng other conversions to when value outside target range for example 2147483647 5 raises since rounds 2147483648 which above largest assigning changing floating point message name operation raised at statement overflowed so line console of use holds here"
+    },
+    {
+      "id": "rt-7",
+      "chapter": "runtime-errors",
+      "kind": "rt",
+      "title": "7 · Out of memory",
+      "text": "An array would have more elements than the largest size WasBas allows, which is 16777216 elements, or a string would be longer than 16777216 characters. The statements and builtins that raise 7 are: Dim and ReDim of an array whose number of elements is above 16777216. An array whose total size, for…",
+      "words": "example product its dimensions operation result loadimage when 1024 images already loaded this error fatal it stops program even inside try block uses too much in general run does not stop with heap limited to 256 mb exceeds reason memory_limit console reports limit reported doubles by concatenation runs into before reaches length so entry shows instead give"
+    },
+    {
+      "id": "rt-9",
+      "chapter": "runtime-errors",
+      "kind": "rt",
+      "title": "9 · Subscript out of range",
+      "text": "An index is outside the bounds of an array. The bounds are the lower and the upper bound of the dimension, both included. The error also happens for these index operations: Item and Insert and RemoveAt of a List, when the index is not a position in the list. Item of a Map, when the key is not in th…",
+      "words": "lbound ubound with number that does have redim negative length program reads or writes element keeps its old values use inside here last"
+    },
+    {
+      "id": "rt-11",
+      "chapter": "runtime-errors",
+      "kind": "rt",
+      "title": "11 · Division by zero",
+      "text": "The divisor of an integer division is zero. The integer division operator \\ and the operator Mod raise this error. The division operator / does not: it works with Double values and gives Inf or NaN for a zero divisor, as operators describes. Division by zero in a constant expression is a compile er…",
+      "words": "wb2114 test before"
+    },
+    {
+      "id": "rt-13",
+      "chapter": "runtime-errors",
+      "kind": "rt",
+      "title": "13 · Type mismatch",
+      "text": "A value cannot be used as the type that the program asks for. The statements and builtins that raise this error are: Read, when the next Data item is text and the variable is numeric. A numeric item can be read into a String variable, but the reverse is an error. DirectCast and CType, when the valu…",
+      "words": "at run time converted to target input never raises check reads before you use it number only items numbers"
+    },
+    {
+      "id": "rt-28",
+      "chapter": "runtime-errors",
+      "kind": "rt",
+      "title": "28 · Out of stack space",
+      "text": "The procedure calls are nested deeper than the limit of 10000 calls. Each call that is not finished takes a place on the stack. A Sub or a Function that calls itself without an end, or without a base case, makes the stack grow until it is full. This error is fatal, and it stops the program even ins…",
+      "words": "inside try block in browser javascript engine cannot hold also reported as give recursion value at which calling"
+    },
+    {
+      "id": "rt-52",
+      "chapter": "runtime-errors",
+      "kind": "rt",
+      "title": "52 · Bad file name or number",
+      "text": "The name of an asset is not allowed. Assets are the images and sounds of the project, and an asset name must begin with assets/, followed by a relative path inside that folder. A name without that prefix, such as ship.png, raises 52. So does a name with a drive letter or a leading slash, and a name…",
+      "words": "uses to leave statements builtins raise it loadimage loadsound both check before they look for put in give its example needs run checker"
+    },
+    {
+      "id": "rt-53",
+      "chapter": "runtime-errors",
+      "kind": "rt",
+      "title": "53 · File not found",
+      "text": "The asset name has the assets/ prefix, but no file is found under it, or the file cannot be decoded as an image or a sound. The builtins LoadImage and LoadSound raise this error. In the headless runner there are no asset files, so every name with the assets/ prefix raises 53 there. Check the spelli…",
+      "words": "spelling of folder project use that exists example needs run by checker"
+    },
+    {
+      "id": "rt-62",
+      "chapter": "runtime-errors",
+      "kind": "rt",
+      "title": "62 · Input past end of file",
+      "text": "A program cannot raise this error. When the program asks for input and the input supplied to it has run out, the run stops with the stop reason input_exhausted, and the console reports that the input was used up. The number 62 is in the list of runtime errors so that the message has a name. A Try b…",
+      "words": "block does not catch because continue after how ide shows running see"
+    },
+    {
+      "id": "rt-91",
+      "chapter": "runtime-errors",
+      "kind": "rt",
+      "title": "91 · Object variable not set",
+      "text": "A member is used through a variable that holds Nothing. A variable of a class type holds no object until an object is created for it, as chapter classes describes. The error happens when the program uses a member, such as a field, a property or a method, of such a variable. It also happens when Thr…",
+      "words": "throw with create before using dim c new counter creates in same statement"
+    },
+    {
+      "id": "rt-1000",
+      "chapter": "runtime-errors",
+      "kind": "rt",
+      "title": "1000 · Unhandled exception",
+      "text": "A Throw statement raised an exception, and no Catch clause caught it. The exception is an object of a class such as Exception. The console reports the number 1000 with this message, and the text that the exception was created with is kept in its Message member. A Catch clause, bare or with a type,…",
+      "words": "catches inside err gives for kind description see errors handle"
     }
   ]
 }

@@ -6541,6 +6541,90 @@
               "level": 2
             }
           ]
+        },
+        {
+          "id": "runtime-errors",
+          "label": "Appendix B",
+          "title": "Runtime errors",
+          "summary": "Every runtime error number with its message, the statements and builtins that raise it, a program that causes it, and the fix.",
+          "file": "chapters/runtime-errors.html",
+          "sections": [
+            {
+              "id": "runtime-errors--stopping-and-catching",
+              "title": "Stopping and catching",
+              "level": 2
+            },
+            {
+              "id": "rt-3",
+              "title": "3 · Return without GoSub",
+              "level": 2
+            },
+            {
+              "id": "rt-4",
+              "title": "4 · Out of DATA",
+              "level": 2
+            },
+            {
+              "id": "rt-5",
+              "title": "5 · Illegal function call",
+              "level": 2
+            },
+            {
+              "id": "rt-6",
+              "title": "6 · Overflow",
+              "level": 2
+            },
+            {
+              "id": "rt-7",
+              "title": "7 · Out of memory",
+              "level": 2
+            },
+            {
+              "id": "rt-9",
+              "title": "9 · Subscript out of range",
+              "level": 2
+            },
+            {
+              "id": "rt-11",
+              "title": "11 · Division by zero",
+              "level": 2
+            },
+            {
+              "id": "rt-13",
+              "title": "13 · Type mismatch",
+              "level": 2
+            },
+            {
+              "id": "rt-28",
+              "title": "28 · Out of stack space",
+              "level": 2
+            },
+            {
+              "id": "rt-52",
+              "title": "52 · Bad file name or number",
+              "level": 2
+            },
+            {
+              "id": "rt-53",
+              "title": "53 · File not found",
+              "level": 2
+            },
+            {
+              "id": "rt-62",
+              "title": "62 · Input past end of file",
+              "level": 2
+            },
+            {
+              "id": "rt-91",
+              "title": "91 · Object variable not set",
+              "level": 2
+            },
+            {
+              "id": "rt-1000",
+              "title": "1000 · Unhandled exception",
+              "level": 2
+            }
+          ]
         }
       ]
     }

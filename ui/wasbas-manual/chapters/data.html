@@ -208,7 +208,7 @@ program reads the second text item into a number:</p>
 <span class="hl-kw">Read</span> n
 <span class="hl-kw">Data</span> <span class="hl-str">&quot;first&quot;</span>, <span class="hl-str">&quot;second&quot;</span></code></pre>
 <pre class="wbm-output">word: first</pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 13: Type mismatch.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-13" data-anchor="rt-13">Error 13</a>: Type mismatch.</p>
 </figure>
 <p>The program stops at the <code>Read n</code> line with error 13, &quot;Type mismatch&quot;. Read the text into a <code>String</code> variable, or
 change the <code>Data</code> item to a number.</p>
@@ -237,7 +237,7 @@ holds only two:</p>
 <span class="hl-kw">Data</span> <span class="hl-num">1</span>, <span class="hl-num">2</span></code></pre>
 <pre class="wbm-output">read 1
 read 2</pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 4: Out of DATA.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-4" data-anchor="rt-4">Error 4</a>: Out of DATA.</p>
 </figure>
 <p>The third <code>Read</code> finds no item and stops the program with runtime error 4, &quot;Out of DATA&quot;. The loop must count no
 more values than the <code>Data</code> statements hold, or the program must test for the end before it reads.</p>

@@ -17,8 +17,8 @@ is a compile error.</li>
 <ul>
 <li>Compile error <a class="wbm-xref" href="#wb-1010" data-anchor="wb-1010">WB1010</a> when an item is neither a number nor a string, for example a name or an expression such as
 <code>1 + 2</code>.</li>
-<li>Runtime error rt4 (Out of DATA) when <a class="wbm-xref" href="#ref-read" data-anchor="ref-read">Read</a> needs an item after the last one in the list.</li>
-<li>Runtime error rt13 (Type mismatch) when <a class="wbm-xref" href="#ref-read" data-anchor="ref-read">Read</a> takes a string item into a numeric variable.</li>
+<li>Runtime error <a class="wbm-xref" href="#rt-4" data-anchor="rt-4">rt4</a> (Out of DATA) when <a class="wbm-xref" href="#ref-read" data-anchor="ref-read">Read</a> needs an item after the last one in the list.</li>
+<li>Runtime error <a class="wbm-xref" href="#rt-13" data-anchor="rt-13">rt13</a> (Type mismatch) when <a class="wbm-xref" href="#ref-read" data-anchor="ref-read">Read</a> takes a string item into a numeric variable.</li>
 </ul>
 <h4 id="ref-data--remarks">Remarks</h4>
 <ul>
@@ -59,7 +59,7 @@ total: 2.5</pre>
 <span class="hl-kw">Read</span> n
 <span class="hl-kw">Data</span> <span class="hl-num">7</span></code></pre>
 <pre class="wbm-output">first: 7</pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 4: Out of DATA.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-4" data-anchor="rt-4">Error 4</a>: Out of DATA.</p>
 </figure>
 <h4 id="ref-data--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-read" data-anchor="ref-read">Read</a> · <a class="wbm-xref" href="#ref-restore" data-anchor="ref-restore">Restore</a> · <a class="wbm-xref" href="#ref-dim" data-anchor="ref-dim">Dim</a> · <a class="wbm-xref" href="#data" data-anchor="data">data</a></p>
@@ -216,7 +216,7 @@ an enum type.</li>
 <ul>
 <li>Compile error <a class="wbm-xref" href="#wb-2132" data-anchor="wb-2132">WB2132</a> when the conversion can never succeed, for example between two classes that are not related
 by inheritance, or to a numeric type from a different type.</li>
-<li>Runtime error rt13 (Type mismatch) when the object is not an instance of <em>type</em>, for example when a <code>Pear</code> object
+<li>Runtime error <a class="wbm-xref" href="#rt-13" data-anchor="rt-13">rt13</a> (Type mismatch) when the object is not an instance of <em>type</em>, for example when a <code>Pear</code> object
 is converted to <code>Apple</code>.</li>
 </ul>
 <h4 id="ref-directcast--remarks">Remarks</h4>
@@ -261,7 +261,7 @@ conversion to a subclass can fail.</li>
 <span class="hl-kw">Dim</span> crate <span class="hl-kw">As</span> Apple <span class="hl-op">=</span> <span class="hl-kw">DirectCast</span>(basket, Apple)
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;not reached&quot;</span></code></pre>
 <pre class="wbm-output">converting</pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 13: Type mismatch.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-13" data-anchor="rt-13">Error 13</a>: Type mismatch.</p>
 </figure>
 <h4 id="ref-directcast--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-trycast" data-anchor="ref-trycast">TryCast</a> · <a class="wbm-xref" href="#ref-ctype" data-anchor="ref-ctype">CType</a> · <a class="wbm-xref" href="#ref-typeof" data-anchor="ref-typeof">TypeOf</a> · <a class="wbm-xref" href="#ref-is" data-anchor="ref-is">Is</a> · <a class="wbm-xref" href="#inheritance" data-anchor="inheritance">inheritance</a> · <a class="wbm-xref" href="#interfaces" data-anchor="interfaces">interfaces</a></p>
@@ -391,7 +391,7 @@ background shows through them.</p>
 </ul>
 <h4 id="ref-drawimage--errors">Errors</h4>
 <ul>
-<li>Runtime error rt5 (Illegal function call) when <em>img</em> is not the handle of a live image.</li>
+<li>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when <em>img</em> is not the handle of a live image.</li>
 </ul>
 <h4 id="ref-drawimage--remarks">Remarks</h4>
 <ul>
@@ -429,7 +429,7 @@ tile <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span c
 <pre class="wbm-code"><code><span class="hl-com">' DrawImage needs the handle of an image that is still in use</span>
 <span class="hl-fn">DrawImage</span> <span class="hl-num">99</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;not reached&quot;</span></code></pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
 </figure>
 <h4 id="ref-drawimage--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-drawsprite" data-anchor="ref-drawsprite">DrawSprite</a> · <a class="wbm-xref" href="#ref-createimage" data-anchor="ref-createimage">CreateImage</a> · <a class="wbm-xref" href="#ref-loadimage" data-anchor="ref-loadimage">LoadImage</a> · <a class="wbm-xref" href="#ref-setpixel" data-anchor="ref-setpixel">SetPixel</a> · <a class="wbm-xref" href="#images" data-anchor="images">images</a></p>
@@ -457,7 +457,7 @@ tile <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span c
 </ul>
 <h4 id="ref-drawsprite--errors">Errors</h4>
 <ul>
-<li>Runtime error rt5 (Illegal function call) when <em>img</em> is not the handle of a live image, or when <em>frame</em> is below 0
+<li>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when <em>img</em> is not the handle of a live image, or when <em>frame</em> is below 0
 or not less than the number of frames.</li>
 </ul>
 <h4 id="ref-drawsprite--remarks">Remarks</h4>
@@ -499,7 +499,7 @@ tile <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span c
 tile <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span class="hl-num">8</span>, <span class="hl-num">8</span>)
 <span class="hl-fn">DrawSprite</span> tile, <span class="hl-num">20</span>, <span class="hl-num">20</span>, <span class="hl-num">0</span>, <span class="hl-num">1</span>, <span class="hl-num">1</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;not reached&quot;</span></code></pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
 </figure>
 <h4 id="ref-drawsprite--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-drawimage" data-anchor="ref-drawimage">DrawImage</a> · <a class="wbm-xref" href="#ref-setframes" data-anchor="ref-setframes">SetFrames</a> · <a class="wbm-xref" href="#ref-createimage" data-anchor="ref-createimage">CreateImage</a> · <a class="wbm-xref" href="#ref-loadimage" data-anchor="ref-loadimage">LoadImage</a> · <a class="wbm-xref" href="#images" data-anchor="images">images</a></p>

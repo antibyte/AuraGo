@@ -78,7 +78,7 @@ greater than 0.</li>
 </ul>
 <h4 id="ref-camera--errors">Errors</h4>
 <ul>
-<li>Runtime error rt5 (Illegal function call) when <em>zoom</em> is not a finite number greater than 0.</li>
+<li>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when <em>zoom</em> is not a finite number greater than 0.</li>
 </ul>
 <h4 id="ref-camera--remarks">Remarks</h4>
 <ul>
@@ -106,7 +106,7 @@ greater than 0.</li>
 <span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
 <span class="hl-fn">Camera</span> <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;not reached&quot;</span></code></pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
 </figure>
 <h4 id="ref-camera--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-cameraoff" data-anchor="ref-cameraoff">CameraOff</a> · <a class="wbm-xref" href="#ref-screen" data-anchor="ref-screen">Screen</a> · <a class="wbm-xref" href="#ref-rect" data-anchor="ref-rect">Rect</a> · <a class="wbm-xref" href="#camera" data-anchor="camera">camera</a></p>
@@ -351,7 +351,7 @@ explicitly a <code>String</code>.</p>
 <p>A <code>String</code> of exactly one character.</p>
 <h4 id="ref-chr--errors">Errors</h4>
 <ul>
-<li>Runtime error rt5 (Illegal function call) when <em>code</em> is outside 0 to 65535, including every negative value.</li>
+<li>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when <em>code</em> is outside 0 to 65535, including every negative value.</li>
 </ul>
 <h4 id="ref-chr--remarks">Remarks</h4>
 <ul>
@@ -379,7 +379,7 @@ Chr$(72) &amp; Chr$(105) = Hi</pre>
 code <span class="hl-op">+=</span> <span class="hl-num">1</span>
 <span class="hl-kw">Print</span> <span class="hl-fn">Chr</span>(code)</code></pre>
 <pre class="wbm-output">length: 1</pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
 </figure>
 <h4 id="ref-chr--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-asc" data-anchor="ref-asc">Asc</a> · <a class="wbm-xref" href="#ref-string" data-anchor="ref-string">String</a> · <a class="wbm-xref" href="#strings" data-anchor="strings">strings</a></p>
@@ -410,7 +410,7 @@ too, as its <code>Integer</code>.</li>
 <p>An <code>Integer</code>. A <code>Boolean</code> gives -1 for <code>True</code> and 0 for <code>False</code>.</p>
 <h4 id="ref-cint--errors">Errors</h4>
 <ul>
-<li>Runtime error rt6 (Overflow) when the value, after rounding half to even, does not fit in an <code>Integer</code>. For
+<li>Runtime error <a class="wbm-xref" href="#rt-6" data-anchor="rt-6">rt6</a> (Overflow) when the value, after rounding half to even, does not fit in an <code>Integer</code>. For
 example 2147483647.5 rounds to 2147483648, which is too large, while 2147483647.25 gives 2147483647.</li>
 </ul>
 <h4 id="ref-cint--remarks">Remarks</h4>
@@ -444,7 +444,7 @@ CInt(True) = -1</pre>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;converting&quot;</span>
 <span class="hl-kw">Print</span> <span class="hl-fn">CInt</span>(big)</code></pre>
 <pre class="wbm-output">converting</pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 6: Overflow.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-6" data-anchor="rt-6">Error 6</a>: Overflow.</p>
 </figure>
 <h4 id="ref-cint--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-clng" data-anchor="ref-clng">CLng</a> · <a class="wbm-xref" href="#ref-cdbl" data-anchor="ref-cdbl">CDbl</a> · <a class="wbm-xref" href="#ref-fix" data-anchor="ref-fix">Fix</a> · <a class="wbm-xref" href="#ref-int" data-anchor="ref-int">Int</a> · <a class="wbm-xref" href="#ref-ctype" data-anchor="ref-ctype">CType</a></p>
@@ -527,7 +527,7 @@ operators. <code>Shared</code> makes a member belong to the class instead of to 
 <li>Compile error <a class="wbm-xref" href="#wb-2210" data-anchor="wb-2210">WB2210</a> when <code>MyBase.New</code> is not the first statement of a constructor.</li>
 <li>Compile error <a class="wbm-xref" href="#wb-2211" data-anchor="wb-2211">WB2211</a> when the base class has no constructor without parameters, and the subclass does not call
 <code>MyBase.New</code>.</li>
-<li>Runtime error rt91 (Object variable not set) when a member is used through a variable that holds <code>Nothing</code>.</li>
+<li>Runtime error <a class="wbm-xref" href="#rt-91" data-anchor="rt-91">rt91</a> (Object variable not set) when a member is used through a variable that holds <code>Nothing</code>.</li>
 </ul>
 <h4 id="ref-class--remarks">Remarks</h4>
 <ul>
@@ -571,7 +571,7 @@ clicks.Tick()
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;start&quot;</span>
 <span class="hl-kw">Print</span> memo.Text</code></pre>
 <pre class="wbm-output">start</pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 91: Object variable not set.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-91" data-anchor="rt-91">Error 91</a>: Object variable not set.</p>
 </figure>
 <figure class="wbm-example" data-example="reference-c-16" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.16</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
@@ -610,7 +610,7 @@ too, as its <code>Integer</code>.</li>
 <p>A <code>Long</code>. A <code>Boolean</code> gives -1 for <code>True</code> and 0 for <code>False</code>.</p>
 <h4 id="ref-clng--errors">Errors</h4>
 <ul>
-<li>Runtime error rt6 (Overflow) when the value, after rounding, does not fit in a <code>Long</code>.</li>
+<li>Runtime error <a class="wbm-xref" href="#rt-6" data-anchor="rt-6">rt6</a> (Overflow) when the value, after rounding, does not fit in a <code>Long</code>.</li>
 </ul>
 <h4 id="ref-clng--remarks">Remarks</h4>
 <ul>
@@ -695,7 +695,7 @@ the new colours.</p>
 </ul>
 <h4 id="ref-color--errors">Errors</h4>
 <ul>
-<li>Runtime error rt5 (Illegal function call) when <em>fg</em> or <em>bg</em> is below -1 or above 15.</li>
+<li>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when <em>fg</em> or <em>bg</em> is below -1 or above 15.</li>
 </ul>
 <h4 id="ref-color--remarks">Remarks</h4>
 <ul>
@@ -718,7 +718,7 @@ back to the default</pre>
 <pre class="wbm-code"><code><span class="hl-com">' Colour numbers run from 0 to 15</span>
 <span class="hl-fn">Color</span> <span class="hl-num">16</span>, <span class="hl-num">0</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;not reached&quot;</span></code></pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
 </figure>
 <h4 id="ref-color--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-cls" data-anchor="ref-cls">Cls</a> · <a class="wbm-xref" href="#ref-locate" data-anchor="ref-locate">Locate</a> · <a class="wbm-xref" href="#ref-rgb" data-anchor="ref-rgb">RGB</a> · <a class="wbm-xref" href="#input-devices" data-anchor="input-devices">input-devices</a></p>
@@ -901,8 +901,8 @@ commands use. A transparent image shows nothing until its pixels are set.</p>
 <p>An <code>Integer</code> handle.</p>
 <h4 id="ref-createimage--errors">Errors</h4>
 <ul>
-<li>Runtime error rt5 (Illegal function call) when <em>w</em> or <em>h</em> is outside 1 to 2048.</li>
-<li>Runtime error rt7 (Out of memory) when the program already holds 1024 images. Free the images that it no longer
+<li>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when <em>w</em> or <em>h</em> is outside 1 to 2048.</li>
+<li>Runtime error <a class="wbm-xref" href="#rt-7" data-anchor="rt-7">rt7</a> (Out of memory) when the program already holds 1024 images. Free the images that it no longer
 needs with <a class="wbm-xref" href="#ref-freeimage" data-anchor="ref-freeimage">FreeImage</a>.</li>
 </ul>
 <h4 id="ref-createimage--remarks">Remarks</h4>
@@ -929,7 +929,7 @@ pixel 0, 0 is transparent: True</pre>
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.27</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' An image needs at least one pixel in each direction</span>
 <span class="hl-kw">Print</span> <span class="hl-fn">CreateImage</span>(<span class="hl-num">0</span>, <span class="hl-num">10</span>)</code></pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
 </figure>
 <h4 id="ref-createimage--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-freeimage" data-anchor="ref-freeimage">FreeImage</a> · <a class="wbm-xref" href="#ref-loadimage" data-anchor="ref-loadimage">LoadImage</a> · <a class="wbm-xref" href="#ref-setpixel" data-anchor="ref-setpixel">SetPixel</a> · <a class="wbm-xref" href="#ref-getpixel" data-anchor="ref-getpixel">GetPixel</a> · <a class="wbm-xref" href="#images" data-anchor="images">images</a></p>
@@ -1033,7 +1033,7 @@ CDbl(CSng(0.1)) = 0.1 is False</pre>
 <ul>
 <li>Compile error <a class="wbm-xref" href="#wb-2132" data-anchor="wb-2132">WB2132</a> when the conversion is not allowed, for example from a <code>String</code> to an <code>Integer</code>. Use
 <a class="wbm-xref" href="#ref-val" data-anchor="ref-val">Val</a> to read a number from text.</li>
-<li>Runtime error rt13 (Type mismatch) when <em>type</em> is a class and the object is not of that class.</li>
+<li>Runtime error <a class="wbm-xref" href="#rt-13" data-anchor="rt-13">rt13</a> (Type mismatch) when <em>type</em> is a class and the object is not of that class.</li>
 </ul>
 <h4 id="ref-ctype--remarks">Remarks</h4>
 <ul>

@@ -27822,6 +27822,534 @@
       "error": "",
       "runtimeError": 0,
       "image": ""
+    },
+    {
+      "id": "runtime-errors-1",
+      "chapter": "runtime-errors",
+      "source": "en/appendix/b-runtime-errors.md",
+      "line": 72,
+      "title": "Example B.1",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Data 10, 20\nDim a As Integer\nDim b As Integer\nDim c As Integer\nRead a\nRead b\nRead c\nPrint a + b + c\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 4,
+      "image": ""
+    },
+    {
+      "id": "runtime-errors-2",
+      "chapter": "runtime-errors",
+      "source": "en/appendix/b-runtime-errors.md",
+      "line": 87,
+      "title": "Example B.2",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Data 10, 20, 30\nDim a As Integer\nDim b As Integer\nDim c As Integer\nRead a\nRead b\nRead c\nPrint a + b + c\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 60\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "runtime-errors-3",
+      "chapter": "runtime-errors",
+      "source": "en/appendix/b-runtime-errors.md",
+      "line": 119,
+      "title": "Example B.3",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim r As Double\nr = Sqr(-4)\nPrint r\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "runtime-errors-4",
+      "chapter": "runtime-errors",
+      "source": "en/appendix/b-runtime-errors.md",
+      "line": 128,
+      "title": "Example B.4",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim r As Double\nr = Sqr(16)\nPrint r\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 4\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "runtime-errors-5",
+      "chapter": "runtime-errors",
+      "source": "en/appendix/b-runtime-errors.md",
+      "line": 154,
+      "title": "Example B.5",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Option Checked On\nDim n As Integer = 2147483647\nn = n + 1\nPrint n\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 6,
+      "image": ""
+    },
+    {
+      "id": "runtime-errors-6",
+      "chapter": "runtime-errors",
+      "source": "en/appendix/b-runtime-errors.md",
+      "line": 164,
+      "title": "Example B.6",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Option Checked On\nDim n As Long = 2147483647\nn = n + 1\nPrint n\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 2147483648\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "runtime-errors-7",
+      "chapter": "runtime-errors",
+      "source": "en/appendix/b-runtime-errors.md",
+      "line": 194,
+      "title": "Example B.7",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim big() As Integer\nReDim big(0 To 20000000)\nPrint UBound(big)\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 7,
+      "image": ""
+    },
+    {
+      "id": "runtime-errors-8",
+      "chapter": "runtime-errors",
+      "source": "en/appendix/b-runtime-errors.md",
+      "line": 203,
+      "title": "Example B.8",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim big() As Integer\nReDim big(0 To 1000000)\nPrint UBound(big)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 1000000\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "runtime-errors-9",
+      "chapter": "runtime-errors",
+      "source": "en/appendix/b-runtime-errors.md",
+      "line": 227,
+      "title": "Example B.9",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim scores(0 To 2) As Integer\nscores(3) = 90\nPrint scores(3)\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 9,
+      "image": ""
+    },
+    {
+      "id": "runtime-errors-10",
+      "chapter": "runtime-errors",
+      "source": "en/appendix/b-runtime-errors.md",
+      "line": 236,
+      "title": "Example B.10",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim scores(0 To 2) As Integer\nscores(2) = 90\nPrint scores(2)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 90\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "runtime-errors-11",
+      "chapter": "runtime-errors",
+      "source": "en/appendix/b-runtime-errors.md",
+      "line": 254,
+      "title": "Example B.11",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim z As Integer = 0\nPrint 10 \\ z\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 11,
+      "image": ""
+    },
+    {
+      "id": "runtime-errors-12",
+      "chapter": "runtime-errors",
+      "source": "en/appendix/b-runtime-errors.md",
+      "line": 262,
+      "title": "Example B.12",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim z As Integer = 0\nIf z <> 0 Then\n    Print 10 \\ z\nElse\n    Print \"no zero\"\nEnd If\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "no zero\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "runtime-errors-13",
+      "chapter": "runtime-errors",
+      "source": "en/appendix/b-runtime-errors.md",
+      "line": 287,
+      "title": "Example B.13",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Data 7, \"seven\", 8\nDim n As Integer\nRead n\nRead n\nPrint n\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 13,
+      "image": ""
+    },
+    {
+      "id": "runtime-errors-14",
+      "chapter": "runtime-errors",
+      "source": "en/appendix/b-runtime-errors.md",
+      "line": 298,
+      "title": "Example B.14",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Data 7, \"seven\", 8\nDim n As Integer\nDim word As String\nRead n\nPrint n\nRead word\nPrint word\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 7\nseven\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "runtime-errors-15",
+      "chapter": "runtime-errors",
+      "source": "en/appendix/b-runtime-errors.md",
+      "line": 323,
+      "title": "Example B.15",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function Down(n As Integer) As Integer\n    Return Down(n + 1)\nEnd Function\n\nPrint Down(1)\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 28,
+      "image": ""
+    },
+    {
+      "id": "runtime-errors-16",
+      "chapter": "runtime-errors",
+      "source": "en/appendix/b-runtime-errors.md",
+      "line": 334,
+      "title": "Example B.16",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function Count(n As Integer) As Integer\n    If n = 0 Then Return 0\n    Return 1 + Count(n - 1)\nEnd Function\n\nPrint Count(100)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 100\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "runtime-errors-17",
+      "chapter": "runtime-errors",
+      "source": "en/appendix/b-runtime-errors.md",
+      "line": 356,
+      "title": "Example B.17",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim pic As Integer\npic = LoadImage(\"ship.png\")\nPrint \"loaded\"\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 52,
+      "image": ""
+    },
+    {
+      "id": "runtime-errors-18",
+      "chapter": "runtime-errors",
+      "source": "en/appendix/b-runtime-errors.md",
+      "line": 366,
+      "title": "Example B.18",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim pic As Integer\npic = LoadImage(\"assets/ship.png\")\nPrint \"loaded\"\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "runtime-errors-19",
+      "chapter": "runtime-errors",
+      "source": "en/appendix/b-runtime-errors.md",
+      "line": 381,
+      "title": "Example B.19",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim pic As Integer\npic = LoadImage(\"assets/missing.png\")\nPrint \"loaded\"\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 53,
+      "image": ""
+    },
+    {
+      "id": "runtime-errors-20",
+      "chapter": "runtime-errors",
+      "source": "en/appendix/b-runtime-errors.md",
+      "line": 390,
+      "title": "Example B.20",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim pic As Integer\npic = LoadImage(\"assets/ship.png\")\nPrint \"loaded\"\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "runtime-errors-21",
+      "chapter": "runtime-errors",
+      "source": "en/appendix/b-runtime-errors.md",
+      "line": 417,
+      "title": "Example B.21",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Counter\n    Public Count As Integer\nEnd Class\n\nDim c As Counter\nPrint c.Count\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 91,
+      "image": ""
+    },
+    {
+      "id": "runtime-errors-22",
+      "chapter": "runtime-errors",
+      "source": "en/appendix/b-runtime-errors.md",
+      "line": 429,
+      "title": "Example B.22",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Counter\n    Public Count As Integer\nEnd Class\n\nDim c As New Counter\nPrint c.Count\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "runtime-errors-23",
+      "chapter": "runtime-errors",
+      "source": "en/appendix/b-runtime-errors.md",
+      "line": 451,
+      "title": "Example B.23",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Throw New Exception(\"bad input\")\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 1000,
+      "image": ""
+    },
+    {
+      "id": "runtime-errors-24",
+      "chapter": "runtime-errors",
+      "source": "en/appendix/b-runtime-errors.md",
+      "line": 458,
+      "title": "Example B.24",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Try\n    Throw New Exception(\"bad input\")\nCatch ex As Exception\n    Print \"caught: \" & ex.Message\nEnd Try\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "caught: bad input\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
     }
   ]
 }

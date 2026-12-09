@@ -19,7 +19,7 @@
 <li><em>h</em> — the height in pixels, from 16 to 2048.</li>
 </ul>
 <h4 id="ref-screen--errors">Errors</h4>
-<p>Runtime error 5 (Illegal function call) when <em>w</em> or <em>h</em> is outside 16 to 2048. The screen still opens and is cleared, but it keeps the size it had before. See rt5.</p>
+<p>Runtime error 5 (Illegal function call) when <em>w</em> or <em>h</em> is outside 16 to 2048. The screen still opens and is cleared, but it keeps the size it had before. See <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a>.</p>
 <h4 id="ref-screen--remarks">Remarks</h4>
 <ul>
 <li>A program that never calls <code>Screen</code> gets a screen of 640 by 360 pixels when it first draws. <a class="wbm-xref" href="#ref-screenwidth" data-anchor="ref-screenwidth">ScreenWidth</a> and <a class="wbm-xref" href="#ref-screenheight" data-anchor="ref-screenheight">ScreenHeight</a> report that size until <code>Screen</code> changes it.</li>
@@ -42,7 +42,7 @@
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.2</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' 8 is below the minimum of 16, so the size is refused</span>
 <span class="hl-fn">Screen</span> <span class="hl-num">8</span>, <span class="hl-num">200</span></code></pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
 </figure>
 <aside class="wbm-callout wbm-callout-qbasic">
 <p class="wbm-callout-title">QBasic and VB</p>
@@ -523,7 +523,7 @@ be</pre>
 <h4 id="ref-setblend--returns">Returns</h4>
 <p>None.</p>
 <h4 id="ref-setblend--errors">Errors</h4>
-<p>Runtime error 5 (Illegal function call) when <em>mode</em> is not 0, 1 or 2. The blend mode is then unchanged. See rt5.</p>
+<p>Runtime error 5 (Illegal function call) when <em>mode</em> is not 0, 1 or 2. The blend mode is then unchanged. See <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a>.</p>
 <h4 id="ref-setblend--remarks">Remarks</h4>
 <ul>
 <li>The mode starts as normal, and it stays until the next <code>SetBlend</code>.</li>
@@ -549,7 +549,7 @@ be</pre>
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.17</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Blend modes are 0, 1 and 2 only</span>
 <span class="hl-fn">SetBlend</span> <span class="hl-num">3</span></code></pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
 </figure>
 <h4 id="ref-setblend--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-setalpha" data-anchor="ref-setalpha">SetAlpha</a> · <a class="wbm-xref" href="#ref-rect" data-anchor="ref-rect">Rect</a> · <a class="wbm-xref" href="#ref-circle" data-anchor="ref-circle">Circle</a> · <a class="wbm-xref" href="#drawing-commands" data-anchor="drawing-commands">drawing-commands</a></p>
@@ -573,7 +573,7 @@ be</pre>
 <h4 id="ref-setfps--returns">Returns</h4>
 <p>None.</p>
 <h4 id="ref-setfps--errors">Errors</h4>
-<p>Runtime error 5 (Illegal function call) when <em>n</em> is below 0 or above 1000. See rt5.</p>
+<p>Runtime error 5 (Illegal function call) when <em>n</em> is below 0 or above 1000. See <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a>.</p>
 <h4 id="ref-setfps--remarks">Remarks</h4>
 <ul>
 <li>The limit applies to <a class="wbm-xref" href="#ref-flip" data-anchor="ref-flip">Flip</a>. When a frame is ready early, <code>Flip</code> waits until its time comes.</li>
@@ -595,7 +595,7 @@ limit removed</pre>
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.19</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The limit must be between 0 and 1000 frames per second</span>
 <span class="hl-fn">SetFPS</span> <span class="hl-num">1001</span></code></pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
 </figure>
 <h4 id="ref-setfps--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-flip" data-anchor="ref-flip">Flip</a> · <a class="wbm-xref" href="#ref-deltatime" data-anchor="ref-deltatime">DeltaTime</a> · <a class="wbm-xref" href="#ref-fixedstep" data-anchor="ref-fixedstep">FixedStep</a> · <a class="wbm-xref" href="#time" data-anchor="time">time</a></p>
@@ -621,7 +621,7 @@ limit removed</pre>
 <h4 id="ref-setframes--returns">Returns</h4>
 <p>None.</p>
 <h4 id="ref-setframes--errors">Errors</h4>
-<p>Runtime error 5 (Illegal function call) when <em>img</em> is not a live image, or when <em>frameW</em> or <em>frameH</em> is outside its range. The image keeps its earlier split. See rt5.</p>
+<p>Runtime error 5 (Illegal function call) when <em>img</em> is not a live image, or when <em>frameW</em> or <em>frameH</em> is outside its range. The image keeps its earlier split. See <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a>.</p>
 <h4 id="ref-setframes--remarks">Remarks</h4>
 <ul>
 <li>The number of frames is <code>(width \ frameW) * (height \ frameH)</code>, where <code>\</code> is whole-number division. Parts of the image that do not fill a whole frame at the right or the bottom edge are not counted.</li>
@@ -646,7 +646,7 @@ limit removed</pre>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;drawing frame 8&quot;</span>
 <span class="hl-fn">DrawSprite</span> sheet, <span class="hl-num">8</span>, <span class="hl-num">8</span>, <span class="hl-num">0</span>, <span class="hl-num">1</span>, <span class="hl-num">8</span></code></pre>
 <pre class="wbm-output">drawing frame 8</pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
 </figure>
 <h4 id="ref-setframes--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-drawsprite" data-anchor="ref-drawsprite">DrawSprite</a> · <a class="wbm-xref" href="#ref-createimage" data-anchor="ref-createimage">CreateImage</a> · <a class="wbm-xref" href="#ref-loadimage" data-anchor="ref-loadimage">LoadImage</a> · <a class="wbm-xref" href="#ref-imagewidth" data-anchor="ref-imagewidth">ImageWidth</a> · <a class="wbm-xref" href="#images" data-anchor="images">images</a></p>
@@ -673,7 +673,7 @@ limit removed</pre>
 <p>None.</p>
 <h4 id="ref-setpixel--errors">Errors</h4>
 <ul>
-<li>Runtime error 5 (Illegal function call) when <em>img</em> is not a live image. See rt5.</li>
+<li>Runtime error 5 (Illegal function call) when <em>img</em> is not a live image. See <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a>.</li>
 <li>A pixel outside the image is ignored, and it raises no error.</li>
 </ul>
 <h4 id="ref-setpixel--remarks">Remarks</h4>
@@ -702,7 +702,7 @@ limit removed</pre>
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.23</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Handle 0 is never a live image</span>
 <span class="hl-fn">SetPixel</span> <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>)</code></pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
 </figure>
 <h4 id="ref-setpixel--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-getpixel" data-anchor="ref-getpixel">GetPixel</a> · <a class="wbm-xref" href="#ref-pset" data-anchor="ref-pset">PSet</a> · <a class="wbm-xref" href="#ref-rgb" data-anchor="ref-rgb">RGB</a> · <a class="wbm-xref" href="#ref-createimage" data-anchor="ref-createimage">CreateImage</a> · <a class="wbm-xref" href="#images" data-anchor="images">images</a></p>
@@ -966,7 +966,7 @@ after</pre>
 <h4 id="ref-sound--returns">Returns</h4>
 <p>None.</p>
 <h4 id="ref-sound--errors">Errors</h4>
-<p>Runtime error 5 (Illegal function call) when <em>freq</em> is neither 0 nor from 20 to 20000, when <em>ms</em> is outside 1 to 10000, or when <em>wave</em> is outside 0 to 3. The tone is not queued. See rt5.</p>
+<p>Runtime error 5 (Illegal function call) when <em>freq</em> is neither 0 nor from 20 to 20000, when <em>ms</em> is outside 1 to 10000, or when <em>wave</em> is outside 0 to 3. The tone is not queued. See <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a>.</p>
 <h4 id="ref-sound--remarks">Remarks</h4>
 <ul>
 <li>A tone is not a sound handle. It needs no <a class="wbm-xref" href="#ref-loadsound" data-anchor="ref-loadsound">LoadSound</a> and no <a class="wbm-xref" href="#ref-freesound" data-anchor="ref-freesound">FreeSound</a>.</li>
@@ -1012,8 +1012,8 @@ after</pre>
 <p>A <code>String</code> of <em>n</em> characters. <code>Space(0)</code> is the empty string.</p>
 <h4 id="ref-space--errors">Errors</h4>
 <ul>
-<li>Runtime error 5 (Illegal function call) when <em>n</em> is negative. See rt5.</li>
-<li>Runtime error 7 (Out of memory) when <em>n</em> is more than 16777216, the longest string a program can make. See rt7.</li>
+<li>Runtime error 5 (Illegal function call) when <em>n</em> is negative. See <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a>.</li>
+<li>Runtime error 7 (Out of memory) when <em>n</em> is more than 16777216, the longest string a program can make. See <a class="wbm-xref" href="#rt-7" data-anchor="rt-7">rt7</a>.</li>
 </ul>
 <h4 id="ref-space--remarks">Remarks</h4>
 <ul>
@@ -1037,7 +1037,7 @@ after</pre>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;before&quot;</span>
 <span class="hl-kw">Print</span> <span class="hl-fn">Space</span>(count)</code></pre>
 <pre class="wbm-output">before</pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
 </figure>
 <h4 id="ref-space--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-string" data-anchor="ref-string">String</a> · <a class="wbm-xref" href="#ref-len" data-anchor="ref-len">Len</a> · <a class="wbm-xref" href="#ref-str" data-anchor="ref-str">Str</a> · <a class="wbm-xref" href="#strings" data-anchor="strings">strings</a></p>
@@ -1061,7 +1061,7 @@ after</pre>
 <h4 id="ref-sqr--returns">Returns</h4>
 <p>A <code>Double</code>. The root of 16 is the <code>Double</code> 4.</p>
 <h4 id="ref-sqr--errors">Errors</h4>
-<p>Runtime error 5 (Illegal function call) when <em>x</em> is negative or not a number. See rt5.</p>
+<p>Runtime error 5 (Illegal function call) when <em>x</em> is negative or not a number. See <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a>.</p>
 <h4 id="ref-sqr--remarks">Remarks</h4>
 <ul>
 <li><code>Sqr(0)</code> is 0.</li>
@@ -1081,7 +1081,7 @@ True</pre>
 <pre class="wbm-code"><code><span class="hl-com">' The root of a negative number is not a real number</span>
 <span class="hl-kw">Dim</span> x <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-op">-</span><span class="hl-num">4</span>
 <span class="hl-kw">Print</span> <span class="hl-fn">Sqr</span>(x)</code></pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
 </figure>
 <h4 id="ref-sqr--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-sin" data-anchor="ref-sin">Sin</a> · <a class="wbm-xref" href="#ref-abs" data-anchor="ref-abs">Abs</a> · <a class="wbm-xref" href="#ref-int" data-anchor="ref-int">Int</a> · <a class="wbm-xref" href="#math" data-anchor="math">math</a></p>
@@ -1208,7 +1208,7 @@ plates.Push(<span class="hl-str">&quot;blue&quot;</span>)
 <h4 id="cls-stack-peek--returns">Returns</h4>
 <p>A value of type <em>T</em>: the item pushed last that has not been popped.</p>
 <h4 id="cls-stack-peek--errors">Errors</h4>
-<p>Runtime error 5 (Illegal function call) when the stack is empty. See rt5.</p>
+<p>Runtime error 5 (Illegal function call) when the stack is empty. See <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a>.</p>
 <h4 id="cls-stack-peek--remarks">Remarks</h4>
 <ul>
 <li><code>Peek</code> does not change the stack, so <a class="wbm-xref" href="#cls-stack-count" data-anchor="cls-stack-count">Stack.Count</a> stays the same.</li>
@@ -1236,7 +1236,7 @@ size: 2</pre>
 <h4 id="cls-stack-pop--returns">Returns</h4>
 <p>A value of type <em>T</em>: the item that was on top.</p>
 <h4 id="cls-stack-pop--errors">Errors</h4>
-<p>Runtime error 5 (Illegal function call) when the stack is empty. See rt5.</p>
+<p>Runtime error 5 (Illegal function call) when the stack is empty. See <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a>.</p>
 <h4 id="cls-stack-pop--remarks">Remarks</h4>
 <ul>
 <li>Each <code>Pop</code> lowers <a class="wbm-xref" href="#cls-stack-count" data-anchor="cls-stack-count">Stack.Count</a> by one.</li>
@@ -1260,7 +1260,7 @@ red</pre>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;about to pop&quot;</span>
 <span class="hl-kw">Print</span> plates.Pop()</code></pre>
 <pre class="wbm-output">about to pop</pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
 </figure>
 <h4 id="cls-stack-pop--see-also">See also</h4>
 <p><a class="wbm-xref" href="#cls-stack" data-anchor="cls-stack">Stack</a> · <a class="wbm-xref" href="#cls-stack-peek" data-anchor="cls-stack-peek">Stack.Peek</a> · <a class="wbm-xref" href="#cls-stack-push" data-anchor="cls-stack-push">Stack.Push</a></p>
@@ -1438,7 +1438,7 @@ two</pre>
 <h4 id="ref-stopsound--returns">Returns</h4>
 <p>None.</p>
 <h4 id="ref-stopsound--errors">Errors</h4>
-<p>Runtime error 5 (Illegal function call) when <em>snd</em> is not a live sound: 0, a number that was never returned, or a sound that has been freed. See rt5.</p>
+<p>Runtime error 5 (Illegal function call) when <em>snd</em> is not a live sound: 0, a number that was never returned, or a sound that has been freed. See <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a>.</p>
 <h4 id="ref-stopsound--remarks">Remarks</h4>
 <ul>
 <li>A sound can play several times at once, and each playing copy is a voice. <code>StopSound</code> stops all of them.</li>
@@ -1451,7 +1451,7 @@ two</pre>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;stopping&quot;</span>
 <span class="hl-fn">StopSound</span> <span class="hl-num">0</span></code></pre>
 <pre class="wbm-output">stopping</pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
 </figure>
 <p>The next program needs a sound file, so the handbook does not run it. The file <code>assets/hit.wav</code> must be in the project.</p>
 <figure class="wbm-example" data-example="reference-s-48" data-mode="no-run">
@@ -1541,8 +1541,8 @@ True False
 <p>A <code>String</code> of <em>n</em> code units. <code>String(0, 65)</code> is the empty string.</p>
 <h4 id="ref-string--errors">Errors</h4>
 <ul>
-<li>Runtime error 5 (Illegal function call) when <em>n</em> is negative, when <em>code</em> is outside 0 to 65535, or when <em>s</em> is empty. See rt5.</li>
-<li>Runtime error 7 (Out of memory) when <em>n</em> is more than 16777216. See rt7.</li>
+<li>Runtime error 5 (Illegal function call) when <em>n</em> is negative, when <em>code</em> is outside 0 to 65535, or when <em>s</em> is empty. See <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a>.</li>
+<li>Runtime error 7 (Out of memory) when <em>n</em> is more than 16777216. See <a class="wbm-xref" href="#rt-7" data-anchor="rt-7">rt7</a>.</li>
 </ul>
 <h4 id="ref-string--remarks">Remarks</h4>
 <ul>
@@ -1583,7 +1583,7 @@ End Sub</pre>
 <ul>
 <li><a class="wbm-xref" href="#wb-2005" data-anchor="wb-2005">WB2005</a> when the call of a Sub is used as a value.</li>
 <li><a class="wbm-xref" href="#wb-1019" data-anchor="wb-1019">WB1019</a> when a Sub is declared inside another procedure or inside a block of statements.</li>
-<li>Runtime error 28 (Out of stack space) when calls nest too deeply, for example when a Sub calls itself without an end. A program cannot catch this error with <a class="wbm-xref" href="#ref-try" data-anchor="ref-try">Try</a>. See rt28.</li>
+<li>Runtime error 28 (Out of stack space) when calls nest too deeply, for example when a Sub calls itself without an end. A program cannot catch this error with <a class="wbm-xref" href="#ref-try" data-anchor="ref-try">Try</a>. See <a class="wbm-xref" href="#rt-28" data-anchor="rt-28">rt28</a>.</li>
 </ul>
 <h4 id="ref-sub--remarks">Remarks</h4>
 <ul>

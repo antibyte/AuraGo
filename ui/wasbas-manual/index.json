@@ -11192,6 +11192,174 @@
     "wb-9003--fix": {
       "chapter": "compile-errors",
       "title": "Fix"
+    },
+    "runtime-errors": {
+      "chapter": "runtime-errors",
+      "title": "Runtime errors"
+    },
+    "runtime-errors--stopping-and-catching": {
+      "chapter": "runtime-errors",
+      "title": "Stopping and catching"
+    },
+    "rt-3": {
+      "chapter": "runtime-errors",
+      "title": "3 · Return without GoSub"
+    },
+    "rt-3--cause": {
+      "chapter": "runtime-errors",
+      "title": "Cause"
+    },
+    "rt-4": {
+      "chapter": "runtime-errors",
+      "title": "4 · Out of DATA"
+    },
+    "rt-4--cause": {
+      "chapter": "runtime-errors",
+      "title": "Cause"
+    },
+    "rt-4--fix": {
+      "chapter": "runtime-errors",
+      "title": "Fix"
+    },
+    "rt-5": {
+      "chapter": "runtime-errors",
+      "title": "5 · Illegal function call"
+    },
+    "rt-5--cause": {
+      "chapter": "runtime-errors",
+      "title": "Cause"
+    },
+    "rt-5--fix": {
+      "chapter": "runtime-errors",
+      "title": "Fix"
+    },
+    "rt-6": {
+      "chapter": "runtime-errors",
+      "title": "6 · Overflow"
+    },
+    "rt-6--cause": {
+      "chapter": "runtime-errors",
+      "title": "Cause"
+    },
+    "rt-6--fix": {
+      "chapter": "runtime-errors",
+      "title": "Fix"
+    },
+    "rt-7": {
+      "chapter": "runtime-errors",
+      "title": "7 · Out of memory"
+    },
+    "rt-7--cause": {
+      "chapter": "runtime-errors",
+      "title": "Cause"
+    },
+    "rt-7--fix": {
+      "chapter": "runtime-errors",
+      "title": "Fix"
+    },
+    "rt-9": {
+      "chapter": "runtime-errors",
+      "title": "9 · Subscript out of range"
+    },
+    "rt-9--cause": {
+      "chapter": "runtime-errors",
+      "title": "Cause"
+    },
+    "rt-9--fix": {
+      "chapter": "runtime-errors",
+      "title": "Fix"
+    },
+    "rt-11": {
+      "chapter": "runtime-errors",
+      "title": "11 · Division by zero"
+    },
+    "rt-11--cause": {
+      "chapter": "runtime-errors",
+      "title": "Cause"
+    },
+    "rt-11--fix": {
+      "chapter": "runtime-errors",
+      "title": "Fix"
+    },
+    "rt-13": {
+      "chapter": "runtime-errors",
+      "title": "13 · Type mismatch"
+    },
+    "rt-13--cause": {
+      "chapter": "runtime-errors",
+      "title": "Cause"
+    },
+    "rt-13--fix": {
+      "chapter": "runtime-errors",
+      "title": "Fix"
+    },
+    "rt-28": {
+      "chapter": "runtime-errors",
+      "title": "28 · Out of stack space"
+    },
+    "rt-28--cause": {
+      "chapter": "runtime-errors",
+      "title": "Cause"
+    },
+    "rt-28--fix": {
+      "chapter": "runtime-errors",
+      "title": "Fix"
+    },
+    "rt-52": {
+      "chapter": "runtime-errors",
+      "title": "52 · Bad file name or number"
+    },
+    "rt-52--cause": {
+      "chapter": "runtime-errors",
+      "title": "Cause"
+    },
+    "rt-52--fix": {
+      "chapter": "runtime-errors",
+      "title": "Fix"
+    },
+    "rt-53": {
+      "chapter": "runtime-errors",
+      "title": "53 · File not found"
+    },
+    "rt-53--cause": {
+      "chapter": "runtime-errors",
+      "title": "Cause"
+    },
+    "rt-53--fix": {
+      "chapter": "runtime-errors",
+      "title": "Fix"
+    },
+    "rt-62": {
+      "chapter": "runtime-errors",
+      "title": "62 · Input past end of file"
+    },
+    "rt-62--cause": {
+      "chapter": "runtime-errors",
+      "title": "Cause"
+    },
+    "rt-91": {
+      "chapter": "runtime-errors",
+      "title": "91 · Object variable not set"
+    },
+    "rt-91--cause": {
+      "chapter": "runtime-errors",
+      "title": "Cause"
+    },
+    "rt-91--fix": {
+      "chapter": "runtime-errors",
+      "title": "Fix"
+    },
+    "rt-1000": {
+      "chapter": "runtime-errors",
+      "title": "1000 · Unhandled exception"
+    },
+    "rt-1000--cause": {
+      "chapter": "runtime-errors",
+      "title": "Cause"
+    },
+    "rt-1000--fix": {
+      "chapter": "runtime-errors",
+      "title": "Fix"
     }
   },
   "names": {
@@ -11372,6 +11540,20 @@
     "right": "ref-right",
     "right$": "ref-right",
     "rnd": "ref-rnd",
+    "rt1000": "rt-1000",
+    "rt11": "rt-11",
+    "rt13": "rt-13",
+    "rt28": "rt-28",
+    "rt3": "rt-3",
+    "rt4": "rt-4",
+    "rt5": "rt-5",
+    "rt52": "rt-52",
+    "rt53": "rt-53",
+    "rt6": "rt-6",
+    "rt62": "rt-62",
+    "rt7": "rt-7",
+    "rt9": "rt-9",
+    "rt91": "rt-91",
     "rtrim": "ref-rtrim",
     "rtrim$": "ref-rtrim",
     "runtimeerror": "cls-runtimeerror",

@@ -48,8 +48,8 @@ is either opaque or transparent, with no half-way values: a pixel whose alpha va
 other pixel becomes transparent.</p>
 <p><code>LoadImage</code> waits while the picture is fetched from the project, and then it returns the handle. The wait ends after 30 seconds
 at the latest. A file that is missing, cannot be decoded, is too large, or has a side outside the range gives runtime error 53,
-which is File not found. A path that is not valid raises runtime error 52, which is
-Bad file name or number.</p>
+which is <a class="wbm-xref" href="#rt-53" data-anchor="rt-53">File not found</a>. A path that is not valid raises runtime error 52, which is
+<a class="wbm-xref" href="#rt-52" data-anchor="rt-52">Bad file name or number</a>.</p>
 <aside class="wbm-callout wbm-callout-note">
 <p class="wbm-callout-title">Note</p>
 <p>The handbook has no picture file in its assets folder, so the examples in this chapter that load a file are not run. The
@@ -66,7 +66,7 @@ hero <span class="hl-op">=</span> <span class="hl-fn">LoadImage</span>(<span cla
 <p>A program that uses a picture many times should load it once, at the start, and keep the handle for the rest of the run.</p>
 <h2 id="images--image-size">Image size</h2>
 <p><code>ImageWidth(img)</code> and <code>ImageHeight(img)</code> return the size of an image in pixels. A handle that does not name a live image raises
-runtime error 5 (Illegal function call). The next example creates an image and reads its size. It then cuts the image
+runtime error 5 (<a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Illegal function call</a>). The next example creates an image and reads its size. It then cuts the image
 into frames of 8 by 5 pixels, and it counts how many frames fit across and down:</p>
 <figure class="wbm-example" data-example="images-3" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Sizes and frames of an image</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
@@ -121,7 +121,7 @@ change clear. A real sprite sheet holds drawn cells, and the program changes the
 camera.</p>
 <h2 id="images--freeing-an-image">Freeing an image</h2>
 <p><code>FreeImage img</code> releases an image and the memory it uses. Its handle becomes invalid, and every later use of that handle raises
-runtime error 5. A program can hold at most 1024 images at the same time. Creating one more raises runtime error 7 (Out of memory), so
+runtime error 5. A program can hold at most 1024 images at the same time. Creating one more raises runtime error 7 (<a class="wbm-xref" href="#rt-7" data-anchor="rt-7">Out of memory</a>), so
 free the images that a finished level or a finished screen no longer needs.</p>
 <p>WasBas does not reuse handle numbers. Every new image gets the next number, even when an earlier image has been freed. All
 images are freed when the program ends. The next program creates and frees 5000 images, one after another. The limit of 1024
@@ -149,7 +149,7 @@ runtime error 52:</p>
 <pre class="wbm-code"><code><span class="hl-com">' Mistake: the path must begin with assets/</span>
 <span class="hl-kw">Dim</span> picture <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 picture <span class="hl-op">=</span> <span class="hl-fn">LoadImage</span>(<span class="hl-str">&quot;hero.png&quot;</span>)</code></pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 52: Bad file name or number.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-52" data-anchor="rt-52">Error 52</a>: Bad file name or number.</p>
 </figure>
 <p>Write the path as <code>&quot;assets/hero.png&quot;</code>. The file must sit in the assets folder of the project.</p>
 <h3 id="images--a-picture-that-is-not-in-the-project">A picture that is not in the project</h3>
@@ -160,7 +160,7 @@ picture <span class="hl-op">=</span> <span class="hl-fn">LoadImage</span>(<span 
 <span class="hl-kw">Dim</span> picture <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 picture <span class="hl-op">=</span> <span class="hl-fn">LoadImage</span>(<span class="hl-str">&quot;assets/missing.png&quot;</span>)
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;loaded &quot;</span> <span class="hl-op">&amp;</span> picture</code></pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 53: File not found.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-53" data-anchor="rt-53">Error 53</a>: File not found.</p>
 </figure>
 <p>Check the spelling of the file name, including upper and lower case, against the file in the assets folder.</p>
 <h3 id="images--drawing-with-a-freed-image">Drawing with a freed image</h3>
@@ -172,7 +172,7 @@ picture <span class="hl-op">=</span> <span class="hl-fn">LoadImage</span>(<span 
 img <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span class="hl-num">8</span>, <span class="hl-num">8</span>)
 <span class="hl-fn">FreeImage</span> img
 <span class="hl-fn">DrawImage</span> img, <span class="hl-num">0</span>, <span class="hl-num">0</span></code></pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
 </figure>
 <p>Keep each handle until you have drawn the last time with it, and then free it.</p>
 <h3 id="images--one-image-too-many">One image too many</h3>
@@ -185,7 +185,7 @@ img <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span cl
 <span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">1025</span>
     img <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span class="hl-num">1</span>, <span class="hl-num">1</span>)
 <span class="hl-kw">Next</span></code></pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 7: Out of memory.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-7" data-anchor="rt-7">Error 7</a>: Out of memory.</p>
 </figure>
 <p>Free each image when it is no longer needed, as the example of the last section does.</p>
 <h2 id="images--summary">Summary</h2>

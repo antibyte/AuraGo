@@ -245,7 +245,7 @@ pad cleared
 countdown 3
 abort
 pad cleared</pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 1000: Unhandled exception.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-1000" data-anchor="rt-1000">Error 1000</a>: Unhandled exception.</p>
 </figure>
 <p>The statement <code>Print &quot;never printed&quot;</code> did not run. The <code>Finally</code> block ran in both calls, and then the exception stopped the program with error 1000 at the <code>Throw</code> line.</p>
 <aside class="wbm-callout wbm-callout-note">
@@ -311,7 +311,7 @@ pad cleared</pre>
 <span class="hl-kw">End</span> <span class="hl-kw">Try</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;never printed&quot;</span></code></pre>
 <pre class="wbm-output">dividing</pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 11: Division by zero.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-11" data-anchor="rt-11">Error 11</a>: Division by zero.</p>
 </figure>
 <p>Catch only the errors you can handle, and give a handler a <code>When</code> test that says which errors it handles. A handler that catches everything and does nothing hides the cause of the error.</p>
 <h3 id="exceptions--an-error-inside-the-finally-block">An error inside the Finally block</h3>

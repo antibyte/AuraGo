@@ -10,7 +10,7 @@ and lists what ends a program in WasBas.</p>
 The compiler stops and does not run the program. The complete list is in <a class="wbm-xref" href="#compile-errors" data-anchor="compile-errors">compile-errors</a>.</p>
 <p>A <em>runtime error</em> happens while the program runs. It has a number, such as 5 for &quot;Illegal function call&quot; or 11 for
 &quot;Division by zero&quot;. The program stops at the line where the error happens, and the output printed before that line
-stays on the screen. The complete list is in runtime-errors, and the table below gives the most common ones.</p>
+stays on the screen. The complete list is in <a class="wbm-xref" href="#runtime-errors" data-anchor="runtime-errors">runtime-errors</a>, and the table below gives the most common ones.</p>
 <p>An <em>exception</em> is an error object that a program raises on purpose with <code>Throw</code>, or a runtime error that a program
 catches with <code>Try</code>. Exceptions are the subject of chapter <a class="wbm-xref" href="#exceptions" data-anchor="exceptions">exceptions</a>, and this chapter shows the basic form.</p>
 <p>The runtime errors of this manual have their own anchors, so the table can link to each one:</p>
@@ -24,72 +24,72 @@ catches with <code>Try</code>. Exceptions are the subject of chapter <a class="w
 </thead>
 <tbody>
 <tr>
-<td>3</td>
+<td><a class="wbm-xref" href="#rt-3" data-anchor="rt-3">3</a></td>
 <td>Return without GoSub</td>
 <td>never raised: <code>GoSub</code> is not supported (<a class="wbm-xref" href="#wb-4001" data-anchor="wb-4001">WB4001</a>), so the number only keeps the classic table complete</td>
 </tr>
 <tr>
-<td>4</td>
+<td><a class="wbm-xref" href="#rt-4" data-anchor="rt-4">4</a></td>
 <td>Out of DATA</td>
 <td>a <code>Read</code> past the last item of the <code>Data</code> statements</td>
 </tr>
 <tr>
-<td>5</td>
+<td><a class="wbm-xref" href="#rt-5" data-anchor="rt-5">5</a></td>
 <td>Illegal function call</td>
 <td>an argument out of range, such as a negative count</td>
 </tr>
 <tr>
-<td>6</td>
+<td><a class="wbm-xref" href="#rt-6" data-anchor="rt-6">6</a></td>
 <td>Overflow</td>
 <td>a value too big for its type, or a conversion out of range</td>
 </tr>
 <tr>
-<td>7</td>
+<td><a class="wbm-xref" href="#rt-7" data-anchor="rt-7">7</a></td>
 <td>Out of memory</td>
 <td>more memory needed than the run allows</td>
 </tr>
 <tr>
-<td>9</td>
+<td><a class="wbm-xref" href="#rt-9" data-anchor="rt-9">9</a></td>
 <td>Subscript out of range</td>
 <td>an array index outside its bounds</td>
 </tr>
 <tr>
-<td>11</td>
+<td><a class="wbm-xref" href="#rt-11" data-anchor="rt-11">11</a></td>
 <td>Division by zero</td>
 <td><code>\</code> or <code>Mod</code> with a divisor of 0</td>
 </tr>
 <tr>
-<td>13</td>
+<td><a class="wbm-xref" href="#rt-13" data-anchor="rt-13">13</a></td>
 <td>Type mismatch</td>
 <td>a value of the wrong type, such as text read into a number</td>
 </tr>
 <tr>
-<td>28</td>
+<td><a class="wbm-xref" href="#rt-28" data-anchor="rt-28">28</a></td>
 <td>Out of stack space</td>
 <td>procedure calls nested too deeply</td>
 </tr>
 <tr>
-<td>52</td>
+<td><a class="wbm-xref" href="#rt-52" data-anchor="rt-52">52</a></td>
 <td>Bad file name or number</td>
 <td>a file operation with an invalid name or number</td>
 </tr>
 <tr>
-<td>53</td>
+<td><a class="wbm-xref" href="#rt-53" data-anchor="rt-53">53</a></td>
 <td>File not found</td>
 <td>a file operation on a file that does not exist</td>
 </tr>
 <tr>
-<td>62</td>
+<td><a class="wbm-xref" href="#rt-62" data-anchor="rt-62">62</a></td>
 <td>Input past end of file</td>
 <td>an input operation after the end of the file</td>
 </tr>
 <tr>
-<td>91</td>
+<td><a class="wbm-xref" href="#rt-91" data-anchor="rt-91">91</a></td>
 <td>Object variable not set</td>
 <td>a member used on a variable that holds <code>Nothing</code></td>
 </tr>
 <tr>
-<td>1000</td>
+<td><a class="wbm-xref" href="#rt-1000" data-anchor="rt-1000">1000</a></td>
 <td>Unhandled exception</td>
 <td>an exception that no <code>Catch</code> handled</td>
 </tr>
@@ -224,7 +224,7 @@ error 11, as the next example shows:</p>
 <span class="hl-kw">Print</span> total <span class="hl-op">\</span> parts
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;never reached&quot;</span></code></pre>
 <pre class="wbm-output">start</pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 11: Division by zero.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-11" data-anchor="rt-11">Error 11</a>: Division by zero.</p>
 </figure>
 <p>An integer overflow wraps around by default. The number after the largest <code>Integer</code> is the smallest one, so the next
 program prints a negative number instead of stopping:</p>
@@ -247,7 +247,7 @@ setting is available in the project file, as the <code>checked</code> option in 
 n <span class="hl-op">=</span> n <span class="hl-op">+</span> <span class="hl-num">1</span>
 <span class="hl-kw">Print</span> n</code></pre>
 <pre class="wbm-output">before</pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 6: Overflow.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-6" data-anchor="rt-6">Error 6</a>: Overflow.</p>
 </figure>
 <h2 id="errors--what-ends-a-program">What ends a program</h2>
 <p>Several things end a program, and they differ in whether a <code>Try</code> block can catch them.</p>
@@ -287,7 +287,7 @@ Both stop the program at once:</p>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;start&quot;</span>
 Spin()</code></pre>
 <pre class="wbm-output">start</pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 28: Out of stack space.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-28" data-anchor="rt-28">Error 28</a>: Out of stack space.</p>
 </figure>
 <p>An exception that no <code>Catch</code> clause handles is an unhandled exception. It stops the program with runtime error 1000:</p>
 <figure class="wbm-example" data-example="errors-14" data-mode="runtime-error">
@@ -297,7 +297,7 @@ Spin()</code></pre>
 <span class="hl-kw">Throw</span> <span class="hl-kw">New</span> Exception(<span class="hl-str">&quot;bad input&quot;</span>)
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;after&quot;</span></code></pre>
 <pre class="wbm-output">before</pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 1000: Unhandled exception.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-1000" data-anchor="rt-1000">Error 1000</a>: Unhandled exception.</p>
 </figure>
 <h2 id="errors--null-references">Null references</h2>
 <p>A variable of a class type that has not been given an object holds <code>Nothing</code>. Using a member of such a variable is error
@@ -314,7 +314,7 @@ Spin()</code></pre>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;start&quot;</span>
 b.Show()</code></pre>
 <pre class="wbm-output">start</pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 91: Object variable not set.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-91" data-anchor="rt-91">Error 91</a>: Object variable not set.</p>
 </figure>
 <h2 id="errors--common-mistakes">Common mistakes</h2>
 <p>Three mistakes account for most of the trouble with errors. The first is catching the error with a clause that is too

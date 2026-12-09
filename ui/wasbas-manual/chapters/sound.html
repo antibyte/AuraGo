@@ -115,8 +115,8 @@ path can be at most 240 characters long.</p>
 first sound that a run loads gets handle 1, the next one handle 2, and so on. A handle number is never used again in the same run,
 even after <code>FreeSound</code>.</p>
 <p><code>LoadSound</code> waits while the file is fetched from the project and decoded, and the wait ends after 30 seconds at the latest. A
-file that is missing, cannot be decoded, or is longer than 120 seconds gives runtime error 53, which is File not found.
-A path that is not valid gives runtime error 52, which is Bad file name or number. The handbook has no sound file in its
+file that is missing, cannot be decoded, or is longer than 120 seconds gives runtime error 53, which is <a class="wbm-xref" href="#rt-53" data-anchor="rt-53">File not found</a>.
+A path that is not valid gives runtime error 52, which is <a class="wbm-xref" href="#rt-52" data-anchor="rt-52">Bad file name or number</a>. The handbook has no sound file in its
 assets folder, so the examples that load a file are not run. The example below is the call that a real project makes:</p>
 <figure class="wbm-example" data-example="sound-3" data-mode="no-run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Loading and playing an effect</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
@@ -166,7 +166,7 @@ splash <span class="hl-op">=</span> <span class="hl-fn">LoadSound</span>(<span c
 </tbody>
 </table></div>
 <p>A setting outside its range does not stop the program. <code>PlaySound</code> limits it to the nearest value of the range, so a volume of 9
-plays at 4. A <em>handle</em> that does not name a live sound is different: it raises runtime error 5 (Illegal function call).</p>
+plays at 4. A <em>handle</em> that does not name a live sound is different: it raises runtime error 5 (<a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Illegal function call</a>).</p>
 <p>Each <code>PlaySound</code> starts a new voice of the sound. Up to 32 voices play at the same time. When a 33rd sound starts, the oldest
 voice stops to make room. A voice ends by itself when the file has played to its end.</p>
 <p><code>StopSound</code> stops every voice of one sound at once, and the handle stays valid. <code>FreeSound</code> stops the sound and then releases
@@ -198,7 +198,7 @@ the program goes on at once. <code>LoadSound</code> and <code>PlaySound</code> h
 <pre class="wbm-code"><code><span class="hl-com">' Mistake: 10 Hz is below the lowest pitch of 20 Hz</span>
 <span class="hl-fn">Sound</span> <span class="hl-num">10</span>, <span class="hl-num">500</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;not reached&quot;</span></code></pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
 </figure>
 <p>Use a pitch from 20 to 20000 Hz, or 0 for a rest.</p>
 <h3 id="sound--a-tone-with-no-length">A tone with no length</h3>
@@ -208,7 +208,7 @@ the program goes on at once. <code>LoadSound</code> and <code>PlaySound</code> h
 <pre class="wbm-code"><code><span class="hl-com">' Mistake: a tone must last at least 1 millisecond</span>
 <span class="hl-fn">Sound</span> <span class="hl-num">440</span>, <span class="hl-num">0</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;not reached&quot;</span></code></pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
 </figure>
 <h3 id="sound--a-sound-file-outside-the-assets-folder">A sound file outside the assets folder</h3>
 <p>A path for <code>LoadSound</code> must begin with <code>&quot;assets/&quot;</code>. A file name without that folder is not a valid path, and the call raises
@@ -218,7 +218,7 @@ runtime error 52:</p>
 <pre class="wbm-code"><code><span class="hl-com">' Mistake: the path must begin with assets/</span>
 <span class="hl-kw">Dim</span> bang <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 bang <span class="hl-op">=</span> <span class="hl-fn">LoadSound</span>(<span class="hl-str">&quot;bang.wav&quot;</span>)</code></pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 52: Bad file name or number.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-52" data-anchor="rt-52">Error 52</a>: Bad file name or number.</p>
 </figure>
 <p>Write the path as <code>&quot;assets/bang.wav&quot;</code>, and keep the file in the assets folder of the project.</p>
 <h3 id="sound--a-sound-file-that-is-not-in-the-project">A sound file that is not in the project</h3>
@@ -229,7 +229,7 @@ bang <span class="hl-op">=</span> <span class="hl-fn">LoadSound</span>(<span cla
 <span class="hl-kw">Dim</span> bang <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 bang <span class="hl-op">=</span> <span class="hl-fn">LoadSound</span>(<span class="hl-str">&quot;assets/bang.wav&quot;</span>)
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;loaded &quot;</span> <span class="hl-op">&amp;</span> bang</code></pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 53: File not found.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-53" data-anchor="rt-53">Error 53</a>: File not found.</p>
 </figure>
 <p>Check the spelling of the file name, including upper and lower case, against the file in the assets folder.</p>
 <h3 id="sound--playing-a-handle-that-was-never-loaded">Playing a handle that was never loaded</h3>
@@ -241,7 +241,7 @@ raises runtime error 5:</p>
 <span class="hl-kw">Dim</span> effect <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 <span class="hl-fn">PlaySound</span> effect
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;not reached&quot;</span></code></pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
 </figure>
 <p>Keep the handle that <code>LoadSound</code> returns, and pass that variable to every command for the sound.</p>
 <h2 id="sound--summary">Summary</h2>
@@ -322,6 +322,6 @@ tone raises runtime error 5 at its <code>Sound</code> line. The program stops th
 <pre class="wbm-code"><code><span class="hl-com">' 20000 Hz is the highest pitch; 20001 Hz is outside the range</span>
 <span class="hl-fn">Sound</span> <span class="hl-num">20000</span>, <span class="hl-num">100</span>
 <span class="hl-fn">Sound</span> <span class="hl-num">20001</span>, <span class="hl-num">100</span></code></pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
 </figure>
 </article>

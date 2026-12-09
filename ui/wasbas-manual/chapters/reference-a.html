@@ -27,7 +27,7 @@ type.</li>
 <p>A number of the same type as <em>x</em>. <code>Abs(-2.5)</code> is the <code>Double</code> 2.5, and <code>Abs(-5)</code> is the <code>Integer</code> 5.</p>
 <h4 id="ref-abs--errors">Errors</h4>
 <ul>
-<li>Runtime error rt6 (Overflow) when <code>Option Checked</code> is on and <em>x</em> is the smallest <code>Integer</code> or <code>Long</code>. The positive
+<li>Runtime error <a class="wbm-xref" href="#rt-6" data-anchor="rt-6">rt6</a> (Overflow) when <code>Option Checked</code> is on and <em>x</em> is the smallest <code>Integer</code> or <code>Long</code>. The positive
 partner of that value does not fit in its type.</li>
 </ul>
 <h4 id="ref-abs--remarks">Remarks</h4>
@@ -60,7 +60,7 @@ depth: 5000000000</pre>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;low: &quot;</span> <span class="hl-op">&amp;</span> low
 <span class="hl-kw">Print</span> <span class="hl-fn">Abs</span>(low)</code></pre>
 <pre class="wbm-output">low: -2147483648</pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 6: Overflow.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-6" data-anchor="rt-6">Error 6</a>: Overflow.</p>
 </figure>
 <h4 id="ref-abs--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-sgn" data-anchor="ref-sgn">Sgn</a> · <a class="wbm-xref" href="#ref-int" data-anchor="ref-int">Int</a> · <a class="wbm-xref" href="#ref-fix" data-anchor="ref-fix">Fix</a> · <a class="wbm-xref" href="#ref-option" data-anchor="ref-option">Option</a> · <a class="wbm-xref" href="#math" data-anchor="math">math</a></p>
@@ -229,7 +229,7 @@ and <code>Asc(&quot;a&quot;)</code> is 97.</p>
 <p>An <code>Integer</code> from 0 to 65535.</p>
 <h4 id="ref-asc--errors">Errors</h4>
 <ul>
-<li>Runtime error rt5 (Illegal function call) when <em>s</em> is the empty string, because it has no first character.</li>
+<li>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when <em>s</em> is the empty string, because it has no first character.</li>
 </ul>
 <h4 id="ref-asc--remarks">Remarks</h4>
 <ul>
@@ -256,7 +256,7 @@ back again: B</pre>
 <pre class="wbm-code"><code><span class="hl-com">' Asc needs one character to read, and an empty string has none</span>
 <span class="hl-kw">Dim</span> empty <span class="hl-kw">As</span> <span class="hl-type">String</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;code: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Asc</span>(empty)</code></pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
 </figure>
 <h4 id="ref-asc--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-chr" data-anchor="ref-chr">Chr</a> · <a class="wbm-xref" href="#ref-len" data-anchor="ref-len">Len</a> · <a class="wbm-xref" href="#ref-mid" data-anchor="ref-mid">Mid</a> · <a class="wbm-xref" href="#strings" data-anchor="strings">strings</a></p>

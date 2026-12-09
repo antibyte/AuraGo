@@ -102,7 +102,7 @@ the size is 16 pixels.</p>
 <li><em>px</em> — the size of the text in pixels, from 6 to 128.</li>
 </ul>
 <h4 id="ref-textsize--errors">Errors</h4>
-<p>Runtime error rt5 (Illegal function call) when <em>px</em> is below 6 or above 128. The program stops.</p>
+<p>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when <em>px</em> is below 6 or above 128. The program stops.</p>
 <h4 id="ref-textsize--remarks">Remarks</h4>
 <ul>
 <li>The size applies to every later <code>DrawText</code> call until the next <code>TextSize</code>.</li>
@@ -133,7 +133,7 @@ the size is 16 pixels.</p>
 <span class="hl-fn">TextSize</span> <span class="hl-num">4</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;this line never runs&quot;</span></code></pre>
 <pre class="wbm-output">before the error</pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
 </figure>
 <h4 id="ref-textsize--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-drawtext" data-anchor="ref-drawtext">DrawText</a> · <a class="wbm-xref" href="#ref-screen" data-anchor="ref-screen">Screen</a> · <a class="wbm-xref" href="#ref-color" data-anchor="ref-color">Color</a> · <a class="wbm-xref" href="#text-graphics" data-anchor="text-graphics">text-graphics</a></p>
@@ -194,9 +194,9 @@ Leave it out inside a <code>Catch</code> clause to raise again the exception tha
 <ul>
 <li>Compile error <a class="wbm-xref" href="#wb-2402" data-anchor="wb-2402">WB2402</a> when <code>Throw</code> has no value and stands outside a <code>Catch</code> clause of its procedure.</li>
 <li>Compile error <a class="wbm-xref" href="#wb-2401" data-anchor="wb-2401">WB2401</a> when <em>exception</em> is not an <code>Exception</code> or a class derived from it.</li>
-<li>Runtime error rt91 (Object variable not set) when <em>exception</em> is <code>Nothing</code>.</li>
+<li>Runtime error <a class="wbm-xref" href="#rt-91" data-anchor="rt-91">rt91</a> (Object variable not set) when <em>exception</em> is <code>Nothing</code>.</li>
 <li>An exception that no clause catches ends the program. A <a class="wbm-xref" href="#cls-runtimeerror" data-anchor="cls-runtimeerror">RuntimeError</a> ends it with its own number. Any other
-exception ends it with runtime error rt1000 (Unhandled exception) and its message.</li>
+exception ends it with runtime error <a class="wbm-xref" href="#rt-1000" data-anchor="rt-1000">rt1000</a> (Unhandled exception) and its message.</li>
 </ul>
 <h4 id="ref-throw--remarks">Remarks</h4>
 <ul>
@@ -601,8 +601,8 @@ Finally'&quot;).</li>
 <h4 id="ref-try--remarks">Remarks</h4>
 <ul>
 <li>Runtime errors and thrown exceptions both reach the <code>Catch</code> clauses. A runtime error arrives as a <a class="wbm-xref" href="#cls-runtimeerror" data-anchor="cls-runtimeerror">RuntimeError</a>
-object with its <code>Number</code> and <code>Message</code>. For example, a division with <code>\</code> by zero is runtime error rt11, and a
-subscript outside an array is runtime error rt9.</li>
+object with its <code>Number</code> and <code>Message</code>. For example, a division with <code>\</code> by zero is runtime error <a class="wbm-xref" href="#rt-11" data-anchor="rt-11">rt11</a>, and a
+subscript outside an array is runtime error <a class="wbm-xref" href="#rt-9" data-anchor="rt-9">rt9</a>.</li>
 <li>After a <code>Catch</code> clause has run, <code>Err.Number</code> holds the number of the caught error, and <code>Err.Description</code> holds its
 message. For an exception that is not a <code>RuntimeError</code>, <code>Err.Number</code> is 1000. Both are 0 and the empty string before
 any <code>Catch</code> has run. They keep their values after the <code>Try</code> block ends.</li>
@@ -611,7 +611,7 @@ any <code>Catch</code> has run. They keep their values after the <code>Try</code
 leaves the block early.</li>
 <li>When no clause handles an error, the <code>Finally</code> clause runs first, and then the error goes on to the next <code>Try</code> block
 outside. An error that nothing catches ends the program.</li>
-<li><code>End</code>, <code>Stop</code>, the limits of a run, stack overflow (rt28) and out of memory (rt7) cannot be caught.</li>
+<li><code>End</code>, <code>Stop</code>, the limits of a run, stack overflow (<a class="wbm-xref" href="#rt-28" data-anchor="rt-28">rt28</a>) and out of memory (<a class="wbm-xref" href="#rt-7" data-anchor="rt-7">rt7</a>) cannot be caught.</li>
 <li>A <code>Try</code> block may stand inside another. A clause that does not match passes the exception outward.</li>
 <li>A <code>Try</code> may have a <code>Finally</code> clause and no <code>Catch</code> clause. The error then continues outward after the cleanup.</li>
 <li>The chapter <a class="wbm-xref" href="#exceptions" data-anchor="exceptions">exceptions</a> explains how to write your own exception classes.</li>
@@ -673,7 +673,7 @@ not a class or interface value.</li>
 <h4 id="ref-trycast--remarks">Remarks</h4>
 <ul>
 <li>To test the result, compare it with <code>Nothing</code>, as <code>If TryCast(pet, Dog) Is Nothing Then</code> does.</li>
-<li><a class="wbm-xref" href="#ref-directcast" data-anchor="ref-directcast">DirectCast</a> does the same conversion, but a mismatch raises runtime error rt13 (Type mismatch) instead.</li>
+<li><a class="wbm-xref" href="#ref-directcast" data-anchor="ref-directcast">DirectCast</a> does the same conversion, but a mismatch raises runtime error <a class="wbm-xref" href="#rt-13" data-anchor="rt-13">rt13</a> (Type mismatch) instead.</li>
 <li><a class="wbm-xref" href="#ref-ctype" data-anchor="ref-ctype">CType</a> is the general conversion. For a class value it works like <code>DirectCast</code>.</li>
 <li><a class="wbm-xref" href="#ref-typeof" data-anchor="ref-typeof">TypeOf</a> answers the question without the conversion, and returns a <code>Boolean</code>.</li>
 <li><code>TryCast</code> also converts to an interface. The chapter <a class="wbm-xref" href="#interfaces" data-anchor="interfaces">interfaces</a> shows the form.</li>

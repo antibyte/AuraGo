@@ -127,7 +127,7 @@ default. With <code>Option Checked On</code> it raises error 6 instead, as the n
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;low: &quot;</span> <span class="hl-op">&amp;</span> low
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;absolute: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Abs</span>(low)</code></pre>
 <pre class="wbm-output">low: -2147483648</pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 6: Overflow.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-6" data-anchor="rt-6">Error 6</a>: Overflow.</p>
 </figure>
 <h2 id="math--rounding-to-whole-numbers">Rounding to whole numbers</h2>
 <p>WasBas has four functions that turn a fraction into a whole number, and they round differently. <a class="wbm-xref" href="#ref-int" data-anchor="ref-int">Int</a> rounds down,
@@ -169,7 +169,7 @@ runtime error 6, &quot;Overflow&quot;:</p>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;converting&quot;</span>
 <span class="hl-kw">Print</span> <span class="hl-fn">CInt</span>(big)</code></pre>
 <pre class="wbm-output">converting</pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 6: Overflow.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-6" data-anchor="rt-6">Error 6</a>: Overflow.</p>
 </figure>
 <aside class="wbm-callout wbm-callout-warning">
 <p class="wbm-callout-title">Warning</p>
@@ -368,7 +368,7 @@ is a function called outside its domain. <a class="wbm-xref" href="#ref-sqr" dat
 balance <span class="hl-op">=</span> balance <span class="hl-op">-</span> <span class="hl-num">30</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;root: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Sqr</span>(balance)</code></pre>
 <pre class="wbm-output">root: 5</pre>
-<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
 </figure>
 <p>The first call prints <code>root: 5</code>. After the subtraction the balance is -5, and the second call stops the program with
 runtime error 5, &quot;Illegal function call&quot;. The same error comes from <a class="wbm-xref" href="#ref-log" data-anchor="ref-log">Log</a> of zero or of a negative number, so check the
