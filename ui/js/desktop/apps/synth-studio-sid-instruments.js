@@ -422,10 +422,424 @@
     return { dispose };
   }
 
+  // ---- tables tab (spec 5.6) and command reference tab (spec 5.9) -----------------------------------
+  const NAV_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown', 'Home', 'End']);
+  const FLAG_GLYPH = { loop: String.fromCodePoint(0x21ba), jump: String.fromCodePoint(0x2192), stop: String.fromCodePoint(0x25a0) };
+  const PAGE_ROWS = 8;            // PGUPDNREPEAT (goattrk2.h:43)
+  const DOT = ' ' + String.fromCodePoint(0xb7) + ' ';
+  const TABLE_OPS = [['insert', 'sd_tbl_insert'], ['delete', 'sd_tbl_delete'], ['clear', 'sd_tbl_clear']];
+  const COMMAND_KEYS = ['sd_cmd_0', 'sd_cmd_1', 'sd_cmd_2', 'sd_cmd_3', 'sd_cmd_4', 'sd_cmd_5', 'sd_cmd_6', 'sd_cmd_7',
+    'sd_cmd_8', 'sd_cmd_9', 'sd_cmd_a', 'sd_cmd_b', 'sd_cmd_c', 'sd_cmd_d', 'sd_cmd_e', 'sd_cmd_f'];
+  const plus = (n) => (n >= 0 ? '+' : '') + n;
+  const sbyte = (b) => (b < 0x80 ? b : b - 0x100);
+
+  // FF rows (wave, pulse, filter): right = 1-based target, 00 = stop. A target at or before the row is a loop.
+  // readme 3.4: never jump onto another FF row.
+  function jumpRow(t, index, right, tables, ctx) {
+    if (!right) return { text: ctx.tr('sd_tbl_stop'), flag: 'stop', target: -1, warn: false };
+    const loop = right <= index + 1, warn = tables[t].left[right - 1] === 0xff;
+    let text = ctx.fmt(loop ? 'sd_tbl_loop' : 'sd_tbl_jump', { pos: hex2(right) });
+    if (warn) text += DOT + ctx.tr('sd_tbl_warn_jumpjump');
+    return { text, flag: loop ? 'loop' : 'jump', target: right - 1, warn };
+  }
+  // Wave table right side (readme 3.4.1; gplay.c:717-726): 00-5F up, 60-7F down (added and masked with
+  // 0x7F), 80 keeps the pitch, 81-DF are absolute notes C#0-B-7.
+  function notePart(right, ctx) {
+    if (right === 0x80) return ctx.tr('sd_tbl_n_keep');
+    if (right < 0x80) return ctx.fmt('sd_tbl_n_rel', { n: plus(right < 0x60 ? right : right - 0x80) });
+    return ctx.fmt('sd_tbl_n_abs', { note: ctx.noteName(0x60 + (right & 0x7f)) });
+  }
+  // One line per row: {text, flag: ''|'jump'|'loop'|'stop', target: row index or -1, warn}.
+  function describeRow(t, index, tables, ctx) {
+    const left = tables[t].left[index], right = tables[t].right[index];
+    const row = (text, warn) => ({ text, flag: '', target: -1, warn: !!warn });
+    if (t !== 3 && left === 0xff) return jumpRow(t, index, right, tables, ctx);
+    if (t === 0) {
+      // Wave table: readme 3.4.1; gplay.c:516-727.
+      if (left >= 0xf0) {
+        const cmd = (left & 0x0f).toString(16).toUpperCase();
+        if (left === 0xf0 || left === 0xf8 || left === 0xfe) return row(ctx.fmt('sd_tbl_w_badcmd', { cmd }), true);   // gplay.c:534-538
+        return row(ctx.fmt('sd_tbl_w_cmd', { cmd, param: hex2(right) }));   // a command row changes no note (gplay.c:714-715)
+      }
+      let first;
+      if (left === 0) first = ctx.tr('sd_tbl_w_keep');
+      else if (left < 0x10) first = ctx.fmt('sd_tbl_w_delay', { n: left });
+      else if (left < 0xe0) first = ctx.fmt('sd_tbl_w_wave', { bits: waveLabel(left, ctx.tr) });
+      else first = ctx.fmt('sd_tbl_w_silent', { bits: waveLabel(left & 0x0f, ctx.tr) });
+      return row(first + DOT + notePart(right, ctx));
+    }
+    if (t === 1) {
+      // Pulse table: readme 3.4.2; gplay.c:851-904. A left side of 00 never advances.
+      if (left >= 0x80) return row(ctx.fmt('sd_tbl_p_set', { value: '$' + (((left & 0x0f) << 8) | right).toString(16).toUpperCase().padStart(3, '0') }));
+      if (left === 0) return row(ctx.tr('sd_tbl_p_halt'), true);
+      return row(ctx.fmt('sd_tbl_p_mod', { time: left, speed: plus(sbyte(right)) }));
+    }
+    if (t === 2) {
+      // Filter table: readme 3.4.3; gplay.c:253-302 (type = left & 0x70, control = right).
+      if (left >= 0x80) {
+        const modes = [[0x10, 'sd_reg_lp'], [0x20, 'sd_reg_bp'], [0x40, 'sd_reg_hp']].filter((m) => left & m[0]).map((m) => ctx.tr(m[1]));
+        const voices = ['1', '2', '3', ctx.tr('sd_reg_ext')].filter((_, i) => right & (1 << i));
+        return row(ctx.fmt('sd_tbl_f_set', {
+          mode: modes.length ? modes.join('+') : ctx.tr('sd_tbl_f_nomode'),
+          res: (right >> 4).toString(16).toUpperCase(),
+          voices: voices.length ? voices.join('+') : '-'
+        }));
+      }
+      if (left === 0) return row(ctx.fmt('sd_tbl_f_cutoff', { value: '$' + hex2(right) }));
+      return row(ctx.fmt('sd_tbl_f_mod', { time: left, speed: plus(sbyte(right)) }));
+    }
+    // Speed table: readme 3.4.4. It is shared by vibrato, portamento and funktempo.
+    if (!left && !right) return row(ctx.tr('sd_tbl_s_empty'));
+    if (left & 0x80) return row(ctx.fmt('sd_tbl_s_ni', { vspeed: hex2(left & 0x7f), shift: right }));
+    return row(ctx.fmt('sd_tbl_s_desc', { vspeed: hex2(left), vdepth: hex2(right), porta: '$' + hex2(left) + hex2(right), fa: hex2(left), fb: hex2(right) }));
+  }
+  // gtable.c:510-530: columns 0-3 are left high, left low, right high and right low nibble.
+  function nibbleEdit(left, right, col, digit) {
+    const d = digit & 15;
+    if (col === 0) left = (left & 0x0f) | (d << 4);
+    else if (col === 1) left = (left & 0xf0) | d;
+    else if (col === 2) right = (right & 0x0f) | (d << 4);
+    else right = (right & 0xf0) | d;
+    return { left, right };
+  }
+  // gtable.c:99-147: left and right move by nibble and wrap into the neighbouring table; the other keys move rows.
+  function moveCursor(cur, key) {
+    let table = cur.table, index = cur.index, col = cur.col;
+    if (key === 'ArrowRight') { col++; if (col > 3) { col = 0; table = (table + 1) % 4; } }
+    else if (key === 'ArrowLeft') { col--; if (col < 0) { col = 3; table = (table + 3) % 4; } }
+    else if (key === 'ArrowUp') index--;
+    else if (key === 'ArrowDown') index++;
+    else if (key === 'PageUp') index -= PAGE_ROWS;
+    else if (key === 'PageDown') index += PAGE_ROWS;
+    else if (key === 'Home') index = 0;
+    else if (key === 'End') index = TABLE_LEN - 1;
+    return { table, index: Math.max(0, Math.min(TABLE_LEN - 1, index)), col };
+  }
+  // gtable.c:531-537: after a nibble, the next column; after the fourth, the next row.
+  function advance(cur) {
+    return cur.col < 3 ? { table: cur.table, index: cur.index, col: cur.col + 1 }
+      : { table: cur.table, index: Math.min(TABLE_LEN - 1, cur.index + 1), col: 0 };
+  }
+  // GoatState (plan 0 3a): per voice, wavePos and pulsePos; one filterPos. 1-based, 0 = inactive.
+  // Result: [wave, pulse, filter] Maps of row index -> label ("12" = voices 1 and 2, "F" = filter).
+  function playMarks(goat) {
+    const out = [new Map(), new Map(), new Map()];
+    if (!goat || !goat.voices) return out;
+    const add = (m, pos, label) => { if (pos >= 1 && pos <= TABLE_LEN) m.set(pos - 1, (m.get(pos - 1) || '') + label); };
+    goat.voices.forEach((vc, n) => {
+      if (!vc) return;
+      add(out[0], vc.wavePos | 0, String(n + 1));
+      add(out[1], vc.pulsePos | 0, String(n + 1));
+    });
+    add(out[2], goat.filterPos | 0, 'F');
+    return out;
+  }
+  function ensureVisible(scroller, row) {
+    const top = row.offsetTop, bottom = top + row.offsetHeight;
+    if (top < scroller.scrollTop) scroller.scrollTop = top;
+    else if (bottom > scroller.scrollTop + scroller.clientHeight) scroller.scrollTop = bottom - scroller.clientHeight;
+  }
+
+  function createTables(v, hub) {
+    const { tr, esc, fmt } = v;
+    const offs = [];
+    const keep = (off) => { if (typeof off === 'function') offs.push(off); };
+    const rowsOf = [[], [], [], []], tableEls = [], usedEls = [], descEls = [];
+    const last = [0, 1, 2, 3].map(() => ({ left: new Int16Array(TABLE_LEN), right: new Int16Array(TABLE_LEN) }));
+    let box = null, life = null, shown = false, disposed = false, raf = 0, pendingGoat = null;
+    let cur = { table: 0, index: 0, col: 0 }, cursorAt = null, targetAt = null;
+    let instrRows = [new Set(), new Set(), new Set(), new Set()], instrStart = [-1, -1, -1, -1];
+    let playMarked = [new Map(), new Map(), new Map()];
+    const song = () => { const ed = v.editor(); return ed ? ed.song : null; };
+    const canEdit = () => !!song() && !v.readonly() && !v.blocked();
+    const ctx = () => ({ tr, fmt, noteName: (b) => v.model.noteName(b) });
+    function fromSelection() {
+      const s = v.selection.get(), t = Number(s.table) | 0, i = Number(s.tableIndex) | 0;
+      return { table: t >= 0 && t <= 3 ? t : 0, index: i >= 0 && i < TABLE_LEN ? i : 0 };
+    }
+
+    function template() {
+      const ops = TABLE_OPS.map((o) => '<button type="button" class="ss-sd-ins-btn" data-sd-tbl-op="' + o[0] + '">' + esc(tr(o[1])) + '</button>').join('');
+      let cols = '';
+      for (let t = 0; t < 4; t++) {
+        let rows = '';
+        for (let i = 0; i < TABLE_LEN; i++) {
+          rows += '<div class="ss-sd-trow is-empty" data-sd-tline="' + i + '"><span class="ss-sd-tpos">' + hex2(i + 1) + '</span>'
+            + '<span class="ss-sd-tcell" data-sd-trow="' + i + '" data-side="left">00</span>'
+            + '<span class="ss-sd-tcell" data-sd-trow="' + i + '" data-side="right">00</span>'
+            + '<span class="ss-sd-tflag"></span></div>';
+        }
+        cols += '<section class="ss-sd-tbl-col">'
+          + '<header class="ss-sd-tbl-head"><strong>' + esc(tr(TABLE_KEYS[t])) + '</strong><span class="ss-sd-tbl-used" data-sd-tbl-used="' + t + '"></span></header>'
+          + '<div class="ss-sd-tbl-rows" data-sd-table="' + t + '" tabindex="0" role="grid" aria-label="' + esc(tr(TABLE_KEYS[t])) + '">' + rows + '</div>'
+          + '<p class="ss-sd-tbl-desc" data-sd-tbl-desc="' + t + '" aria-live="polite"></p></section>';
+      }
+      return '<div class="ss-sd-tbl"><div class="ss-sd-tbl-bar">' + ops + '<span class="ss-sd-tbl-help">' + esc(tr('sd_tbl_help')) + '</span></div>'
+        + '<div class="ss-sd-tbl-grid">' + cols + '</div></div>';
+    }
+    function render(container) {
+      if (life) life.abort();
+      life = new AbortController();
+      const rs = { signal: life.signal };
+      box = container;
+      box.innerHTML = template();
+      for (let t = 0; t < 4; t++) {
+        tableEls[t] = box.querySelector('[data-sd-table="' + t + '"]');
+        rowsOf[t] = Array.from(tableEls[t].querySelectorAll('[data-sd-tline]'));
+        usedEls[t] = box.querySelector('[data-sd-tbl-used="' + t + '"]');
+        descEls[t] = box.querySelector('[data-sd-tbl-desc="' + t + '"]');
+        last[t].left.fill(-1);
+        last[t].right.fill(-1);
+      }
+      instrRows = [new Set(), new Set(), new Set(), new Set()];
+      instrStart = [-1, -1, -1, -1];
+      playMarked = [new Map(), new Map(), new Map()];
+      cursorAt = null;
+      targetAt = null;
+      const sel = fromSelection();
+      cur = { table: sel.table, index: sel.index, col: 0 };
+      box.addEventListener('click', onClick, rs);
+      box.addEventListener('keydown', onKey, rs);
+      box.addEventListener('mouseover', onHover, rs);
+      shown = true;
+      refresh();
+      paintCursor(true);
+    }
+    function refresh() {
+      if (!box) return;
+      const s = song();
+      for (let t = 0; t < 4; t++) paintTable(t, s);
+      paintInstr(s);
+      paintCursor(false);
+      for (const b of box.querySelectorAll('[data-sd-tbl-op]')) b.disabled = !canEdit();
+    }
+    function paintTable(t, s) {
+      const L = s ? s.tables[t].left : null, R = s ? s.tables[t].right : null, lt = last[t], rows = rowsOf[t];
+      for (let i = 0; i < TABLE_LEN; i++) {
+        const l = L ? L[i] : 0, r = R ? R[i] : 0;
+        if (lt.left[i] === l && lt.right[i] === r) continue;
+        lt.left[i] = l;
+        lt.right[i] = r;
+        const row = rows[i], cells = row.children;
+        cells[1].textContent = hex2(l);
+        cells[2].textContent = hex2(r);
+        const flag = t !== 3 && l === 0xff ? (r === 0 ? 'stop' : r <= i + 1 ? 'loop' : 'jump') : '';
+        cells[3].textContent = flag ? FLAG_GLYPH[flag] : '';
+        if (flag) row.dataset.flag = flag; else delete row.dataset.flag;
+        row.classList.toggle('is-empty', !(l | r));
+      }
+      usedEls[t].textContent = fmt('sd_tbl_used', { n: s ? tableLen(s.tables, t) : 0 });
+    }
+    // Spec 5.6: highlight the rows the selected instrument's program reads (exectable walk).
+    function paintInstr(s) {
+      if (!box) return;
+      const ins = s ? s.instruments[curSlot(v)] : null;
+      for (let t = 0; t < 4; t++) {
+        const ptr = ins ? ins[TABLES[t]] | 0 : 0;
+        const list = !ptr ? [] : t === 3 ? [ptr - 1] : Array.from(walkTable(s.tables, t, ptr).rows);
+        const next = new Set(list), start = ptr ? ptr - 1 : -1, rows = rowsOf[t];
+        for (const i of instrRows[t]) if (!next.has(i)) rows[i].classList.remove('is-instr');
+        for (const i of next) rows[i].classList.add('is-instr');
+        if (instrStart[t] >= 0 && instrStart[t] !== start) rows[instrStart[t]].classList.remove('is-instr-start');
+        if (start >= 0) rows[start].classList.add('is-instr-start');
+        instrRows[t] = next;
+        instrStart[t] = start;
+      }
+    }
+    function paintCursor(reveal) {
+      if (!box) return;
+      if (cursorAt) {
+        const old = rowsOf[cursorAt.t][cursorAt.i];
+        old.classList.remove('is-cursor');
+        old.children[1].textContent = hex2(last[cursorAt.t].left[cursorAt.i]);
+        old.children[2].textContent = hex2(last[cursorAt.t].right[cursorAt.i]);
+      }
+      if (targetAt) rowsOf[targetAt.t][targetAt.i].classList.remove('is-target');
+      targetAt = null;
+      const t = cur.table, i = cur.index, row = rowsOf[t][i];
+      row.classList.add('is-cursor');
+      const cell = row.children[cur.col < 2 ? 1 : 2], text = cell.textContent;
+      cell.innerHTML = cur.col & 1
+        ? esc(text[0]) + '<b class="ss-sd-nib">' + esc(text[1]) + '</b>'
+        : '<b class="ss-sd-nib">' + esc(text[0]) + '</b>' + esc(text[1]);
+      cursorAt = { t, i };
+      for (let k = 0; k < 4; k++) tableEls[k].classList.toggle('is-active', k === t);
+      const s = song(), info = s ? describeRow(t, i, s.tables, ctx()) : null;
+      if (info && info.target >= 0) {
+        rowsOf[t][info.target].classList.add('is-target');
+        targetAt = { t, i: info.target };
+      }
+      for (let k = 0; k < 4; k++) descEls[k].textContent = k === t && info ? hex2(i + 1) + ': ' + info.text : '';
+      if (reveal) ensureVisible(tableEls[t], row);
+    }
+    // Spec 5.6: during playback each table shows the row each voice reads (the filter has one position).
+    function paintPlay(goat) {
+      if (!box) return;
+      const marks = playMarks(goat);
+      for (let t = 0; t < 3; t++) {
+        const prev = playMarked[t], next = marks[t], rows = rowsOf[t];
+        for (const i of prev.keys()) if (!next.has(i)) delete rows[i].dataset.play;
+        for (const [i, label] of next) if (prev.get(i) !== label) rows[i].dataset.play = label;
+        playMarked[t] = next;
+      }
+    }
+    function syncSelection() { v.selection.set({ table: cur.table, tableIndex: cur.index }); }
+    function safeApply(op) {
+      let ok = false;
+      try { ok = v.apply(op); }
+      catch (_err) { v.notice(tr('sd_tbl_err_edit')); return false; } // a false return was already reported by the panel
+      if (ok) {
+        refresh();
+        if (hub.instrumentsChanged) hub.instrumentsChanged();
+      }
+      return !!ok;
+    }
+    function enterNibble(d) {
+      const s = song();
+      if (!s || !canEdit()) return;
+      const L = s.tables[cur.table].left[cur.index], R = s.tables[cur.table].right[cur.index];
+      const n = nibbleEdit(L, R, cur.col, d);
+      if ((n.left !== L || n.right !== R) && !safeApply({ type: 'table', table: cur.table, entries: [{ index: cur.index, left: n.left, right: n.right }] })) return;
+      cur = advance(cur);
+      paintCursor(true);
+      syncSelection();
+    }
+    // Insert and Delete shift rows and fix jumps and instrument pointers, as gtable.c inserttable and
+    // deletetable do (lines 543-758). Clear zeroes the row.
+    function tableOp(kind) {
+      if (!canEdit()) return;
+      const at = { table: cur.table, index: cur.index };
+      const op = kind === 'insert' ? Object.assign({ type: 'insertTableRow' }, at)
+        : kind === 'delete' ? Object.assign({ type: 'deleteTableRow' }, at)
+          : { type: 'table', table: at.table, entries: [{ index: at.index, left: 0, right: 0 }] };
+      safeApply(op);
+    }
+    // Enter (gtable.c:394-491):
+    // - wave rows F1-F4 and FE go to their speed table row; F9 and FA go to the pulse and filter rows;
+    // - a jump row goes to its target (new in plan 3);
+    // - any other row goes back to the instrument's pointer field.
+    function follow() {
+      const s = song();
+      if (!s) return;
+      const L = s.tables[cur.table].left[cur.index], R = s.tables[cur.table].right[cur.index];
+      let to = -1;
+      if (cur.table === 0 && R) {
+        if (L === 0xf1 || L === 0xf2 || L === 0xf3 || L === 0xf4 || L === 0xfe) to = 3;
+        else if (L === 0xf9) to = 1;
+        else if (L === 0xfa) to = 2;
+      }
+      if (to < 0 && cur.table !== 3 && L === 0xff && R) to = cur.table;
+      if (to >= 0) {
+        cur = { table: to, index: R - 1, col: 0 };
+        paintCursor(true);
+        syncSelection();
+        tableEls[to].focus({ preventScroll: true });
+        return;
+      }
+      const input = v.root ? v.root.querySelector('[data-sd-ins-field="' + TABLES[cur.table] + '"]') : null;
+      if (input) input.focus();
+    }
+    function onKey(e) {
+      const tableEl = e.target && e.target.closest ? e.target.closest('[data-sd-table]') : null;
+      if (!tableEl || e.altKey || e.ctrlKey || e.metaKey) return;
+      const t = Number(tableEl.dataset.sdTable), key = e.key;
+      if (t !== cur.table) cur = { table: t, index: cur.index, col: 0 };
+      if (NAV_KEYS.has(key)) {
+        const from = cur.table;
+        cur = moveCursor(cur, key);
+        paintCursor(true);
+        syncSelection();
+        if (cur.table !== from) tableEls[cur.table].focus({ preventScroll: true });
+      } else if (/^[0-9a-f]$/i.test(key)) enterNibble(parseInt(key, 16));
+      else if (key === 'Insert') tableOp('insert');
+      else if (key === 'Delete') tableOp('delete');
+      else if (key === 'Backspace') tableOp('clear');
+      else if (key === 'Enter') follow();
+      else return;
+      e.preventDefault();
+      e.stopPropagation();   // hex letters must not jam notes in the panel's key handler
+    }
+    function onClick(e) {
+      const opBtn = e.target.closest('[data-sd-tbl-op]');
+      if (opBtn) { if (!opBtn.disabled) tableOp(opBtn.dataset.sdTblOp); return; }
+      const tableEl = e.target.closest('[data-sd-table]'), line = e.target.closest('[data-sd-tline]');
+      if (!tableEl || !line) return;
+      const cell = e.target.closest('[data-sd-trow]');
+      cur = { table: Number(tableEl.dataset.sdTable), index: Number(line.dataset.sdTline), col: cell ? (cell.dataset.side === 'right' ? 2 : 0) : cur.col };
+      paintCursor(false);
+      syncSelection();
+      tableEl.focus({ preventScroll: true });
+    }
+    function onHover(e) {
+      const line = e.target && e.target.closest ? e.target.closest('[data-sd-tline]') : null;
+      const tableEl = line ? line.closest('[data-sd-table]') : null, s = song();
+      if (!line || !tableEl || !s) return;
+      line.title = describeRow(Number(tableEl.dataset.sdTable), Number(line.dataset.sdTline), s.tables, ctx()).text;
+    }
+    function dispose() {
+      if (disposed) return;
+      disposed = true;
+      if (raf && typeof root.cancelAnimationFrame === 'function') root.cancelAnimationFrame(raf);
+      raf = 0;
+      if (life) life.abort();
+      for (const off of offs.splice(0)) { try { off(); } catch (_) { /* already removed */ } }
+      hub.tablesChanged = null;
+      hub.revealTable = null;
+      box = null;
+    }
+
+    v.drawer.addTab({
+      id: 'tables', label: tr('sd_tbl_tab'), order: 10, render,
+      onShow: () => { shown = true; refresh(); paintCursor(true); },
+      onHide: () => { shown = false; }
+    });
+    keep(v.on('song', () => { if (box) refresh(); }));
+    keep(v.on('snapshot', (snap, owner) => {
+      if (owner !== 'editor' || !box || !shown) return;
+      pendingGoat = snap && snap.goat ? snap.goat : null;
+      if (!raf && typeof root.requestAnimationFrame === 'function') raf = root.requestAnimationFrame(() => { raf = 0; paintPlay(pendingGoat); });
+    }));
+    keep(v.selection.on((sel, changed) => {
+      if (!box) return;
+      if (changedHas(changed, 'instrument')) paintInstr(song());
+      if (changedHas(changed, 'table') || changedHas(changed, 'tableIndex')) {
+        const s = fromSelection();
+        if (s.table !== cur.table || s.index !== cur.index) {
+          cur = { table: s.table, index: s.index, col: 0 };
+          paintCursor(true);
+        }
+      }
+    }));
+    hub.tablesChanged = () => { if (box) refresh(); };
+    hub.revealTable = (focus) => {
+      if (!box) return;
+      const s = fromSelection();
+      cur = { table: s.table, index: s.index, col: 0 };
+      refresh();
+      paintCursor(true);
+      if (focus) tableEls[cur.table].focus({ preventScroll: true });
+    };
+    return { dispose };
+  }
+
+  // Spec 5.9: GoatTracker pattern commands 0-F with one line each (readme 3.2, lines 639-687).
+  function createCommands(v) {
+    const { tr, esc } = v;
+    v.drawer.addTab({
+      id: 'commands', label: tr('sd_cmd_tab'), order: 30,
+      render(container) {
+        container.innerHTML = '<div class="ss-sd-cmdref"><dl>'
+          + COMMAND_KEYS.map((key, n) => '<dt><code>' + n.toString(16).toUpperCase() + 'XY</code></dt><dd>' + esc(tr(key)) + '</dd>').join('')
+          + '</dl><p class="ss-sd-cmdref-note">' + esc(tr('sd_cmd_wave_note')) + '</p></div>';
+      }
+    });
+    return null;
+  }
+
   // ---- create ----
   function create(v, side) {
     const hub = {};
-    const parts = [createSide(v, side, hub)];
+    const parts = [createSide(v, side, hub), createTables(v, hub), createCommands(v)];
     let disposed = false;
     function dispose() {
       if (disposed) return;
@@ -439,6 +853,7 @@
     return { dispose };
   }
 
-  const helpers = { parseHex, latinName, waveLabel, fwText, adsrTimes, adsrPoints, formatTime, gateTooHigh, fixGateTimer, isUsed, tableLen, walkTable, instrumentWarnings, loadIns, saveIns };
+  const helpers = { parseHex, latinName, waveLabel, fwText, adsrTimes, adsrPoints, formatTime, gateTooHigh, fixGateTimer, isUsed, tableLen, walkTable, instrumentWarnings, loadIns, saveIns,
+    describeRow, nibbleEdit, moveCursor, advance, playMarks };
   root.SynthStudioSidInstruments = { create, helpers };
 })(typeof window !== 'undefined' ? window : globalThis);

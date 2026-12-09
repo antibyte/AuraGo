@@ -1671,10 +1671,98 @@ async function p3InstrumentsSide(sb) {
   ac.abort();
 }
 
+async function p3Tables(sb) {
+  const assert = (await import('node:assert/strict')).default;
+  const I = sb.SynthStudioSidInstruments, M = sb.SynthStudioSidModel, H = I.helpers;
+  assert.equal(typeof H.describeRow, 'function', 'describeRow helper');
+  const DOT = ' ' + String.fromCodePoint(0xb7) + ' ';
+  const tr = (k) => k, fmt = (k, vars) => k + (vars ? JSON.stringify(vars) : '');
+  const ctx = { tr, fmt, noteName: M.noteName };
+  const song = M.emptySong(), T = song.tables;
+  T[0].left.set([0x41, 0x00, 0x05, 0xff, 0x00, 0xff, 0xff, 0x81, 0xe1, 0xf6, 0xf8, 0xff]);
+  T[0].right.set([0x00, 0x04, 0x80, 0x02, 0x7f, 0x09, 0x04, 0xbc, 0x00, 0x2a, 0x01, 0x00]);
+  T[1].left.set([0x88, 0x20, 0x40, 0x00, 0xff]);
+  T[1].right.set([0x00, 0x40, 0xe0, 0x00, 0x02]);
+  T[2].left.set([0x90, 0x00, 0xa0, 0x7f, 0x80]);
+  T[2].right.set([0xf1, 0x40, 0x87, 0xff, 0x00]);
+  T[3].left.set([0x83, 0x03, 0x00]);
+  T[3].right.set([0x04, 0x40, 0x00]);
+  const d = (t, i) => H.describeRow(t, i, T, ctx);
+  const chk = (r, text, flag, target, warn) => {
+    assert.equal(r.text, text);
+    assert.equal(r.flag, flag);
+    assert.equal(r.target, target);
+    assert.equal(r.warn, warn);
+  };
+  // Wave table (readme 3.4.1; gplay.c:516-727).
+  assert.equal(d(0, 0).text, 'sd_tbl_w_wave{"bits":"$41 sd_reg_pulse+sd_reg_gate"}' + DOT + 'sd_tbl_n_rel{"n":"+0"}');
+  assert.equal(d(0, 1).text, 'sd_tbl_w_keep' + DOT + 'sd_tbl_n_rel{"n":"+4"}');
+  assert.equal(d(0, 2).text, 'sd_tbl_w_delay{"n":5}' + DOT + 'sd_tbl_n_keep');
+  chk(d(0, 3), 'sd_tbl_loop{"pos":"02"}', 'loop', 1, false);
+  assert.equal(d(0, 4).text, 'sd_tbl_w_keep' + DOT + 'sd_tbl_n_rel{"n":"-1"}');
+  chk(d(0, 5), 'sd_tbl_jump{"pos":"09"}', 'jump', 8, false);
+  chk(d(0, 6), 'sd_tbl_loop{"pos":"04"}' + DOT + 'sd_tbl_warn_jumpjump', 'loop', 3, true);
+  assert.equal(d(0, 7).text, 'sd_tbl_w_wave{"bits":"$81 sd_reg_noise+sd_reg_gate"}' + DOT + 'sd_tbl_n_abs{"note":"C-5"}');
+  assert.equal(d(0, 8).text, 'sd_tbl_w_silent{"bits":"$01 sd_reg_gate"}' + DOT + 'sd_tbl_n_rel{"n":"+0"}');
+  chk(d(0, 9), 'sd_tbl_w_cmd{"cmd":"6","param":"2A"}', '', -1, false);
+  chk(d(0, 10), 'sd_tbl_w_badcmd{"cmd":"8"}', '', -1, true);
+  chk(d(0, 11), 'sd_tbl_stop', 'stop', -1, false);
+  // Pulse table (readme 3.4.2; gplay.c:851-904).
+  assert.equal(d(1, 0).text, 'sd_tbl_p_set{"value":"$800"}');
+  assert.equal(d(1, 1).text, 'sd_tbl_p_mod{"time":32,"speed":"+64"}');
+  assert.equal(d(1, 2).text, 'sd_tbl_p_mod{"time":64,"speed":"-32"}');
+  chk(d(1, 3), 'sd_tbl_p_halt', '', -1, true);
+  chk(d(1, 4), 'sd_tbl_loop{"pos":"02"}', 'loop', 1, false);
+  // Filter table (readme 3.4.3; gplay.c:253-302).
+  assert.equal(d(2, 0).text, 'sd_tbl_f_set{"mode":"sd_reg_lp","res":"F","voices":"1"}');
+  assert.equal(d(2, 1).text, 'sd_tbl_f_cutoff{"value":"$40"}');
+  assert.equal(d(2, 2).text, 'sd_tbl_f_set{"mode":"sd_reg_bp","res":"8","voices":"1+2+3"}');
+  assert.equal(d(2, 3).text, 'sd_tbl_f_mod{"time":127,"speed":"-1"}');
+  assert.equal(d(2, 4).text, 'sd_tbl_f_set{"mode":"sd_tbl_f_nomode","res":"0","voices":"-"}');
+  // Speed table (readme 3.4.4): no jumps; bit $80 = note-independent.
+  assert.equal(d(3, 0).text, 'sd_tbl_s_ni{"vspeed":"03","shift":4}');
+  assert.equal(d(3, 1).text, 'sd_tbl_s_desc{"vspeed":"03","vdepth":"40","porta":"$0340","fa":"03","fb":"40"}');
+  assert.equal(d(3, 2).text, 'sd_tbl_s_empty');
+  // Nibble entry and cursor moves (gtable.c:99-147 and 510-537; PGUPDNREPEAT 8 in goattrk2.h:43).
+  assert.equal(JSON.stringify(H.nibbleEdit(0x41, 0x00, 0, 2)), '{"left":33,"right":0}');
+  assert.equal(JSON.stringify(H.nibbleEdit(0x41, 0x00, 3, 12)), '{"left":65,"right":12}');
+  const mv = (cur, key) => JSON.stringify(H.moveCursor(cur, key));
+  assert.equal(mv({ table: 0, index: 5, col: 3 }, 'ArrowRight'), '{"table":1,"index":5,"col":0}');
+  assert.equal(mv({ table: 0, index: 5, col: 0 }, 'ArrowLeft'), '{"table":3,"index":5,"col":3}');
+  assert.equal(mv({ table: 2, index: 3, col: 1 }, 'PageUp'), '{"table":2,"index":0,"col":1}');
+  assert.equal(mv({ table: 2, index: 9, col: 1 }, 'PageDown'), '{"table":2,"index":17,"col":1}');
+  assert.equal(mv({ table: 2, index: 250, col: 1 }, 'PageDown'), '{"table":2,"index":254,"col":1}');
+  assert.equal(mv({ table: 1, index: 40, col: 2 }, 'Home'), '{"table":1,"index":0,"col":2}');
+  assert.equal(mv({ table: 1, index: 40, col: 2 }, 'End'), '{"table":1,"index":254,"col":2}');
+  assert.equal(JSON.stringify(H.advance({ table: 2, index: 7, col: 3 })), '{"table":2,"index":8,"col":0}');
+  assert.equal(JSON.stringify(H.advance({ table: 2, index: 7, col: 1 })), '{"table":2,"index":7,"col":2}');
+  // Playback markers from the goat snapshot: positions are 1-based, 0 means inactive (plan 0 3a).
+  const marks = H.playMarks({ filterPos: 3, voices: [{ wavePos: 1, pulsePos: 0 }, { wavePos: 1, pulsePos: 2 }, { wavePos: 5, pulsePos: 0 }] });
+  assert.equal(JSON.stringify(marks.map((m) => Array.from(m))), '[[[0,"12"],[4,"3"]],[[1,"2"]],[[2,"F"]]]');
+  assert.equal(JSON.stringify(H.playMarks(null).map((m) => m.size)), '[0,0,0]');
+  // create(v, null) registers the tables (10) and commands (30) tabs; the reference lists 0XY..FXY.
+  const tabs = [];
+  const ac = new AbortController();
+  const v = {
+    tr, fmt, esc: (s) => String(s), signal: ac.signal, model: M, editor: () => ({ song }), readonly: () => false, blocked: () => false,
+    notice() {}, apply: () => true, drawer: { addTab: (t) => tabs.push(t) }, on: () => () => {},
+    selection: { get: () => ({ instrument: 1, table: 0, tableIndex: 0, voice: 0, subtune: 0 }), set() {}, on: () => () => {} }
+  };
+  const inst = I.create(v, null);
+  assert.equal(JSON.stringify(tabs.map((t) => [t.id, t.order])), '[["tables",10],["commands",30]]');
+  const box = { innerHTML: '' };
+  tabs[1].render(box);
+  assert.equal((box.innerHTML.match(/<dt>/g) || []).length, 16);
+  assert.ok(box.innerHTML.includes('<code>FXY</code>') && box.innerHTML.includes('sd_cmd_f') && box.innerHTML.includes('sd_cmd_wave_note'));
+  inst.dispose();
+  ac.abort();
+}
+
 async function p3Instruments() {
   const sb = await p3Sandbox();
   await p3Regs(sb);
   await p3InstrumentsSide(sb);
+  await p3Tables(sb);
   console.log('sid p3: instruments, tables, registers ok');
 }
 
