@@ -1,0 +1,6 @@
+pos 0,0 corners 3 extra -1
+parent True mine own
+pos 7 sum 10 tag changed
+fresh 0 0 -1 own
+copy 0 5
+parent own True

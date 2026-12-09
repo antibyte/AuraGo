@@ -74,13 +74,15 @@ type lowerer struct {
 	globals  map[*sema.Symbol]*ir.Global
 	funcs    map[*sema.Proc]*ir.Func
 	structs  map[*types.StructType]*ir.HeapType
+	classes  map[*types.ClassType]*ir.HeapType
+	initIDs  map[ast.Expr]int
 	gen      map[string]*ir.Func
 	ctx      context.Context
 	stopped  bool
 }
 
 func newLowerer(res *sema.Result) *lowerer {
-	return &lowerer{res: res, info: res.Info, prog: res.Program, checked: res.Program.Options.Checked, stmtIDs: map[ast.Stmt]int{}, globals: map[*sema.Symbol]*ir.Global{}, funcs: map[*sema.Proc]*ir.Func{}, structs: map[*types.StructType]*ir.HeapType{}, gen: map[string]*ir.Func{}}
+	return &lowerer{res: res, info: res.Info, prog: res.Program, checked: res.Program.Options.Checked, stmtIDs: map[ast.Stmt]int{}, globals: map[*sema.Symbol]*ir.Global{}, funcs: map[*sema.Proc]*ir.Func{}, structs: map[*types.StructType]*ir.HeapType{}, classes: map[*types.ClassType]*ir.HeapType{}, initIDs: map[ast.Expr]int{}, gen: map[string]*ir.Func{}}
 }
 
 func (l *lowerer) run() {
@@ -95,22 +97,21 @@ func (l *lowerer) run() {
 	for _, f := range l.res.Files {
 		l.assignStmtIDs(f)
 	}
+	l.declareClasses()
 	l.declareStructs()
+	l.fillClasses()
 	for _, g := range l.prog.Globals {
 		l.globals[g] = l.m.AddGlobal("g_"+modulePrefix(g.Module)+g.Name, l.irType(g.Type))
 	}
 	for _, s := range l.prog.Statics {
-		owner := ""
-		if s.Proc != nil {
-			owner = s.Proc.Name
-		}
-		l.globals[s] = l.m.AddGlobal("s_"+modulePrefix(s.Module)+owner+"_"+s.Name, l.irType(s.Type))
+		l.globals[s] = l.m.AddGlobal(staticName(s), l.irType(s.Type))
 	}
+	l.declareShared()
 	main := l.m.NewFunc("$main", ir.FuncMain, nil, nil)
 	main.Src = l.src(file)
 	l.funcs[l.prog.Main] = main
 	for _, p := range l.prog.Procs {
-		f := l.m.NewFunc(modulePrefix(p.Module)+p.Name, ir.FuncUser, l.paramTypes(p), l.resultTypes(p))
+		f := l.m.NewFunc(p.IRName(), ir.FuncUser, l.paramTypes(p), l.resultTypes(p))
 		f.Src = l.src(p.Decl)
 		l.funcs[p] = f
 	}
@@ -142,9 +143,15 @@ func (l *lowerer) assignStmtIDs(f *ast.File) {
 		if !ok {
 			return true
 		}
-		switch s.(type) {
+		switch s := s.(type) {
+		case *ast.FieldDecl:
+			l.initStmt(s, s.Init)
+			return true
+		case *ast.PropertyDecl:
+			l.initStmt(s, s.Init)
+			return true
 		case *ast.ProcDecl, *ast.TypeDecl, *ast.LabelStmt, *ast.DataStmt, *ast.OptionStmt, *ast.ConstStmt, *ast.BadStmt, *ast.ImportStmt,
-			*ast.FieldDecl, *ast.ClassDecl, *ast.InterfaceDecl, *ast.EnumDecl, *ast.PropertyDecl:
+			*ast.ClassDecl, *ast.InterfaceDecl, *ast.EnumDecl:
 			return true
 		case *ast.ReadStmt, *ast.RestoreStmt:
 			l.usesData = true
@@ -166,6 +173,28 @@ func modulePrefix(m *sema.Module) string {
 		return ""
 	}
 	return m.Prefix + "."
+}
+
+// staticName is the global name of a Static: "s_<module prefix><proc>_<name>" as in P3, or
+// "s_<Proc.IRName()>_<name>" for a Static of a member procedure, an overload or a lambda,
+// whose Proc names are not unique.
+func staticName(s *sema.Symbol) string {
+	owner := ""
+	if p := s.Proc; p != nil {
+		if p.Role != sema.RoleModule || p.Overload >= 2 {
+			return "s_" + p.IRName() + "_" + s.Name
+		}
+		owner = p.Name
+	}
+	return "s_" + modulePrefix(s.Module) + owner + "_" + s.Name
+}
+
+// initStmt numbers a field or auto-property initializer. It runs like a statement: in the
+// init proc, or for a Shared member where its class is declared. TYPE fields never have one.
+func (l *lowerer) initStmt(d ast.Stmt, init ast.Expr) {
+	if init != nil {
+		l.initIDs[init] = l.m.AddStmt(l.stmtInfo(d))
+	}
 }
 
 func (l *lowerer) src(n ast.Node) *ir.StmtInfo {
@@ -198,6 +227,10 @@ func (l *lowerer) irType(t types.Type) ir.Type {
 			panic(internalf("TYPE %s is not declared", t))
 		}
 		return ir.Ref(h)
+	case types.Class:
+		return ir.Ref(l.classHeap(t.(*types.ClassType)))
+	case types.Interface, types.Nothing:
+		return ir.Ref(l.objectHeap())
 	}
 	panic(internalf("type %s has no IR form", t))
 }
@@ -213,6 +246,9 @@ func copyOut(s *sema.Symbol) bool {
 
 func (l *lowerer) paramTypes(p *sema.Proc) []ir.Type {
 	var ts []ir.Type
+	if p.Me != nil {
+		ts = append(ts, l.irType(p.Me.Type))
+	}
 	for _, s := range p.Params {
 		ts = append(ts, l.irType(s.Type))
 	}
@@ -237,14 +273,20 @@ func (l *lowerer) lowerProc(p *sema.Proc, f *ir.Func) {
 	entry := f.Entry()
 	fs.sealed[entry] = true
 	fs.b = entry
+	params := entry.Params
+	if p.Me != nil {
+		fs.writeVar(p.Me, params[0])
+		params = params[1:]
+	}
 	for i, s := range p.Params {
-		fs.writeVar(s, entry.Params[i])
+		fs.writeVar(s, params[i])
 	}
 	if f.Kind == ir.FuncMain {
 		fs.mainPrologue()
 	}
 	fs.copyInParams()
 	fs.exit = f.NewBlock()
+	fs.memberPrologue()
 	fs.stmts(p.Body)
 	fs.finishLabels()
 	fs.jump(fs.exit)
@@ -267,10 +309,11 @@ func (fs *fnState) results() []*ir.Value {
 	return out
 }
 
-// mainPrologue initializes ref globals and statics at program start.
+// mainPrologue initializes ref globals, statics and Shared members at program start. Shared
+// initializers run later, at their class declaration (classDecl).
 func (fs *fnState) mainPrologue() {
 	l := fs.l
-	all := append(append([]*sema.Symbol(nil), l.prog.Globals...), l.prog.Statics...)
+	all := append(append(append([]*sema.Symbol(nil), l.prog.Globals...), l.prog.Statics...), l.prog.Shared...)
 	for _, s := range all {
 		g := l.globals[s]
 		var v *ir.Value

@@ -1,0 +1,6 @@
+a: 0,0 [] False
+a: 3,4 A True
+b: 10,0 B False
+a after c: 99 A+
+a Is c: True, a Is b: False
+a now B, c still A+

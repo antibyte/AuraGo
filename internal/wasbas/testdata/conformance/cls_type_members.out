@@ -1,0 +1,5 @@
+N=2 full False
+N=2 N=3 full True
+N=0 N=2 top 3
+inside N=3
+after N=2

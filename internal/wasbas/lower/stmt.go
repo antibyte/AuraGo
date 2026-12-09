@@ -23,11 +23,19 @@ func (fs *fnState) stmts(list []ast.Stmt) {
 }
 
 func (fs *fnState) statement(s ast.Stmt) {
+	// The explicit MyBase.New(...) already ran in the constructor prologue.
+	if fs.proc != nil && fs.proc.BaseStmt != nil && s == fs.proc.BaseStmt {
+		return
+	}
 	if id, ok := fs.l.stmtIDs[s]; ok {
 		fs.mark(id)
 	}
 	switch s := s.(type) {
-	case *ast.ConstStmt, *ast.OptionStmt, *ast.TypeDecl, *ast.ProcDecl, *ast.DataStmt, *ast.StopStmt:
+	case *ast.ConstStmt, *ast.OptionStmt, *ast.TypeDecl, *ast.ProcDecl, *ast.DataStmt, *ast.StopStmt, *ast.InterfaceDecl, *ast.EnumDecl:
+	case *ast.ClassDecl:
+		fs.classDecl(s)
+	case *ast.ExprStmt:
+		fs.exprT(s.X)
 	case *ast.DimStmt:
 		fs.dim(s)
 	case *ast.AssignStmt:
@@ -112,6 +120,9 @@ func (fs *fnState) symLval(sym *sema.Symbol) lval {
 }
 
 func (fs *fnState) lvalue(e ast.Expr) lval {
+	if lv, ok := fs.memberLval(e); ok {
+		return lv
+	}
 	switch e := e.(type) {
 	case *ast.Ident:
 		return fs.symLval(fs.symOf(e))
@@ -160,7 +171,9 @@ func (fs *fnState) assign(s *ast.AssignStmt) {
 	lv := fs.lvalue(s.Target)
 	var v *ir.Value
 	var t types.Type
-	if s.Op == ast.Assign {
+	if c := fs.l.info.Calls[s]; c != nil {
+		v, t = fs.compoundCall(c, lv)
+	} else if s.Op == ast.Assign {
 		v, t = fs.exprT(s.Value)
 	} else {
 		op, ok := assignOps[s.Op]
@@ -171,7 +184,7 @@ func (fs *fnState) assign(s *ast.AssignStmt) {
 		r, rt := fs.exprT(s.Value)
 		v, t = fs.binary(op, old, lv.t, r, rt)
 	}
-	if lv.t.Kind() == types.Struct {
+	if lv.t.Kind() == types.Struct && fs.l.info.Props[s.Target] == nil {
 		fs.assignStruct(lv, v)
 		return
 	}

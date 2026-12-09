@@ -1,0 +1,11 @@
+animal init
+animal ctor rex
+dog init
+dog ctor
+dog: rex legs 4 tricks 8
+animal init
+animal ctor rex
+dog init
+dog ctor
+rex legs 4 / 8
+rex legs 4 True

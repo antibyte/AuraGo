@@ -1,0 +1,5 @@
+c=5 twice=10
+c=7 twice=14
+twice: 14
+same: True
+c=8 twice=16

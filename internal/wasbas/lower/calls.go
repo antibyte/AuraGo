@@ -11,14 +11,19 @@ import (
 // that is an lvalue is resolved to its location before the call, read for the copy-in and
 // written back from the extra results afterwards (copy-in/copy-out, P0-10).
 func (fs *fnState) userCall(c *sema.Call) (*ir.Value, types.Type) {
+	f := fs.target(c)
+	args, outs := fs.callArgs(c, len(c.Proc.Params))
+	return fs.finishCall(c, f, nil, args, outs)
+}
+
+// callArgs evaluates the arguments of c for the first n parameters of c.Proc, in parameter
+// order, converted to the parameter types. outs holds the location of each ByRef lvalue
+// argument; finishCall writes it back.
+func (fs *fnState) callArgs(c *sema.Call, n int) ([]*ir.Value, []*lval) {
 	p := c.Proc
-	f := fs.l.funcs[p]
-	if f == nil {
-		panic(internalf("procedure %s has no IR function", p.Name))
-	}
-	args := make([]*ir.Value, len(p.Params))
-	outs := make([]*lval, len(p.Params))
-	for i, ps := range p.Params {
+	args := make([]*ir.Value, n)
+	outs := make([]*lval, n)
+	for i, ps := range p.Params[:n] {
 		var arg ast.Expr
 		if i < len(c.Args) {
 			arg = c.Args[i]
@@ -36,16 +41,17 @@ func (fs *fnState) userCall(c *sema.Call) (*ir.Value, types.Type) {
 			args[i] = fs.convert(fs.constVal(*d), d.Type, ps.Type)
 		}
 	}
-	t := ir.Void
-	switch len(f.Results) {
-	case 0:
-	case 1:
-		t = f.Results[0]
-	default:
-		t = ir.Tuple(f.Results...)
+	return args, outs
+}
+
+// finishCall calls f with me (nil for none) in front of args, writes the copy-out results
+// back to outs and returns the function result with its BASIC type.
+func (fs *fnState) finishCall(c *sema.Call, f *ir.Func, me *ir.Value, args []*ir.Value, outs []*lval) (*ir.Value, types.Type) {
+	p := c.Proc
+	if me != nil {
+		args = append([]*ir.Value{me}, args...)
 	}
-	call := fs.v(ir.OpCall, t, args...)
-	call.Func = f
+	call := fs.callFunc(f, args...)
 	result := func(i int) *ir.Value {
 		if len(f.Results) == 1 {
 			return call
@@ -64,7 +70,7 @@ func (fs *fnState) userCall(c *sema.Call) (*ir.Value, types.Type) {
 		if !copyOut(ps) {
 			continue
 		}
-		if outs[i] != nil {
+		if i < len(outs) && outs[i] != nil {
 			outs[i].store(fs.convert(result(k), ps.Type, outs[i].t))
 		}
 		k++

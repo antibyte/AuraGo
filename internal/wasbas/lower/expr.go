@@ -24,6 +24,9 @@ func (fs *fnState) natural(e ast.Expr) (*ir.Value, types.Type) {
 	if c, ok := info.Consts[e]; ok {
 		return fs.constVal(c), c.Type
 	}
+	if v, t, ok := fs.objectExpr(e); ok {
+		return v, t
+	}
 	switch e := e.(type) {
 	case *ast.ParenExpr:
 		return fs.exprT(e.X)
@@ -251,10 +254,14 @@ func (fs *fnState) boolOf(e ast.Expr) *ir.Value {
 	return fs.v(ir.OpNeg, ir.I32, fs.truth(v, t))
 }
 
-// convert performs a numeric/Boolean conversion; identical types are a no-op.
+// convert performs a numeric/Boolean conversion; identical types are a no-op. Nothing and
+// reference conversions go through convertRef.
 func (fs *fnState) convert(v *ir.Value, from, to types.Type) *ir.Value {
 	if to == nil || from == nil || types.Identical(from, to) {
 		return v
+	}
+	if r, ok := fs.convertRef(v, from, to); ok {
+		return r
 	}
 	fk := from.Kind()
 	if fk == types.Boolean {
@@ -331,8 +338,13 @@ func (fs *fnState) toStr(v *ir.Value, t types.Type) *ir.Value {
 }
 
 func (fs *fnState) call(c *sema.Call) (*ir.Value, types.Type) {
-	if c.Kind == sema.CallUser {
+	switch c.Kind {
+	case sema.CallUser:
 		return fs.userCall(c)
+	case sema.CallMethod:
+		return fs.methodCall(c)
+	case sema.CallCtor:
+		return fs.ctorCall(c)
 	}
 	return fs.builtinCall(c)
 }

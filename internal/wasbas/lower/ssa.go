@@ -264,6 +264,8 @@ func (fs *fnState) zero(t types.Type) *ir.Value {
 		return fs.newStruct(t.(*types.StructType))
 	case types.String:
 		return fs.strConst("")
+	case types.Class, types.Interface, types.Nothing:
+		return fs.null(t)
 	}
 	return fs.zeroIR(fs.l.irType(t))
 }

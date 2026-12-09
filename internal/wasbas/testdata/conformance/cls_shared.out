@@ -1,0 +1,4 @@
+start 100 left 3
+T-101 T-102
+X-101 left 1 limit 103
+via object 102
