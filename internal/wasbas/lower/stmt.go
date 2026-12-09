@@ -80,6 +80,10 @@ func (fs *fnState) statement(s ast.Stmt) {
 		fs.label(s)
 	case *ast.ReturnStmt:
 		fs.returnStmt(s)
+	case *ast.TryStmt:
+		fs.tryStmt(s)
+	case *ast.ThrowStmt:
+		fs.throwStmt(s)
 	default:
 		panic(internalf("statement %T is not lowered", s))
 	}

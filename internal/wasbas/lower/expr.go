@@ -27,6 +27,9 @@ func (fs *fnState) natural(e ast.Expr) (*ir.Value, types.Type) {
 	if v, t, ok := fs.objectExpr(e); ok {
 		return v, t
 	}
+	if v, t, ok := fs.errExpr(e); ok {
+		return v, t
+	}
 	switch e := e.(type) {
 	case *ast.ParenExpr:
 		return fs.exprT(e.X)
@@ -153,7 +156,7 @@ func (fs *fnState) binary(op ast.BinaryOp, a *ir.Value, at types.Type, b *ir.Val
 		}
 		it := fs.l.irType(t)
 		x, y := fs.convert(a, at, t), fs.convert(b, bt, t)
-		fs.v(ir.OpCheckDivZero, ir.Void, y, fs.stmtVal())
+		fs.checkOp(ir.OpCheckDivZero, 0, y)
 		if op == ast.BinMod {
 			return fs.v(ir.OpRemS, it, x, y), t
 		}
@@ -285,7 +288,7 @@ func (fs *fnState) convert(v *ir.Value, from, to types.Type) *ir.Value {
 		case types.Integer:
 			return v
 		case types.Long:
-			fs.v(ir.OpCheckNarrow, ir.Void, v, fs.stmtVal())
+			fs.checkOp(ir.OpCheckNarrow, 0, v)
 			return fs.v(ir.OpWrap, ir.I32, v)
 		case types.Single, types.Double:
 			return fs.f2i(v, ir.KI32)
@@ -321,8 +324,7 @@ func (fs *fnState) convert(v *ir.Value, from, to types.Type) *ir.Value {
 
 // f2i rounds half to even with a range check (error 6).
 func (fs *fnState) f2i(v *ir.Value, k ir.Kind) *ir.Value {
-	c := fs.v(ir.OpCheckF2I, ir.Void, v, fs.stmtVal())
-	c.AuxInt = int64(k)
+	fs.checkOp(ir.OpCheckF2I, int64(k), v)
 	t := ir.I32
 	if k == ir.KI64 {
 		t = ir.I64

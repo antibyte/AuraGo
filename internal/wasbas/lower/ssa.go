@@ -41,6 +41,9 @@ type fnState struct {
 	cells  map[*sema.Symbol]bool
 	envMe  *ir.Value
 	meType types.Type
+
+	// Exceptions (E3): the state of catchable mode, nil outside it.
+	exc *excFn
 }
 
 func newFnState(l *lowerer, p *sema.Proc, f *ir.Func) *fnState {
@@ -326,17 +329,25 @@ func (fs *fnState) host(name string, args ...*ir.Value) *ir.Value {
 	v := fs.v(ir.OpCallHost, t, args...)
 	v.AuxInt = int64(h.Index)
 	v.Sym = h.FullName()
+	if fs.exc != nil && host.Registry[h.Registry].Stmt {
+		fs.takeErr()
+	}
 	return v
 }
 
 // check emits check.overflow of the given kind (operands, then the stmt id).
 func (fs *fnState) check(kind ir.ArithKind, args ...*ir.Value) {
-	c := fs.v(ir.OpCheckOverflow, ir.Void, append(args, fs.stmtVal())...)
-	c.AuxInt = int64(kind)
+	fs.checkOp(ir.OpCheckOverflow, int64(kind), args...)
 }
 
-// raise ends the current block with raise num + unreachable.
+// raise ends the current block with raise num + unreachable. In catchable
+// mode it takes the raise path of raiseTo instead (Part 0 P4a §9.1.3); that
+// covers raiseIfNonZero, raiseWhen (casts.go) and __Raise (intrinsics.go).
 func (fs *fnState) raise(num *ir.Value) {
+	if fs.exc != nil {
+		fs.raiseTo(num)
+		return
+	}
 	st := fs.stmtVal()
 	b := fs.cur()
 	b.NewValue(ir.OpRaise, ir.Void, num, st)

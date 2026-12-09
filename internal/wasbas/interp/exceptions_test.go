@@ -48,3 +48,24 @@ func TestErrTake(t *testing.T) {
 		t.Fatalf("rt_exc: stop %s error %+v internal %q", r.Stop, r.Error, r.Internal)
 	}
 }
+
+// TestUncaughtException runs a catchable program at L0 and L1 (P4a-11): a
+// caught runtime error prints its number, and an exception nobody catches
+// stops with error 1000 at its Throw and carries its message.
+func TestUncaughtException(t *testing.T) {
+	src := joinLines(
+		"Dim d As Integer",
+		"Try",
+		"    Print 1 \x5c d",
+		"Catch e As RuntimeError",
+		"    Print e.Number",
+		"End Try",
+		"Throw New Exception(\"boom\")",
+	)
+	for _, optimize := range []bool{false, true} {
+		r := Run(context.Background(), buildProgram(t, src, optimize), Options{})
+		if r.Stop != StopError || r.Error == nil || r.Error.Number != 1000 || r.Error.Message != "boom" || r.Error.Line != 7 || r.Stdout != " 11\n" {
+			t.Fatalf("optimize %v: stop %s error %+v stdout %q internal %q", optimize, r.Stop, r.Error, r.Stdout, r.Internal)
+		}
+	}
+}

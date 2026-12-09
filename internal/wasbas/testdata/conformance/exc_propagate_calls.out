@@ -1,0 +1,4 @@
+spent 3
+stopped: short by 2, balance 7, rest -1
+err 1000 short by 2
+error 91 rest -1

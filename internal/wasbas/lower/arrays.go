@@ -239,7 +239,7 @@ func (fs *fnState) elemLval(e *ast.CallExpr) lval {
 		lb := fs.sget(h, obj, 1+2*d)
 		n := fs.sget(h, obj, 2+2*d)
 		rel := fs.v(ir.OpSub, ir.I32, s, lb)
-		fs.v(ir.OpCheckBounds, ir.Void, rel, n, fs.stmtVal())
+		fs.checkOp(ir.OpCheckBounds, 0, rel, n)
 		if flat == nil {
 			flat = rel
 		} else {
@@ -260,7 +260,7 @@ func (fs *fnState) bound(name string, args []*ir.Value, ts []types.Type) *ir.Val
 	h, _ := fs.arrHeap(t)
 	obj := args[0]
 	dm1 := fs.v(ir.OpSub, ir.I32, args[1], fs.i32(1))
-	fs.v(ir.OpCheckBounds, ir.Void, dm1, fs.i32(int64(t.Rank)), fs.stmtVal())
+	fs.checkOp(ir.OpCheckBounds, 0, dm1, fs.i32(int64(t.Rank)))
 	var res *ir.Value
 	for d := 0; d < t.Rank; d++ {
 		v := fs.sget(h, obj, 1+2*d)

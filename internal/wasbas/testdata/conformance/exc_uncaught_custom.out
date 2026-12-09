@@ -1,0 +1,5 @@
+countdown 1
+pad cleared
+countdown 3
+abort
+pad cleared

@@ -80,6 +80,7 @@ type lowerer struct {
 	dispatch map[dispatchKey]*ir.Func
 	clo      *closureState
 	intr     map[*sema.Call]string
+	exc      *excProg
 	ctx      context.Context
 	stopped  bool
 }
@@ -111,6 +112,7 @@ func (l *lowerer) run() {
 		l.globals[s] = l.m.AddGlobal(staticName(s), l.irType(s.Type))
 	}
 	l.declareShared()
+	l.declareExc()
 	main := l.m.NewFunc("$main", ir.FuncMain, nil, nil)
 	main.Src = l.src(file)
 	l.funcs[l.prog.Main] = main
@@ -319,6 +321,7 @@ func (l *lowerer) lowerProc(p *sema.Proc, f *ir.Func) {
 	fs.copyInParams()
 	fs.cellPrologue()
 	fs.exit = f.NewBlock()
+	fs.excBegin()
 	fs.memberPrologue()
 	if p.Role == sema.RoleLambda {
 		fs.lambdaBody()
@@ -330,6 +333,7 @@ func (l *lowerer) lowerProc(p *sema.Proc, f *ir.Func) {
 	fs.seal(fs.exit)
 	fs.b = fs.exit
 	fs.exit.SetReturn(fs.results()...)
+	fs.excEnd()
 	f.RemoveUnreachable()
 }
 

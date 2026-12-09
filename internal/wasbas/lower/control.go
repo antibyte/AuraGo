@@ -47,6 +47,16 @@ func (fs *fnState) innermost(k ast.BlockKind) loopCtx {
 	panic(internalf("no enclosing block of kind %d", k))
 }
 
+// innermostAt is innermost with the index of the block in fs.flow.loops.
+func (fs *fnState) innermostAt(k ast.BlockKind) (loopCtx, int) {
+	for i := len(fs.flow.loops) - 1; i >= 0; i-- {
+		if fs.flow.loops[i].kind == k {
+			return fs.flow.loops[i], i
+		}
+	}
+	panic(internalf("no enclosing block of kind %d", k))
+}
+
 func (fs *fnState) ifStmt(s *ast.IfStmt) {
 	id := fs.sid
 	done := fs.f.NewBlock()
@@ -210,16 +220,20 @@ func (fs *fnState) whileStmt(s *ast.WhileStmt) {
 	fs.start(done)
 }
 
+// exitStmt leaves the innermost block of its kind, or the procedure; Exit Try
+// is a BlockTry exit. A Finally in between runs first (leave).
 func (fs *fnState) exitStmt(s *ast.ExitStmt) {
 	if s.Kind == ast.BlockSub || s.Kind == ast.BlockFunction {
-		fs.jump(fs.exit)
+		fs.leave(fs.exit, -1)
 		return
 	}
-	fs.jump(fs.innermost(s.Kind).exit)
+	c, at := fs.innermostAt(s.Kind)
+	fs.leave(c.exit, at)
 }
 
 func (fs *fnState) continueStmt(s *ast.ContinueStmt) {
-	fs.jump(fs.innermost(s.Kind).next)
+	c, at := fs.innermostAt(s.Kind)
+	fs.leave(c.next, at)
 }
 
 // labelBlock returns the block that starts at label l; label blocks are sealed by finishLabels.
@@ -266,5 +280,5 @@ func (fs *fnState) returnStmt(s *ast.ReturnStmt) {
 			fs.store(res, fs.convert(v, t, res.Type))
 		}
 	}
-	fs.jump(fs.exit)
+	fs.leave(fs.exit, -1)
 }

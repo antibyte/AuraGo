@@ -1,0 +1,10 @@
+kind 1 error 11: Division by zero
+err 11 Division by zero
+kind 2 error 9: Subscript out of range
+err 9 Subscript out of range
+kind 3 error 6: Overflow
+err 6 Overflow
+kind 4 error 91: Object variable not set
+err 91 Object variable not set
+kind 5 gives 50
+done

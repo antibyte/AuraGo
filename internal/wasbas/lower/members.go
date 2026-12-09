@@ -21,12 +21,15 @@ func (fs *fnState) callFunc(f *ir.Func, args ...*ir.Value) *ir.Value {
 	}
 	call := fs.v(ir.OpCall, t, args...)
 	call.Func = f
+	if fs.exc != nil && mayThrow(f) {
+		fs.afterCall()
+	}
 	return call
 }
 
 // checkNull raises error 91 when the object x is Nothing.
 func (fs *fnState) checkNull(x *ir.Value) {
-	fs.v(ir.OpCheckNull, ir.Void, x, fs.stmtVal())
+	fs.checkOp(ir.OpCheckNull, 0, x)
 }
 
 // object evaluates a receiver. A class or interface value is checked for Nothing, except an
