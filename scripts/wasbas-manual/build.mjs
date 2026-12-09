@@ -169,7 +169,13 @@ async function runStages(ctx) {
   const problems = renderHtml(ctx);
   if (problems.length) throw new BuildFailure(problems);
   if (!ctx.options.htmlOnly && !ctx.options.check) {
-    // M3 stages: screenshots and PDF.
+    // M3 stages (Part 0 §5.3), loaded only for a full build, so --html-only and --check never start Chrome or pdf.js.
+    const {renderScreenshots} = await import('./screenshots.mjs');
+    const {renderPdf} = await import('./pdf.mjs');
+    const shots = await renderScreenshots(ctx);
+    ctx.log(`screenshots: ${shots.rendered} rendered, ${shots.kept} kept`);
+    ctx.pdfInfo = await renderPdf(ctx);
+    ctx.log(`pdf: ${ctx.pdfInfo.pages} pages, ${ctx.pdfInfo.bytes} bytes`);
   }
   refreshShotSizes(ctx);
   await writeBuildInfo(ctx);

@@ -1,6 +1,11 @@
 {
   "version": 1,
-  "sourceHash": "dc245ac20b08fe61a3fa2d4ec5a644b4aadce1651dad95f429589eecebbee3c8",
-  "images": {},
-  "pdf": null
+  "sourceHash": "a452b7214159a08cdce68d4e29ba2afff0fd637a37bf9d2182afbc5404e6c16d",
+  "images": {
+    "img/ex-8bec7b5998204df8.png": "27c697b89d5a38d05455f003174fc7b42d3c95b405bba100776aeb97b2b45df9"
+  },
+  "pdf": {
+    "sha256": "e9678c46dca22690866f3ba7508a11eb4d8c044df1a97fbfce4264176b2c2d7a",
+    "pages": 16
+  }
 }
