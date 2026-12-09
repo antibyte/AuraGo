@@ -556,12 +556,56 @@
         ctx.restore();
     }
 
+    // The story's own glyph art: { art, pack } of the play session, or null. A set whose atlas has a sheet
+    // glyphs_<set> with a frame per member is drawn from that sheet; every other set keeps the procedural rune.
+    let glyphSource = null;
+
+    function setGlyphSource(src) {
+        glyphSource = src && src.art && src.pack ? { art: src.art, pack: src.pack } : null;
+    }
+
+    // Paints member `memberId` of `setId` from the atlas sheet. Returns false when there is no usable sheet.
+    function glyphFromArt(ctx, canvas, setId, memberId, c) {
+        const src = glyphSource;
+        const sets = src && src.pack && src.pack.story ? src.pack.story.sets : null;
+        const members = sets && Array.isArray(sets[setId]) ? sets[setId] : null;
+        if (!members || typeof src.art.info !== 'function') return false;
+        const sheetId = 'glyphs_' + setId;
+        const info = src.art.info(sheetId);
+        const at = members.indexOf(memberId);
+        if (!info || at < 0 || !Array.isArray(info.frames) || info.frames.length < members.length) return false;
+        const w = canvas.width;
+        const h = canvas.height;
+        ctx.clearRect(0, 0, w, h);
+        ctx.save();
+        const drawn = src.art.drawFrame(ctx, sheetId, at, w / 2, info.pivot === 'feet' ? h : h / 2, h, null);
+        if (drawn) {
+            ctx.globalCompositeOperation = 'source-in';
+            ctx.fillStyle = rgba(c.ink, 0.92);
+            ctx.fillRect(0, 0, w, h);
+        }
+        ctx.restore();
+        return drawn === true;
+    }
+
+    // Paints the glyph canvases below `rootNode` again (the sheets arrived after the words were drawn).
+    function repaintGlyphs(rootNode, look) {
+        if (!rootNode || typeof rootNode.querySelectorAll !== 'function') return;
+        const all = rootNode.querySelectorAll('canvas.sg-glyph');
+        for (let i = 0; i < all.length; i += 1) {
+            const set = all[i].getAttribute('data-sg-set');
+            const id = all[i].getAttribute('data-sg-id');
+            if (set && id) glyph(all[i], set, id, look || null);
+        }
+    }
+
     // A rune-like mark: strokes on a 3 by 3 grid chosen by the hash of the member id; the set decides the frame.
     // Only ids are used, never story text.
     function glyph(canvas, setId, memberId, look) {
         const ctx = canvas && canvas.getContext ? canvas.getContext('2d') : null;
         if (!ctx) return;
         const c = palOf(look);
+        if (glyphFromArt(ctx, canvas, setId, memberId, c)) return;
         const w = canvas.width;
         const h = canvas.height;
         const u = Math.min(w, h);
@@ -607,5 +651,5 @@
         ctx.restore();
     }
 
-    SG.stagePaint = { backdrop: backdrop, plate: plate, cover: cover, coverPicture: coverPicture, ornament: ornament, glyph: glyph };
+    SG.stagePaint = { backdrop: backdrop, plate: plate, cover: cover, coverPicture: coverPicture, ornament: ornament, glyph: glyph, setGlyphSource: setGlyphSource, repaintGlyphs: repaintGlyphs };
 })(typeof window !== 'undefined' ? window : globalThis);

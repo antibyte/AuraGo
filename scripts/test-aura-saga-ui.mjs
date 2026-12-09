@@ -761,4 +761,48 @@ await check('log shows an ai entry: speaker, class, plain text', () => {
     assert.equal(env.findAll(log.el, 'sg-line--speech').length, 2, 'a speaker without a class is speech');
 });
 
+await check('unknown words are glyphs in ending page, journal and records; learned ones show the gloss', () => {
+    const { env, SG, session, host, pack, lang, state, build } = setup();
+    const own = {
+        'saga.probe.journal.eintrag': 'Ein Zeichen im Buch: [[word:words.licht]].',
+        'saga.probe.record.fahrt.wahr': 'Notiert wurde [[word:words.licht]].'
+    };
+    const lang2 = { ...lang, tables: [own, ...lang.tables] };
+    const label = session.T.p('word.unknown');
+    const check1 = (node, known, gloss) => {
+        const text = env.text(node);
+        assert.ok(!text.includes('licht'), 'no member id in: ' + text);
+        const unknown = env.findAll(node, 'sg-word--unknown');
+        assert.equal(unknown.length, known ? 0 : 1);
+        if (!known) {
+            assert.equal(unknown[0].getAttribute('aria-label'), label);
+            assert.equal(env.findAll(unknown[0], 'sg-glyph').length, 1);
+        } else {
+            assert.ok(text.includes(gloss), 'gloss in: ' + text);
+        }
+    };
+    const panels = SG.uiPanels.create(host, session, { run: () => {} });
+    const panelOf = (id) => env.findAll(panels.el, 'sg-panel').find((p) => p.getAttribute('data-sg-tab') === id);
+    const entered = plain(state);
+    entered.journal = ['saga.probe.journal.eintrag'];
+    entered.records = { fahrt: 'wahr' };
+    panels.render(pack, entered, build(), lang2);
+    check1(env.find(panelOf('journal'), 'sg-jline'), false);
+    check1(env.find(panelOf('records'), 'sg-rec').children[1], false);
+    const page = SG.uiPage.create(host, session, { pick: () => {}, type: () => {} });
+    const segs = (st) => SG.text.segments('Das [[word:words.licht]] Ende', { pack, state: st, tables: lang.tables });
+    page.ending({ title: segs(entered), lines: [segs(entered), 'schlichter Text'], found: 1, total: 2 });
+    check1(env.find(page.el, 'sg-page-title'), false);
+    check1(env.findAll(page.el, 'sg-page-text')[0], false);
+    assert.equal(env.text(env.findAll(page.el, 'sg-page-text')[1]), 'schlichter Text');
+    const learned = plain(entered);
+    learned.sets.words = ['licht'];
+    const gloss = SG.text.lookup(lang.tables, SG.pack.textKey(pack, 'set', 'words', 'licht', 'gloss'));
+    panels.render(pack, learned, build(), lang2);
+    check1(env.find(panelOf('journal'), 'sg-jline'), true, gloss);
+    check1(env.find(panelOf('records'), 'sg-rec').children[1], true, gloss);
+    page.ending({ title: segs(learned), lines: [segs(learned)], found: 1, total: 2 });
+    check1(env.find(page.el, 'sg-page-title'), true, gloss);
+});
+
 summary();

@@ -89,6 +89,47 @@ await check('missing picture paints a backdrop with three or more fills', () => 
     assert.ok(gc.getContext('2d').count('stroke') >= 2);
 });
 
+await check('glyph: atlas sheet glyphs_<set> draws the member frame, tinted; otherwise the rune', () => {
+    const { SG, env } = setup();
+    const look = SG.scene.look({ id: 'x', story: { id: 'x', meters: {} } });
+    const pack = { story: { sets: { ruf: ['a', 'b', 'c'] } } };
+    const drawn = [];
+    const art = (frames) => ({
+        info: (id) => (id === 'glyphs_ruf' ? { frames, pivot: 'center', cw: 8, ch: 8 } : null),
+        drawFrame: (ctx, id, frame, x, y, h) => { drawn.push([id, frame, x, y, h]); ctx.drawImage({}, 0, 0, 8, 8, 0, 0, 8, 8); return true; }
+    });
+    const paint = (member) => {
+        const c = SG.kit.canvas(28, 28);
+        SG.stagePaint.glyph(c, 'ruf', member, look);
+        return c.getContext('2d');
+    };
+    SG.stagePaint.setGlyphSource({ art: art([[0], [1], [2]]), pack });
+    const ctx = paint('b');
+    assert.deepEqual(drawn, [['glyphs_ruf', 1, 14, 14, 28]], 'member index 1 -> frame 1, centred');
+    assert.equal(ctx.count('stroke'), 0, 'no rune strokes on the art path');
+    assert.ok(ctx.ofOp('fillRect').length === 1 && ctx.globalCompositeOperation !== undefined, 'tint fill after the frame');
+    // too few frames, an unknown member, another set: the procedural rune
+    drawn.length = 0;
+    SG.stagePaint.setGlyphSource({ art: art([[0], [1]]), pack });
+    assert.ok(paint('b').count('stroke') >= 2 && drawn.length === 0, 'short sheet falls back');
+    SG.stagePaint.setGlyphSource({ art: art([[0], [1], [2]]), pack });
+    assert.ok(paint('zz').count('stroke') >= 2 && drawn.length === 0, 'unknown member falls back');
+    SG.stagePaint.setGlyphSource(null);
+    assert.ok(paint('b').count('stroke') >= 2 && drawn.length === 0, 'no source: rune');
+    // repaint reaches the glyph canvases below a node
+    SG.stagePaint.setGlyphSource({ art: art([[0], [1], [2]]), pack });
+    const holder = SG.kit.el('div');
+    const c = SG.kit.canvas(20, 20);
+    c.className = 'sg-glyph';
+    SG.kit.attr(c, 'data-sg-set', 'ruf');
+    SG.kit.attr(c, 'data-sg-id', 'c');
+    holder.appendChild(c);
+    env.document.body.appendChild(holder);
+    SG.stagePaint.repaintGlyphs(holder, look);
+    assert.deepEqual(drawn, [['glyphs_ruf', 2, 10, 10, 20]]);
+    SG.stagePaint.setGlyphSource(null);
+});
+
 await check('idle stage requests no frames; running stage caps at 30 fps', () => {
     const idle = setup();
     idle.stage.show(idle.scene({ fx: [], sprites: [] }), { fadeMs: 0 });

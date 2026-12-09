@@ -37,10 +37,12 @@
             return SG.text.lookup(lang.tables, key);
         }
 
-        function plainOf(lang, pack, state, key) {
+        // Fills a node with the text for `key`, markers resolved; unknown words become glyphs. False when the key has no text.
+        function fillText(node, lang, pack, state, key) {
             const source = lookup(lang, key);
-            if (source === null) return '';
-            return SG.text.plain(SG.text.segments(source, { pack: pack, state: state, tables: lang.tables }));
+            if (source === null) return false;
+            SG.uiLog.appendSegs(node, SG.text.segments(source, { pack: pack, state: state, tables: lang.tables }), T, session.look || null);
+            return true;
         }
 
         function hasJournal(lang, pack, state) {
@@ -155,6 +157,8 @@
                 const row = kit.el('div', 'sg-word-row');
                 const g = kit.canvas(GLYPH_PX, GLYPH_PX);
                 g.className = 'sg-glyph';
+                kit.attr(g, 'data-sg-set', id);
+                kit.attr(g, 'data-sg-id', m);
                 if (SG.stagePaint) SG.stagePaint.glyph(g, id, m, session.look || null);
                 row.appendChild(g);
                 const isKnown = learned.indexOf(m) >= 0;
@@ -175,7 +179,9 @@
                 return;
             }
             keys.forEach(function (key) {
-                panel.appendChild(kit.el('p', 'sg-jline', plainOf(lang, pack, state, key) || key));
+                const line = kit.el('p', 'sg-jline');
+                if (!fillText(line, lang, pack, state, key) || !line.childNodes.length) line.appendChild(kit.el('span', null, key));
+                panel.appendChild(line);
             });
         }
 
@@ -185,8 +191,11 @@
                 const label = lookup(lang, SG.pack.textKey(pack, 'record', entry, 'label'));
                 dl.appendChild(kit.el('dt', null, label === null ? entry : label));
                 const variant = state.records && own(state.records, entry) ? state.records[entry] : null;
-                const text = typeof variant === 'string' ? lookup(lang, SG.pack.textKey(pack, 'record', entry, variant)) : null;
-                dl.appendChild(kit.el('dd', null, text === null ? T.p('panel.record_unwritten') : text));
+                const dd = kit.el('dd');
+                const written = typeof variant === 'string' &&
+                    fillText(dd, lang, pack, state, SG.pack.textKey(pack, 'record', entry, variant));
+                if (!written) dd.appendChild(kit.el('span', null, T.p('panel.record_unwritten')));
+                dl.appendChild(dd);
             });
             panel.appendChild(dl);
         }

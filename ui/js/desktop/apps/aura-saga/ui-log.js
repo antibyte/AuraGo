@@ -12,6 +12,40 @@
     const CLASSES = ['line', 'desc', 'speech', 'beat', 'window', 'journal', 'refuse', 'sys', 'echo', 'mark', 'ending'];
     const EMPTY_STATE = { sets: {}, meters: {}, records: {}, slots: {} };
 
+    // One renderer for word segments, shared by the log, the ending page, the journal and the records: a learned word
+    // shows its gloss, an unknown one a small glyph canvas that reads as the generic unknown sign. Never the member id.
+    function wordNode(seg, T, look) {
+        const kit = SG.kit;
+        if (seg.known) {
+            const known = kit.el('span', 'sg-word sg-word--known', seg.v);
+            kit.attr(known, 'data-sg-set', seg.set);
+            kit.attr(known, 'data-sg-id', seg.id);
+            return known;
+        }
+        const unknown = kit.el('span', 'sg-word sg-word--unknown');
+        const glyph = kit.canvas(GLYPH_PX, GLYPH_PX);
+        glyph.className = 'sg-glyph';
+        kit.attr(glyph, 'data-sg-set', seg.set);
+        kit.attr(glyph, 'data-sg-id', seg.id);
+        if (SG.stagePaint) SG.stagePaint.glyph(glyph, seg.set, seg.id, look || null);
+        unknown.appendChild(glyph);
+        kit.attr(unknown, 'role', 'img');
+        kit.attr(unknown, 'aria-label', T.p('word.unknown'));
+        kit.attr(unknown, 'data-sg-set', seg.set);
+        kit.attr(unknown, 'data-sg-id', seg.id);
+        return unknown;
+    }
+
+    // Appends the segments (SG.text.segments) to a node: words through wordNode, everything else as text.
+    function appendSegs(node, segs, T, look) {
+        (Array.isArray(segs) ? segs : []).forEach(function (s) {
+            if (!s) return;
+            if (s.t === 'word') node.appendChild(wordNode(s, T, look));
+            else if (s.v !== undefined && s.v !== null && String(s.v) !== '') node.appendChild(SG.kit.el('span', null, String(s.v)));
+        });
+        return node;
+    }
+
     function create(parent, session) {
         const kit = SG.kit;
         const T = session.T;
@@ -109,22 +143,7 @@
         }
 
         function wordNode(seg) {
-            if (seg.known) {
-                const known = kit.el('span', 'sg-word sg-word--known', seg.v);
-                kit.attr(known, 'data-sg-set', seg.set);
-                kit.attr(known, 'data-sg-id', seg.id);
-                return known;
-            }
-            const unknown = kit.el('span', 'sg-word sg-word--unknown');
-            const glyph = kit.canvas(GLYPH_PX, GLYPH_PX);
-            glyph.className = 'sg-glyph';
-            if (SG.stagePaint) SG.stagePaint.glyph(glyph, seg.set, seg.id, lookOf());
-            unknown.appendChild(glyph);
-            kit.attr(unknown, 'role', 'img');
-            kit.attr(unknown, 'aria-label', T.p('word.unknown'));
-            kit.attr(unknown, 'data-sg-set', seg.set);
-            kit.attr(unknown, 'data-sg-id', seg.id);
-            return unknown;
+            return SG.uiLog.wordNode(seg, T, lookOf());
         }
 
         function fillAll(body, items) {
@@ -443,5 +462,5 @@
         return log;
     }
 
-    SG.uiLog = { create: create };
+    SG.uiLog = { create: create, wordNode: wordNode, appendSegs: appendSegs };
 })(typeof window !== 'undefined' ? window : globalThis);

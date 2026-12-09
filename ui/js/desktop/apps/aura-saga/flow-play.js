@@ -68,7 +68,13 @@
 
         function plainOf(key) {
             const segs = T.segments(key, state);
-            return segs.length ? SG.text.plain(segs) : T.p(key);
+            return segs.length ? SG.text.plain(segs, { unknown: T.p('word.unknown') }) : T.p(key);
+        }
+
+        // Segments of a text key for the DOM views (glyph for an unknown word); a plain string when the key has none.
+        function richOf(key) {
+            const segs = T.segments(key, state);
+            return segs.length ? segs : T.p(key);
         }
 
         function phaseName() {
@@ -188,7 +194,7 @@
             sfx('ending');
             page.ending({
                 art: stage.showEnding(id),
-                title: plainOf(text.titleKey), lines: text.lineKeys.map(plainOf), isNew: isNew,
+                title: richOf(text.titleKey), lines: text.lineKeys.map(richOf), isNew: isNew,
                 found: SG.prefs.found(session.progress, pack.id).length, total: pack.story.endings.length
             });
             setMode();
@@ -514,8 +520,21 @@
             return { main: main, rail: rail };
         }
 
+        // Unknown words are drawn from the story's glyph sheets (glyphs_<set>) when it ships them; the words already
+        // on screen are painted again once a sheet has arrived.
+        function loadGlyphArt(art) {
+            if (!SG.stagePaint) return;
+            SG.stagePaint.setGlyphSource({ art: art, pack: pack });
+            Object.keys(pack.story.sets || {}).forEach(function (setId) {
+                art.sheet('glyphs_' + setId).then(function (ok) {
+                    if (ok && !disposed && playEl) SG.stagePaint.repaintGlyphs(playEl, session.look);
+                });
+            });
+        }
+
         function buildWidgets(host, assets) {
-            session.stage = stage = SG.stage.create(host.main, session, SG.art.create(pack.id, assets || {}, session.signal));
+            const art = SG.art.create(pack.id, assets || {}, session.signal);
+            session.stage = stage = SG.stage.create(host.main, session, art);
             stage.setPack(pack);
             log = SG.uiLog.create(host.main, session);
             hud = SG.uiHud.create(host.rail, session, { menu: function () { session.flow.openMenu('main'); } });
@@ -529,6 +548,7 @@
             panels = SG.uiPanels.create(host.rail, session, { run: runOffer });
             page = SG.uiPage.create(stage.el, session, { pick: pick, type: function () { input.focus(); } });
             stage.onHit(onHit);
+            loadGlyphArt(art);
             queue = SG.flowQueue.create(session, { exec: exec });
             queue.onIdle(function () {
                 log.refreshWords(state);
@@ -651,6 +671,7 @@
                     if (stage) stage.dispose();
                 }
                 session.stage = null;
+                if (SG.stagePaint) SG.stagePaint.setGlyphSource(null);
                 if (playEl && playEl.parentNode) playEl.parentNode.removeChild(playEl);
             }
         };

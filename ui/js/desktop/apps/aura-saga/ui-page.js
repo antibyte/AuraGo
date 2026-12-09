@@ -62,6 +62,13 @@
             return '';
         }
 
+        // text is a string or a list of text segments (SG.text.segments): unknown words become glyphs.
+        function rich(node, text) {
+            if (Array.isArray(text) && SG.uiLog) SG.uiLog.appendSegs(node, text, T, session.look || null);
+            else node.appendChild(kit.el('span', null, Array.isArray(text) ? SG.text.plain(text) : (text || '')));
+            return node;
+        }
+
         function lineNode(list, i, label, note, enabled) {
             const li = kit.el('li');
             const b = kit.el('button', 'sg-page-line');
@@ -135,9 +142,9 @@
                 const v = view || {};
                 reset('ending');
                 if (v.art === true) kit.attr(el, 'data-sg-art', '1');
-                el.appendChild(kit.el('h2', 'sg-page-title', v.title || ''));
+                el.appendChild(rich(kit.el('h2', 'sg-page-title'), v.title));
                 (Array.isArray(v.lines) ? v.lines : []).forEach(function (t) {
-                    el.appendChild(kit.el('p', 'sg-page-text', t));
+                    el.appendChild(rich(kit.el('p', 'sg-page-text'), t));
                 });
                 if (v.isNew) el.appendChild(kit.el('p', 'sg-page-text', T.p('ending.new')));
                 const list = kit.el('ol', 'sg-page-lines');

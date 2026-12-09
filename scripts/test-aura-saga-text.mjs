@@ -101,9 +101,10 @@ await check('plain joins segments', () => {
     const st = fresh();
     st.meters.tide = 2;
     const src = 'Das [[word:words.licht]] brennt {meter:tide}';
-    const open = String.fromCharCode(0x2039);
-    const close = String.fromCharCode(0x203a);
-    assert.equal(SG.text.plain(SG.text.segments(src, ctxOf(st))), 'Das ' + open + 'licht' + close + ' brennt 2');
+    const segs = SG.text.segments(src, ctxOf(st));
+    assert.equal(SG.text.plain(segs), 'Das ' + String.fromCharCode(0x2026) + ' brennt 2', 'an unknown word never prints its id');
+    assert.equal(SG.text.plain(segs, { unknown: '?' }), 'Das ? brennt 2');
+    assert.equal(SG.text.plain(segs, {}), 'Das ' + String.fromCharCode(0x2026) + ' brennt 2');
     st.sets.words.push('licht');
     assert.equal(SG.text.plain(SG.text.segments(src, ctxOf(st))), 'Das Licht brennt 2');
 });

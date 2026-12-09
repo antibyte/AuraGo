@@ -5,8 +5,6 @@
 
     const MARKER = /\{(meter|record|name):([a-z0-9_.]+)\}|\[\[word:([a-z0-9_]+)\.([a-z0-9_]+)\]\]/;
     const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
-    const OPEN = String.fromCharCode(0x2039);
-    const CLOSE = String.fromCharCode(0x203a);
 
     function hasOwn(o, k) {
         return o !== null && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k);
@@ -82,10 +80,12 @@
         return out;
     }
 
-    function plain(segs) {
+    // An unknown word never prints its member id: it reads as opts.unknown (default an ellipsis).
+    function plain(segs, opts) {
+        const unknown = opts && typeof opts.unknown === 'string' ? opts.unknown : String.fromCharCode(0x2026);
         return (Array.isArray(segs) ? segs : []).map((s) => {
             if (!s) return '';
-            if (s.t === 'word' && !s.known) return OPEN + s.v + CLOSE;
+            if (s.t === 'word' && !s.known) return unknown;
             return s.v === undefined || s.v === null ? '' : String(s.v);
         }).join('');
     }
