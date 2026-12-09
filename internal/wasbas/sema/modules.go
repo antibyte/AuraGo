@@ -201,18 +201,19 @@ func setPrefixes(mods []*Module, root string) {
 }
 
 // moduleBody collects the top-level statements of m that run at start-up. The
-// entry module keeps everything except procedures, TYPEs and imports; any other
-// module may only declare (WB4003).
+// entry module keeps everything except procedures, TYPEs, interfaces, enums and
+// imports; any other module may only declare (WB4003). Class declarations stay:
+// their Shared initializers run there.
 func (c *checker) moduleBody(m *Module) []ast.Stmt {
 	var body []ast.Stmt
 	for _, s := range m.File.Body {
 		switch s.(type) {
-		case *ast.ProcDecl, *ast.TypeDecl, *ast.ImportStmt:
+		case *ast.ProcDecl, *ast.TypeDecl, *ast.InterfaceDecl, *ast.EnumDecl, *ast.ImportStmt:
 			continue
 		}
 		if !m.Entry {
 			switch s.(type) {
-			case *ast.DimStmt, *ast.ConstStmt, *ast.BadStmt:
+			case *ast.DimStmt, *ast.ConstStmt, *ast.ClassDecl, *ast.BadStmt:
 			default:
 				c.report("WB4003", s.Span(), "module", m.Name)
 				continue

@@ -140,8 +140,10 @@ func buildIndex(c *checker) *Index {
 		case SymProc:
 			procOf[sym.Proc] = id
 		case SymType:
-			for _, f := range sym.Type.(*types.StructType).Fields {
-				fieldOf[f] = ix.add(f.Name, "field", f.Type.String(), f.Decl, sym.Scope, id)
+			if st, ok := sym.Type.(*types.StructType); ok {
+				for _, f := range st.Fields {
+					fieldOf[f] = ix.add(f.Name, "field", f.Type.String(), f.Decl, sym.Scope, id)
+				}
 			}
 		}
 	}

@@ -97,6 +97,13 @@ type checker struct {
 	byRefArgs   []byRefArg
 	ctx         context.Context
 	stopped     bool
+	owner       types.Type   // class, interface or TYPE whose member body is checked
+	stmtCall    bool         // the call being checked is a statement (its result is discarded)
+	compound    bool         // the assignment being checked is compound (a property is read and written)
+	classList   []*ClassInfo // classes in declaration order; Part C appends instances
+	ifaceList   []*ifaceDecl
+	enumList    []*enumDecl
+	enumOf      map[*types.EnumType]*enumDecl
 }
 
 func newChecker(opts Options) *checker {
@@ -111,6 +118,10 @@ func newChecker(opts Options) *checker {
 	c.labelSyms = map[*ast.LabelStmt]*Symbol{}
 	c.doneConsts = map[*ast.ConstStmt]bool{}
 	c.globalUses = map[*Proc]map[*Symbol]bool{}
+	c.enumOf = map[*types.EnumType]*enumDecl{}
+	c.prog.ClassInfo = map[*types.ClassType]*ClassInfo{}
+	c.prog.ClassDecls = map[*ast.ClassDecl]*ClassInfo{}
+	c.prog.Members = map[*types.Member]*MemberInfo{}
 	return c
 }
 
@@ -332,7 +343,11 @@ func cancelDiag(start time.Time) diag.Diagnostic {
 // checkModules checks the entry file (files[0]) and the modules it imports. Every
 // phase runs over all modules in initialization order, each in its own scope, so
 // a module sees the finished declarations of its imports; the top-level
-// statements of the modules form Main.Body in that order, the entry last.
+// statements of the modules form Main.Body in that order, the entry last. The
+// phases (Part B contract C5): type names (TYPEs, classes, interfaces, enums),
+// top-level constants, enum values, TYPE fields, class bases, module procedures,
+// members, labels, module bodies, procedure bodies (procedures appended while
+// checking are checked too), class ids, finishers.
 func (c *checker) checkModules(files []*ast.File) {
 	mods := c.buildModules(files)
 	entry := mods[len(mods)-1]
@@ -348,17 +363,21 @@ func (c *checker) checkModules(files []*ast.File) {
 	for _, m := range mods {
 		c.enter(m)
 		c.declareTypes(m.File.Body)
+		c.declareClasses(m.File.Body)
 	}
 	for _, m := range mods {
 		c.enter(m)
 		c.topConsts(m.body)
 	}
+	c.enumValues()
 	c.resolveFields()
 	c.orderTypes()
+	c.resolveBases()
 	for _, m := range mods {
 		c.enter(m)
 		c.declareProcs(m.File.Body)
 	}
+	c.declareMembers()
 	if c.cancelled() {
 		return
 	}
@@ -376,10 +395,11 @@ func (c *checker) checkModules(files []*ast.File) {
 			c.stmt(s)
 		}
 	}
-	for _, p := range c.prog.Procs {
+	for i := 0; i < len(c.prog.Procs); i++ {
 		if c.cancelled() {
 			return
 		}
+		p := c.prog.Procs[i]
 		c.enter(p.Module)
 		c.checkProc(p)
 	}
@@ -387,6 +407,7 @@ func (c *checker) checkModules(files []*ast.File) {
 	if c.cancelled() {
 		return
 	}
+	c.assignClassIDs()
 	for _, fn := range finishers {
 		fn(c)
 	}
@@ -410,9 +431,11 @@ func (c *checker) applyOptions(body []ast.Stmt) {
 }
 
 // checkProc checks one procedure body in a fresh procedure scope that holds the
-// parameters (duplicates were reported when the signature was declared).
+// parameters (duplicates were reported when the signature was declared). A
+// member body runs with its owner in c.owner, after the prologue.
 func (c *checker) checkProc(p *Proc) {
 	c.proc = p
+	c.owner = p.Owner
 	c.procScope = newScope(c.global, p.Decl.S)
 	c.scope = c.procScope
 	for _, ps := range p.Params {
@@ -421,10 +444,12 @@ func (c *checker) checkProc(p *Proc) {
 			c.scope.syms[key] = ps
 		}
 	}
+	c.prologue(p)
 	c.stmts(p.Body)
 	c.scope = c.global
 	c.procScope = nil
 	c.proc = c.prog.Main
+	c.owner = nil
 }
 
 func (c *checker) stmts(list []ast.Stmt) {

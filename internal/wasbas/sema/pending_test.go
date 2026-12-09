@@ -18,6 +18,8 @@ func TestPendingFeatures(t *testing.T) {
 		{"Dim m = Pick(Of Integer)(1, 2)\n", "WB4001@1:9", "Generics"},
 		{"Try\n    Print 1\nCatch\nEnd Try\n", "WB4001@1:1", "Try"},
 		{"Throw\n", "WB4001@1:1", "Throw"},
+		{"Class Box(Of T)\nEnd Class\n", "WB4001@1:7", "Generics"},
+		{"Sub Swap(Of T)(a As T)\nEnd Sub\n", "WB4001@1:5", "Generics"},
 	} {
 		k := checkText(t, tc.src)
 		got := codes(k.all, diag.Error)

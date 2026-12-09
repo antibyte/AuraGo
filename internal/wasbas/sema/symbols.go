@@ -102,13 +102,19 @@ func dollarBuiltin(id *ast.Ident) bool {
 	return id.Suffix == '$' && builtins.Lookup(id.Name+"$") != nil
 }
 
-// lookup finds name in the scopes, then among the Public declarations of the
+// lookup finds name in the scopes (inside a member body the owner's members
+// come before the module globals), then among the Public declarations of the
 // directly imported modules (c.ambiguous lists the modules when several export
 // it), then among the builtins (special forms such as Print are keywords and
 // never resolve here).
 func (c *checker) lookup(name string) *Symbol {
 	key := fold(name)
 	for s := c.scope; s != nil; s = s.parent {
+		if s == c.global && c.owner != nil {
+			if sym := c.ownerMember(key); sym != nil {
+				return sym
+			}
+		}
 		if sym := s.syms[key]; sym != nil {
 			return sym
 		}
@@ -155,10 +161,23 @@ func (c *checker) lookupIdent(id *ast.Ident) *Symbol {
 }
 
 // resultOf maps the current function's own symbol to its result variable
-// (P0-18: inside Function F a bare F is the result variable).
+// (P0-18: inside Function F a bare F is the result variable). This also holds
+// for an overloaded module function and for a member function or getter.
 func (c *checker) resultOf(sym *Symbol) *Symbol {
-	if sym != nil && sym.Kind == SymProc && sym.Proc == c.proc && c.proc.Result != nil {
-		return c.proc.Result
+	if sym == nil || c.proc.Result == nil {
+		return sym
+	}
+	switch sym.Kind {
+	case SymProc:
+		if sym.Proc == c.proc || containsProc(sym.Overloads, c.proc) {
+			return c.proc.Result
+		}
+	case SymMember:
+		pm := c.proc.Member
+		if pm != nil && (c.proc.Role == RoleMethod || c.proc.Role == RoleGet) &&
+			sym.Member.Kind == pm.Kind && strings.EqualFold(sym.Member.Name, pm.Name) {
+			return c.proc.Result
+		}
 	}
 	return sym
 }

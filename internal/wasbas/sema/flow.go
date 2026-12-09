@@ -55,11 +55,12 @@ func (c *checker) unreachable(list []ast.Stmt) {
 	}
 }
 
-// executable reports statements that run code; procedure, TYPE, Const and
-// Static declarations, Option and DATA do not.
+// executable reports statements that run code; procedure, TYPE, class,
+// interface, enum, Const and Static declarations, Option and DATA do not.
 func executable(s ast.Stmt) bool {
 	switch s := s.(type) {
-	case *ast.ProcDecl, *ast.TypeDecl, *ast.ConstStmt, *ast.OptionStmt, *ast.DataStmt, *ast.BadStmt:
+	case *ast.ProcDecl, *ast.TypeDecl, *ast.ClassDecl, *ast.InterfaceDecl, *ast.EnumDecl, *ast.ConstStmt,
+		*ast.OptionStmt, *ast.DataStmt, *ast.BadStmt:
 		return false
 	case *ast.DimStmt:
 		return !s.Static

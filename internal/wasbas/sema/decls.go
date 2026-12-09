@@ -96,6 +96,9 @@ func dataNumber(text string) float64 {
 func (c *checker) collectLabels(p *Proc, body []ast.Stmt, span source.Span) {
 	for _, s := range body {
 		ast.Inspect(s, func(n ast.Node) bool {
+			if skipLabelScan(n) {
+				return false
+			}
 			l, ok := n.(*ast.LabelStmt)
 			if !ok {
 				return true
@@ -163,7 +166,7 @@ func (c *checker) resolveFields() {
 		}
 		names := map[string]bool{}
 		for _, fd := range td.decl.Fields {
-			if fd == nil || fd.Name == nil || fd.Type == nil {
+			if fd == nil || fd.Name == nil || !c.typeField(fd) {
 				continue
 			}
 			c.declSuffix(fd.Name)
@@ -177,7 +180,7 @@ func (c *checker) resolveFields() {
 			if t == nil {
 				t = types.TInvalid
 			}
-			f := &types.Field{Name: fd.Name.Name, Type: t, Index: len(td.st.Fields), Decl: fd.Name.S}
+			f := &types.Field{Name: fd.Name.Name, Type: t, Index: len(td.st.Fields), Decl: fd.Name.S, ReadOnly: fd.Mods.ReadOnly}
 			if len(fd.Dims) > 0 {
 				f.Dims = c.fieldDims(fd)
 				f.Type = types.NewArray(t, len(fd.Dims))
@@ -259,11 +262,13 @@ func structOf(t types.Type) *types.StructType {
 }
 
 // declareProcs declares every Sub and Function with its signature, parameter
-// symbols and result variable, so that calls may precede the declaration.
+// symbols and result variable, so that calls may precede the declaration. A
+// later procedure with the name of an earlier one overloads it (P4a-17);
+// generic procedures are skipped (genericDecl).
 func (c *checker) declareProcs(body []ast.Stmt) {
 	for _, s := range body {
 		d, ok := s.(*ast.ProcDecl)
-		if !ok || d.Name == nil {
+		if !ok || d.Name == nil || c.genericDecl(d.Name, d.TypeParams) {
 			continue
 		}
 		p := &Proc{Decl: d, Name: d.Name.Name, Body: d.Body, Labels: map[string]*ast.LabelStmt{}, Module: c.cur}
@@ -271,9 +276,15 @@ func (c *checker) declareProcs(body []ast.Stmt) {
 		sym.Public = d.Public
 		sym.Proc = p
 		p.Sym = sym
-		c.declare(d.Name, sym)
+		first := c.overloadOf(d.Name)
+		if first == nil {
+			c.declare(d.Name, sym)
+		}
 		p.Sig = c.signature(p)
 		sym.Type = p.Sig
+		if first != nil && !c.joinOverload(first, p, d.Name) {
+			continue
+		}
 		c.prog.Procs = append(c.prog.Procs, p)
 	}
 }
@@ -298,7 +309,7 @@ func (c *checker) signature(p *Proc) *types.Signature {
 		tp := c.param(prm, &seenOptional)
 		ps := c.newSymbol(SymParam, prm.Name.Name, valid(tp.Type))
 		ps.Storage = StorageParam
-		ps.Dynamic = prm.Array
+		ps.Dynamic = tp.Array
 		ps.Decl = prm.Name.S
 		ps.Scope = d.S
 		ps.Proc = p
@@ -313,6 +324,7 @@ func (c *checker) signature(p *Proc) *types.Signature {
 		sig.Params = append(sig.Params, tp)
 		p.Params = append(p.Params, ps)
 	}
+	c.paramArrayLast(p, sig)
 	if d.Function {
 		var rt types.Type = types.TInvalid
 		if d.Result == nil {
@@ -332,24 +344,30 @@ func (c *checker) signature(p *Proc) *types.Signature {
 }
 
 // param builds one parameter: WB2009 without a type, WB2012 for a required
-// parameter after an Optional one. ModeDefault is ByVal in P1; array parameters
-// are always passed by reference and have ByRef false.
+// parameter after an Optional one (a ParamArray may follow Optional ones).
+// ModeDefault is ByVal in P1; array parameters ("xs()" or "As T()") are always
+// passed by reference and have ByRef false. Arrays of arrays are WB4001.
 func (c *checker) param(prm *ast.Param, seenOptional *bool) *types.Param {
-	tp := &types.Param{Name: prm.Name.Name, Type: types.TInvalid, Optional: prm.Optional, Array: prm.Array}
-	tp.ByRef = prm.Mode == ast.ModeByRef && !prm.Array
+	tp := &types.Param{Name: prm.Name.Name, Type: types.TInvalid, Optional: prm.Optional, ParamArray: prm.ParamArray}
 	if prm.Type == nil {
 		c.report("WB2009", prm.Name.S, "name", prm.Name.Name)
 	} else if t := c.resolveType(prm.Type); t != nil {
 		tp.Type = t
 		if prm.Array {
-			tp.Type = types.NewArray(t, prm.Rank)
+			tp.Type = types.TInvalid
+			if at := c.arrayOf(t, prm.Rank, prm.Type.S); at != nil {
+				tp.Type = at
+			}
 		}
 	}
+	_, isArray := tp.Type.(*types.ArrayType)
+	tp.Array = prm.Array || isArray
+	tp.ByRef = prm.Mode == ast.ModeByRef && !tp.Array
 	switch {
 	case prm.Optional:
 		*seenOptional = true
 		tp.Default = c.paramDefault(prm, tp.Type)
-	case *seenOptional:
+	case *seenOptional && !prm.ParamArray:
 		c.report("WB2012", prm.Name.S, "name", prm.Name.Name)
 	}
 	return tp
