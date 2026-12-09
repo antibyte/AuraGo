@@ -344,6 +344,140 @@
           ]
         },
         {
+          "id": "variables",
+          "label": "4",
+          "title": "Variables and values",
+          "summary": "Name values with Dim and Const, use the basic types and arithmetic, and learn the order in which operators work.",
+          "file": "chapters/variables.html",
+          "sections": [
+            {
+              "id": "variables--declaring-a-variable",
+              "title": "Declaring a variable",
+              "level": 2
+            },
+            {
+              "id": "variables--names",
+              "title": "Names",
+              "level": 3
+            },
+            {
+              "id": "variables--every-variable-is-declared",
+              "title": "Every variable is declared",
+              "level": 3
+            },
+            {
+              "id": "variables--the-basic-types",
+              "title": "The basic types",
+              "level": 2
+            },
+            {
+              "id": "variables--default-values",
+              "title": "Default values",
+              "level": 3
+            },
+            {
+              "id": "variables--values-give-the-type",
+              "title": "Values give the type",
+              "level": 3
+            },
+            {
+              "id": "variables--several-names-in-one-dim",
+              "title": "Several names in one Dim",
+              "level": 3
+            },
+            {
+              "id": "variables--arithmetic",
+              "title": "Arithmetic",
+              "level": 2
+            },
+            {
+              "id": "variables--constants",
+              "title": "Constants",
+              "level": 3
+            },
+            {
+              "id": "variables--operator-precedence",
+              "title": "Operator precedence",
+              "level": 2
+            },
+            {
+              "id": "variables--joining-text",
+              "title": "Joining text",
+              "level": 2
+            },
+            {
+              "id": "variables--limits-of-the-types",
+              "title": "Limits of the types",
+              "level": 2
+            },
+            {
+              "id": "variables--decimal-numbers-in-whole-number-variables",
+              "title": "Decimal numbers in whole-number variables",
+              "level": 3
+            },
+            {
+              "id": "variables--common-mistakes",
+              "title": "Common mistakes",
+              "level": 2
+            },
+            {
+              "id": "variables--a-variable-without-a-type",
+              "title": "A variable without a type",
+              "level": 3
+            },
+            {
+              "id": "variables--text-stored-in-a-number",
+              "title": "Text stored in a number",
+              "level": 3
+            },
+            {
+              "id": "variables--summary",
+              "title": "Summary",
+              "level": 2
+            },
+            {
+              "id": "variables--exercises",
+              "title": "Exercises",
+              "level": 2
+            },
+            {
+              "id": "variables--solutions",
+              "title": "Solutions",
+              "level": 2
+            },
+            {
+              "id": "variables--exercise-1",
+              "title": "Exercise 1",
+              "level": 3
+            },
+            {
+              "id": "variables--exercise-2",
+              "title": "Exercise 2",
+              "level": 3
+            },
+            {
+              "id": "variables--exercise-3",
+              "title": "Exercise 3",
+              "level": 3
+            },
+            {
+              "id": "variables--exercise-4",
+              "title": "Exercise 4",
+              "level": 3
+            },
+            {
+              "id": "variables--exercise-5",
+              "title": "Exercise 5",
+              "level": 3
+            },
+            {
+              "id": "variables--exercise-6",
+              "title": "Exercise 6",
+              "level": 3
+            }
+          ]
+        },
+        {
           "id": "loops",
           "label": "7",
           "title": "Repeating things",

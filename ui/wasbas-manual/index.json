@@ -257,6 +257,110 @@
       "chapter": "first-program",
       "title": "Exercise 6"
     },
+    "variables": {
+      "chapter": "variables",
+      "title": "Variables and values"
+    },
+    "variables--declaring-a-variable": {
+      "chapter": "variables",
+      "title": "Declaring a variable"
+    },
+    "variables--names": {
+      "chapter": "variables",
+      "title": "Names"
+    },
+    "variables--every-variable-is-declared": {
+      "chapter": "variables",
+      "title": "Every variable is declared"
+    },
+    "variables--the-basic-types": {
+      "chapter": "variables",
+      "title": "The basic types"
+    },
+    "variables--default-values": {
+      "chapter": "variables",
+      "title": "Default values"
+    },
+    "variables--values-give-the-type": {
+      "chapter": "variables",
+      "title": "Values give the type"
+    },
+    "variables--several-names-in-one-dim": {
+      "chapter": "variables",
+      "title": "Several names in one Dim"
+    },
+    "variables--arithmetic": {
+      "chapter": "variables",
+      "title": "Arithmetic"
+    },
+    "variables--constants": {
+      "chapter": "variables",
+      "title": "Constants"
+    },
+    "variables--operator-precedence": {
+      "chapter": "variables",
+      "title": "Operator precedence"
+    },
+    "variables--joining-text": {
+      "chapter": "variables",
+      "title": "Joining text"
+    },
+    "variables--limits-of-the-types": {
+      "chapter": "variables",
+      "title": "Limits of the types"
+    },
+    "variables--decimal-numbers-in-whole-number-variables": {
+      "chapter": "variables",
+      "title": "Decimal numbers in whole-number variables"
+    },
+    "variables--common-mistakes": {
+      "chapter": "variables",
+      "title": "Common mistakes"
+    },
+    "variables--a-variable-without-a-type": {
+      "chapter": "variables",
+      "title": "A variable without a type"
+    },
+    "variables--text-stored-in-a-number": {
+      "chapter": "variables",
+      "title": "Text stored in a number"
+    },
+    "variables--summary": {
+      "chapter": "variables",
+      "title": "Summary"
+    },
+    "variables--exercises": {
+      "chapter": "variables",
+      "title": "Exercises"
+    },
+    "variables--solutions": {
+      "chapter": "variables",
+      "title": "Solutions"
+    },
+    "variables--exercise-1": {
+      "chapter": "variables",
+      "title": "Exercise 1"
+    },
+    "variables--exercise-2": {
+      "chapter": "variables",
+      "title": "Exercise 2"
+    },
+    "variables--exercise-3": {
+      "chapter": "variables",
+      "title": "Exercise 3"
+    },
+    "variables--exercise-4": {
+      "chapter": "variables",
+      "title": "Exercise 4"
+    },
+    "variables--exercise-5": {
+      "chapter": "variables",
+      "title": "Exercise 5"
+    },
+    "variables--exercise-6": {
+      "chapter": "variables",
+      "title": "Exercise 6"
+    },
     "loops": {
       "chapter": "loops",
       "title": "Repeating things"

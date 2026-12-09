@@ -530,6 +530,578 @@
       "image": ""
     },
     {
+      "id": "variables-1",
+      "chapter": "variables",
+      "source": "en/04-variables.md",
+      "line": 30,
+      "title": "A variable that changes",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A variable keeps one value until the program gives it a new one\nDim score As Integer\nscore = 10\nPrint score\nscore = 25\nPrint score\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 10\n 25\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "variables-2",
+      "chapter": "variables",
+      "source": "en/04-variables.md",
+      "line": 60,
+      "title": "Capital letters in names",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Score and SCORE name the same variable\nDim score As Integer\nSCORE = 7\nPrint score\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 7\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "variables-3",
+      "chapter": "variables",
+      "source": "en/04-variables.md",
+      "line": 79,
+      "title": "A misspelled variable name",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim total As Integer\ntotl = 5\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2001",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "variables-4",
+      "chapter": "variables",
+      "source": "en/04-variables.md",
+      "line": 117,
+      "title": "Starting values",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Every new variable starts with a default value\nDim count As Integer\nDim label As String\nDim done As Boolean\nPrint count\nPrint \"[\" & label & \"]\"\nPrint done\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 0\n[]\nFalse\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "variables-5",
+      "chapter": "variables",
+      "source": "en/04-variables.md",
+      "line": 145,
+      "title": "Types from the value",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Dim with a value takes the type of the value\nDim items = 5\nDim big = 3000000000\nDim price = 2.5\nDim title = \"Report\"\nDim ready = True\nPrint items\nPrint big\nPrint price\nPrint title\nPrint ready\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 5\n 3000000000\n 2.5\nReport\nTrue\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "variables-6",
+      "chapter": "variables",
+      "source": "en/04-variables.md",
+      "line": 171,
+      "title": "A variable without a type",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim score\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2009",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "variables-7",
+      "chapter": "variables",
+      "source": "en/04-variables.md",
+      "line": 182,
+      "title": "Several names in one Dim",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Both names are Integer, because the type comes after both of them\nDim width, height As Integer\nwidth = 4\nheight = 9\nPrint width\nPrint height\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 4\n 9\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "variables-8",
+      "chapter": "variables",
+      "source": "en/04-variables.md",
+      "line": 215,
+      "title": "The arithmetic operators",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Each operator works on the same two whole numbers\nDim a As Integer = 7\nDim b As Integer = 2\nPrint a + b\nPrint a - b\nPrint a * b\nPrint a / b\nPrint a \\ b\nPrint a Mod b\nPrint a ^ b\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 9\n 5\n 14\n 3.5\n 3\n 1\n 49\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "variables-9",
+      "chapter": "variables",
+      "source": "en/04-variables.md",
+      "line": 246,
+      "title": "Division that drops the fraction",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' / keeps the fraction; \\ drops it and rounds toward zero\nPrint 7 / 2\nPrint 7 \\ 2\nPrint -7 \\ 2\nPrint 17 Mod 5\nPrint -7 Mod 3\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 3.5\n 3\n-3\n 2\n-1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "variables-10",
+      "chapter": "variables",
+      "source": "en/04-variables.md",
+      "line": 278,
+      "title": "Constants",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A constant has a fixed value that cannot change\nConst Pages = 12\nConst Ratio As Double = 0.5\nPrint Pages\nPrint Ratio\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 12\n 0.5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "variables-11",
+      "chapter": "variables",
+      "source": "en/04-variables.md",
+      "line": 292,
+      "title": "Constants from expressions",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A constant can be worked out from another constant\nConst Pages = 12\nConst Total = Pages * 2\nPrint Total\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 24\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "variables-12",
+      "chapter": "variables",
+      "source": "en/04-variables.md",
+      "line": 304,
+      "title": "Changing a constant",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Const Limit = 10\nLimit = 20\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2003",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "variables-13",
+      "chapter": "variables",
+      "source": "en/04-variables.md",
+      "line": 334,
+      "title": "Which operation comes first",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Multiplication comes before addition, and ^ comes before the minus sign\nPrint 2 + 3 * 4\nPrint (2 + 3) * 4\nPrint -2 ^ 2\nPrint 10 - 4 - 3\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 14\n 20\n-4\n 3\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "variables-14",
+      "chapter": "variables",
+      "source": "en/04-variables.md",
+      "line": 362,
+      "title": "Joining text with &",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' & joins text and numbers, and + adds numbers before it joins anything\nDim points As Integer = 12\nPrint \"Points: \" & points\nPrint \"Next: \" & points + 1\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Points: 12\nNext: 13\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "variables-15",
+      "chapter": "variables",
+      "source": "en/04-variables.md",
+      "line": 381,
+      "title": "Plus with text and a number",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print \"Score: \" + 10\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2102",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "variables-16",
+      "chapter": "variables",
+      "source": "en/04-variables.md",
+      "line": 393,
+      "title": "Integers wrap around",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The largest Integer plus 1 wraps around to the smallest\nDim big As Integer = 2147483647\nPrint big + 1\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "-2147483648\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "variables-17",
+      "chapter": "variables",
+      "source": "en/04-variables.md",
+      "line": 409,
+      "title": "Single and Double precision",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A Single keeps about 7 digits, a Double about 15\nDim one As Single = 1\nDim three As Single = 3\nDim sum As Double = 0.1 + 0.2\nPrint one / three\nPrint sum\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 0.33333334\n 0.30000000000000004\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "variables-18",
+      "chapter": "variables",
+      "source": "en/04-variables.md",
+      "line": 431,
+      "title": "A decimal number in a whole-number variable",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' 2.5 is rounded to the nearest even whole number when it is stored\nDim n As Integer\nn = 2.5\nPrint n\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 2\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "variables-19",
+      "chapter": "variables",
+      "source": "en/04-variables.md",
+      "line": 454,
+      "title": "A Dim without a type",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim total\ntotal = 0\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2009",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "variables-20",
+      "chapter": "variables",
+      "source": "en/04-variables.md",
+      "line": 465,
+      "title": "Text stored in a number",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim age As Integer\nage = \"forty\"\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2104",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "variables-21",
+      "chapter": "variables",
+      "source": "en/04-variables.md",
+      "line": 502,
+      "title": "Solution 1: an age that changes",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' An age is a whole number, so it is an Integer\nDim age As Integer = 36\nPrint age\nage = 37\nPrint age\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 36\n 37\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "variables-22",
+      "chapter": "variables",
+      "source": "en/04-variables.md",
+      "line": 516,
+      "title": "Solution 2: the area of a rectangle",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The area is the length times the width\nDim length As Integer = 7\nDim width As Integer = 3\nPrint \"Area: \" & length * width\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Area: 21\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "variables-23",
+      "chapter": "variables",
+      "source": "en/04-variables.md",
+      "line": 528,
+      "title": "Solution 3: the total of three items",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Three items at the price of 12 each\nConst Price = 12\nPrint \"Total: \" & Price * 3\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Total: 36\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "variables-24",
+      "chapter": "variables",
+      "source": "en/04-variables.md",
+      "line": 539,
+      "title": "Solution 4: groups and the rest",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Whole groups of 4 with \\, and the remainder with Mod\nPrint \"Groups: \" & 23 \\ 4\nPrint \"Left over: \" & 23 Mod 4\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Groups: 5\nLeft over: 3\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "variables-25",
+      "chapter": "variables",
+      "source": "en/04-variables.md",
+      "line": 551,
+      "title": "Solution 5: half of a value",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Half of 100 is 50, and the Double division keeps the fraction\nDim value As Double = 100\nPrint \"Half: \" & value / 2\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Half: 50\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "variables-26",
+      "chapter": "variables",
+      "source": "en/04-variables.md",
+      "line": 565,
+      "title": "Solution 6: the name as declared",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The name must match the declaration exactly, apart from capital letters\nDim total As Integer\ntotal = 5\nPrint total\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
       "id": "loops-1",
       "chapter": "loops",
       "source": "en/07-loops.md",

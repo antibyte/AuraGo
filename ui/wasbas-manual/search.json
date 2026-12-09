@@ -514,6 +514,214 @@
       "words": ""
     },
     {
+      "id": "variables",
+      "chapter": "variables",
+      "kind": "chapter",
+      "title": "Variables and values",
+      "text": "Name values with Dim and Const, use the basic types and arithmetic, and learn the order in which operators work.",
+      "words": ""
+    },
+    {
+      "id": "variables--declaring-a-variable",
+      "chapter": "variables",
+      "kind": "section",
+      "title": "Declaring a variable",
+      "text": "You create a variable with the statement Dim, which is short for dimension. The statement names the variable and gives it a type. Here is the form of the statement: The first form names the type yourself. The part = *value* is optional, and it gives the variable a starting value. The second form le…",
+      "words": "leaves to wasbas takes from as later section shows must be declared before program uses once exists give new an assignment equals sign left side right score integer creates line 10 stores number in next print after 25 same holds that name stays only its changes read becomes not something equal means chapter 6 comparisons where asks question"
+    },
+    {
+      "id": "variables--names",
+      "chapter": "variables",
+      "kind": "section",
+      "title": "Names",
+      "text": "A name is your choice, as long as it follows three rules. A name starts with a letter. It contains letters, digits and underscores, and no spaces or other symbols. It is not a keyword of WasBas, such as Print or Dim. Choose names that say what a variable holds, such as score, playerName or lives. A…",
+      "words": "x short works but program uses many variables reads better longer does distinguish between capital small in the next example shows this rule spelling statement so you declare appears error messages even when write somewhere else"
+    },
+    {
+      "id": "variables--every-variable-is-declared",
+      "chapter": "variables",
+      "kind": "section",
+      "title": "Every variable is declared",
+      "text": "WasBas requires you to declare every variable. This rule is called Option Explicit, and it is on by default. A name that is used without a Dim statement is an error, and the program does not run. The rule protects you from typing mistakes. Without it, a misspelled name would quietly create a new va…",
+      "words": "with value of 0 wb2001 says totl fix write as was total entry for explains in detail chapter 11 statements"
+    },
+    {
+      "id": "variables--the-basic-types",
+      "chapter": "variables",
+      "kind": "section",
+      "title": "The basic types",
+      "text": "A type tells WasBas what kind of value a variable may hold, and how much memory the variable needs. Types also tell WasBas which operations make sense. You cannot multiply a text by a number, for example. The six basic types of this chapter are these: Type What it holds Example declaration Integer…",
+      "words": "whole numbers from 2147483648 to 2147483647 dim count as 42 long larger up about 9 2 quintillion population 3000000000 single decimal with 7 digits precision ratio 0 5 double 15 price string in quotation marks title report boolean answer yes or no question true false ready is use such lives player items list when an too small bytes large score prices measurements only program must save lower acceptable 12 describes every numeric appendix c lists keywords that write have without point suffix fits bigger values"
+    },
+    {
+      "id": "variables--default-values",
+      "chapter": "variables",
+      "kind": "section",
+      "title": "Default values",
+      "text": "Every new variable starts with a default value. The default depends on the type. An Integer, a Long, a Single and a Double start at 0. A String starts as the empty text, which has no characters at all. A Boolean starts as False. The next example shows the default values of three variables: The squa…",
+      "words": "square brackets around label in second line are not part program s syntax they that writes so you can see where is operator joins appears later section this chapter notice prints space front without one 3 explained number"
+    },
+    {
+      "id": "variables--values-give-the-type",
+      "chapter": "variables",
+      "kind": "section",
+      "title": "Values give the type",
+      "text": "When you write Dim with a value, and without a type, WasBas takes the type from the value. The rule is simple: a whole number that fits in an Integer gives an Integer, a bigger whole number gives a Long, a number with a decimal point gives a Double, a text gives a String, and True or False gives a…",
+      "words": "boolean 3000000000 larger than can hold so makes big each of five variables its nothing else tells which to use statement error because cannot know variable entry for wb2009 shows fix add as"
+    },
+    {
+      "id": "variables--several-names-in-one-dim",
+      "chapter": "variables",
+      "kind": "section",
+      "title": "Several names in one Dim",
+      "text": "One Dim statement can declare several variables. A type that comes after the last name applies to all names of the statement. Here both names are Integer, because the type follows both of them: The type after a list of names applies to every name in that list. Write Dim width, height As Integer whe…",
+      "words": "when double they need different types with its own for each"
+    },
+    {
+      "id": "variables--arithmetic",
+      "chapter": "variables",
+      "kind": "section",
+      "title": "Arithmetic",
+      "text": "WasBas calculates with the arithmetic operators, which are the symbols that you already know from mathematics. An operator is a symbol that combines values. The arithmetic operators are these: + adds two numbers. - subtracts the second number from the first. A minus sign in front of a single number…",
+      "words": "makes it negative multiplies divides by its result always decimal and drops fraction whole chapter 13 covers detail mod gives remainder division raises to power next program uses each on same variables so can compare results b 3 5 because keeps integer 1 7 one more than 6 three times 2 49 double but prints without point even when 8 4 as use want answer shows difference between not moving toward zero takes 17"
+    },
+    {
+      "id": "variables--constants",
+      "chapter": "variables",
+      "kind": "section",
+      "title": "Constants",
+      "text": "Sometimes a value must not change. The number of pages of a book is one such value, and the tax rate of a shop is another. For fixed values, use a constant. A constant is declared with Const, and its value cannot be changed after the declaration. Here is the form of the statement: The Const stateme…",
+      "words": "gives name to tells reader what means are two an explicit type that wasbas types you can calculated from other worked out when program compiled trying error next tries assign new limit wb2003 says assigned dim variable"
+    },
+    {
+      "id": "variables--operator-precedence",
+      "chapter": "variables",
+      "kind": "section",
+      "title": "Operator precedence",
+      "text": "An expression with several operators has to be worked out in a fixed order. The order is called the precedence of the operators. Operators with a higher precedence are worked out first. Multiplication, for example, comes before addition, so 2 + 3 * 4 is 14, and not 20. The table lists the operators…",
+      "words": "this chapter from highest lowest what it does raises power front number makes negative multiply divide integer division mod remainder add subtract joins text same left right short on purpose 13 gives complete comparisons logical appendix c repeats parentheses change whatever stands inside them as mathematics next program shows rules at work line because second uses result third minus sign means square write when you want last two signs 10 6 qbasic also there too visual basic net follows rule e other differences arithmetic three languages"
+    },
+    {
+      "id": "variables--joining-text",
+      "chapter": "variables",
+      "kind": "section",
+      "title": "Joining text",
+      "text": "The operator & joins two texts into one text. It also converts a number into text before it joins, so you can combine text and numbers in one line. & has a lower precedence than +, which matters when a line contains both: The second line works as you would expect, because points + 1 is worked out f…",
+      "words": "first result 13 then joined to adds does not join chapter 17 describes operations on detail but use with next example shows error that wasbas reports for wb2102 says defined string integer fix write its place print score 10 entry explains"
+    },
+    {
+      "id": "variables--limits-of-the-types",
+      "chapter": "variables",
+      "kind": "section",
+      "title": "Limits of the types",
+      "text": "An Integer holds numbers from -2147483648 to 2147483647. A result that is larger than that range does not stop the program. It wraps around, and the number continues from the smallest value: Wrapping is silent. The program does not warn you, and the result is wrong for most purposes. Choose Long fo…",
+      "words": "values may grow check before multiply two large chapter 12 explains how make overflow instead decimal have limit too double keeps about 15 digits single 7 cannot be stored exactly in binary so small rounding error can appear next shows this sum 0 1 2 3 because neither has exact form after seven sixteen do compare with when need them difference or round first"
+    },
+    {
+      "id": "variables--decimal-numbers-in-whole-number-variables",
+      "chapter": "variables",
+      "kind": "section",
+      "title": "Decimal numbers in whole-number variables",
+      "text": "Storing a decimal number in an Integer loses the fraction. WasBas rounds the number to the nearest whole number. When the fraction is exactly one half, WasBas rounds to the even whole number, so 2.5 becomes 2 and 3.5 becomes 4: The program compiles with the warning WB3101, which says that the conve…",
+      "words": "conversion does not stop but it tells you rounding may be wanted use cint convert on purpose as chapter shows"
+    },
+    {
+      "id": "variables--common-mistakes",
+      "chapter": "variables",
+      "kind": "section",
+      "title": "Common mistakes",
+      "text": "The mistakes in this chapter are the ones that WasBas reports most often. Each example below does not compile, and the code in the error box names the error.",
+      "words": ""
+    },
+    {
+      "id": "variables--a-variable-without-a-type",
+      "chapter": "variables",
+      "kind": "section",
+      "title": "A variable without a type",
+      "text": "A Dim statement needs either a type or a value. The next program gives neither: The entry for WB2009 shows the fix: Dim total As Integer.",
+      "words": ""
+    },
+    {
+      "id": "variables--text-stored-in-a-number",
+      "chapter": "variables",
+      "kind": "section",
+      "title": "Text stored in a number",
+      "text": "A variable of type Integer holds only whole numbers. Assigning a text to it is an error: The error WB2104 says that the type String cannot be assigned to Integer. The fix is to store a number, such as age = 40. Chapter 5 shows how to read a number from text that the user types.",
+      "words": ""
+    },
+    {
+      "id": "variables--summary",
+      "chapter": "variables",
+      "kind": "section",
+      "title": "Summary",
+      "text": "Dim declares a variable with a name and a type, and the value of the variable can change. A Dim with a value and no type takes its type from the value. The basic types are Integer, Long, Single, Double, String and Boolean. A new variable starts with a default value: 0 for the numbers, the empty tex…",
+      "words": "text false option explicit is on by so every must be declared an undeclared error arithmetic operators mod operator always gives decimal result const that cannot constant may calculated other constants have precedence comes first then minus sign in front number finally parentheses order joins it converts into adds does not join"
+    },
+    {
+      "id": "variables--exercises",
+      "chapter": "variables",
+      "kind": "section",
+      "title": "Exercises",
+      "text": "Declare an Integer variable for your age, give it a value, and print it. Then change the value and print it again. Declare two Integer variables, length and width, and print their area. Use *. Declare a Const for a price of 12, and print the total of three items with &, so that the output reads Tot…",
+      "words": "36 number whole groups 4 in 23 left over mod both answers must be one line text each such as 5 double 100 half 50 following program does not compile find error correct dim followed by totl"
+    },
+    {
+      "id": "variables--solutions",
+      "chapter": "variables",
+      "kind": "section",
+      "title": "Solutions",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "variables--exercise-1",
+      "chapter": "variables",
+      "kind": "section",
+      "title": "Exercise 1",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "variables--exercise-2",
+      "chapter": "variables",
+      "kind": "section",
+      "title": "Exercise 2",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "variables--exercise-3",
+      "chapter": "variables",
+      "kind": "section",
+      "title": "Exercise 3",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "variables--exercise-4",
+      "chapter": "variables",
+      "kind": "section",
+      "title": "Exercise 4",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "variables--exercise-5",
+      "chapter": "variables",
+      "kind": "section",
+      "title": "Exercise 5",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "variables--exercise-6",
+      "chapter": "variables",
+      "kind": "section",
+      "title": "Exercise 6",
+      "text": "The name totl is not declared, because the declaration says total. WasBas reports WB2001. The fix writes the name as it was declared:",
+      "words": ""
+    },
+    {
       "id": "loops",
       "chapter": "loops",
       "kind": "chapter",

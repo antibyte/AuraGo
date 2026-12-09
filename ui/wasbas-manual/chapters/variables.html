@@ -1,0 +1,520 @@
+<article class="wbm-chapter" data-chapter="variables" data-part="start">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Chapter 4</p><h1 id="variables">Variables and values</h1><p class="wbm-chapter-summary">Name values with Dim and Const, use the basic types and arithmetic, and learn the order in which operators work.</p></header>
+<p>A program works with values: numbers, text and the answers of yes-or-no questions. A value needs a place where the
+program can keep it and find it again. That place is a <em>variable</em>. A variable has a name, a type and a current value.
+The name tells you what the variable is for, the type tells WasBas what kind of value it may hold, and the value
+changes as the program runs. This chapter teaches you to declare variables, to choose their types, to calculate with
+them and to store fixed values with constants.</p>
+<h2 id="variables--declaring-a-variable">Declaring a variable</h2>
+<p>You create a variable with the statement <code>Dim</code>, which is short for <em>dimension</em>. The statement names the variable and
+gives it a type. Here is the form of the statement:</p>
+<pre class="wbm-syntax">Dim <var>name</var> As <var>type</var> <span class="wbm-opt">[= <var>value</var>]</span>
+Dim <var>name</var> = <var>value</var></pre>
+<p>The first form names the type yourself. The part <code>= *value*</code> is optional, and it gives the variable a starting
+value. The second form leaves the type to WasBas. WasBas takes the type from the value, as a later section shows.</p>
+<p>A variable must be declared before the program uses it. Once a variable exists, you give it a new value with an
+assignment, which is a statement with an equals sign. The left side names the variable, and the right side is the
+new value:</p>
+<figure class="wbm-example" data-example="variables-1" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A variable that changes</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A variable keeps one value until the program gives it a new one</span>
+<span class="hl-kw">Dim</span> score <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+score <span class="hl-op">=</span> <span class="hl-num">10</span>
+<span class="hl-kw">Print</span> score
+score <span class="hl-op">=</span> <span class="hl-num">25</span>
+<span class="hl-kw">Print</span> score</code></pre>
+<pre class="wbm-output"> 10
+ 25</pre>
+</figure>
+<p>The statement <code>Dim score As Integer</code> creates the variable and gives it the type <code>Integer</code>. The line <code>score = 10</code>
+stores the number 10 in it. The next <code>Print</code> shows the value 10. After <code>score = 25</code>, the same variable holds 25, and
+the second <code>Print</code> shows that new value. The name <code>score</code> stays the same, and only its value changes.</p>
+<p>Read the statement <code>score = 10</code> as &quot;score becomes 10&quot;, and not as a statement that something is equal. In WasBas the
+equals sign of an assignment means that the variable takes the new value. Chapter 6 shows the equals sign in
+comparisons, where it asks a question.</p>
+<h3 id="variables--names">Names</h3>
+<p>A name is your choice, as long as it follows three rules. A name starts with a letter. It contains letters, digits and
+underscores, and no spaces or other symbols. It is not a keyword of WasBas, such as <code>Print</code> or <code>Dim</code>. Choose names
+that say what a variable holds, such as <code>score</code>, <code>playerName</code> or <code>lives</code>. A name such as <code>x</code> is short, and it works,
+but a program that uses many variables reads better with longer names.</p>
+<p>WasBas does not distinguish between capital and small letters in names. The next example shows this rule:</p>
+<figure class="wbm-example" data-example="variables-2" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Capital letters in names</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Score and SCORE name the same variable</span>
+<span class="hl-kw">Dim</span> score <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+SCORE <span class="hl-op">=</span> <span class="hl-num">7</span>
+<span class="hl-kw">Print</span> score</code></pre>
+<pre class="wbm-output"> 7</pre>
+</figure>
+<p>WasBas shows a name in the spelling of the <code>Dim</code> statement, so a name that you declare as <code>score</code> appears as <code>score</code>
+in error messages, even when you write it in capital letters somewhere else.</p>
+<h3 id="variables--every-variable-is-declared">Every variable is declared</h3>
+<p>WasBas requires you to declare every variable. This rule is called <code>Option Explicit</code>, and it is on by default. A
+name that is used without a <code>Dim</code> statement is an error, and the program does not run. The rule protects you from
+typing mistakes. Without it, a misspelled name would quietly create a new variable with a value of 0.</p>
+<figure class="wbm-example" data-example="variables-3" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A misspelled variable name</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> total <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+totl <span class="hl-op">=</span> <span class="hl-num">5</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2001</code>.</p>
+</figure>
+<p>The error WB2001 says that the name <code>totl</code> is not declared. The fix is to write the name as it was declared, <code>total</code>.
+The entry for WB2001 explains this error in detail. Chapter 11 explains <code>Option</code> statements.</p>
+<h2 id="variables--the-basic-types">The basic types</h2>
+<p>A <em>type</em> tells WasBas what kind of value a variable may hold, and how much memory the variable needs. Types also tell
+WasBas which operations make sense. You cannot multiply a text by a number, for example. The six basic types of this
+chapter are these:</p>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Type</th>
+<th>What it holds</th>
+<th>Example declaration</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Integer</code></td>
+<td>whole numbers from -2147483648 to 2147483647</td>
+<td><code>Dim count As Integer = 42</code></td>
+</tr>
+<tr>
+<td><code>Long</code></td>
+<td>larger whole numbers, up to about 9.2 quintillion</td>
+<td><code>Dim population As Long = 3000000000</code></td>
+</tr>
+<tr>
+<td><code>Single</code></td>
+<td>decimal numbers with about 7 digits of precision</td>
+<td><code>Dim ratio As Single = 0.5</code></td>
+</tr>
+<tr>
+<td><code>Double</code></td>
+<td>decimal numbers with about 15 digits of precision</td>
+<td><code>Dim price As Double = 2.5</code></td>
+</tr>
+<tr>
+<td><code>String</code></td>
+<td>text, in quotation marks</td>
+<td><code>Dim title As String = &quot;Report&quot;</code></td>
+</tr>
+<tr>
+<td><code>Boolean</code></td>
+<td>the answer of a yes-or-no question, <code>True</code> or <code>False</code></td>
+<td><code>Dim ready As Boolean = True</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><code>Integer</code> is the type to use for whole numbers such as the lives of a player or the number of items in a list. Use
+<code>Long</code> when an <code>Integer</code> is too small, for example for a count of bytes or for a large score. Use <code>Double</code> for
+decimal numbers such as prices or measurements. Use <code>Single</code> only when the program must save memory and the lower
+precision is acceptable. Chapter 12 describes every numeric type, and Appendix C lists the keywords.</p>
+<p>The numbers that you write in a program have types too. A number without a decimal point and without a suffix is an
+<code>Integer</code> when it fits in an <code>Integer</code>. A bigger whole number is a <code>Long</code>. A number with a decimal point is a <code>Double</code>.
+A text in quotation marks is a <code>String</code>, and <code>True</code> and <code>False</code> are <code>Boolean</code> values.</p>
+<h3 id="variables--default-values">Default values</h3>
+<p>Every new variable starts with a <em>default value</em>. The default depends on the type. An <code>Integer</code>, a <code>Long</code>, a <code>Single</code>
+and a <code>Double</code> start at 0. A <code>String</code> starts as the empty text, which has no characters at all. A <code>Boolean</code> starts as
+<code>False</code>. The next example shows the default values of three variables:</p>
+<figure class="wbm-example" data-example="variables-4" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Starting values</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Every new variable starts with a default value</span>
+<span class="hl-kw">Dim</span> count <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> label <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">Dim</span> done <span class="hl-kw">As</span> <span class="hl-type">Boolean</span>
+<span class="hl-kw">Print</span> count
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;[&quot;</span> <span class="hl-op">&amp;</span> label <span class="hl-op">&amp;</span> <span class="hl-str">&quot;]&quot;</span>
+<span class="hl-kw">Print</span> done</code></pre>
+<pre class="wbm-output"> 0
+[]
+False</pre>
+</figure>
+<p>The square brackets around <code>label</code> in the second line are not part of the program's syntax. They are text that the
+program writes around the empty string, so that you can see where the empty text is. The <code>&amp;</code> operator, which joins
+text, appears in a later section of this chapter.</p>
+<p>Notice that the <code>Integer</code> prints as <code> 0</code>, with a space in front, and the <code>Boolean</code> prints as <code>False</code>, without one.
+Chapter 3 explained the space in front of a number.</p>
+<h3 id="variables--values-give-the-type">Values give the type</h3>
+<p>When you write <code>Dim</code> with a value, and without a type, WasBas takes the type from the value. The rule is simple: a
+whole number that fits in an <code>Integer</code> gives an <code>Integer</code>, a bigger whole number gives a <code>Long</code>, a number with a
+decimal point gives a <code>Double</code>, a text gives a <code>String</code>, and <code>True</code> or <code>False</code> gives a <code>Boolean</code>:</p>
+<figure class="wbm-example" data-example="variables-5" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Types from the value</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Dim with a value takes the type of the value</span>
+<span class="hl-kw">Dim</span> items <span class="hl-op">=</span> <span class="hl-num">5</span>
+<span class="hl-kw">Dim</span> big <span class="hl-op">=</span> <span class="hl-num">3000000000</span>
+<span class="hl-kw">Dim</span> price <span class="hl-op">=</span> <span class="hl-num">2.5</span>
+<span class="hl-kw">Dim</span> title <span class="hl-op">=</span> <span class="hl-str">&quot;Report&quot;</span>
+<span class="hl-kw">Dim</span> ready <span class="hl-op">=</span> <span class="hl-kw">True</span>
+<span class="hl-kw">Print</span> items
+<span class="hl-kw">Print</span> big
+<span class="hl-kw">Print</span> price
+<span class="hl-kw">Print</span> title
+<span class="hl-kw">Print</span> ready</code></pre>
+<pre class="wbm-output"> 5
+ 3000000000
+ 2.5
+Report
+True</pre>
+</figure>
+<p>The number 3000000000 is larger than an <code>Integer</code> can hold, so WasBas makes <code>big</code> a <code>Long</code>. Each of the five variables
+takes its type from its value, and nothing else tells WasBas which type to use.</p>
+<p>A <code>Dim</code> statement without a type and without a value is an error, because WasBas cannot know the type of the variable:</p>
+<figure class="wbm-example" data-example="variables-6" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A variable without a type</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> score</code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2009</code>.</p>
+</figure>
+<p>The entry for WB2009 shows the fix: add <code>As</code> and a type, or give the variable a value.</p>
+<h3 id="variables--several-names-in-one-dim">Several names in one Dim</h3>
+<p>One <code>Dim</code> statement can declare several variables. A type that comes after the last name applies to all names of the
+statement. Here both names are <code>Integer</code>, because the type follows both of them:</p>
+<figure class="wbm-example" data-example="variables-7" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Several names in one Dim</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Both names are Integer, because the type comes after both of them</span>
+<span class="hl-kw">Dim</span> <span class="hl-fn">width</span>, height <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-fn">width</span> <span class="hl-op">=</span> <span class="hl-num">4</span>
+height <span class="hl-op">=</span> <span class="hl-num">9</span>
+<span class="hl-kw">Print</span> <span class="hl-fn">width</span>
+<span class="hl-kw">Print</span> height</code></pre>
+<pre class="wbm-output"> 4
+ 9</pre>
+</figure>
+<aside class="wbm-callout wbm-callout-note">
+<p class="wbm-callout-title">Note</p>
+<p>The type after a list of names applies to every name in that list. Write <code>Dim width, height As Integer</code> when both
+variables are <code>Integer</code>. Write <code>Dim width As Integer, height As Double</code> when they need different types, with its own
+<code>As</code> for each name.</p>
+</aside>
+<h2 id="variables--arithmetic">Arithmetic</h2>
+<p>WasBas calculates with the <em>arithmetic operators</em>, which are the symbols that you already know from mathematics. An
+<em>operator</em> is a symbol that combines values. The arithmetic operators are these:</p>
+<ul>
+<li><code>+</code> adds two numbers.</li>
+<li><code>-</code> subtracts the second number from the first. A minus sign in front of a single number makes it negative.</li>
+<li><code>*</code> multiplies two numbers.</li>
+<li><code>/</code> divides the first number by the second. Its result is always a decimal number.</li>
+<li><code>\</code> divides and drops the fraction. Its result is a whole number. Chapter 13 covers it in detail.</li>
+<li><code>Mod</code> gives the remainder of a division.</li>
+<li><code>^</code> raises the first number to the power of the second.</li>
+</ul>
+<p>The next program uses each operator on the same two variables, so that you can compare the results:</p>
+<figure class="wbm-example" data-example="variables-8" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">The arithmetic operators</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Each operator works on the same two whole numbers</span>
+<span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">7</span>
+<span class="hl-kw">Dim</span> b <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">2</span>
+<span class="hl-kw">Print</span> a <span class="hl-op">+</span> b
+<span class="hl-kw">Print</span> a <span class="hl-op">-</span> b
+<span class="hl-kw">Print</span> a <span class="hl-op">*</span> b
+<span class="hl-kw">Print</span> a <span class="hl-op">/</span> b
+<span class="hl-kw">Print</span> a <span class="hl-op">\</span> b
+<span class="hl-kw">Print</span> a <span class="hl-kw">Mod</span> b
+<span class="hl-kw">Print</span> a <span class="hl-op">^</span> b</code></pre>
+<pre class="wbm-output"> 9
+ 5
+ 14
+ 3.5
+ 3
+ 1
+ 49</pre>
+</figure>
+<p>The division <code>a / b</code> gives 3.5, because <code>/</code> keeps the fraction. The integer division <code>a \ b</code> gives 3, because <code>\</code> drops
+the fraction. The remainder <code>a Mod b</code> is 1, because 7 is one more than the 6 that three times 2 makes. The power <code>a ^ b</code>
+is 49, which is 7 times 7. Its result is a <code>Double</code>, but a whole result prints without a decimal point.</p>
+<p>The division <code>/</code> always gives a decimal number, even when the result is whole. <code>8 / 2</code> is the <code>Double</code> 4, and it
+prints as <code> 4</code>. Use <code>\</code> when you want a whole number as the answer.</p>
+<p>The next program shows the difference between <code>/</code>, <code>\</code> and <code>Mod</code> with negative numbers:</p>
+<figure class="wbm-example" data-example="variables-9" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Division that drops the fraction</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' / keeps the fraction; \ drops it and rounds toward zero</span>
+<span class="hl-kw">Print</span> <span class="hl-num">7</span> <span class="hl-op">/</span> <span class="hl-num">2</span>
+<span class="hl-kw">Print</span> <span class="hl-num">7</span> <span class="hl-op">\</span> <span class="hl-num">2</span>
+<span class="hl-kw">Print</span> <span class="hl-op">-</span><span class="hl-num">7</span> <span class="hl-op">\</span> <span class="hl-num">2</span>
+<span class="hl-kw">Print</span> <span class="hl-num">17</span> <span class="hl-kw">Mod</span> <span class="hl-num">5</span>
+<span class="hl-kw">Print</span> <span class="hl-op">-</span><span class="hl-num">7</span> <span class="hl-kw">Mod</span> <span class="hl-num">3</span></code></pre>
+<pre class="wbm-output"> 3.5
+ 3
+-3
+ 2
+-1</pre>
+</figure>
+<p>The integer division of -7 by 2 gives -3, not -4, because <code>\</code> drops the fraction of -3.5 by moving toward zero. The
+remainder takes the sign of the first number, so <code>-7 Mod 3</code> is -1, and <code>17 Mod 5</code> is 2.</p>
+<h3 id="variables--constants">Constants</h3>
+<p>Sometimes a value must not change. The number of pages of a book is one such value, and the tax rate of a shop is
+another. For fixed values, use a <em>constant</em>. A constant is declared with <code>Const</code>, and its value cannot be changed
+after the declaration. Here is the form of the statement:</p>
+<pre class="wbm-syntax">Const <var>name</var> <span class="wbm-opt">[As <var>type</var>]</span> = <var>value</var></pre>
+<p>The <code>Const</code> statement gives a name to a value, and the name tells the reader what the value means. Here are two
+constants, one with an explicit type, and one that WasBas types for you:</p>
+<figure class="wbm-example" data-example="variables-10" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Constants</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A constant has a fixed value that cannot change</span>
+<span class="hl-kw">Const</span> Pages <span class="hl-op">=</span> <span class="hl-num">12</span>
+<span class="hl-kw">Const</span> Ratio <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">0.5</span>
+<span class="hl-kw">Print</span> Pages
+<span class="hl-kw">Print</span> Ratio</code></pre>
+<pre class="wbm-output"> 12
+ 0.5</pre>
+</figure>
+<p>A constant can be calculated from other constants. The value is worked out when the program is compiled:</p>
+<figure class="wbm-example" data-example="variables-11" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Constants from expressions</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A constant can be worked out from another constant</span>
+<span class="hl-kw">Const</span> Pages <span class="hl-op">=</span> <span class="hl-num">12</span>
+<span class="hl-kw">Const</span> Total <span class="hl-op">=</span> Pages <span class="hl-op">*</span> <span class="hl-num">2</span>
+<span class="hl-kw">Print</span> Total</code></pre>
+<pre class="wbm-output"> 24</pre>
+</figure>
+<p>Trying to change a constant is an error. The next program tries to assign a new value to <code>Limit</code>:</p>
+<figure class="wbm-example" data-example="variables-12" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Changing a constant</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Const</span> Limit <span class="hl-op">=</span> <span class="hl-num">10</span>
+Limit <span class="hl-op">=</span> <span class="hl-num">20</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2003</code>.</p>
+</figure>
+<p>The error WB2003 says that the name <code>Limit</code> cannot be assigned. Use a <code>Dim</code> variable when the value must change.</p>
+<h2 id="variables--operator-precedence">Operator precedence</h2>
+<p>An expression with several operators has to be worked out in a fixed order. The order is called the <em>precedence</em> of
+the operators. Operators with a higher precedence are worked out first. Multiplication, for example, comes before
+addition, so <code>2 + 3 * 4</code> is 14, and not 20. The table lists the operators of this chapter, from the highest
+precedence to the lowest:</p>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Operator</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>^</code></td>
+<td>raises to a power</td>
+</tr>
+<tr>
+<td><code>-</code> in front of a number</td>
+<td>makes a number negative</td>
+</tr>
+<tr>
+<td><code>*</code> and <code>/</code></td>
+<td>multiply and divide</td>
+</tr>
+<tr>
+<td><code>\</code></td>
+<td>integer division</td>
+</tr>
+<tr>
+<td><code>Mod</code></td>
+<td>remainder</td>
+</tr>
+<tr>
+<td><code>+</code> and <code>-</code></td>
+<td>add and subtract</td>
+</tr>
+<tr>
+<td><code>&amp;</code></td>
+<td>joins text</td>
+</tr>
+</tbody>
+</table></div>
+<p>Operators of the same precedence are worked out from left to right. The table is short on purpose. Chapter 13 gives the
+complete table with the comparisons and the logical operators, and Appendix C repeats it.</p>
+<p>The parentheses <code>(</code> and <code>)</code> change the order. Whatever stands inside them is worked out first, as in mathematics. The
+next program shows the rules at work:</p>
+<figure class="wbm-example" data-example="variables-13" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Which operation comes first</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Multiplication comes before addition, and ^ comes before the minus sign</span>
+<span class="hl-kw">Print</span> <span class="hl-num">2</span> <span class="hl-op">+</span> <span class="hl-num">3</span> <span class="hl-op">*</span> <span class="hl-num">4</span>
+<span class="hl-kw">Print</span> (<span class="hl-num">2</span> <span class="hl-op">+</span> <span class="hl-num">3</span>) <span class="hl-op">*</span> <span class="hl-num">4</span>
+<span class="hl-kw">Print</span> <span class="hl-op">-</span><span class="hl-num">2</span> <span class="hl-op">^</span> <span class="hl-num">2</span>
+<span class="hl-kw">Print</span> <span class="hl-num">10</span> <span class="hl-op">-</span> <span class="hl-num">4</span> <span class="hl-op">-</span> <span class="hl-num">3</span></code></pre>
+<pre class="wbm-output"> 14
+ 20
+-4
+ 3</pre>
+</figure>
+<p>The first line gives 14, because <code>3 * 4</code> is worked out before <code>2 + 3</code>. The second line uses parentheses, so <code>2 + 3</code> comes
+first, and the result is 20. The third line is -4, not 4. The power <code>2 ^ 2</code> is worked out before the minus sign, so the
+line means minus the square of 2. Write <code>(-2) ^ 2</code> when you want the square of -2. The last line gives 3, because
+the two minus signs are worked out from left to right: <code>10 - 4</code> is 6, and <code>6 - 3</code> is 3.</p>
+<aside class="wbm-callout wbm-callout-qbasic">
+<p class="wbm-callout-title">QBasic and VB</p>
+<p>In QBasic the power <code>^</code> also comes before a minus sign in front of a number, so <code>-2 ^ 2</code> is -4 there too. Visual Basic
+.NET follows the same rule. Appendix E lists the other differences in the arithmetic of the three languages.</p>
+</aside>
+<h2 id="variables--joining-text">Joining text</h2>
+<p>The operator <code>&amp;</code> joins two texts into one text. It also converts a number into text before it joins, so you can
+combine text and numbers in one line. <code>&amp;</code> has a lower precedence than <code>+</code>, which matters when a line contains both:</p>
+<figure class="wbm-example" data-example="variables-14" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Joining text with &amp;</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' &amp; joins text and numbers, and + adds numbers before it joins anything</span>
+<span class="hl-kw">Dim</span> points <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">12</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Points: &quot;</span> <span class="hl-op">&amp;</span> points
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Next: &quot;</span> <span class="hl-op">&amp;</span> points <span class="hl-op">+</span> <span class="hl-num">1</span></code></pre>
+<pre class="wbm-output">Points: 12
+Next: 13</pre>
+</figure>
+<p>The second line works as you would expect, because <code>points + 1</code> is worked out first. The result, 13, is then joined to
+the text. The <code>+</code> operator adds numbers, and it does not join text to numbers. Chapter 17 describes the operations on
+text in detail.</p>
+<aside class="wbm-callout wbm-callout-warning">
+<p class="wbm-callout-title">Warning</p>
+<p>The <code>+</code> operator joins two texts, but it does not join a text and a number. Use <code>&amp;</code> to combine text with a number.
+The next example shows the error that WasBas reports for <code>+</code> with text and a number:</p>
+</aside>
+<figure class="wbm-example" data-example="variables-15" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Plus with text and a number</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-str">&quot;Score: &quot;</span> <span class="hl-op">+</span> <span class="hl-num">10</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2102</code>.</p>
+</figure>
+<p>The error WB2102 says that the operator <code>+</code> is not defined for <code>String</code> and <code>Integer</code>. The fix is to write <code>&amp;</code> in its
+place: <code>Print &quot;Score: &quot; &amp; 10</code>. The entry for WB2102 explains the error in detail.</p>
+<h2 id="variables--limits-of-the-types">Limits of the types</h2>
+<p>An <code>Integer</code> holds numbers from -2147483648 to 2147483647. A result that is larger than that range does not stop the
+program. It wraps around, and the number continues from the smallest value:</p>
+<figure class="wbm-example" data-example="variables-16" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Integers wrap around</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The largest Integer plus 1 wraps around to the smallest</span>
+<span class="hl-kw">Dim</span> big <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">2147483647</span>
+<span class="hl-kw">Print</span> big <span class="hl-op">+</span> <span class="hl-num">1</span></code></pre>
+<pre class="wbm-output">-2147483648</pre>
+</figure>
+<p>Wrapping is silent. The program does not warn you, and the result is wrong for most purposes. Choose <code>Long</code> for
+values that may grow, and check the range of a value before you multiply two large numbers. Chapter 12 explains how
+to make an overflow stop the program instead.</p>
+<p>Decimal numbers have a limit too. A <code>Double</code> keeps about 15 digits, and a <code>Single</code> keeps about 7. Most decimal numbers
+cannot be stored exactly in binary, so a small rounding error can appear. The next program shows this:</p>
+<figure class="wbm-example" data-example="variables-17" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Single and Double precision</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A Single keeps about 7 digits, a Double about 15</span>
+<span class="hl-kw">Dim</span> one <span class="hl-kw">As</span> <span class="hl-type">Single</span> <span class="hl-op">=</span> <span class="hl-num">1</span>
+<span class="hl-kw">Dim</span> three <span class="hl-kw">As</span> <span class="hl-type">Single</span> <span class="hl-op">=</span> <span class="hl-num">3</span>
+<span class="hl-kw">Dim</span> sum <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">0.1</span> <span class="hl-op">+</span> <span class="hl-num">0.2</span>
+<span class="hl-kw">Print</span> one <span class="hl-op">/</span> three
+<span class="hl-kw">Print</span> sum</code></pre>
+<pre class="wbm-output"> 0.33333334
+ 0.30000000000000004</pre>
+</figure>
+<p>The sum of 0.1 and 0.2 is not exactly 0.3, because neither number has an exact binary form. The <code>Single</code> shows the
+rounding after seven digits, and the <code>Double</code> shows it after sixteen. Do not compare decimal numbers with <code>=</code> when you
+need an exact result. Compare them with a small difference, or round them first.</p>
+<h3 id="variables--decimal-numbers-in-whole-number-variables">Decimal numbers in whole-number variables</h3>
+<p>Storing a decimal number in an <code>Integer</code> loses the fraction. WasBas rounds the number to the nearest whole number. When
+the fraction is exactly one half, WasBas rounds to the even whole number, so 2.5 becomes 2 and 3.5 becomes 4:</p>
+<figure class="wbm-example" data-example="variables-18" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A decimal number in a whole-number variable</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' 2.5 is rounded to the nearest even whole number when it is stored</span>
+<span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+n <span class="hl-op">=</span> <span class="hl-num">2.5</span>
+<span class="hl-kw">Print</span> n</code></pre>
+<pre class="wbm-output"> 2</pre>
+</figure>
+<p>The program compiles with the warning WB3101, which says that the conversion rounds. A warning does not stop the
+program, but it tells you that the rounding may not be the one you wanted. Use <code>CInt</code> to convert on purpose, as
+chapter 5 shows.</p>
+<h2 id="variables--common-mistakes">Common mistakes</h2>
+<p>The mistakes in this chapter are the ones that WasBas reports most often. Each example below does not compile, and
+the code in the error box names the error.</p>
+<h3 id="variables--a-variable-without-a-type">A variable without a type</h3>
+<p>A <code>Dim</code> statement needs either a type or a value. The next program gives neither:</p>
+<figure class="wbm-example" data-example="variables-19" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A Dim without a type</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> total
+total <span class="hl-op">=</span> <span class="hl-num">0</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2009</code>.</p>
+</figure>
+<p>The entry for WB2009 shows the fix: <code>Dim total As Integer</code>.</p>
+<h3 id="variables--text-stored-in-a-number">Text stored in a number</h3>
+<p>A variable of type <code>Integer</code> holds only whole numbers. Assigning a text to it is an error:</p>
+<figure class="wbm-example" data-example="variables-20" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Text stored in a number</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> age <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+age <span class="hl-op">=</span> <span class="hl-str">&quot;forty&quot;</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2104</code>.</p>
+</figure>
+<p>The error WB2104 says that the type <code>String</code> cannot be assigned to <code>Integer</code>. The fix is to store a number, such as
+<code>age = 40</code>. Chapter 5 shows how to read a number from text that the user types.</p>
+<h2 id="variables--summary">Summary</h2>
+<ul>
+<li><code>Dim</code> declares a variable with a name and a type, and the value of the variable can change. A <code>Dim</code> with a value and
+no type takes its type from the value.</li>
+<li>The basic types are <code>Integer</code>, <code>Long</code>, <code>Single</code>, <code>Double</code>, <code>String</code> and <code>Boolean</code>. A new variable starts with a
+default value: 0 for the numbers, the empty text for <code>String</code>, and <code>False</code> for <code>Boolean</code>.</li>
+<li><code>Option Explicit</code> is on by default, so every variable must be declared. An undeclared name is an error.</li>
+<li>The arithmetic operators are <code>+</code>, <code>-</code>, <code>*</code>, <code>/</code>, <code>\</code>, <code>Mod</code> and <code>^</code>. The operator <code>/</code> always gives a decimal result.</li>
+<li><code>Const</code> declares a value that cannot change. A constant may be calculated from other constants.</li>
+<li>Operators have a precedence. <code>^</code> comes first, then the minus sign in front of a number, then <code>*</code> and <code>/</code>, then <code>\</code>,
+then <code>Mod</code>, then <code>+</code> and <code>-</code>, and finally <code>&amp;</code>. Parentheses change the order.</li>
+<li><code>&amp;</code> joins text, and it converts numbers into text. <code>+</code> adds numbers, and it does not join a text and a number.</li>
+</ul>
+<h2 id="variables--exercises">Exercises</h2>
+<ol>
+<li>Declare an <code>Integer</code> variable for your age, give it a value, and print it. Then change the value and print it again.</li>
+<li>Declare two <code>Integer</code> variables, <code>length</code> and <code>width</code>, and print their area. Use <code>*</code>.</li>
+<li>Declare a <code>Const</code> for a price of 12, and print the total of three items with <code>&amp;</code>, so that the output reads
+<code>Total: 36</code>.</li>
+<li>Print the number of whole groups of 4 in 23, and the number left over. Use <code>\</code> and <code>Mod</code>. Both answers must be in
+one line of text each, such as <code>Groups: 5</code>.</li>
+<li>Declare a <code>Double</code> variable with the value 100, then print half of it. Print a line that reads <code>Half: 50</code>.</li>
+<li>The following program does not compile. Find the error, and correct it:
+<code>Dim total As Integer</code> followed by <code>totl = 5</code>.</li>
+</ol>
+<h2 id="variables--solutions">Solutions</h2>
+<h3 id="variables--exercise-1">Exercise 1</h3>
+<figure class="wbm-example" data-example="variables-21" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 1: an age that changes</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' An age is a whole number, so it is an Integer</span>
+<span class="hl-kw">Dim</span> age <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">36</span>
+<span class="hl-kw">Print</span> age
+age <span class="hl-op">=</span> <span class="hl-num">37</span>
+<span class="hl-kw">Print</span> age</code></pre>
+<pre class="wbm-output"> 36
+ 37</pre>
+</figure>
+<h3 id="variables--exercise-2">Exercise 2</h3>
+<figure class="wbm-example" data-example="variables-22" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 2: the area of a rectangle</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The area is the length times the width</span>
+<span class="hl-kw">Dim</span> length <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">7</span>
+<span class="hl-kw">Dim</span> <span class="hl-fn">width</span> <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">3</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Area: &quot;</span> <span class="hl-op">&amp;</span> length <span class="hl-op">*</span> <span class="hl-fn">width</span></code></pre>
+<pre class="wbm-output">Area: 21</pre>
+</figure>
+<h3 id="variables--exercise-3">Exercise 3</h3>
+<figure class="wbm-example" data-example="variables-23" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 3: the total of three items</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Three items at the price of 12 each</span>
+<span class="hl-kw">Const</span> Price <span class="hl-op">=</span> <span class="hl-num">12</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Total: &quot;</span> <span class="hl-op">&amp;</span> Price <span class="hl-op">*</span> <span class="hl-num">3</span></code></pre>
+<pre class="wbm-output">Total: 36</pre>
+</figure>
+<h3 id="variables--exercise-4">Exercise 4</h3>
+<figure class="wbm-example" data-example="variables-24" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 4: groups and the rest</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Whole groups of 4 with \, and the remainder with Mod</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Groups: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-num">23</span> <span class="hl-op">\</span> <span class="hl-num">4</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Left over: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-num">23</span> <span class="hl-kw">Mod</span> <span class="hl-num">4</span></code></pre>
+<pre class="wbm-output">Groups: 5
+Left over: 3</pre>
+</figure>
+<h3 id="variables--exercise-5">Exercise 5</h3>
+<figure class="wbm-example" data-example="variables-25" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 5: half of a value</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Half of 100 is 50, and the Double division keeps the fraction</span>
+<span class="hl-kw">Dim</span> value <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">100</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Half: &quot;</span> <span class="hl-op">&amp;</span> value <span class="hl-op">/</span> <span class="hl-num">2</span></code></pre>
+<pre class="wbm-output">Half: 50</pre>
+</figure>
+<h3 id="variables--exercise-6">Exercise 6</h3>
+<p>The name <code>totl</code> is not declared, because the declaration says <code>total</code>. WasBas reports WB2001. The fix writes the name
+as it was declared:</p>
+<figure class="wbm-example" data-example="variables-26" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 6: the name as declared</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The name must match the declaration exactly, apart from capital letters</span>
+<span class="hl-kw">Dim</span> total <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+total <span class="hl-op">=</span> <span class="hl-num">5</span>
+<span class="hl-kw">Print</span> total</code></pre>
+<pre class="wbm-output"> 5</pre>
+</figure>
+</article>
