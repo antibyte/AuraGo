@@ -10,14 +10,25 @@ import (
 // indentUnit is one indentation level (rule 3).
 const indentUnit = "    "
 
-// Block kinds on the nesting stack. For, Do, While, Sub, Function and Type each
-// close with one closer, so they share bBlock.
+// Block kinds on the nesting stack. For, Do, While, Sub, Function, Type, Class,
+// Interface, Enum, Property, Operator, Try and multi-line lambdas each close
+// with one closer, so they share bBlock. Get and Set accessors use bAccessor,
+// because End Get and End Set close only an accessor.
 const (
 	bIf = iota + 1
 	bSelect
 	bCase
 	bBlock
+	bAccessor
 )
+
+// modWords are the modifier words that may stand in front of a declaration
+// keyword (contract C7). Shared is a keyword and is checked by kind.
+var modWords = map[string]bool{
+	"public": true, "private": true, "protected": true, "overridable": true, "overrides": true,
+	"mustoverride": true, "mustinherit": true, "notinheritable": true, "readonly": true, "default": true,
+	"friend": true, "shadows": true, "overloads": true, "writeonly": true, "notoverridable": true,
+}
 
 // edit replaces bytes [start, end) of one line with text (a canonical spelling).
 type edit struct {
@@ -40,8 +51,9 @@ type logical struct {
 }
 
 // layout applies rules 1-5 to norm (LF line ends, no syntax errors). toks are its
-// tokens; declared holds the lower-case names the file declares.
-func layout(norm string, toks []lexer.Token, declared map[string]bool) string {
+// tokens; declared holds the lower-case names the file declares, and m the marks
+// of its parse.
+func layout(norm string, toks []lexer.Token, declared map[string]bool, m marks) string {
 	if norm == "" {
 		return ""
 	}
@@ -76,7 +88,7 @@ func layout(norm string, toks []lexer.Token, declared map[string]bool) string {
 			l.edits = append(l.edits, edit{start: start, end: end, text: s})
 		}
 	}
-	infos := structure(toks)
+	infos := structure(toks, m)
 	out := make([]string, 0, len(lines))
 	cur := 0
 	for i := range lines {
@@ -195,10 +207,10 @@ func spelling(t lexer.Token, src string, prev lexer.Kind, declared map[string]bo
 
 // structure walks the logical lines of toks. It returns, keyed by the index of
 // each logical line's first token, the line's level, label length and the depth
-// after it.
-func structure(toks []lexer.Token) map[int]logical {
+// after it. m holds the marks of the parse.
+func structure(toks []lexer.Token, m marks) map[int]logical {
 	infos := map[int]logical{}
-	var n nesting
+	n := nesting{m: m}
 	first := -1
 	for i, t := range toks {
 		if t.Kind == lexer.NEWLINE || t.Kind == lexer.EOF {
@@ -217,8 +229,12 @@ func structure(toks []lexer.Token) map[int]logical {
 	return infos
 }
 
-// nesting tracks the open blocks while the logical lines are walked.
-type nesting struct{ stack []int }
+// nesting tracks the open blocks while the logical lines are walked; m holds
+// the marks of the parse.
+type nesting struct {
+	stack []int
+	m     marks
+}
 
 func (n *nesting) push(k int) { n.stack = append(n.stack, k) }
 
@@ -236,9 +252,16 @@ func (n *nesting) top() int {
 }
 
 // line processes one logical line (tokens without NEWLINE and EOF) and returns
-// the level of its first statement. Statements start at the line start and after
-// ':'. A single-line If ends the scan, because P1 forbids block openers and
-// closers inside it, except a block If whose Then ends the line.
+// the level of its first statement.
+//   - Statements start at the line start and after ':'. Modifier words in front
+//     of a declaration keyword are skipped (skipMods).
+//   - A single-line If ends the scan, because P1 forbids block openers and
+//     closers inside it, except a block If whose Then ends the line.
+//   - Sub, Function and Property headers without a body (m.flat) open no level;
+//     Get and Set accessors (m.opens) open one.
+//   - Inside a statement only the Sub or Function keyword of a multi-line
+//     lambda (m.opens) opens a level. Its End Sub or End Function starts a later
+//     line and closes it.
 func (n *nesting) line(ts []lexer.Token) int {
 	level := -1
 	set := func(l int) {
@@ -248,16 +271,20 @@ func (n *nesting) line(ts []lexer.Token) int {
 	}
 	start := true
 	for i := labelLen(ts); i < len(ts); i++ {
-		k := ts[i].Kind
-		if k == lexer.COLON {
+		if ts[i].Kind == lexer.COLON {
 			start = true
 			continue
 		}
 		if !start {
+			if n.m.opens[ts[i].Span.Start.Offset] {
+				n.push(bBlock)
+			}
 			continue
 		}
 		start = false
-		switch k {
+		at := ts[i].Span.Start.Offset
+		i = skipMods(ts, i)
+		switch ts[i].Kind {
 		case lexer.IF:
 			set(len(n.stack))
 			if ts[len(ts)-1].Kind == lexer.THEN {
@@ -267,7 +294,7 @@ func (n *nesting) line(ts []lexer.Token) int {
 		case lexer.ELSEIF:
 			set(len(n.stack) - 1)
 			return level
-		case lexer.ELSE:
+		case lexer.ELSE, lexer.CATCH, lexer.FINALLY:
 			set(len(n.stack) - 1)
 		case lexer.SELECT:
 			set(len(n.stack))
@@ -278,21 +305,27 @@ func (n *nesting) line(ts []lexer.Token) int {
 			}
 			set(len(n.stack))
 			n.push(bCase)
-		case lexer.FOR, lexer.DO, lexer.WHILE, lexer.SUB, lexer.FUNCTION, lexer.TYPE:
+		case lexer.SUB, lexer.FUNCTION, lexer.PROPERTY:
+			set(len(n.stack))
+			if !n.m.flat[at] {
+				n.push(bBlock)
+			}
+		case lexer.FOR, lexer.DO, lexer.WHILE, lexer.TYPE, lexer.CLASS, lexer.INTERFACE, lexer.ENUM, lexer.OPERATOR, lexer.TRY:
 			set(len(n.stack))
 			n.push(bBlock)
 		case lexer.NEXT, lexer.LOOP, lexer.WEND:
 			n.pop()
 			set(len(n.stack))
 		case lexer.END:
-			if i+1 < len(ts) && closedByEnd(ts[i+1].Kind) {
-				if ts[i+1].Kind == lexer.SELECT && n.top() == bCase {
-					n.pop()
-				}
-				n.pop()
+			if i+1 < len(ts) && n.closeEnd(ts[i+1]) {
 				i++
 			}
 			set(len(n.stack))
+		case lexer.IDENT:
+			set(len(n.stack))
+			if n.m.opens[at] {
+				n.push(bAccessor)
+			}
 		default:
 			set(len(n.stack))
 		}
@@ -301,13 +334,69 @@ func (n *nesting) line(ts []lexer.Token) int {
 	return level
 }
 
+// closeEnd pops the block that "End <next>" closes and reports whether next
+// belongs to the closer. End Get and End Set close only an accessor.
+func (n *nesting) closeEnd(next lexer.Token) bool {
+	switch {
+	case isAccessorWord(next):
+		if n.top() != bAccessor {
+			return false
+		}
+	case closedByEnd(next.Kind):
+		if next.Kind == lexer.SELECT && n.top() == bCase {
+			n.pop()
+		}
+	default:
+		return false
+	}
+	n.pop()
+	return true
+}
+
 // closedByEnd reports the block keywords that follow End in a closer.
 func closedByEnd(k lexer.Kind) bool {
 	switch k {
-	case lexer.IF, lexer.SELECT, lexer.SUB, lexer.FUNCTION, lexer.TYPE:
+	case lexer.IF, lexer.SELECT, lexer.SUB, lexer.FUNCTION, lexer.TYPE,
+		lexer.CLASS, lexer.INTERFACE, lexer.ENUM, lexer.PROPERTY, lexer.OPERATOR, lexer.TRY:
 		return true
 	}
 	return false
+}
+
+// skipMods returns the index of the declaration keyword when ts[i] starts a run
+// of modifier words that ends in Sub, Function, Property, Operator, Class,
+// Interface, Enum, Type, Const or Dim; otherwise it returns i.
+func skipMods(ts []lexer.Token, i int) int {
+	j := i
+	for j < len(ts) && isModWord(ts[j]) {
+		j++
+	}
+	if j == i || j == len(ts) {
+		return i
+	}
+	switch ts[j].Kind {
+	case lexer.SUB, lexer.FUNCTION, lexer.PROPERTY, lexer.OPERATOR, lexer.CLASS,
+		lexer.INTERFACE, lexer.ENUM, lexer.TYPE, lexer.CONST, lexer.DIM:
+		return j
+	}
+	return i
+}
+
+// isModWord reports Shared or a modifier word written without a type suffix.
+func isModWord(t lexer.Token) bool {
+	if t.Kind == lexer.SHARED {
+		return true
+	}
+	return t.Kind == lexer.IDENT && t.Suffix == 0 && modWords[strings.ToLower(t.Text)]
+}
+
+// isAccessorWord reports the word Get or Set written without a type suffix.
+func isAccessorWord(t lexer.Token) bool {
+	if t.Kind != lexer.IDENT || t.Suffix != 0 {
+		return false
+	}
+	w := strings.ToLower(t.Text)
+	return w == "get" || w == "set"
 }
 
 // labelLen is the number of label tokens that start a logical line (the parser's

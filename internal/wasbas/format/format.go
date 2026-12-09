@@ -33,7 +33,7 @@ func Source(path, text string) Result {
 		return Result{Text: text, FileSet: fs, Diagnostics: ds}
 	}
 	toks, _ := lexer.Tokenize(f)
-	return finish(path, text, norm, layout(norm, toks, declaredNames(file)), fs)
+	return finish(path, text, norm, layout(norm, toks, declaredNames(file), blockMarks(file)), fs)
 }
 
 // finish runs the safety check (rule 6) on the formatted text out. On a mismatch
@@ -54,13 +54,17 @@ func normalizeNewlines(s string) string {
 }
 
 // declaredNames lists the lower-case names the file declares: variables,
-// constants, parameters, procedures, TYPEs, fields and labels. Rule 4 leaves them
-// as written even when they match a builtin.
+// constants, parameters, procedures, TYPEs, fields, labels, classes,
+// interfaces, enums and their members, properties, type parameters, and Catch
+// and For Each variables. Rule 4 leaves them as written even when they match a
+// builtin.
 func declaredNames(f *ast.File) map[string]bool {
 	names := map[string]bool{}
-	add := func(id *ast.Ident) {
-		if id != nil {
-			names[strings.ToLower(id.Name)] = true
+	add := func(ids ...*ast.Ident) {
+		for _, id := range ids {
+			if id != nil {
+				names[strings.ToLower(id.Name)] = true
+			}
 		}
 	}
 	ast.Inspect(f, func(n ast.Node) bool {
@@ -73,14 +77,64 @@ func declaredNames(f *ast.File) map[string]bool {
 			add(n.Name)
 		case *ast.ProcDecl:
 			add(n.Name)
+			add(n.TypeParams...)
 		case *ast.TypeDecl:
 			add(n.Name)
 		case *ast.FieldDecl:
 			add(n.Name)
 		case *ast.LabelStmt:
 			names[strings.ToLower(n.Name)] = true
+		case *ast.ClassDecl:
+			add(n.Name)
+			add(n.TypeParams...)
+		case *ast.InterfaceDecl:
+			add(n.Name)
+		case *ast.EnumDecl:
+			add(n.Name)
+		case *ast.EnumMember:
+			add(n.Name)
+		case *ast.PropertyDecl:
+			add(n.Name)
+		case *ast.CatchClause:
+			add(n.Var)
+		case *ast.ForEachStmt:
+			add(n.Var)
 		}
 		return true
 	})
 	return names
+}
+
+// marks holds what the layout takes from the parse, keyed by byte offset:
+//   - flat: the first token of a Sub, Function or Property header without a
+//     body (interface member, MustOverride, auto-property), which opens no
+//     level;
+//   - opens: a Get or Set accessor word, or the Sub or Function keyword of a
+//     multi-line lambda, which opens one level.
+type marks struct{ flat, opens map[int]bool }
+
+// blockMarks collects the marks of f. Member declarations start at their
+// first modifier word, accessors at Get or Set, and lambdas at Sub or Function.
+func blockMarks(f *ast.File) marks {
+	m := marks{flat: map[int]bool{}, opens: map[int]bool{}}
+	ast.Inspect(f, func(n ast.Node) bool {
+		switch n := n.(type) {
+		case *ast.ProcDecl:
+			if n.Abstract {
+				m.flat[n.S.Start.Offset] = true
+			}
+		case *ast.PropertyDecl:
+			if n.Get == nil && n.Set == nil {
+				m.flat[n.S.Start.Offset] = true
+			}
+		case *ast.Accessor:
+			m.opens[n.S.Start.Offset] = true
+		case *ast.LambdaExpr:
+			if n.Multi {
+				m.opens[n.S.Start.Offset] = true
+			}
+		}
+		return true
+	})
+	return m
 }
