@@ -307,7 +307,9 @@ func (fs *fnState) mark(id int) {
 	fs.v(ir.OpStmtMark, ir.Void).AuxInt = int64(id)
 }
 
-// rt calls the rtlib function name.
+// rt calls the rtlib function name. In catchable mode a function that can raise
+// a catchable error is followed by the $wb_exc test, because the unwind pass
+// makes it return with the error in $wb_exc (Part 0 P4a section 9.1.4).
 func (fs *fnState) rt(name string, args ...*ir.Value) *ir.Value {
 	f := rtlib.Require(fs.l.m, name)
 	t := ir.Void
@@ -316,6 +318,9 @@ func (fs *fnState) rt(name string, args ...*ir.Value) *ir.Value {
 	}
 	v := fs.v(ir.OpCall, t, args...)
 	v.Func = f
+	if fs.exc != nil && rtThrows(f, map[*ir.Func]bool{}) {
+		fs.afterCall()
+	}
 	return v
 }
 

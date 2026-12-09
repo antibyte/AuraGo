@@ -1,0 +1,9 @@
+1 good: bc | bad: error 5
+2 good: ab | bad: error 5
+3 good: bc | bad: error 5
+4 good: B | bad: error 5
+5 good: xx | bad: error 5
+6 good: [  ] | bad: error 5
+7 good: pos 3 | bad: error 5
+8 good: code 97 | bad: error 5
+5 Illegal function call

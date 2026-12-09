@@ -1,0 +1,4 @@
+redim: 9 Subscript out of range, ubound 3, a(3) 33
+grown: 5 33
+made 0 last
+make -2: error 9

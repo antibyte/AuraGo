@@ -1,0 +1,4 @@
+9: root 3, log True
+-4: error 5 (Illegal function call), v -1
+0: error 5 (Illegal function call), v 0
+[9]f[-4]f[0]f

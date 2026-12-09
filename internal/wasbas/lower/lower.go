@@ -144,6 +144,7 @@ func (l *lowerer) run() {
 		}
 		l.lowerProc(p, l.funcs[p])
 	}
+	l.unwindPass()
 	l.seedRNG()
 }
 
