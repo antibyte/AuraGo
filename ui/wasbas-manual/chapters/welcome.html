@@ -1,0 +1,186 @@
+<article class="wbm-chapter" data-chapter="welcome" data-part="start">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Chapter 1</p><h1 id="welcome">Welcome to WasBas</h1><p class="wbm-chapter-summary">What WasBas is, who this handbook is for, how the book is organized, and the conventions it uses.</p></header>
+<p>Welcome to the <em>WasBas Handbook</em>. This book teaches you WasBas, a programming language that you write in the WasBas
+IDE, the development environment that comes with AuraGo. You can read the book from the first page to the last, or
+you can look things up when you need them. Both ways work, and this chapter shows you how the book is built so that
+you can pick the way that suits you.</p>
+<h2 id="welcome--what-wasbas-is">What WasBas is</h2>
+<p>WasBas is a <em>dialect</em> of BASIC. A dialect is a version of a language with its own details. BASIC is one of the oldest
+and most widely taught programming languages. Its statements read close to English, and a beginner can write a useful
+program on the first day.</p>
+<p>WasBas has three parts that work together:</p>
+<ul>
+<li><strong>The language.</strong> You write a <em>program</em> as a list of statements, and the computer carries them out one after
+another. The language takes its core from QBasic and FreeBASIC, and it adds modern features such as classes,
+lambdas, collections and exceptions. A library adds graphics, sound and input from the keyboard, the mouse and
+gamepads.</li>
+<li><strong>The compiler.</strong> WasBas checks your program and turns it into <em>WebAssembly</em>, a compact code format that web
+browsers run. The compiler reports every problem it finds before the program runs. The AuraGo agent uses the same
+compiler.</li>
+<li><strong>The IDE.</strong> The WasBas IDE is the window in which you write, check, run and save your programs. The IDE runs
+inside the AuraGo desktop. Your program runs in a separate runner frame. The frame has no access to your AuraGo
+session, its storage or its API. The IDE hands the program the files it loads, such as images and sounds.</li>
+</ul>
+<p>You do not need experience with another language to start. The first chapters explain every idea in small steps,
+and each step comes with a program you can run.</p>
+<h2 id="welcome--who-this-handbook-is-for">Who this handbook is for</h2>
+<p>The handbook has three kinds of reader:</p>
+<ul>
+<li><strong>Beginners</strong> read Part I, from the first chapter to the last. Every idea appears in a small program, and every
+program shows what it prints. No chapter uses an idea that it has not explained before.</li>
+<li><strong>Readers of QBasic or Visual Basic</strong> can start with any chapter that interests them. Look for the QBasic and VB
+notes in the book. They point out where WasBas keeps the old behavior, and where it does something different.
+Appendix E lists the differences in one place.</li>
+<li><strong>Programmers who know other languages</strong> can use Part II and Part IV to learn the language, and the Reference
+(Part V) to look up any keyword, builtin, class or error.</li>
+</ul>
+<h2 id="welcome--how-the-book-is-organized">How the book is organized</h2>
+<p>The book has five parts and a set of appendices. The chapters inside a part build on each other, and each part
+goes a step further than the one before it:</p>
+<ul>
+<li><strong>Part I, Getting started</strong> (chapters 1 to 10). Your first programs, variables, input, decisions, loops, drawing,
+moving pictures and a small game. Part I introduces the language in small steps.</li>
+<li><strong>Part II, The language</strong> (chapters 11 to 22). Program structure, types, operators, control flow, procedures,
+arrays, strings, math, user-defined types, data, modules and errors.</li>
+<li><strong>Part III, Graphics, sound and input</strong> (chapters 23 to 31). The screen, drawing commands, text, images, the
+camera, sound, input devices and time. The last chapter builds a complete game.</li>
+<li><strong>Part IV, Advanced</strong> (chapters 32 to 40). Classes, inheritance, interfaces, enums and operators, lambdas, generics,
+collections, exceptions and performance.</li>
+<li><strong>Part V, Reference A–Z.</strong> One entry for every keyword, statement, builtin, class and member of the prelude, in
+alphabetical order. Each entry gives the form, the rules, the errors that it can raise and an example.</li>
+<li><strong>Appendices.</strong> Appendix A lists every compile error. Appendix B lists every runtime error. Appendix C gives the
+operator precedence and the keywords. Appendix D lists the key codes, the colors and the screen modes. Appendix E
+compares WasBas with QBasic and Visual Basic .NET. Appendix F is the glossary, which explains every term that the
+book introduces in italics. The PDF edition adds an index at the back. The online handbook has a search field
+instead.</li>
+</ul>
+<p>You can find any name quickly. The search field of the handbook window looks through the chapter titles, the section
+titles, the reference entries and the error messages. Chapter 2 shows you how to open the search.</p>
+<h2 id="welcome--how-examples-work">How examples work</h2>
+<p>An <em>example</em> is a short program with a title and a box around the code. Each example that prints anything has an
+<em>Output</em> block below the code. The Output block shows exactly what the program prints, character for character. It is
+the result you should see when you run the program yourself.</p>
+<p>Here is how an example box is laid out. The sketch below uses placeholders. It is not a program:</p>
+<pre class="wbm-text">Example 1.1   Title of the example
+    the program code, with comments that explain its intent
+Output
+    the text that the program prints</pre>
+<p>A few rules apply to all examples:</p>
+<ul>
+<li>You can type each program into the IDE as it is printed and run it. Copy the code with the Copy button of the
+example box. The Open in editor button opens the program in WasBas, ready to run.</li>
+<li>Some programs read answers from the keyboard. The Output block shows each answer right after the question it
+belongs to, the way it appears on the screen when you type the answer.</li>
+<li>Some examples draw a picture. The handbook shows a screenshot of the picture under the code.</li>
+<li>Some examples do not compile on purpose, to show you an error. Their box says which error the program causes, and
+the text explains how to fix it.</li>
+<li>Some programs use random numbers. Those programs fix the starting point of the random numbers, so that they print
+the same numbers every time you run them.</li>
+<li>Each example has a number. Chapter 3 is the first chapter with examples that print something, so its first example
+is &quot;Example 3.1&quot;.</li>
+</ul>
+<p>Output blocks follow one rule that surprises beginners. When a number is printed, WasBas writes a space in front of
+it if the number is not negative, so <code>42</code> appears as <code> 42</code> in an Output block. Chapter 3 explains why.</p>
+<h2 id="welcome--conventions-the-book-uses">Conventions the book uses</h2>
+<p>The book follows a few conventions. Learn them once, and the rest of the book reads smoothly.</p>
+<h3 id="welcome--code-and-names">Code and names</h3>
+<p>Text in a monospaced font, like <code>Print</code> or <code>Dim</code>, is code. It is a keyword, a name from the reference or a piece of
+a program. Keywords use the capital letters of the reference, such as <code>For</code>, <code>Next</code> and <code>Exit</code>. WasBas itself does
+not care about capital letters, so <code>print</code> and <code>PRINT</code> also work. Names of your own, such as <code>score</code> or <code>playerName</code>,
+are up to you.</p>
+<p>Names that the book introduces in <em>italics</em> are terms. A term appears in italics once, where the book explains it.
+Appendix F lists every term with its meaning.</p>
+<h3 id="welcome--callouts">Callouts</h3>
+<p>A <em>callout</em> is a box with a short note beside the text. The book has four kinds of callout. Each kind has its own
+color and title.</p>
+<aside class="wbm-callout wbm-callout-tip">
+<p class="wbm-callout-title">Tip</p>
+<p>A tip shows a shorter or safer way to do something. You can skip a tip on the first reading.</p>
+</aside>
+<aside class="wbm-callout wbm-callout-note">
+<p class="wbm-callout-title">Note</p>
+<p>A note gives a fact that you need to know to understand the text around it.</p>
+</aside>
+<aside class="wbm-callout wbm-callout-warning">
+<p class="wbm-callout-title">Warning</p>
+<p>A warning describes a mistake that many readers make and that is hard to find. Read warnings before you run a program.</p>
+</aside>
+<aside class="wbm-callout wbm-callout-qbasic">
+<p class="wbm-callout-title">QBasic and VB</p>
+<p>A QBasic and VB note explains how WasBas differs from QBasic and from Visual Basic .NET. If you do not know those
+languages, you can skip these notes.</p>
+</aside>
+<h3 id="welcome--syntax-boxes">Syntax boxes</h3>
+<p>A <em>syntax box</em> shows the form of a statement. It is not a program, and it is never run. Inside a syntax box, the book
+uses four kinds of notation:</p>
+<ul>
+<li>A word in <em>italics</em> is a placeholder. Replace it with your own text, number or name.</li>
+<li>Parts in square brackets, <code>[</code> and <code>]</code>, are optional. You can leave them out.</li>
+<li>Words separated by a vertical bar, inside braces, such as <code>{a | b}</code>, are a choice. Pick one of them.</li>
+<li>Three dots, <code>...</code>, mean that the part before them may repeat.</li>
+</ul>
+<p>Everything else in a syntax box is written exactly as it is shown. Here is a syntax box that uses all four kinds of
+notation. It describes no real statement:</p>
+<pre class="wbm-syntax"><var>keyword</var> <span class="wbm-opt">[<var>optional part</var>]</span> {<var>first choice</var> | <var>second choice</var>} <var>item</var> ...</pre>
+<p>Read it this way: the word <em>keyword</em> is followed by an optional part. Then you choose the first or the second choice.
+Then you write an <em>item</em>, and you may write more items after it.</p>
+<h3 id="welcome--references-and-cross-references">References and cross-references</h3>
+<p>A name in the text that you can look up is a <em>cross-reference</em>. In the book, a cross-reference is a link. Names of
+keywords, builtins and classes link to their entry in Part V. Codes such as WB2001 link to the entry in Appendix A.
+Chapter titles link to the chapter. When you read the handbook in the window, a click takes you there.</p>
+<h2 id="welcome--using-the-handbook-window">Using the handbook window</h2>
+<p>The handbook opens in its own window of the AuraGo desktop. The window has four parts:</p>
+<ul>
+<li><strong>The toolbar</strong> holds the Back and Forward buttons, the search field, the Open WasBas button and the PDF button.</li>
+<li><strong>The sidebar</strong> lists the parts and the chapters. For the chapter you are reading, it also lists the sections.</li>
+<li><strong>The content</strong> shows the chapter, with its examples and their Output blocks.</li>
+<li><strong>The &quot;On this page&quot; column</strong> lists the sections of the chapter. It appears when the window is wide enough. Under the
+chapter, Previous and Next links take you to the neighboring chapters.</li>
+</ul>
+<p>Use these keys to move around:</p>
+<ul>
+<li>Ctrl+K, or the slash key, moves the cursor to the search field.</li>
+<li>Alt+Left goes back, and Alt+Right goes forward.</li>
+<li>Escape closes the sidebar when the window is narrow and the sidebar is open.</li>
+</ul>
+<p>Search finds the words of the titles and the text. Titles rank first. A search for a keyword, such as <code>For</code>, lists the
+chapter that teaches it and the reference entry that describes it.</p>
+<p>The PDF button opens the whole book as one PDF file in a new browser tab. The PDF has a cover, a table of contents,
+running heads, page numbers and an index. Use it to print the book or to read it on paper.</p>
+<h3 id="welcome--opening-the-handbook-from-wasbas">Opening the handbook from WasBas</h3>
+<p>The WasBas IDE links to the handbook in three places:</p>
+<ul>
+<li>The Handbook button in the WasBas toolbar opens the handbook at its first chapter.</li>
+<li>F1 in the editor looks up the word at the cursor. If the handbook has an entry for that word, the entry opens. If
+it has no entry, the handbook searches for the word.</li>
+<li>Each compile error in the Problems list has a question mark button beside its code. Each runtime error in the
+console has one too. The button opens the entry for that error.</li>
+</ul>
+<p>Chapter 2 describes these buttons in detail.</p>
+<h2 id="welcome--summary">Summary</h2>
+<ul>
+<li>WasBas is a dialect of BASIC. It runs in the WasBas IDE, and the compiler turns each program into WebAssembly.</li>
+<li>The book has five parts and the appendices. Part I starts from nothing and teaches the basics step by step.</li>
+<li>Each example has a title, its code and, when it prints, an Output block that shows the exact result.</li>
+<li>Callouts, syntax boxes and cross-references follow fixed rules. Learn them once, and the book reads easily.</li>
+<li>The search field, the sidebar, the Handbook button and F1 help you find any name, and the PDF prints the whole book.</li>
+</ul>
+<h2 id="welcome--exercises">Exercises</h2>
+<ol>
+<li>Name the five parts of the book, in the order in which they appear.</li>
+<li>Explain what an Output block shows, and why a negative number and a positive number look different in one.</li>
+<li>Find the rules for the syntax box of the text above. Which words in a syntax box are placeholders?</li>
+<li>Open the handbook with the search field, and look up the word <code>Print</code>. Name the chapter that teaches it.</li>
+</ol>
+<h2 id="welcome--solutions">Solutions</h2>
+<ol>
+<li>Part I, Getting started. Part II, The language. Part III, Graphics, sound and input. Part IV, Advanced. Part V,
+Reference A–Z. The appendices come after Part V.</li>
+<li>An Output block shows the text that the program prints, exactly as it is printed. A positive number has a leading
+space in the output, and a negative number has its minus sign in that place. Chapter 3 explains this in detail.</li>
+<li>A word in <em>italics</em> is a placeholder. Text in square brackets is optional. Words separated by a vertical bar in
+braces are a choice. Three dots mean that the part before them may repeat.</li>
+<li>The search finds the chapter that teaches <code>Print</code> and the reference entry for <code>Print</code>. The chapter is
+Chapter 3, Your first program.</li>
+</ol>
+</article>

@@ -1,6 +1,66 @@
 {
   "version": 1,
   "anchors": {
+    "welcome": {
+      "chapter": "welcome",
+      "title": "Welcome to WasBas"
+    },
+    "welcome--what-wasbas-is": {
+      "chapter": "welcome",
+      "title": "What WasBas is"
+    },
+    "welcome--who-this-handbook-is-for": {
+      "chapter": "welcome",
+      "title": "Who this handbook is for"
+    },
+    "welcome--how-the-book-is-organized": {
+      "chapter": "welcome",
+      "title": "How the book is organized"
+    },
+    "welcome--how-examples-work": {
+      "chapter": "welcome",
+      "title": "How examples work"
+    },
+    "welcome--conventions-the-book-uses": {
+      "chapter": "welcome",
+      "title": "Conventions the book uses"
+    },
+    "welcome--code-and-names": {
+      "chapter": "welcome",
+      "title": "Code and names"
+    },
+    "welcome--callouts": {
+      "chapter": "welcome",
+      "title": "Callouts"
+    },
+    "welcome--syntax-boxes": {
+      "chapter": "welcome",
+      "title": "Syntax boxes"
+    },
+    "welcome--references-and-cross-references": {
+      "chapter": "welcome",
+      "title": "References and cross-references"
+    },
+    "welcome--using-the-handbook-window": {
+      "chapter": "welcome",
+      "title": "Using the handbook window"
+    },
+    "welcome--opening-the-handbook-from-wasbas": {
+      "chapter": "welcome",
+      "title": "Opening the handbook from WasBas"
+    },
+    "welcome--summary": {
+      "chapter": "welcome",
+      "title": "Summary"
+    },
+    "welcome--exercises": {
+      "chapter": "welcome",
+      "title": "Exercises"
+    },
+    "welcome--solutions": {
+      "chapter": "welcome",
+      "title": "Solutions"
+    },
     "loops": {
       "chapter": "loops",
       "title": "Repeating things"

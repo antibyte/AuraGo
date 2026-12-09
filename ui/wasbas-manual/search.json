@@ -2,6 +2,126 @@
   "version": 1,
   "docs": [
     {
+      "id": "welcome",
+      "chapter": "welcome",
+      "kind": "chapter",
+      "title": "Welcome to WasBas",
+      "text": "What WasBas is, who this handbook is for, how the book is organized, and the conventions it uses.",
+      "words": ""
+    },
+    {
+      "id": "welcome--what-wasbas-is",
+      "chapter": "welcome",
+      "kind": "section",
+      "title": "What WasBas is",
+      "text": "WasBas is a dialect of BASIC. A dialect is a version of a language with its own details. BASIC is one of the oldest and most widely taught programming languages. Its statements read close to English, and a beginner can write a useful program on the first day. WasBas has three parts that work togeth…",
+      "words": "together you as list computer carries them out after another takes core from qbasic freebasic it adds modern features such classes lambdas collections exceptions library graphics sound input keyboard mouse gamepads compiler checks your turns into webassembly compact code format web browsers run reports every problem finds before runs aurago agent uses same ide window in which check save programs inside desktop separate runner frame no access session storage or api hands files loads images sounds do not need experience start chapters explain idea small steps each step comes"
+    },
+    {
+      "id": "welcome--who-this-handbook-is-for",
+      "chapter": "welcome",
+      "kind": "section",
+      "title": "Who this handbook is for",
+      "text": "The handbook has three kinds of reader: Beginners read Part I, from the first chapter to the last. Every idea appears in a small program, and every program shows what it prints. No chapter uses an idea that it has not explained before. Readers of QBasic or Visual Basic can start with any chapter th…",
+      "words": "interests them look vb notes book they point out where wasbas keeps old behavior does something different appendix e lists differences one place programmers know other languages use ii iv learn language reference v up keyword builtin class error"
+    },
+    {
+      "id": "welcome--how-the-book-is-organized",
+      "chapter": "welcome",
+      "kind": "section",
+      "title": "How the book is organized",
+      "text": "The book has five parts and a set of appendices. The chapters inside a part build on each other, and each part goes a step further than the one before it: Part I, Getting started (chapters 1 to 10). Your first programs, variables, input, decisions, loops, drawing, moving pictures and a small game.…",
+      "words": "introduces language in steps ii 11 22 program structure types operators control flow procedures arrays strings math user defined data modules errors iii graphics sound 23 31 screen commands text images camera devices time last chapter builds complete iv advanced 32 40 classes inheritance interfaces enums lambdas generics collections exceptions performance v reference z entry for every keyword statement builtin class member prelude alphabetical order gives form rules that can raise an example appendix lists compile error b runtime c operator precedence keywords d key codes colors modes e compares wasbas with qbasic visual basic net f glossary which explains term italics pdf edition adds index at back online handbook search field instead you find any name quickly window looks through titles section entries messages 2 shows open"
+    },
+    {
+      "id": "welcome--how-examples-work",
+      "chapter": "welcome",
+      "kind": "section",
+      "title": "How examples work",
+      "text": "An example is a short program with a title and a box around the code. Each example that prints anything has an Output block below the code. The Output block shows exactly what the program prints, character for character. It is the result you should see when you run the program yourself. Here is how…",
+      "words": "laid out sketch uses placeholders not few rules apply to all can type into ide as printed copy button of open in editor opens wasbas ready some programs read answers from keyboard answer right after question belongs way appears on screen draw picture handbook screenshot under do compile purpose show error their says which causes text explains fix use random numbers those starting point so they print same every time them number chapter 3 first something its 1 blocks follow one rule surprises beginners writes space front if negative 42 why"
+    },
+    {
+      "id": "welcome--conventions-the-book-uses",
+      "chapter": "welcome",
+      "kind": "section",
+      "title": "Conventions the book uses",
+      "text": "The book follows a few conventions. Learn them once, and the rest of the book reads smoothly.",
+      "words": ""
+    },
+    {
+      "id": "welcome--code-and-names",
+      "chapter": "welcome",
+      "kind": "section",
+      "title": "Code and names",
+      "text": "Text in a monospaced font, like Print or Dim, is code. It is a keyword, a name from the reference or a piece of a program. Keywords use the capital letters of the reference, such as For, Next and Exit. WasBas itself does not care about capital letters, so print and PRINT also work. Names of your ow…",
+      "words": "own score playername are up to you that book introduces italics terms term appears once where explains appendix f lists every with its meaning"
+    },
+    {
+      "id": "welcome--callouts",
+      "chapter": "welcome",
+      "kind": "section",
+      "title": "Callouts",
+      "text": "A callout is a box with a short note beside the text. The book has four kinds of callout. Each kind has its own color and title. A tip shows a shorter or safer way to do something. You can skip a tip on the first reading. A note gives a fact that you need to know to understand the text around it. A…",
+      "words": "warning describes mistake many readers make hard find read warnings before run program qbasic vb explains how wasbas differs from visual basic net if not those languages these notes"
+    },
+    {
+      "id": "welcome--syntax-boxes",
+      "chapter": "welcome",
+      "kind": "section",
+      "title": "Syntax boxes",
+      "text": "A syntax box shows the form of a statement. It is not a program, and it is never run. Inside a syntax box, the book uses four kinds of notation: A word in italics is a placeholder. Replace it with your own text, number or name. Parts in square brackets, [ and ], are optional. You can leave them out…",
+      "words": "words separated by vertical bar braces such as b choice pick one three dots mean that part before may repeat everything else written exactly shown here all describes no real read this way keyword followed an then choose first second write item more items after"
+    },
+    {
+      "id": "welcome--references-and-cross-references",
+      "chapter": "welcome",
+      "kind": "section",
+      "title": "References and cross-references",
+      "text": "A name in the text that you can look up is a cross-reference. In the book, a cross-reference is a link. Names of keywords, builtins and classes link to their entry in Part V. Codes such as WB2001 link to the entry in Appendix A. Chapter titles link to the chapter. When you read the handbook in the…",
+      "words": "window click takes there"
+    },
+    {
+      "id": "welcome--using-the-handbook-window",
+      "chapter": "welcome",
+      "kind": "section",
+      "title": "Using the handbook window",
+      "text": "The handbook opens in its own window of the AuraGo desktop. The window has four parts: The toolbar holds the Back and Forward buttons, the search field, the Open WasBas button and the PDF button. The sidebar lists the parts and the chapters. For the chapter you are reading, it also lists the sectio…",
+      "words": "sections content shows with examples their output blocks on this page column appears when is wide enough under previous next links take to neighboring use these keys move around ctrl k or slash key moves cursor alt left goes right escape closes narrow finds words titles text rank first a keyword such as that teaches reference entry describes whole book one file new browser tab cover table contents running heads numbers an index print read paper"
+    },
+    {
+      "id": "welcome--opening-the-handbook-from-wasbas",
+      "chapter": "welcome",
+      "kind": "section",
+      "title": "Opening the handbook from WasBas",
+      "text": "The WasBas IDE links to the handbook in three places: The Handbook button in the WasBas toolbar opens the handbook at its first chapter. F1 in the editor looks up the word at the cursor. If the handbook has an entry for that word, the entry opens. If it has no entry, the handbook searches for the w…",
+      "words": "each compile error problems list a question mark beside code runtime console one too 2 describes these buttons detail"
+    },
+    {
+      "id": "welcome--summary",
+      "chapter": "welcome",
+      "kind": "section",
+      "title": "Summary",
+      "text": "WasBas is a dialect of BASIC. It runs in the WasBas IDE, and the compiler turns each program into WebAssembly. The book has five parts and the appendices. Part I starts from nothing and teaches the basics step by step. Each example has a title, its code and, when it prints, an Output block that sho…",
+      "words": "shows exact result callouts syntax boxes cross references follow fixed rules learn them once reads easily search field sidebar handbook button f1 help you find any name pdf whole"
+    },
+    {
+      "id": "welcome--exercises",
+      "chapter": "welcome",
+      "kind": "section",
+      "title": "Exercises",
+      "text": "Name the five parts of the book, in the order in which they appear. Explain what an Output block shows, and why a negative number and a positive number look different in one. Find the rules for the syntax box of the text above. Which words in a syntax box are placeholders? Open the handbook with th…",
+      "words": "search field up word print chapter that teaches it"
+    },
+    {
+      "id": "welcome--solutions",
+      "chapter": "welcome",
+      "kind": "section",
+      "title": "Solutions",
+      "text": "Part I, Getting started. Part II, The language. Part III, Graphics, sound and input. Part IV, Advanced. Part V, Reference A–Z. The appendices come after Part V. An Output block shows the text that the program prints, exactly as it is printed. A positive number has a leading space in the output, and…",
+      "words": "negative its minus sign place chapter 3 explains this detail word italics placeholder square brackets optional words separated by vertical bar braces are choice three dots mean before them may repeat search finds teaches print entry for your first"
+    },
+    {
       "id": "loops",
       "chapter": "loops",
       "kind": "chapter",

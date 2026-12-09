@@ -12,6 +12,85 @@
       "color": "#1D9E75",
       "chapters": [
         {
+          "id": "welcome",
+          "label": "1",
+          "title": "Welcome to WasBas",
+          "summary": "What WasBas is, who this handbook is for, how the book is organized, and the conventions it uses.",
+          "file": "chapters/welcome.html",
+          "sections": [
+            {
+              "id": "welcome--what-wasbas-is",
+              "title": "What WasBas is",
+              "level": 2
+            },
+            {
+              "id": "welcome--who-this-handbook-is-for",
+              "title": "Who this handbook is for",
+              "level": 2
+            },
+            {
+              "id": "welcome--how-the-book-is-organized",
+              "title": "How the book is organized",
+              "level": 2
+            },
+            {
+              "id": "welcome--how-examples-work",
+              "title": "How examples work",
+              "level": 2
+            },
+            {
+              "id": "welcome--conventions-the-book-uses",
+              "title": "Conventions the book uses",
+              "level": 2
+            },
+            {
+              "id": "welcome--code-and-names",
+              "title": "Code and names",
+              "level": 3
+            },
+            {
+              "id": "welcome--callouts",
+              "title": "Callouts",
+              "level": 3
+            },
+            {
+              "id": "welcome--syntax-boxes",
+              "title": "Syntax boxes",
+              "level": 3
+            },
+            {
+              "id": "welcome--references-and-cross-references",
+              "title": "References and cross-references",
+              "level": 3
+            },
+            {
+              "id": "welcome--using-the-handbook-window",
+              "title": "Using the handbook window",
+              "level": 2
+            },
+            {
+              "id": "welcome--opening-the-handbook-from-wasbas",
+              "title": "Opening the handbook from WasBas",
+              "level": 3
+            },
+            {
+              "id": "welcome--summary",
+              "title": "Summary",
+              "level": 2
+            },
+            {
+              "id": "welcome--exercises",
+              "title": "Exercises",
+              "level": 2
+            },
+            {
+              "id": "welcome--solutions",
+              "title": "Solutions",
+              "level": 2
+            }
+          ]
+        },
+        {
           "id": "loops",
           "label": "7",
           "title": "Repeating things",
