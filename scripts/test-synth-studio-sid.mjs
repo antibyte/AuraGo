@@ -1457,11 +1457,118 @@ async function p2bWiring() {
   p2bI18n(h);
 }
 
+// ---- plan 3: instruments, tables, registers ----------------------------------------------------------
+// Loads the ABI, the model and the two plan 3 bundle parts into one vm context, so the parts see
+// SynthStudioSidModel as the browser bundle does. Typed arrays come from this realm, so bytes compare by identity.
+async function p3Sandbox() {
+  const { readFileSync } = await import('node:fs');
+  const { createContext, runInContext } = await import('node:vm');
+  const sb = { console, AbortController, TextDecoder, TextEncoder, ArrayBuffer, DataView, Uint8Array, Int8Array, Uint16Array, Int16Array, Uint32Array, Int32Array, Float32Array };
+  sb.window = sb;
+  sb.globalThis = sb;
+  const cx = createContext(sb);
+  for (const f of ['synth-studio-sid-abi.js', 'synth-studio-sid-model.js', 'synth-studio-sid-regs.js', 'synth-studio-sid-instruments.js']) {
+    runInContext(readFileSync('ui/js/desktop/apps/' + f, 'utf8'), cx, { filename: f });
+  }
+  return sb;
+}
+
+async function p3Regs(sb) {
+  const assert = (await import('node:assert/strict')).default;
+  const R = sb.SynthStudioSidRegs, M = sb.SynthStudioSidModel;
+  assert.ok(R && typeof R.create === 'function' && typeof R.editorTab === 'function', 'SynthStudioSidRegs global');
+  const H = R.helpers;
+  // Note names: 'C-0' is 16.35 Hz, as in the model's noteName (0x60 = C-0).
+  assert.equal(H.noteOf(440), 'A-4');
+  assert.equal(H.noteOf(261.63), 'C-4');
+  assert.equal(H.noteOf(16.35), 'C-0');
+  assert.equal(H.noteOf(0), '');
+  assert.equal(H.noteOf(10), '');
+  // Raw registers, SID 1 voice 1: freq $1D45 (440 Hz on PAL), pulse $800, control $41, AD $09, SR $A0.
+  // Filter: cutoff high byte $80, resonance F with voice 1 routed, low-pass and volume F. SID 2 voice 1: saw, no gate.
+  const regs = new Uint8Array(96);
+  regs.set([0x45, 0x1d, 0x00, 0x08, 0x41, 0x09, 0xa0], 0);
+  regs[0x16] = 0x80;
+  regs[0x17] = 0xf1;
+  regs[0x18] = 0x1f;
+  regs[32 + 4] = 0x20;
+  const a = H.viewModel(regs, 0, 1), v0 = a.voices[0];
+  assert.equal(v0.note, 'A-4');
+  assert.equal(v0.freq, '$1D45');
+  assert.equal(v0.hz, '440.0');
+  assert.equal(v0.pw, '$800');
+  assert.equal(v0.pwPct, '50');
+  assert.equal(v0.gate, true);
+  assert.equal(JSON.stringify(v0.bits), '["pulse","gate"]');
+  assert.equal(v0.adsr, '0 9 A 0');
+  assert.equal(a.filter.cutoff, '$400');
+  assert.equal(a.filter.res, 'F');
+  assert.equal(JSON.stringify(a.filter.route), '[true,false,false,false]');
+  assert.equal(JSON.stringify(a.filter.modes), '["lp"]');
+  assert.equal(a.filter.v3off, false);
+  assert.equal(a.volume, 'F');
+  assert.equal(H.viewModel(regs, 0, 2).voices[0].hz, '456.8');   // NTSC clock 1022727 Hz
+  const b = H.viewModel(regs, 1, 1).voices[0];
+  assert.equal(b.gate, false);
+  assert.equal(JSON.stringify(b.bits), '["saw"]');
+  // The model's decoder agrees on the unambiguous fields.
+  const d = M.decodeRegs(regs, 0, 1);
+  assert.equal(d.voices[0].freq, 0x1d45);
+  assert.equal(d.voices[0].wave.gate, true);
+  // Scope trigger: the first rising zero crossing in the first half of the buffer.
+  assert.equal(H.trigger(Float32Array.from([-0.5, -0.1, 0.2, 0.4, 0.1, -0.2, -0.3, 0.5])), 2);
+  assert.equal(H.trigger(Float32Array.from([0.1, 0.2, 0.3, 0.4])), 0);
+  // editorTab: tab "regs" at order 20 (plan 0 3g), only editor snapshots reach the view, the panel signal disposes it.
+  const tabs = [], handlers = {}, created = [];
+  const ac = new AbortController();
+  const v = {
+    tr: (k) => k, esc: (s) => String(s), signal: ac.signal,
+    drawer: { addTab: (t) => tabs.push(t) },
+    on: (ev, fn) => { (handlers[ev] = handlers[ev] || []).push(fn); return () => { handlers[ev] = handlers[ev].filter((f) => f !== fn); }; },
+    live: (owner) => (owner === 'editor' ? { analyser: 'A' } : null)
+  };
+  const realCreate = R.create;
+  R.create = (container, opts) => {
+    const inst = { container, opts, updates: [], sids: [], disposed: false,
+      update(r, c) { this.updates.push([r[4], c]); }, setSid() {}, setSidCount(n) { this.sids.push(n); }, dispose() { this.disposed = true; } };
+    created.push(inst);
+    return inst;
+  };
+  try {
+    R.editorTab(v);
+    assert.equal(tabs.length, 1);
+    assert.equal(tabs[0].id, 'regs');
+    assert.equal(tabs[0].order, 20);
+    assert.equal(tabs[0].label, 'sd_reg_tab');
+    const snap = (byte) => { const r = new Uint8Array(96); r[4] = byte; return { regs: r, clock: 1 }; };
+    handlers.snapshot.forEach((fn) => fn(snap(0x11), 'editor'));   // before the first render: kept
+    tabs[0].render({ tag: 'panel' });
+    assert.equal(created.length, 1);
+    assert.equal(created[0].opts.analyser(), 'A');
+    assert.equal(JSON.stringify(created[0].sids), '[1]');
+    handlers.snapshot.forEach((fn) => fn(snap(0x21), 'player'));
+    handlers.snapshot.forEach((fn) => fn(snap(0x41), 'editor'));
+    assert.equal(JSON.stringify(created[0].updates), '[[17,1],[65,1]]');
+    ac.abort();
+    assert.equal(created[0].disposed, true);
+    assert.equal((handlers.snapshot || []).length, 0);
+  } finally {
+    R.create = realCreate;
+  }
+}
+
+async function p3Instruments() {
+  const sb = await p3Sandbox();
+  await p3Regs(sb);
+  console.log('sid p3: instruments, tables, registers ok');
+}
+
 async function main() {
     await p1Engines();
     await p2aRuntime();
     await p2bWiring();
     if (p2aSkipped) console.log('synth-studio-sid: ' + p2aSkipped + ' section(s) skipped');
+    await p3Instruments();
     console.log('synth-studio-sid: all checks passed');
 }
 
