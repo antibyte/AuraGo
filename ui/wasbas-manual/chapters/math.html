@@ -174,7 +174,7 @@ runtime error 6, &quot;Overflow&quot;:</p>
 <aside class="wbm-callout wbm-callout-warning">
 <p class="wbm-callout-title">Warning</p>
 <p>Storing a fraction in a whole-number variable without <a class="wbm-xref" href="#ref-cint" data-anchor="ref-cint">CInt</a> also rounds to the even neighbor, but the compiler
-warns about it with WB3101. Write <a class="wbm-xref" href="#ref-cint" data-anchor="ref-cint">CInt</a> or <a class="wbm-xref" href="#ref-clng" data-anchor="ref-clng">CLng</a> yourself to say that you want the rounding, and the
+warns about it with <a class="wbm-xref" href="#wb-3101" data-anchor="wb-3101">WB3101</a>. Write <a class="wbm-xref" href="#ref-cint" data-anchor="ref-cint">CInt</a> or <a class="wbm-xref" href="#ref-clng" data-anchor="ref-clng">CLng</a> yourself to say that you want the rounding, and the
 warning goes away.</p>
 </aside>
 <h2 id="math--converting-between-number-types">Converting between number types</h2>
@@ -207,7 +207,7 @@ such case, and so is a <code>Long</code> stored in an <code>Integer</code>:</p>
 <span class="hl-kw">Dim</span> big <span class="hl-kw">As</span> <span class="hl-type">Long</span> <span class="hl-op">=</span> <span class="hl-num">100000</span>
 <span class="hl-kw">Dim</span> small <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> big
 <span class="hl-kw">Print</span> small</code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2105</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2105" data-anchor="wb-2105">WB2105</a>.</p>
 </figure>
 <p>The fix is to say what you mean. For a value that fits, <a class="wbm-xref" href="#ref-cint" data-anchor="ref-cint">CInt</a> does the conversion:</p>
 <figure class="wbm-example" data-example="math-8" data-mode="run">
@@ -381,7 +381,7 @@ value before the call whenever it can fall outside the domain.</p>
 raises error 6.</li>
 <li><a class="wbm-xref" href="#ref-csng" data-anchor="ref-csng">CSng</a> and <a class="wbm-xref" href="#ref-cdbl" data-anchor="ref-cdbl">CDbl</a> convert between the floating-point types. A <code>Double</code> stored in a <code>Single</code>, or a <code>Long</code> stored in an
 <code>Integer</code>, needs an explicit conversion when the value is not a constant. A fraction stored in an <code>Integer</code> rounds with
-warning WB3101.</li>
+warning <a class="wbm-xref" href="#wb-3101" data-anchor="wb-3101">WB3101</a>.</li>
 <li><a class="wbm-xref" href="#ref-sqr" data-anchor="ref-sqr">Sqr</a>, <a class="wbm-xref" href="#ref-exp" data-anchor="ref-exp">Exp</a>, <a class="wbm-xref" href="#ref-log" data-anchor="ref-log">Log</a>, <a class="wbm-xref" href="#ref-sin" data-anchor="ref-sin">Sin</a>, <a class="wbm-xref" href="#ref-cos" data-anchor="ref-cos">Cos</a>, <a class="wbm-xref" href="#ref-tan" data-anchor="ref-tan">Tan</a> and <a class="wbm-xref" href="#ref-atn" data-anchor="ref-atn">Atn</a> return <code>Double</code> values. <a class="wbm-xref" href="#ref-sqr" data-anchor="ref-sqr">Sqr</a> and <a class="wbm-xref" href="#ref-log" data-anchor="ref-log">Log</a> raise
 error 5 outside their domain.</li>
 <li><a class="wbm-xref" href="#ref-min" data-anchor="ref-min">Min</a> and <a class="wbm-xref" href="#ref-max" data-anchor="ref-max">Max</a> return the smaller or larger of two numbers of the same type.</li>

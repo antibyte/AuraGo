@@ -18,9 +18,9 @@ inside them; without parentheses they follow the name separated by commas.</li>
 </ul>
 <h4 id="ref-call--errors">Errors</h4>
 <ul>
-<li>Compile error WB2001 when <em>name</em> is not declared.</li>
-<li>Compile error WB2004 when <em>name</em> is not a <code>Sub</code> or <code>Function</code>, for example a variable.</li>
-<li>Compile error WB2015 when an argument does not have the type of a <code>ByRef</code> parameter.</li>
+<li>Compile error <a class="wbm-xref" href="#wb-2001" data-anchor="wb-2001">WB2001</a> when <em>name</em> is not declared.</li>
+<li>Compile error <a class="wbm-xref" href="#wb-2004" data-anchor="wb-2004">WB2004</a> when <em>name</em> is not a <code>Sub</code> or <code>Function</code>, for example a variable.</li>
+<li>Compile error <a class="wbm-xref" href="#wb-2015" data-anchor="wb-2015">WB2015</a> when an argument does not have the type of a <code>ByRef</code> parameter.</li>
 </ul>
 <h4 id="ref-call--remarks">Remarks</h4>
 <ul>
@@ -171,9 +171,9 @@ comparison of the subject with <em>value</em> is true.</li>
 </ul>
 <h4 id="ref-case--errors">Errors</h4>
 <ul>
-<li>Compile error WB1028 when <code>Case</code> stands outside a <code>Select Case</code> block.</li>
-<li>Compile error WB1017 when a second <code>Case Else</code> follows the first, because <code>Case Else</code> must be the last branch.</li>
-<li>Compile error WB1010 when <code>Is</code> is not followed by a comparison operator.</li>
+<li>Compile error <a class="wbm-xref" href="#wb-1028" data-anchor="wb-1028">WB1028</a> when <code>Case</code> stands outside a <code>Select Case</code> block.</li>
+<li>Compile error <a class="wbm-xref" href="#wb-1017" data-anchor="wb-1017">WB1017</a> when a second <code>Case Else</code> follows the first, because <code>Case Else</code> must be the last branch.</li>
+<li>Compile error <a class="wbm-xref" href="#wb-1010" data-anchor="wb-1010">WB1010</a> when <code>Is</code> is not followed by a comparison operator.</li>
 </ul>
 <h4 id="ref-case--remarks">Remarks</h4>
 <ul>
@@ -218,7 +218,7 @@ other fruit: kiwi</pre>
 <pre class="wbm-code"><code><span class="hl-com">' Case belongs to a Select Case block, not to a plain program</span>
 <span class="hl-kw">Case</span> <span class="hl-num">2</span>
     <span class="hl-kw">Print</span> <span class="hl-str">&quot;two&quot;</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB1028</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-1028" data-anchor="wb-1028">WB1028</a>.</p>
 </figure>
 <h4 id="ref-case--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-select" data-anchor="ref-select">Select</a> · <a class="wbm-xref" href="#ref-if" data-anchor="ref-if">If</a> · <a class="wbm-xref" href="#ref-is" data-anchor="ref-is">Is</a> · <a class="wbm-xref" href="#control-flow" data-anchor="control-flow">control-flow</a></p>
@@ -247,10 +247,10 @@ of the clause can be used in the condition, as in <code>When e.Number = 9</code>
 </ul>
 <h4 id="ref-catch--errors">Errors</h4>
 <ul>
-<li>Compile error WB2401 when <em>type</em> is not <code>Exception</code> or a class that derives from it.</li>
-<li>Compile error WB1031 when a <code>Catch</code> follows the <code>Finally</code> clause.</li>
-<li>Compile error WB1013 when a <code>Try</code> block has neither a <code>Catch</code> nor a <code>Finally</code> clause.</li>
-<li>Compile error WB2402 when a <code>Throw</code> without a value stands outside a <code>Catch</code> clause.</li>
+<li>Compile error <a class="wbm-xref" href="#wb-2401" data-anchor="wb-2401">WB2401</a> when <em>type</em> is not <code>Exception</code> or a class that derives from it.</li>
+<li>Compile error <a class="wbm-xref" href="#wb-1031" data-anchor="wb-1031">WB1031</a> when a <code>Catch</code> follows the <code>Finally</code> clause.</li>
+<li>Compile error <a class="wbm-xref" href="#wb-1013" data-anchor="wb-1013">WB1013</a> when a <code>Try</code> block has neither a <code>Catch</code> nor a <code>Finally</code> clause.</li>
+<li>Compile error <a class="wbm-xref" href="#wb-2402" data-anchor="wb-2402">WB2402</a> when a <code>Throw</code> without a value stands outside a <code>Catch</code> clause.</li>
 </ul>
 <h4 id="ref-catch--remarks">Remarks</h4>
 <ul>
@@ -417,7 +417,7 @@ example 2147483647.5 rounds to 2147483648, which is too large, while 2147483647.
 <ul>
 <li>Rounding is half to even, which is how a <code>Double</code> is rounded when it is stored in an <code>Integer</code> variable. <code>CInt(2.4999)</code>
 is 2, and <code>CInt(-2.5)</code> is -2.</li>
-<li>Assigning a <code>Double</code> to an <code>Integer</code> variable without <code>CInt</code> also rounds, but it gives warning WB3101. Write
+<li>Assigning a <code>Double</code> to an <code>Integer</code> variable without <code>CInt</code> also rounds, but it gives warning <a class="wbm-xref" href="#wb-3101" data-anchor="wb-3101">WB3101</a>. Write
 <code>CInt</code> to show that the rounding is meant.</li>
 <li>To cut the fraction off instead of rounding, use <a class="wbm-xref" href="#ref-fix" data-anchor="ref-fix">Fix</a> or <a class="wbm-xref" href="#ref-int" data-anchor="ref-int">Int</a>: <code>CInt(Fix(x))</code> keeps the integer part.</li>
 <li>For a value that may not fit in an <code>Integer</code>, use <a class="wbm-xref" href="#ref-clng" data-anchor="ref-clng">CLng</a>, whose range is larger.</li>
@@ -517,15 +517,15 @@ operators. <code>Shared</code> makes a member belong to the class instead of to 
 </ul>
 <h4 id="ref-class--errors">Errors</h4>
 <ul>
-<li>Compile error WB1019 when a <code>Class</code> stands inside a <code>Sub</code>, a <code>Function</code> or a block.</li>
-<li>Compile error WB2201 when a class inherits from itself, and WB2202 when <em>base</em> is not a class.</li>
-<li>Compile error WB2204 when the base class is <code>NotInheritable</code>.</li>
-<li>Compile error WB2205 when <code>New</code> creates an object of a <code>MustInherit</code> class.</li>
-<li>Compile error WB2206 when the class does not implement a member of an interface it implements.</li>
-<li>Compile error WB2207 when a member is marked <code>Overrides</code> but no base class has a matching <code>Overridable</code> member.</li>
-<li>Compile error WB2208 when a member hides an <code>Overridable</code> member of the base class and does not say <code>Overrides</code>.</li>
-<li>Compile error WB2210 when <code>MyBase.New</code> is not the first statement of a constructor.</li>
-<li>Compile error WB2211 when the base class has no constructor without parameters, and the subclass does not call
+<li>Compile error <a class="wbm-xref" href="#wb-1019" data-anchor="wb-1019">WB1019</a> when a <code>Class</code> stands inside a <code>Sub</code>, a <code>Function</code> or a block.</li>
+<li>Compile error <a class="wbm-xref" href="#wb-2201" data-anchor="wb-2201">WB2201</a> when a class inherits from itself, and <a class="wbm-xref" href="#wb-2202" data-anchor="wb-2202">WB2202</a> when <em>base</em> is not a class.</li>
+<li>Compile error <a class="wbm-xref" href="#wb-2204" data-anchor="wb-2204">WB2204</a> when the base class is <code>NotInheritable</code>.</li>
+<li>Compile error <a class="wbm-xref" href="#wb-2205" data-anchor="wb-2205">WB2205</a> when <code>New</code> creates an object of a <code>MustInherit</code> class.</li>
+<li>Compile error <a class="wbm-xref" href="#wb-2206" data-anchor="wb-2206">WB2206</a> when the class does not implement a member of an interface it implements.</li>
+<li>Compile error <a class="wbm-xref" href="#wb-2207" data-anchor="wb-2207">WB2207</a> when a member is marked <code>Overrides</code> but no base class has a matching <code>Overridable</code> member.</li>
+<li>Compile error <a class="wbm-xref" href="#wb-2208" data-anchor="wb-2208">WB2208</a> when a member hides an <code>Overridable</code> member of the base class and does not say <code>Overrides</code>.</li>
+<li>Compile error <a class="wbm-xref" href="#wb-2210" data-anchor="wb-2210">WB2210</a> when <code>MyBase.New</code> is not the first statement of a constructor.</li>
+<li>Compile error <a class="wbm-xref" href="#wb-2211" data-anchor="wb-2211">WB2211</a> when the base class has no constructor without parameters, and the subclass does not call
 <code>MyBase.New</code>.</li>
 <li>Runtime error rt91 (Object variable not set) when a member is used through a variable that holds <code>Nothing</code>.</li>
 </ul>
@@ -535,7 +535,7 @@ operators. <code>Shared</code> makes a member belong to the class instead of to 
 <li><code>Dim counter As New Counter(10)</code> declares the variable and creates the object in one statement.</li>
 <li><code>Me</code> is the object that the code belongs to.</li>
 <li><code>Inherits</code> and <code>Implements</code> must come before every member. Writing them after a member is a compile error
-(WB1031).</li>
+(<a class="wbm-xref" href="#wb-1031" data-anchor="wb-1031">WB1031</a>).</li>
 <li>Assignment copies the reference, not the object. Use <a class="wbm-xref" href="#ref-type" data-anchor="ref-type">TYPE</a> when a value must be copied as a whole.</li>
 <li>The chapters <a class="wbm-xref" href="#classes" data-anchor="classes">classes</a>, <a class="wbm-xref" href="#inheritance" data-anchor="inheritance">inheritance</a> and <a class="wbm-xref" href="#interfaces" data-anchor="interfaces">interfaces</a> teach the class statement step by step.</li>
 </ul>
@@ -580,7 +580,7 @@ clicks.Tick()
     <span class="hl-kw">Class</span> Inner
     <span class="hl-kw">End</span> <span class="hl-kw">Class</span>
 <span class="hl-kw">End</span> <span class="hl-kw">Sub</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB1019</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-1019" data-anchor="wb-1019">WB1019</a>.</p>
 </figure>
 <h4 id="ref-class--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-new" data-anchor="ref-new">New</a> · <a class="wbm-xref" href="#ref-me" data-anchor="ref-me">Me</a> · <a class="wbm-xref" href="#ref-inherits" data-anchor="ref-inherits">Inherits</a> · <a class="wbm-xref" href="#ref-implements" data-anchor="ref-implements">Implements</a> · <a class="wbm-xref" href="#ref-interface" data-anchor="ref-interface">Interface</a> · <a class="wbm-xref" href="#classes" data-anchor="classes">classes</a></p>
@@ -737,15 +737,15 @@ back to the default</pre>
 </ul>
 <h4 id="ref-const--errors">Errors</h4>
 <ul>
-<li>Compile error WB2112 when <em>value</em> is not a constant expression. A constant expression is built only from literals,
+<li>Compile error <a class="wbm-xref" href="#wb-2112" data-anchor="wb-2112">WB2112</a> when <em>value</em> is not a constant expression. A constant expression is built only from literals,
 other constants and operators on them, and from the built-in constants such as <a class="wbm-xref" href="#ref-crlf" data-anchor="ref-crlf">CRLF</a>. A call to a builtin such as
 <a class="wbm-xref" href="#ref-millisecs" data-anchor="ref-millisecs">Millisecs</a> or <a class="wbm-xref" href="#ref-len" data-anchor="ref-len">Len</a> is not constant, so <code>Const Start = Millisecs()</code> gives WB2112.</li>
-<li>A variable named in the initializer is not visible there. The checker reports WB2001 (&quot;is not declared&quot;) at the
+<li>A variable named in the initializer is not visible there. The checker reports <a class="wbm-xref" href="#wb-2001" data-anchor="wb-2001">WB2001</a> (&quot;is not declared&quot;) at the
 name, not WB2112, so <code>Const Limit = n * 2</code> with a variable <code>n</code> fails with WB2001 and a warning that <code>n</code> is never
 used. Use a literal or another constant instead.</li>
-<li>Compile error WB2113 when the value does not fit in the type given with <code>As</code>.</li>
-<li>Compile error WB2003 when a program assigns a new value to the constant.</li>
-<li>Compile error WB2114 when a constant expression divides by zero.</li>
+<li>Compile error <a class="wbm-xref" href="#wb-2113" data-anchor="wb-2113">WB2113</a> when the value does not fit in the type given with <code>As</code>.</li>
+<li>Compile error <a class="wbm-xref" href="#wb-2003" data-anchor="wb-2003">WB2003</a> when a program assigns a new value to the constant.</li>
+<li>Compile error <a class="wbm-xref" href="#wb-2114" data-anchor="wb-2114">WB2114</a> when a constant expression divides by zero.</li>
 </ul>
 <h4 id="ref-const--remarks">Remarks</h4>
 <ul>
@@ -769,7 +769,7 @@ to it.</li>
 <pre class="wbm-code"><code><span class="hl-com">' A constant needs a value that is known when the program is compiled; a call to a builtin is not</span>
 <span class="hl-kw">Const</span> Start <span class="hl-op">=</span> <span class="hl-fn">Millisecs</span>()
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;start: &quot;</span> <span class="hl-op">&amp;</span> Start</code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2112</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2112" data-anchor="wb-2112">WB2112</a>.</p>
 </figure>
 <h4 id="ref-const--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-dim" data-anchor="ref-dim">Dim</a> · <a class="wbm-xref" href="#ref-enum" data-anchor="ref-enum">Enum</a> · <a class="wbm-xref" href="#ref-crlf" data-anchor="ref-crlf">CRLF</a> · <a class="wbm-xref" href="#variables" data-anchor="variables">variables</a></p>
@@ -791,7 +791,7 @@ on to its next value. <code>Continue Do</code> and <code>Continue While</code> t
 <h4 id="ref-continue--errors">Errors</h4>
 <ul>
 <li>Compile error <a class="wbm-xref" href="#wb-1021" data-anchor="wb-1021">WB1021</a> when the matching loop does not surround the statement.</li>
-<li>Compile error WB1010 when the word after <code>Continue</code> is not <code>For</code>, <code>Do</code> or <code>While</code>.</li>
+<li>Compile error <a class="wbm-xref" href="#wb-1010" data-anchor="wb-1010">WB1010</a> when the word after <code>Continue</code> is not <code>For</code>, <code>Do</code> or <code>While</code>.</li>
 </ul>
 <h4 id="ref-continue--remarks">Remarks</h4>
 <ul>
@@ -1031,7 +1031,7 @@ CDbl(CSng(0.1)) = 0.1 is False</pre>
 <p>A value of <em>type</em>.</p>
 <h4 id="ref-ctype--errors">Errors</h4>
 <ul>
-<li>Compile error WB2132 when the conversion is not allowed, for example from a <code>String</code> to an <code>Integer</code>. Use
+<li>Compile error <a class="wbm-xref" href="#wb-2132" data-anchor="wb-2132">WB2132</a> when the conversion is not allowed, for example from a <code>String</code> to an <code>Integer</code>. Use
 <a class="wbm-xref" href="#ref-val" data-anchor="ref-val">Val</a> to read a number from text.</li>
 <li>Runtime error rt13 (Type mismatch) when <em>type</em> is a class and the object is not of that class.</li>
 </ul>
@@ -1069,7 +1069,7 @@ CType(True, Integer) = -1</pre>
 <pre class="wbm-code"><code><span class="hl-com">' CType does not read numbers from text; Val does that</span>
 <span class="hl-kw">Dim</span> text <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;42&quot;</span>
 <span class="hl-kw">Print</span> <span class="hl-kw">CType</span>(text, <span class="hl-type">Integer</span>)</code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2132</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2132" data-anchor="wb-2132">WB2132</a>.</p>
 </figure>
 <aside class="wbm-callout wbm-callout-qbasic">
 <p class="wbm-callout-title">QBasic and VB</p>

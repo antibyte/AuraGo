@@ -26,7 +26,7 @@ catches with <code>Try</code>. Exceptions are the subject of chapter <a class="w
 <tr>
 <td>3</td>
 <td>Return without GoSub</td>
-<td>never raised: <code>GoSub</code> is not supported (WB4001), so the number only keeps the classic table complete</td>
+<td>never raised: <code>GoSub</code> is not supported (<a class="wbm-xref" href="#wb-4001" data-anchor="wb-4001">WB4001</a>), so the number only keeps the classic table complete</td>
 </tr>
 <tr>
 <td>4</td>
@@ -188,7 +188,7 @@ Assigning to them is an error, WB2003. <code>Err</code> has no other members, so
 <span class="hl-kw">Catch</span>
     Err.Number <span class="hl-op">=</span> <span class="hl-num">5</span>
 <span class="hl-kw">End</span> <span class="hl-kw">Try</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2003</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2003" data-anchor="wb-2003">WB2003</a>.</p>
 </figure>
 <figure class="wbm-example" data-example="errors-6" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A member Err does not have</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
@@ -198,7 +198,7 @@ Assigning to them is an error, WB2003. <code>Err</code> has no other members, so
 <span class="hl-kw">Catch</span>
     <span class="hl-kw">Print</span> Err.Message
 <span class="hl-kw">End</span> <span class="hl-kw">Try</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2122</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2122" data-anchor="wb-2122">WB2122</a>.</p>
 </figure>
 <h2 id="errors--division-and-overflow">Division and overflow</h2>
 <p>Not every bad number is an error. Division by zero depends on the operator. The <code>/</code> operator gives a special value, <code>Inf</code>

@@ -15,7 +15,7 @@ is a compile error.</li>
 </ul>
 <h4 id="ref-data--errors">Errors</h4>
 <ul>
-<li>Compile error WB1010 when an item is neither a number nor a string, for example a name or an expression such as
+<li>Compile error <a class="wbm-xref" href="#wb-1010" data-anchor="wb-1010">WB1010</a> when an item is neither a number nor a string, for example a name or an expression such as
 <code>1 + 2</code>.</li>
 <li>Runtime error rt4 (Out of DATA) when <a class="wbm-xref" href="#ref-read" data-anchor="ref-read">Read</a> needs an item after the last one in the list.</li>
 <li>Runtime error rt13 (Type mismatch) when <a class="wbm-xref" href="#ref-read" data-anchor="ref-read">Read</a> takes a string item into a numeric variable.</li>
@@ -136,10 +136,10 @@ dimensions. An empty pair <code>()</code> declares a dynamic array with no eleme
 </ul>
 <h4 id="ref-dim--errors">Errors</h4>
 <ul>
-<li>Compile error WB2009 when a name has neither <code>As</code> nor an initializer, because WasBas cannot tell its type.</li>
-<li>Compile error WB2002 when a name is declared twice in the same scope.</li>
-<li>Compile error WB2016 when <code>Static</code> stands outside a <code>Sub</code> or <code>Function</code>.</li>
-<li>Compile error WB2001 when a program uses a name that was never declared.</li>
+<li>Compile error <a class="wbm-xref" href="#wb-2009" data-anchor="wb-2009">WB2009</a> when a name has neither <code>As</code> nor an initializer, because WasBas cannot tell its type.</li>
+<li>Compile error <a class="wbm-xref" href="#wb-2002" data-anchor="wb-2002">WB2002</a> when a name is declared twice in the same scope.</li>
+<li>Compile error <a class="wbm-xref" href="#wb-2016" data-anchor="wb-2016">WB2016</a> when <code>Static</code> stands outside a <code>Sub</code> or <code>Function</code>.</li>
+<li>Compile error <a class="wbm-xref" href="#wb-2001" data-anchor="wb-2001">WB2001</a> when a program uses a name that was never declared.</li>
 </ul>
 <h4 id="ref-dim--remarks">Remarks</h4>
 <ul>
@@ -193,7 +193,7 @@ calls: 2, fresh: 1</pre>
 <pre class="wbm-code"><code><span class="hl-com">' A Dim needs a type or a start value</span>
 <span class="hl-kw">Dim</span> total
 <span class="hl-kw">Print</span> total</code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2009</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2009" data-anchor="wb-2009">WB2009</a>.</p>
 </figure>
 <h4 id="ref-dim--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-redim" data-anchor="ref-redim">ReDim</a> · <a class="wbm-xref" href="#ref-erase" data-anchor="ref-erase">Erase</a> · <a class="wbm-xref" href="#ref-const" data-anchor="ref-const">Const</a> · <a class="wbm-xref" href="#ref-static" data-anchor="ref-static">Static</a> · <a class="wbm-xref" href="#ref-shared" data-anchor="ref-shared">Shared</a> · <a class="wbm-xref" href="#variables" data-anchor="variables">variables</a></p>
@@ -214,7 +214,7 @@ an enum type.</li>
 <p>The object as a value of <em>type</em>.</p>
 <h4 id="ref-directcast--errors">Errors</h4>
 <ul>
-<li>Compile error WB2132 when the conversion can never succeed, for example between two classes that are not related
+<li>Compile error <a class="wbm-xref" href="#wb-2132" data-anchor="wb-2132">WB2132</a> when the conversion can never succeed, for example between two classes that are not related
 by inheritance, or to a numeric type from a different type.</li>
 <li>Runtime error rt13 (Type mismatch) when the object is not an instance of <em>type</em>, for example when a <code>Pear</code> object
 is converted to <code>Apple</code>.</li>
@@ -286,8 +286,8 @@ repeats it until the condition becomes true.</li>
 </ul>
 <h4 id="ref-do--errors">Errors</h4>
 <ul>
-<li>Compile error WB1016 when a condition stands both after <code>Do</code> and after <code>Loop</code>.</li>
-<li>Compile error WB1013 when a <code>Do</code> has no matching <code>Loop</code>.</li>
+<li>Compile error <a class="wbm-xref" href="#wb-1016" data-anchor="wb-1016">WB1016</a> when a condition stands both after <code>Do</code> and after <code>Loop</code>.</li>
+<li>Compile error <a class="wbm-xref" href="#wb-1013" data-anchor="wb-1013">WB1013</a> when a <code>Do</code> has no matching <code>Loop</code>.</li>
 <li>Compile error <a class="wbm-xref" href="#wb-1020" data-anchor="wb-1020">WB1020</a> when <code>Exit Do</code> stands outside a <code>Do</code> loop.</li>
 <li>Compile error <a class="wbm-xref" href="#wb-1021" data-anchor="wb-1021">WB1021</a> when <code>Continue Do</code> stands outside a <code>Do</code> loop.</li>
 </ul>

@@ -202,9 +202,9 @@ appendix.</p>
 <span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
 <span class="hl-fn">Circle</span> <span class="hl-num">160</span>, <span class="hl-num">90</span>, <span class="hl-num">40</span>
 <span class="hl-fn">Flip</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2010</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2010" data-anchor="wb-2010">WB2010</a>.</p>
 </figure>
-<p>The compiler reports WB2010, &quot;'Circle' expects 4 to 5 argument(s) but got 3&quot;. The fix is to add the color:
+<p>The compiler reports <a class="wbm-xref" href="#wb-2010" data-anchor="wb-2010">WB2010</a>, &quot;'Circle' expects 4 to 5 argument(s) but got 3&quot;. The fix is to add the color:
 <code>Circle 160, 90, 40, RGB(255, 255, 255)</code>. Add <code>False</code> after the color only when you want an outline.</p>
 <h3 id="drawing--colors-above-255">Colors above 255</h3>
 <p>Section &quot;Colors with RGB&quot; showed that <code>RGB(256, 0, 0)</code> is not an error. Check each value before you pass it, because a

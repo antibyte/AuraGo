@@ -54,7 +54,7 @@ bit-by-bit form for whole numbers.</li>
 <li><code>CInt(True)</code> is -1, <code>CDbl(False)</code> is 0, and <code>Str(True)</code> is the text &quot;True&quot;. <code>Print</code> and <code>&amp;</code> write the words True and
 False, without a leading space.</li>
 <li>A condition accepts a <code>Boolean</code> or a number. In a number, 0 is false and any other value is true. A <code>String</code> is a
-compile error (WB2106).</li>
+compile error (<a class="wbm-xref" href="#wb-2106" data-anchor="wb-2106">WB2106</a>).</li>
 <li>WasBas has no <code>CBool</code> function. To get a <code>Boolean</code> from a number, compare it: <code>n &lt;&gt; 0</code> is <code>True</code> when <code>n</code> is not
 zero.</li>
 </ul>
@@ -93,11 +93,11 @@ type, and the procedure works on the parameter as on a local variable.</li>
 </ul>
 <h4 id="ref-byref--errors">Errors</h4>
 <ul>
-<li>Compile error WB2015 when the argument's type is not the parameter's type, for example a <code>Double</code> variable passed
+<li>Compile error <a class="wbm-xref" href="#wb-2015" data-anchor="wb-2015">WB2015</a> when the argument's type is not the parameter's type, for example a <code>Double</code> variable passed
 to an <code>Integer</code> parameter.</li>
-<li>Warning WB3204 when the same variable is passed twice, or when it is passed and also used inside the procedure.
+<li>Warning <a class="wbm-xref" href="#wb-3204" data-anchor="wb-3204">WB3204</a> when the same variable is passed twice, or when it is passed and also used inside the procedure.
 Copy-in and copy-out may then give a different result from QBasic.</li>
-<li>Compile error WB2218 when a lambda inside the procedure uses a <code>ByRef</code> parameter.</li>
+<li>Compile error <a class="wbm-xref" href="#wb-2218" data-anchor="wb-2218">WB2218</a> when a lambda inside the procedure uses a <code>ByRef</code> parameter.</li>
 </ul>
 <h4 id="ref-byref--remarks">Remarks</h4>
 <ul>
@@ -134,7 +134,7 @@ Swap x, y
 <span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
 <span class="hl-kw">Dim</span> total <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">1.5</span>
 Bump total</code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2015</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2015" data-anchor="wb-2015">WB2015</a>.</p>
 </figure>
 <aside class="wbm-callout wbm-callout-qbasic">
 <p class="wbm-callout-title">QBasic and VB</p>

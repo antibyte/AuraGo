@@ -295,7 +295,7 @@ with that name:</p>
 <span class="hl-kw">End</span> <span class="hl-kw">Type</span>
 <span class="hl-kw">Dim</span> p <span class="hl-kw">As</span> Point
 p.z <span class="hl-op">=</span> <span class="hl-num">3</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2110</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2110" data-anchor="wb-2110">WB2110</a>.</p>
 </figure>
 <p>The same kind of error comes from a field declared without its type. Each field needs <code>As</code> and a type name, and a
 field without <code>As</code> is WB1029. Less obvious is a type declared inside a procedure. A type belongs to the program, so
@@ -308,7 +308,7 @@ the compiler rejects a <code>Type</code> inside a <code>Sub</code> or a <code>Fu
         n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
     <span class="hl-kw">End</span> <span class="hl-kw">Type</span>
 <span class="hl-kw">End</span> <span class="hl-kw">Sub</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB1019</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-1019" data-anchor="wb-1019">WB1019</a>.</p>
 </figure>
 <p>The fix for both is to declare the type at the top level, next to the other declarations, and to reach its fields
 with the dot.</p>

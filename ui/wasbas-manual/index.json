@@ -9653,6 +9653,214 @@
       "chapter": "compile-errors",
       "title": "Code ranges"
     },
+    "compile-errors--reading-an-entry": {
+      "chapter": "compile-errors",
+      "title": "Reading an entry"
+    },
+    "wb-1001": {
+      "chapter": "compile-errors",
+      "title": "WB1001"
+    },
+    "wb-1001--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-1001--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-1002": {
+      "chapter": "compile-errors",
+      "title": "WB1002"
+    },
+    "wb-1002--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-1002--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-1003": {
+      "chapter": "compile-errors",
+      "title": "WB1003"
+    },
+    "wb-1003--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-1003--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-1004": {
+      "chapter": "compile-errors",
+      "title": "WB1004"
+    },
+    "wb-1004--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-1004--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-1005": {
+      "chapter": "compile-errors",
+      "title": "WB1005"
+    },
+    "wb-1005--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-1005--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-1006": {
+      "chapter": "compile-errors",
+      "title": "WB1006"
+    },
+    "wb-1006--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-1006--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-1007": {
+      "chapter": "compile-errors",
+      "title": "WB1007"
+    },
+    "wb-1007--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-1007--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-1010": {
+      "chapter": "compile-errors",
+      "title": "WB1010"
+    },
+    "wb-1010--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-1010--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-1011": {
+      "chapter": "compile-errors",
+      "title": "WB1011"
+    },
+    "wb-1011--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-1011--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-1012": {
+      "chapter": "compile-errors",
+      "title": "WB1012"
+    },
+    "wb-1012--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-1012--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-1013": {
+      "chapter": "compile-errors",
+      "title": "WB1013"
+    },
+    "wb-1013--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-1013--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-1014": {
+      "chapter": "compile-errors",
+      "title": "WB1014"
+    },
+    "wb-1014--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-1014--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-1015": {
+      "chapter": "compile-errors",
+      "title": "WB1015"
+    },
+    "wb-1015--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-1015--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-1016": {
+      "chapter": "compile-errors",
+      "title": "WB1016"
+    },
+    "wb-1016--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-1016--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-1017": {
+      "chapter": "compile-errors",
+      "title": "WB1017"
+    },
+    "wb-1017--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-1017--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-1018": {
+      "chapter": "compile-errors",
+      "title": "WB1018"
+    },
+    "wb-1018--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-1018--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-1019": {
+      "chapter": "compile-errors",
+      "title": "WB1019"
+    },
+    "wb-1019--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-1019--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
     "wb-1020": {
       "chapter": "compile-errors",
       "title": "WB1020"
@@ -9674,6 +9882,1314 @@
       "title": "Cause"
     },
     "wb-1021--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-1022": {
+      "chapter": "compile-errors",
+      "title": "WB1022"
+    },
+    "wb-1022--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-1022--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-1023": {
+      "chapter": "compile-errors",
+      "title": "WB1023"
+    },
+    "wb-1023--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-1023--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-1024": {
+      "chapter": "compile-errors",
+      "title": "WB1024"
+    },
+    "wb-1024--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-1024--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-1025": {
+      "chapter": "compile-errors",
+      "title": "WB1025"
+    },
+    "wb-1025--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-1025--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-1026": {
+      "chapter": "compile-errors",
+      "title": "WB1026"
+    },
+    "wb-1026--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-1026--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-1027": {
+      "chapter": "compile-errors",
+      "title": "WB1027"
+    },
+    "wb-1027--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-1027--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-1028": {
+      "chapter": "compile-errors",
+      "title": "WB1028"
+    },
+    "wb-1028--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-1028--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-1029": {
+      "chapter": "compile-errors",
+      "title": "WB1029"
+    },
+    "wb-1029--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-1029--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-1030": {
+      "chapter": "compile-errors",
+      "title": "WB1030"
+    },
+    "wb-1030--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-1030--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-1031": {
+      "chapter": "compile-errors",
+      "title": "WB1031"
+    },
+    "wb-1031--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-1031--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-1032": {
+      "chapter": "compile-errors",
+      "title": "WB1032"
+    },
+    "wb-1032--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-1032--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2001": {
+      "chapter": "compile-errors",
+      "title": "WB2001"
+    },
+    "wb-2001--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2001--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2002": {
+      "chapter": "compile-errors",
+      "title": "WB2002"
+    },
+    "wb-2002--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2002--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2003": {
+      "chapter": "compile-errors",
+      "title": "WB2003"
+    },
+    "wb-2003--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2003--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2004": {
+      "chapter": "compile-errors",
+      "title": "WB2004"
+    },
+    "wb-2004--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2004--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2005": {
+      "chapter": "compile-errors",
+      "title": "WB2005"
+    },
+    "wb-2005--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2005--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2006": {
+      "chapter": "compile-errors",
+      "title": "WB2006"
+    },
+    "wb-2006--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2006--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2007": {
+      "chapter": "compile-errors",
+      "title": "WB2007"
+    },
+    "wb-2007--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2007--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2008": {
+      "chapter": "compile-errors",
+      "title": "WB2008"
+    },
+    "wb-2008--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2008--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2009": {
+      "chapter": "compile-errors",
+      "title": "WB2009"
+    },
+    "wb-2009--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2009--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2010": {
+      "chapter": "compile-errors",
+      "title": "WB2010"
+    },
+    "wb-2010--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2010--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2011": {
+      "chapter": "compile-errors",
+      "title": "WB2011"
+    },
+    "wb-2011--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2011--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2012": {
+      "chapter": "compile-errors",
+      "title": "WB2012"
+    },
+    "wb-2012--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2012--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2013": {
+      "chapter": "compile-errors",
+      "title": "WB2013"
+    },
+    "wb-2013--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2013--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2014": {
+      "chapter": "compile-errors",
+      "title": "WB2014"
+    },
+    "wb-2014--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2014--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2015": {
+      "chapter": "compile-errors",
+      "title": "WB2015"
+    },
+    "wb-2015--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2015--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2016": {
+      "chapter": "compile-errors",
+      "title": "WB2016"
+    },
+    "wb-2016--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2016--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2101": {
+      "chapter": "compile-errors",
+      "title": "WB2101"
+    },
+    "wb-2101--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2101--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2102": {
+      "chapter": "compile-errors",
+      "title": "WB2102"
+    },
+    "wb-2102--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2102--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2103": {
+      "chapter": "compile-errors",
+      "title": "WB2103"
+    },
+    "wb-2103--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2103--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2104": {
+      "chapter": "compile-errors",
+      "title": "WB2104"
+    },
+    "wb-2104--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2104--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2105": {
+      "chapter": "compile-errors",
+      "title": "WB2105"
+    },
+    "wb-2105--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2105--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2106": {
+      "chapter": "compile-errors",
+      "title": "WB2106"
+    },
+    "wb-2106--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2106--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2107": {
+      "chapter": "compile-errors",
+      "title": "WB2107"
+    },
+    "wb-2107--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2107--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2108": {
+      "chapter": "compile-errors",
+      "title": "WB2108"
+    },
+    "wb-2108--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2108--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2109": {
+      "chapter": "compile-errors",
+      "title": "WB2109"
+    },
+    "wb-2109--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2109--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2110": {
+      "chapter": "compile-errors",
+      "title": "WB2110"
+    },
+    "wb-2110--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2110--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2111": {
+      "chapter": "compile-errors",
+      "title": "WB2111"
+    },
+    "wb-2111--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2111--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2112": {
+      "chapter": "compile-errors",
+      "title": "WB2112"
+    },
+    "wb-2112--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2112--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2113": {
+      "chapter": "compile-errors",
+      "title": "WB2113"
+    },
+    "wb-2113--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2113--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2114": {
+      "chapter": "compile-errors",
+      "title": "WB2114"
+    },
+    "wb-2114--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2114--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2115": {
+      "chapter": "compile-errors",
+      "title": "WB2115"
+    },
+    "wb-2115--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2115--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2116": {
+      "chapter": "compile-errors",
+      "title": "WB2116"
+    },
+    "wb-2116--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2116--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2117": {
+      "chapter": "compile-errors",
+      "title": "WB2117"
+    },
+    "wb-2117--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2117--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2118": {
+      "chapter": "compile-errors",
+      "title": "WB2118"
+    },
+    "wb-2118--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2118--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2119": {
+      "chapter": "compile-errors",
+      "title": "WB2119"
+    },
+    "wb-2119--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2119--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2120": {
+      "chapter": "compile-errors",
+      "title": "WB2120"
+    },
+    "wb-2120--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2120--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2121": {
+      "chapter": "compile-errors",
+      "title": "WB2121"
+    },
+    "wb-2121--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2121--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2122": {
+      "chapter": "compile-errors",
+      "title": "WB2122"
+    },
+    "wb-2122--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2122--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2123": {
+      "chapter": "compile-errors",
+      "title": "WB2123"
+    },
+    "wb-2123--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2123--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2124": {
+      "chapter": "compile-errors",
+      "title": "WB2124"
+    },
+    "wb-2124--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2124--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2125": {
+      "chapter": "compile-errors",
+      "title": "WB2125"
+    },
+    "wb-2125--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2125--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2126": {
+      "chapter": "compile-errors",
+      "title": "WB2126"
+    },
+    "wb-2126--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2126--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2127": {
+      "chapter": "compile-errors",
+      "title": "WB2127"
+    },
+    "wb-2127--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2127--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2128": {
+      "chapter": "compile-errors",
+      "title": "WB2128"
+    },
+    "wb-2128--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2128--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2129": {
+      "chapter": "compile-errors",
+      "title": "WB2129"
+    },
+    "wb-2129--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2129--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2130": {
+      "chapter": "compile-errors",
+      "title": "WB2130"
+    },
+    "wb-2130--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2130--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2131": {
+      "chapter": "compile-errors",
+      "title": "WB2131"
+    },
+    "wb-2131--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2131--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2132": {
+      "chapter": "compile-errors",
+      "title": "WB2132"
+    },
+    "wb-2132--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2132--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2201": {
+      "chapter": "compile-errors",
+      "title": "WB2201"
+    },
+    "wb-2201--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2201--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2202": {
+      "chapter": "compile-errors",
+      "title": "WB2202"
+    },
+    "wb-2202--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2202--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2203": {
+      "chapter": "compile-errors",
+      "title": "WB2203"
+    },
+    "wb-2203--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2203--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2204": {
+      "chapter": "compile-errors",
+      "title": "WB2204"
+    },
+    "wb-2204--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2204--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2205": {
+      "chapter": "compile-errors",
+      "title": "WB2205"
+    },
+    "wb-2205--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2205--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2206": {
+      "chapter": "compile-errors",
+      "title": "WB2206"
+    },
+    "wb-2206--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2206--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2207": {
+      "chapter": "compile-errors",
+      "title": "WB2207"
+    },
+    "wb-2207--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2207--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2208": {
+      "chapter": "compile-errors",
+      "title": "WB2208"
+    },
+    "wb-2208--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2208--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2209": {
+      "chapter": "compile-errors",
+      "title": "WB2209"
+    },
+    "wb-2209--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2209--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2210": {
+      "chapter": "compile-errors",
+      "title": "WB2210"
+    },
+    "wb-2210--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2210--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2211": {
+      "chapter": "compile-errors",
+      "title": "WB2211"
+    },
+    "wb-2211--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2211--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2212": {
+      "chapter": "compile-errors",
+      "title": "WB2212"
+    },
+    "wb-2212--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2212--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2213": {
+      "chapter": "compile-errors",
+      "title": "WB2213"
+    },
+    "wb-2213--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2213--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2214": {
+      "chapter": "compile-errors",
+      "title": "WB2214"
+    },
+    "wb-2214--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2214--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2215": {
+      "chapter": "compile-errors",
+      "title": "WB2215"
+    },
+    "wb-2215--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2215--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2216": {
+      "chapter": "compile-errors",
+      "title": "WB2216"
+    },
+    "wb-2216--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2216--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2217": {
+      "chapter": "compile-errors",
+      "title": "WB2217"
+    },
+    "wb-2217--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2217--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2218": {
+      "chapter": "compile-errors",
+      "title": "WB2218"
+    },
+    "wb-2218--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2218--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2219": {
+      "chapter": "compile-errors",
+      "title": "WB2219"
+    },
+    "wb-2219--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2219--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2220": {
+      "chapter": "compile-errors",
+      "title": "WB2220"
+    },
+    "wb-2220--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2220--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2221": {
+      "chapter": "compile-errors",
+      "title": "WB2221"
+    },
+    "wb-2221--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2221--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2301": {
+      "chapter": "compile-errors",
+      "title": "WB2301"
+    },
+    "wb-2301--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2301--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2401": {
+      "chapter": "compile-errors",
+      "title": "WB2401"
+    },
+    "wb-2401--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2401--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2402": {
+      "chapter": "compile-errors",
+      "title": "WB2402"
+    },
+    "wb-2402--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2402--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2403": {
+      "chapter": "compile-errors",
+      "title": "WB2403"
+    },
+    "wb-2403--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2403--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2404": {
+      "chapter": "compile-errors",
+      "title": "WB2404"
+    },
+    "wb-2404--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2404--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-3001": {
+      "chapter": "compile-errors",
+      "title": "WB3001"
+    },
+    "wb-3001--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-3001--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-3002": {
+      "chapter": "compile-errors",
+      "title": "WB3002"
+    },
+    "wb-3002--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-3002--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-3003": {
+      "chapter": "compile-errors",
+      "title": "WB3003"
+    },
+    "wb-3003--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-3003--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-3101": {
+      "chapter": "compile-errors",
+      "title": "WB3101"
+    },
+    "wb-3101--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-3101--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-3204": {
+      "chapter": "compile-errors",
+      "title": "WB3204"
+    },
+    "wb-3204--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-3204--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-4001": {
+      "chapter": "compile-errors",
+      "title": "WB4001"
+    },
+    "wb-4001--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-4001--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-4002": {
+      "chapter": "compile-errors",
+      "title": "WB4002"
+    },
+    "wb-4002--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-4002--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-4003": {
+      "chapter": "compile-errors",
+      "title": "WB4003"
+    },
+    "wb-4003--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-4003--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-5001": {
+      "chapter": "compile-errors",
+      "title": "WB5001"
+    },
+    "wb-5001--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-5001--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-5002": {
+      "chapter": "compile-errors",
+      "title": "WB5002"
+    },
+    "wb-5002--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-5002--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-5003": {
+      "chapter": "compile-errors",
+      "title": "WB5003"
+    },
+    "wb-5003--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-5003--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-5004": {
+      "chapter": "compile-errors",
+      "title": "WB5004"
+    },
+    "wb-5004--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-5004--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-5005": {
+      "chapter": "compile-errors",
+      "title": "WB5005"
+    },
+    "wb-5005--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-5005--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-5006": {
+      "chapter": "compile-errors",
+      "title": "WB5006"
+    },
+    "wb-5006--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-5006--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-5007": {
+      "chapter": "compile-errors",
+      "title": "WB5007"
+    },
+    "wb-5007--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-5007--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-5008": {
+      "chapter": "compile-errors",
+      "title": "WB5008"
+    },
+    "wb-5008--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-5008--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-5009": {
+      "chapter": "compile-errors",
+      "title": "WB5009"
+    },
+    "wb-5009--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-5009--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-6002": {
+      "chapter": "compile-errors",
+      "title": "WB6002"
+    },
+    "wb-6002--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-6002--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-6003": {
+      "chapter": "compile-errors",
+      "title": "WB6003"
+    },
+    "wb-6003--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-6003--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-6004": {
+      "chapter": "compile-errors",
+      "title": "WB6004"
+    },
+    "wb-6004--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-6004--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-6005": {
+      "chapter": "compile-errors",
+      "title": "WB6005"
+    },
+    "wb-6005--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-6005--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-9001": {
+      "chapter": "compile-errors",
+      "title": "WB9001"
+    },
+    "wb-9001--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-9001--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-9002": {
+      "chapter": "compile-errors",
+      "title": "WB9002"
+    },
+    "wb-9002--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-9002--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-9003": {
+      "chapter": "compile-errors",
+      "title": "WB9003"
+    },
+    "wb-9003--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-9003--fix": {
       "chapter": "compile-errors",
       "title": "Fix"
     }
@@ -9942,8 +11458,134 @@
     "vec3.x": "cls-vec3-x",
     "vec3.y": "cls-vec3-y",
     "vec3.z": "cls-vec3-z",
+    "wb1001": "wb-1001",
+    "wb1002": "wb-1002",
+    "wb1003": "wb-1003",
+    "wb1004": "wb-1004",
+    "wb1005": "wb-1005",
+    "wb1006": "wb-1006",
+    "wb1007": "wb-1007",
+    "wb1010": "wb-1010",
+    "wb1011": "wb-1011",
+    "wb1012": "wb-1012",
+    "wb1013": "wb-1013",
+    "wb1014": "wb-1014",
+    "wb1015": "wb-1015",
+    "wb1016": "wb-1016",
+    "wb1017": "wb-1017",
+    "wb1018": "wb-1018",
+    "wb1019": "wb-1019",
     "wb1020": "wb-1020",
     "wb1021": "wb-1021",
+    "wb1022": "wb-1022",
+    "wb1023": "wb-1023",
+    "wb1024": "wb-1024",
+    "wb1025": "wb-1025",
+    "wb1026": "wb-1026",
+    "wb1027": "wb-1027",
+    "wb1028": "wb-1028",
+    "wb1029": "wb-1029",
+    "wb1030": "wb-1030",
+    "wb1031": "wb-1031",
+    "wb1032": "wb-1032",
+    "wb2001": "wb-2001",
+    "wb2002": "wb-2002",
+    "wb2003": "wb-2003",
+    "wb2004": "wb-2004",
+    "wb2005": "wb-2005",
+    "wb2006": "wb-2006",
+    "wb2007": "wb-2007",
+    "wb2008": "wb-2008",
+    "wb2009": "wb-2009",
+    "wb2010": "wb-2010",
+    "wb2011": "wb-2011",
+    "wb2012": "wb-2012",
+    "wb2013": "wb-2013",
+    "wb2014": "wb-2014",
+    "wb2015": "wb-2015",
+    "wb2016": "wb-2016",
+    "wb2101": "wb-2101",
+    "wb2102": "wb-2102",
+    "wb2103": "wb-2103",
+    "wb2104": "wb-2104",
+    "wb2105": "wb-2105",
+    "wb2106": "wb-2106",
+    "wb2107": "wb-2107",
+    "wb2108": "wb-2108",
+    "wb2109": "wb-2109",
+    "wb2110": "wb-2110",
+    "wb2111": "wb-2111",
+    "wb2112": "wb-2112",
+    "wb2113": "wb-2113",
+    "wb2114": "wb-2114",
+    "wb2115": "wb-2115",
+    "wb2116": "wb-2116",
+    "wb2117": "wb-2117",
+    "wb2118": "wb-2118",
+    "wb2119": "wb-2119",
+    "wb2120": "wb-2120",
+    "wb2121": "wb-2121",
+    "wb2122": "wb-2122",
+    "wb2123": "wb-2123",
+    "wb2124": "wb-2124",
+    "wb2125": "wb-2125",
+    "wb2126": "wb-2126",
+    "wb2127": "wb-2127",
+    "wb2128": "wb-2128",
+    "wb2129": "wb-2129",
+    "wb2130": "wb-2130",
+    "wb2131": "wb-2131",
+    "wb2132": "wb-2132",
+    "wb2201": "wb-2201",
+    "wb2202": "wb-2202",
+    "wb2203": "wb-2203",
+    "wb2204": "wb-2204",
+    "wb2205": "wb-2205",
+    "wb2206": "wb-2206",
+    "wb2207": "wb-2207",
+    "wb2208": "wb-2208",
+    "wb2209": "wb-2209",
+    "wb2210": "wb-2210",
+    "wb2211": "wb-2211",
+    "wb2212": "wb-2212",
+    "wb2213": "wb-2213",
+    "wb2214": "wb-2214",
+    "wb2215": "wb-2215",
+    "wb2216": "wb-2216",
+    "wb2217": "wb-2217",
+    "wb2218": "wb-2218",
+    "wb2219": "wb-2219",
+    "wb2220": "wb-2220",
+    "wb2221": "wb-2221",
+    "wb2301": "wb-2301",
+    "wb2401": "wb-2401",
+    "wb2402": "wb-2402",
+    "wb2403": "wb-2403",
+    "wb2404": "wb-2404",
+    "wb3001": "wb-3001",
+    "wb3002": "wb-3002",
+    "wb3003": "wb-3003",
+    "wb3101": "wb-3101",
+    "wb3204": "wb-3204",
+    "wb4001": "wb-4001",
+    "wb4002": "wb-4002",
+    "wb4003": "wb-4003",
+    "wb5001": "wb-5001",
+    "wb5002": "wb-5002",
+    "wb5003": "wb-5003",
+    "wb5004": "wb-5004",
+    "wb5005": "wb-5005",
+    "wb5006": "wb-5006",
+    "wb5007": "wb-5007",
+    "wb5008": "wb-5008",
+    "wb5009": "wb-5009",
+    "wb6002": "wb-6002",
+    "wb6003": "wb-6003",
+    "wb6004": "wb-6004",
+    "wb6005": "wb-6005",
+    "wb9001": "wb-9001",
+    "wb9002": "wb-9002",
+    "wb9003": "wb-9003",
     "wend": "ref-wend",
     "while": "ref-while",
     "width": "ref-width",

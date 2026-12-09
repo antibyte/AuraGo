@@ -230,11 +230,11 @@ a new <code>Vec</code> in <code>s</code>. The compound assignment <code>v += w</
 <p>When an operand is an object or a <code>Type</code> value, the compiler looks first at the operators declared for that type, and it
 picks the one whose parameter types fit the operands best. For <code>wallet + coin</code> above, that is the <code>+</code> of <code>Money</code>. When
 no declared operator fits, the built-in rules for the operand types apply, and for objects they define almost nothing,
-so the result is WB2102. Where two declared operators fit the operands equally well, the compiler reports an
+so the result is <a class="wbm-xref" href="#wb-2102" data-anchor="wb-2102">WB2102</a>. Where two declared operators fit the operands equally well, the compiler reports an
 ambiguous call, as it does for procedures, rather than choosing one.</p>
 <h2 id="enums-operators--common-mistakes">Common mistakes</h2>
 <h3 id="enums-operators--arithmetic-on-an-enum">Arithmetic on an enum</h3>
-<p>An enum has no arithmetic. Adding 1 to a member gives an error, WB2102, because the operator <code>+</code> is not defined for
+<p>An enum has no arithmetic. Adding 1 to a member gives an error, <a class="wbm-xref" href="#wb-2102" data-anchor="wb-2102">WB2102</a>, because the operator <code>+</code> is not defined for
 an enum and an <code>Integer</code>:</p>
 <figure class="wbm-example" data-example="enums-operators-8" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Adding to an enum member</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
@@ -245,7 +245,7 @@ an enum and an <code>Integer</code>:</p>
 <span class="hl-kw">End</span> <span class="hl-kw">Enum</span>
 
 <span class="hl-kw">Print</span> Level.Low <span class="hl-op">+</span> <span class="hl-num">1</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2102</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2102" data-anchor="wb-2102">WB2102</a>.</p>
 </figure>
 <p>Convert the enum to a number first with <code>CInt</code>, and then convert the result back with <code>CType</code> if it must be an enum.</p>
 <h3 id="enums-operators--comparing-an-enum-with-a-number">Comparing an enum with a number</h3>
@@ -261,12 +261,12 @@ members, and convert the number with <code>CType</code> when you need the compar
 
 <span class="hl-kw">Dim</span> current <span class="hl-kw">As</span> Level <span class="hl-op">=</span> Level.Medium
 <span class="hl-kw">If</span> current <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">Then</span> <span class="hl-kw">Print</span> <span class="hl-str">&quot;medium&quot;</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2102</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2102" data-anchor="wb-2102">WB2102</a>.</p>
 </figure>
 <p>Write <code>If current = Level.Medium Then</code> instead.</p>
 <h3 id="enums-operators--assigning-a-number-to-an-enum-variable">Assigning a number to an enum variable</h3>
 <p>An <code>Integer</code> does not convert to an enum by assignment. The compiler reports the assignment as a type mismatch,
-WB2104:</p>
+<a class="wbm-xref" href="#wb-2104" data-anchor="wb-2104">WB2104</a>:</p>
 <figure class="wbm-example" data-example="enums-operators-10" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Assigning a number to an enum</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Enum</span> Level
@@ -275,21 +275,21 @@ WB2104:</p>
 <span class="hl-kw">End</span> <span class="hl-kw">Enum</span>
 
 <span class="hl-kw">Dim</span> lv <span class="hl-kw">As</span> Level <span class="hl-op">=</span> <span class="hl-num">1</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2104</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2104" data-anchor="wb-2104">WB2104</a>.</p>
 </figure>
 <p>Use <code>CType(1, Level)</code> for an explicit conversion, or write <code>Level.Medium</code>.</p>
 <h3 id="enums-operators--an-enum-value-that-is-not-an-integer">An enum value that is not an integer</h3>
-<p>The value of an enum member must be an <code>Integer</code> constant. A <code>Double</code> value is reported as WB2215:</p>
+<p>The value of an enum member must be an <code>Integer</code> constant. A <code>Double</code> value is reported as <a class="wbm-xref" href="#wb-2215" data-anchor="wb-2215">WB2215</a>:</p>
 <figure class="wbm-example" data-example="enums-operators-11" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A non-integer enum value</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Enum</span> Grade
     Low <span class="hl-op">=</span> <span class="hl-num">1.5</span>
     High
 <span class="hl-kw">End</span> <span class="hl-kw">Enum</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2215</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2215" data-anchor="wb-2215">WB2215</a>.</p>
 </figure>
 <h3 id="enums-operators--a-line-other-than-a-member-in-an-enum">A line other than a member in an enum</h3>
-<p>An enum body holds only member names and their values. Any other statement is reported as WB1031:</p>
+<p>An enum body holds only member names and their values. Any other statement is reported as <a class="wbm-xref" href="#wb-1031" data-anchor="wb-1031">WB1031</a>:</p>
 <figure class="wbm-example" data-example="enums-operators-12" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A statement inside an enum</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Enum</span> Suit
@@ -297,11 +297,11 @@ WB2104:</p>
     <span class="hl-kw">Print</span> <span class="hl-str">&quot;spades&quot;</span>
     Clubs
 <span class="hl-kw">End</span> <span class="hl-kw">Enum</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB1031</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-1031" data-anchor="wb-1031">WB1031</a>.</p>
 </figure>
 <h3 id="enums-operators--an-operator-without-the-declaring-type">An operator without the declaring type</h3>
 <p>At least one parameter of an operator must have the type of the class or <code>Type</code> that declares it. An operator for two
-integers would be an operator of the language, not of the class, and the compiler reports it as WB2212:</p>
+integers would be an operator of the language, not of the class, and the compiler reports it as <a class="wbm-xref" href="#wb-2212" data-anchor="wb-2212">WB2212</a>:</p>
 <figure class="wbm-example" data-example="enums-operators-13" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">An operator without the declaring type</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Class</span> Money
@@ -310,10 +310,10 @@ integers would be an operator of the language, not of the class, and the compile
         <span class="hl-kw">Return</span> a <span class="hl-op">+</span> b
     <span class="hl-kw">End</span> <span class="hl-kw">Operator</span>
 <span class="hl-kw">End</span> <span class="hl-kw">Class</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2212</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2212" data-anchor="wb-2212">WB2212</a>.</p>
 </figure>
 <h3 id="enums-operators--an-operator-with-the-wrong-number-of-parameters">An operator with the wrong number of parameters</h3>
-<p>A binary operator takes two parameters. An operator with one parameter that is not <code>+</code> or <code>-</code> is reported as WB2213:</p>
+<p>A binary operator takes two parameters. An operator with one parameter that is not <code>+</code> or <code>-</code> is reported as <a class="wbm-xref" href="#wb-2213" data-anchor="wb-2213">WB2213</a>:</p>
 <figure class="wbm-example" data-example="enums-operators-14" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A unary multiplication</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Class</span> Money
@@ -322,11 +322,11 @@ integers would be an operator of the language, not of the class, and the compile
         <span class="hl-kw">Return</span> a
     <span class="hl-kw">End</span> <span class="hl-kw">Operator</span>
 <span class="hl-kw">End</span> <span class="hl-kw">Class</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2213</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2213" data-anchor="wb-2213">WB2213</a>.</p>
 </figure>
 <h3 id="enums-operators--comparing-objects-without-an-equality-operator">Comparing objects without an equality operator</h3>
 <p>Without an <code>=</code> operator, two objects of a class cannot be compared with <code>=</code>. The compiler reports the comparison as
-WB2102. Compare the references with <code>Is</code>, or declare the operator:</p>
+<a class="wbm-xref" href="#wb-2102" data-anchor="wb-2102">WB2102</a>. Compare the references with <code>Is</code>, or declare the operator:</p>
 <figure class="wbm-example" data-example="enums-operators-15" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Comparing objects without an operator</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Class</span> Money
@@ -336,7 +336,7 @@ WB2102. Compare the references with <code>Is</code>, or declare the operator:</p
 <span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> <span class="hl-kw">New</span> Money
 <span class="hl-kw">Dim</span> b <span class="hl-kw">As</span> <span class="hl-kw">New</span> Money
 <span class="hl-kw">Print</span> a <span class="hl-op">=</span> b</code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2102</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2102" data-anchor="wb-2102">WB2102</a>.</p>
 </figure>
 <h2 id="enums-operators--summary">Summary</h2>
 <ul>

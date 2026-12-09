@@ -8927,7 +8927,7 @@
       "kind": "section",
       "title": "Reading a diagnostic",
       "text": "A diagnostic has a position, a severity, a code and a message. The WasBas IDE shows diagnostics in its problems list. In text form, the error from the Exit For example in Chapter 7 reads: From left to right: main.bas is the file, and 5:19 the line and the column where the problem starts. Lines and…",
-      "words": "columns count 1 wb1020 never changes one version of next so it always leads same entry this appendix rest with names your program filled each below as template which word braces such kind stands part that button opens here"
+      "words": "columns count 1 wb1020 never changes one version of next so it always leads same entry this appendix rest with names your program filled each below as template which word braces such kind stands part that button opens here editor marks place describes checker reports every finds keeps them order their mistake can cause several later fix first check again"
     },
     {
       "id": "compile-errors--severities",
@@ -8935,15 +8935,159 @@
       "kind": "section",
       "title": "Severities",
       "text": "Every code has a fixed severity: Error. The program cannot run until you fix the problem. Most codes are errors. Warning. The program compiles and runs, but part of it probably does not do what you meant. Examples are a variable that is never used, or a value that is rounded although you did not as…",
-      "words": "ask for warnings point at real mistake so them too"
+      "words": "ask for warnings point at real mistake so them too in range wb1001 to wb2099 an have their own wb3 wb6003"
     },
     {
       "id": "compile-errors--code-ranges",
       "chapter": "compile-errors",
       "kind": "section",
       "title": "Code ranges",
-      "text": "The number of a code tells you which part of the check found the problem: Codes Found while Typical problems WB1001–WB1032 reading the program text invalid characters and literals, blocks without their end, Exit or Continue outside their block WB2001–WB2016 resolving names undeclared or duplicate n…",
-      "words": "labels wrong arguments wb2101 wb2132 checking types type mismatches operators conversions arrays constants for each loops wb2201 wb2221 classes inheritance interfaces constructors enums properties lambdas wb2301 expanding generics an error inside one use generic class function wb2401 wb2404 exceptions throw catch jumps into out try wb3001 wb3204 looking likely mistakes warnings unused variables unreachable implicit rounding byref aliasing wb4001 wb4003 language level features this version wasbas does not support structure modules wb5001 wb5009 limits nesting depth source size compile time wb6002 wb6005 loading project json file entry missing wb6003 is warning wb9001 wb9003 compiler bug in please report it together with that caused"
+      "text": "The number of a code tells you which part of the check found the problem. The first digit after WB names the group, and the rest of the number places the code inside it. Numbers that are missing from a range, such as WB1008, are not used by any code. Codes Found while Typical problems WB1001–WB1032…",
+      "words": "reading program text invalid characters literals blocks without their end exit or continue outside block wb2001 wb2016 naming declaring undeclared duplicate labels declarations type arguments call wb2101 wb2132 checking types mismatches operators conversions arrays constants for each loops wb2201 wb2221 classes inheritance interfaces constructors enums properties lambdas wb2301 expanding generics an error one use generic class function wb2401 wb2404 exceptions throw catch jumps into out try wb3001 wb3204 looking likely mistakes warnings unused variables unreachable implicit rounding byref aliasing wb4001 wb4003 language level features this version wasbas does support structure modules wb5001 wb5009 limits nesting depth source size compile time wb6002 wb6005 loading project json file entry wb6003 is warning wb9001 wb9003 compiler bug in please report together with caused"
+    },
+    {
+      "id": "compile-errors--reading-an-entry",
+      "chapter": "compile-errors",
+      "kind": "section",
+      "title": "Reading an entry",
+      "text": "Each entry starts with its code and the message template, which the checker fills in for your program. Under Cause, the entry says when the checker reports the code and what each placeholder stands for. The basic error= example that follows is checked rather than run. The checker must report that c…",
+      "words": "it be first problem so smallest shows exactly this mistake fix gives corrected output some codes come from a project of several files such as missing module or ambiguous name their examples show file chapter modules describes cannot trigger has no"
+    },
+    {
+      "id": "wb-1001",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB1001",
+      "text": "The lexer finds a character that cannot be part of any word, number, text or operator of WasBas. The {char} placeholder is that character, such as ! or @. The lexer skips the character and reads the rest of the line as usual. Programmers from other languages often write ! for \"not equal\", and WasBa…",
+      "words": "writes it directly after in 5 also gives this error use comparison operators are described"
+    },
+    {
+      "id": "wb-1002",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB1002",
+      "text": "A text starts with a quotation mark, and no closing quotation mark comes before the end of the line or the end of the file. The error points at the opening quotation mark. A text cannot run onto the next line. Two quotation marks in a row inside a text stand for one quotation mark, so \"\" does not c…",
+      "words": "close its"
+    },
+    {
+      "id": "wb-1003",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB1003",
+      "text": "A number has a form that the lexer cannot read. The {text} placeholder is the number as written, including its suffix. Typical cases are an exponent without digits, as in 1e, an underscore that does not stand between two digits, as in 1_, a letter that is not a hexadecimal digit after &H, and a dig…",
+      "words": "octal o percent sign with decimal point 2 5 also malformed or on starts write show"
+    },
+    {
+      "id": "wb-1004",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB1004",
+      "text": "A number is too large for the type that it must fit. The {text} placeholder is the number as written, and {type} is the type it must fit. A whole number without a suffix must fit Long, and a whole number with the suffix % must fit Integer. A number with an exponent must fit Double, so 1e999 is also…",
+      "words": "limits of types are described in declare variable value or choose fits"
+    },
+    {
+      "id": "wb-1005",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB1005",
+      "text": "A block comment starts with /', and no '/ closes it later in the file. The comment runs to the end of the file, so the error points at its start. A block comment may run over several lines, and the line it ends on continues as usual. Close the comment with '/:",
+      "words": ""
+    },
+    {
+      "id": "wb-1006",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB1006",
+      "text": "A line that starts with '$ is a metacommand. WasBas knows the metacommands '$DIALECT, '$DYNAMIC and '$STATIC. The {name} placeholder is the word after '$, as written. A metacommand must be the first thing on its line, and it is a plain comment everywhere else. For '$DIALECT with a value that WasBas…",
+      "words": "does not know holds whole qb gives wb4001 instead space quotation mark an ordinary"
+    },
+    {
+      "id": "wb-1007",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB1007",
+      "text": "The line continuation _ joins the next line to the current one, so it must be the last character on its line. Trailing spaces and tabs are allowed after it. When other text follows _ on the line, the lexer drops the underscore and reads the rest of the line as usual. Move the underscore to the end…",
+      "words": "continue expression"
+    },
+    {
+      "id": "wb-1010",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB1010",
+      "text": "The parser needed a particular piece of text and found another one. The {expected} placeholder names what the parser needed, such as expression, variable, label, '=', 'As <type>', 'In' or number or string. The {found} placeholder names the token that it found: a word or a symbol in quotation marks,…",
+      "words": "end line file literal 5 stops before its is complete most common cause error then points at write second operand on same"
+    },
+    {
+      "id": "wb-1011",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB1011",
+      "text": "A statement starts with a token that no statement can start with. The {found} placeholder names the token in the same way as WB1010: '=', ')', number '5' or string literal. A common cause is a line that continues an earlier assignment after a line break, so that the = stands alone at the start of i…",
+      "words": "its rest skipped put name front"
+    },
+    {
+      "id": "wb-1012",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB1012",
+      "text": "A statement is complete, but more text follows it on the same line. The {found} placeholder is the first token of that text. The usual cause is a missing & between two pieces of text. Another cause is a missing : between two statements on one line. Join the text and the number with &:",
+      "words": ""
+    },
+    {
+      "id": "wb-1013",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB1013",
+      "text": "A block was opened, and the file reached a point where its closing words belong but are missing. The {opener} placeholder is the word that opened the block, such as If, For, Do, While, Select, Sub, Function, Type, Class, Enum, Interface, Property, Operator or Try. The {closer} placeholder is the wo…",
+      "words": "should end it next loop wend catch finally still open when starts gives this error too points at opening add line after last statement of"
+    },
+    {
+      "id": "wb-1014",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB1014",
+      "text": "A closing word appears where no block of its kind is open. The {closer} placeholder is the closing word, such as End If, Next, Loop, Wend, Else, ElseIf, Catch or Finally, and {opener} is the kind of block that it belongs to. A typical cause is an End If that was left behind after an If block was re…",
+      "words": "removed statement dropped remove stray line keep with own"
+    },
+    {
+      "id": "wb-1015",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB1015",
+      "text": "The name after Next is not the variable of the For loop that it closes. The {found} placeholder is the name after Next, and {expected} is the loop variable of the For. A Next without a name is always accepted, and the name is optional. Write the name of the loop variable after Next, or leave the na…",
+      "words": "out"
+    },
+    {
+      "id": "wb-1016",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB1016",
+      "text": "A Do loop has its test at both ends: a Do While or Do Until line, and a Loop While or Loop Until line. The loop would test the condition twice, so WasBas allows the test at one end only. The error points at the test on the Loop line. Keep the test at the top only, and let Loop stand alone:",
+      "words": ""
+    },
+    {
+      "id": "wb-1017",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB1017",
+      "text": "Case Else catches every value that no other Case catches, so it must be the last Case of its Select Case. A Case line after Case Else is an error. The error points at the Case that comes too late. Move Case Else to the bottom:",
+      "words": ""
+    },
+    {
+      "id": "wb-1018",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB1018",
+      "text": "An If block has its clauses in a fixed order: the If line, any number of ElseIf lines, and at most one Else line, which comes last. The {clause} placeholder is ElseIf or Else, and it names the clause that stands in the wrong place. The error points at that clause. Put the ElseIf before the Else:",
+      "words": ""
+    },
+    {
+      "id": "wb-1019",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB1019",
+      "text": "A declaration stands where only statements are allowed. The {kind} placeholder names the declaration. Public and Private are not allowed inside a Sub, a Function or any other block. Type is not allowed inside a Sub or a Function. Class, Enum and Interface are not allowed inside a procedure or anoth…",
+      "words": "another error points at keyword visibility types of module belong to its top level declare variable"
     },
     {
       "id": "wb-1020",
@@ -8960,6 +9104,878 @@
       "title": "WB1021",
       "text": "A Continue statement names a kind of loop that does not surround it. Continue For belongs inside a For or For Each loop, Continue Do inside a Do loop, and Continue While inside a While loop. The loop may be several levels out; Continue then goes on with the next pass of that loop. Only loops can be…",
       "words": "continued followed by any other word such as sub is error wb1010 instead name stands in"
+    },
+    {
+      "id": "wb-1022",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB1022",
+      "text": "A Return with a value stands inside a Sub. A Sub does not return a value, so the value has nothing to go to. The error points at the Return. Remove the value. If the procedure must return a value, declare it as a Function with As and a result type, as chapter procedures describes:",
+      "words": ""
+    },
+    {
+      "id": "wb-1023",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB1023",
+      "text": "A Return without a value stands inside a Function. A Function must return a value, so the Return needs one. The error points at the Return. Give the Return the value that the caller expects:",
+      "words": ""
+    },
+    {
+      "id": "wb-1024",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB1024",
+      "text": "A Return stands outside every Sub and Function, for example at the top level of a module. A Return ends a procedure, and at the top level there is no procedure to end. The error points at the Return. Put the Return inside a Sub, and call the Sub:",
+      "words": ""
+    },
+    {
+      "id": "wb-1025",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB1025",
+      "text": "An Option statement names an option that WasBas does not know. The {name} placeholder is the name as written. The two options are Explicit, with On or Off, and Checked, with On or Off. The statements are described in structure. Names such as Strict are not options of WasBas. Use Option Explicit On,…",
+      "words": "leave out"
+    },
+    {
+      "id": "wb-1026",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB1026",
+      "text": "An Option statement stands after another statement. Only comments and blank lines may come before the Option lines of the file. The error points at the Option keyword. Move the Option statement to the top of the file:",
+      "words": ""
+    },
+    {
+      "id": "wb-1027",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB1027",
+      "text": "A single-line If takes only simple statements after Then. The {kind} placeholder names the statement that cannot stand there: For, Do, While, Select, Sub, Function, Type, Try, Class, Interface, Enum, Property or Operator. Those statements need their own lines, with their closing words. The error po…",
+      "words": "points at keyword put loop on its as block write needs"
+    },
+    {
+      "id": "wb-1028",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB1028",
+      "text": "A Case line stands outside a Select Case block. Each Case belongs to a Select Case, and written inside an If block it has no block to belong to. The error points at the Case. Write Select Case n where the If stands, as chapter control-flow describes:",
+      "words": ""
+    },
+    {
+      "id": "wb-1029",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB1029",
+      "text": "A field of a Type has no As clause. The {name} placeholder is the name of the field. Every field needs its type, so the line must read name As type, as chapter user-types describes. Give the field its type:",
+      "words": ""
+    },
+    {
+      "id": "wb-1030",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB1030",
+      "text": "An Import statement stands after another statement. The Import statements must come before all other statements of the file, except the Option statements. The checker drops the misplaced Import, so the names of that module are not available in the file. The error points at the Import keyword. Move…",
+      "words": "to top example below has a second it is project as chapter modules describes"
+    },
+    {
+      "id": "wb-1031",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB1031",
+      "text": "A word stands in a block where it is not allowed. The {member} placeholder is the word, and {container} names the block that is open, such as Class 'Counter', Enum 'Color' or Interface 'Shape'. A class body takes fields, procedures, properties and operators, and an enum takes member names only. An…",
+      "words": "method property headers statement print inside inherits line after first therefore error points at keep use"
+    },
+    {
+      "id": "wb-1032",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB1032",
+      "text": "A positional argument follows a named argument in a call. Named arguments, written with :=, may follow the positional ones, and they may come in any order. A positional argument after a named one has no clear parameter, so the error points at that argument. The rules of named arguments are describe…",
+      "words": "described chapter procedures put first it"
+    },
+    {
+      "id": "wb-2001",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2001",
+      "text": "A name is used but never declared. The {name} placeholder is the name as written. With Option Explicit On, which is the default, every name must be declared before its first use. A misspelled name is the usual cause. Names that begin with two underscores are reserved for WasBas, so declaring one of…",
+      "words": "them gives this error too off an undeclared becomes double at described in types write it was"
+    },
+    {
+      "id": "wb-2002",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2002",
+      "text": "A name is declared twice in the same scope. The {name} placeholder is the name. The scope may be a block, the parameter list of a Sub or Function, the fields of a Type, or the top level of a module. The second declaration is the error, and the first one keeps its meaning. Procedures with the same n…",
+      "words": "but different parameters are overloads they not an this kind wb2125 describes case identical lists give variable own"
+    },
+    {
+      "id": "wb-2003",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2003",
+      "text": "The name on the left of =, or the target of an Input, has no storage that can change. The {name} placeholder is the name. A Const constant cannot be assigned, and neither can the name of a Sub or Function, or a read-only member of a class. The name must be a variable, a parameter or a result variab…",
+      "words": "declare with dim when value"
+    },
+    {
+      "id": "wb-2004",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2004",
+      "text": "A statement calls a name that is not a Sub or Function. The {name} placeholder is the name. A statement that starts with a name and has no = is a call of a Sub. A name with parentheses in an expression is a call of a Function. A variable called with arguments gives this error, because a variable is…",
+      "words": "procedure points at if you meant to assign value write"
+    },
+    {
+      "id": "wb-2005",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2005",
+      "text": "A Sub is used where a value is needed, for example on the right of = or as the initial value of a Dim. The {name} placeholder is the name of the Sub. Only a Function returns a value. The error points at the name. Declare the procedure as a Function, and call it with its parentheses:",
+      "words": ""
+    },
+    {
+      "id": "wb-2006",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2006",
+      "text": "The {name} placeholder is a name that is not a type. The usual causes are a misspelled type name and a type from another language. The built-in types of WasBas are described in types, and a class, a Type or an enum that you declare is a type too. Use a type that WasBas has, such as Integer for a wh…",
+      "words": "whole number"
+    },
+    {
+      "id": "wb-2007",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2007",
+      "text": "A GoTo names a label that does not exist in the same procedure. The {name} placeholder is the name after GoTo. A label is a name followed by a colon at the start of a line. The error points at the name after GoTo. Jump to the label that exists:",
+      "words": ""
+    },
+    {
+      "id": "wb-2008",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2008",
+      "text": "Two labels in the same procedure have the same name. The {name} placeholder is that name. The error points at the second label, and a GoTo to that name would not know which label it means. Give the second label its own name:",
+      "words": ""
+    },
+    {
+      "id": "wb-2009",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2009",
+      "text": "A declaration gives no type and no initial value, so the checker cannot tell which type the name should have. The {name} placeholder is the name. The declaration may be a Dim without As and without an initializer, a parameter without As, or a Function without an As clause for its result. The error…",
+      "words": "points at add"
+    },
+    {
+      "id": "wb-2010",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2010",
+      "text": "A call gives too many or too few arguments. The {name} placeholder is the procedure or builtin that is called. The {expected} placeholder is the number of arguments it takes, such as 1, 4 to 5 or 2 or more, and {got} is the number that the call gives. Optional parameters may be left out, and every…",
+      "words": "required parameter must given named count are described in its entry part v give function one argument"
+    },
+    {
+      "id": "wb-2011",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2011",
+      "text": "A builtin or an overloaded procedure is called with arguments that none of its versions accepts. The {name} placeholder is the name, and {args} lists the types of the arguments that the call gives, such as Integer, Integer. A typical case is a builtin that needs text, such as Left, which is given a…",
+      "words": "number first argument example shows error points at give function"
+    },
+    {
+      "id": "wb-2012",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2012",
+      "text": "Once a parameter is Optional, every parameter after it must be Optional too. The {name} placeholder is the first parameter that is required and stands after an optional one. The error points at that parameter. The rule of optional parameters is described in chapter procedures. Put the required para…",
+      "words": ""
+    },
+    {
+      "id": "wb-2013",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2013",
+      "text": "An Optional parameter has no default value, or its default is not a constant. The {name} placeholder is the parameter. A default such as a function call is not a constant. A default that names a variable gives WB2001 instead, because the variable is not in scope where the parameter is declared. Giv…",
+      "words": "give literal"
+    },
+    {
+      "id": "wb-2014",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2014",
+      "text": "The target of a statement must be a variable, an array element or a field. The {what} placeholder names the statement: Assignment, Input, Line Input or Read. A call of a Function or any other expression is not a target, and the error points at it. Read the result of the call into a variable, and as…",
+      "words": "assign to"
+    },
+    {
+      "id": "wb-2015",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2015",
+      "text": "A ByRef parameter must receive a variable of exactly the same type. The {param} placeholder is the parameter, {to} is its type, and {from} is the type of the argument. The argument is copied back into the variable after the call, so the types must match. The error points at the argument. Declare th…",
+      "words": "with"
+    },
+    {
+      "id": "wb-2016",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2016",
+      "text": "Static declares a variable that keeps its value between calls, and it is allowed only inside a Sub or a Function. A Static at the top level of a module has no procedure to keep a value for. The error points at the keyword. Move the declaration into a Sub, and call the Sub twice:",
+      "words": ""
+    },
+    {
+      "id": "wb-2101",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2101",
+      "text": "A value has a type that does not convert to the type the place needs. The message gives both types. {from} is the type of the value, and {to} is the type that the place needs. The check reports this code in these places: an argument of a Sub or Function call, or of a constructor, whose parameter ha…",
+      "words": "another return differs as for start end step loop variable optional default wrong set accessor property than target input read when it number string print cannot show such object class assignment initial wb2104 instead loses data long stored integer wb2105 pass twice 21 comes text example with val chapter shows"
+    },
+    {
+      "id": "wb-2102",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2102",
+      "text": "An operator does not accept the two types it is given. {op} is the operator symbol, and {left} and {right} are the types of its operands. + joins two String values, and the arithmetic operators work on numbers. So a + between a String and a number is an error, and so is a - between two String value…",
+      "words": "same message appears for case that subject cannot be compared with enum text converts you chapter lists each one takes use to join"
+    },
+    {
+      "id": "wb-2103",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2103",
+      "text": "A unary operator does not accept the type of its operand. {op} is the operator and {type} is the type of the operand. The sign operators - and + need a number, and Not needs a Boolean or an integer type. A String takes neither, so -name for a String variable is an error. Operators that a class decl…",
+      "words": "declares with are checked against their declaration instead see enums negate value must be before minus applied"
+    },
+    {
+      "id": "wb-2104",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2104",
+      "text": "A value is stored in a place of another type. The message gives the type of the value as {from} and the type of the place as {to}. This is the code for an assignment, for the initial value of a Dim, and for the target of Line Input, which must be a String. It also appears when an array literal has…",
+      "words": "element that does not fit name with takes rank text numbers never convert by themselves so assigning integer error number enum variable use ctype explicit conversion chapter enums operators shows store"
+    },
+    {
+      "id": "wb-2105",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2105",
+      "text": "A value of a wider type is stored in a narrower one, and the value may lose data. The message gives the types, and {fn} names the explicit conversion that says you accept the loss. The conversion functions are CInt for an Integer, CLng for a Long, CSng for a Single and CDbl for a Double. The order…",
+      "words": "from narrow to wide some conversions allowed without constant fits accepted whole number rounded with warning wb3101 compound assignment such as count big reports this code when result does not fit target same say"
+    },
+    {
+      "id": "wb-2106",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2106",
+      "text": "A condition must be a Boolean or a number. {type} is the type of the condition that the statement tests. An If, ElseIf, While or Do loop test with a String gives this error, because a String is neither. Write a comparison such as answer = \"yes\", which gives a Boolean. Chapter decisions describes th…",
+      "words": "conditions compare text value you expect"
+    },
+    {
+      "id": "wb-2107",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2107",
+      "text": "A name is followed by parentheses and a subscript, but the name is not an array. {name} is the name. A variable that holds one value, such as an Integer, cannot be indexed. The same message comes from ReDim and Erase when they name something other than an array. Declare the array with bounds, or wi…",
+      "words": "for dynamic chapter arrays shows then index it"
+    },
+    {
+      "id": "wb-2108",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2108",
+      "text": "An array is indexed with a different number of subscripts than its dimensions. {name} is the array, {expected} is the number of its dimensions, and {got} is the number of subscripts in the expression. Each dimension takes one subscript, and the subscripts are separated by commas, as in grid(2, 3).…",
+      "words": "chapter arrays describes give for"
+    },
+    {
+      "id": "wb-2109",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2109",
+      "text": "The bounds of an array field in a TYPE are part of the size of the TYPE, so the compiler needs them when the program is compiled. {name} is the field. A bound must be a constant. A number or a Const is accepted, and a function call such as Len(\"abc\") is not, because the compiler does not run functi…",
+      "words": "functions while it compiles chapter user types describes fields use"
+    },
+    {
+      "id": "wb-2110",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2110",
+      "text": "A field is read or written through a TYPE value, but the TYPE has no field of that name. {type} is the name of the TYPE, and {field} is the name that the program uses. Names are not case sensitive, so Y finds the field y. A different spelling, or a field that was never declared, gives this error. C…",
+      "words": "chapter user types shows fields use declares"
+    },
+    {
+      "id": "wb-2111",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2111",
+      "text": "A dot follows a value that has no fields and no members. {type} is the type of the value before the dot. The dot works on TYPE values, on objects of classes and interfaces, and on the names of modules and enums. After a plain value, such as a number or a String, it has no meaning, so the compiler r…",
+      "words": "reports this code use itself read member object holds"
+    },
+    {
+      "id": "wb-2112",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2112",
+      "text": "A Const declaration, the initial value of a Static variable and a constant member of a class need a value that is known when the program is compiled. A call to a builtin, such as Millisecs, has no value at that time. A variable in the expression is not visible in a Const initializer either, and it…",
+      "words": "gives wb2001 instead this code use number or another rules are chapter variables give"
+    },
+    {
+      "id": "wb-2113",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2113",
+      "text": "A constant value does not fit in the type it is given to. {type} is that type. A literal is a constant, and so is the result of folding a constant expression. A literal with the magnitude one past the largest value of its type is accepted only directly after a minus sign, as chapter types explains.…",
+      "words": "long such 3000000000 an integer this error comes overflow const gives same message use for larger"
+    },
+    {
+      "id": "wb-2114",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2114",
+      "text": "A constant expression divides by zero, so it has no value. The integer division operator \\ is the case that this entry shows: 10 \\ 0 in a Const cannot be computed while the program is compiled. At run time the same division stops the program with runtime error 11, unless a Try block catches it, as…",
+      "words": "chapter errors divide number not"
+    },
+    {
+      "id": "wb-2115",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2115",
+      "text": "The variable of a For loop must be a numeric variable, such as an Integer, a Long, a Single or a Double. A String, a Boolean or a Const as the loop variable gives this error. A Next that names another variable is reported as WB1015 instead. Chapter loops describes the loop. Declare the loop variabl…",
+      "words": "number"
+    },
+    {
+      "id": "wb-2116",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2116",
+      "text": "A ReDim names an array with fixed bounds, such as Dim f(3) As Integer. Only a dynamic array, declared with () and no bounds, can be resized. {name} is the array. A fixed array keeps its bounds for its whole life. Chapter arrays describes both kinds of array. Declare the array as dynamic, allocate i…",
+      "words": "it resize"
+    },
+    {
+      "id": "wb-2117",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2117",
+      "text": "A ReDim gives an array a different number of dimensions from the one it was declared with. {name} is the array, {from} is its number of dimensions, and {to} is the number of dimensions in the ReDim. The declaration Dim m(,) has two dimensions, so a ReDim m(3) with one subscript is an error. Resizin…",
+      "words": "resizing keeps rank only bounds change give for each dimension"
+    },
+    {
+      "id": "wb-2118",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2118",
+      "text": "A TYPE contains itself, either directly or through another TYPE or through a fixed array field. The size of such a TYPE would be infinite, because each value would hold another value of the same kind. {name} is the TYPE at which the cycle was found. For a structure that links to another item of its…",
+      "words": "own use class an object reference so holds only link chapter classes describes objects declare as"
+    },
+    {
+      "id": "wb-2119",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2119",
+      "text": "Two imported modules each have a Public name of the same spelling, and the program uses the name without a module name in front of it. The compiler cannot tell which one is meant. {name} is the name, and {modules} lists the modules that have it, separated by commas. A Public type name in two module…",
+      "words": "gives error put as alpha label chapter shows qualify use with comes from"
+    },
+    {
+      "id": "wb-2120",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2120",
+      "text": "A name is used with a module name in front of it, such as Helper.Total, and the module has no Public declaration of that name. {module} is the module and {name} is the name. The name may be misspelled, or the module may not declare it at all. When the module does declare the name, but without Publi…",
+      "words": "compiler reports wb2121 instead qualified type have gives this code too use declares which value"
+    },
+    {
+      "id": "wb-2121",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2121",
+      "text": "A name is declared Private in the module that holds it, and another module uses it through the module name. {name} is the name and {module} is the module. A name at the top level of a module is Private unless it is marked Public, so other modules cannot read it. Chapter modules describes Public and…",
+      "words": "mark variable importing may"
+    },
+    {
+      "id": "wb-2122",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2122",
+      "text": "A member is read or called on a value whose type has no member of that name. {type} is the type and {name} is the member name. Err has only the members Number and Description, so {type} is Err here and {name} is Message. The text of a caught error comes from Err.Description, or from the exception o…",
+      "words": "object catch clause with receives chapter errors describes objects which describe"
+    },
+    {
+      "id": "wb-2123",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2123",
+      "text": "A member is used from code that its access does not allow. {name} is the member, {access} is its access, such as Private or Protected, and {type} is the class or TYPE that declares it. A Private member is visible only inside its own class. A Protected member is visible also inside the classes that…",
+      "words": "inherit constructor public gives this when new outside chapter describes read change value through method with total"
+    },
+    {
+      "id": "wb-2124",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2124",
+      "text": "A call matches two or more overloads of the same name equally well, so the compiler cannot choose one. {name} is the name of the procedure and {count} is the number of overloads that fit. The compiler prefers the overload whose parameter types match the arguments exactly. Otherwise it accepts one t…",
+      "words": "needs only widening conversions such as an integer passed double when each need in different argument neither better ambiguous example below has situation with both values pass second then first fits"
+    },
+    {
+      "id": "wb-2125",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2125",
+      "text": "Two procedures have the same name and the same parameter types, so a call could not tell them apart. {name} is the name that is declared twice. Overloads differ in the types of their parameters. The names of the parameters do not make two overloads different. The error is reported at the second dec…",
+      "words": "declaration chapter describes give procedure another type"
+    },
+    {
+      "id": "wb-2126",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2126",
+      "text": "A named argument, such as z:=3, names a parameter that the procedure does not have. {proc} is the procedure, and {name} is the name in the call. Names of parameters are matched without regard to case. The same message comes from a named argument of a builtin function. Check the spelling against the…",
+      "words": "declaration see chapter procedures for arguments declares"
+    },
+    {
+      "id": "wb-2127",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2127",
+      "text": "The same parameter receives two arguments. This happens when a positional argument and a named argument both give the value of one parameter, or when two named arguments name the same parameter. {name} is the parameter. Each parameter takes one argument, so one of the two must go. Give each paramet…",
+      "words": "here are"
+    },
+    {
+      "id": "wb-2128",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2128",
+      "text": "A ParamArray parameter must be the last parameter, and it must be a one-dimensional array. The ParamArray collects all the arguments that are left over, so a parameter after it could never receive a value. The error is reported at the parameter that is wrong. Chapter procedures describes ParamArray…",
+      "words": "put add up values in loop"
+    },
+    {
+      "id": "wb-2129",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2129",
+      "text": "A For Each loop walks an array, or a collection that has a Count property and a default Item property. {type} is the type of the value after In. A String has neither, so For Each cannot walk its characters. A Set has a Count but no way to read an item by its position, so For Each cannot walk it eit…",
+      "words": "either chapter collections describes list which holds items order they were added"
+    },
+    {
+      "id": "wb-2130",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2130",
+      "text": "The compiler cannot give an array literal, such as {1, 2, 3}, an element type when it has no items, or when its items have different types. An empty literal {} has no items to take a type from. A literal such as {1, \"two\"} has a number and a String, and no single type fits both. Give the array a ty…",
+      "words": "with in declaration dim words one all"
+    },
+    {
+      "id": "wb-2131",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2131",
+      "text": "The operator Is compares two references, which are objects of classes and interfaces, or Nothing. {op} is the operator, which is Is, IsNot or TypeOf, and {type} is the type of the operand that is not a reference. A number, a String, a Boolean or a TYPE value is not an object, so Is cannot compare i…",
+      "words": "it such values with chapter describes their"
+    },
+    {
+      "id": "wb-2132",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2132",
+      "text": "A cast cannot convert the operand to the target type. {cast} is the name of the cast, CType, DirectCast or TryCast. {from} is the type of the operand, and {to} is the target type. CType converts between numbers, Booleans, enums and classes, but it does not read a number from text. The reading of te…",
+      "words": "job val which gives that starts with chapter operators describes"
+    },
+    {
+      "id": "wb-2201",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2201",
+      "text": "A class inherits from itself, so it has no base class to start from. {name} is the class. The same check also finds a longer loop, such as class A inheriting from B while B inherits from A. The compiler reports one loop once, at the Inherits line of one of its classes, and it stops the loop there.…",
+      "words": "inherit different must be declared own"
+    },
+    {
+      "id": "wb-2202",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2202",
+      "text": "An Inherits line names something that is not a class. {name} is that name. A TYPE, an enum, an interface or a procedure are examples. A class can inherit from a class only, and an interface is taken with Implements. The same message comes from New applied to a name that is not a class. Chapter inhe…",
+      "words": "inheritance describes declare base as"
+    },
+    {
+      "id": "wb-2203",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2203",
+      "text": "An Implements line names something that is not an interface. {name} is that name. Implements takes interfaces only, and a class is not one, however many members it has. Use Inherits to build on a class. Chapter interfaces describes interfaces. Declare the contract as an interface, and implement it:",
+      "words": ""
+    },
+    {
+      "id": "wb-2204",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2204",
+      "text": "A class inherits from a class that is declared NotInheritable. {name} is the derived class and {base} is the base class. A NotInheritable class is final, so no class can extend it. Chapter inheritance describes the modifiers of inheritance. Remove NotInheritable from the base class, and inherit fro…",
+      "words": ""
+    },
+    {
+      "id": "wb-2205",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2205",
+      "text": "New is used on a MustInherit class. {name} is that class. A MustInherit class is a pattern for the classes that inherit from it, and it cannot have objects of its own. Its MustOverride members have no code, so a new object would be incomplete. Create an object of a derived class instead. Chapter in…",
+      "words": "inheritance describes inherits shape"
+    },
+    {
+      "id": "wb-2206",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2206",
+      "text": "A class does not provide a member that an interface or a base class requires. {name} is the class, {member} is the missing member, and {owner} is the interface or the base class that declares it. The check looks for a Public member with the same name and parameters, so a Private method with the sam…",
+      "words": "count chapter interfaces describes members of add return type as"
+    },
+    {
+      "id": "wb-2207",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2207",
+      "text": "A member is marked Overrides, but no base class has an Overridable member, or a MustOverride member, with the same name and parameters. {name} is the member. The keyword Overrides promises that the member replaces a member of the base class, and that promise cannot be kept here. Mark the base membe…",
+      "words": "remove so derived may replace it"
+    },
+    {
+      "id": "wb-2208",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2208",
+      "text": "A method in a derived class has the name and parameters of an Overridable method of its base class, but it does not say Overrides. Without the keyword the method would hide the base method, and the compiler asks for the keyword so that the replacement is intended. {name} is the member, and {base} i…",
+      "words": "chapter inheritance describes overriding write front"
+    },
+    {
+      "id": "wb-2209",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2209",
+      "text": "An instance member is used where no object exists to hold it. {name} is the member. Three cases give this code: an instance member is reached through the class name, as in Ticket.Label(); Me is used in a Shared member; and MyBase is used outside an instance member of a derived class. Create an obje…",
+      "words": "with new first then use its members chapter classes describes call method"
+    },
+    {
+      "id": "wb-2210",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2210",
+      "text": "MyBase.New calls the constructor of the base class. It must be the first statement of a constructor, so that the base class is built before the derived class runs any code. The same message comes from MyBase.New in a procedure that is not a constructor. Chapter inheritance describes constructors. C…",
+      "words": "call and then do rest work"
+    },
+    {
+      "id": "wb-2211",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2211",
+      "text": "A derived class has a constructor that does not call MyBase.New with arguments, or it has no constructor at all, and the base class has no constructor without parameters. The compiler must know which base constructor runs first, and it cannot choose one by itself. {base} is the base class. A derive…",
+      "words": "any gets this error too when its only constructors argument as statement"
+    },
+    {
+      "id": "wb-2212",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2212",
+      "text": "An Operator must take at least one parameter of the type that declares it, which is a class or a TYPE. {op} is the operator symbol and {type} is the declaring type. An operator for two Integer values would change the arithmetic of every program, so the compiler refuses it inside a class. Chapter en…",
+      "words": "enums operators describes as return object"
+    },
+    {
+      "id": "wb-2213",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2213",
+      "text": "An operator has the wrong number of parameters. {op} is the operator, and {expected} is the number it needs. A binary operator such as * takes two parameters. The operators + and - take one parameter when they are unary, and two when they are binary. The operator Not takes one parameter. Chapter en…",
+      "words": "enums describes forms give its money"
+    },
+    {
+      "id": "wb-2214",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2214",
+      "text": "A modifier is written on a member that does not allow it. {modifier} is the modifier, and {what} names the kind of member. Examples are Overridable on a member of a TYPE, which cannot inherit, Shared on a constructor, and ReadOnly on a method. Other cases are MustOverride in a class that is not Mus…",
+      "words": "mustinherit default property without parameters chapter classes lists modifiers where each one may stand remove has no inheritance so needs"
+    },
+    {
+      "id": "wb-2215",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2215",
+      "text": "An enum member has a value that is not an Integer constant. {name} is the member. A value such as 1.5 or \"g\" is not accepted. A member without a value takes the value of the member before it plus 1, and the first member is 0 if it has no value. Chapter enums-operators describes enums. Give the memb…",
+      "words": "whole number"
+    },
+    {
+      "id": "wb-2216",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2216",
+      "text": "A property with a Set accessor needs a Get accessor as well, because the property must be readable. {name} is the property. The same message comes from an auto-property, which has no accessors of its own, when it is given parameters. Chapter classes describes properties. Add the Get accessor that r…",
+      "words": "returns value"
+    },
+    {
+      "id": "wb-2217",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2217",
+      "text": "A lambda parameter has no As type, and the lambda has no target that gives one. {name} is the parameter. A lambda takes the types of its parameters from an As on the parameter or from the function type that the lambda is assigned to. When neither gives a type, the compiler cannot infer it. Chapter…",
+      "words": "lambdas describes their targets declare variable with let take"
+    },
+    {
+      "id": "wb-2218",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2218",
+      "text": "A lambda uses a parameter that its procedure receives ByRef. {name} is the parameter. A ByRef parameter refers to the caller's variable, and the lambda may run after the procedure has returned. The reference would then be gone, so the compiler does not let a lambda capture it. Chapter lambdas descr…",
+      "words": "describes captured values copy value into local change store result back"
+    },
+    {
+      "id": "wb-2219",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2219",
+      "text": "A generic class or a generic type is used with a different number of type arguments from the number it declares. {name} is the name, {expected} is the number of type arguments it needs, and {got} is the number that the program gives. A generic class named without any arguments has {got} set to 0, b…",
+      "words": "because template not given gets an chapter generics describes classes give its argument"
+    },
+    {
+      "id": "wb-2220",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2220",
+      "text": "The compiler cannot work out a type argument of a generic procedure from the arguments of a call. {name} is the type parameter and {proc} is the procedure. A type parameter is found from a parameter whose type uses it, such as T or Box(Of T). If no argument gives a candidate, the type argument must…",
+      "words": "be written after chapter generics describes inference rules write"
+    },
+    {
+      "id": "wb-2221",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2221",
+      "text": "MyBase calls a member of the base class that is declared MustOverride. {name} is the member. A MustOverride member has no body, so there is no code for MyBase to call. The derived class must write its own code for the member. Chapter inheritance describes MustOverride. Compute the area from the fie…",
+      "words": "fields without"
+    },
+    {
+      "id": "wb-2301",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2301",
+      "text": "A generic class or function is checked once for each list of type arguments that the program uses. Each of these instances is checked with the real types. When an instance has an error that appears only with those types, the compiler reports it as WB2301 at the place where the generic was used, and…",
+      "words": "message names placeholders mean name such half string same gives in ordinary procedure next calls division legal integer but no operator call supports operation change body so works every you use here gets number rules procedures are chapter generics"
+    },
+    {
+      "id": "wb-2401",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2401",
+      "text": "A Throw statement with a value, and a Catch clause with a type, must name an exception. An exception is an object of the class Exception or of a class that inherits from it. The compiler reports WB2401 when the type does not inherit from Exception. The placeholder {name} is the type that the progra…",
+      "words": "program used declared ordinary next throws such make write in call mybase new message its sub then accept chapter exceptions describes your own classes"
+    },
+    {
+      "id": "wb-2402",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2402",
+      "text": "A Throw with no expression rethrows the exception that a Catch clause is handling. It is allowed only inside a Catch block of the same procedure. Outside one, nothing is there to rethrow, and the compiler reports WB2402. A Catch block of an outer procedure does not count either. Throw an exception…",
+      "words": "value new creates receives bare useful when should pass on handler as chapter exceptions shows"
+    },
+    {
+      "id": "wb-2403",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2403",
+      "text": "A GoTo statement may jump only inside one part of a Try statement. The parts are the Try block, each Catch block, the Finally block and the code outside the Try statement. The compiler reports WB2403 when the label stands in another part than the GoTo. The jump then goes into a Try part from outsid…",
+      "words": "it out or to check runs program that has throw you wrote without them accepts same next jumps place also stay within but loop an exit is usually clearer here before backward until n reaches 3 rules chapter control flow entry for describes"
+    },
+    {
+      "id": "wb-2404",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2404",
+      "text": "A Finally block runs on every way out of its Try statement, so it may not leave the procedure or the loop that contains it. The compiler reports WB2404 for each statement of the Finally block that would leave it. The placeholder {stmt} names that statement: Return is reported as Return. Exit and Co…",
+      "words": "continue are with kind they name such sub do an which starts inside allowed because does next function returns value from move clean up keep in variable you after end then only print shows number space front directly"
+    },
+    {
+      "id": "wb-3001",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB3001",
+      "text": "This is a warning. The program still compiles and runs, but the variable does nothing. The compiler reports WB3001 for a variable that is declared and that no statement reads or assigns. The placeholder {name} is the name of the variable, as it was declared. Variables of an imported module that are…",
+      "words": "public exempt because other modules may use them never not get assignment counts next declares unused touches delete declaration need total stays if meant later remove until needed"
+    },
+    {
+      "id": "wb-3002",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB3002",
+      "text": "This is a warning. The statement can never run, so the compiler reports it. A statement that follows End, GoTo, Exit, Continue, Return or Throw cannot run until the next label. The compiler reports the first statement that does run in each such stretch, and only once. The checker ignores statements…",
+      "words": "do not code as const option data lines declarations of procedures classes types program has after delete move front if should rules unreachable are chapter control flow"
+    },
+    {
+      "id": "wb-3003",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB3003",
+      "text": "This is a warning. The program still compiles and runs. The compiler reports WB3003 when the body of a Function never gives it a value. The placeholder {name} is the name of the function. The check is less strict than the message suggests. It warns only when the body does not set the result anywher…",
+      "words": "anywhere which means that no return with assignment to appear in on some paths others gets from whose last statement end goto or throw also exempt next prints but chapter procedures describes"
+    },
+    {
+      "id": "wb-3101",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB3101",
+      "text": "This is a warning. The program still compiles and runs. The compiler reports WB3101 when a number with a fraction goes into a whole-number variable without a conversion function. The placeholders {from} and {to} are the two types, such as Double and Integer. The conversion rounds to the nearest who…",
+      "words": "of exactly one half even neighbor so 2 5 becomes 3 4 applies value in constant next stores an rounding not what states warns write cint which says that you want away prints same use clng long functions described chapter math"
+    },
+    {
+      "id": "wb-3204",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB3204",
+      "text": "This is a warning. The program still compiles, but the result may differ from QBasic. A parameter declared ByRef receives a copy of the variable when the call starts, and the copy goes back when the procedure ends. The compiler reports WB3204 in two cases, and the placeholders name the variable {na…",
+      "words": "proc that called plain passed twice one as p g second argument reported module level to body uses same next passes global total addto reads writes its give value it needs return new function below does not receive rules byval parameters are chapter procedures"
+    },
+    {
+      "id": "wb-4001",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB4001",
+      "text": "The program uses a feature that this version of WasBas does not support. The placeholder {feature} names the feature. The parser reports the unsupported statements and declarations, such as GoSub, On … GoTo, AddressOf, Handles, With, Structure, Module, Namespace, Event and WithEvents. The checker r…",
+      "words": "other features an assignment to whole fixed size array type suffix language take qb dialect which field json or $dialect line selects compiler then skips rest statement next use sub call it its name parentheses have replacements in select case for choice among several values code would called list is chapter control flow shows"
+    },
+    {
+      "id": "wb-4002",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB4002",
+      "text": "Two or more modules import each other, directly or through other modules, so that no order exists in which they can be loaded. The placeholder {cycle} is the chain of module names, joined with arrows, from the first module of the loop back to itself. The compiler reports the cycle at the Import sta…",
+      "words": "statement closes it next project has a main bas imports alpha beta again move declarations both need into third and let one then form line instead helpers nothing rules are chapter"
+    },
+    {
+      "id": "wb-4003",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB4003",
+      "text": "A module that another file imports may contain only declarations at its top level. The declarations are Dim, Const, Class, Sub, Function, Type, Interface and Enum, and Import statements. Any other statement, such as Print, has no clear time to run, because the module starts before the entry module…",
+      "words": "does compiler reports for each placeholder is name of holds main bas next project puts into imported remove from keep it in if program needs there"
+    },
+    {
+      "id": "wb-5001",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB5001",
+      "text": "The blocks of a procedure or the top level are nested more than 256 levels deep. A block is an If, a loop, a Select Case, a Try, a Sub or a Function, and each one inside another adds a level. The compiler reports WB5001 at the first block beyond the limit, and skips the statements inside it. The pl…",
+      "words": "placeholder no program normal size reaches that depth does reach usually has generated copied structure fix to split code into procedures which start their own nesting example shown because would need 257 part call them from outer may use its loops starts again"
+    },
+    {
+      "id": "wb-5002",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB5002",
+      "text": "An expression or a type reference is nested more than 512 levels deep. Nested parentheses are the usual cause. The placeholder {limit} is the limit, 512. The compiler reports WB5002 at the part of the expression that goes beyond the limit. No example is shown, because the example would need 513 nes…",
+      "words": "in one split into several statements each with dim variable holds intermediate result statement then nests only few"
+    },
+    {
+      "id": "wb-5003",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB5003",
+      "text": "The .bas files of a project together are larger than 2 MiB, which is 2097152 bytes. The compiler adds the sizes of the source text of all .bas files, and it does not count wasbas.json. The placeholder {limit} is the limit, 2097152. No example is shown, because the example would need more than 2 MiB…",
+      "words": "remove code that program longer uses keep large amounts data in file reads while runs instead"
+    },
+    {
+      "id": "wb-5004",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB5004",
+      "text": "A line of a source file has more than 10000 characters. The compiler counts characters, not bytes, so a line with accented letters reaches the limit with fewer bytes. The placeholder {line} is the number of the long line, counted from 1, and {limit} is the limit, 10000. The compiler reports WB5004…",
+      "words": "does parse this error comes before any other that no example shown because would be 10001 break into several statements text can built in string variable one part on each for"
+    },
+    {
+      "id": "wb-5005",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB5005",
+      "text": "A project has more than 200 .bas files. The placeholder {limit} is the limit, 200. The file wasbas.json does not count. No example is shown, because the example would need 201 files. Combine small modules that belong together into one module, and remove the files that the program does not use.",
+      "words": ""
+    },
+    {
+      "id": "wb-5006",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB5006",
+      "text": "The compiler did not finish within its time limit of 5 seconds. The placeholder {limit} is the limit in milliseconds. The compiler reports the time limit as 5000 ms. The compiler stops the check and reports this error in place of the other diagnostics of the program. A program that is normal in siz…",
+      "words": "size finishes well no example shown because takes longer than to compile would be too large for handbook make smaller remove generic instances deep nesting does need again when machine busy with work"
+    },
+    {
+      "id": "wb-5007",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB5007",
+      "text": "The WebAssembly module that the compiler produces is larger than 33554432 bytes, which is 32 MiB. The placeholder {limit} is the limit, 33554432. The check runs after the code is generated, so the program was accepted by the checker and only its compiled form is too large. No example is shown, beca…",
+      "words": "because a of size would be far for handbook reduce remove procedures it does not call do copy same into many places keep data in file read while"
+    },
+    {
+      "id": "wb-5008",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB5008",
+      "text": "The compiler runs only a few checks at once. The number is half the number of processors of the machine, and at least one. A check that waits for a free slot gives up when its time limit ends or its request is cancelled, and then it reports WB5008. The message has no placeholder. A program cannot c…",
+      "words": "cause this error by own text appears many compile requests run same such as several projects compiled together example shown again fewer other compiles are running if keeps coming back report with you were compiling"
+    },
+    {
+      "id": "wb-5009",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB5009",
+      "text": "The compiler creates one class or procedure for each list of type arguments of a generic class or function. These instances can create other instances. The compiler counts the nesting, and it stops at 16 levels with WB5009. The placeholder {limit} is the limit, 16. The usual cause is a generic clas…",
+      "words": "that an instance itself bigger argument time such as nest box t inside new then needs another chain never ends next program does give stays same in its own body here parameter chapter generics describes"
+    },
+    {
+      "id": "wb-6002",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB6002",
+      "text": "The file wasbas.json of a project cannot be used. The placeholder {detail} tells why. The compiler reports WB6002 in three cases: The file is not valid JSON. The detail is the message of the JSON reader. The file is larger than 65536 bytes (64 KiB). The detail says so. The dialect field names a dia…",
+      "words": "that known only empty value and default are accepted qb gives wb4001 instead because supported next manifest selects does exist reads invalid unknown vb no runnable example shown handbook s examples can contain bas files write with use or leave out"
+    },
+    {
+      "id": "wb-6003",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB6003",
+      "text": "This is a warning. The program still compiles and runs, but the manifest has a field that WasBas does not know. The placeholder {field} is the name of the field. A field in the options object is named options. and its name, so options.color is reported as 'options.color'. The names are compared wit…",
+      "words": "without regard to upper lower case json reader known fields entry dialect checked explicit next compiler reads unknown no runnable example shown because handbook s examples can contain only bas files delete or correct one described chapter modules"
+    },
+    {
+      "id": "wb-6004",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB6004",
+      "text": "The compiler cannot find the entry file, which is the file that starts the program. The entry is chosen in this order: the entry field of wasbas.json, then src/main.bas, then main.bas, and then the only .bas file of the project. A project with two or more .bas files and no main.bas has no entry, an…",
+      "words": "reports placeholder path it looked for when handbook show error as example because every ide always creates one appears user builds by hand without add imports other modules"
+    },
+    {
+      "id": "wb-6005",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB6005",
+      "text": "An Import statement names a module, and the project has no file for it. A module named Missing belongs in a file missing.bas in the same project. The placeholder {name} is the name in the Import statement, and {path} is the file that the compiler looked for. The compiler reports WB6005 at the Impor…",
+      "words": "next program imports does not have create with of put s declarations helper finds chapter modules describes how files are found"
+    },
+    {
+      "id": "wb-9001",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB9001",
+      "text": "This is an internal error, and it is a bug in WasBas. The compiler reports WB9001 when one of its own stages fails: the checker, the lowering to the intermediate form, or a safety check of the formatter. The placeholder {detail} says what failed. When a stage panics, the detail begins with panic:,…",
+      "words": "followed by text program normally cannot trigger no example shown because correct does not reach failing would have fix if you see report together that caused change around statement points compile again keeps coming back same full message"
+    },
+    {
+      "id": "wb-9002",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB9002",
+      "text": "This is an internal error, and it is a bug in WasBas. After one of the passes that transform the intermediate form of the program, the verifier found that the form is not valid. The placeholder {pass} is the name of the pass that ran last, and {detail} is what the verifier found. The compiler stops…",
+      "words": "reports no normally cannot trigger example shown because correct does produce invalid if you see report together with caused change compile again comes back"
+    },
+    {
+      "id": "wb-9003",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB9003",
+      "text": "This is an internal error, and it is a bug in WasBas. The compiler generates the WebAssembly module from the program, and then checks the module before it returns it. The placeholder {detail} is the message of that check. When the check fails, the compiler reports WB9003 and returns no module. A pr…",
+      "words": "normally cannot trigger example shown because correct produces valid if you see report together with caused change compile again comes back"
     }
   ]
 }

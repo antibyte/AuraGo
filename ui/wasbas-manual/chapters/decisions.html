@@ -88,7 +88,7 @@ x &gt;= 8 is False</pre>
 </figure>
 <p>The parentheses around each comparison are needed. The <code>&amp;</code> operator binds more tightly than a comparison, so
 <code>&quot;x = 7 is &quot; &amp; x = 7</code> would first join the text and the number, and then compare the text with 7. The
-WB2102 example in the section on common mistakes shows what the compiler reports for that line.</p>
+<a class="wbm-xref" href="#wb-2102" data-anchor="wb-2102">WB2102</a> example in the section on common mistakes shows what the compiler reports for that line.</p>
 <p>Numbers of different types compare by their value. An <code>Integer</code> and a <code>Double</code> that hold the same value are equal:
 <code>3 = 3.0</code> is <code>True</code>. Fractions need care, because most of them are stored with a small rounding error:</p>
 <figure class="wbm-example" data-example="decisions-4" data-mode="run">
@@ -236,7 +236,7 @@ big
 total is 0</pre>
 </figure>
 <p>A single-line <code>If</code> cannot hold a <code>For</code>, <code>Do</code>, <code>While</code> or <code>Select Case</code> statement. Use the block form for those. The
-compiler reports the mistake as WB1027.</p>
+compiler reports the mistake as <a class="wbm-xref" href="#wb-1027" data-anchor="wb-1027">WB1027</a>.</p>
 <h2 id="decisions--select-case">Select Case</h2>
 <p><code>If</code> with many <code>ElseIf</code> clauses tests one value again and again. <code>Select Case</code> is the better form when one value
 decides between several answers. It compares the value with each <code>Case</code> in turn, from top to bottom. The first <code>Case</code>
@@ -365,9 +365,9 @@ message in the IDE to find the line that needs the fix.</p>
 <span class="hl-kw">Dim</span> score <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">75</span>
 <span class="hl-kw">If</span> score <span class="hl-op">&gt;=</span> <span class="hl-num">50</span> <span class="hl-kw">Then</span>
     <span class="hl-kw">Print</span> <span class="hl-str">&quot;pass&quot;</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB1013</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-1013" data-anchor="wb-1013">WB1013</a>.</p>
 </figure>
-<p>The compiler reports WB1013, &quot;'If' is missing its 'End If'&quot;. The fix is to add the closing line after the last
+<p>The compiler reports <a class="wbm-xref" href="#wb-1013" data-anchor="wb-1013">WB1013</a>, &quot;'If' is missing its 'End If'&quot;. The fix is to add the closing line after the last
 statement of the block.</p>
 <h3 id="decisions--case-else-in-the-middle">Case Else in the middle</h3>
 <p><code>Case Else</code> catches every value that no other <code>Case</code> catches, so it must come last. A <code>Case</code> after it is an error:</p>
@@ -381,9 +381,9 @@ statement of the block.</p>
     <span class="hl-kw">Case</span> <span class="hl-num">2</span>
         <span class="hl-kw">Print</span> <span class="hl-str">&quot;two&quot;</span>
 <span class="hl-kw">End</span> <span class="hl-kw">Select</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB1017</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-1017" data-anchor="wb-1017">WB1017</a>.</p>
 </figure>
-<p>The compiler reports WB1017, &quot;'Case Else' must be the last Case&quot;. The fix is to move <code>Case Else</code> to the bottom.</p>
+<p>The compiler reports <a class="wbm-xref" href="#wb-1017" data-anchor="wb-1017">WB1017</a>, &quot;'Case Else' must be the last Case&quot;. The fix is to move <code>Case Else</code> to the bottom.</p>
 <h3 id="decisions--case-outside-select-case">Case outside Select Case</h3>
 <p>Each <code>Case</code> line belongs to a <code>Select Case</code> block. Written inside an <code>If</code> block, it has no block to belong to:</p>
 <figure class="wbm-example" data-example="decisions-20" data-mode="error">
@@ -394,9 +394,9 @@ statement of the block.</p>
     <span class="hl-kw">Case</span> <span class="hl-num">2</span>
         <span class="hl-kw">Print</span> <span class="hl-str">&quot;two&quot;</span>
 <span class="hl-kw">End</span> <span class="hl-kw">If</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB1028</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-1028" data-anchor="wb-1028">WB1028</a>.</p>
 </figure>
-<p>The compiler reports WB1028, &quot;'Case' is only allowed inside 'Select Case'&quot;. The fix is to write <code>Select Case n</code>
+<p>The compiler reports <a class="wbm-xref" href="#wb-1028" data-anchor="wb-1028">WB1028</a>, &quot;'Case' is only allowed inside 'Select Case'&quot;. The fix is to write <code>Select Case n</code>
 where the <code>If</code> stands, or to use <code>If n = 2 Then</code> with its own statements.</p>
 <h3 id="decisions--comparing-text-with-a-number">Comparing text with a number</h3>
 <p>Two values can be compared only when their types fit together. Here the <code>&amp;</code> operator runs before the comparison, so
@@ -406,9 +406,9 @@ the line compares the text with the number 7:</p>
 <pre class="wbm-code"><code><span class="hl-com">' Mistake: &amp; binds more tightly than =, so this compares text with 7</span>
 <span class="hl-kw">Dim</span> x <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">7</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;x = 7 is &quot;</span> <span class="hl-op">&amp;</span> x <span class="hl-op">=</span> <span class="hl-num">7</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2102</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2102" data-anchor="wb-2102">WB2102</a>.</p>
 </figure>
-<p>The compiler reports WB2102, &quot;Operator '=' is not defined for String and Integer&quot;. The fix is the parenthesized form
+<p>The compiler reports <a class="wbm-xref" href="#wb-2102" data-anchor="wb-2102">WB2102</a>, &quot;Operator '=' is not defined for String and Integer&quot;. The fix is the parenthesized form
 from the comparisons section: <code>Print &quot;x = 7 is &quot; &amp; (x = 7)</code>.</p>
 <h3 id="decisions--a-string-as-a-condition">A string as a condition</h3>
 <p>A condition must be a <code>Boolean</code> or a number. Text is neither, even when it reads &quot;yes&quot;:</p>
@@ -417,9 +417,9 @@ from the comparisons section: <code>Print &quot;x = 7 is &quot; &amp; (x = 7)</c
 <pre class="wbm-code"><code><span class="hl-com">' Mistake: the condition is text, not a Boolean</span>
 <span class="hl-kw">Dim</span> answer <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;yes&quot;</span>
 <span class="hl-kw">If</span> answer <span class="hl-kw">Then</span> <span class="hl-kw">Print</span> <span class="hl-str">&quot;confirmed&quot;</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2106</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2106" data-anchor="wb-2106">WB2106</a>.</p>
 </figure>
-<p>The compiler reports WB2106, &quot;A condition must be Boolean or numeric, found String&quot;. The fix is to compare the text
+<p>The compiler reports <a class="wbm-xref" href="#wb-2106" data-anchor="wb-2106">WB2106</a>, &quot;A condition must be Boolean or numeric, found String&quot;. The fix is to compare the text
 with the answer you expect: <code>If answer = &quot;yes&quot; Then</code>.</p>
 <h3 id="decisions--elseif-after-else">ElseIf after Else</h3>
 <p><code>ElseIf</code> must come before <code>Else</code>. An <code>ElseIf</code> after it is an error:</p>
@@ -434,9 +434,9 @@ with the answer you expect: <code>If answer = &quot;yes&quot; Then</code>.</p>
 <span class="hl-kw">ElseIf</span> n <span class="hl-op">=</span> <span class="hl-num">2</span> <span class="hl-kw">Then</span>
     <span class="hl-kw">Print</span> <span class="hl-str">&quot;two&quot;</span>
 <span class="hl-kw">End</span> <span class="hl-kw">If</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB1018</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-1018" data-anchor="wb-1018">WB1018</a>.</p>
 </figure>
-<p>The compiler reports WB1018, &quot;'ElseIf' cannot follow 'Else'&quot;. The fix is to move the <code>Else</code> branch to the end.</p>
+<p>The compiler reports <a class="wbm-xref" href="#wb-1018" data-anchor="wb-1018">WB1018</a>, &quot;'ElseIf' cannot follow 'Else'&quot;. The fix is to move the <code>Else</code> branch to the end.</p>
 <h3 id="decisions--the-first-true-test-wins">The first true test wins</h3>
 <p>Not every mistake is an error. When the tests overlap, the first true one decides, and the others are never checked.
 This version lists the tests from the smallest threshold up, so a score of 95 gets the wrong grade:</p>

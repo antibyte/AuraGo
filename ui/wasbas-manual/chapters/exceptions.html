@@ -1,0 +1,443 @@
+<article class="wbm-chapter" data-chapter="exceptions" data-part="advanced">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Chapter 39</p><h1 id="exceptions">Exceptions</h1><p class="wbm-chapter-summary">Catch runtime errors and your own exceptions with Try, Catch, When and Finally, throw exceptions with Throw, and learn which errors cannot be caught.</p></header>
+<p>A program that is correct in every case still meets errors that it cannot prevent: a file is missing, a list is empty, a number is divided by zero. An <em>exception</em> is the way a program receives such an error at the place where it can deal with it, instead of stopping. A <code>Try</code> block runs statements that may fail. A <code>Catch</code> block runs when the statements fail, and a <code>Finally</code> block runs in every case, whether the statements failed or not. You raise your own exceptions with <code>Throw</code>, and you can define your own kinds of exception as classes.</p>
+<p>This chapter covers the <code>Try</code>, <code>Catch</code>, <code>When</code>, <code>Finally</code> and <code>Throw</code> statements, the prelude classes <code>Exception</code> and <code>RuntimeError</code>, and the errors that no <code>Catch</code> can receive. Chapter <a class="wbm-xref" href="#errors" data-anchor="errors">errors</a> describes the error messages that the runtime shows when no handler exists, and chapter <a class="wbm-xref" href="#classes" data-anchor="classes">classes</a> describes the classes that the custom exceptions of this chapter are built from. The runtime errors that a <code>Try</code> block receives are the numbers that the chapter <a class="wbm-xref" href="#errors" data-anchor="errors">errors</a> lists.</p>
+<h2 id="exceptions--why-exceptions">Why exceptions</h2>
+<p>Without exceptions, a program checks every step that can fail. The next program divides numbers from a list, and it skips the zero by testing it first:</p>
+<figure class="wbm-example" data-example="exceptions-1" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Checking before the division</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> values() <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> {<span class="hl-num">4</span>, <span class="hl-num">0</span>, <span class="hl-num">2</span>}
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">2</span>
+    <span class="hl-kw">If</span> values(i) <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span>
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;skip zero&quot;</span>
+    <span class="hl-kw">Else</span>
+        <span class="hl-kw">Print</span> <span class="hl-num">12</span> <span class="hl-op">\</span> values(i)
+    <span class="hl-kw">End</span> <span class="hl-kw">If</span>
+<span class="hl-kw">Next</span></code></pre>
+<pre class="wbm-output"> 3
+skip zero
+ 6</pre>
+</figure>
+<p>That works because the program knows which value is dangerous. When the danger is hidden in a called procedure, a test in the caller is not enough. An exception lets the failure travel up to a <code>Catch</code> that knows what to do.</p>
+<h2 id="exceptions--try-and-catch">Try and Catch</h2>
+<p>A <code>Try</code> block holds the statements that may fail. A <code>Catch</code> clause follows it and names the kind of exception it receives:</p>
+<pre class="wbm-syntax">Try
+    <var>statements</var>
+Catch <var>name</var> As RuntimeError
+    <var>statements</var>
+End Try</pre>
+<p>When a statement in the <code>Try</code> block fails, the rest of the block is skipped and the <code>Catch</code> block runs. The next program divides by zero inside the <code>Try</code> block, and the <code>Catch</code> block reports it:</p>
+<figure class="wbm-example" data-example="exceptions-2" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Catching a division by zero</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> d <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Try</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;before&quot;</span>
+    <span class="hl-kw">Print</span> <span class="hl-num">10</span> <span class="hl-op">\</span> d
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;never printed&quot;</span>
+<span class="hl-kw">Catch</span> e <span class="hl-kw">As</span> RuntimeError
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;caught &quot;</span> <span class="hl-op">&amp;</span> e.Number <span class="hl-op">&amp;</span> <span class="hl-str">&quot;: &quot;</span> <span class="hl-op">&amp;</span> e.Message
+<span class="hl-kw">End</span> <span class="hl-kw">Try</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;after the Try&quot;</span></code></pre>
+<pre class="wbm-output">before
+caught 11: Division by zero
+after the Try</pre>
+</figure>
+<p>The statement <code>Print 10 \ d</code> raised runtime error 11. The <code>Catch</code> clause received the error as the variable <code>e</code>, which has the type <code>RuntimeError</code>. The program then continued after <code>End Try</code>. The statement <code>Print &quot;never printed&quot;</code> did not run.</p>
+<p><code>RuntimeError</code> is a class from the prelude. It has a <code>Number</code>, which is the runtime error number, and a <code>Message</code>, which is the text of the error. Both are read-only.</p>
+<h3 id="exceptions--a-catch-without-a-name">A Catch without a name</h3>
+<p>A <code>Catch</code> may leave out the name and the type. It then receives every exception, and it cannot read the exception. Use it only when the handler does not need the details:</p>
+<figure class="wbm-example" data-example="exceptions-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A Catch that does not name the exception</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> d <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Try</span>
+    <span class="hl-kw">Print</span> <span class="hl-num">10</span> <span class="hl-op">\</span> d
+<span class="hl-kw">Catch</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;something went wrong&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Try</span></code></pre>
+<pre class="wbm-output">something went wrong</pre>
+</figure>
+<h2 id="exceptions--your-own-exceptions">Your own exceptions</h2>
+<p>A class that inherits <code>Exception</code> is a custom exception. The prelude class <code>Exception</code> has the read-only property <code>Message</code>, and a <code>Sub New</code> that takes the message. Your class calls <code>MyBase.New</code> with the message, and then it can be thrown:</p>
+<figure class="wbm-example" data-example="exceptions-4" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A custom exception class</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Class</span> BadInput
+    <span class="hl-kw">Inherits</span> Exception
+    <span class="hl-kw">Sub</span> <span class="hl-kw">New</span>(text <span class="hl-kw">As</span> <span class="hl-type">String</span>)
+        <span class="hl-kw">MyBase</span>.<span class="hl-kw">New</span>(text)
+    <span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Sub</span> Check(n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>)
+    <span class="hl-kw">If</span> n <span class="hl-op">&lt;</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span> <span class="hl-kw">Throw</span> <span class="hl-kw">New</span> BadInput(<span class="hl-str">&quot;negative: &quot;</span> <span class="hl-op">&amp;</span> n)
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;ok &quot;</span> <span class="hl-op">&amp;</span> n
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+
+<span class="hl-kw">Try</span>
+    Check(<span class="hl-num">4</span>)
+    Check(<span class="hl-op">-</span><span class="hl-num">2</span>)
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;never printed&quot;</span>
+<span class="hl-kw">Catch</span> e <span class="hl-kw">As</span> BadInput
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;caught &quot;</span> <span class="hl-op">&amp;</span> e.Message
+<span class="hl-kw">End</span> <span class="hl-kw">Try</span></code></pre>
+<pre class="wbm-output">ok 4
+caught negative: -2</pre>
+</figure>
+<p><code>Throw New BadInput(&quot;negative: &quot; &amp; n)</code> creates the exception and throws it. The <code>Catch e As BadInput</code> clause receives only exceptions of the class <code>BadInput</code>, or of a class that inherits from it.</p>
+<p>A <code>Catch</code> clause receives its exception when the type of the exception matches the type of the clause. The types are tested in the order in which the clauses are written. A <code>Catch e As Exception</code> clause after the others receives every exception that the earlier clauses did not, because each class inherits from <code>Exception</code>.</p>
+<h2 id="exceptions--several-catch-clauses-and-when">Several Catch clauses and When</h2>
+<p>A <code>Try</code> block may have several <code>Catch</code> clauses. Each one has a type. The first clause whose type matches receives the exception. A <code>When</code> condition adds a test that the exception must also pass. The next program has two clauses for runtime errors, and it sends the errors to different handlers:</p>
+<figure class="wbm-example" data-example="exceptions-5" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Two Catch clauses with When</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Function</span> Describe(n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">String</span>
+    <span class="hl-kw">Dim</span> d <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Dim</span> q <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Dim</span> a(<span class="hl-num">1</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Try</span>
+        <span class="hl-kw">If</span> n <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">Then</span> q <span class="hl-op">=</span> <span class="hl-num">10</span> <span class="hl-op">\</span> d
+        <span class="hl-kw">If</span> n <span class="hl-op">=</span> <span class="hl-num">2</span> <span class="hl-kw">Then</span> a(<span class="hl-num">5</span>) <span class="hl-op">=</span> <span class="hl-num">1</span>
+        <span class="hl-kw">Return</span> <span class="hl-str">&quot;fine&quot;</span>
+    <span class="hl-kw">Catch</span> e <span class="hl-kw">As</span> RuntimeError When e.Number <span class="hl-op">=</span> <span class="hl-num">11</span>
+        <span class="hl-kw">Return</span> <span class="hl-str">&quot;division by zero&quot;</span>
+    <span class="hl-kw">Catch</span> e <span class="hl-kw">As</span> RuntimeError
+        <span class="hl-kw">Return</span> <span class="hl-str">&quot;runtime error &quot;</span> <span class="hl-op">&amp;</span> e.Number
+    <span class="hl-kw">End</span> <span class="hl-kw">Try</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+
+<span class="hl-kw">Print</span> Describe(<span class="hl-num">0</span>)
+<span class="hl-kw">Print</span> Describe(<span class="hl-num">1</span>)
+<span class="hl-kw">Print</span> Describe(<span class="hl-num">2</span>)</code></pre>
+<pre class="wbm-output">fine
+division by zero
+runtime error 9</pre>
+</figure>
+<p>Calling <code>Describe(2)</code> raised runtime error 9 inside the <code>Try</code> block. The first clause has a <code>When</code> test that fails for number 9, so the second clause receives the error. The <code>Return</code> statements in the handlers end the function, and the <code>Finally</code> section of the next example shows how a <code>Return</code> interacts with the clean-up code.</p>
+<aside class="wbm-callout wbm-callout-qbasic">
+<p class="wbm-callout-title">QBasic and VB</p>
+<p>QBasic has <code>ON ERROR GOTO</code> and <code>RESUME</code>, which run code at a label after an error. WasBas uses <code>Try</code>, <code>Catch</code> and <code>End Try</code> instead, and the handler is a block of statements, not a jump to a label. Code in the <code>Catch</code> block continues after <code>End Try</code>.</p>
+</aside>
+<h2 id="exceptions--finally">Finally</h2>
+<p>A <code>Finally</code> block runs after the <code>Try</code> block, whether the block finished, failed or left early with <code>Exit</code>, <code>Continue</code> or <code>Return</code>. It is the place for clean-up, such as closing a file or resetting a counter. The next program runs the clean-up in each of three cases:</p>
+<figure class="wbm-example" data-example="exceptions-6" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Finally runs on every path</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> trace <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">Function</span> Early(n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Try</span>
+        <span class="hl-kw">If</span> n <span class="hl-op">&gt;</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span> <span class="hl-kw">Return</span> n <span class="hl-op">*</span> <span class="hl-num">2</span>
+        trace <span class="hl-op">&amp;=</span> <span class="hl-str">&quot;[body]&quot;</span>
+    <span class="hl-kw">Finally</span>
+        trace <span class="hl-op">&amp;=</span> <span class="hl-str">&quot;[fin &quot;</span> <span class="hl-op">&amp;</span> n <span class="hl-op">&amp;</span> <span class="hl-str">&quot;]&quot;</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">Try</span>
+    <span class="hl-kw">Return</span> <span class="hl-op">-</span><span class="hl-num">1</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+
+<span class="hl-kw">Dim</span> r <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+r <span class="hl-op">=</span> Early(<span class="hl-num">3</span>)
+<span class="hl-kw">Print</span> r <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> trace
+trace <span class="hl-op">=</span> <span class="hl-str">&quot;&quot;</span>
+r <span class="hl-op">=</span> Early(<span class="hl-num">0</span>)
+<span class="hl-kw">Print</span> r <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> trace</code></pre>
+<pre class="wbm-output">6 [fin 3]
+-1 [body][fin 0]</pre>
+</figure>
+<p>With <code>n = 3</code>, the <code>Return</code> runs first, and the <code>Finally</code> block runs before the function returns the value 6. With <code>n = 0</code>, the body runs to its end, then the <code>Finally</code> block runs, and the statement after <code>End Try</code> returns -1.</p>
+<p>A <code>Finally</code> block may not leave with a <code>Return</code>, <code>Exit</code> or <code>Continue</code> statement. The compiler reports <a class="wbm-xref" href="#wb-2404" data-anchor="wb-2404">WB2404</a> for that, as the common mistakes section shows.</p>
+<p>The next example shows <code>Finally</code> with a <code>Try</code> block that is left by <code>Continue For</code>. The loop still runs the clean-up for each pass:</p>
+<figure class="wbm-example" data-example="exceptions-7" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Finally with Continue and Exit</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> trace <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">5</span>
+    <span class="hl-kw">Try</span>
+        <span class="hl-kw">If</span> i <span class="hl-op">=</span> <span class="hl-num">2</span> <span class="hl-kw">Then</span> <span class="hl-kw">Continue</span> <span class="hl-kw">For</span>
+        <span class="hl-kw">If</span> i <span class="hl-op">=</span> <span class="hl-num">4</span> <span class="hl-kw">Then</span> <span class="hl-kw">Exit</span> <span class="hl-kw">For</span>
+        trace <span class="hl-op">&amp;=</span> <span class="hl-str">&quot;&lt;&quot;</span> <span class="hl-op">&amp;</span> i <span class="hl-op">&amp;</span> <span class="hl-str">&quot;&gt;&quot;</span>
+    <span class="hl-kw">Finally</span>
+        trace <span class="hl-op">&amp;=</span> <span class="hl-str">&quot;f&quot;</span> <span class="hl-op">&amp;</span> i
+    <span class="hl-kw">End</span> <span class="hl-kw">Try</span>
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> trace <span class="hl-op">&amp;</span> <span class="hl-str">&quot; i=&quot;</span> <span class="hl-op">&amp;</span> i</code></pre>
+<pre class="wbm-output">&lt;1&gt;f1f2&lt;3&gt;f3f4 i=4</pre>
+</figure>
+<p>Pass 2 ran its clean-up before <code>Continue For</code> moved to the next pass. Pass 4 ran its clean-up before <code>Exit For</code> left the loop, so <code>i</code> is 4 after the loop.</p>
+<h2 id="exceptions--nested-handlers-and-throw">Nested handlers and Throw</h2>
+<p>An exception that no handler in the current procedure receives travels up to the caller. The procedure's <code>Finally</code> blocks run on the way, and the caller's <code>Catch</code> clauses are tried. A bare <code>Throw</code> inside a <code>Catch</code> block raises the same exception again, so the outer handler gets the original error:</p>
+<figure class="wbm-example" data-example="exceptions-8" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Rethrowing to an outer handler</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Sub</span> Inner()
+    <span class="hl-kw">Dim</span> d <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Print</span> <span class="hl-num">1</span> <span class="hl-op">\</span> d
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+
+<span class="hl-kw">Sub</span> Middle()
+    <span class="hl-kw">Try</span>
+        Inner()
+    <span class="hl-kw">Catch</span> e <span class="hl-kw">As</span> RuntimeError
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;middle saw &quot;</span> <span class="hl-op">&amp;</span> e.Number
+        <span class="hl-kw">Throw</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">Try</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+
+<span class="hl-kw">Try</span>
+    Middle()
+<span class="hl-kw">Catch</span> e <span class="hl-kw">As</span> RuntimeError
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;outer saw &quot;</span> <span class="hl-op">&amp;</span> e.Message
+<span class="hl-kw">End</span> <span class="hl-kw">Try</span></code></pre>
+<pre class="wbm-output">middle saw 11
+outer saw Division by zero</pre>
+</figure>
+<p><code>Throw</code> without an expression is allowed only inside a <code>Catch</code> block. Outside one, the compiler reports <a class="wbm-xref" href="#wb-2402" data-anchor="wb-2402">WB2402</a>.</p>
+<p><code>Throw</code> with an expression raises any object of a class that inherits <code>Exception</code>. The next program creates the exception with <code>New</code> and checks that the program recovered from the first error:</p>
+<figure class="wbm-example" data-example="exceptions-9" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Throw with a new exception</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> attempts <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Try</span>
+    attempts <span class="hl-op">+=</span> <span class="hl-num">1</span>
+    <span class="hl-kw">Throw</span> <span class="hl-kw">New</span> Exception(<span class="hl-str">&quot;first try failed&quot;</span>)
+<span class="hl-kw">Catch</span> e <span class="hl-kw">As</span> Exception
+    <span class="hl-kw">Print</span> e.Message <span class="hl-op">&amp;</span> <span class="hl-str">&quot; after &quot;</span> <span class="hl-op">&amp;</span> attempts <span class="hl-op">&amp;</span> <span class="hl-str">&quot; attempt&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Try</span></code></pre>
+<pre class="wbm-output">first try failed after 1 attempt</pre>
+</figure>
+<p><code>Exception</code> is the base class of every exception, so a <code>Catch e As Exception</code> clause receives the program's own exceptions and the runtime errors alike. A runtime error is a <code>RuntimeError</code>, which inherits from <code>Exception</code>.</p>
+<h3 id="exceptions--throwing-an-empty-variable">Throwing an empty variable</h3>
+<p>A <code>Throw</code> of an object variable that holds nothing raises runtime error 91, &quot;Object variable not set&quot;, so the error is a runtime error and a <code>RuntimeError</code> clause receives it:</p>
+<figure class="wbm-example" data-example="exceptions-10" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Throwing Nothing</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> none <span class="hl-kw">As</span> Exception
+<span class="hl-kw">Try</span>
+    <span class="hl-kw">Throw</span> none
+<span class="hl-kw">Catch</span> e <span class="hl-kw">As</span> RuntimeError
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;error &quot;</span> <span class="hl-op">&amp;</span> e.Number <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> e.Message
+<span class="hl-kw">End</span> <span class="hl-kw">Try</span></code></pre>
+<pre class="wbm-output">error 91 Object variable not set</pre>
+</figure>
+<h2 id="exceptions--errors-that-cannot-be-caught">Errors that cannot be caught</h2>
+<p>Some errors stop the program at once. No <code>Catch</code> clause receives them, and a <code>Finally</code> block does not run. These errors are:</p>
+<ul>
+<li>error 7, &quot;Out of memory&quot;, which a string of more than 16,777,216 code units raises, and other allocations that do not fit;</li>
+<li>error 28, &quot;Out of stack space&quot;, for a recursion that goes too deep;</li>
+<li>the <code>End</code> and <code>Stop</code> statements, which end the program on purpose;</li>
+<li>the limits of the run, such as the step count and the time limit of the host, which are described in chapter <a class="wbm-xref" href="#performance" data-anchor="performance">performance</a>.</li>
+</ul>
+<p>Because a <code>Catch</code> clause cannot receive these errors, do not write a <code>Try</code> block around a loop that might use all the memory and rely on a handler. Limit the size of the data instead.</p>
+<h2 id="exceptions--uncaught-exceptions">Uncaught exceptions</h2>
+<p>When an exception reaches the top of the program with no handler, the program stops with the error. For a <code>RuntimeError</code> the error is the runtime error number, and for your own exception the error is number 1000. The following program stops after a <code>Finally</code> block has run:</p>
+<figure class="wbm-example" data-example="exceptions-11" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">An exception nobody catches</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Sub</span> Launch(code <span class="hl-kw">As</span> <span class="hl-type">Integer</span>)
+    <span class="hl-kw">Try</span>
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;countdown &quot;</span> <span class="hl-op">&amp;</span> code
+        <span class="hl-kw">If</span> code <span class="hl-op">&gt;</span> <span class="hl-num">2</span> <span class="hl-kw">Then</span>
+            <span class="hl-kw">Print</span> <span class="hl-str">&quot;abort&quot;</span>
+            <span class="hl-kw">Throw</span> <span class="hl-kw">New</span> Exception(<span class="hl-str">&quot;launch aborted&quot;</span>)
+        <span class="hl-kw">End</span> <span class="hl-kw">If</span>
+    <span class="hl-kw">Finally</span>
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;pad cleared&quot;</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">Try</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+
+Launch(<span class="hl-num">1</span>)
+Launch(<span class="hl-num">3</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;never printed&quot;</span></code></pre>
+<pre class="wbm-output">countdown 1
+pad cleared
+countdown 3
+abort
+pad cleared</pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 1000: Unhandled exception.</p>
+</figure>
+<p>The statement <code>Print &quot;never printed&quot;</code> did not run. The <code>Finally</code> block ran in both calls, and then the exception stopped the program with error 1000 at the <code>Throw</code> line.</p>
+<aside class="wbm-callout wbm-callout-note">
+<p class="wbm-callout-title">Note</p>
+<p>The text of the message that the IDE shows for error 1000 can differ from the headless run. The program stops either way, and the error number is the same.</p>
+</aside>
+<h2 id="exceptions--common-mistakes">Common mistakes</h2>
+<h3 id="exceptions--an-empty-try">An empty Try</h3>
+<p>A <code>Try</code> must have a <code>Catch</code> clause or a <code>Finally</code> block. A <code>Try</code> with neither has nothing to do, and the compiler reports <a class="wbm-xref" href="#wb-1013" data-anchor="wb-1013">WB1013</a>:</p>
+<figure class="wbm-example" data-example="exceptions-12" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A Try with no Catch and no Finally</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> d <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Try</span>
+    <span class="hl-kw">Print</span> <span class="hl-num">10</span> <span class="hl-op">\</span> d
+<span class="hl-kw">End</span> <span class="hl-kw">Try</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-1013" data-anchor="wb-1013">WB1013</a>.</p>
+</figure>
+<p>Add a <code>Catch</code> clause, or a <code>Finally</code> block when the statements need clean-up only.</p>
+<h3 id="exceptions--a-throw-of-a-class-that-is-not-an-exception">A Throw of a class that is not an exception</h3>
+<p><code>Throw</code> raises objects of classes that inherit <code>Exception</code>. A class that does not inherit it is not an exception, and the compiler reports <a class="wbm-xref" href="#wb-2401" data-anchor="wb-2401">WB2401</a>:</p>
+<figure class="wbm-example" data-example="exceptions-13" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Throwing a class that is not an exception</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Class</span> Oops
+    Public Note <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Throw</span> <span class="hl-kw">New</span> Oops()</code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2401" data-anchor="wb-2401">WB2401</a>.</p>
+</figure>
+<p>Write <code>Inherits Exception</code> in the class, and call <code>MyBase.New</code> in its constructor.</p>
+<h3 id="exceptions--a-bare-throw-outside-a-catch">A bare Throw outside a Catch</h3>
+<p>A <code>Throw</code> with no expression rethrows the exception that the <code>Catch</code> block is handling. Outside a <code>Catch</code> block there is nothing to rethrow, and the compiler reports <a class="wbm-xref" href="#wb-2402" data-anchor="wb-2402">WB2402</a>:</p>
+<figure class="wbm-example" data-example="exceptions-14" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A bare Throw outside a Catch</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-str">&quot;start&quot;</span>
+<span class="hl-kw">Throw</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2402" data-anchor="wb-2402">WB2402</a>.</p>
+</figure>
+<h3 id="exceptions--a-return-inside-a-finally">A Return inside a Finally</h3>
+<p>A <code>Finally</code> block may not leave the procedure. The <code>Return</code> below would replace the value of the <code>Try</code> block, so the compiler reports <a class="wbm-xref" href="#wb-2404" data-anchor="wb-2404">WB2404</a>:</p>
+<figure class="wbm-example" data-example="exceptions-15" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A Return inside a Finally block</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Function</span> Value() <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Try</span>
+        <span class="hl-kw">Return</span> <span class="hl-num">1</span>
+    <span class="hl-kw">Finally</span>
+        <span class="hl-kw">Return</span> <span class="hl-num">2</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">Try</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2404" data-anchor="wb-2404">WB2404</a>.</p>
+</figure>
+<p>Move the clean-up out of the <code>Finally</code> block, or keep the value in a variable and return it after <code>End Try</code>.</p>
+<h3 id="exceptions--a-when-test-that-does-not-match">A When test that does not match</h3>
+<p>A <code>When</code> test that is False for the error leaves the <code>Catch</code> clause unused, and the error travels on. The next program divides by zero, and its handler is for error 9 only. The error is not handled, so the program stops with error 11:</p>
+<figure class="wbm-example" data-example="exceptions-16" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A When test that does not match</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> d <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Try</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;dividing&quot;</span>
+    <span class="hl-kw">Print</span> <span class="hl-num">10</span> <span class="hl-op">\</span> d
+<span class="hl-kw">Catch</span> e <span class="hl-kw">As</span> RuntimeError When e.Number <span class="hl-op">=</span> <span class="hl-num">9</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;index problem&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Try</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;never printed&quot;</span></code></pre>
+<pre class="wbm-output">dividing</pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 11: Division by zero.</p>
+</figure>
+<p>Catch only the errors you can handle, and give a handler a <code>When</code> test that says which errors it handles. A handler that catches everything and does nothing hides the cause of the error.</p>
+<h3 id="exceptions--an-error-inside-the-finally-block">An error inside the Finally block</h3>
+<p>An error raised inside a <code>Finally</code> block is not caught by the <code>Catch</code> clauses of the same <code>Try</code>. Keep the clean-up block short and free of operations that can fail.</p>
+<h2 id="exceptions--summary">Summary</h2>
+<ul>
+<li><code>Try</code> holds the statements that may fail. A <code>Catch</code> clause receives the exception when its type matches, and a <code>When</code> condition adds a test.</li>
+<li><code>RuntimeError</code> is the class of runtime errors, with the read-only properties <code>Number</code> and <code>Message</code>.</li>
+<li>A class that inherits <code>Exception</code> is a custom exception. Its constructor calls <code>MyBase.New</code> with the message.</li>
+<li><code>Finally</code> runs on every path out of its <code>Try</code> block, including <code>Exit</code>, <code>Continue</code> and <code>Return</code>. It may not leave with <code>Return</code>, <code>Exit</code> or <code>Continue</code>.</li>
+<li><code>Throw</code> raises an exception. A bare <code>Throw</code> inside a <code>Catch</code> rethrows the exception that the handler received.</li>
+<li>Errors 7 and 28, and the <code>End</code> and <code>Stop</code> statements, cannot be caught. An uncaught custom exception stops the program with error 1000.</li>
+</ul>
+<h2 id="exceptions--exercises">Exercises</h2>
+<ol>
+<li>Write a function <code>SafeDiv(a As Integer, b As Integer) As String</code> that returns the quotient as text, or the text &quot;undefined&quot; when <code>b</code> is zero, using a <code>Try</code> block and a <code>Catch</code> clause. Print the results for 12 and 4, and for 12 and 0.</li>
+<li>Write a custom exception class <code>TooLarge</code> that inherits <code>Exception</code>. Write a <code>Sub Store(n As Integer)</code> that throws <code>TooLarge</code> with the message &quot;too large: &quot; followed by n when n is greater than 100, and otherwise prints &quot;stored&quot;. Call <code>Store</code> with 5 and 500 inside a <code>Try</code> block with a <code>Catch</code> clause for <code>TooLarge</code>.</li>
+<li>Write a <code>Function Lookup(i As Integer) As Integer</code> that reads an element of a 3-element array with the index <code>i</code>, and returns -1 when the index is outside the array. Use a <code>Try</code> block with a <code>Catch</code> clause for <code>RuntimeError</code> that uses a <code>When</code> test for error 9. Print the results for index 1 and index 7.</li>
+<li>Write a <code>Finally</code> block that prints &quot;cleanup&quot; and runs when a <code>For</code> loop leaves early with <code>Exit For</code>. Use the loop from 1 to 10, and exit when the loop variable is 3. Print the loop variable after the loop.</li>
+<li>Write a program that calls a <code>Sub</code> which divides by zero, catches the error in the <code>Sub</code> with a <code>Catch</code> clause that prints the number, and then rethrows the error with a bare <code>Throw</code>. In the caller, catch it again and print &quot;main saw&quot; with the number.</li>
+</ol>
+<h2 id="exceptions--solutions">Solutions</h2>
+<h3 id="exceptions--exercise-1">Exercise 1</h3>
+<p>The <code>Try</code> block returns the quotient. The <code>Catch</code> clause returns the fallback:</p>
+<figure class="wbm-example" data-example="exceptions-17" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 1: a safe division</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Function</span> SafeDiv(a <span class="hl-kw">As</span> <span class="hl-type">Integer</span>, b <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">String</span>
+    <span class="hl-kw">Try</span>
+        <span class="hl-kw">Return</span> <span class="hl-str">&quot;&quot;</span> <span class="hl-op">&amp;</span> (a <span class="hl-op">\</span> b)
+    <span class="hl-kw">Catch</span> e <span class="hl-kw">As</span> RuntimeError
+        <span class="hl-kw">Return</span> <span class="hl-str">&quot;undefined&quot;</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">Try</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+
+<span class="hl-kw">Print</span> SafeDiv(<span class="hl-num">12</span>, <span class="hl-num">4</span>)
+<span class="hl-kw">Print</span> SafeDiv(<span class="hl-num">12</span>, <span class="hl-num">0</span>)</code></pre>
+<pre class="wbm-output">3
+undefined</pre>
+</figure>
+<p>The <code>&amp;</code> operator joins the number to an empty string, so the text has no leading space.</p>
+<h3 id="exceptions--exercise-2">Exercise 2</h3>
+<p>The <code>Sub</code> throws only when the number is too large. The caller catches the exception and prints its message:</p>
+<figure class="wbm-example" data-example="exceptions-18" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 2: a custom exception</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Class</span> TooLarge
+    <span class="hl-kw">Inherits</span> Exception
+    <span class="hl-kw">Sub</span> <span class="hl-kw">New</span>(text <span class="hl-kw">As</span> <span class="hl-type">String</span>)
+        <span class="hl-kw">MyBase</span>.<span class="hl-kw">New</span>(text)
+    <span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Sub</span> Store(n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>)
+    <span class="hl-kw">If</span> n <span class="hl-op">&gt;</span> <span class="hl-num">100</span> <span class="hl-kw">Then</span> <span class="hl-kw">Throw</span> <span class="hl-kw">New</span> TooLarge(<span class="hl-str">&quot;too large: &quot;</span> <span class="hl-op">&amp;</span> n)
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;stored&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+
+<span class="hl-kw">Try</span>
+    Store(<span class="hl-num">5</span>)
+    Store(<span class="hl-num">500</span>)
+<span class="hl-kw">Catch</span> e <span class="hl-kw">As</span> TooLarge
+    <span class="hl-kw">Print</span> e.Message
+<span class="hl-kw">End</span> <span class="hl-kw">Try</span></code></pre>
+<pre class="wbm-output">stored
+too large: 500</pre>
+</figure>
+<h3 id="exceptions--exercise-3">Exercise 3</h3>
+<p>The <code>When</code> test matches only error 9, which is the index error. Any other runtime error stays uncaught, as the common mistakes section explains:</p>
+<figure class="wbm-example" data-example="exceptions-19" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 3: a lookup with a fallback</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> items(<span class="hl-num">2</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+
+<span class="hl-kw">Function</span> Lookup(i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Try</span>
+        <span class="hl-kw">Return</span> items(i)
+    <span class="hl-kw">Catch</span> e <span class="hl-kw">As</span> RuntimeError When e.Number <span class="hl-op">=</span> <span class="hl-num">9</span>
+        <span class="hl-kw">Return</span> <span class="hl-op">-</span><span class="hl-num">1</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">Try</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+
+items(<span class="hl-num">0</span>) <span class="hl-op">=</span> <span class="hl-num">10</span>
+items(<span class="hl-num">1</span>) <span class="hl-op">=</span> <span class="hl-num">20</span>
+items(<span class="hl-num">2</span>) <span class="hl-op">=</span> <span class="hl-num">30</span>
+<span class="hl-kw">Print</span> Lookup(<span class="hl-num">1</span>)
+<span class="hl-kw">Print</span> Lookup(<span class="hl-num">7</span>)</code></pre>
+<pre class="wbm-output"> 20
+-1</pre>
+</figure>
+<h3 id="exceptions--exercise-4">Exercise 4</h3>
+<p>The <code>Finally</code> block runs when <code>Exit For</code> leaves the loop. The loop variable keeps the value 3 after the loop:</p>
+<figure class="wbm-example" data-example="exceptions-20" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 4: clean-up on Exit For</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">10</span>
+    <span class="hl-kw">Try</span>
+        <span class="hl-kw">If</span> i <span class="hl-op">=</span> <span class="hl-num">3</span> <span class="hl-kw">Then</span> <span class="hl-kw">Exit</span> <span class="hl-kw">For</span>
+    <span class="hl-kw">Finally</span>
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;cleanup&quot;</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">Try</span>
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;stopped at &quot;</span> <span class="hl-op">&amp;</span> i</code></pre>
+<pre class="wbm-output">cleanup
+cleanup
+cleanup
+stopped at 3</pre>
+</figure>
+<p>Passes 1 and 2 ran the clean-up and continued. Pass 3 ran the clean-up when <code>Exit For</code> left the loop, so the clean-up ran three times.</p>
+<h3 id="exceptions--exercise-5">Exercise 5</h3>
+<p>The <code>Sub</code> catches the error, prints its number, and rethrows it. The caller receives it and prints its own message:</p>
+<figure class="wbm-example" data-example="exceptions-21" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 5: rethrowing to the caller</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Sub</span> Divide()
+    <span class="hl-kw">Dim</span> d <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Try</span>
+        <span class="hl-kw">Print</span> <span class="hl-num">1</span> <span class="hl-op">\</span> d
+    <span class="hl-kw">Catch</span> e <span class="hl-kw">As</span> RuntimeError
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;sub saw &quot;</span> <span class="hl-op">&amp;</span> e.Number
+        <span class="hl-kw">Throw</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">Try</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+
+<span class="hl-kw">Try</span>
+    Divide()
+<span class="hl-kw">Catch</span> e <span class="hl-kw">As</span> RuntimeError
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;main saw &quot;</span> <span class="hl-op">&amp;</span> e.Number
+<span class="hl-kw">End</span> <span class="hl-kw">Try</span></code></pre>
+<pre class="wbm-output">sub saw 11
+main saw 11</pre>
+</figure>
+</article>

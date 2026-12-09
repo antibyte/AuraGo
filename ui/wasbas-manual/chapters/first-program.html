@@ -213,9 +213,9 @@ WasBas stops with an error:</p>
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Text without quotation marks</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Without quotation marks, Hello is read as a name that does not exist</span>
 <span class="hl-kw">Print</span> Hello</code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2001</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2001" data-anchor="wb-2001">WB2001</a>.</p>
 </figure>
-<p>The fix is to put the text in quotation marks: <code>Print &quot;Hello&quot;</code>. Chapter 4 explains names. The entry for WB2001
+<p>The fix is to put the text in quotation marks: <code>Print &quot;Hello&quot;</code>. Chapter 4 explains names. The entry for <a class="wbm-xref" href="#wb-2001" data-anchor="wb-2001">WB2001</a>
 explains this error in detail.</p>
 <h3 id="first-program--a-text-that-is-not-closed">A text that is not closed</h3>
 <p>A text that starts with a quotation mark must end with one. When the line ends first, WasBas stops with the error
@@ -223,9 +223,9 @@ WB1002:</p>
 <figure class="wbm-example" data-example="first-program-15" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A missing closing quotation mark</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-str">&quot;Hello</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB1002</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-1002" data-anchor="wb-1002">WB1002</a>.</p>
 </figure>
-<p>The fix is to add the closing quotation mark at the end of the text. The error is listed under WB1002.</p>
+<p>The fix is to add the closing quotation mark at the end of the text. The error is listed under <a class="wbm-xref" href="#wb-1002" data-anchor="wb-1002">WB1002</a>.</p>
 <h3 id="first-program--a-row-or-a-color-that-does-not-exist">A row or a color that does not exist</h3>
 <p>The text screen has 25 rows, and the colors run from 0 to 15. A statement that asks for a row or a color outside these
 ranges stops the program with runtime error 5, &quot;Illegal function call&quot;. The program stops at that line, so the

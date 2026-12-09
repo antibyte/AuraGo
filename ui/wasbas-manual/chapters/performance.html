@@ -1,0 +1,320 @@
+<article class="wbm-chapter" data-chapter="performance" data-part="advanced">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Chapter 40</p><h1 id="performance">Performance and Limits</h1><p class="wbm-chapter-summary">Learn how WasBas compiles programs to WebAssembly, what the build profiles change, which operations are fast or slow, and which limits stop a program.</p></header>
+<p>A WasBas program is not interpreted line by line in the browser. The compiler turns it into WebAssembly, a compact binary format that the browser runs at close to native speed. The same program runs in the headless service too, and there it is interpreted from an intermediate form. This chapter explains what happens between your source file and the running code, which build profile you should choose, which operations cost more than others, and which limits stop a program that runs too long or uses too much.</p>
+<p>Most programs need none of this. Write clear code first, then measure. Come back to this chapter when a loop is slow, a string grows too large, or a program stops with a limit. The collection costs in chapter <a class="wbm-xref" href="#collections" data-anchor="collections">collections</a> and the cost of generic instances in chapter <a class="wbm-xref" href="#generics" data-anchor="generics">generics</a> are the parts of the language where the choice of structure matters most.</p>
+<h2 id="performance--from-source-to-webassembly">From source to WebAssembly</h2>
+<p>Compilation has four steps, and each one leaves its result for the next:</p>
+<ol>
+<li>The parser reads the source text and builds a syntax tree. Errors such as <a class="wbm-xref" href="#wb-1013" data-anchor="wb-1013">WB1013</a> are reported here.</li>
+<li>The checker, called sema, resolves names, types and generic instances. Errors such as <a class="wbm-xref" href="#wb-2301" data-anchor="wb-2301">WB2301</a> are reported here.</li>
+<li>The lowering step turns the checked program into an intermediate representation, called IR. Exception handling, loops and procedure calls become IR operations.</li>
+<li>The code generator turns the IR into WebAssembly. The result is a module that the browser instantiates.</li>
+</ol>
+<p>Before code generation, an optimizer may improve the IR. It has four passes only: constant folding (<code>constfold</code>), copy propagation (<code>copyprop</code>), dead code elimination (<code>dce</code>) and simplification of the control flow (<code>simplifycfg</code>). The optimizer does not unroll loops, inline procedures or change the layout of data. A program that the optimizer changes runs the same statements in the same order, and it has the same results.</p>
+<p>The headless service, which runs programs for tests and for the command-line tools, does not produce WebAssembly. It compiles the IR at level 1 and runs it in an interpreter. The results are the same, but the interpreter is slower than the browser, and its limits are stricter.</p>
+<h2 id="performance--build-profiles">Build profiles</h2>
+<p>A build profile sets how the compiler treats a program. The profile labels that the editor shows are Debug, IDE and Release. The differences are these:</p>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Profile</th>
+<th>Target</th>
+<th>Optimizer</th>
+<th>Fuel checks</th>
+<th>Names kept</th>
+<th>Use it for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Debug</td>
+<td>WebAssembly</td>
+<td>off</td>
+<td>on</td>
+<td>yes</td>
+<td>finding the cause of a wrong result</td>
+</tr>
+<tr>
+<td>IDE</td>
+<td>WebAssembly</td>
+<td>on</td>
+<td>on</td>
+<td>yes</td>
+<td>everyday editing and running; the default</td>
+</tr>
+<tr>
+<td>Release</td>
+<td>WebAssembly</td>
+<td>on</td>
+<td>off</td>
+<td>no</td>
+<td>a finished program that runs fast</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>Fuel checks</em> are counters that the compiled code updates at each loop back-edge and at each entry into a recursive procedure. When the counter runs out, the program stops with a limit error. Fuel checks protect the browser from a program that never ends, and they cost a little time in every pass. Release leaves them out, so a Release program that loops forever keeps running until the page stops it. Test a program in IDE before you choose Release.</p>
+<p><em>Names kept</em> means that the compiled module carries the names of procedures and variables, so the debugger can show them. Debug and IDE keep the names, and Release drops them, which makes the module smaller.</p>
+<p>Debug does not optimize, so every operation runs as you wrote it. Use Debug when you want the statements to behave exactly as written while you trace a wrong result, and IDE or Release when you want speed.</p>
+<aside class="wbm-callout wbm-callout-qbasic">
+<p class="wbm-callout-title">QBasic and VB</p>
+<p>QBasic has no build profiles. Its programs run in one mode, and the profiles of this chapter are specific to WasBas.</p>
+</aside>
+<h2 id="performance--integers-longs-and-doubles">Integers, Longs and Doubles</h2>
+<p>The integer types have a fixed size, and an operation that goes beyond the size wraps around. <code>Integer</code> is 32 bits, so the largest value is 2147483647, and adding 1 gives -2147483648. <code>Long</code> is 64 bits, and <code>Double</code> is a 64-bit floating-point number. Arithmetic on <code>Integer</code> and <code>Long</code> is fast, because the processor does it in one step. Arithmetic on <code>Double</code> is also fast, but its results are approximate.</p>
+<p>The next program adds 1 to the largest <code>Integer</code>. Nothing stops the addition, so the value wraps:</p>
+<figure class="wbm-example" data-example="performance-1" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Integer arithmetic wraps around</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> x <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">2147483647</span>
+x <span class="hl-op">=</span> x <span class="hl-op">+</span> <span class="hl-num">1</span>
+<span class="hl-kw">Print</span> x</code></pre>
+<pre class="wbm-output">-2147483648</pre>
+</figure>
+<p>The option <code>Option Checked On</code> changes the wrap into an error. The next program does the same addition with the option on, and the program stops with runtime error 6, &quot;Overflow&quot;:</p>
+<figure class="wbm-example" data-example="performance-2" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Checked arithmetic raises an error</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Option</span> Checked <span class="hl-kw">On</span>
+<span class="hl-kw">Dim</span> x <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">2147483647</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;before&quot;</span>
+x <span class="hl-op">=</span> x <span class="hl-op">+</span> <span class="hl-num">1</span>
+<span class="hl-kw">Print</span> x</code></pre>
+<pre class="wbm-output">before</pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 6: Overflow.</p>
+</figure>
+<p>The option adds a check to the integer operations. Use it while you test a program, and leave it off when the wrapping is the intended result. A <code>Long</code> holds larger values, and it is the type to choose for totals that may grow large:</p>
+<figure class="wbm-example" data-example="performance-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A Long holds the larger sum</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> big <span class="hl-kw">As</span> <span class="hl-type">Long</span> <span class="hl-op">=</span> <span class="hl-num">2147483647</span>
+big <span class="hl-op">=</span> big <span class="hl-op">+</span> <span class="hl-num">1</span>
+<span class="hl-kw">Print</span> big</code></pre>
+<pre class="wbm-output"> 2147483648</pre>
+</figure>
+<h2 id="performance--loops-and-procedure-calls">Loops and procedure calls</h2>
+<p>A loop costs one check of its condition and one jump for each pass. A procedure call costs the call and the copy of its arguments. A <code>ByVal</code> parameter that is a <code>TYPE</code> value is copied when the procedure starts, so a large <code>TYPE</code> passed by value in a loop costs a copy on every call. Pass such a value <code>ByRef</code> when the procedure does not change it and the copy is not needed.</p>
+<p>The next program sums the numbers from 1 to 100000 with a <code>Long</code>. The loop runs 100000 passes, and the sum is kept in a <code>Long</code> so that it does not wrap:</p>
+<figure class="wbm-example" data-example="performance-4" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A loop that sums a hundred thousand numbers</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> total <span class="hl-kw">As</span> <span class="hl-type">Long</span>
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Long</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">100000</span>
+    total <span class="hl-op">+=</span> i
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> total</code></pre>
+<pre class="wbm-output"> 5000050000</pre>
+</figure>
+<p>The sum is the formula n times n+1 divided by 2, which gives 5000050000 for n = 100000. The loop does the same work in both the browser and the headless service, so a loop of this size completes quickly in either.</p>
+<p>Recursion costs a call for each level. The interpreter has a limit on the depth of nested calls, and deep recursion stops with error 28. A loop that does the same work usually needs no more memory and runs without the depth limit.</p>
+<h2 id="performance--strings">Strings</h2>
+<p>A string is a sequence of characters, and its length is limited, as the next section explains. Joining two strings with <code>&amp;</code> creates a new string and copies both parts into it. A loop that adds one character to a string at the end copies the whole string in every pass, so the total work grows with the square of the length. The next program builds a string of 1000 characters, one at a time, and prints its length:</p>
+<figure class="wbm-example" data-example="performance-5" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Building a string in a loop</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> s <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">1000</span>
+    s <span class="hl-op">=</span> s <span class="hl-op">&amp;</span> <span class="hl-str">&quot;a&quot;</span>
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> <span class="hl-fn">Len</span>(s)</code></pre>
+<pre class="wbm-output"> 1000</pre>
+</figure>
+<p>For a few hundred characters, the copy costs nothing you would notice. For many thousands, collect the pieces in a <code>List(Of String)</code> and join them once at the end, as the exercises show.</p>
+<p>The limit of a string is 16,777,216 code units. A concatenation that would make a longer string stops the program with error 7, &quot;Out of memory&quot;. Error 7 cannot be caught, as chapter <a class="wbm-xref" href="#exceptions" data-anchor="exceptions">exceptions</a> explains. Keep the text that you build well below the limit.</p>
+<h2 id="performance--collections">Collections</h2>
+<p>The costs of the prelude collections are in the table of chapter <a class="wbm-xref" href="#collections" data-anchor="collections">collections</a>. The most important rule is that a <code>List</code> is fast when you add or remove at its end, and slow when you insert or remove in front of its items. A loop that calls <code>RemoveAt(0)</code> on a list of ten thousand items moves almost fifty million items in total. Use a <code>Queue</code> when items leave from the front.</p>
+<p>A <code>Map</code> or a <code>Set</code> is fast for lookups by key, but a <code>String</code> key takes time in proportion to its length, because the key must be read in full. Keys that are short numbers are the fastest choice.</p>
+<p><code>Keys()</code>, <code>Values()</code>, <code>ToList()</code> and <code>ToArray()</code> build a new collection each time they are called. Calling <code>Keys()</code> in the test of a loop builds a list in every pass. Store the result in a variable before the loop.</p>
+<h2 id="performance--generic-instances">Generic instances</h2>
+<p>Each list of type arguments makes a separate copy of a generic class or procedure, as chapter <a class="wbm-xref" href="#generics" data-anchor="generics">generics</a> explains. A generic class used with ten different types has ten copies of its code. The copies make the program larger, but they do not make it slower. A generic procedure used with one type is as fast as an ordinary procedure.</p>
+<p>The compiler limits how deeply generic instances may nest. An instance that creates an instance that creates an instance, and so on, stops at 16 levels, and the compiler reports <a class="wbm-xref" href="#wb-5009" data-anchor="wb-5009">WB5009</a> at the place where the chain goes too deep.</p>
+<h2 id="performance--limits">Limits</h2>
+<p>A program may not run forever, and it may not use all the memory of the host. The limits below are the ones that a program can reach. Their values are the defaults, and the host may set them differently.</p>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Limit</th>
+<th>Default</th>
+<th>What happens</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>steps in the interpreter</td>
+<td>50,000,000</td>
+<td>the program stops with a limit error</td>
+</tr>
+<tr>
+<td>time of a headless run</td>
+<td>5 seconds</td>
+<td>the run stops</td>
+</tr>
+<tr>
+<td>time of an interpreter run</td>
+<td>10 seconds</td>
+<td>the run stops</td>
+</tr>
+<tr>
+<td>output of a headless run</td>
+<td>1 MiB</td>
+<td>the run stops</td>
+</tr>
+<tr>
+<td>depth of nested calls</td>
+<td>10,000</td>
+<td>error 28, &quot;Out of stack space&quot;</td>
+</tr>
+<tr>
+<td>code units in a string</td>
+<td>16,777,216</td>
+<td>error 7, &quot;Out of memory&quot;</td>
+</tr>
+<tr>
+<td>source files in a project</td>
+<td>200</td>
+<td>the project is refused</td>
+</tr>
+<tr>
+<td>size of the source of a project</td>
+<td>2 MiB</td>
+<td>the project is refused</td>
+</tr>
+<tr>
+<td>characters in one source line</td>
+<td>10,000</td>
+<td>the line is refused</td>
+</tr>
+<tr>
+<td>nesting of blocks</td>
+<td>256</td>
+<td>the source is refused</td>
+</tr>
+<tr>
+<td>nesting of expressions</td>
+<td>512</td>
+<td>the source is refused</td>
+</tr>
+<tr>
+<td>nesting of generic instances</td>
+<td>16</td>
+<td><a class="wbm-xref" href="#wb-5009" data-anchor="wb-5009">WB5009</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>In the browser, the fuel checks of Debug and IDE stop a loop that never ends. The stop is an error that cannot be caught, the same as the limits above. Release has no fuel checks, so a loop that never ends runs until the page is closed or the host stops it.</p>
+<p>The headless service stops a program by counting steps in the interpreter, and by the time of the run. A program that is close to 50 million steps is close to the limit, and a change of a few lines can push it over. Test a long-running program with the headless service before you rely on it in a larger program.</p>
+<aside class="wbm-callout wbm-callout-note">
+<p class="wbm-callout-title">Note</p>
+<p>The limit values are the defaults of the compiler and the service. They may change between versions. Read the reference topic for the version you use if a program stops at a limit that this table does not list.</p>
+</aside>
+<h2 id="performance--what-is-fast-and-what-is-slow">What is fast and what is slow</h2>
+<p>The following list gives the rough order of the costs. The most expensive items come first.</p>
+<ul>
+<li>A string that is built by repeated concatenation, or a list whose front is removed in a loop: the cost grows with the square of the size.</li>
+<li>A collection operation that scans all its items, such as <code>Contains</code> on a list: the cost grows with the size.</li>
+<li>A <code>Map</code> or <code>Set</code> lookup by a <code>String</code> key: the cost depends on the length of the key.</li>
+<li>Arithmetic on integers and doubles, and loops over arrays: each pass is a few steps.</li>
+<li>A call of a procedure with a small argument: a few steps.</li>
+</ul>
+<p>When a program is slow, look for the first item in the list above. Changing a list to a map, or a string build to a list join, is often the whole fix.</p>
+<h2 id="performance--common-mistakes">Common mistakes</h2>
+<h3 id="performance--a-loop-that-never-ends-in-release">A loop that never ends in Release</h3>
+<p>A Release build has no fuel checks. A loop whose condition never becomes false runs until the page is stopped. Test a program in IDE, which keeps the checks, before you choose Release.</p>
+<h3 id="performance--a-string-that-outgrows-its-limit">A string that outgrows its limit</h3>
+<p>Building a string without a check on its length can reach the limit, and the program then stops with error 7. The limit cannot be caught, so the handler never runs. Keep the string small, or split the work into several strings.</p>
+<h3 id="performance--relying-on-integer-wrap-around-by-accident">Relying on integer wrap-around by accident</h3>
+<p>Integer arithmetic wraps, and it does so silently unless the option <code>Option Checked On</code> is set. A total that grows past 2147483647 becomes negative without a warning. Use <code>Long</code> for totals that may grow large.</p>
+<h2 id="performance--summary">Summary</h2>
+<ul>
+<li>WasBas compiles a program through a syntax tree, a checker, an intermediate representation and an optimizer to WebAssembly. The headless service interprets the intermediate form instead.</li>
+<li>The optimizer has four passes: constant folding, copy propagation, dead code elimination and control-flow simplification.</li>
+<li>Debug runs without an optimizer and with fuel checks, IDE is the default, and Release has no fuel checks and no names.</li>
+<li>Integer arithmetic wraps around. <code>Option Checked On</code> turns an overflow into runtime error 6.</li>
+<li>A string that is built by concatenation in a loop costs more with each pass, and its length is limited to 16,777,216 code units.</li>
+<li>The limits are the step count, the time of a run, the output size, the depth of calls, the size of strings and the size of the source.</li>
+</ul>
+<h2 id="performance--exercises">Exercises</h2>
+<ol>
+<li>Sum the numbers from 1 to 100000 in a <code>Long</code>, but add only the even numbers. Print the sum. Hint: use <code>Step 2</code> in the <code>For</code> loop, starting at 2.</li>
+<li>Show that an <code>Integer</code> product wraps: print 65536 times 65536. The result is 2 to the power of 32, which does not fit in an <code>Integer</code>.</li>
+<li>Build a string of 500 copies of the letter &quot;x&quot; with a loop and print its length. Then build the same text by collecting 500 copies in a <code>List(Of String)</code> and joining them with a loop, and print its length too.</li>
+<li>Count the prime numbers below 100 with a loop and trial division, and print the count. A number is prime when no number from 2 up to its square root divides it.</li>
+<li>Move a <code>Vec2</code> point 4 times by the velocity <code>Vec2(0.5, 0.25)</code> and print its X and Y values. Use a loop and the <code>+</code> operator.</li>
+</ol>
+<h2 id="performance--solutions">Solutions</h2>
+<h3 id="performance--exercise-1">Exercise 1</h3>
+<p>The loop starts at 2 and steps by 2, so it visits only the even numbers. The sum of the even numbers up to 100000 is 50000 times 50001, which is 2500050000:</p>
+<figure class="wbm-example" data-example="performance-6" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 1: the sum of the even numbers</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> total <span class="hl-kw">As</span> <span class="hl-type">Long</span>
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Long</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">2</span> <span class="hl-kw">To</span> <span class="hl-num">100000</span> <span class="hl-kw">Step</span> <span class="hl-num">2</span>
+    total <span class="hl-op">+=</span> i
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> total</code></pre>
+<pre class="wbm-output"> 2500050000</pre>
+</figure>
+<h3 id="performance--exercise-2">Exercise 2</h3>
+<p>The product 2 to the power of 32 wraps to 0, because the low 32 bits of the product are all zero:</p>
+<figure class="wbm-example" data-example="performance-7" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 2: an Integer product that wraps</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> p <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">65536</span> <span class="hl-op">*</span> <span class="hl-num">65536</span>
+<span class="hl-kw">Print</span> p</code></pre>
+<pre class="wbm-output"> 0</pre>
+</figure>
+<h3 id="performance--exercise-3">Exercise 3</h3>
+<p>Both loops build the same text. The first concatenates the letter in each pass, and the second collects the pieces in a list and joins them at the end:</p>
+<figure class="wbm-example" data-example="performance-8" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 3: concatenation and a list join</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> s <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">500</span>
+    s <span class="hl-op">=</span> s <span class="hl-op">&amp;</span> <span class="hl-str">&quot;x&quot;</span>
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;by concatenation: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Len</span>(s)
+
+<span class="hl-kw">Dim</span> parts <span class="hl-kw">As</span> <span class="hl-kw">New</span> List(Of <span class="hl-type">String</span>)
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">500</span>
+    parts.Add(<span class="hl-str">&quot;x&quot;</span>)
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Dim</span> joined <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> parts.Count <span class="hl-op">-</span> <span class="hl-num">1</span>
+    joined <span class="hl-op">=</span> joined <span class="hl-op">&amp;</span> parts(i)
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;by list: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Len</span>(joined)</code></pre>
+<pre class="wbm-output">by concatenation: 500
+by list: 500</pre>
+</figure>
+<p>The join in the second part still concatenates, so this exercise shows the form of the code, not a speed gain for 500 items. The gain appears for many thousands of items, where the list avoids the repeated copies of the first loop.</p>
+<h3 id="performance--exercise-4">Exercise 4</h3>
+<p>Each candidate is tested against the primes up to its square root. The primes below 100 are 25 in number:</p>
+<figure class="wbm-example" data-example="performance-9" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 4: counting primes below 100</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> count <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> d <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> prime <span class="hl-kw">As</span> <span class="hl-type">Boolean</span>
+<span class="hl-kw">For</span> n <span class="hl-op">=</span> <span class="hl-num">2</span> <span class="hl-kw">To</span> <span class="hl-num">99</span>
+    prime <span class="hl-op">=</span> <span class="hl-kw">True</span>
+    <span class="hl-kw">For</span> d <span class="hl-op">=</span> <span class="hl-num">2</span> <span class="hl-kw">To</span> n <span class="hl-op">-</span> <span class="hl-num">1</span>
+        <span class="hl-kw">If</span> d <span class="hl-op">*</span> d <span class="hl-op">&gt;</span> n <span class="hl-kw">Then</span> <span class="hl-kw">Exit</span> <span class="hl-kw">For</span>
+        <span class="hl-kw">If</span> n <span class="hl-kw">Mod</span> d <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span>
+            prime <span class="hl-op">=</span> <span class="hl-kw">False</span>
+            <span class="hl-kw">Exit</span> <span class="hl-kw">For</span>
+        <span class="hl-kw">End</span> <span class="hl-kw">If</span>
+    <span class="hl-kw">Next</span>
+    <span class="hl-kw">If</span> prime <span class="hl-kw">Then</span> count <span class="hl-op">+=</span> <span class="hl-num">1</span>
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;primes below 100: &quot;</span> <span class="hl-op">&amp;</span> count</code></pre>
+<pre class="wbm-output">primes below 100: 25</pre>
+</figure>
+<h3 id="performance--exercise-5">Exercise 5</h3>
+<p>Each pass adds the velocity to the point. Four passes move the point by (2, 1):</p>
+<figure class="wbm-example" data-example="performance-10" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 5: moving a point</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> point <span class="hl-kw">As</span> Vec2 <span class="hl-op">=</span> Vec2(<span class="hl-num">0</span>, <span class="hl-num">0</span>)
+<span class="hl-kw">Dim</span> velocity <span class="hl-kw">As</span> Vec2 <span class="hl-op">=</span> Vec2(<span class="hl-num">0.5</span>, <span class="hl-num">0.25</span>)
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">4</span>
+    point <span class="hl-op">=</span> point <span class="hl-op">+</span> velocity
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> point.X <span class="hl-op">&amp;</span> <span class="hl-str">&quot;,&quot;</span> <span class="hl-op">&amp;</span> point.Y</code></pre>
+<pre class="wbm-output">2,1</pre>
+</figure>
+</article>

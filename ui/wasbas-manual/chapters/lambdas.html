@@ -291,30 +291,30 @@ describes arrays, and <a class="wbm-xref" href="#ref-for" data-anchor="ref-for">
 <h2 id="lambdas--no-addressof">No AddressOf</h2>
 <p>WasBas has no <code>AddressOf</code> operator for passing a named procedure. To pass a procedure by its name, write a lambda that
 calls it. The lambda <code>Function(a, b) Compare(a, b)</code> passes the procedure <code>Compare</code> with the same effect. The keyword
-<code>AddressOf</code> itself is not supported and is reported as WB4001.</p>
+<code>AddressOf</code> itself is not supported and is reported as <a class="wbm-xref" href="#wb-4001" data-anchor="wb-4001">WB4001</a>.</p>
 <h2 id="lambdas--common-mistakes">Common mistakes</h2>
 <h3 id="lambdas--a-parameter-without-a-type-and-without-a-target">A parameter without a type and without a target</h3>
 <p>A lambda that is not given a target, and whose parameter has no <code>As</code>, has no type for that parameter. The compiler
-reports it as WB2217:</p>
+reports it as <a class="wbm-xref" href="#wb-2217" data-anchor="wb-2217">WB2217</a>:</p>
 <figure class="wbm-example" data-example="lambdas-13" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A parameter with no type</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> twice <span class="hl-op">=</span> <span class="hl-kw">Function</span>(n) n <span class="hl-op">*</span> <span class="hl-num">2</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2217</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2217" data-anchor="wb-2217">WB2217</a>.</p>
 </figure>
 <p>Write <code>Function(n As Integer) n * 2</code>, or declare the variable with its function type.</p>
 <h3 id="lambdas--a-sub-value-used-inside-an-expression">A Sub value used inside an expression</h3>
 <p>A <code>Sub</code> does not return a value, so a call of a <code>Sub</code> value cannot be part of an expression. The compiler reports it as
-WB2005:</p>
+<a class="wbm-xref" href="#wb-2005" data-anchor="wb-2005">WB2005</a>:</p>
 <figure class="wbm-example" data-example="lambdas-14" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A Sub value used as a value</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> shout <span class="hl-kw">As</span> <span class="hl-kw">Sub</span>(<span class="hl-type">String</span>) <span class="hl-op">=</span> <span class="hl-kw">Sub</span>(s <span class="hl-kw">As</span> <span class="hl-type">String</span>) <span class="hl-kw">Print</span> s
 <span class="hl-kw">Print</span> shout(<span class="hl-str">&quot;hi&quot;</span>)</code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2005</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2005" data-anchor="wb-2005">WB2005</a>.</p>
 </figure>
 <p>Call the <code>Sub</code> as a statement, as in <code>shout(&quot;hi&quot;)</code>, or write a <code>Function</code> if the caller needs a value.</p>
 <h3 id="lambdas--a-lambda-that-captures-a-byref-parameter">A lambda that captures a ByRef parameter</h3>
 <p>A lambda cannot use a parameter that is passed <code>ByRef</code>, because the lambda may outlive the call. The compiler reports
-the use as WB2218:</p>
+the use as <a class="wbm-xref" href="#wb-2218" data-anchor="wb-2218">WB2218</a>:</p>
 <figure class="wbm-example" data-example="lambdas-15" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A lambda with a ByRef parameter</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Sub</span> Count(<span class="hl-kw">ByRef</span> total <span class="hl-kw">As</span> <span class="hl-type">Integer</span>)
@@ -324,16 +324,16 @@ the use as WB2218:</p>
 
 <span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 Count(n)</code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2218</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2218" data-anchor="wb-2218">WB2218</a>.</p>
 </figure>
 <p>Copy the value into a local variable first, or pass the value by <code>ByVal</code>.</p>
 <h3 id="lambdas--parameters-of-a-lambda-are-always-byval">Parameters of a lambda are always ByVal</h3>
 <p>A lambda's parameters are passed by value. A <code>ByRef</code> or <code>Optional</code> parameter in a lambda, or a <code>ParamArray</code> parameter,
-is not supported, and the compiler reports it as WB4001:</p>
+is not supported, and the compiler reports it as <a class="wbm-xref" href="#wb-4001" data-anchor="wb-4001">WB4001</a>:</p>
 <figure class="wbm-example" data-example="lambdas-16" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A ByRef parameter in a lambda</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> addOne <span class="hl-kw">As</span> <span class="hl-kw">Sub</span>(<span class="hl-type">Integer</span>) <span class="hl-op">=</span> <span class="hl-kw">Sub</span>(<span class="hl-kw">ByRef</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) n <span class="hl-op">+=</span> <span class="hl-num">1</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB4001</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-4001" data-anchor="wb-4001">WB4001</a>.</p>
 </figure>
 <p>Declare the parameter without <code>ByRef</code>, and return the new value from a <code>Function</code> if the caller needs it.</p>
 <h3 id="lambdas--calling-a-function-value-that-is-nothing">Calling a function value that is Nothing</h3>

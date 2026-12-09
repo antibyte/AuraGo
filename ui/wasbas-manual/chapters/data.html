@@ -186,7 +186,7 @@ values than exist. The first one is a compile error. Text in a <code>Data</code>
 <span class="hl-kw">Dim</span> word <span class="hl-kw">As</span> <span class="hl-type">String</span>
 <span class="hl-kw">Read</span> word
 <span class="hl-kw">Data</span> hello</code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB1010</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-1010" data-anchor="wb-1010">WB1010</a>.</p>
 </figure>
 <p>A <code>Restore</code> to a label that is not in the program is also a compile error. The compiler reports it with WB2007:</p>
 <figure class="wbm-example" data-example="data-9" data-mode="error">
@@ -194,7 +194,7 @@ values than exist. The first one is a compile error. Text in a <code>Data</code>
 <pre class="wbm-code"><code><span class="hl-com">' Mistake: Restore names a label that the program does not define</span>
 <span class="hl-kw">Restore</span> Missing
 <span class="hl-kw">Data</span> <span class="hl-num">1</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2007</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2007" data-anchor="wb-2007">WB2007</a>.</p>
 </figure>
 <p>The next mistake compiles, and it fails when the program runs. The variable <code>word</code> takes the first text item, and then the
 program reads the second text item into a number:</p>
@@ -220,7 +220,7 @@ the program does not run:</p>
 <span class="hl-kw">Dim</span> done <span class="hl-kw">As</span> <span class="hl-type">Boolean</span>
 <span class="hl-kw">Read</span> done
 <span class="hl-kw">Data</span> <span class="hl-num">1</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2101</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2101" data-anchor="wb-2101">WB2101</a>.</p>
 </figure>
 <p>Read the number into an <code>Integer</code> and compare it with 0 when you need the flag.</p>
 <p>The third mistake is reading past the end of the data. The loop below reads three values, but the <code>Data</code> statement

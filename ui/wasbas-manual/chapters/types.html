@@ -108,7 +108,7 @@ x <span class="hl-op">=</span> <span class="hl-num">1</span>: y <span class="hl-
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Example 12.3</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> x
 <span class="hl-kw">Print</span> x</code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2009</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2009" data-anchor="wb-2009">WB2009</a>.</p>
 </figure>
 <p>With <code>Option Explicit Off</code> a name that is not declared at all becomes a <code>Double</code> variable at its first use. The option
 is described in <a class="wbm-xref" href="#structure" data-anchor="structure">structure</a>. The example below uses it only to show the type that such a name receives.</p>
@@ -164,7 +164,7 @@ smallest values of their types. Without the minus sign the same magnitude is WB2
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Example 12.6</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">3000000000</span>
 <span class="hl-kw">Print</span> i</code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2113</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2113" data-anchor="wb-2113">WB2113</a>.</p>
 </figure>
 <h2 id="types--conversions">Conversions</h2>
 <p>WasBas converts values between types in two ways: implicitly, when a value is assigned, passed or used in an operation,
@@ -187,7 +187,7 @@ accept the conversion.</li>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> big <span class="hl-kw">As</span> <span class="hl-type">Long</span> <span class="hl-op">=</span> <span class="hl-num">5</span>
 <span class="hl-kw">Dim</span> small <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> big
 <span class="hl-kw">Print</span> small</code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2105</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2105" data-anchor="wb-2105">WB2105</a>.</p>
 </figure>
 <h3 id="types--explicit-conversion">Explicit conversion</h3>
 <p>The functions <code>CInt</code>, <code>CLng</code>, <code>CSng</code> and <code>CDbl</code> convert a value to the named type. <code>CInt</code> and <code>CLng</code> round to the nearest whole number, with halves going to the even neighbour. A value outside the range
@@ -316,13 +316,13 @@ too large for its type.</p>
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Example 12.15</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> label <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-num">5</span>
 <span class="hl-kw">Print</span> label</code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2104</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2104" data-anchor="wb-2104">WB2104</a>.</p>
 </figure>
 <figure class="wbm-example" data-example="types-16" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Example 12.16</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> b <span class="hl-kw">As</span> Byte <span class="hl-op">=</span> <span class="hl-num">1</span>
 <span class="hl-kw">Print</span> b</code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2006</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2006" data-anchor="wb-2006">WB2006</a>.</p>
 </figure>
 <figure class="wbm-example" data-example="types-17" data-mode="runtime-error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Example 12.17</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>

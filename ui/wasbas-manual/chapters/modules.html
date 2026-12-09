@@ -42,7 +42,7 @@ after a statement is an error, WB1030, and the import is not used:</p>
 <pre class="wbm-code"><code><span class="hl-com">' Mistake: Import must come before every other statement</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;starting&quot;</span>
 <span class="hl-kw">Import</span> Helper</code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB1030</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-1030" data-anchor="wb-1030">WB1030</a>.</p>
 </figure>
 <p>Imports are direct. If <code>main</code> imports <code>helper</code>, and <code>helper</code> imports <code>tools</code>, <code>main</code> cannot use the names of <code>tools</code>
 unless it imports <code>tools</code> itself. This keeps the names that a file uses visible in its own list of imports.</p>
@@ -111,7 +111,7 @@ file is restricted. The next example reaches for the private variable from outsi
 <span class="hl-kw">Print</span> Helper.secret</code></pre>
 <p class="wbm-file-name">helper.bas</p>
 <pre class="wbm-code" data-file="helper.bas"><code>Private <span class="hl-kw">Dim</span> secret <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">42</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2121</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2121" data-anchor="wb-2121">WB2121</a>.</p>
 </figure>
 <p>The compiler reports the private member with WB2121. A name that the module does not declare at all gives WB2120,
 which says that the module has no public member of that name.</p>
@@ -229,7 +229,7 @@ and if it does not, the compiler reports WB6005 and names the path it looked for
 <pre class="wbm-code"><code><span class="hl-com">' Mistake: there is no file missing.bas in the project</span>
 <span class="hl-kw">Import</span> Missing
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;never reached&quot;</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB6005</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-6005" data-anchor="wb-6005">WB6005</a>.</p>
 </figure>
 <p>A second mistake is a cycle of imports. Two modules that import each other make a loop that WasBas cannot load, and the
 compiler reports the loop with WB4002. The next project has a cycle, and the error block shows its message, which
@@ -249,7 +249,7 @@ Public <span class="hl-kw">Sub</span> Ping()
 Public <span class="hl-kw">Sub</span> Pong()
     <span class="hl-kw">Print</span> <span class="hl-str">&quot;pong&quot;</span>
 <span class="hl-kw">End</span> <span class="hl-kw">Sub</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB4002</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-4002" data-anchor="wb-4002">WB4002</a>.</p>
 </figure>
 <p>The fix is to move the shared declarations into a third module that both modules import. Then the imports form a line
 instead of a loop.</p>
@@ -261,7 +261,7 @@ a module:</p>
 <span class="hl-kw">Sub</span> Demo()
     Public count <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 <span class="hl-kw">End</span> <span class="hl-kw">Sub</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB1019</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-1019" data-anchor="wb-1019">WB1019</a>.</p>
 </figure>
 <h2 id="modules--summary">Summary</h2>
 <ul>
@@ -314,7 +314,7 @@ clear:</p>
 Public <span class="hl-kw">Function</span> Greet(name <span class="hl-kw">As</span> <span class="hl-type">String</span>) <span class="hl-kw">As</span> <span class="hl-type">String</span>
     <span class="hl-kw">Return</span> salutation <span class="hl-op">&amp;</span> name
 <span class="hl-kw">End</span> <span class="hl-kw">Function</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2121</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2121" data-anchor="wb-2121">WB2121</a>.</p>
 </figure>
 <h3 id="modules--exercise-3">Exercise 3</h3>
 <p>An <code>Import</code> must come before every statement, because the names of the imported module must be known before the

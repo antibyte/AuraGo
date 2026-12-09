@@ -83,9 +83,9 @@ car field
 car body
 wheels 1, doors 1</pre>
 </figure>
-<p><code>MyBase.New(&quot;car&quot;)</code> must be the first statement of the constructor. A later call is an error, WB2210. When the
+<p><code>MyBase.New(&quot;car&quot;)</code> must be the first statement of the constructor. A later call is an error, <a class="wbm-xref" href="#wb-2210" data-anchor="wb-2210">WB2210</a>. When the
 derived class has no <code>MyBase.New</code> line, the base class needs a constructor that takes no arguments. The compiler
-reports a base class without one as WB2211, and the mistake is shown under &quot;Common mistakes&quot;.</p>
+reports a base class without one as <a class="wbm-xref" href="#wb-2211" data-anchor="wb-2211">WB2211</a>, and the mistake is shown under &quot;Common mistakes&quot;.</p>
 <p>The base constructor runs first. If it calls an overridden method, the derived version of that method runs before the
 field initializers of the derived class. The derived fields still hold their default values at that point. Avoid
 calling overridable methods from a constructor.</p>
@@ -141,8 +141,8 @@ pet says woof</pre>
 <code>Animal</code>, yet its object is a <code>Puppy</code>, and the program prints <code>woof</code>.</p>
 <p>Overriding is checked by the compiler in both directions:</p>
 <ul>
-<li><code>Overrides</code> needs a base member that is <code>Overridable</code> with the same name and parameters, else WB2207.</li>
-<li>A method with the name and parameters of an inherited <code>Overridable</code> method must say <code>Overrides</code>, else WB2208.</li>
+<li><code>Overrides</code> needs a base member that is <code>Overridable</code> with the same name and parameters, else <a class="wbm-xref" href="#wb-2207" data-anchor="wb-2207">WB2207</a>.</li>
+<li>A method with the name and parameters of an inherited <code>Overridable</code> method must say <code>Overrides</code>, else <a class="wbm-xref" href="#wb-2208" data-anchor="wb-2208">WB2208</a>.</li>
 </ul>
 <p>For a property, the override must also have the same accessors. A base property with a <code>Get</code> and a <code>Set</code> must be
 overridden by a property with both. The next program overrides a property. It uses a field <code>reading</code>, and the
@@ -254,11 +254,11 @@ object, the <code>Square</code> version, because <code>Area</code> is virtual. A
 through it runs the same version.</p>
 <p>The rules for abstract members are:</p>
 <ul>
-<li><code>MustOverride</code> is allowed only in a <code>MustInherit</code> class. Elsewhere it is WB2214.</li>
+<li><code>MustOverride</code> is allowed only in a <code>MustInherit</code> class. Elsewhere it is <a class="wbm-xref" href="#wb-2214" data-anchor="wb-2214">WB2214</a>.</li>
 <li>A <code>MustOverride</code> member has no body, so <code>Function Area() As Integer</code> ends with its header.</li>
-<li>A <code>New</code> of a <code>MustInherit</code> class is WB2205.</li>
+<li>A <code>New</code> of a <code>MustInherit</code> class is <a class="wbm-xref" href="#wb-2205" data-anchor="wb-2205">WB2205</a>.</li>
 <li>A class that inherits an abstract member and is not <code>MustInherit</code> must override it. A missing override is
-WB2206.</li>
+<a class="wbm-xref" href="#wb-2206" data-anchor="wb-2206">WB2206</a>.</li>
 </ul>
 <h2 id="inheritance--notinheritable">NotInheritable</h2>
 <p>A class marked <code>NotInheritable</code> cannot be a base class. Use it for a class whose behavior must not change through
@@ -271,9 +271,9 @@ inheritance:</p>
 <span class="hl-kw">Class</span> SafeVault
     <span class="hl-kw">Inherits</span> Vault
 <span class="hl-kw">End</span> <span class="hl-kw">Class</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2204</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2204" data-anchor="wb-2204">WB2204</a>.</p>
 </figure>
-<p>The compiler reports the inheritance as WB2204. A class cannot inherit from itself either, which is WB2201.</p>
+<p>The compiler reports the inheritance as <a class="wbm-xref" href="#wb-2204" data-anchor="wb-2204">WB2204</a>. A class cannot inherit from itself either, which is <a class="wbm-xref" href="#wb-2201" data-anchor="wb-2201">WB2201</a>.</p>
 <h2 id="inheritance--protected-members">Protected members</h2>
 <p>A <code>Protected</code> member is visible in its own class and in every class that inherits from it, but not in other code. It
 lets a base class share a value with its derived classes without making it public:</p>
@@ -363,7 +363,7 @@ same object: True</pre>
 </figure>
 <p>The cast fails when the program runs, because the variable holds a <code>Cat</code> only at that point. When the static type of
 the operand is already unrelated to the target class, for example a variable declared as <code>Cat</code> cast to <code>Dog</code>, the
-compiler reports the cast at compile time instead, as WB2132.</p>
+compiler reports the cast at compile time instead, as <a class="wbm-xref" href="#wb-2132" data-anchor="wb-2132">WB2132</a>.</p>
 <h2 id="inheritance--testing-the-class-of-an-object">Testing the class of an object</h2>
 <p><code>TypeOf x Is T</code> is <code>True</code> when <code>x</code> is an object of class <code>T</code> or of a class that inherits from <code>T</code>. It is <code>False</code> for
 <code>Nothing</code>. <code>x Is y</code> is a different test: it asks whether two references point to the same object. <code>TypeOf</code> checks the
@@ -400,7 +400,7 @@ vehicle</pre>
 is also true for a <code>Car</code>.</p>
 <h2 id="inheritance--common-mistakes">Common mistakes</h2>
 <h3 id="inheritance--inherits-after-a-member">Inherits after a member</h3>
-<p><code>Inherits</code> must come before every member of the class. Put it after a field, and the compiler reports WB1031:</p>
+<p><code>Inherits</code> must come before every member of the class. Put it after a field, and the compiler reports <a class="wbm-xref" href="#wb-1031" data-anchor="wb-1031">WB1031</a>:</p>
 <figure class="wbm-example" data-example="inheritance-12" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Inherits after a member</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Class</span> Animal
@@ -410,12 +410,12 @@ is also true for a <code>Car</code>.</p>
     Public Name <span class="hl-kw">As</span> <span class="hl-type">String</span>
     <span class="hl-kw">Inherits</span> Animal
 <span class="hl-kw">End</span> <span class="hl-kw">Class</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB1031</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-1031" data-anchor="wb-1031">WB1031</a>.</p>
 </figure>
 <p>Move the <code>Inherits</code> line to the top of the class body.</p>
 <h3 id="inheritance--mybase-new-that-is-not-the-first-statement">MyBase.New that is not the first statement</h3>
 <p><code>MyBase.New</code> runs the base constructor before anything else in the derived constructor. A statement before it is an
-error, WB2210:</p>
+error, <a class="wbm-xref" href="#wb-2210" data-anchor="wb-2210">WB2210</a>:</p>
 <figure class="wbm-example" data-example="inheritance-13" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">MyBase.New after another statement</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Class</span> Animal
@@ -430,12 +430,12 @@ error, WB2210:</p>
         <span class="hl-kw">MyBase</span>.<span class="hl-kw">New</span>(<span class="hl-str">&quot;rex&quot;</span>)
     <span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
 <span class="hl-kw">End</span> <span class="hl-kw">Class</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2210</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2210" data-anchor="wb-2210">WB2210</a>.</p>
 </figure>
 <h3 id="inheritance--a-base-class-without-a-constructor-without-parameters">A base class without a constructor without parameters</h3>
 <p>When a derived constructor does not call <code>MyBase.New</code>, WasBas calls the base constructor that takes no arguments. If the
 base class has only constructors with parameters, the program has no call to make, and the compiler reports
-WB2211:</p>
+<a class="wbm-xref" href="#wb-2211" data-anchor="wb-2211">WB2211</a>:</p>
 <figure class="wbm-example" data-example="inheritance-14" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">No default constructor in the base class</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Class</span> Animal
@@ -449,12 +449,12 @@ WB2211:</p>
         <span class="hl-kw">Print</span> <span class="hl-str">&quot;dog&quot;</span>
     <span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
 <span class="hl-kw">End</span> <span class="hl-kw">Class</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2211</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2211" data-anchor="wb-2211">WB2211</a>.</p>
 </figure>
 <p>Add <code>MyBase.New(&quot;rex&quot;)</code> as the first statement, or give <code>Animal</code> a constructor with no parameters.</p>
 <h3 id="inheritance--an-override-without-overridable-in-the-base-class">An override without Overridable in the base class</h3>
 <p><code>Overrides</code> refers to a base method that is <code>Overridable</code>. If the base method is not marked, the compiler reports
-WB2207:</p>
+<a class="wbm-xref" href="#wb-2207" data-anchor="wb-2207">WB2207</a>:</p>
 <figure class="wbm-example" data-example="inheritance-15" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Overrides without Overridable</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Class</span> Animal
@@ -469,12 +469,12 @@ WB2207:</p>
         <span class="hl-kw">Return</span> <span class="hl-str">&quot;meow&quot;</span>
     <span class="hl-kw">End</span> <span class="hl-kw">Function</span>
 <span class="hl-kw">End</span> <span class="hl-kw">Class</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2207</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2207" data-anchor="wb-2207">WB2207</a>.</p>
 </figure>
 <p>Mark the base method <code>Overridable</code>.</p>
 <h3 id="inheritance--a-method-that-hides-an-overridable-one">A method that hides an overridable one</h3>
 <p>A derived method with the same name and parameters as an <code>Overridable</code> base method must say <code>Overrides</code>. Without it, the
-derived method would hide the base method, and the compiler reports WB2208 to make the intent explicit:</p>
+derived method would hide the base method, and the compiler reports <a class="wbm-xref" href="#wb-2208" data-anchor="wb-2208">WB2208</a> to make the intent explicit:</p>
 <figure class="wbm-example" data-example="inheritance-16" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A method without Overrides</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Class</span> Animal
@@ -489,7 +489,7 @@ derived method would hide the base method, and the compiler reports WB2208 to ma
         <span class="hl-kw">Return</span> <span class="hl-str">&quot;meow&quot;</span>
     <span class="hl-kw">End</span> <span class="hl-kw">Function</span>
 <span class="hl-kw">End</span> <span class="hl-kw">Class</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2208</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2208" data-anchor="wb-2208">WB2208</a>.</p>
 </figure>
 <p>Write <code>Overrides</code> in front of <code>Function Noise</code>.</p>
 <h2 id="inheritance--summary">Summary</h2>

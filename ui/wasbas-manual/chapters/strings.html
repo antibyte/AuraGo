@@ -447,7 +447,7 @@ trusting <a class="wbm-xref" href="#ref-val" data-anchor="ref-val">Val</a> to re
 <pre class="wbm-code"><code><span class="hl-com">' Mistake: Len measures text, and a number is not text</span>
 <span class="hl-kw">Dim</span> total <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">12345</span>
 <span class="hl-kw">Print</span> <span class="hl-fn">Len</span>(total)</code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2011</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2011" data-anchor="wb-2011">WB2011</a>.</p>
 </figure>
 <p>The fix is to convert the number first. <a class="wbm-xref" href="#ref-str" data-anchor="ref-str">Str</a> turns it into text, and then <a class="wbm-xref" href="#ref-len" data-anchor="ref-len">Len</a> can measure it:</p>
 <figure class="wbm-example" data-example="strings-18" data-mode="run">

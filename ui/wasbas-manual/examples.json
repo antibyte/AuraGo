@@ -22717,8 +22717,756 @@
       "id": "compile-errors-1",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 81,
+      "line": 89,
       "title": "Example A.1",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim n As Integer = 3\nIf n != 3 Then Print \"three\"\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1001",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-2",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 97,
+      "title": "Example A.2",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim n As Integer = 4\nIf n <> 3 Then Print \"not three\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "not three\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-3",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 114,
+      "title": "Example A.3",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print \"Hello\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1002",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-4",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 121,
+      "title": "Example A.4",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print \"Hello\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Hello\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-5",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 139,
+      "title": "Example A.5",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print 2.5%\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1003",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-6",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 146,
+      "title": "Example A.6",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim rate As Double = 2.5\nPrint rate & \" percent\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "2.5 percent\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-7",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 164,
+      "title": "Example A.7",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print 99999999999999999999\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1004",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-8",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 171,
+      "title": "Example A.8",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim population As Long = 9999999999\nPrint population\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 9999999999\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-9",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 188,
+      "title": "Example A.9",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print \"start\"\n/' This note is never closed\nPrint \"end\"\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1005",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-10",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 197,
+      "title": "Example A.10",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "/' This note is closed '/\nPrint \"start\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "start\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-11",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 215,
+      "title": "Example A.11",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "'$ALIGN\nPrint \"hello\"\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1006",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-12",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 223,
+      "title": "Example A.12",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' ALIGN is not a metacommand, so this line is an ordinary comment\nPrint \"hello\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "hello\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-13",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 240,
+      "title": "Example A.13",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim total As Integer = 1 _ + 2\nPrint total\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1007",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-14",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 248,
+      "title": "Example A.14",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim total As Integer = 1 + _\n    2\nPrint total\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 3\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-15",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 268,
+      "title": "Example A.15",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim total As Integer = 2 +\nPrint total\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1010",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-16",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 276,
+      "title": "Example A.16",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim total As Integer = 2 + 3\nPrint total\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-17",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 293,
+      "title": "Example A.17",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim total As Integer = 0\n= 5\nPrint total\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1011",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-18",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 302,
+      "title": "Example A.18",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim total As Integer = 0\ntotal = 5\nPrint total\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-19",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 320,
+      "title": "Example A.19",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim score As Integer = 10\nPrint \"Score: \" score\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1012",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-20",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 328,
+      "title": "Example A.20",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim score As Integer = 10\nPrint \"Score: \" & score\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Score: 10\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-21",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 347,
+      "title": "Example A.21",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: the block If has no End If\nDim score As Integer = 75\nIf score >= 50 Then\n    Print \"pass\"\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1013",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-22",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 357,
+      "title": "Example A.22",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim score As Integer = 75\nIf score >= 50 Then\n    Print \"pass\"\nEnd If\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "pass\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-23",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 377,
+      "title": "Example A.23",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim n As Integer = 1\nEnd If\nPrint n\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1014",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-24",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 386,
+      "title": "Example A.24",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim n As Integer = 1\nIf n = 1 Then\n    Print \"one\"\nEnd If\nPrint n\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "one\n 1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-25",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 407,
+      "title": "Example A.25",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim i As Integer\nFor i = 1 To 3\n    Print i\nNext j\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1015",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-26",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 417,
+      "title": "Example A.26",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim i As Integer\nFor i = 1 To 3\n    Print i\nNext i\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 1\n 2\n 3\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-27",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 438,
+      "title": "Example A.27",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim n As Integer\nDo While n < 3\n    n += 1\nLoop While n < 3\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1016",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-28",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 448,
+      "title": "Example A.28",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim n As Integer\nDo While n < 3\n    n += 1\nLoop\nPrint n\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 3\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-29",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 467,
+      "title": "Example A.29",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim n As Integer = 2\nSelect Case n\n    Case Else\n        Print \"other\"\n    Case 2\n        Print \"two\"\nEnd Select\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1017",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-30",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 480,
+      "title": "Example A.30",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim n As Integer = 2\nSelect Case n\n    Case 2\n        Print \"two\"\n    Case Else\n        Print \"other\"\nEnd Select\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "two\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-31",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 502,
+      "title": "Example A.31",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim n As Integer = 1\nIf n = 1 Then\n    Print \"one\"\nElse\n    Print \"other\"\nElseIf n = 2 Then\n    Print \"two\"\nEnd If\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1018",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-32",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 516,
+      "title": "Example A.32",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim n As Integer = 1\nIf n = 1 Then\n    Print \"one\"\nElseIf n = 2 Then\n    Print \"two\"\nElse\n    Print \"other\"\nEnd If\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "one\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-33",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 540,
+      "title": "Example A.33",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Sub Demo()\n    Public count As Integer\nEnd Sub\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1019",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-34",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 549,
+      "title": "Example A.34",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim count As Integer\nSub Demo()\n    count = count + 1\nEnd Sub\nDemo\nPrint count\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-35",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 582,
+      "title": "Example A.35",
       "files": [
         {
           "name": "main.bas",
@@ -22736,11 +23484,11 @@
       "image": ""
     },
     {
-      "id": "compile-errors-2",
+      "id": "compile-errors-36",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 94,
-      "title": "Example A.2",
+      "line": 595,
+      "title": "Example A.36",
       "files": [
         {
           "name": "main.bas",
@@ -22758,11 +23506,11 @@
       "image": ""
     },
     {
-      "id": "compile-errors-3",
+      "id": "compile-errors-37",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 116,
-      "title": "Example A.3",
+      "line": 617,
+      "title": "Example A.37",
       "files": [
         {
           "name": "main.bas",
@@ -22780,11 +23528,11 @@
       "image": ""
     },
     {
-      "id": "compile-errors-4",
+      "id": "compile-errors-38",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
-      "line": 130,
-      "title": "Example A.4",
+      "line": 631,
+      "title": "Example A.38",
       "files": [
         {
           "name": "main.bas",
@@ -22797,6 +23545,4280 @@
       "hold": [],
       "frames": 0,
       "output": " 1 3 5 7 9\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-39",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 653,
+      "title": "Example A.39",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Sub Show()\n    Return 5\nEnd Sub\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1022",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-40",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 663,
+      "title": "Example A.40",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Sub Show()\n    Print \"shown\"\n    Return\nEnd Sub\nShow\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "shown\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-41",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 682,
+      "title": "Example A.41",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function Half(n As Integer) As Integer\n    If n < 0 Then Return\n    Return n \\ 2\nEnd Function\nPrint Half(10)\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1023",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-42",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 693,
+      "title": "Example A.42",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function Half(n As Integer) As Integer\n    If n < 0 Then Return 0\n    Return n \\ 2\nEnd Function\nPrint Half(10)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-43",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 712,
+      "title": "Example A.43",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print \"start\"\nReturn\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1024",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-44",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 720,
+      "title": "Example A.44",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Sub Finish()\n    Print \"finished\"\n    Return\nEnd Sub\nFinish\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "finished\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-45",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 740,
+      "title": "Example A.45",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Option Strict On\nPrint \"hello\"\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1025",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-46",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 748,
+      "title": "Example A.46",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Option Explicit On\nPrint \"hello\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "hello\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-47",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 764,
+      "title": "Example A.47",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print \"hello\"\nOption Checked On\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1026",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-48",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 772,
+      "title": "Example A.48",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Option Checked On\nPrint \"hello\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "hello\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-49",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 790,
+      "title": "Example A.49",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim x As Integer = 1\nIf x > 0 Then While x < 3\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1027",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-50",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 798,
+      "title": "Example A.50",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim x As Integer = 1\nIf x > 0 Then Print \"positive\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "positive\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-51",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 814,
+      "title": "Example A.51",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim n As Integer = 2\nIf n = 2 Then\n    Case 2\n        Print \"two\"\nEnd If\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1028",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-52",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 825,
+      "title": "Example A.52",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim n As Integer = 2\nSelect Case n\n    Case 2\n        Print \"two\"\nEnd Select\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "two\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-53",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 844,
+      "title": "Example A.53",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Type Point\n    x\nEnd Type\nPrint \"point\"\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1029",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-54",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 854,
+      "title": "Example A.54",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Type Point\n    x As Integer\nEnd Type\nDim p As Point\np.x = 3\nPrint p.x\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 3\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-55",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 875,
+      "title": "An Import after a statement",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: Import must come before every other statement\nPrint \"starting\"\nImport Helper\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1030",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-56",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 885,
+      "title": "Example A.56",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Import Helper\nPrint \"starting\"\nHello\n"
+        },
+        {
+          "name": "helper.bas",
+          "text": "Public Sub Hello()\n    Print \"hello from the helper\"\nEnd Sub\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "starting\nhello from the helper\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-57",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 911,
+      "title": "Example A.57",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Enum Color\n    Red\n    Print \"not a member\"\nEnd Enum\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1031",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-58",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 921,
+      "title": "Example A.58",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Enum Color\n    Red\n    Green\nEnd Enum\nDim choice As Color = Color.Green\nIf choice = Color.Green Then Print \"green\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "green\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-59",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 942,
+      "title": "Example A.59",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Sub Greet(who As String, Optional greeting As String = \"Hello\")\n    Print greeting & \", \" & who\nEnd Sub\nGreet greeting:=\"Hi\", \"Bob\"\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1032",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-60",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 952,
+      "title": "Example A.60",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Sub Greet(who As String, Optional greeting As String = \"Hello\")\n    Print greeting & \", \" & who\nEnd Sub\nGreet \"Bob\", greeting:=\"Hi\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Hi, Bob\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-61",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 972,
+      "title": "Example A.61",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim total As Integer = 5\nPrint totl\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2001",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-62",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 980,
+      "title": "Example A.62",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim total As Integer = 5\nPrint total\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-63",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 998,
+      "title": "Example A.63",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim a As Integer = 1\nDim a As Long = 2\nPrint a\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2002",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-64",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1007,
+      "title": "Example A.64",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim a As Integer = 1\nDim b As Long = 2\nPrint a + b\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 3\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-65",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1025,
+      "title": "Example A.65",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Const Limit = 10\nLimit = 20\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2003",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-66",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1033,
+      "title": "Example A.66",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim limit As Integer = 10\nlimit = 20\nPrint limit\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 20\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-67",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1052,
+      "title": "Example A.67",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim score As Integer = 0\nscore 10\nPrint score\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2004",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-68",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1061,
+      "title": "Example A.68",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim score As Integer = 0\nscore = 10\nPrint score\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 10\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-69",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1078,
+      "title": "Example A.69",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Sub Greet()\n    Print \"hi\"\nEnd Sub\nDim message = Greet\nPrint message\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2005",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-70",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1089,
+      "title": "Example A.70",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function Greeting() As String\n    Return \"hi\"\nEnd Function\nDim message = Greeting()\nPrint message\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "hi\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-71",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1109,
+      "title": "Example A.71",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim b As Byte = 1\nPrint b\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2006",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-72",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1117,
+      "title": "Example A.72",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim b As Integer = 1\nPrint b\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-73",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1133,
+      "title": "Example A.73",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print \"start\"\nGoTo Finish\nDone:\nPrint \"done\"\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2007",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-74",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1143,
+      "title": "Example A.74",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print \"start\"\nGoTo Done\nDone:\nPrint \"done\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "start\ndone\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-75",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1162,
+      "title": "Example A.75",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Start:\nPrint \"one\"\nStart:\nPrint \"two\"\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2008",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-76",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1172,
+      "title": "Example A.76",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Start:\nPrint \"one\"\nFinish:\nPrint \"two\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "one\ntwo\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-77",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1192,
+      "title": "Example A.77",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim x\nPrint x\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2009",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-78",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1200,
+      "title": "Example A.78",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim x As Integer\nPrint x\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-79",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1218,
+      "title": "Example A.79",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function Square(n As Integer) As Integer\n    Return n * n\nEnd Function\nPrint Square(1, 2)\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2010",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-80",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1228,
+      "title": "Example A.80",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function Square(n As Integer) As Integer\n    Return n * n\nEnd Function\nPrint Square(3)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 9\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-81",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1247,
+      "title": "Example A.81",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim s As String = Left(1, 2)\nPrint s\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2011",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-82",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1255,
+      "title": "Example A.82",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim s As String = Left(\"hello\", 2)\nPrint s\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "he\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-83",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1272,
+      "title": "Example A.83",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Sub Shout(Optional times As Integer = 2, text As String)\n    Print text\nEnd Sub\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2012",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-84",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1281,
+      "title": "Example A.84",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Sub Shout(text As String, Optional times As Integer = 2)\n    Dim i As Integer\n    For i = 1 To times\n        Print text\n    Next\nEnd Sub\nShout \"hi\", 2\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "hi\nhi\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-85",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1304,
+      "title": "Example A.85",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Sub Show(Optional text As String)\n    Print text\nEnd Sub\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2013",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-86",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1313,
+      "title": "Example A.86",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Sub Show(Optional text As String = \"none\")\n    Print text\nEnd Sub\nShow \"hello\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "hello\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-87",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1332,
+      "title": "Example A.87",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function Area(side As Integer) As Integer\n    Return side * side\nEnd Function\nArea(2) = 5\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2014",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-88",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1342,
+      "title": "Example A.88",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function Area(side As Integer) As Integer\n    Return side * side\nEnd Function\nDim result As Integer = Area(2)\nPrint result\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 4\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-89",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1362,
+      "title": "Example A.89",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Sub Take(ByRef v As Long)\n    v = 1\nEnd Sub\nDim n As Integer\nTake n\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2015",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-90",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1373,
+      "title": "Example A.90",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Sub Take(ByRef v As Long)\n    v = 1\nEnd Sub\nDim n As Long\nTake n\nPrint n\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-91",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1393,
+      "title": "Example A.91",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Static total As Integer\ntotal = total + 1\nPrint total\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2016",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-92",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1402,
+      "title": "Example A.92",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Sub Tick()\n    Static total As Integer\n    total = total + 1\n    Print total\nEnd Sub\nTick\nTick\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 1\n 2\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-93",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1435,
+      "title": "Example A.93",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Twice needs a number, and \"21\" is text\nFunction Twice(n As Integer) As Integer\n    Return n * 2\nEnd Function\nPrint Twice(\"21\")\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2101",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-94",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1447,
+      "title": "Example A.94",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Twice takes a number, so the argument is a number\nFunction Twice(n As Integer) As Integer\n    Return n * 2\nEnd Function\nPrint \"twice: \" & Twice(21)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "twice: 42\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-95",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1471,
+      "title": "Example A.95",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim total As Integer = 5\nPrint \"Total: \" + total\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2102",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-96",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1479,
+      "title": "Example A.96",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim total As Integer = 5\nPrint \"Total: \" & total\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Total: 5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-97",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1497,
+      "title": "Example A.97",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim name As String = \"Ada\"\nPrint -name\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2103",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-98",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1505,
+      "title": "Example A.98",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim count As Integer = 3\nPrint \"minus: \" & -count\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "minus: -3\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-99",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1526,
+      "title": "Example A.99",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim count As Integer = \"three\"\nPrint count\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2104",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-100",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1534,
+      "title": "Example A.100",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim count As Integer = 3\nPrint \"count: \" & count\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "count: 3\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-101",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1557,
+      "title": "Example A.101",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim big As Long = 5\nDim small As Integer = big\nPrint small\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2105",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-102",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1566,
+      "title": "Example A.102",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim big As Long = 5\nDim small As Integer = CInt(big)\nPrint \"small: \" & small\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "small: 5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-103",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1584,
+      "title": "Example A.103",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim answer As String = \"yes\"\nIf answer Then Print \"confirmed\"\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2106",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-104",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1592,
+      "title": "Example A.104",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim answer As String = \"yes\"\nIf answer = \"yes\" Then Print \"confirmed\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "confirmed\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-105",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1610,
+      "title": "Example A.105",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim score As Integer = 10\nPrint score(1)\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2107",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-106",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1618,
+      "title": "Example A.106",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim scores(3) As Integer\nscores(1) = 10\nPrint \"second: \" & scores(1)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "second: 10\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-107",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1636,
+      "title": "Example A.107",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim grid(3, 3) As Integer\nPrint grid(1)\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2108",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-108",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1644,
+      "title": "Example A.108",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim grid(3, 3) As Integer\ngrid(1, 2) = 7\nPrint \"cell: \" & grid(1, 2)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "cell: 7\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-109",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1664,
+      "title": "Example A.109",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Type Board\n    cells(Len(\"abc\")) As Integer\nEnd Type\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2109",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-110",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1673,
+      "title": "Example A.110",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Const Size = 8\nType Board\n    cells(Size) As Integer\nEnd Type\nDim b As Board\nb.cells(3) = 7\nPrint \"cell: \" & b.cells(3)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "cell: 7\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-111",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1696,
+      "title": "Example A.111",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Type Point\n    x As Integer\n    y As Integer\nEnd Type\nDim p As Point\np.z = 3\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2110",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-112",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1708,
+      "title": "Example A.112",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Type Point\n    x As Integer\n    y As Integer\nEnd Type\nDim p As Point\np.x = 3\np.y = 4\nPrint \"point: \" & p.x & \", \" & p.y\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "point: 3, 4\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-113",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1731,
+      "title": "Example A.113",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim count As Integer = 3\nPrint \"size: \" & count.Size\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2111",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-114",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1739,
+      "title": "Example A.114",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim count As Integer = 3\nPrint \"size: \" & count\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "size: 3\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-115",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1757,
+      "title": "Example A.115",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A constant needs a value that is known when the program is compiled; a call to a builtin is not\nConst Start = Millisecs()\nPrint \"start: \" & Start\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2112",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-116",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1766,
+      "title": "Example A.116",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Const Start = 100\nPrint \"start: \" & Start\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "start: 100\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-117",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1785,
+      "title": "Example A.117",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim i As Integer = 3000000000\nPrint i\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2113",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-118",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1793,
+      "title": "Example A.118",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim i As Long = 3000000000\nPrint \"value: \" & i\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "value: 3000000000\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-119",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1810,
+      "title": "Example A.119",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Const Share = 10 \\ 0\nPrint \"share: \" & Share\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2114",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-120",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1818,
+      "title": "Example A.120",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Const Share = 10 \\ 2\nPrint \"share: \" & Share\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "share: 5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-121",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1835,
+      "title": "Example A.121",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim label As String\nFor label = 1 To 3\n    Print label\nNext\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2115",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-122",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1845,
+      "title": "Example A.122",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim index As Integer\nFor index = 1 To 3\n    Print \"pass \" & index\nNext\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "pass 1\npass 2\npass 3\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-123",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1866,
+      "title": "Example A.123",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim f(3) As Integer\nReDim f(5)\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2116",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-124",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1874,
+      "title": "Example A.124",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim f() As Integer\nReDim f(3)\nReDim f(5)\nPrint \"upper: \" & UBound(f)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "upper: 5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-125",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1894,
+      "title": "Example A.125",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim m(,) As Integer\nReDim m(3)\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2117",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-126",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1902,
+      "title": "Example A.126",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim m(,) As Integer\nReDim m(3, 3)\nm(2, 3) = 7\nPrint \"cell: \" & m(2, 3)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "cell: 7\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-127",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1922,
+      "title": "Example A.127",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Type Node\n    Value As Integer\n    Child As Node\nEnd Type\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2118",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-128",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1932,
+      "title": "Example A.128",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Node\n    Public Value As Integer\n    Public Child As Node\nEnd Class\nDim second As New Node()\nsecond.Value = 2\nDim first As New Node()\nfirst.Value = 1\nfirst.Child = second\nPrint \"child: \" & first.Child.Value\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "child: 2\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-129",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1958,
+      "title": "Example A.129",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Import Alpha\nImport Beta\nPrint Label()\n"
+        },
+        {
+          "name": "alpha.bas",
+          "text": "Public Function Label() As String\n    Return \"from alpha\"\nEnd Function\n"
+        },
+        {
+          "name": "beta.bas",
+          "text": "Public Function Label() As String\n    Return \"from beta\"\nEnd Function\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2119",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-130",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 1977,
+      "title": "Example A.130",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Import Alpha\nImport Beta\nPrint Alpha.Label()\nPrint Beta.Label()\n"
+        },
+        {
+          "name": "alpha.bas",
+          "text": "Public Function Label() As String\n    Return \"from alpha\"\nEnd Function\n"
+        },
+        {
+          "name": "beta.bas",
+          "text": "Public Function Label() As String\n    Return \"from beta\"\nEnd Function\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "from alpha\nfrom beta\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-131",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 2008,
+      "title": "Example A.131",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Import Helper\nPrint Helper.Total\n"
+        },
+        {
+          "name": "helper.bas",
+          "text": "Public Dim value As Integer = 7\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2120",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-132",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 2019,
+      "title": "Example A.132",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Import Helper\nPrint \"value: \" & Helper.value\n"
+        },
+        {
+          "name": "helper.bas",
+          "text": "Public Dim value As Integer = 7\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "value: 7\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-133",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 2039,
+      "title": "Example A.133",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Import Helper\nPrint Helper.secret\n"
+        },
+        {
+          "name": "helper.bas",
+          "text": "Private Dim secret As Integer = 42\n\nPublic Function Hint() As Integer\n    Return secret\nEnd Function\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2121",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-134",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 2054,
+      "title": "Example A.134",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Import Helper\nPrint \"secret: \" & Helper.secret\n"
+        },
+        {
+          "name": "helper.bas",
+          "text": "Public Dim secret As Integer = 42\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "secret: 42\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-135",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 2075,
+      "title": "Example A.135",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim a As Integer = 10\nDim b As Integer = 0\nTry\n    Print a \\ b\nCatch\n    Print Err.Message\nEnd Try\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2122",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-136",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 2088,
+      "title": "Example A.136",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim a As Integer = 10\nDim b As Integer = 0\nTry\n    Print a \\ b\nCatch\n    Print \"caught \" & Err.Number & \": \" & Err.Description\nEnd Try\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "caught 11: Division by zero\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-137",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 2111,
+      "title": "Example A.137",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Account\n    Private balance As Integer\nEnd Class\n\nDim acc As New Account\nPrint acc.balance\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2123",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-138",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 2123,
+      "title": "Example A.138",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Account\n    Private balance As Integer\n    Public Sub Deposit(amount As Integer)\n        balance += amount\n    End Sub\n    Public Function Total() As Integer\n        Return balance\n    End Function\nEnd Class\n\nDim acc As New Account\nacc.Deposit(40)\nPrint \"total: \" & acc.Total()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "total: 40\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-139",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 2153,
+      "title": "Example A.139",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Sub Show(a As Integer, b As Double)\n    Print \"int, double\"\nEnd Sub\nSub Show(a As Double, b As Integer)\n    Print \"double, int\"\nEnd Sub\nShow 1, 2\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2124",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-140",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 2166,
+      "title": "Example A.140",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Sub Show(a As Integer, b As Double)\n    Print \"int, double\"\nEnd Sub\nSub Show(a As Double, b As Integer)\n    Print \"double, int\"\nEnd Sub\nShow 1, 2.5\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "int, double\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-141",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 2189,
+      "title": "Example A.141",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Sub Greet(name As String)\n    Print \"hello \" & name\nEnd Sub\nSub Greet(who As String)\n    Print \"hi \" & who\nEnd Sub\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2125",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-142",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 2201,
+      "title": "Example A.142",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Sub Greet(name As String)\n    Print \"hello \" & name\nEnd Sub\nSub Greet(count As Integer)\n    Print \"hello \" & count & \" times\"\nEnd Sub\nGreet \"Ada\"\nGreet 2\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "hello Ada\nhello 2 times\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-143",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 2226,
+      "title": "Example A.143",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function Pick(x As Integer, Optional y As Integer = 2) As Integer\n    Return x + y\nEnd Function\nPrint Pick(1, z:=3)\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2126",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-144",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 2236,
+      "title": "Example A.144",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function Pick(x As Integer, Optional y As Integer = 2) As Integer\n    Return x + y\nEnd Function\nPrint \"pick: \" & Pick(1, y:=3)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "pick: 4\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-145",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 2255,
+      "title": "Example A.145",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function Pick(x As Integer, Optional y As Integer = 2) As Integer\n    Return x + y\nEnd Function\nPrint Pick(1, x:=3)\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2127",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-146",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 2265,
+      "title": "Example A.146",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function Pick(x As Integer, Optional y As Integer = 2) As Integer\n    Return x + y\nEnd Function\nPrint \"pick: \" & Pick(x:=1, y:=3)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "pick: 4\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-147",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 2284,
+      "title": "Example A.147",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Sub AddUp(ParamArray values() As Integer, label As String)\n    Print \"sum\"\nEnd Sub\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2128",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-148",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 2293,
+      "title": "Example A.148",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Sub AddUp(label As String, ParamArray values() As Integer)\n    Dim total As Integer\n    For Each v In values\n        total += v\n    Next\n    Print label & \": \" & total\nEnd Sub\nAddUp \"sum\", 4, 5, 6\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "sum: 15\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-149",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 2317,
+      "title": "Example A.149",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim word As String = \"abc\"\nFor Each ch In word\n    Print ch\nNext\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2129",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-150",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 2327,
+      "title": "Example A.150",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim tags As New List(Of String)\ntags.Add(\"red\")\ntags.Add(\"green\")\nFor Each tag In tags\n    Print tag\nNext\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "red\ngreen\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-151",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 2350,
+      "title": "Example A.151",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim mixed = {1, \"two\"}\nPrint \"count: \" & UBound(mixed)\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2130",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-152",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 2358,
+      "title": "Example A.152",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim words = {\"one\", \"two\"}\nPrint \"second: \" & words(1)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "second: two\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-153",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 2376,
+      "title": "Example A.153",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim count As Integer = 3\nIf count Is Nothing Then Print \"none\"\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2131",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-154",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 2384,
+      "title": "Example A.154",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Token\nEnd Class\nDim tok As New Token()\nIf tok Is Nothing Then\n    Print \"no token\"\nElse\n    Print \"has token\"\nEnd If\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "has token\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-155",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 2408,
+      "title": "Example A.155",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim text As String = \"42\"\nPrint CType(text, Integer)\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2132",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-156",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 2416,
+      "title": "Example A.156",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim text As String = \"42\"\nPrint \"value: \" & (Val(text) + 1)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "value: 43\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-157",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 2433,
+      "title": "Example A.157",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Robot\n    Inherits Robot\nEnd Class\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2201",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-158",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 2442,
+      "title": "Example A.158",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Machine\n    Public Name As String\nEnd Class\nClass Robot\n    Inherits Machine\nEnd Class\nDim r As New Robot()\nr.Name = \"R2\"\nPrint \"robot: \" & r.Name\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "robot: R2\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-159",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 2466,
+      "title": "Example A.159",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Type Pt\n    X As Integer\nEnd Type\nClass Dot\n    Inherits Pt\nEnd Class\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2202",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-160",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 2478,
+      "title": "Example A.160",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Point\n    Public X As Integer\nEnd Class\nClass Dot\n    Inherits Point\n    Public Label As String\nEnd Class\nDim d As New Dot()\nd.X = 4\nd.Label = \"dot\"\nPrint d.Label & \" at \" & d.X\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "dot at 4\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-161",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 2504,
+      "title": "Example A.161",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Animal\nEnd Class\nClass Dog\n    Implements Animal\nEnd Class\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2203",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-162",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 2515,
+      "title": "Example A.162",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Interface ISpeak\n    Function Speak() As String\nEnd Interface\nClass Dog\n    Implements ISpeak\n    Function Speak() As String\n        Return \"woof\"\n    End Function\nEnd Class\nDim pet As ISpeak = New Dog()\nPrint pet.Speak()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "woof\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-163",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 2541,
+      "title": "Example A.163",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "NotInheritable Class Vault\nEnd Class\n\nClass SafeVault\n    Inherits Vault\nEnd Class\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2204",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-164",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 2553,
+      "title": "Example A.164",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Vault\nEnd Class\nClass SafeVault\n    Inherits Vault\n    Public Function Status() As String\n        Return \"locked\"\n    End Function\nEnd Class\nDim safe As New SafeVault()\nPrint safe.Status()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "locked\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-165",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 2578,
+      "title": "Example A.165",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "MustInherit Class Shape\n    Public Name As String\nEnd Class\nDim s As New Shape()\nPrint s.Name\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2205",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-166",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 2589,
+      "title": "Example A.166",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "MustInherit Class Shape\n    Public Name As String\nEnd Class\nClass Square\n    Inherits Shape\nEnd Class\nDim s As New Square()\ns.Name = \"square\"\nPrint s.Name\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "square\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-167",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 2614,
+      "title": "Example A.167",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Interface IPriced\n    Function Price() As Integer\n    Function Label() As String\nEnd Interface\n\nClass Book\n    Implements IPriced\n    Function Price() As Integer\n        Return 12\n    End Function\nEnd Class\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2206",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-168",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 2631,
+      "title": "Example A.168",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Interface IPriced\n    Function Price() As Integer\n    Function Label() As String\nEnd Interface\n\nClass Book\n    Implements IPriced\n    Function Price() As Integer\n        Return 12\n    End Function\n    Function Label() As String\n        Return \"novel\"\n    End Function\nEnd Class\n\nDim item As IPriced = New Book()\nPrint item.Label() & \": \" & item.Price()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "novel: 12\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-169",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 2663,
+      "title": "Example A.169",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Animal\n    Function Noise() As String\n        Return \"...\"\n    End Function\nEnd Class\n\nClass Cat\n    Inherits Animal\n    Overrides Function Noise() As String\n        Return \"meow\"\n    End Function\nEnd Class\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2207",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-170",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 2681,
+      "title": "Example A.170",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Animal\n    Overridable Sub Speak()\n        Print \"...\"\n    End Sub\nEnd Class\nClass Cat\n    Inherits Animal\n    Overrides Sub Speak()\n        Print \"meow\"\n    End Sub\nEnd Class\nDim pet As New Cat()\npet.Speak()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "meow\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-171",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 2710,
+      "title": "Example A.171",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Animal\n    Overridable Function Noise() As String\n        Return \"...\"\n    End Function\nEnd Class\n\nClass Cat\n    Inherits Animal\n    Function Noise() As String\n        Return \"meow\"\n    End Function\nEnd Class\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2208",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-172",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 2728,
+      "title": "Example A.172",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Animal\n    Overridable Function Noise() As String\n        Return \"...\"\n    End Function\nEnd Class\n\nClass Cat\n    Inherits Animal\n    Overrides Function Noise() As String\n        Return \"meow\"\n    End Function\nEnd Class\n\nDim pet As New Cat()\nPrint pet.Noise()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "meow\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-173",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 2759,
+      "title": "Example A.173",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Ticket\n    Public Number As Integer\n    Function Label() As String\n        Return \"T\" & Number\n    End Function\nEnd Class\n\nPrint Ticket.Label()\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2209",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-174",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 2773,
+      "title": "Example A.174",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Ticket\n    Public Number As Integer\n    Function Label() As String\n        Return \"T\" & Number\n    End Function\nEnd Class\n\nDim t As New Ticket()\nt.Number = 7\nPrint t.Label()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "T7\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-175",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 2798,
+      "title": "Example A.175",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Animal\n    Sub New(name As String)\n    End Sub\nEnd Class\n\nClass Dog\n    Inherits Animal\n    Sub New()\n        Print \"starting\"\n        MyBase.New(\"rex\")\n    End Sub\nEnd Class\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2210",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-176",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 2816,
+      "title": "Example A.176",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Animal\n    Sub New(name As String)\n        Print \"animal \" & name\n    End Sub\nEnd Class\n\nClass Dog\n    Inherits Animal\n    Sub New()\n        MyBase.New(\"rex\")\n        Print \"dog created\"\n    End Sub\n    Function Speak() As String\n        Return \"woof\"\n    End Function\nEnd Class\n\nDim d As New Dog()\nPrint d.Speak()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "animal rex\ndog created\nwoof\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-177",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 2853,
+      "title": "Example A.177",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Animal\n    Sub New(name As String)\n    End Sub\nEnd Class\n\nClass Dog\n    Inherits Animal\n    Sub New()\n        Print \"dog\"\n    End Sub\nEnd Class\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2211",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-178",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 2870,
+      "title": "Example A.178",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Animal\n    Sub New(name As String)\n        Print \"animal \" & name\n    End Sub\nEnd Class\n\nClass Dog\n    Inherits Animal\n    Sub New()\n        MyBase.New(\"rex\")\n        Print \"dog created\"\n    End Sub\n    Function Speak() As String\n        Return \"woof\"\n    End Function\nEnd Class\n\nDim d As New Dog()\nPrint d.Speak()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "animal rex\ndog created\nwoof\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-179",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 2906,
+      "title": "Example A.179",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Money\n    Public Cents As Integer\n    Public Operator +(a As Integer, b As Integer) As Integer\n        Return a + b\n    End Operator\nEnd Class\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2212",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-180",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 2918,
+      "title": "Example A.180",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Money\n    Public Cents As Integer\n    Sub New(c As Integer)\n        Cents = c\n    End Sub\n    Public Operator +(a As Money, b As Money) As Money\n        Return New Money(a.Cents + b.Cents)\n    End Operator\n    Function Show() As String\n        Return \"$\" & Cents\n    End Function\nEnd Class\n\nDim wallet As New Money(250)\nDim coin As New Money(75)\nDim total As Money = wallet + coin\nPrint \"total \" & total.Show()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "total $325\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-181",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 2950,
+      "title": "Example A.181",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Money\n    Public Cents As Integer\n    Public Operator *(a As Money) As Money\n        Return a\n    End Operator\nEnd Class\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2213",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-182",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 2962,
+      "title": "Example A.182",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Money\n    Public Cents As Integer\n    Sub New(c As Integer)\n        Cents = c\n    End Sub\n    Public Operator *(a As Money, k As Integer) As Money\n        Return New Money(a.Cents * k)\n    End Operator\n    Function Show() As String\n        Return \"$\" & Cents\n    End Function\nEnd Class\n\nDim price As New Money(25)\nDim triple As Money = price * 3\nPrint \"three: \" & triple.Show()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "three: $75\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-183",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 2994,
+      "title": "Example A.183",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Type Vec\n    X As Double\n    Overridable Function Doubled() As Double\n        Return X * 2\n    End Function\nEnd Type\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2214",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-184",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 3006,
+      "title": "Example A.184",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Type Vec\n    X As Double\n    Function Doubled() As Double\n        Return X * 2\n    End Function\nEnd Type\nDim v As Vec\nv.X = 4\nPrint \"doubled: \" & v.Doubled()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "doubled: 8\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-185",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 3030,
+      "title": "Example A.185",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Enum Grade\n    Low = 1.5\n    High\nEnd Enum\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2215",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-186",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 3040,
+      "title": "Example A.186",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Enum Grade\n    Low = 1\n    High\nEnd Enum\nPrint \"high: \" & CInt(Grade.High)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "high: 2\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-187",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 3060,
+      "title": "Example A.187",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Counter\n    Private count As Integer\n    Property Size As Integer\n        Set(value As Integer)\n            count = value\n        End Set\n    End Property\nEnd Class\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2216",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-188",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 3074,
+      "title": "Example A.188",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Counter\n    Private count As Integer\n    Property Size As Integer\n        Get\n            Return count\n        End Get\n        Set(value As Integer)\n            count = value\n        End Set\n    End Property\nEnd Class\nDim c As New Counter()\nc.Size = 5\nPrint \"size: \" & c.Size\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "size: 5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-189",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 3103,
+      "title": "Example A.189",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim twice = Function(n) n * 2\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2217",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-190",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 3110,
+      "title": "Example A.190",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim twice As Function(Integer) As Integer = Function(n) n * 2\nPrint \"double: \" & twice(21)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "double: 42\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-191",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 3127,
+      "title": "Example A.191",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Sub Count(ByRef total As Integer)\n    Dim bump As Sub() = Sub() total += 1\n    bump()\nEnd Sub\n\nDim n As Integer\nCount(n)\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2218",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-192",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 3140,
+      "title": "Example A.192",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Sub Count(ByRef total As Integer)\n    Dim current As Integer = total\n    Dim bump As Sub() = Sub() current += 1\n    bump()\n    total = current\nEnd Sub\n\nDim n As Integer\nCount(n)\nPrint \"n: \" & n\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "n: 1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-193",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 3166,
+      "title": "Example A.193",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Box(Of T)\n    Public Content As T\nEnd Class\n\nDim b As Box\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2219",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-194",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 3177,
+      "title": "Example A.194",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Box(Of T)\n    Public Content As T\nEnd Class\n\nDim b As New Box(Of Integer)\nb.Content = 42\nPrint \"box: \" & b.Content\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "box: 42\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-195",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 3200,
+      "title": "Example A.195",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Box(Of T)\n    Public Content As T\n    Sub New(v As T)\n        Content = v\n    End Sub\nEnd Class\n\nFunction Describe(Of T)(b As Box(Of T)) As String\n    Return \"box holds \" & b.Content\nEnd Function\n\nDim tag As New Box(Of String)(\"open\")\nPrint Describe(tag)\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2220",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-196",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 3219,
+      "title": "Example A.196",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Box(Of T)\n    Public Content As T\n    Sub New(v As T)\n        Content = v\n    End Sub\nEnd Class\n\nFunction Describe(Of T)(b As Box(Of T)) As String\n    Return \"box holds \" & b.Content\nEnd Function\n\nDim tag As New Box(Of String)(\"open\")\nPrint Describe(Of String)(tag)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "box holds open\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-197",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 3247,
+      "title": "Example A.197",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "MustInherit Class Shape\n    MustOverride Function Area() As Double\nEnd Class\n\nClass Square\n    Inherits Shape\n    Public Side As Double = 3\n    Public Overrides Function Area() As Double\n        Return MyBase.Area() * 2\n    End Function\nEnd Class\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2221",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-198",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 3264,
+      "title": "Example A.198",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "MustInherit Class Shape\n    MustOverride Function Area() As Double\nEnd Class\n\nClass Square\n    Inherits Shape\n    Public Side As Double = 3\n    Public Overrides Function Area() As Double\n        Return Side * Side\n    End Function\nEnd Class\n\nDim s As New Square()\nPrint \"area: \" & s.Area()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "area: 9\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-199",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 3301,
+      "title": "Example A.199",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function Half(Of T)(v As T) As T\n    Return v \\ 2\nEnd Function\n\nPrint \"half: \" & Half(\"ten\")\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2301",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-200",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 3313,
+      "title": "Example A.200",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function Half(Of T)(v As T) As T\n    Return v \\ 2\nEnd Function\n\nPrint \"half: \" & Half(20)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "half: 10\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-201",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 3338,
+      "title": "Example A.201",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Oops\n    Public Note As String\nEnd Class\n\nThrow New Oops()\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2401",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-202",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 3350,
+      "title": "Example A.202",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Oops\n    Inherits Exception\n    Sub New(text As String)\n        MyBase.New(text)\n    End Sub\nEnd Class\n\nTry\n    Throw New Oops(\"the note\")\nCatch e As Oops\n    Print \"caught: \" & e.Message\nEnd Try\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "caught: the note\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-203",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 3379,
+      "title": "Example A.203",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print \"start\"\nThrow\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2402",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-204",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 3387,
+      "title": "Example A.204",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Try\n    Print \"start\"\n    Throw New Exception(\"stopped\")\nCatch e As Exception\n    Print \"caught: \" & e.Message\nEnd Try\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "start\ncaught: stopped\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-205",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 3416,
+      "title": "Example A.205",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim n As Integer\nIf n = 0 Then GoTo Inside\nTry\nInside:\n    n += 1\n    Print \"pass \" & n\nCatch e As Exception\n    Print \"caught\"\nEnd Try\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2403",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-206",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 3433,
+      "title": "Example A.206",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim n As Integer\n' The label stands outside the Try block, so the jump stays in one part\nStart:\nn += 1\nIf n < 3 Then GoTo Start\nTry\n    Print \"pass \" & n\nCatch e As Exception\n    Print \"caught\"\nEnd Try\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "pass 3\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-207",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 3467,
+      "title": "Example A.207",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function Value() As Integer\n    Try\n        Return 1\n    Finally\n        Return 2\n    End Try\nEnd Function\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2404",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-208",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 3481,
+      "title": "Example A.208",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function Value() As Integer\n    Dim answer As Integer\n    Try\n        answer = 1\n    Finally\n        Print \"cleanup\"\n    End Try\n    Return answer\nEnd Function\n\nPrint Value()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "cleanup\n 1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-209",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 3514,
+      "title": "Example A.209",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim unused As Integer\nDim total As Integer\ntotal = 5\nPrint total\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB3001",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-210",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 3524,
+      "title": "Example A.210",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim total As Integer\ntotal = 5\nPrint total\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-211",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 3547,
+      "title": "Example A.211",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print \"start\"\nEnd\nPrint \"never printed\"\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB3002",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-212",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 3556,
+      "title": "Example A.212",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print \"start\"\nPrint \"finished\"\nEnd\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "start\nfinished\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-213",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 3583,
+      "title": "Example A.213",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function Half(n As Integer) As Integer\n    Print n \\ 2\nEnd Function\n\nPrint Half(10)\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB3003",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-214",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 3594,
+      "title": "Example A.214",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function Half(n As Integer) As Integer\n    Return n \\ 2\nEnd Function\n\nPrint Half(10)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-215",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 3620,
+      "title": "Example A.215",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim price As Double = 19.5\nDim cents As Integer\ncents = price\nPrint cents\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB3101",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-216",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 3631,
+      "title": "Example A.216",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim price As Double = 19.5\nDim cents As Integer\ncents = CInt(price)\nPrint cents\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 20\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-217",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 3658,
+      "title": "Example A.217",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim total As Integer\nSub AddTo(ByRef amount As Integer)\n    total = total + amount\nEnd Sub\ntotal = 5\nAddTo total\nPrint total\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB3204",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-218",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 3672,
+      "title": "Example A.218",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim total As Integer\nFunction Plus(amount As Integer) As Integer\n    Return total + amount\nEnd Function\n\ntotal = 5\ntotal = Plus(10)\nPrint total\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 15\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-219",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 3702,
+      "title": "Example A.219",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Sub Greet()\n    Print \"hello\"\nEnd Sub\nGoSub Greet\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB4001",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-220",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 3713,
+      "title": "Example A.220",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Sub Greet()\n    Print \"hello\"\nEnd Sub\nGreet()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "hello\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-221",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 3738,
+      "title": "Example A.221",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Import Alpha\nPrint \"never reached\"\n"
+        },
+        {
+          "name": "alpha.bas",
+          "text": "Import Beta\nPublic Sub Ping()\n    Print \"ping\"\nEnd Sub\n"
+        },
+        {
+          "name": "beta.bas",
+          "text": "Import Alpha\nPublic Sub Pong()\n    Print \"pong\"\nEnd Sub\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB4002",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-222",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 3760,
+      "title": "Example A.222",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Import Alpha\nImport Beta\nPrint Alpha.Ping()\nPrint Beta.Pong()\n"
+        },
+        {
+          "name": "alpha.bas",
+          "text": "Import Helpers\nPublic Function Ping() As String\n    Return Helpers.Shout(\"ping\")\nEnd Function\n"
+        },
+        {
+          "name": "beta.bas",
+          "text": "Import Helpers\nPublic Function Pong() As String\n    Return Helpers.Shout(\"pong\")\nEnd Function\n"
+        },
+        {
+          "name": "helpers.bas",
+          "text": "Public Function Shout(text As String) As String\n    Return \"<\" & text & \">\"\nEnd Function\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "<ping>\n<pong>\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-223",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 3802,
+      "title": "Example A.223",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Import Helper\nPrint Helper.Twice(4)\n"
+        },
+        {
+          "name": "helper.bas",
+          "text": "Public Function Twice(n As Integer) As Integer\n    Return n * 2\nEnd Function\nPrint \"helper loaded\"\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB4003",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-224",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 3816,
+      "title": "Example A.224",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Import Helper\nPrint Helper.Twice(4)\n"
+        },
+        {
+          "name": "helper.bas",
+          "text": "Public Function Twice(n As Integer) As Integer\n    Return n * 2\nEnd Function\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 8\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-225",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 3959,
+      "title": "Example A.225",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Box(Of T)\n    Public Content As T\nEnd Class\n\nClass Nest(Of T)\n    Public Sub Deeper()\n        Dim inner As New Nest(Of Box(Of T))()\n        inner.Deeper()\n    End Sub\nEnd Class\n\nDim start As New Nest(Of Integer)()\nstart.Deeper()\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB5009",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-226",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 3979,
+      "title": "Example A.226",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Box(Of T)\n    Public Content As T\nEnd Class\n\nClass Nest(Of T)\n    Public Sub Show(value As T)\n        Dim inner As New Box(Of T)()\n        inner.Content = value\n        Print \"inner holds \" & inner.Content\n    End Sub\nEnd Class\n\nDim start As New Nest(Of Integer)()\nstart.Show(7)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "inner holds 7\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-227",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 4089,
+      "title": "Example A.227",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Import Helper\nPrint Helper.Twice(4)\n"
+        },
+        {
+          "name": "helper.bas",
+          "text": "Public Function Twice(n As Integer) As Integer\n    Return n * 2\nEnd Function\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 8\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-228",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 4113,
+      "title": "A module that does not exist",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: there is no file missing.bas in the project\nImport Missing\nPrint \"never reached\"\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB6005",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-229",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 4123,
+      "title": "Example A.229",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Import Helper\nPrint Helper.Twice(4)\n"
+        },
+        {
+          "name": "helper.bas",
+          "text": "Public Function Twice(n As Integer) As Integer\n    Return n * 2\nEnd Function\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 8\n",
       "error": "",
       "runtimeError": 0,
       "image": ""

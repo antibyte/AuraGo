@@ -117,7 +117,7 @@ x is 2, y is 1</pre>
 <p>Once the arguments give their candidates, the compiler decides the type with two rules:</p>
 <ul>
 <li>When every candidate is a number, <code>T</code> is the widest of the number types. <code>Larger(2.5, 1)</code> gives <code>T</code> the type <code>Double</code>.</li>
-<li>Otherwise every candidate must have the same type. Candidates of different types, such as <code>Integer</code> and <code>String</code>, leave <code>T</code> undecided, and the compiler reports WB2220.</li>
+<li>Otherwise every candidate must have the same type. Candidates of different types, such as <code>Integer</code> and <code>String</code>, leave <code>T</code> undecided, and the compiler reports <a class="wbm-xref" href="#wb-2220" data-anchor="wb-2220">WB2220</a>.</li>
 </ul>
 <p>Two kinds of argument give no candidate at all. An argument that is <code>Nothing</code> gives none, and so does a lambda, because a lambda takes its parameter types from the procedure. A type parameter that no argument gives must be written with <code>Of</code>.</p>
 <p>The next program shows an array parameter, which the compiler reads, and an explicit type argument for an array literal:</p>
@@ -222,7 +222,7 @@ text.Content <span class="hl-op">&amp;=</span> <span class="hl-str">&quot;!&quot
 <p>The compiler does not check a generic class or procedure as a whole. It checks the body once for each list of type arguments that a program uses. This has two consequences.</p>
 <p>First, an operation in the body works only if the type supports it. <code>a &gt; b</code> works for <code>Integer</code>, <code>Double</code> and <code>String</code>, so <code>Larger</code> works for all three. An operator that a type does not have, such as <code>\</code> for a <code>String</code>, is an error for that type, and only for that type.</p>
 <p>Second, a generic that no program uses is not checked. A mistake in an unused generic is not reported, so test each generic with the types that you use.</p>
-<p>When the body fails for a type, the compiler reports the error as WB2301 at the place where the generic was used. The message names the instance, such as <code>Half(Of String)</code>, and gives the original message. Section <a class="wbm-xref" href="#generics--common-mistakes" data-anchor="generics--common-mistakes">Common mistakes</a> shows an example.</p>
+<p>When the body fails for a type, the compiler reports the error as <a class="wbm-xref" href="#wb-2301" data-anchor="wb-2301">WB2301</a> at the place where the generic was used. The message names the instance, such as <code>Half(Of String)</code>, and gives the original message. Section <a class="wbm-xref" href="#generics--common-mistakes" data-anchor="generics--common-mistakes">Common mistakes</a> shows an example.</p>
 <p>A runtime error inside a generic instance stops the program like any other runtime error, and the report gives the line of the statement in the generic class. The next program fails in the <code>Store</code> method of a <code>Grid</code> of strings:</p>
 <figure class="wbm-example" data-example="generics-9" data-mode="runtime-error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A runtime error inside a generic class</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
@@ -245,11 +245,11 @@ names.Store(<span class="hl-num">4</span>, <span class="hl-str">&quot;four&quot;
 <h2 id="generics--what-generics-do-not-have">What generics do not have</h2>
 <p>WasBas has a deliberately small set of generic features. Each of the following is a compile error, and the table in the next section gives the code:</p>
 <ul>
-<li><strong>No constraints.</strong> Writing <code>As</code> after a type parameter, as in <code>Of T As Integer</code>, is a syntax error, WB1010. A type parameter can stand for any type, and the body is checked for each type that is used, as the previous section explains.</li>
-<li><strong>No generic interfaces and no generic TYPE values.</strong> Writing <code>(Of T)</code> after the name of an <code>Interface</code> or of a <code>Type</code> is a syntax error, WB1012. Only <code>Class</code>, <code>Sub</code> and <code>Function</code> take type parameters.</li>
-<li><strong>No generic methods.</strong> A method of a class cannot declare its own type parameters, so <code>Sub Put(Of T)(item As T)</code> inside a class is WB1031. Calling a method with a type argument, as in <code>bag.Has(Of Integer)(3)</code>, is WB4001, &quot;Generic methods&quot;. A class can have type parameters, and its methods then use them.</li>
-<li><strong>No generic function without its arguments.</strong> Naming a generic procedure with <code>Of</code> and no argument list is WB4001, &quot;Generic call without an argument list&quot;.</li>
-<li><strong>No Shared initializers in a generic class.</strong> A <code>Shared</code> member of a generic class may not have an initial value, because no program statement creates the instances that could run it. The compiler reports WB4001.</li>
+<li><strong>No constraints.</strong> Writing <code>As</code> after a type parameter, as in <code>Of T As Integer</code>, is a syntax error, <a class="wbm-xref" href="#wb-1010" data-anchor="wb-1010">WB1010</a>. A type parameter can stand for any type, and the body is checked for each type that is used, as the previous section explains.</li>
+<li><strong>No generic interfaces and no generic TYPE values.</strong> Writing <code>(Of T)</code> after the name of an <code>Interface</code> or of a <code>Type</code> is a syntax error, <a class="wbm-xref" href="#wb-1012" data-anchor="wb-1012">WB1012</a>. Only <code>Class</code>, <code>Sub</code> and <code>Function</code> take type parameters.</li>
+<li><strong>No generic methods.</strong> A method of a class cannot declare its own type parameters, so <code>Sub Put(Of T)(item As T)</code> inside a class is <a class="wbm-xref" href="#wb-1031" data-anchor="wb-1031">WB1031</a>. Calling a method with a type argument, as in <code>bag.Has(Of Integer)(3)</code>, is <a class="wbm-xref" href="#wb-4001" data-anchor="wb-4001">WB4001</a>, &quot;Generic methods&quot;. A class can have type parameters, and its methods then use them.</li>
+<li><strong>No generic function without its arguments.</strong> Naming a generic procedure with <code>Of</code> and no argument list is <a class="wbm-xref" href="#wb-4001" data-anchor="wb-4001">WB4001</a>, &quot;Generic call without an argument list&quot;.</li>
+<li><strong>No Shared initializers in a generic class.</strong> A <code>Shared</code> member of a generic class may not have an initial value, because no program statement creates the instances that could run it. The compiler reports <a class="wbm-xref" href="#wb-4001" data-anchor="wb-4001">WB4001</a>.</li>
 <li><strong>No variance.</strong> A <code>Box(Of Integer)</code> is never a <code>Box(Of Object)</code>, and no conversion connects two instances.</li>
 </ul>
 <aside class="wbm-callout wbm-callout-warning">
@@ -267,42 +267,42 @@ names.Store(<span class="hl-num">4</span>, <span class="hl-str">&quot;four&quot;
 </thead>
 <tbody>
 <tr>
-<td>WB1010</td>
+<td><a class="wbm-xref" href="#wb-1010" data-anchor="wb-1010">WB1010</a></td>
 <td>a constraint, <code>As</code>, follows a type parameter</td>
 </tr>
 <tr>
-<td>WB1012</td>
+<td><a class="wbm-xref" href="#wb-1012" data-anchor="wb-1012">WB1012</a></td>
 <td><code>(Of ...)</code> follows the name of an <code>Interface</code> or a <code>Type</code></td>
 </tr>
 <tr>
-<td>WB1031</td>
+<td><a class="wbm-xref" href="#wb-1031" data-anchor="wb-1031">WB1031</a></td>
 <td>a method of a class declares type parameters</td>
 </tr>
 <tr>
-<td>WB2219</td>
+<td><a class="wbm-xref" href="#wb-2219" data-anchor="wb-2219">WB2219</a></td>
 <td>a generic class is used without type arguments, or with the wrong number of them</td>
 </tr>
 <tr>
-<td>WB2220</td>
+<td><a class="wbm-xref" href="#wb-2220" data-anchor="wb-2220">WB2220</a></td>
 <td>a type parameter cannot be inferred from the arguments</td>
 </tr>
 <tr>
-<td>WB2301</td>
+<td><a class="wbm-xref" href="#wb-2301" data-anchor="wb-2301">WB2301</a></td>
 <td>the body of an instance has an error</td>
 </tr>
 <tr>
-<td>WB4001</td>
+<td><a class="wbm-xref" href="#wb-4001" data-anchor="wb-4001">WB4001</a></td>
 <td>a generic method call, a generic procedure without arguments, or a Shared initializer in a generic class</td>
 </tr>
 <tr>
-<td>WB5009</td>
+<td><a class="wbm-xref" href="#wb-5009" data-anchor="wb-5009">WB5009</a></td>
 <td>generic instances are nested deeper than 16 levels</td>
 </tr>
 </tbody>
 </table></div>
 <h2 id="generics--common-mistakes">Common mistakes</h2>
 <h3 id="generics--a-type-argument-that-cannot-be-inferred">A type argument that cannot be inferred</h3>
-<p>The procedure <code>Describe</code> takes a <code>Box(Of T)</code>. That parameter gives no candidate, so the call <code>Describe(tag)</code> leaves <code>T</code> open. The compiler reports WB2220 and asks for <code>(Of ...)</code>:</p>
+<p>The procedure <code>Describe</code> takes a <code>Box(Of T)</code>. That parameter gives no candidate, so the call <code>Describe(tag)</code> leaves <code>T</code> open. The compiler reports <a class="wbm-xref" href="#wb-2220" data-anchor="wb-2220">WB2220</a> and asks for <code>(Of ...)</code>:</p>
 <figure class="wbm-example" data-example="generics-10" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A type parameter that no argument gives</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Class</span> Box(Of T)
@@ -318,11 +318,11 @@ names.Store(<span class="hl-num">4</span>, <span class="hl-str">&quot;four&quot;
 
 <span class="hl-kw">Dim</span> tag <span class="hl-kw">As</span> <span class="hl-kw">New</span> Box(Of <span class="hl-type">String</span>)(<span class="hl-str">&quot;open&quot;</span>)
 <span class="hl-kw">Print</span> Describe(tag)</code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2220</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2220" data-anchor="wb-2220">WB2220</a>.</p>
 </figure>
 <p>Write the type argument: <code>Describe(Of String)(tag)</code>. The rules of the section <a class="wbm-xref" href="#generics--how-the-compiler-infers-type-arguments" data-anchor="generics--how-the-compiler-infers-type-arguments">How the compiler infers type arguments</a> explain which parameters give a type.</p>
 <h3 id="generics--a-generic-class-used-without-type-arguments">A generic class used without type arguments</h3>
-<p>A generic class is a template, not a type. Declaring a variable with the bare name <code>Box</code> gives WB2219, which says how many type arguments the class needs:</p>
+<p>A generic class is a template, not a type. Declaring a variable with the bare name <code>Box</code> gives <a class="wbm-xref" href="#wb-2219" data-anchor="wb-2219">WB2219</a>, which says how many type arguments the class needs:</p>
 <figure class="wbm-example" data-example="generics-11" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A generic class used without type arguments</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Class</span> Box(Of T)
@@ -330,11 +330,11 @@ names.Store(<span class="hl-num">4</span>, <span class="hl-str">&quot;four&quot;
 <span class="hl-kw">End</span> <span class="hl-kw">Class</span>
 
 <span class="hl-kw">Dim</span> b <span class="hl-kw">As</span> Box</code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2219</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2219" data-anchor="wb-2219">WB2219</a>.</p>
 </figure>
 <p>Write <code>Dim b As Box(Of Integer)</code> or whichever type the box holds.</p>
 <h3 id="generics--an-error-inside-an-instance">An error inside an instance</h3>
-<p>The next function divides its parameter by 2. The division is legal for <code>Integer</code> but not for <code>String</code>. When the program passes a <code>String</code>, the compiler reports the error inside the instance as WB2301, at the call:</p>
+<p>The next function divides its parameter by 2. The division is legal for <code>Integer</code> but not for <code>String</code>. When the program passes a <code>String</code>, the compiler reports the error inside the instance as <a class="wbm-xref" href="#wb-2301" data-anchor="wb-2301">WB2301</a>, at the call:</p>
 <figure class="wbm-example" data-example="generics-12" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">An error inside an instance</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Function</span> Half(Of T)(v <span class="hl-kw">As</span> T) <span class="hl-kw">As</span> T
@@ -342,11 +342,11 @@ names.Store(<span class="hl-num">4</span>, <span class="hl-str">&quot;four&quot;
 <span class="hl-kw">End</span> <span class="hl-kw">Function</span>
 
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;half: &quot;</span> <span class="hl-op">&amp;</span> Half(<span class="hl-str">&quot;ten&quot;</span>)</code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2301</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2301" data-anchor="wb-2301">WB2301</a>.</p>
 </figure>
 <p>The message names the instance <code>Half(Of String)</code> and the operator that the type lacks. The fix is to call the function with a number, such as <code>Half(20)</code>, or to write a separate function for text.</p>
 <h3 id="generics--a-method-with-its-own-type-parameters">A method with its own type parameters</h3>
-<p>A method of a class cannot have type parameters. The class may have type parameters, and its methods use them, as <code>Box</code> does above. The next class puts <code>(Of T)</code> on a method, and the compiler reports WB1031:</p>
+<p>A method of a class cannot have type parameters. The class may have type parameters, and its methods use them, as <code>Box</code> does above. The next class puts <code>(Of T)</code> on a method, and the compiler reports <a class="wbm-xref" href="#wb-1031" data-anchor="wb-1031">WB1031</a>:</p>
 <figure class="wbm-example" data-example="generics-13" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A method with its own type parameter</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Class</span> Bag
@@ -355,26 +355,26 @@ names.Store(<span class="hl-num">4</span>, <span class="hl-str">&quot;four&quot;
         items <span class="hl-op">+=</span> <span class="hl-num">1</span>
     <span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
 <span class="hl-kw">End</span> <span class="hl-kw">Class</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB1031</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-1031" data-anchor="wb-1031">WB1031</a>.</p>
 </figure>
 <p>Move the type parameter to the class: <code>Class Bag(Of T)</code> with <code>Sub Put(item As T)</code>.</p>
 <h3 id="generics--a-shared-initializer-in-a-generic-class">A Shared initializer in a generic class</h3>
-<p>A <code>Shared</code> field with an initial value needs a program statement to run the initializer once. A generic class has no such statement, because each instance has its own statements. The compiler reports WB4001:</p>
+<p>A <code>Shared</code> field with an initial value needs a program statement to run the initializer once. A generic class has no such statement, because each instance has its own statements. The compiler reports <a class="wbm-xref" href="#wb-4001" data-anchor="wb-4001">WB4001</a>:</p>
 <figure class="wbm-example" data-example="generics-14" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A Shared initializer in a generic class</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Class</span> Counter(Of T)
     Public <span class="hl-kw">Shared</span> Total <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">5</span>
 <span class="hl-kw">End</span> <span class="hl-kw">Class</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB4001</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-4001" data-anchor="wb-4001">WB4001</a>.</p>
 </figure>
 <p>Remove the initializer and set the value in a <code>Sub New</code> that runs for each object, or make the class ordinary.</p>
 <h2 id="generics--summary">Summary</h2>
 <ul>
 <li>A type parameter, written in <code>(Of T)</code> after a <code>Class</code>, <code>Sub</code> or <code>Function</code> name, stands for a type that the code gives at each use.</li>
 <li>The compiler infers type arguments from parameters declared as <code>T</code> or <code>T()</code>. Parameters such as <code>Box(Of T)</code> need an explicit <code>Of</code>.</li>
-<li>When every candidate is a number, the widest number type is chosen. Other candidates must agree, or the compiler reports WB2220.</li>
+<li>When every candidate is a number, the widest number type is chosen. Other candidates must agree, or the compiler reports <a class="wbm-xref" href="#wb-2220" data-anchor="wb-2220">WB2220</a>.</li>
 <li>Each list of type arguments makes a separate class or procedure, with its own <code>Shared</code> members.</li>
-<li>The body is checked for each type that is used. An error in an instance is reported as WB2301 at the use.</li>
+<li>The body is checked for each type that is used. An error in an instance is reported as <a class="wbm-xref" href="#wb-2301" data-anchor="wb-2301">WB2301</a> at the use.</li>
 <li>WasBas has no constraints, no generic interfaces, no generic TYPE values and no generic methods.</li>
 </ul>
 <p>The reference entries <a class="wbm-xref" href="#ref-class" data-anchor="ref-class">Class</a>, <a class="wbm-xref" href="#ref-function" data-anchor="ref-function">Function</a> and <a class="wbm-xref" href="#ref-sub" data-anchor="ref-sub">Sub</a> describe the declarations that this chapter uses.</p>

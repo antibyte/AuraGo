@@ -40,7 +40,7 @@ constants, constructors, methods, properties and operators. The general form is:
 End Class</pre>
 <p><code>Inherits</code> and <code>Implements</code> must come before every other member. Chapters <a class="wbm-xref" href="#inheritance" data-anchor="inheritance">inheritance</a> and <a class="wbm-xref" href="#interfaces" data-anchor="interfaces">interfaces</a> explain
 them. A <code>Class</code> at the top of a module is private to that module unless you write <code>Public</code>. A class can stand only at
-the top level of a module, not inside a <code>Sub</code> or <code>Function</code>; the compiler reports that as WB1019.</p>
+the top level of a module, not inside a <code>Sub</code> or <code>Function</code>; the compiler reports that as <a class="wbm-xref" href="#wb-1019" data-anchor="wb-1019">WB1019</a>.</p>
 <h2 id="classes--fields">Fields</h2>
 <p>A <em>field</em> is a variable that belongs to an object. You declare a field inside the class, with or without <code>Dim</code>. A
 field that has no initializer starts with the default value of its type: 0 for numbers, <code>&quot;&quot;</code> for strings, <code>False</code>
@@ -195,7 +195,7 @@ Bolt 90 / Nut 90</pre>
 <code>New</code> returns. A class with no <code>Sub New</code> gets a constructor with no parameters, so <code>New Note()</code> works for the <code>Note</code>
 class of the examples above.</p>
 <p>You can write several constructors with different parameters. WasBas chooses the one whose parameters match the
-arguments, as it does for any procedure. Two constructors with the same parameter types are a compile error, WB2125.
+arguments, as it does for any procedure. Two constructors with the same parameter types are a compile error, <a class="wbm-xref" href="#wb-2125" data-anchor="wb-2125">WB2125</a>.
 An <code>Optional</code> parameter with a constant default lets a constructor take one argument less:</p>
 <figure class="wbm-example" data-example="classes-8" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Overloaded constructors and an optional argument</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
@@ -348,7 +348,7 @@ after +10 -263</pre>
 </figure>
 <p><code>Celsius</code> has both accessors, so you can read it, write it and change it with <code>+=</code>. The compound assignment reads with
 <code>Get</code>, adds 10, and writes with <code>Set</code>. <code>Fahrenheit</code> is <code>ReadOnly</code>: it has a <code>Get</code> and no <code>Set</code>. Writing to it is an
-error, WB2003.</p>
+error, <a class="wbm-xref" href="#wb-2003" data-anchor="wb-2003">WB2003</a>.</p>
 <p>An <em>auto-property</em> stores its value like a field, so it needs no accessors. Write it on one line with an optional
 initializer:</p>
 <figure class="wbm-example" data-example="classes-13" data-mode="run">
@@ -426,12 +426,12 @@ limit 103</pre>
 </figure>
 <p>Each <code>New Ticket</code> adds 1 to the shared <code>Issued</code>, so the first ticket gets 101 and the second gets 102. The shared
 function <code>Remaining</code> has no object, so it cannot use <code>Number</code>. Only shared members may be used there, and the compiler
-reports any other member as an error, WB2209.</p>
+reports any other member as an error, <a class="wbm-xref" href="#wb-2209" data-anchor="wb-2209">WB2209</a>.</p>
 <p>The <code>Shared</code> modifier is not allowed on a constructor. A class has no shared constructor, and the compiler reports the
-modifier as WB2214.</p>
+modifier as <a class="wbm-xref" href="#wb-2214" data-anchor="wb-2214">WB2214</a>.</p>
 <h2 id="classes--common-mistakes">Common mistakes</h2>
 <h3 id="classes--reading-a-private-field-from-outside">Reading a private field from outside</h3>
-<p>A <code>Private</code> member is visible inside its class only. Code outside the class that names it gets WB2123:</p>
+<p>A <code>Private</code> member is visible inside its class only. Code outside the class that names it gets <a class="wbm-xref" href="#wb-2123" data-anchor="wb-2123">WB2123</a>:</p>
 <figure class="wbm-example" data-example="classes-16" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A private field read from outside</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Class</span> Account
@@ -440,11 +440,11 @@ modifier as WB2214.</p>
 
 <span class="hl-kw">Dim</span> acc <span class="hl-kw">As</span> <span class="hl-kw">New</span> Account
 <span class="hl-kw">Print</span> acc.balance</code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2123</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2123" data-anchor="wb-2123">WB2123</a>.</p>
 </figure>
 <p>Read the value through a method or a <code>Public</code> property instead, as the <code>Account</code> example above does with <code>Total</code>.</p>
 <h3 id="classes--changing-a-readonly-field-outside-its-constructor">Changing a ReadOnly field outside its constructor</h3>
-<p>A <code>ReadOnly</code> field can be set only in a constructor of its own class. A method that sets it is an error, WB2003:</p>
+<p>A <code>ReadOnly</code> field can be set only in a constructor of its own class. A method that sets it is an error, <a class="wbm-xref" href="#wb-2003" data-anchor="wb-2003">WB2003</a>:</p>
 <figure class="wbm-example" data-example="classes-17" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A ReadOnly field set by a method</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Class</span> Ticket
@@ -459,12 +459,12 @@ modifier as WB2214.</p>
 
 <span class="hl-kw">Dim</span> t <span class="hl-kw">As</span> <span class="hl-kw">New</span> Ticket(<span class="hl-num">5</span>)
 t.Renumber(<span class="hl-num">6</span>)</code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2003</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2003" data-anchor="wb-2003">WB2003</a>.</p>
 </figure>
 <p>The fix is to pass the value to the constructor, or to make the field a normal <code>Public</code> field if it must change.</p>
 <h3 id="classes--calling-an-instance-member-through-the-class-name">Calling an instance member through the class name</h3>
 <p>The name of a class names the class, not an object. An instance method or field has no object to work on when you
-reach it through the class name, so the compiler reports WB2209:</p>
+reach it through the class name, so the compiler reports <a class="wbm-xref" href="#wb-2209" data-anchor="wb-2209">WB2209</a>:</p>
 <figure class="wbm-example" data-example="classes-18" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">An instance method through the class name</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Class</span> Ticket
@@ -475,7 +475,7 @@ reach it through the class name, so the compiler reports WB2209:</p>
 <span class="hl-kw">End</span> <span class="hl-kw">Class</span>
 
 <span class="hl-kw">Print</span> Ticket.Label()</code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2209</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2209" data-anchor="wb-2209">WB2209</a>.</p>
 </figure>
 <p>Create an object first, as in <code>Dim t As New Ticket</code> followed by <code>t.Label()</code>.</p>
 <h3 id="classes--using-an-object-that-is-nothing">Using an object that is Nothing</h3>
@@ -501,7 +501,7 @@ reading</pre>
 <p>Check that an object variable holds an object before you use it. A test such as <code>If slot IsNot Nothing Then</code> makes the
 program safe.</p>
 <h3 id="classes--declaring-a-class-inside-a-procedure">Declaring a class inside a procedure</h3>
-<p>A class belongs at the top level of a module. A <code>Class</code> inside a <code>Sub</code> is an error, WB1019:</p>
+<p>A class belongs at the top level of a module. A <code>Class</code> inside a <code>Sub</code> is an error, <a class="wbm-xref" href="#wb-1019" data-anchor="wb-1019">WB1019</a>:</p>
 <figure class="wbm-example" data-example="classes-20" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A class inside a Sub</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Sub</span> Build()
@@ -510,7 +510,7 @@ program safe.</p>
     <span class="hl-kw">End</span> <span class="hl-kw">Class</span>
 <span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
 Build()</code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB1019</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-1019" data-anchor="wb-1019">WB1019</a>.</p>
 </figure>
 <h2 id="classes--summary">Summary</h2>
 <ul>

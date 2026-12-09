@@ -151,11 +151,11 @@ End Select</pre>
 <p>None.</p>
 <h4 id="ref-select--errors">Errors</h4>
 <ul>
-<li>WB1010 when the first line after <code>Select Case</code> is not a <code>Case</code>, when a <code>Case</code> has no item, or when <code>Is</code> is not followed by a comparison operator.</li>
-<li>WB1017 when a <code>Case</code> clause follows <code>Case Else</code>. That includes a second <code>Case Else</code>.</li>
-<li>WB1013 when the block has no <code>End Select</code>.</li>
-<li>WB2102 when an item cannot be compared with the subject, for example a string item with an <code>Integer</code> subject.</li>
-<li>WB1028 when a <code>Case</code> stands outside a <code>Select Case</code> block.</li>
+<li><a class="wbm-xref" href="#wb-1010" data-anchor="wb-1010">WB1010</a> when the first line after <code>Select Case</code> is not a <code>Case</code>, when a <code>Case</code> has no item, or when <code>Is</code> is not followed by a comparison operator.</li>
+<li><a class="wbm-xref" href="#wb-1017" data-anchor="wb-1017">WB1017</a> when a <code>Case</code> clause follows <code>Case Else</code>. That includes a second <code>Case Else</code>.</li>
+<li><a class="wbm-xref" href="#wb-1013" data-anchor="wb-1013">WB1013</a> when the block has no <code>End Select</code>.</li>
+<li><a class="wbm-xref" href="#wb-2102" data-anchor="wb-2102">WB2102</a> when an item cannot be compared with the subject, for example a string item with an <code>Integer</code> subject.</li>
+<li><a class="wbm-xref" href="#wb-1028" data-anchor="wb-1028">WB1028</a> when a <code>Case</code> stands outside a <code>Select Case</code> block.</li>
 </ul>
 <h4 id="ref-select--remarks">Remarks</h4>
 <ul>
@@ -764,8 +764,8 @@ limit removed</pre>
 <p>None.</p>
 <h4 id="ref-shared--errors">Errors</h4>
 <ul>
-<li>WB2209 when a <code>Shared</code> member uses <code>Me</code> or an instance member, because it has no object to reach.</li>
-<li>WB2214 when a modifier is not allowed on the member, for example <code>Shared Sub New</code>.</li>
+<li><a class="wbm-xref" href="#wb-2209" data-anchor="wb-2209">WB2209</a> when a <code>Shared</code> member uses <code>Me</code> or an instance member, because it has no object to reach.</li>
+<li><a class="wbm-xref" href="#wb-2214" data-anchor="wb-2214">WB2214</a> when a modifier is not allowed on the member, for example <code>Shared Sub New</code>.</li>
 <li>A <code>Shared</code> initializer in a generic class is not supported in this build.</li>
 </ul>
 <h4 id="ref-shared--remarks">Remarks</h4>
@@ -1307,9 +1307,9 @@ plates.Push(<span class="hl-str">&quot;green&quot;</span>)
 </ul>
 <h4 id="ref-static--errors">Errors</h4>
 <ul>
-<li>WB2016 when <code>Static</code> stands outside a <code>Sub</code> or <code>Function</code>.</li>
-<li>WB2112 when the initial value is not a constant expression.</li>
-<li>WB2009 when neither <em>type</em> nor <em>constant</em> is given.</li>
+<li><a class="wbm-xref" href="#wb-2016" data-anchor="wb-2016">WB2016</a> when <code>Static</code> stands outside a <code>Sub</code> or <code>Function</code>.</li>
+<li><a class="wbm-xref" href="#wb-2112" data-anchor="wb-2112">WB2112</a> when the initial value is not a constant expression.</li>
+<li><a class="wbm-xref" href="#wb-2009" data-anchor="wb-2009">WB2009</a> when neither <em>type</em> nor <em>constant</em> is given.</li>
 </ul>
 <h4 id="ref-static--remarks">Remarks</h4>
 <ul>
@@ -1581,8 +1581,8 @@ End Sub</pre>
 <p>None. A <code>Sub</code> has no <code>As</code> clause. Use <a class="wbm-xref" href="#ref-function" data-anchor="ref-function">Function</a> to return a value.</p>
 <h4 id="ref-sub--errors">Errors</h4>
 <ul>
-<li>WB2005 when the call of a Sub is used as a value.</li>
-<li>WB1019 when a Sub is declared inside another procedure or inside a block of statements.</li>
+<li><a class="wbm-xref" href="#wb-2005" data-anchor="wb-2005">WB2005</a> when the call of a Sub is used as a value.</li>
+<li><a class="wbm-xref" href="#wb-1019" data-anchor="wb-1019">WB1019</a> when a Sub is declared inside another procedure or inside a block of statements.</li>
 <li>Runtime error 28 (Out of stack space) when calls nest too deeply, for example when a Sub calls itself without an end. A program cannot catch this error with <a class="wbm-xref" href="#ref-try" data-anchor="ref-try">Try</a>. See rt28.</li>
 </ul>
 <h4 id="ref-sub--remarks">Remarks</h4>

@@ -5,7 +5,7 @@ returns nothing. A <code>Function</code> does a job and gives back a value. Proc
 the caller hands over, and a caller may pass them by value or by reference. This chapter describes every part of
 that: the declarations, the parameter modes, the optional and named arguments, the rules for local and global names,
 the <code>Static</code> locals that keep their value between calls, and recursion. Arrays as parameters are covered in <a class="wbm-xref" href="#arrays" data-anchor="arrays">arrays</a>,
-and the rules for user-defined types and classes are covered in classes.</p>
+and the rules for user-defined types and classes are covered in <a class="wbm-xref" href="#classes" data-anchor="classes">classes</a>.</p>
 <h2 id="procedures--sub-and-function">Sub and Function</h2>
 <p>A <code>Sub</code> is called as a statement. A <code>Function</code> is called inside an expression, and it gives back one value that its
 declaration names.</p>
@@ -60,7 +60,7 @@ bare <code>Return</code> in a <code>Function</code> is WB1023. A <code>Return</c
 <pre class="wbm-code"><code><span class="hl-kw">Sub</span> Show()
     <span class="hl-kw">Return</span> <span class="hl-num">5</span>
 <span class="hl-kw">End</span> <span class="hl-kw">Sub</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB1022</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-1022" data-anchor="wb-1022">WB1022</a>.</p>
 </figure>
 <p><code>Exit Sub</code> leaves a Sub at once, and <code>Exit Function</code> leaves a Function, and in a Function the result is the value
 assigned so far. A <code>Return</code> in the body of a Function is the more usual way to finish it.</p>
@@ -136,7 +136,7 @@ WB2015. Use a variable of the right type, or pass the value <code>ByVal</code> i
 <span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
 <span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 Take n</code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2015</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2015" data-anchor="wb-2015">WB2015</a>.</p>
 </figure>
 <p>An argument that is not a variable, such as <code>v + 0</code> or the literal <code>5</code>, has no variable to copy back. It is passed in a
 temporary. The procedure works on the temporary, and nothing is copied back to the caller, so the caller's variable keeps
@@ -231,7 +231,7 @@ to named calls too, because a missing required parameter is an argument that was
     <span class="hl-kw">Return</span> n <span class="hl-op">*</span> n
 <span class="hl-kw">End</span> <span class="hl-kw">Function</span>
 <span class="hl-kw">Print</span> Square(<span class="hl-num">1</span>, <span class="hl-num">2</span>)</code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2010</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2010" data-anchor="wb-2010">WB2010</a>.</p>
 </figure>
 <figure class="wbm-example" data-example="procedures-11" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Example 15.11</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
@@ -239,7 +239,7 @@ to named calls too, because a missing required parameter is an argument that was
     <span class="hl-kw">Return</span> <span class="hl-str">&quot;x&quot;</span>
 <span class="hl-kw">End</span> <span class="hl-kw">Function</span>
 <span class="hl-kw">Print</span> Tiles(w<span class="hl-op">:=</span><span class="hl-num">2</span>, <span class="hl-num">3</span>)</code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB1032</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-1032" data-anchor="wb-1032">WB1032</a>.</p>
 </figure>
 <p>A <code>ParamArray</code> parameter, which takes any number of extra arguments, must be the last parameter and must be one-dimensional.
 Otherwise the declaration is WB2128.</p>
@@ -331,14 +331,14 @@ never reaches a stopping case.</p>
 <pre class="wbm-code"><code><span class="hl-kw">Sub</span> Pair(<span class="hl-kw">Optional</span> a <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">1</span>, b <span class="hl-kw">As</span> <span class="hl-type">Integer</span>)
     <span class="hl-kw">Print</span> a; b
 <span class="hl-kw">End</span> <span class="hl-kw">Sub</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2012</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2012" data-anchor="wb-2012">WB2012</a>.</p>
 </figure>
 <figure class="wbm-example" data-example="procedures-17" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Example 15.17</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Sub</span> Scale(<span class="hl-kw">Optional</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>)
     <span class="hl-kw">Print</span> n
 <span class="hl-kw">End</span> <span class="hl-kw">Sub</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2013</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2013" data-anchor="wb-2013">WB2013</a>.</p>
 </figure>
 <figure class="wbm-example" data-example="procedures-18" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Example 15.18</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
@@ -346,12 +346,12 @@ never reaches a stopping case.</p>
 <span class="hl-kw">Sub</span> Scale(<span class="hl-kw">Optional</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> k)
     <span class="hl-kw">Print</span> n
 <span class="hl-kw">End</span> <span class="hl-kw">Sub</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2001</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2001" data-anchor="wb-2001">WB2001</a>.</p>
 </figure>
 <figure class="wbm-example" data-example="procedures-19" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Example 15.19</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Static</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2016</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2016" data-anchor="wb-2016">WB2016</a>.</p>
 </figure>
 <figure class="wbm-example" data-example="procedures-20" data-mode="runtime-error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Example 15.20</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>

@@ -154,7 +154,7 @@ If <var>condition</var> Then <var>statements</var> <span class="wbm-opt">[Else <
 puts the statements on the lines below <code>Then</code>. The single-line form puts them on the same line.</p>
 <h4 id="ref-then--remarks">Remarks</h4>
 <ul>
-<li><code>Then</code> is required in every <code>If</code> and every <code>ElseIf</code>. A missing <code>Then</code> is compile error WB1010 (&quot;Expected 'Then'&quot;).</li>
+<li><code>Then</code> is required in every <code>If</code> and every <code>ElseIf</code>. A missing <code>Then</code> is compile error <a class="wbm-xref" href="#wb-1010" data-anchor="wb-1010">WB1010</a> (&quot;Expected 'Then'&quot;).</li>
 <li>After <code>Then</code> at the end of a line, the statements of the block run on the following lines, up to the next <code>ElseIf</code>,
 <code>Else</code> or <code>End If</code>.</li>
 <li>In the single-line form, everything after <code>Then</code> on the line belongs to the <code>If</code>. A colon joins several statements, and
@@ -192,8 +192,8 @@ Leave it out inside a <code>Catch</code> clause to raise again the exception tha
 </ul>
 <h4 id="ref-throw--errors">Errors</h4>
 <ul>
-<li>Compile error WB2402 when <code>Throw</code> has no value and stands outside a <code>Catch</code> clause of its procedure.</li>
-<li>Compile error WB2401 when <em>exception</em> is not an <code>Exception</code> or a class derived from it.</li>
+<li>Compile error <a class="wbm-xref" href="#wb-2402" data-anchor="wb-2402">WB2402</a> when <code>Throw</code> has no value and stands outside a <code>Catch</code> clause of its procedure.</li>
+<li>Compile error <a class="wbm-xref" href="#wb-2401" data-anchor="wb-2401">WB2401</a> when <em>exception</em> is not an <code>Exception</code> or a class derived from it.</li>
 <li>Runtime error rt91 (Object variable not set) when <em>exception</em> is <code>Nothing</code>.</li>
 <li>An exception that no clause catches ends the program. A <a class="wbm-xref" href="#cls-runtimeerror" data-anchor="cls-runtimeerror">RuntimeError</a> ends it with its own number. Any other
 exception ends it with runtime error rt1000 (Unhandled exception) and its message.</li>
@@ -285,7 +285,7 @@ bound, it sets the lowest and the highest index. In a <code>Select Case</code> c
 <h4 id="ref-to--remarks">Remarks</h4>
 <ul>
 <li>In a <code>For</code> loop, the end value is included: <code>For n = 1 To 3</code> runs with 1, 2 and 3. The compiler reports a missing
-<code>To</code> as compile error WB1010.</li>
+<code>To</code> as compile error <a class="wbm-xref" href="#wb-1010" data-anchor="wb-1010">WB1010</a>.</li>
 <li>In an array bound without <code>To</code>, the one number is the highest index, and the lowest index is 0. <code>Dim a(4)</code> has the
 indexes 0 to 4. Chapter <a class="wbm-xref" href="#arrays" data-anchor="arrays">arrays</a> describes arrays.</li>
 <li>A <code>Case</code> range includes both of its ends. <code>Case 70 To 99</code> matches the values 70 and 99, and every value between them.</li>
@@ -591,12 +591,12 @@ clauses may both name it <code>e</code>.</li>
 </ul>
 <h4 id="ref-try--errors">Errors</h4>
 <ul>
-<li>Compile error WB1013 when the block has neither a <code>Catch</code> nor a <code>Finally</code> clause (&quot;'Try' is missing its 'Catch or
+<li>Compile error <a class="wbm-xref" href="#wb-1013" data-anchor="wb-1013">WB1013</a> when the block has neither a <code>Catch</code> nor a <code>Finally</code> clause (&quot;'Try' is missing its 'Catch or
 Finally'&quot;).</li>
-<li>Compile error WB1031 when a <code>Catch</code> clause follows the <code>Finally</code> clause.</li>
-<li>Compile error WB2401 when a <code>Catch</code> clause names a type that is not <code>Exception</code> or a class derived from it.</li>
-<li>Compile error WB2403 when a <code>GoTo</code> jumps into or out of a <code>Try</code>, <code>Catch</code> or <code>Finally</code> part.</li>
-<li>Compile error WB2404 when a <code>Finally</code> clause contains a <code>Return</code>, or an <code>Exit</code> or <code>Continue</code> that leaves it.</li>
+<li>Compile error <a class="wbm-xref" href="#wb-1031" data-anchor="wb-1031">WB1031</a> when a <code>Catch</code> clause follows the <code>Finally</code> clause.</li>
+<li>Compile error <a class="wbm-xref" href="#wb-2401" data-anchor="wb-2401">WB2401</a> when a <code>Catch</code> clause names a type that is not <code>Exception</code> or a class derived from it.</li>
+<li>Compile error <a class="wbm-xref" href="#wb-2403" data-anchor="wb-2403">WB2403</a> when a <code>GoTo</code> jumps into or out of a <code>Try</code>, <code>Catch</code> or <code>Finally</code> part.</li>
+<li>Compile error <a class="wbm-xref" href="#wb-2404" data-anchor="wb-2404">WB2404</a> when a <code>Finally</code> clause contains a <code>Return</code>, or an <code>Exit</code> or <code>Continue</code> that leaves it.</li>
 </ul>
 <h4 id="ref-try--remarks">Remarks</h4>
 <ul>
@@ -666,7 +666,7 @@ the result is <code>Nothing</code> and no error is raised.</p>
 <p>A reference of type <em>type</em>, or <code>Nothing</code> when <em>value</em> is not an instance of <em>type</em>. <code>Nothing</code> stays <code>Nothing</code>.</p>
 <h4 id="ref-trycast--errors">Errors</h4>
 <ul>
-<li>Compile error WB2132 when the two types are unrelated classes, so that no object could be both, or when <em>value</em> is
+<li>Compile error <a class="wbm-xref" href="#wb-2132" data-anchor="wb-2132">WB2132</a> when the two types are unrelated classes, so that no object could be both, or when <em>value</em> is
 not a class or interface value.</li>
 <li>No runtime error. A mismatch gives <code>Nothing</code>.</li>
 </ul>
@@ -727,10 +727,10 @@ array, written with bounds such as <code>values(1 To 3) As Integer</code>.</li>
 </ul>
 <h4 id="ref-type--errors">Errors</h4>
 <ul>
-<li>Compile error WB1019 when the <code>Type</code> stands inside a <code>Sub</code> or <code>Function</code>.</li>
-<li>Compile error WB1029 when a field has no <code>As</code> clause.</li>
-<li>Compile error WB1010 when a field is a dynamic array, written with <code>()</code>. A field needs fixed bounds.</li>
-<li>Compile error WB1031 when the <code>Type</code> has an <code>Inherits</code> clause. Only a <code>Class</code> can inherit.</li>
+<li>Compile error <a class="wbm-xref" href="#wb-1019" data-anchor="wb-1019">WB1019</a> when the <code>Type</code> stands inside a <code>Sub</code> or <code>Function</code>.</li>
+<li>Compile error <a class="wbm-xref" href="#wb-1029" data-anchor="wb-1029">WB1029</a> when a field has no <code>As</code> clause.</li>
+<li>Compile error <a class="wbm-xref" href="#wb-1010" data-anchor="wb-1010">WB1010</a> when a field is a dynamic array, written with <code>()</code>. A field needs fixed bounds.</li>
+<li>Compile error <a class="wbm-xref" href="#wb-1031" data-anchor="wb-1031">WB1031</a> when the <code>Type</code> has an <code>Inherits</code> clause. Only a <code>Class</code> can inherit.</li>
 </ul>
 <h4 id="ref-type--remarks">Remarks</h4>
 <ul>
@@ -795,9 +795,9 @@ inherit from <em>type</em>, and of the classes that implement it when <em>type</
 <code>Nothing</code> is of no type, so <code>TypeOf</code> gives <code>False</code> for it, and <code>TypeOf … IsNot</code> gives <code>True</code>.</p>
 <h4 id="ref-typeof--errors">Errors</h4>
 <ul>
-<li>Compile error WB2131 when <em>value</em> is not a class, an interface or <code>Nothing</code>.</li>
-<li>Compile error WB2202 when <em>type</em> is not a class or an interface.</li>
-<li>Compile error WB1010 when neither <code>Is</code> nor <code>IsNot</code> follows <em>value</em>.</li>
+<li>Compile error <a class="wbm-xref" href="#wb-2131" data-anchor="wb-2131">WB2131</a> when <em>value</em> is not a class, an interface or <code>Nothing</code>.</li>
+<li>Compile error <a class="wbm-xref" href="#wb-2202" data-anchor="wb-2202">WB2202</a> when <em>type</em> is not a class or an interface.</li>
+<li>Compile error <a class="wbm-xref" href="#wb-1010" data-anchor="wb-1010">WB1010</a> when neither <code>Is</code> nor <code>IsNot</code> follows <em>value</em>.</li>
 </ul>
 <h4 id="ref-typeof--remarks">Remarks</h4>
 <ul>
