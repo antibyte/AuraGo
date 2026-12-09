@@ -2114,6 +2114,95 @@
               "level": 3
             }
           ]
+        },
+        {
+          "id": "data",
+          "label": "20",
+          "title": "Reading DATA",
+          "summary": "Store values inside a program with Data, read them in order with Read, and move the read position with Restore.",
+          "file": "chapters/data.html",
+          "sections": [
+            {
+              "id": "data--storing-values-with-data",
+              "title": "Storing values with Data",
+              "level": 2
+            },
+            {
+              "id": "data--reading-the-items",
+              "title": "Reading the items",
+              "level": 2
+            },
+            {
+              "id": "data--numbers-and-text",
+              "title": "Numbers and text",
+              "level": 3
+            },
+            {
+              "id": "data--whole-numbers-and-booleans",
+              "title": "Whole numbers and Booleans",
+              "level": 3
+            },
+            {
+              "id": "data--text-with-commas-and-quotes",
+              "title": "Text with commas and quotes",
+              "level": 3
+            },
+            {
+              "id": "data--restore",
+              "title": "Restore",
+              "level": 2
+            },
+            {
+              "id": "data--data-inside-procedures",
+              "title": "DATA inside procedures",
+              "level": 2
+            },
+            {
+              "id": "data--common-mistakes",
+              "title": "Common mistakes",
+              "level": 2
+            },
+            {
+              "id": "data--summary",
+              "title": "Summary",
+              "level": 2
+            },
+            {
+              "id": "data--exercises",
+              "title": "Exercises",
+              "level": 2
+            },
+            {
+              "id": "data--solutions",
+              "title": "Solutions",
+              "level": 2
+            },
+            {
+              "id": "data--exercise-1",
+              "title": "Exercise 1",
+              "level": 3
+            },
+            {
+              "id": "data--exercise-2",
+              "title": "Exercise 2",
+              "level": 3
+            },
+            {
+              "id": "data--exercise-3",
+              "title": "Exercise 3",
+              "level": 3
+            },
+            {
+              "id": "data--exercise-4",
+              "title": "Exercise 4",
+              "level": 3
+            },
+            {
+              "id": "data--exercise-5",
+              "title": "Exercise 5",
+              "level": 3
+            }
+          ]
         }
       ]
     },

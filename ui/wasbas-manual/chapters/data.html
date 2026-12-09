@@ -1,0 +1,369 @@
+<article class="wbm-chapter" data-chapter="data" data-part="language">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Chapter 20</p><h1 id="data">Reading DATA</h1><p class="wbm-chapter-summary">Store values inside a program with Data, read them in order with Read, and move the read position with Restore.</p></header>
+<p>Some values never change while a program runs: the names of the months, the levels of a game, the starting scores of
+the players. You can put such values in the program text itself with the <code>Data</code> statement. The program then reads them
+with <code>Read</code>, one after another, into variables. This chapter describes both statements and <code>Restore</code>, which moves the
+read position back to the start or to a label.</p>
+<h2 id="data--storing-values-with-data">Storing values with Data</h2>
+<p>A <code>Data</code> statement lists values, separated by commas. It stands among the other statements, and it does nothing when the
+program runs. Its values are collected before the program starts, in the order in which the <code>Data</code> statements appear
+in the program text:</p>
+<pre class="wbm-syntax">Data <var>item</var> <span class="wbm-opt">[, <var>item</var>]</span> ...</pre>
+<p>Each item is either a number or a string. A <em>number</em> is a number literal, with an optional <code>+</code> or <code>-</code> in front. A
+<em>string</em> is text in double quotes. The string may contain commas, because the quotes mark where it begins and ends.
+Any other item is an error, WB1010, and a sign in front of a string is also an error.</p>
+<p>The next program reads three values from the <code>Data</code> statement at its end. The statement can stand after the code that
+reads it, because the values are collected before the program starts:</p>
+<figure class="wbm-example" data-example="data-1" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Reading three values</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Read takes the DATA items in order, one per variable</span>
+<span class="hl-kw">Dim</span> name <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">Dim</span> age <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> height <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+<span class="hl-kw">Read</span> name, age, height
+<span class="hl-kw">Print</span> name <span class="hl-op">&amp;</span> <span class="hl-str">&quot; is &quot;</span> <span class="hl-op">&amp;</span> age <span class="hl-op">&amp;</span> <span class="hl-str">&quot; years old and &quot;</span> <span class="hl-op">&amp;</span> height <span class="hl-op">&amp;</span> <span class="hl-str">&quot; m tall&quot;</span>
+<span class="hl-kw">Data</span> <span class="hl-str">&quot;Ada&quot;</span>, <span class="hl-num">36</span>, <span class="hl-num">1.68</span></code></pre>
+<pre class="wbm-output">Ada is 36 years old and 1.68 m tall</pre>
+</figure>
+<p>Each <code>Read</code> takes the next items in order, so the first <code>Read</code> gets <code>&quot;Ada&quot;</code>, <code>36</code> and <code>1.68</code>.</p>
+<h2 id="data--reading-the-items">Reading the items</h2>
+<p>Read takes a list of variables, and it fills them from the items in the order of the <code>Data</code> statements. A variable
+can be an ordinary variable, an array element or a field of a type. Every <code>Read</code> continues where the last one stopped,
+and so the program can read one value at a time in a loop:</p>
+<pre class="wbm-syntax">Read <var>variable</var> <span class="wbm-opt">[, <var>variable</var>]</span> ...</pre>
+<p>The first item is the count, and the rest are the values that the count describes. The loop reads the count first and
+then reads that many values:</p>
+<figure class="wbm-example" data-example="data-2" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A count followed by its values</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The first DATA item tells the program how many values follow</span>
+<span class="hl-kw">Dim</span> count <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> value <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+<span class="hl-kw">Dim</span> total <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Read</span> count
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> count
+    <span class="hl-kw">Read</span> value
+    total <span class="hl-op">+=</span> value
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;count &quot;</span> <span class="hl-op">&amp;</span> count <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, total &quot;</span> <span class="hl-op">&amp;</span> total <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, average &quot;</span> <span class="hl-op">&amp;</span> total <span class="hl-op">/</span> count
+<span class="hl-kw">Data</span> <span class="hl-num">4</span>
+<span class="hl-kw">Data</span> <span class="hl-num">0.5</span>, <span class="hl-num">1.25</span>, <span class="hl-num">2</span>, <span class="hl-num">4.25</span></code></pre>
+<pre class="wbm-output">count 4, total 8, average 2</pre>
+</figure>
+<p>The <code>Data</code> statements can be split as the program needs. Here the count is in one statement and the values in another,
+and the program reads them as one list.</p>
+<h3 id="data--numbers-and-text">Numbers and text</h3>
+<p>A numeric item can go into a numeric variable, and it can also go into a <code>String</code> variable. Reading a number into a
+<code>String</code> gives its text exactly as it is written in the <code>Data</code> statement, with the sign, the zeros and the exponent
+letter. That is different from reading it into a <code>Double</code>, which gives the number:</p>
+<figure class="wbm-example" data-example="data-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Numbers as text</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A String variable receives a number exactly as it is written in DATA</span>
+<span class="hl-kw">Dim</span> text <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">Dim</span> number <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">4</span>
+    <span class="hl-kw">Read</span> text
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;[&quot;</span> <span class="hl-op">&amp;</span> text <span class="hl-op">&amp;</span> <span class="hl-str">&quot;]&quot;</span>
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Restore</span>
+<span class="hl-kw">Read</span> number
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;as a number: &quot;</span> <span class="hl-op">&amp;</span> number
+<span class="hl-kw">Data</span> <span class="hl-num">1.50</span>, <span class="hl-op">-</span><span class="hl-num">007</span>, <span class="hl-op">+</span><span class="hl-num">25</span>, <span class="hl-num">2.5e1</span></code></pre>
+<pre class="wbm-output">[1.50]
+[-007]
+[+25]
+[2.5e1]
+as a number: 1.5</pre>
+</figure>
+<p>The <code>Restore</code> in the middle of the program puts the read position back to the first item, so the last <code>Read</code> gets
+<code>1.50</code> again and stores it as the number 1.5. Restore is described in its own section below.</p>
+<p>A string item must be read into a <code>String</code> variable or the program stops. Reading a text item into a numeric variable
+gives runtime error 13, and the common mistake section shows that case.</p>
+<h3 id="data--whole-numbers-and-booleans">Whole numbers and Booleans</h3>
+<p>A number item can go into an <code>Integer</code> or <code>Long</code> variable too. The value is rounded to the nearest whole number, and a
+half goes to the even neighbor, as CInt does. A value that does not fit the variable stops the program with error
+6. A <code>Read</code> target must be a numeric variable or a <code>String</code>. A <code>Boolean</code> target is not accepted, and the compiler
+reports it, as the common mistakes section shows.</p>
+<figure class="wbm-example" data-example="data-4" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Numbers that become whole numbers</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' An Integer takes a DATA number rounded to the nearest whole number</span>
+<span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> b <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> c <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> d <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Read</span> a, b, c, d
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Integers: &quot;</span> <span class="hl-op">&amp;</span> a <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> b <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> c <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> d
+<span class="hl-kw">Data</span> <span class="hl-num">2.5</span>, <span class="hl-num">3.5</span>, <span class="hl-op">-</span><span class="hl-num">0.4</span>, <span class="hl-num">0</span></code></pre>
+<pre class="wbm-output">Integers: 2 4 0 0</pre>
+</figure>
+<p>The value 2.5 becomes 2 and 3.5 becomes 4, because the halves go to the even neighbor. The value -0.4 rounds to 0.</p>
+<h3 id="data--text-with-commas-and-quotes">Text with commas and quotes</h3>
+<p>A quoted text item keeps everything between its quotes, including commas and spaces. The comma between two items is
+only a separator when it stands outside the quotes:</p>
+<figure class="wbm-example" data-example="data-5" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Text items with commas</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Quoted text may contain commas; numbers are not quoted</span>
+<span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> s <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">Dim</span> d <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+<span class="hl-kw">Dim</span> t <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">Read</span> n, d, s
+<span class="hl-kw">Print</span> n; d; <span class="hl-str">&quot; &quot;</span>; s
+<span class="hl-kw">Read</span> n, t
+<span class="hl-kw">Print</span> n; <span class="hl-str">&quot; &quot;</span>; t
+<span class="hl-kw">Data</span> <span class="hl-num">10</span>, <span class="hl-num">2.5</span>, <span class="hl-str">&quot;ten&quot;</span>
+<span class="hl-kw">Data</span> <span class="hl-op">-</span><span class="hl-num">3</span>, <span class="hl-str">&quot;minus, three&quot;</span></code></pre>
+<pre class="wbm-output"> 10 2.5 ten
+-3 minus, three</pre>
+</figure>
+<p>The <code>Data</code> statements of this program add up to five items: 10, 2.5, <code>ten</code>, -3 and <code>minus, three</code>. The first <code>Read</code>
+takes the first three of them, and the second <code>Read</code> takes the last two.</p>
+<h2 id="data--restore">Restore</h2>
+<p>Restore moves the read position. Without a label, it moves to the first item of the program. With a label, it moves to
+the first item in the <code>Data</code> statements that follow the label:</p>
+<pre class="wbm-syntax">Restore <span class="wbm-opt">[<var>label</var>]</span></pre>
+<p>A label is a name followed by a colon on a line of its own. The next program shows both forms, and it places the
+labels in front of the <code>Data</code> statements that they select:</p>
+<figure class="wbm-example" data-example="data-6" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Moving the read position with Restore</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Restore without a label goes to the first item; with a label, to the first item after the label</span>
+<span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Restore</span> Second
+<span class="hl-kw">Read</span> n
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;after Restore Second: &quot;</span> <span class="hl-op">&amp;</span> n
+<span class="hl-kw">Restore</span>
+<span class="hl-kw">Read</span> n
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;after Restore: &quot;</span> <span class="hl-op">&amp;</span> n
+<span class="hl-kw">Restore</span> Second
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">3</span>
+    <span class="hl-kw">Read</span> n
+    <span class="hl-kw">Print</span> n;
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span>
+First:
+<span class="hl-kw">Data</span> <span class="hl-num">1</span>, <span class="hl-num">2</span>
+Second:
+<span class="hl-kw">Data</span> <span class="hl-num">30</span>, <span class="hl-num">40</span>
+<span class="hl-kw">Data</span> <span class="hl-num">50</span></code></pre>
+<pre class="wbm-output">after Restore Second: 30
+after Restore: 1
+ 30 40 50</pre>
+</figure>
+<p>The first Restore names <code>Second</code>, so the first <code>Read</code> gets 30. The second Restore has no label, and the next <code>Read</code>
+starts again at the first item, 1. The third Restore names <code>Second</code> again, and the loop reads 30, 40 and 50.</p>
+<p>A label can come before or after the Restore that uses it. The label must exist, however, and a Restore to a
+label that is not defined is an error, WB2007.</p>
+<p>If no <code>Data</code> statement follows the label, the next <code>Read</code> finds no item and stops the program with error 4. So a label
+at the end of the program is a way to make a program run out of data on purpose.</p>
+<h2 id="data--data-inside-procedures">DATA inside procedures</h2>
+<p><code>Read</code> and <code>Restore</code> work inside a procedure too. The DATA items are one list for the whole program, so a <code>Function</code>
+reads the same items that the main program would read. Each call takes the next item:</p>
+<figure class="wbm-example" data-example="data-7" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">DATA works from a procedure</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A Function reads one DATA item per call, and Restore starts again from the top</span>
+<span class="hl-kw">Function</span> NextWord() <span class="hl-kw">As</span> <span class="hl-type">String</span>
+    <span class="hl-kw">Dim</span> w <span class="hl-kw">As</span> <span class="hl-type">String</span>
+    <span class="hl-kw">Read</span> w
+    <span class="hl-kw">Return</span> w
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">Print</span> NextWord(); <span class="hl-str">&quot; &quot;</span>; NextWord()
+<span class="hl-kw">Restore</span>
+<span class="hl-kw">Print</span> NextWord()
+<span class="hl-kw">Data</span> <span class="hl-str">&quot;alpha&quot;</span>, <span class="hl-str">&quot;beta&quot;</span></code></pre>
+<pre class="wbm-output">alpha beta
+alpha</pre>
+</figure>
+<p>The first line calls the function twice, and each call reads one item. The <code>Restore</code> moves back to the start, so the
+next call reads <code>alpha</code> again.</p>
+<h2 id="data--common-mistakes">Common mistakes</h2>
+<p>Three mistakes cause most trouble with DATA: text without quotes, a text item read as a number, and reading more
+values than exist. The first one is a compile error. Text in a <code>Data</code> statement must be in quotes:</p>
+<figure class="wbm-example" data-example="data-8" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Unquoted text in DATA</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: text in a Data statement needs quotes</span>
+<span class="hl-kw">Dim</span> word <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">Read</span> word
+<span class="hl-kw">Data</span> hello</code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB1010</code>.</p>
+</figure>
+<p>A <code>Restore</code> to a label that is not in the program is also a compile error. The compiler reports it with WB2007:</p>
+<figure class="wbm-example" data-example="data-9" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A label that does not exist</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: Restore names a label that the program does not define</span>
+<span class="hl-kw">Restore</span> Missing
+<span class="hl-kw">Data</span> <span class="hl-num">1</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2007</code>.</p>
+</figure>
+<p>The next mistake compiles, and it fails when the program runs. The variable <code>word</code> takes the first text item, and then the
+program reads the second text item into a number:</p>
+<figure class="wbm-example" data-example="data-10" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A word where a number belongs</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: the second DATA item is text, but the variable is a number</span>
+<span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> word <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">Read</span> word
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;word: &quot;</span> <span class="hl-op">&amp;</span> word
+<span class="hl-kw">Read</span> n
+<span class="hl-kw">Data</span> <span class="hl-str">&quot;first&quot;</span>, <span class="hl-str">&quot;second&quot;</span></code></pre>
+<pre class="wbm-output">word: first</pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 13: Type mismatch.</p>
+</figure>
+<p>The program stops at the <code>Read n</code> line with error 13, &quot;Type mismatch&quot;. Read the text into a <code>String</code> variable, or
+change the <code>Data</code> item to a number.</p>
+<p>A <code>Read</code> into a <code>Boolean</code> variable is also a compile error. The compiler accepts only numeric and <code>String</code> targets, so
+the program does not run:</p>
+<figure class="wbm-example" data-example="data-11" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Read into a Boolean</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: Read accepts numeric and String variables only, not Boolean</span>
+<span class="hl-kw">Dim</span> done <span class="hl-kw">As</span> <span class="hl-type">Boolean</span>
+<span class="hl-kw">Read</span> done
+<span class="hl-kw">Data</span> <span class="hl-num">1</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2101</code>.</p>
+</figure>
+<p>Read the number into an <code>Integer</code> and compare it with 0 when you need the flag.</p>
+<p>The third mistake is reading past the end of the data. The loop below reads three values, but the <code>Data</code> statement
+holds only two:</p>
+<figure class="wbm-example" data-example="data-12" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Running out of DATA</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: the program reads one value more than DATA holds</span>
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">3</span>
+    <span class="hl-kw">Read</span> n
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;read &quot;</span> <span class="hl-op">&amp;</span> n
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Data</span> <span class="hl-num">1</span>, <span class="hl-num">2</span></code></pre>
+<pre class="wbm-output">read 1
+read 2</pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 4: Out of DATA.</p>
+</figure>
+<p>The third <code>Read</code> finds no item and stops the program with runtime error 4, &quot;Out of DATA&quot;. The loop must count no
+more values than the <code>Data</code> statements hold, or the program must test for the end before it reads.</p>
+<h2 id="data--summary">Summary</h2>
+<ul>
+<li>A <code>Data</code> statement lists number and string items. It does nothing when the program runs, and its items are collected in
+the order of the program text.</li>
+<li>Numbers may have a sign. Text must be in double quotes. Any other item is error WB1010.</li>
+<li>Read takes the next items in order. A number read into a <code>String</code> gives its text as written.</li>
+<li>A number read into an <code>Integer</code> or <code>Long</code> is rounded to the nearest whole number, and a value out of range is error 6.
+A <code>Read</code> target must be numeric or a <code>String</code>. A <code>Boolean</code> target is WB2101.</li>
+<li>A text item read into a numeric variable is error 13. Reading past the last item is error 4.</li>
+<li>Restore without a label moves to the first item. With a label, it moves to the first item after the label.
+A label that does not exist is error WB2007.</li>
+</ul>
+<h2 id="data--exercises">Exercises</h2>
+<ol>
+<li>Store five names in a <code>Data</code> statement, and read them in a loop. Print each name with its number, as <code>1. Ann</code>.</li>
+<li>Store three prices, 2.5, 4 and 1.25, in a <code>Data</code> statement. Read them, add them up and print <code>total: 7.75</code>.</li>
+<li>Read the same three prices twice, with a Restore in between, and compare the two totals. Print
+<code>sums match: True</code>.</li>
+<li>Store three pairs of a name and a score in a <code>Data</code> statement. Read the pairs in a loop, and print the name of the
+player with the highest score.</li>
+<li>Store the words of a short sentence in a <code>Data</code> statement, and print them joined by spaces. Use a count item in front
+of the words, as the program in the section on reading does.</li>
+</ol>
+<h2 id="data--solutions">Solutions</h2>
+<h3 id="data--exercise-1">Exercise 1</h3>
+<p>The loop reads one name per pass and prints it with its number:</p>
+<figure class="wbm-example" data-example="data-13" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 1: numbered names</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Five names, read one per pass and printed with their numbers</span>
+<span class="hl-kw">Dim</span> name <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">5</span>
+    <span class="hl-kw">Read</span> name
+    <span class="hl-kw">Print</span> i <span class="hl-op">&amp;</span> <span class="hl-str">&quot;. &quot;</span> <span class="hl-op">&amp;</span> name
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Data</span> <span class="hl-str">&quot;Ann&quot;</span>, <span class="hl-str">&quot;Ben&quot;</span>, <span class="hl-str">&quot;Cy&quot;</span>, <span class="hl-str">&quot;Dana&quot;</span>, <span class="hl-str">&quot;Eli&quot;</span></code></pre>
+<pre class="wbm-output">1. Ann
+2. Ben
+3. Cy
+4. Dana
+5. Eli</pre>
+</figure>
+<h3 id="data--exercise-2">Exercise 2</h3>
+<p>The prices are read into a <code>Double</code> variable, so the total is a <code>Double</code> too:</p>
+<figure class="wbm-example" data-example="data-14" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 2: total of the prices</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Three prices read from DATA and added up</span>
+<span class="hl-kw">Dim</span> price <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+<span class="hl-kw">Dim</span> total <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">3</span>
+    <span class="hl-kw">Read</span> price
+    total <span class="hl-op">+=</span> price
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;total: &quot;</span> <span class="hl-op">&amp;</span> total
+<span class="hl-kw">Data</span> <span class="hl-num">2.5</span>, <span class="hl-num">4</span>, <span class="hl-num">1.25</span></code></pre>
+<pre class="wbm-output">total: 7.75</pre>
+</figure>
+<h3 id="data--exercise-3">Exercise 3</h3>
+<p>The first loop reads the prices and adds them. The Restore moves back to the start, and the second loop adds them
+again:</p>
+<figure class="wbm-example" data-example="data-15" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 3: reading twice</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Read the same prices twice; Restore starts the second pass at the first price</span>
+<span class="hl-kw">Dim</span> price <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+<span class="hl-kw">Dim</span> first <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+<span class="hl-kw">Dim</span> second <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">3</span>
+    <span class="hl-kw">Read</span> price
+    first <span class="hl-op">+=</span> price
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Restore</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">3</span>
+    <span class="hl-kw">Read</span> price
+    second <span class="hl-op">+=</span> price
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;sums match: &quot;</span> <span class="hl-op">&amp;</span> (first <span class="hl-op">=</span> second)
+<span class="hl-kw">Data</span> <span class="hl-num">2.5</span>, <span class="hl-num">4</span>, <span class="hl-num">1.25</span></code></pre>
+<pre class="wbm-output">sums match: True</pre>
+</figure>
+<h3 id="data--exercise-4">Exercise 4</h3>
+<p>Each pass reads a name and a score. The program keeps the name of the best score so far:</p>
+<figure class="wbm-example" data-example="data-16" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 4: the best player</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Pairs of name and score; print the name with the highest score</span>
+<span class="hl-kw">Dim</span> name <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">Dim</span> score <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> bestName <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">Dim</span> bestScore <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">3</span>
+    <span class="hl-kw">Read</span> name, score
+    <span class="hl-kw">If</span> score <span class="hl-op">&gt;</span> bestScore <span class="hl-kw">Then</span>
+        bestScore <span class="hl-op">=</span> score
+        bestName <span class="hl-op">=</span> name
+    <span class="hl-kw">End</span> <span class="hl-kw">If</span>
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;best: &quot;</span> <span class="hl-op">&amp;</span> bestName <span class="hl-op">&amp;</span> <span class="hl-str">&quot; with &quot;</span> <span class="hl-op">&amp;</span> bestScore
+<span class="hl-kw">Data</span> <span class="hl-str">&quot;Ann&quot;</span>, <span class="hl-num">40</span>, <span class="hl-str">&quot;Ben&quot;</span>, <span class="hl-num">75</span>, <span class="hl-str">&quot;Cy&quot;</span>, <span class="hl-num">60</span></code></pre>
+<pre class="wbm-output">best: Ben with 75</pre>
+</figure>
+<h3 id="data--exercise-5">Exercise 5</h3>
+<p>The first item is the count of words. The loop reads the count, then reads that many words and joins them with a space
+in front of every word after the first:</p>
+<figure class="wbm-example" data-example="data-17" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 5: a sentence from DATA</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A count followed by the words of a sentence</span>
+<span class="hl-kw">Dim</span> count <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> word <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">Dim</span> sentence <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Read</span> count
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> count
+    <span class="hl-kw">Read</span> word
+    <span class="hl-kw">If</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">Then</span>
+        sentence <span class="hl-op">=</span> word
+    <span class="hl-kw">Else</span>
+        sentence <span class="hl-op">=</span> sentence <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> word
+    <span class="hl-kw">End</span> <span class="hl-kw">If</span>
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> sentence
+<span class="hl-kw">Data</span> <span class="hl-num">5</span>, <span class="hl-str">&quot;the&quot;</span>, <span class="hl-str">&quot;data&quot;</span>, <span class="hl-str">&quot;is&quot;</span>, <span class="hl-str">&quot;read&quot;</span>, <span class="hl-str">&quot;in&quot;</span>, <span class="hl-str">&quot;order&quot;</span></code></pre>
+<pre class="wbm-output">the data is read in</pre>
+</figure>
+</article>

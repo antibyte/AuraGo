@@ -7989,6 +7989,380 @@
       "image": ""
     },
     {
+      "id": "data-1",
+      "chapter": "data",
+      "source": "en/20-data.md",
+      "line": 29,
+      "title": "Reading three values",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Read takes the DATA items in order, one per variable\nDim name As String\nDim age As Integer\nDim height As Double\nRead name, age, height\nPrint name & \" is \" & age & \" years old and \" & height & \" m tall\"\nData \"Ada\", 36, 1.68\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Ada is 36 years old and 1.68 m tall\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "data-2",
+      "chapter": "data",
+      "source": "en/20-data.md",
+      "line": 57,
+      "title": "A count followed by its values",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The first DATA item tells the program how many values follow\nDim count As Integer\nDim value As Double\nDim total As Double\nDim i As Integer\nRead count\nFor i = 1 To count\n    Read value\n    total += value\nNext\nPrint \"count \" & count & \", total \" & total & \", average \" & total / count\nData 4\nData 0.5, 1.25, 2, 4.25\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "count 4, total 8, average 2\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "data-3",
+      "chapter": "data",
+      "source": "en/20-data.md",
+      "line": 85,
+      "title": "Numbers as text",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A String variable receives a number exactly as it is written in DATA\nDim text As String\nDim number As Double\nDim i As Integer\nFor i = 1 To 4\n    Read text\n    Print \"[\" & text & \"]\"\nNext\nRestore\nRead number\nPrint \"as a number: \" & number\nData 1.50, -007, +25, 2.5e1\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "[1.50]\n[-007]\n[+25]\n[2.5e1]\nas a number: 1.5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "data-4",
+      "chapter": "data",
+      "source": "en/20-data.md",
+      "line": 120,
+      "title": "Numbers that become whole numbers",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' An Integer takes a DATA number rounded to the nearest whole number\nDim a As Integer\nDim b As Integer\nDim c As Integer\nDim d As Integer\nRead a, b, c, d\nPrint \"Integers: \" & a & \" \" & b & \" \" & c & \" \" & d\nData 2.5, 3.5, -0.4, 0\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Integers: 2 4 0 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "data-5",
+      "chapter": "data",
+      "source": "en/20-data.md",
+      "line": 141,
+      "title": "Text items with commas",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Quoted text may contain commas; numbers are not quoted\nDim n As Integer\nDim s As String\nDim d As Double\nDim t As String\nRead n, d, s\nPrint n; d; \" \"; s\nRead n, t\nPrint n; \" \"; t\nData 10, 2.5, \"ten\"\nData -3, \"minus, three\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 10 2.5 ten\n-3 minus, three\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "data-6",
+      "chapter": "data",
+      "source": "en/20-data.md",
+      "line": 174,
+      "title": "Moving the read position with Restore",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Restore without a label goes to the first item; with a label, to the first item after the label\nDim n As Integer\nDim i As Integer\nRestore Second\nRead n\nPrint \"after Restore Second: \" & n\nRestore\nRead n\nPrint \"after Restore: \" & n\nRestore Second\nFor i = 1 To 3\n    Read n\n    Print n;\nNext\nPrint\nFirst:\nData 1, 2\nSecond:\nData 30, 40\nData 50\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "after Restore Second: 30\nafter Restore: 1\n 30 40 50\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "data-7",
+      "chapter": "data",
+      "source": "en/20-data.md",
+      "line": 216,
+      "title": "DATA works from a procedure",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A Function reads one DATA item per call, and Restore starts again from the top\nFunction NextWord() As String\n    Dim w As String\n    Read w\n    Return w\nEnd Function\nPrint NextWord(); \" \"; NextWord()\nRestore\nPrint NextWord()\nData \"alpha\", \"beta\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "alpha beta\nalpha\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "data-8",
+      "chapter": "data",
+      "source": "en/20-data.md",
+      "line": 241,
+      "title": "Unquoted text in DATA",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: text in a Data statement needs quotes\nDim word As String\nRead word\nData hello\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1010",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "data-9",
+      "chapter": "data",
+      "source": "en/20-data.md",
+      "line": 250,
+      "title": "A label that does not exist",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: Restore names a label that the program does not define\nRestore Missing\nData 1\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2007",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "data-10",
+      "chapter": "data",
+      "source": "en/20-data.md",
+      "line": 259,
+      "title": "A word where a number belongs",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: the second DATA item is text, but the variable is a number\nDim n As Integer\nDim word As String\nRead word\nPrint \"word: \" & word\nRead n\nData \"first\", \"second\"\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "word: first\n",
+      "error": "",
+      "runtimeError": 13,
+      "image": ""
+    },
+    {
+      "id": "data-11",
+      "chapter": "data",
+      "source": "en/20-data.md",
+      "line": 278,
+      "title": "Read into a Boolean",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: Read accepts numeric and String variables only, not Boolean\nDim done As Boolean\nRead done\nData 1\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2101",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "data-12",
+      "chapter": "data",
+      "source": "en/20-data.md",
+      "line": 290,
+      "title": "Running out of DATA",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: the program reads one value more than DATA holds\nDim i As Integer\nDim n As Integer\nFor i = 1 To 3\n    Read n\n    Print \"read \" & n\nNext\nData 1, 2\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "read 1\nread 2\n",
+      "error": "",
+      "runtimeError": 4,
+      "image": ""
+    },
+    {
+      "id": "data-13",
+      "chapter": "data",
+      "source": "en/20-data.md",
+      "line": 337,
+      "title": "Solution 1: numbered names",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Five names, read one per pass and printed with their numbers\nDim name As String\nDim i As Integer\nFor i = 1 To 5\n    Read name\n    Print i & \". \" & name\nNext\nData \"Ann\", \"Ben\", \"Cy\", \"Dana\", \"Eli\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "1. Ann\n2. Ben\n3. Cy\n4. Dana\n5. Eli\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "data-14",
+      "chapter": "data",
+      "source": "en/20-data.md",
+      "line": 359,
+      "title": "Solution 2: total of the prices",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Three prices read from DATA and added up\nDim price As Double\nDim total As Double\nDim i As Integer\nFor i = 1 To 3\n    Read price\n    total += price\nNext\nPrint \"total: \" & total\nData 2.5, 4, 1.25\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "total: 7.75\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "data-15",
+      "chapter": "data",
+      "source": "en/20-data.md",
+      "line": 380,
+      "title": "Solution 3: reading twice",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Read the same prices twice; Restore starts the second pass at the first price\nDim price As Double\nDim first As Double\nDim second As Double\nDim i As Integer\nFor i = 1 To 3\n    Read price\n    first += price\nNext\nRestore\nFor i = 1 To 3\n    Read price\n    second += price\nNext\nPrint \"sums match: \" & (first = second)\nData 2.5, 4, 1.25\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "sums match: True\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "data-16",
+      "chapter": "data",
+      "source": "en/20-data.md",
+      "line": 406,
+      "title": "Solution 4: the best player",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Pairs of name and score; print the name with the highest score\nDim name As String\nDim score As Integer\nDim bestName As String\nDim bestScore As Integer\nDim i As Integer\nFor i = 1 To 3\n    Read name, score\n    If score > bestScore Then\n        bestScore = score\n        bestName = name\n    End If\nNext\nPrint \"best: \" & bestName & \" with \" & bestScore\nData \"Ann\", 40, \"Ben\", 75, \"Cy\", 60\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "best: Ben with 75\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "data-17",
+      "chapter": "data",
+      "source": "en/20-data.md",
+      "line": 432,
+      "title": "Solution 5: a sentence from DATA",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A count followed by the words of a sentence\nDim count As Integer\nDim word As String\nDim sentence As String\nDim i As Integer\nRead count\nFor i = 1 To count\n    Read word\n    If i = 1 Then\n        sentence = word\n    Else\n        sentence = sentence & \" \" & word\n    End If\nNext\nPrint sentence\nData 5, \"the\", \"data\", \"is\", \"read\", \"in\", \"order\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "the data is read in\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
       "id": "reference-f-1",
       "chapter": "reference-f",
       "source": "en/ref/f.md",

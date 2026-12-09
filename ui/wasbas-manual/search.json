@@ -3234,6 +3234,142 @@
       "words": ""
     },
     {
+      "id": "data",
+      "chapter": "data",
+      "kind": "chapter",
+      "title": "Reading DATA",
+      "text": "Store values inside a program with Data, read them in order with Read, and move the read position with Restore.",
+      "words": ""
+    },
+    {
+      "id": "data--storing-values-with-data",
+      "chapter": "data",
+      "kind": "section",
+      "title": "Storing values with Data",
+      "text": "A Data statement lists values, separated by commas. It stands among the other statements, and it does nothing when the program runs. Its values are collected before the program starts, in the order in which the Data statements appear in the program text: Each item is either a number or a string. A…",
+      "words": "literal an optional front double quotes may contain because mark where begins ends any error wb1010 sign of also next reads three from at end can stand after code that read takes items so first gets ada 36 1 68"
+    },
+    {
+      "id": "data--reading-the-items",
+      "chapter": "data",
+      "kind": "section",
+      "title": "Reading the items",
+      "text": "Read takes a list of variables, and it fills them from the items in the order of the Data statements. A variable can be an ordinary variable, an array element or a field of a type. Every Read continues where the last one stopped, and so the program can read one value at a time in a loop: The first…",
+      "words": "item is count rest are values that describes reads then many split as needs here statement another"
+    },
+    {
+      "id": "data--numbers-and-text",
+      "chapter": "data",
+      "kind": "section",
+      "title": "Numbers and text",
+      "text": "A numeric item can go into a numeric variable, and it can also go into a String variable. Reading a number into a String gives its text exactly as it is written in the Data statement, with the sign, the zeros and the exponent letter. That is different from reading it into a Double, which gives the…",
+      "words": "restore middle of program puts read position back to first so last gets 1 50 again stores 5 described own section below must be or stops runtime error 13 common mistake shows case"
+    },
+    {
+      "id": "data--whole-numbers-and-booleans",
+      "chapter": "data",
+      "kind": "section",
+      "title": "Whole numbers and Booleans",
+      "text": "A number item can go into an Integer or Long variable too. The value is rounded to the nearest whole number, and a half goes to the even neighbor, as CInt does. A value that does not fit the variable stops the program with error 6. A Read target must be a numeric variable or a String. A Boolean tar…",
+      "words": "accepted compiler reports it common mistakes section shows 2 5 becomes 3 4 because halves 0 rounds"
+    },
+    {
+      "id": "data--text-with-commas-and-quotes",
+      "chapter": "data",
+      "kind": "section",
+      "title": "Text with commas and quotes",
+      "text": "A quoted text item keeps everything between its quotes, including commas and spaces. The comma between two items is only a separator when it stands outside the quotes: The Data statements of this program add up to five items: 10, 2.5, ten, -3 and minus, three. The first Read takes the first three o…",
+      "words": "them second last"
+    },
+    {
+      "id": "data--restore",
+      "chapter": "data",
+      "kind": "section",
+      "title": "Restore",
+      "text": "Restore moves the read position. Without a label, it moves to the first item of the program. With a label, it moves to the first item in the Data statements that follow the label: A label is a name followed by a colon on a line of its own. The next program shows both forms, and it places the labels…",
+      "words": "front they select names second so gets 30 has no starts again at 1 third loop reads 40 50 can come before or after uses must exist however not defined an error wb2007 if statement follows finds stops 4 end way make run out purpose"
+    },
+    {
+      "id": "data--data-inside-procedures",
+      "chapter": "data",
+      "kind": "section",
+      "title": "DATA inside procedures",
+      "text": "Read and Restore work inside a procedure too. The DATA items are one list for the whole program, so a Function reads the same items that the main program would read. Each call takes the next item: The first line calls the function twice, and each call reads one item. The Restore moves back to the s…",
+      "words": "start alpha again"
+    },
+    {
+      "id": "data--common-mistakes",
+      "chapter": "data",
+      "kind": "section",
+      "title": "Common mistakes",
+      "text": "Three mistakes cause most trouble with DATA: text without quotes, a text item read as a number, and reading more values than exist. The first one is a compile error. Text in a Data statement must be in quotes: A Restore to a label that is not in the program is also a compile error. The compiler rep…",
+      "words": "reports it wb2007 next mistake compiles fails when runs variable word takes then reads second into stops at n line 13 type mismatch string or change boolean accepts only numeric targets so does run an integer compare 0 you need flag third past end of loop below but holds two finds no runtime 4 out count statements hold test for before"
+    },
+    {
+      "id": "data--summary",
+      "chapter": "data",
+      "kind": "section",
+      "title": "Summary",
+      "text": "A Data statement lists number and string items. It does nothing when the program runs, and its items are collected in the order of the program text. Numbers may have a sign. Text must be in double quotes. Any other item is error WB1010. Read takes the next items in order. A number read into a Strin…",
+      "words": "gives as written an integer or long rounded to nearest whole value out range 6 target numeric boolean wb2101 variable 13 reading past last 4 restore without label moves first with after that not exist wb2007"
+    },
+    {
+      "id": "data--exercises",
+      "chapter": "data",
+      "kind": "section",
+      "title": "Exercises",
+      "text": "Store five names in a Data statement, and read them in a loop. Print each name with its number, as 1. Ann. Store three prices, 2.5, 4 and 1.25, in a Data statement. Read them, add them up and print total: 7.75. Read the same three prices twice, with a Restore in between, and compare the two totals.…",
+      "words": "sums match true pairs of score player highest words short sentence joined by spaces use count item front program section on reading does"
+    },
+    {
+      "id": "data--solutions",
+      "chapter": "data",
+      "kind": "section",
+      "title": "Solutions",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "data--exercise-1",
+      "chapter": "data",
+      "kind": "section",
+      "title": "Exercise 1",
+      "text": "The loop reads one name per pass and prints it with its number:",
+      "words": ""
+    },
+    {
+      "id": "data--exercise-2",
+      "chapter": "data",
+      "kind": "section",
+      "title": "Exercise 2",
+      "text": "The prices are read into a Double variable, so the total is a Double too:",
+      "words": ""
+    },
+    {
+      "id": "data--exercise-3",
+      "chapter": "data",
+      "kind": "section",
+      "title": "Exercise 3",
+      "text": "The first loop reads the prices and adds them. The Restore moves back to the start, and the second loop adds them again:",
+      "words": ""
+    },
+    {
+      "id": "data--exercise-4",
+      "chapter": "data",
+      "kind": "section",
+      "title": "Exercise 4",
+      "text": "Each pass reads a name and a score. The program keeps the name of the best score so far:",
+      "words": ""
+    },
+    {
+      "id": "data--exercise-5",
+      "chapter": "data",
+      "kind": "section",
+      "title": "Exercise 5",
+      "text": "The first item is the count of words. The loop reads the count, then reads that many words and joins them with a space in front of every word after the first:",
+      "words": ""
+    },
+    {
       "id": "reference-f",
       "chapter": "reference-f",
       "kind": "chapter",

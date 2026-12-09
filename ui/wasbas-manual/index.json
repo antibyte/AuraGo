@@ -1617,6 +1617,74 @@
       "chapter": "user-types",
       "title": "Exercise 5"
     },
+    "data": {
+      "chapter": "data",
+      "title": "Reading DATA"
+    },
+    "data--storing-values-with-data": {
+      "chapter": "data",
+      "title": "Storing values with Data"
+    },
+    "data--reading-the-items": {
+      "chapter": "data",
+      "title": "Reading the items"
+    },
+    "data--numbers-and-text": {
+      "chapter": "data",
+      "title": "Numbers and text"
+    },
+    "data--whole-numbers-and-booleans": {
+      "chapter": "data",
+      "title": "Whole numbers and Booleans"
+    },
+    "data--text-with-commas-and-quotes": {
+      "chapter": "data",
+      "title": "Text with commas and quotes"
+    },
+    "data--restore": {
+      "chapter": "data",
+      "title": "Restore"
+    },
+    "data--data-inside-procedures": {
+      "chapter": "data",
+      "title": "DATA inside procedures"
+    },
+    "data--common-mistakes": {
+      "chapter": "data",
+      "title": "Common mistakes"
+    },
+    "data--summary": {
+      "chapter": "data",
+      "title": "Summary"
+    },
+    "data--exercises": {
+      "chapter": "data",
+      "title": "Exercises"
+    },
+    "data--solutions": {
+      "chapter": "data",
+      "title": "Solutions"
+    },
+    "data--exercise-1": {
+      "chapter": "data",
+      "title": "Exercise 1"
+    },
+    "data--exercise-2": {
+      "chapter": "data",
+      "title": "Exercise 2"
+    },
+    "data--exercise-3": {
+      "chapter": "data",
+      "title": "Exercise 3"
+    },
+    "data--exercise-4": {
+      "chapter": "data",
+      "title": "Exercise 4"
+    },
+    "data--exercise-5": {
+      "chapter": "data",
+      "title": "Exercise 5"
+    },
     "reference-f": {
       "chapter": "reference-f",
       "title": "False to Function"
