@@ -25,7 +25,7 @@ func init() {
 	stmtParsers[lexer.OPTION] = parseOption
 	stmtParsers[lexer.LET] = parseLet
 	stmtParsers[lexer.CALL] = parseCall
-	for _, k := range []lexer.Kind{lexer.GOSUB, lexer.ON, lexer.TRY, lexer.CLASS, lexer.ENUM} {
+	for _, k := range []lexer.Kind{lexer.GOSUB, lexer.ON, lexer.TRY} {
 		stmtParsers[k] = parseUnsupported
 	}
 }
@@ -95,6 +95,18 @@ func singleLineForbidden(k lexer.Kind) string {
 		return "Function"
 	case lexer.TYPE:
 		return "Type"
+	case lexer.TRY:
+		return "Try"
+	case lexer.CLASS:
+		return "Class"
+	case lexer.INTERFACE:
+		return "Interface"
+	case lexer.ENUM:
+		return "Enum"
+	case lexer.PROPERTY:
+		return "Property"
+	case lexer.OPERATOR:
+		return "Operator"
 	}
 	return ""
 }
@@ -154,9 +166,17 @@ func assignOp(k lexer.Kind) (ast.AssignOp, bool) {
 	return 0, false
 }
 
-// parseSimple parses an assignment or a call statement that starts with a name.
+// parseSimple parses a statement that starts with a name. The candidates, in
+// order: a section 4.1 word (WB4001), modifier words in front of a
+// declaration, an assignment, a call.
 func (p *parser) parseSimple() ast.Stmt {
 	t := p.cur()
+	if s, ok := p.unsupportedWord(); ok {
+		return s
+	}
+	if s, ok := p.parseDeclMods(); ok {
+		return s
+	}
 	if s, ok := p.parseModifier(); ok {
 		return s
 	}
@@ -358,6 +378,11 @@ func parseRestore(p *parser) ast.Stmt {
 
 func parseEnd(p *parser) ast.Stmt {
 	t := p.next()
+	if f := p.endFeature(); f != "" {
+		p.next()
+		p.errorAt(t.Span, "WB4001", "feature", "End "+f)
+		return p.bad(t)
+	}
 	s := &ast.EndStmt{}
 	if !p.isEOS() {
 		s.Code = p.parseExpr()
@@ -524,10 +549,6 @@ func parseUnsupported(p *parser) ast.Stmt {
 		feature = "On ... GoTo"
 	case lexer.TRY:
 		feature = "Try"
-	case lexer.CLASS:
-		feature = "Class"
-	case lexer.ENUM:
-		feature = "Enum"
 	}
 	p.errorAt(t.Span, "WB4001", "feature", feature)
 	p.skipToEOS()

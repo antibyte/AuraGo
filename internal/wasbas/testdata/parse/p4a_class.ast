@@ -1,0 +1,313 @@
+File @1:1-68:1
+  Body:
+    InterfaceDecl @2:1-5:14
+      Name:
+        Ident @2:11-2:17 name="IShape"
+      Members:
+        ProcDecl @3:5-3:30 function=true abstract=true
+          Name:
+            Ident @3:14-3:18 name="Area"
+          Result:
+            TypeRef @3:24-3:30
+              Name:
+                Ident @3:24-3:30 name="Double"
+        PropertyDecl @4:5-4:37 mods="ReadOnly" abstract=true
+          Name:
+            Ident @4:23-4:27 name="Name"
+          Type:
+            TypeRef @4:31-4:37
+              Name:
+                Ident @4:31-4:37 name="String"
+    EnumDecl @7:1-11:9 public=true
+      Name:
+        Ident @7:13-7:17 name="Kind"
+      Members:
+        EnumMember @8:5-8:10
+          Name:
+            Ident @8:5-8:10 name="Round"
+        EnumMember @9:5-9:15
+          Name:
+            Ident @9:5-9:11 name="Square"
+          Value:
+            IntLit @9:14-9:15 value=5 text="5"
+        EnumMember @10:5-10:10
+          Name:
+            Ident @10:5-10:10 name="Other"
+    ClassDecl @13:1-43:10 public=true mustInherit=true
+      Name:
+        Ident @13:26-13:31 name="Shape"
+      Implements:
+        TypeRef @14:16-14:22
+          Name:
+            Ident @14:16-14:22 name="IShape"
+      Members:
+        FieldDecl @15:15-15:28 mods="Protected"
+          Name:
+            Ident @15:15-15:17 name="Id"
+          Type:
+            TypeRef @15:21-15:28
+              Name:
+                Ident @15:21-15:28 name="Integer"
+        FieldDecl @16:19-16:39 mods="Public Shared"
+          Name:
+            Ident @16:19-16:24 name="Count"
+          Type:
+            TypeRef @16:28-16:35
+              Name:
+                Ident @16:28-16:35 name="Integer"
+          Init:
+            IntLit @16:38-16:39 text="0"
+        FieldDecl @17:9-17:25
+          Name:
+            Ident @17:9-17:13 name="Tags"
+          Type:
+            TypeRef @17:19-17:25 rank=1
+              Name:
+                Ident @17:19-17:25 name="String"
+        ConstStmt @18:5-18:21
+          Items:
+            ConstItem @18:11-18:21
+              Name:
+                Ident @18:11-18:16 name="Limit"
+              Value:
+                IntLit @18:19-18:21 value=10 text="10"
+        ProcDecl @20:5-23:12
+          Name:
+            Ident @20:9-20:12 name="New"
+          Params:
+            Param @20:13-20:29
+              Name:
+                Ident @20:13-20:18 name="newId"
+              Type:
+                TypeRef @20:22-20:29
+                  Name:
+                    Ident @20:22-20:29 name="Integer"
+          Body:
+            AssignStmt @21:9-21:19 op=assign
+              Target:
+                Ident @21:9-21:11 name="Id"
+              Value:
+                Ident @21:14-21:19 name="newId"
+            AssignStmt @22:9-22:19 op=add
+              Target:
+                Ident @22:9-22:14 name="Count"
+              Value:
+                IntLit @22:18-22:19 value=1 text="1"
+        ProcDecl @25:5-25:50 function=true mods="Public MustOverride" abstract=true
+          Name:
+            Ident @25:34-25:38 name="Area"
+          Result:
+            TypeRef @25:44-25:50
+              Name:
+                Ident @25:44-25:50 name="Double"
+        PropertyDecl @27:5-31:17 mods="Public Overridable ReadOnly"
+          Name:
+            Ident @27:42-27:46 name="Name"
+          Type:
+            TypeRef @27:50-27:56
+              Name:
+                Ident @27:50-27:56 name="String"
+          Get:
+            Accessor @28:9-30:16
+              Body:
+                ReturnStmt @29:13-29:27
+                  Value:
+                    StringLit @29:20-29:27 value="shape"
+        PropertyDecl @33:5-40:17 mods="Default"
+          Name:
+            Ident @33:22-33:26 name="Item"
+          Params:
+            Param @33:27-33:39
+              Name:
+                Ident @33:27-33:28 name="i"
+              Type:
+                TypeRef @33:32-33:39
+                  Name:
+                    Ident @33:32-33:39 name="Integer"
+          Type:
+            TypeRef @33:44-33:50
+              Name:
+                Ident @33:44-33:50 name="String"
+          Get:
+            Accessor @34:9-36:16
+              Body:
+                ReturnStmt @35:13-35:27
+                  Value:
+                    CallExpr @35:20-35:27
+                      Fun:
+                        Ident @35:20-35:24 name="Tags"
+                      Args:
+                        Ident @35:25-35:26 name="i"
+          Set:
+            Accessor @37:9-39:16
+              Param:
+                Param @37:13-37:28
+                  Name:
+                    Ident @37:13-37:18 name="value"
+                  Type:
+                    TypeRef @37:22-37:28
+                      Name:
+                        Ident @37:22-37:28 name="String"
+              Body:
+                AssignStmt @38:13-38:28 op=assign
+                  Target:
+                    CallExpr @38:13-38:20
+                      Fun:
+                        Ident @38:13-38:17 name="Tags"
+                      Args:
+                        Ident @38:18-38:19 name="i"
+                  Value:
+                    Ident @38:23-38:28 name="value"
+        PropertyDecl @42:5-42:33
+          Name:
+            Ident @42:14-42:18 name="Size"
+          Type:
+            TypeRef @42:22-42:29
+              Name:
+                Ident @42:22-42:29 name="Integer"
+          Init:
+            IntLit @42:32-42:33 value=3 text="3"
+    ClassDecl @45:1-53:10
+      Name:
+        Ident @45:7-45:11 name="Pair"
+      TypeParams:
+        Ident @45:15-45:16 name="A"
+        Ident @45:18-45:19 name="B"
+      Inherits:
+        TypeRef @46:14-46:19
+          Name:
+            Ident @46:14-46:19 name="Shape"
+      Members:
+        FieldDecl @47:12-47:22 mods="Public"
+          Name:
+            Ident @47:12-47:17 name="First"
+          Type:
+            TypeRef @47:21-47:22
+              Name:
+                Ident @47:21-47:22 name="A"
+        FieldDecl @48:12-48:32 mods="Public"
+          Name:
+            Ident @48:12-48:18 name="Second"
+          Type:
+            TypeRef @48:22-48:32
+              Name:
+                Ident @48:22-48:26 name="List"
+              Args:
+                TypeRef @48:30-48:31
+                  Name:
+                    Ident @48:30-48:31 name="B"
+        FieldDecl @49:13-49:49 mods="Private"
+          Name:
+            Ident @49:13-49:20 name="Handler"
+          Type:
+            TypeRef @49:24-49:49
+              Func:
+                FuncTypeRef @49:24-49:49
+                  Params:
+                    TypeRef @49:33-49:34
+                      Name:
+                        Ident @49:33-49:34 name="A"
+                    TypeRef @49:36-49:37
+                      Name:
+                        Ident @49:36-49:37 name="B"
+                  Result:
+                    TypeRef @49:42-49:49
+                      Name:
+                        Ident @49:42-49:49 name="Boolean"
+        ProcDecl @50:5-52:17 function=true mods="Public Overrides"
+          Name:
+            Ident @50:31-50:35 name="Area"
+          Result:
+            TypeRef @50:41-50:47
+              Name:
+                Ident @50:41-50:47 name="Double"
+          Body:
+            ReturnStmt @51:9-51:17
+              Value:
+                IntLit @51:16-51:17 text="0"
+    TypeDecl @55:1-63:9
+      Name:
+        Ident @55:6-55:9 name="Vec"
+      Fields:
+        FieldDecl @56:5-56:16
+          Name:
+            Ident @56:5-56:6 name="X"
+          Type:
+            TypeRef @56:10-56:16
+              Name:
+                Ident @56:10-56:16 name="Double"
+      Members:
+        ProcDecl @57:5-59:12
+          Name:
+            Ident @57:9-57:12 name="New"
+          Params:
+            Param @57:13-57:25
+              Name:
+                Ident @57:13-57:15 name="x0"
+              Type:
+                TypeRef @57:19-57:25
+                  Name:
+                    Ident @57:19-57:25 name="Double"
+          Body:
+            AssignStmt @58:9-58:15 op=assign
+              Target:
+                Ident @58:9-58:10 name="X"
+              Value:
+                Ident @58:13-58:15 name="x0"
+        ProcDecl @60:5-62:17 function=true operator="-"
+          Name:
+            Ident @60:14-60:15 name="-"
+          Params:
+            Param @60:16-60:24
+              Name:
+                Ident @60:16-60:17 name="a"
+              Type:
+                TypeRef @60:21-60:24
+                  Name:
+                    Ident @60:21-60:24 name="Vec"
+          Result:
+            TypeRef @60:29-60:32
+              Name:
+                Ident @60:29-60:32 name="Vec"
+          Body:
+            ReturnStmt @61:9-61:25
+              Value:
+                CallExpr @61:16-61:25
+                  Fun:
+                    Ident @61:16-61:19 name="Vec"
+                  Args:
+                    UnaryExpr @61:20-61:24 op=neg
+                      X:
+                        SelectorExpr @61:21-61:24
+                          X:
+                            Ident @61:21-61:22 name="a"
+                          Sel:
+                            Ident @61:23-61:24 name="X"
+    ProcDecl @65:1-67:13 function=true
+      Name:
+        Ident @65:10-65:14 name="Pick"
+      Params:
+        Param @65:21-65:27
+          Name:
+            Ident @65:21-65:22 name="a"
+          Type:
+            TypeRef @65:26-65:27
+              Name:
+                Ident @65:26-65:27 name="T"
+        Param @65:29-65:51 array=true rank=1 paramArray=true
+          Name:
+            Ident @65:40-65:44 name="rest"
+          Type:
+            TypeRef @65:50-65:51
+              Name:
+                Ident @65:50-65:51 name="T"
+      Result:
+        TypeRef @65:56-65:59 rank=1
+          Name:
+            Ident @65:56-65:57 name="T"
+      Body:
+        ReturnStmt @66:5-66:16
+          Value:
+            Ident @66:12-66:16 name="rest"
+      TypeParams:
+        Ident @65:18-65:19 name="T"

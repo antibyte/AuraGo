@@ -41,7 +41,9 @@ type parser struct {
 	exprDepth  int
 	limitHit   bool
 	seenCode   bool
-	codeSeen   bool // a statement other than Option/Import has started (labels count)
+	codeSeen   bool   // a statement other than Option/Import has started (labels count)
+	outerDepth int    // open blocks of the procedures around a multi-line lambda body
+	container  string // WB1031 container text of the member list being parsed; "" outside
 }
 
 // ParseFile parses one file. It always returns a non-nil *ast.File (with BadStmt/BadExpr
@@ -207,7 +209,9 @@ func (p *parser) parseBlock() []ast.Stmt {
 	}
 }
 
-// closer returns the name of the block the current token closes, or "".
+// closer returns the name of the block the current token closes, or "". "End
+// Get" and "End Set" count only while that accessor is open; elsewhere they
+// stay "End" with an exit code.
 func (p *parser) closer() string {
 	switch p.kind() {
 	case lexer.END:
@@ -222,6 +226,20 @@ func (p *parser) closer() string {
 			return "Select"
 		case lexer.TYPE:
 			return "Type"
+		case lexer.CLASS:
+			return "Class"
+		case lexer.INTERFACE:
+			return "Interface"
+		case lexer.ENUM:
+			return "Enum"
+		case lexer.PROPERTY:
+			return "Property"
+		case lexer.OPERATOR:
+			return "Operator"
+		case lexer.IDENT:
+			if w := accessorWord(p.toks[p.pos+1]); w != "" && p.isOpen(w) {
+				return w
+			}
 		}
 	case lexer.NEXT:
 		return "For"
@@ -238,16 +256,12 @@ func (p *parser) closer() string {
 }
 
 // closesOuter reports whether the current token ends an open block, or starts a
-// new procedure while one is open.
+// new procedure or member while a procedure body is parsed (memberAhead).
 func (p *parser) closesOuter() bool {
-	if name := p.closer(); name != "" {
-		for _, b := range p.open {
-			if b.name == name {
-				return true
-			}
-		}
+	if name := p.closer(); name != "" && p.isOpen(name) {
+		return true
 	}
-	return p.proc != nil && (p.kind() == lexer.SUB || p.kind() == lexer.FUNCTION)
+	return p.proc != nil && p.memberAhead()
 }
 
 func closerText(name string) string {
@@ -265,7 +279,7 @@ func closerText(name string) string {
 // push opens a block. Beyond MaxBlockDepth it reports WB5001, skips to the end
 // of the file and returns false.
 func (p *parser) push(name string, kind ast.BlockKind, at source.Span) bool {
-	if len(p.open) >= MaxBlockDepth {
+	if p.outerDepth+len(p.open) >= MaxBlockDepth {
 		p.limit(at, "WB5001", MaxBlockDepth)
 		p.pos = len(p.toks) - 1
 		return false

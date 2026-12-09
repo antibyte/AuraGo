@@ -16,21 +16,9 @@ func init() {
 	stmtParsers[lexer.FUNCTION] = parseProc
 }
 
-// parseTypeRef parses a type name after "As"; nil after an error.
-func (p *parser) parseTypeRef() *ast.TypeRef {
-	if p.kind() != lexer.IDENT {
-		p.expect(lexer.IDENT, "type name")
-		return nil
-	}
-	name := p.ident()
-	tr := &ast.TypeRef{Base: ast.Base{S: name.S}, Name: name}
-	if p.kind() == lexer.DOT && p.peekKind(1) == lexer.IDENT {
-		p.next()
-		tr.Qual, tr.Name = name, p.ident()
-		tr.S.End = tr.Name.S.End
-	}
-	return tr
-}
+// parseTypeRef parses the type after "As" (typeRef with a trailing rank); nil
+// after an error.
+func (p *parser) parseTypeRef() *ast.TypeRef { return p.typeRef(true) }
 
 func (p *parser) parseBound() *ast.Bound {
 	start := p.cur().Span.Start
@@ -201,8 +189,9 @@ func parseErase(p *parser) ast.Stmt {
 	return s
 }
 
-// parseTypeDecl parses Type ... End Type. Inside a procedure it reports WB1019,
-// parses the block and returns nil.
+// parseTypeDecl parses Type ... End Type: fields as before, plus methods,
+// constructors, operators, properties and constants as Members (P4a-7). Inside
+// a procedure it reports WB1019, parses the block and returns nil.
 func parseTypeDecl(p *parser) ast.Stmt {
 	t := p.next()
 	inProc := p.proc != nil
@@ -216,28 +205,9 @@ func parseTypeDecl(p *parser) ast.Stmt {
 		p.expect(lexer.IDENT, "type name")
 	}
 	p.endStmt()
-	if !p.push("Type", 0, t.Span) {
-		return nil
-	}
-	for {
-		for p.kind() == lexer.NEWLINE || p.kind() == lexer.COLON {
-			p.next()
-		}
-		if p.kind() == lexer.EOF || p.closesOuter() {
-			break
-		}
-		if f := p.parseField(); f != nil {
-			d.Fields = append(d.Fields, f)
-		}
-		p.endStmt()
-	}
-	p.pop()
-	if p.closer() == "Type" {
-		p.next()
-		p.next()
-	} else {
-		p.missing(t, "Type")
-	}
+	ml := &memberList{kind: "Type", title: declTitle("Type", d.Name), typ: d}
+	p.parseMembers(t, ml)
+	d.Members = ml.members
 	d.S = p.span(t.Span.Start)
 	if inProc {
 		return nil
@@ -268,17 +238,40 @@ func (p *parser) parseField() *ast.FieldDecl {
 	return f
 }
 
-func parseProc(p *parser) ast.Stmt {
+func parseProc(p *parser) ast.Stmt { return p.procDecl(false) }
+
+// procDecl parses a Sub or Function: the header, then the body up to End Sub or
+// End Function unless abstract (an Interface or MustOverride member has none).
+// "Sub New" is a constructor named "New"; outside a Class or TYPE it is
+// WB1031. "(Of T, ...)" after the name declares type parameters; on a member it
+// is WB1031 (no generic methods). "Handles ..." is WB4001 and skipped.
+func (p *parser) procDecl(abstract bool) *ast.ProcDecl {
 	t := p.next()
 	d := &ast.ProcDecl{Function: t.Kind == lexer.FUNCTION}
 	kind, name := ast.BlockSub, "Sub"
 	if d.Function {
 		kind, name = ast.BlockFunction, "Function"
 	}
-	if p.kind() == lexer.IDENT {
+	switch {
+	case p.kind() == lexer.IDENT:
 		d.Name = p.ident()
-	} else {
+	case p.kind() == lexer.NEW && !d.Function:
+		n := p.next()
+		d.Name = &ast.Ident{Base: ast.Base{S: n.Span}, Name: "New"}
+		if p.container == "" {
+			p.errorAt(t.Span, "WB1031", "member", "Sub New", "container", p.where())
+		}
+	default:
 		p.expect(lexer.IDENT, name+" name")
+	}
+	if p.ofAhead() {
+		of := p.toks[p.pos+1]
+		params := p.parseTypeParams()
+		if p.container == "" {
+			d.TypeParams = params
+		} else {
+			p.errorAt(of.Span, "WB1031", "member", "Of", "container", p.container)
+		}
 	}
 	if p.got(lexer.LPAREN) {
 		d.Params = p.parseParams()
@@ -287,23 +280,31 @@ func parseProc(p *parser) ast.Stmt {
 		d.Result = p.parseTypeRef()
 	}
 	d.HeaderSpan = p.span(t.Span.Start)
+	p.handles()
 	p.endStmt()
-	if !p.push(name, kind, t.Span) {
+	if abstract {
+		d.Abstract = true
+		d.S = p.span(t.Span.Start)
 		return d
 	}
+	p.procBody(d, t, name, kind)
+	return d
+}
+
+// procBody parses the body of d through its End line; t is the Sub, Function
+// or Operator keyword and name the block name. As before, d.S stays unset when
+// the block depth limit stops the parse.
+func (p *parser) procBody(d *ast.ProcDecl, t lexer.Token, name string, kind ast.BlockKind) {
+	if !p.push(name, kind, t.Span) {
+		return
+	}
+	save := p.proc
 	p.proc = d
 	d.Body = p.parseBlock()
-	p.proc = nil
+	p.proc = save
+	d.EndSpan = p.endBlock(t, name)
 	p.pop()
-	if p.closer() == name {
-		end := p.next()
-		p.next()
-		d.EndSpan = p.span(end.Span.Start)
-	} else {
-		p.missing(t, name)
-	}
 	d.S = p.span(t.Span.Start)
-	return d
 }
 
 // parseParams parses parameters after "(" up to and including ")".
@@ -336,6 +337,12 @@ func (p *parser) parseParam() *ast.Param {
 		case lexer.BYREF:
 			p.next()
 			prm.Mode = ast.ModeByRef
+		case lexer.IDENT:
+			done = !isWord(p.cur(), "paramarray") || p.peekKind(1) != lexer.IDENT
+			if !done {
+				p.next()
+				prm.ParamArray = true
+			}
 		default:
 			done = true
 		}

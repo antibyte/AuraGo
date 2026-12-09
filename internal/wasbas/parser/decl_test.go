@@ -69,6 +69,20 @@ func TestDeclarationErrors(t *testing.T) {
 		{"Dim 5", "WB1010@1:5"},
 		{"Const N 5", "WB1010@1:9"},
 		{"Sub S\nOption Explicit\nEnd Sub", "WB1026@2:1"},
+		{"Class C\n  Sub M()\nEnd Class", "WB1013@2:3"},
+		{"Class C\n  Dim x As Integer\n", "WB1013@1:1"},
+		{"Interface I\n  Public Sub M()\nEnd Interface", "WB1031@2:3"},
+		{"Sub S\n  Class C\n  End Class\nEnd Sub", "WB1019@2:3"},
+		{"Enum E\n  A\n  Print 1\nEnd Enum", "WB1031@3:3"},
+		{"MustInherit Interface I\nEnd Interface", "WB1031@1:1"},
+		{"Class C\n  Print 1\n  Inherits B\nEnd Class", "WB1031@2:3 WB1031@3:3"},
+		{"Class C\n  Sub M(Of T)()\n  End Sub\nEnd Class", "WB1031@2:9"},
+		{"Class C\n  Property P As Integer\n    Get\n      Return 1\n    End Get\n    Get\n      Return 2\n    End Get\n  End Property\nEnd Class", "WB1031@6:5"},
+		{"Sub New()\nEnd Sub", "WB1031@1:1"},
+		{"Property P As Integer\nOperator +(a As Integer) As Integer\n  Return a\nEnd Operator", "WB1031@1:1 WB1031@2:1"},
+		{"Friend Sub S()\nEnd Sub", "WB4001@1:1"},
+		{"With x\n  y = 1\nEnd With", "WB4001@1:1 WB4001@3:1"},
+		{"Sub T() Handles a.b\nEnd Sub", "WB4001@1:9"},
 	}
 	for _, c := range cases {
 		_, ds := parse(c.src)
@@ -83,5 +97,16 @@ func TestDeclarationErrors(t *testing.T) {
 	_, ds = parse("Type T\n  x\nEnd Type")
 	if ds[0].Message != "TYPE field 'x' needs 'As <type>'" {
 		t.Errorf("WB1029 message = %q", ds[0].Message)
+	}
+	msgs := []struct{ src, want string }{
+		{"Sub New()\nEnd Sub", "'Sub New' is not allowed in a module"},
+		{"Class C\n  Implements I\n  Inherits B\nEnd Class", "'Inherits' is not allowed in Class 'C' after Implements"},
+		{"End Using", "'End Using' is not supported in this version of WasBas"},
+	}
+	for _, c := range msgs {
+		_, ds := parse(c.src)
+		if len(ds) != 1 || ds[0].Message != c.want {
+			t.Errorf("%q: %+v, want %q", c.src, ds, c.want)
+		}
 	}
 }
