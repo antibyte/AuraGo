@@ -75,9 +75,42 @@ WasBas follows QBasic with a few modern additions:
   - `Data`, `Read`, `Restore`
 - **Console:** `Print` (`;` joins, `,` moves to the next zone), `Input`, `Line Input`, `InKey`, `Sleep`, `Cls`, `Locate`, `Color`, `Width`, `Timer`, `End`.
 - **Operators:** `+ - * / \ Mod ^`; `&` joins strings; `And Or Not Xor Eqv Imp`; `AndAlso OrElse`.
-- **Graphics, input and sound:** see the next section. When unsure whether a statement or builtin exists, ask `docs` (topics `graphics`, `game-loop` and `sound`).
+- **Classes:** `Class Name ... End Class` with fields, `Sub New` constructors, methods, properties and operators.
+  - `New Name(args)` makes an object. Variables hold references, and `Nothing` is the empty reference (error 91 when used).
+  - Fields declared with `Dim` are Private; other members are Public.
+  - Also: `Me`, `MyBase.Method()`, `MyBase.New(...)` (the first line of a constructor), `Inherits Base`, `Overridable`/`Overrides`, `MustInherit`/`MustOverride`, `NotInheritable`, `Shared`, `Protected`.
+- **Properties and TYPE members:**
+  - A property is either `Property X As T` (auto) or has `Get ... End Get` and `Set(value As T) ... End Set`. `ReadOnly` drops `Set`.
+  - One `Default Property Item(i As Integer)` makes `obj(i)` work.
+  - Operators: `Operator +(a As T, b As T) As T`.
+  - A TYPE may hold methods, `Sub New` (`Pt(1, 2)` builds one; there is no `New` for TYPEs), properties and operators.
+- **Interfaces:** `Interface IName ... End Interface` lists members without bodies. `Implements IName` in a class needs them as Public members with the same signatures.
+  - Comparisons and casts: `a Is b`, `IsNot`, `TypeOf x Is T`, `CType`.
+  - `DirectCast(x, T)` raises error 13 on a wrong class; `TryCast(x, T)` gives `Nothing` instead.
+- **Enums:** `Enum Light ... End Enum`. `Light.Red` is an Integer constant of type `Light`; convert with `CInt(v)` and `CType(n, Light)`.
+- **Lambdas:**
+  - Forms: `Function(x) x * 2`, `Sub(s) Print s`, and multi-line `Function(a As Integer) As Integer ... End Function`.
+  - Function types are `Function(Integer) As Integer` and `Sub(String)`, and `f(3)` calls one.
+  - Lambdas capture local variables. There is no `AddressOf`: wrap a procedure in a lambda.
+- **Generics:** `Class Box(Of T)`, `Function Pick(Of T)(a As T, b As T) As T`. Use `New Box(Of Integer)()`, `Pick(Of Double)(1, 2)`, or the inferred `Pick(3, 5)`.
+- **Collections** (built in, no import):
+  - `List(Of T)`: `Add`, `Insert`, `RemoveAt`, `Remove`, `RemoveAll(predicate)`, `Contains`, `IndexOf`, `Sort(comparison)`, `ToArray`, `Count`, `xs(i)`.
+  - `Map(Of K, V)`: `m(key)` (error 9 for a missing key), `ContainsKey`, `GetOrDefault`, `Remove`, `Keys()`, `Values()`.
+  - `Set(Of T)`, `Queue(Of T)` and `Stack(Of T)`. An empty Queue or Stack raises error 5.
+  - The TYPEs `Vec2`/`Vec3`, with operators, `Length()`, `Dot()` and `Normalized()`.
+  - Example: `Dim xs As New List(Of Integer)`.
+- **`For Each`:** `For Each x As T In e ... Next` walks arrays, Lists, and classes with `Count` and a `Default Item`. Walk a Map with `Keys()` or `Values()`.
+  - Array literals: `{1, 2, 3}`. Functions may return arrays.
+  - Calls: user overloads, named arguments `name:=value`, and a last `ParamArray xs() As T` parameter.
+- **`Try`:** `Try ... Catch e As RuntimeError When e.Number = 9 ... Catch e As Exception ... Finally ... End Try`.
+  - `Throw New MyError("text")` throws a class that `Inherits Exception` and passes its text with `MyBase.New(text)`.
+  - `Throw` alone rethrows inside `Catch`, and `Exit Try` leaves the block.
+  - Read the error with `e.Message`, `Err.Number` and `Err.Description` (read-only).
+- **Graphics, input and sound:** see the next section.
 
-A runtime error stops the program. Integer division `\` by zero raises error 11, while `/` by zero gives infinity. Positive numbers print with a leading space (`Print "n ="; 5` prints `n = 5`).
+When unsure whether a statement or builtin exists, ask `docs`. Its topics include `graphics`, `game-loop`, `sound`, `classes`, `properties`, `enums`, `lambdas`, `generics`, `for-each` and `exceptions`.
+
+An uncaught runtime error stops the program; inside `Try` it is a `RuntimeError` with `Number` and `Message`, and any other uncaught exception ends the run with error 1000. Integer division `\` by zero raises error 11, while `/` by zero gives infinity. Positive numbers print with a leading space (`Print "n ="; 5` prints `n = 5`).
 
 ## Graphics, input and sound
 

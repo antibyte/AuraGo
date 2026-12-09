@@ -70,6 +70,7 @@ Imports: 26 functions in module `wb`. Only those still used after dead-code elim
 - `console.js` (8): `print_str`, `print_zone`, `cls`, `locate`, `color`, `width`, `input_line` (suspends; its result comes from `res_str`), `inkey`.
 - `core.js` (18): `sleep` (suspends), `timer`, `slice` (suspends), `rt_error` and `end` (never return), `math_sin`, `math_cos`, `math_tan`, `math_atan`, `math_exp`, `math_log`, `math_pow`, `fmt_f64`, `fmt_f32`, `parse_f64`, `res_i32`, `res_f64`, `res_str`.
 - `locate`, `color` and `width` return 0, or 5 for an invalid argument.
+- P4a adds two `core.js` imports to module `wb` for exceptions (see Language (P4a)): `err_take` returns and clears the error number that a failed statement import recorded, and `rt_exc(number, stmt, message)` reports an uncaught exception (never returns). The registry then holds 79 imports.
 
 Strings and memory:
 - Host imports never receive GC references. A string argument crosses as `(ptr, len)` in UTF-16 code units, copied by the module into the scratch area at byte 16 (bytes 0..15 are reserved).
@@ -153,6 +154,79 @@ A project can split its code over several `.bas` files (spec section 3.9). Only 
 - **Debug info.** Every imported file is in the IR module's file list; statement positions and runtime errors report the file of the statement.
 - **Demos.** A demo folder holds `main.bas` plus module files `<name>.bas` (`^[a-z][a-z0-9]*\.bas$`); `GET /api/wasbas/examples/{id}` returns `wasbas.json`, `src/main.bas`, then the modules sorted. Every `.bas` is at most 300 lines.
 - **Agent tool.** A path that names one `.bas` file below `WasBas/<project>/` is checked as a one-file project that keeps its folder inside the project (`src/util.bas`), so its own imports resolve against the same root; sibling modules are only read when the path names the project folder.
+
+### Language (P4a)
+
+P4a adds the modern language: classes, interfaces, enums, lambdas, generics, the built-in collections, `For Each` and exceptions. The reference topics `classes`, `properties`, `enums`, `lambdas`, `generics`, `for-each` and `exceptions` describe it for programmers; this section covers how it is built.
+
+- **Surface.**
+  - **Classes** have fields, `Sub New` constructors, methods, properties (auto, full, `ReadOnly`, indexed, one `Default`), operators and `Shared` members.
+    - Inheritance is single, with `Overridable`, `Overrides`, `MustOverride`, `MustInherit` and `NotInheritable`.
+    - Fields declared with `Dim` or without a modifier are Private; the other members are Public.
+  - **TYPEs** gain methods, `Sub New`, properties, operators and `Const`. `T(args)` builds a TYPE value; there is no `New` for TYPEs.
+  - **Interfaces** are implemented implicitly by name and signature. There is no `Implements I.M` and no interface inheritance.
+  - **Enums** are Integer constants of their own type.
+  - **`Nothing`** is the default value of every type. `Is`/`IsNot`, `TypeOf x Is T`, `DirectCast`, `TryCast` and `CType` work on classes and interfaces.
+  - **Lambdas**, single-line and multi-line, have the structural function types `Function(A) As R` and `Sub(A)`. There is no `AddressOf`.
+  - **Generics:** generic classes and module-level generic procedures (`Of`). Type arguments are inferred only from parameters typed `T` or `T()`.
+  - **Calls and arrays:** user overloads, named arguments (`name:=value`), `ParamArray`, array literals `{...}`, array results and `For Each`.
+  - **Exceptions:** `Try`/`Catch`/`When`/`Finally`/`End Try`, `Throw`, `Exit Try`, and the read-only `Err.Number` and `Err.Description`.
+  - **Keywords:** 17 new reserved words bring the keyword count to 80. The modifiers and `Of`, `Each`, `In`, `Get`, `Set` and `When` stay contextual identifiers.
+- **Class layout.**
+  - The root is `$Object = struct {cid i32}`. Each class is a non-final struct subtype of its base, or of `$Object`. Its fields are `cid`, then the base fields, then its own.
+  - Class ids are assigned in DFS preorder over the inheritance forest: prelude modules first, then modules in init order.
+    - `C.ID`..`C.Last` covers the subtree, so `TypeOf x Is C` is a range test on `cid`.
+    - Interface tests call a generated `$isa_<I>`.
+  - Interface values and `Nothing` are `(ref null $Object)` in IR, and `Is` compiles to `ref.eq`.
+  - **Construction.** `New C(args)` allocates with every field at its `Nothing` value, then runs the constructor: the base constructor, then this class's field initializers, then the body.
+  - TYPE methods take the struct reference as `Me`, so they change the value in place.
+- **Dispatchers.** WasBas uses no vtables, itables or `call_ref`. Indirect calls go through generated IR functions that make direct calls:
+  - `$virt_...`: one per (static receiver class, method). It switches on `cid` and calls each override after a `ref.cast`.
+  - `$iface_...`: one per (interface, member). It switches on `cid` over all classes.
+  - `$call_<k>`: one per function signature. It switches on the closure's `fid`.
+    - A closure is `$Closure {fid i32, env (ref null $Env)}`.
+    - A captured local lives in a cell `$Cell_<k> {v}`.
+  - The dispatchers are ordinary functions, so the call graph, `pruneUnreachable`, `maySuspend`, SCC fuel and the resume frames need no change.
+  - Class hierarchy analysis calls a method directly when the receiver's subtree has one implementation. `MyBase` calls are always direct.
+- **Catchable mode.** Exceptions use software unwinding, with no wasm exception handling.
+  - **Which programs.** A program is catchable when a user module contains `Try` or `Throw`. Every other program compiles exactly as before, and its errors still trap through `wb.rt_error`.
+  - **Which functions.** In a catchable program, every function lowered from source runs in catchable mode: user and prelude modules, generic instances, class members, init procedures and lambdas.
+    - A raise point, or the test after a call, branches to the innermost handler or to the function's unwind exit.
+    - The exception in flight lives in the global `$wb_exc`.
+  - **Host imports.** `$main` starts with `call.host wb.err_take`. A host import that fails at a statement records the error number instead of throwing, and the `wb.err_take` test after the call turns it into an exception.
+  - **Uncaught exceptions.** A runtime error becomes `New RuntimeError(number)`.
+    - An uncaught `RuntimeError` is reported with its number and statement, as before.
+    - Any other uncaught exception is runtime error 1000 "Unhandled exception" with the exception's message (`wb.rt_exc`). The IDE console shows the message after the localized text.
+  - **`Finally`** runs on the normal path, on the exception path, and on `Exit`, `Return` or `Continue` out of the `Try`.
+    - Those statements store a pending action, which the end of the `Finally` dispatches.
+    - `$wb_exc` stays clear while a `Finally` runs.
+  - **Uncatchable.** Stack overflow (28), out of memory (7), `Stop`, `End`, input exhaustion, the step, time and frame limits, and traps stay fatal and skip `Finally`.
+- **Prelude.** `internal/wasbas/prelude` embeds three WasBas modules: `exceptions` (`Exception`, `RuntimeError`), `collections` (`List`, `Map`, `Set`, `Queue`, `Stack`) and `vec` (`Vec2`, `Vec3`).
+  - **Inclusion.** A module takes part only when a user module mentions one of its public names, case-insensitively. `exceptions` is also included when a user module contains `Try` or `Throw`. A program that mentions none compiles byte for byte as before.
+  - **Names.** The module key is `@prelude/<name>`, the IR prefix `@<name>`, and the source path `@prelude/<name>.bas`.
+    - Public prelude names are found after local, module and imported names and before builtins; a user declaration with the same name wins.
+    - Names starting with `__` are reserved.
+  - **Index and errors.** Prelude declarations never appear in the symbol index. A runtime error raised in prelude code reports the prelude statement (`@prelude/collections.bas`).
+  - **Intrinsics.** `__Equals`, `__Hash` and `__Raise` exist only inside the prelude. `Err`, `Exception` and `RuntimeError` are not builtins.
+- **Runtime errors.**
+  - 9: a collection index out of range, or a missing `Map` key.
+  - 5: an empty `Queue` or `Stack`.
+  - 13: a failed `DirectCast` or `CType` on classes.
+  - 91: a member access or call on `Nothing`, including a `Nothing` function value.
+  - 1000: an uncaught exception that is not a runtime error.
+- **IDE.** The symbol index reports the kinds `class`, `interface`, `enum`, `method` (constructors and operators too) and `property`. Members name their class, TYPE or enum as container. `wasbas-check.js`:
+  - labels the new kinds;
+  - lists members after `.`;
+  - offers classes, interfaces and enums after `As`;
+  - inside a method, also offers the members of its class (not inherited ones).
+- **P4a and P4b** (P4a-2).
+  - P4a is this modern language. It brings the conformance corpus to at least 300 programs (`cls_`, `fn_`, `gen_`, `exc_`) and adds gallery demo 19, Star Garden.
+  - P4b adds the QB dialect:
+    - the small integer types `Byte`, `SByte`, `Short`, `UShort`, `UInteger` and `ULong`;
+    - `On Error`/`Resume`/`Erl`, and `RuntimeError.Line` and `.File`;
+    - `PLAY`, `DRAW`, `PAINT`, `SCREEN` modes and `PRINT USING`;
+    - storage-backed `OPEN`;
+    - a 30-program QB corpus, and at least 400 conformance programs.
 
 ### Number formatting
 

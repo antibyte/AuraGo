@@ -7,7 +7,8 @@
 //     the previous request; a stale answer is dropped;
 //   - lint marks for the current file; all diagnostics go to onDiagnostics;
 //   - completion: keywords, types and builtins from the reference, with snippets, plus the declarations in scope
-//     from the last index; fields after "."; labels after GoTo/Restore; types after As;
+//     from the last index (inside a method also the members of its class); members after "."; labels after
+//     GoTo/Restore; types, classes, interfaces and enums after As;
 //   - hover: builtin signature, doc and example; user symbols with kind, name, type and doc;
 //   - F12 through index refs and decls;
 //   - format: POST /api/wasbas/format, which replaces the document only when ok && changed.
@@ -32,12 +33,22 @@
     const NUMBER_TAIL_RE = /[\p{Nd}&.]$/u;
     const GOTO_RE = /(?:^|[^\p{L}\p{Nd}_])(?:goto|restore)\s+$/iu;
     const AS_RE = /(?:^|[^\p{L}\p{Nd}_])as\s+$/iu;
-    const PROC_START_RE = /^\s*(?:(?:static|shared)\s+)*(?:sub|function)\s+([\p{L}_][\p{L}\p{Nd}_]*)/iu;
+    // A method header may start with modifiers (P4a); MustOverride and interface members have no body, so they are
+    // not listed here.
+    const PROC_START_RE = /^\s*(?:(?:public|private|protected|shared|static|overridable|overrides)\s+)*(?:sub|function)\s+([\p{L}_][\p{L}\p{Nd}_]*)/iu;
     const PROC_END_RE = /^\s*end\s+(?:sub|function)(?![\p{L}\p{Nd}_])/iu;
-    const END_BLOCK_RE = /^\s+(?:if|select|sub|function|type)(?![\p{L}\p{Nd}_])/iu;
+    const END_BLOCK_RE = /^\s+(?:if|select|sub|function|type|class|interface|enum|property|get|set|operator|try)(?![\p{L}\p{Nd}_])/iu;
     const RESULT_TYPE_RE = /\)\s*As\s+([\p{L}_][\p{L}\p{Nd}_]*)\s*$/iu;
     const PROC_TYPE_RE = /^(?:sub|function)\s*\(/i;
-    const DECL_ICONS = { variable: 'variable', constant: 'constant', parameter: 'variable', sub: 'function', function: 'function', type: 'class', field: 'property', label: 'text' };
+    const DECL_ICONS = {
+        variable: 'variable', constant: 'constant', parameter: 'variable', sub: 'function', function: 'function', type: 'class',
+        class: 'class', interface: 'interface', enum: 'enum', method: 'method', property: 'property', field: 'property', label: 'text'
+    };
+    // TYPE_KINDS name a declared type; MEMBER_KINDS follow "x." (constants: enum members and class or TYPE Consts).
+    // Constructors (New) and operators are "method" declarations that no code reaches by name.
+    const TYPE_KINDS = new Set(['type', 'class', 'interface', 'enum']);
+    const MEMBER_KINDS = new Set(['field', 'method', 'property', 'constant']);
+    const NOT_MEMBER_NAMES = new Set(['new', 'mod', 'not', 'and', 'or', 'xor']);
 
     function list(value) {
         return Array.isArray(value) ? value : [];
@@ -122,6 +133,11 @@
             case 'type': return t('wasbas.editor.kind_type');
             case 'field': return t('wasbas.editor.kind_field');
             case 'label': return t('wasbas.editor.kind_label');
+            case 'class': return t('wasbas.editor.kind_class');
+            case 'interface': return t('wasbas.editor.kind_interface');
+            case 'enum': return t('wasbas.editor.kind_enum');
+            case 'method': return t('wasbas.editor.kind_method');
+            case 'property': return t('wasbas.editor.kind_property');
             default: return t('wasbas.editor.kind_variable');
         }
     }
@@ -221,33 +237,48 @@
         return '';
     }
 
-    // containerOf(index, procName, path) -> decl id of the top-level Sub/Function procName (the same file first), or -1.
+    // containerOf(index, procName, path) -> decl id of the top-level Sub/Function or the method procName (the same
+    // file first), or -1. Methods of different classes may share a name; then the first one wins.
     function containerOf(index, procName, path) {
         if (!index || !procName) return -1;
         const name = lower(procName);
         let found = -1;
         for (const d of list(index.decls)) {
-            if (!d || (d.kind !== 'sub' && d.kind !== 'function') || d.container !== -1 || lower(d.name) !== name) continue;
+            if (!d || lower(d.name) !== name) continue;
+            const proc = (d.kind === 'sub' || d.kind === 'function') && d.container === -1;
+            if (!proc && d.kind !== 'method') continue;
             if (d.file === path) return d.id;
             if (found < 0) found = d.id;
         }
         return found;
     }
 
-    // visibleDecls(index, {container, path, line, col, fresh}) -> declarations usable at the cursor: the top level
-    // and the enclosing procedure (no fields, no labels). With a fresh index, block scopes of the current file must
-    // contain the cursor. Locals come first and shadow globals of the same name.
+    // ownerOf(index, container) -> id of the class or TYPE whose method or property is container, or -1.
+    function ownerOf(index, container) {
+        if (container < 0) return -1;
+        const d = list(index.decls).find(x => x && x.id === container);
+        return d && (d.kind === 'method' || d.kind === 'property') ? d.container : -1;
+    }
+
+    // visibleDecls(index, {container, path, line, col, fresh}) -> declarations usable at the cursor: the top level,
+    // the enclosing procedure and, inside a method, the members of its class or TYPE (no other fields or members, no
+    // labels). With a fresh index, block scopes of the current file must contain the cursor. Locals come first, then
+    // the members; both shadow globals of the same name.
     function visibleDecls(index, scope) {
         if (!index) return [];
         const s = scope || {};
         const container = typeof s.container === 'number' ? s.container : -1;
+        const owner = ownerOf(index, container);
         const picked = list(index.decls).filter(d => {
-            if (!d || d.kind === 'field' || d.kind === 'label') return false;
+            if (!d || d.kind === 'label') return false;
+            if (owner >= 0 && d.container === owner) return namedMember(d);
+            if (d.kind === 'field') return false;
             if (d.container !== -1 && d.container !== container) return false;
             if (s.fresh && d.file === s.path && !wholeFile(d.scope)) return rangeHas(d.scope, s.line, s.col, true);
             return true;
         });
-        const ordered = picked.filter(d => d.container === container).concat(picked.filter(d => d.container !== container));
+        const rank = d => (d.container === container ? 0 : owner >= 0 && d.container === owner ? 1 : 2);
+        const ordered = [0, 1, 2].flatMap(r => picked.filter(d => rank(d) === r));
         const seen = new Set();
         return ordered.filter(d => {
             const key = lower(d.name);
@@ -269,12 +300,19 @@
         return text.replace(/\(.*\)$/, '');
     }
 
+    // namedMember(d): a member that code reaches by name; constructors and operators are not.
+    function namedMember(d) {
+        return !NOT_MEMBER_NAMES.has(lower(d.name)) && WORD_VALID_RE.test(String(d.name == null ? '' : d.name));
+    }
+
+    // fieldsOf(index, typeName) -> what may follow "x." for a value of the declared TYPE, class, interface or enum
+    // typeName: its fields, methods, properties and constants (enum members). Inherited members are not listed.
     function fieldsOf(index, typeName) {
         if (!index || !typeName) return [];
         const name = lower(typeName);
-        const type = list(index.decls).find(d => d && d.kind === 'type' && lower(d.name) === name);
+        const type = list(index.decls).find(d => d && TYPE_KINDS.has(d.kind) && lower(d.name) === name);
         if (!type) return [];
-        return list(index.decls).filter(d => d && d.kind === 'field' && d.container === type.id);
+        return list(index.decls).filter(d => d && MEMBER_KINDS.has(d.kind) && d.container === type.id && namedMember(d));
     }
 
     // memberChain(textBefore) -> {names, partial, from} for "a(i).pos.x" before the cursor, or null. from is the
@@ -328,11 +366,16 @@
         return '';
     }
 
+    // returnsValue(decl): a Function, or a method whose index type is a Function type ("Function(Integer) As Long").
+    function returnsValue(decl) {
+        return decl.kind === 'function' || (decl.kind === 'method' && /^function/i.test(String(decl.type || '')));
+    }
+
     function procSnippet(index, decl) {
         const params = procParams(index, decl.id);
         if (!params.length) return '';
         const fields = params.map(p => snippetField(p.name)).join(', ');
-        return decl.kind === 'function' ? decl.name + '(' + fields + ')' : decl.name + ' ' + fields;
+        return returnsValue(decl) ? decl.name + '(' + fields + ')' : decl.name + ' ' + fields;
     }
 
     // wordAt(text, at) -> {from, to, text} of the identifier around offset at (both ends count), or null.
@@ -365,6 +408,11 @@
             case 'sub': return 'Sub ' + name + (PROC_TYPE_RE.test(type) ? type.slice(3).trim() : '');
             case 'function': return 'Function ' + name + (PROC_TYPE_RE.test(type) ? type.slice(8).trim() : (type ? ' As ' + type : ''));
             case 'type': return 'Type ' + name;
+            case 'class': return 'Class ' + name;
+            case 'interface': return 'Interface ' + name;
+            case 'enum': return 'Enum ' + name;
+            case 'property': return 'Property ' + name + (type ? ' As ' + type : '');
+            case 'method': return declText({ name, type, kind: returnsValue(decl) ? 'function' : 'sub' });
             case 'label': return name + ':';
             case 'constant': return 'Const ' + name + (type ? ' As ' + type : '');
             default: return type ? name + ' As ' + type : name;
@@ -427,9 +475,9 @@
     function declInfo(t, decl, index) {
         const box = infoBox(declText(decl), kindLabel(t, decl.kind));
         if (decl.doc) box.appendChild(node('div', 'wb-cm-info-doc', decl.doc));
-        if (decl.kind === 'sub' || decl.kind === 'function') {
+        if (decl.kind === 'sub' || decl.kind === 'function' || decl.kind === 'method') {
             appendList(box, t, procParams(index, decl.id).map(p => p.name + (p.type ? ' As ' + p.type : '')));
-            const result = decl.kind === 'function' ? RESULT_TYPE_RE.exec(String(decl.type || '')) : null;
+            const result = returnsValue(decl) ? RESULT_TYPE_RE.exec(String(decl.type || '')) : null;
             if (result) box.appendChild(node('div', 'wb-cm-info-returns', t('wasbas.editor.returns', { type: result[1] })));
         }
         return box;
@@ -513,12 +561,12 @@
 
         function declOption(decl, index) {
             const option = { label: decl.name, type: DECL_ICONS[decl.kind] || 'variable', detail: kindLabel(o.t, decl.kind), info: () => declInfo(o.t, decl, index), boost: 1 };
-            const snippet = decl.kind === 'sub' || decl.kind === 'function' ? procSnippet(index, decl) : '';
+            const snippet = decl.kind === 'sub' || decl.kind === 'function' || decl.kind === 'method' ? procSnippet(index, decl) : '';
             return snippet ? cm.snippetCompletion(snippet, option) : option;
         }
 
         function typeOptions(index) {
-            const user = index ? list(index.decls).filter(d => d && d.kind === 'type' && d.container === -1).map(d => declOption(d, index)) : [];
+            const user = index ? list(index.decls).filter(d => d && TYPE_KINDS.has(d.kind) && d.container === -1).map(d => declOption(d, index)) : [];
             const builtin = [];
             ref.types.forEach(name => builtin.push({ label: name, type: 'type', detail: o.t('wasbas.editor.kind_type') }));
             return mergeOptions(user, builtin);

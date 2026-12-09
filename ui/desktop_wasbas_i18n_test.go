@@ -51,6 +51,11 @@ var wasbasFrozenText = map[string][2]string{
 	"wasbas.editor.kind_function":  {"function", "Function"},
 	"wasbas.editor.kind_field":     {"field", "Feld"},
 	"wasbas.editor.kind_label":     {"label", "Sprungmarke"},
+	"wasbas.editor.kind_class":     {"class", "Klasse"},
+	"wasbas.editor.kind_interface": {"interface", "Schnittstelle"},
+	"wasbas.editor.kind_enum":      {"enum", "Enum"},
+	"wasbas.editor.kind_method":    {"method", "Methode"},
+	"wasbas.editor.kind_property":  {"property", "Eigenschaft"},
 	"wasbas.editor.parameters":     {"Parameters", "Parameter"},
 	"wasbas.editor.returns":        {"Returns {type}", "Gibt {type} zurück"},
 	"wasbas.editor.example":        {"Example", "Beispiel"},
@@ -147,7 +152,7 @@ func TestWasBasTranslations(t *testing.T) {
 		}
 	}
 	runtimeKeys := map[string]bool{}
-	for n := 0; n <= 255; n++ {
+	for n := 0; n <= 1000; n++ { // P4a: 1000 is "Unhandled exception" (P4a-11)
 		message := diag.RuntimeMessage(n)
 		if message == "Runtime error "+strconv.Itoa(n) {
 			continue

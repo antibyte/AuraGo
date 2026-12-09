@@ -24,7 +24,9 @@
     const BLANK_TAIL_RE = /^[ \t]*$/;
     const BUILTIN_NAME_RE = /^[\p{L}_][\p{L}\p{Nd}_]*[$%!#]?$/u;
     const BUILTIN_STYLE = 'variableName.special variableName.standard';
-    const DEFINING = new Set(['sub', 'function', 'type']);
+    // The name after these keywords is a definition. P4a adds class, interface, enum, property and operator; an
+    // operator symbol is no identifier, so "operator" never marks one.
+    const DEFINING = new Set(['sub', 'function', 'type', 'class', 'interface', 'enum', 'property', 'operator']);
     const NOT_DEFINING_AFTER = new Set(['end', 'exit', 'continue']);
     const INDENT_ON_INPUT = /^\s*(?:end\s+(?:if|select|sub|function|type)|next|loop|wend|else|elseif|case)$/i;
 

@@ -58,11 +58,14 @@
         return list.filter(d => d && d.severity === 'error').length || list.length;
     }
 
+    // runtimeMessage localizes the error through wasbas.rt.<n>, else keeps the runner's English message. An uncaught
+    // exception (error 1000, P4a) carries its own message as detail, shown after the localized text.
     function runtimeMessage(t, error) {
         const e = error || {};
         const key = 'wasbas.rt.' + (Number(e.number) || 0);
         const text = t(key);
-        return text !== key ? text : String(e.message || '');
+        if (text === key) return String(e.message || '');
+        return e.detail ? text + ': ' + String(e.detail) : text;
     }
 
     // exitInfo turns an onExit payload into the exit line {status, text, jump}; info.message wins over the template.

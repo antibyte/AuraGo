@@ -56,15 +56,19 @@
         return bytes.buffer;
     }
 
+    // cleanError keeps the fields of a runtime error, and detail (the message of an uncaught exception, error 1000)
+    // only when the runner sent one.
     function cleanError(raw) {
         if (!isObject(raw) || !isInt(raw.number)) return null;
-        return {
+        const error = {
             number: raw.number,
             message: clip(raw.message, 400),
             line: isInt(raw.line) ? raw.line : 0,
             col: isInt(raw.col) ? raw.col : 0,
             file: clip(raw.file, 240),
         };
+        if (typeof raw.detail === 'string' && raw.detail) error.detail = clip(raw.detail, 400);
+        return error;
     }
 
     // checkIncoming returns a cleaned copy of a runner message (Part 0 §6.2, §7.3) or null.

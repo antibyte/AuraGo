@@ -11,8 +11,9 @@ type topic struct {
 	Example  string   `json:"example"`
 }
 
-// topics lists the topics in reference order.
-var topics = []topic{
+// coreTopics lists the P1 to P3 topics in reference order. topics_lang.go
+// appends the P4a language topics to form topics.
+var coreTopics = []topic{
 	{
 		ID:       "program",
 		Title:    "Program structure",
