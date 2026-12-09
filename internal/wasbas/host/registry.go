@@ -110,6 +110,9 @@ var Registry = []Import{
 	{Module: "wb_snd", Name: "free_sound", Params: []ValType{VI32}, Results: []ValType{VI32}, ErrCode: true, JSFile: "audio.js", Phase: 3, Doc: "Stops the sound and invalidates the handle; bad handle 5"},
 	{Module: "wb_snd", Name: "tone", Params: []ValType{VF64, VI32, VI32}, Results: []ValType{VI32}, ErrCode: true, JSFile: "audio.js", Phase: 3, Doc: "Queues a tone: freq 0 or 20..20000, ms 1..10000, wave 0..3; else 5"},
 	{Module: "wb_snd", Name: "beep", JSFile: "audio.js", Phase: 3, Doc: "Queues Sound 800, 250"},
+	// P4a exception rows (P4a Part 0 section 9.2), indexes 77..78.
+	{Module: "wb", Name: "err_take", Results: []ValType{VI32}, JSFile: "core.js", Phase: 4, Doc: "Returns and clears the error number a Stmt import recorded (0 = none); a module that imports it is catchable"},
+	{Module: "wb", Name: "rt_exc", Params: []ValType{VI32, VI32, VStr}, NoReturn: true, JSFile: "core.js", Phase: 4, Doc: "Runtime error number at stmt with the message of an uncaught exception (error 1000); NoReturn"},
 }
 
 // Registry indexes of the imports the Go machine dispatches on.
@@ -195,6 +198,12 @@ const (
 	IdxSndFreeSound
 	IdxSndTone
 	IdxSndBeep
+)
+
+// Registry indexes of the P4a exception imports (P4a Part 0 section 9.2).
+const (
+	IdxErrTake = 77
+	IdxRtExc   = 78
 )
 
 var index = func() map[string]int {

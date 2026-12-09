@@ -99,6 +99,48 @@ func TestJSSyncImports(t *testing.T) {
 	t.Logf("%d P3 imports compared", total)
 }
 
+// jsCoreLine matches one "wb.<name> = function (<params>)" line of core.js.
+var jsCoreLine = regexp.MustCompile(`(?m)^[ \t]*wb\.([a-z0-9_]+) = function \(([a-z, ]*)\)`)
+
+// TestJSSyncCoreP4 checks that core.js defines both Phase 4 rows (P4a Part 0
+// section 9.2) with one JS parameter per wasm parameter (a String is ptr, len).
+func TestJSSyncCoreP4(t *testing.T) {
+	params := map[string]int{}
+	for _, m := range jsCoreLine.FindAllStringSubmatch(readRuntimeJS(t, "core.js"), -1) {
+		n := 0
+		if s := strings.TrimSpace(m[2]); s != "" {
+			n = len(strings.Split(s, ","))
+		}
+		params[m[1]] = n
+	}
+	rows := 0
+	for _, imp := range Registry {
+		if imp.Phase != 4 {
+			continue
+		}
+		rows++
+		want := 0
+		for _, p := range imp.Params {
+			want++
+			if p == VStr {
+				want++
+			}
+		}
+		got, ok := params[imp.Name]
+		switch {
+		case imp.Module != "wb" || imp.JSFile != "core.js":
+			t.Errorf("row %s.%s: JSFile %q, want module wb in core.js", imp.Module, imp.Name, imp.JSFile)
+		case !ok:
+			t.Errorf("core.js: no line wb.%s = function (…)", imp.Name)
+		case got != want:
+			t.Errorf("core.js: wb.%s takes %d parameters, the wasm import %d", imp.Name, got, want)
+		}
+	}
+	if rows != 2 {
+		t.Errorf("%d Phase 4 rows, want 2", rows)
+	}
+}
+
 func TestJSSyncKeys(t *testing.T) {
 	src := readRuntimeJS(t, "input.js")
 	const head = "const KEYS = [\n"

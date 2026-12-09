@@ -1,10 +1,12 @@
 // WasBas runtime core (Part 0 §5, §6.6). Classic script that attaches to
 // globalThis.WasBasRuntime: the error classes, number formatting and parsing (identical
-// to Go internal/wasbas/numfmt), the host factory and the 18 core imports of module "wb".
+// to Go internal/wasbas/numfmt), the host factory and the 20 core imports of module "wb".
 // DOM-free: no timers, no network, no randomness. console.js adds the screen.
 // P3 (P3 Part 0 §7.7–§7.9): the import object host.imports with the modules wb_gfx, wb_in and wb_snd that
 // gfx2d.js, input.js and audio.js fill through defineImport; the command log; the performers of the suspend
 // requests that core does not know; the asset path check; the frame limit.
+// P4a (P4a Part 0 section 9.2): wb.err_take and wb.rt_exc. A module that calls wb.err_take is catchable: a
+// statement-id import and the res_i32 fetch then record their error for err_take instead of throwing.
 (function () {
   'use strict';
 
@@ -37,6 +39,7 @@
     [53, 'File not found'],
     [62, 'Input past end of file'],
     [91, 'Object variable not set'],
+    [1000, 'Unhandled exception'],
   ]);
 
   function runtimeMessage(number) {
@@ -44,12 +47,15 @@
     return text === undefined ? 'Runtime error ' + number : text;
   }
 
+  // detail is the message of an uncaught exception (error 1000, P4a Part 0 section 9.2), else ''.
   class WasBasRuntimeError extends Error {
-    constructor(number, stmt) {
-      super('runtime error ' + number + ' (' + runtimeMessage(number) + ')');
+    constructor(number, stmt, detail) {
+      const text = typeof detail === 'string' ? detail : '';
+      super('runtime error ' + number + ' (' + runtimeMessage(number) + ')' + (text ? ': ' + text : ''));
       this.name = 'WasBasRuntimeError';
       this.number = number;
       this.stmt = stmt;
+      this.detail = text;
     }
   }
 
@@ -296,14 +302,16 @@
 
   // defineImport installs host.imports[module][name] (P3 Part 0 §7.9). sig has one letter per BASIC-level
   // parameter: i (i32), d (f64), s (a String, two wasm parameters ptr and len), t (the trailing statement id).
-  // Without recording and without a String the import is fn itself: nothing needs decoding and a call
-  // allocates nothing. Otherwise a wrapper decodes the Strings, records the call when host.recordCommands is on
-  // and returns fn(...decoded). host.recordCommands is read when createHost installs the modules.
+  // A sig with t first wraps fn in stmtGuard (P4a). Without recording and without a String the import is that
+  // function itself: nothing needs decoding and a call allocates nothing. Otherwise a wrapper decodes the
+  // Strings, records the call when host.recordCommands is on and returns its result for the decoded arguments.
+  // host.recordCommands is read when createHost installs the modules.
   function defineImport(host, module, name, sig, fn) {
     const table = host.imports[module];
     if (!table) throw new Error('wasbas: unknown import module ' + module);
+    const call = sig.indexOf('t') < 0 ? fn : stmtGuard(host, fn);
     if (!host.recordCommands && sig.indexOf('s') < 0) {
-      table[name] = fn;
+      table[name] = call;
       return;
     }
     const full = module + '.' + name;
@@ -321,7 +329,25 @@
         }
       }
       if (host.recordCommands) record(host, full, keepLast, sig, args);
-      return fn.apply(null, args);
+      return call.apply(null, args);
+    };
+  }
+
+  // stmtGuard wraps the fn of a statement-id import (P4a Part 0 section 9.2). In a catchable host a
+  // WasBasRuntimeError that fn raises at its statement is recorded for wb.err_take and the import returns 0
+  // (res_i32 then fetches 0 too). Errors without a statement (stmt -1, memory growth) and every other
+  // exception still throw.
+  function stmtGuard(host, fn) {
+    return function () {
+      if (!host.catchable) return fn.apply(null, arguments);
+      try {
+        return fn.apply(null, arguments);
+      } catch (err) {
+        if (!(err instanceof WasBasRuntimeError) || !(err.stmt >= 0)) throw err;
+        host.errTaken = err.number;
+        host.result.i32 = 0;
+        return 0;
+      }
     };
   }
 
@@ -351,6 +377,8 @@
       keyPos: 0,
       pending: null,
       result: { i32: 0, f64: 0, str: '', error: null },
+      catchable: false,
+      errTaken: 0,
       slices: 0,
       stopRequested: false,
       sliceSuspends: typeof opts.sliceSuspends === 'function' ? opts.sliceSuspends : function () { return false; },
@@ -469,6 +497,18 @@
     wb.rt_error = function (number, stmt) {
       throw new WasBasRuntimeError(number | 0, stmt | 0);
     };
+    // err_take returns and clears the error a statement-id import recorded (0 when none). Its first call makes
+    // the host catchable; lowering calls it first in $main of every catchable program (P4a Part 0 section 9.2).
+    wb.err_take = function () {
+      host.catchable = true;
+      const number = host.errTaken;
+      host.errTaken = 0;
+      return number;
+    };
+    // rt_exc raises runtime error number at stmt with the message of an uncaught exception as detail.
+    wb.rt_exc = function (number, stmt, ptr, len) {
+      throw new WasBasRuntimeError(number | 0, stmt | 0, host.readStr(ptr, len));
+    };
     wb.end = function (code) {
       throw new WasBasExit(code | 0);
     };
@@ -489,10 +529,15 @@
       return parseVal(host.readStr(ptr, len));
     };
     // res_i32 is also the fetch of LoadImage and LoadSound: a failed load stored its error here (P3 Part 0 §7.7).
+    // A catchable host records it for wb.err_take and returns 0 (P4a Part 0 section 9.2).
     wb.res_i32 = function () {
       const error = host.result.error;
       if (error) {
         host.result.error = null;
+        if (host.catchable && error.stmt >= 0) {
+          host.errTaken = error.number;
+          return 0;
+        }
         throw new WasBasRuntimeError(error.number, error.stmt);
       }
       return host.result.i32 | 0;

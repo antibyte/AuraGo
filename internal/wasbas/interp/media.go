@@ -169,8 +169,14 @@ func (it *interp) media(md *host.Media, idx int, args []any) []any {
 }
 
 // stmtValue is the result of a Stmt row: the value, or the error raised at the
-// statement id in the last argument (P3-12).
+// statement id in the last argument (P3-12). In a catchable module the error
+// is recorded for wb.err_take instead, and the result is 0 (P4a Part 0
+// section 9.2).
 func (it *interp) stmtValue(v, rc int32, args []any) []any {
+	if rc != 0 && it.catchable {
+		it.errTaken = rc
+		return []any{int64(0)}
+	}
 	if rc != 0 {
 		it.raise(int(rc), int(argI32(args, len(args)-1)))
 	}

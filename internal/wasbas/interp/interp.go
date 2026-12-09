@@ -71,7 +71,7 @@ type Result struct {
 	AssetsMissing []string
 }
 
-var runtimeMessages = map[int]string{3: "Return without GoSub", 4: "Out of DATA", 5: "Illegal function call", 6: "Overflow", 7: "Out of memory", 9: "Subscript out of range", 11: "Division by zero", 13: "Type mismatch", 28: "Out of stack space", 52: "Bad file name or number", 53: "File not found", 62: "Input past end of file", 91: "Object variable not set"}
+var runtimeMessages = map[int]string{3: "Return without GoSub", 4: "Out of DATA", 5: "Illegal function call", 6: "Overflow", 7: "Out of memory", 9: "Subscript out of range", 11: "Division by zero", 13: "Type mismatch", 28: "Out of stack space", 52: "Bad file name or number", 53: "File not found", 62: "Input past end of file", 91: "Object variable not set", 1000: "Unhandled exception"}
 
 // runtimeMessage mirrors diag.RuntimeMessage (interp may not import diag).
 func runtimeMessage(n int) string {
@@ -144,6 +144,11 @@ type interp struct {
 	tmpR []any
 
 	commands map[string]int
+
+	// catchable is set when the module imports wb.err_take (P4a Part 0
+	// section 9.2); a failing Stmt import then records its error in errTaken.
+	catchable bool
+	errTaken  int32
 }
 
 func newInterp(ctx context.Context, m *ir.Module, opts Options) (*interp, error) {
@@ -165,6 +170,11 @@ func newInterp(ctx context.Context, m *ir.Module, opts Options) (*interp, error)
 		default:
 			it.gReg[g] = reg{kRef, int32(len(it.gR))}
 			it.gR = append(it.gR, nil)
+		}
+	}
+	for _, h := range m.Hosts {
+		if h.Registry == host.IdxErrTake {
+			it.catchable = true
 		}
 	}
 	it.funcs = make([]*cfunc, len(m.Funcs))

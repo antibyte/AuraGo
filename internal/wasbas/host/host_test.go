@@ -9,8 +9,8 @@ import (
 
 func TestRegistryTable(t *testing.T) {
 	want := []string{"print_str", "print_zone", "cls", "locate", "color", "width", "input_line", "inkey", "sleep", "timer", "slice", "rt_error", "end", "math_sin", "math_cos", "math_tan", "math_atan", "math_exp", "math_log", "math_pow", "fmt_f64", "fmt_f32", "parse_f64", "res_i32", "res_f64", "res_str"}
-	if len(Registry) != 77 {
-		t.Fatalf("Registry has %d rows, want 77", len(Registry))
+	if len(Registry) != 79 {
+		t.Fatalf("Registry has %d rows, want 79", len(Registry))
 	}
 	for i, imp := range Registry[:len(want)] {
 		if imp.Module != "wb" || imp.Name != want[i] || imp.Phase != 1 || imp.Doc == "" {
@@ -89,6 +89,28 @@ func TestP3Rows(t *testing.T) {
 	}
 	if Registry[IdxGfxDeltaTime].Results[0] != VF64 || Registry[IdxInJoyAxis].Results[0] != VF64 || len(Registry[IdxGfxTriangle].Params) != 8 {
 		t.Error("delta_time/joy_axis/triangle signatures")
+	}
+}
+
+// TestP4Rows checks the two exception rows of P4a Part 0 section 9.2
+// (indexes 77..78).
+func TestP4Rows(t *testing.T) {
+	if IdxErrTake != 77 || IdxRtExc != 78 || len(Registry) != 79 {
+		t.Fatalf("IdxErrTake %d, IdxRtExc %d, %d rows; want 77, 78 and 79", IdxErrTake, IdxRtExc, len(Registry))
+	}
+	take, exc := Registry[IdxErrTake], Registry[IdxRtExc]
+	if take.Module != "wb" || take.Name != "err_take" || len(take.Params) != 0 || len(take.Results) != 1 || take.Results[0] != VI32 ||
+		take.NoReturn || take.Stmt || take.ErrCode || take.Suspends || take.Fetch != "" {
+		t.Errorf("row 78 = %+v", take)
+	}
+	if exc.Module != "wb" || exc.Name != "rt_exc" || len(exc.Params) != 3 || exc.Params[0] != VI32 || exc.Params[1] != VI32 ||
+		exc.Params[2] != VStr || len(exc.Results) != 0 || !exc.NoReturn || exc.Stmt || exc.ErrCode || exc.Suspends {
+		t.Errorf("row 79 = %+v", exc)
+	}
+	for _, imp := range []Import{take, exc} {
+		if imp.JSFile != "core.js" || imp.Phase != 4 || imp.Doc == "" {
+			t.Errorf("%s: JSFile %q Phase %d Doc %q", imp.Name, imp.JSFile, imp.Phase, imp.Doc)
+		}
 	}
 }
 

@@ -99,6 +99,14 @@ func (it *interp) hostCall(mc *host.Machine, h *ir.HostImport, args []any) []any
 		it.fuel = int64(it.opts.Fuel)
 	case host.IdxRtError:
 		it.raise(int(argI32(args, 0)), int(argI32(args, 1)))
+	case host.IdxErrTake:
+		n := it.errTaken
+		it.errTaken = 0
+		return []any{int64(n)}
+	case host.IdxRtExc:
+		e := it.rtErr(int(argI32(args, 0)), int(argI32(args, 1)))
+		e.Message = argStr(args, 2)
+		panic(stopSignal{reason: StopError, err: e})
 	case host.IdxEnd:
 		panic(stopSignal{reason: StopDone, exit: int(argI32(args, 0))})
 	case host.IdxMathSin, host.IdxMathCos, host.IdxMathTan, host.IdxMathAtan, host.IdxMathExp, host.IdxMathLog:

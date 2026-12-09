@@ -5,7 +5,7 @@ import { loadRuntime, mulberry32, runModule, RUNTIME_FILES } from './node-host.m
 
 const R = loadRuntime();
 const SCRATCH = 16;
-const CORE_IMPORTS = ['sleep', 'timer', 'slice', 'rt_error', 'end', 'math_sin', 'math_cos', 'math_tan', 'math_atan', 'math_exp', 'math_log', 'math_pow', 'fmt_f64', 'fmt_f32', 'parse_f64', 'res_i32', 'res_f64', 'res_str'];
+const CORE_IMPORTS = ['sleep', 'timer', 'slice', 'rt_error', 'end', 'math_sin', 'math_cos', 'math_tan', 'math_atan', 'math_exp', 'math_log', 'math_pow', 'fmt_f64', 'fmt_f32', 'parse_f64', 'res_i32', 'res_f64', 'res_str', 'err_take', 'rt_exc'];
 const CONSOLE_IMPORTS = ['print_str', 'print_zone', 'cls', 'locate', 'color', 'width', 'input_line', 'inkey'];
 
 // Hand-assembled module. Imports wb.print_str, wb.sleep, wb.rt_error; exports memory,
@@ -113,9 +113,9 @@ check('strings cross memory as UTF-16 code units; memory grows by pages', () => 
   assert.throws(() => host.writeStr('y'.repeat(200000)), (e) => e instanceof R.WasBasRuntimeError && e.number === 7 && e.stmt === -1);
 });
 
-check('the host provides the 26 wb imports', () => {
+check('the host provides the 28 wb imports', () => {
   const names = Object.keys(newHost().wb).sort();
-  assert.equal(names.length, 26);
+  assert.equal(names.length, 28);
   assert.deepEqual(names, [...CORE_IMPORTS, ...CONSOLE_IMPORTS].sort());
 });
 
@@ -410,7 +410,7 @@ check('defineImport decodes Strings, logs counts and the last 64 calls, and inst
   assert.deepEqual(host.commands.last[0], { name: 'wb_gfx.probe', args: [2, '-Infinity', 'a'] });
   const quiet = newHost();
   const fn = (x) => x;
-  R.defineImport(quiet, 'wb_snd', 'probe', 'it', fn);
+  R.defineImport(quiet, 'wb_snd', 'probe', 'i', fn);
   assert.equal(quiet.imports.wb_snd.probe, fn, 'no wrapper, so a call allocates nothing');
   assert.deepEqual(quiet.commands, { counts: {}, last: [] });
 });
@@ -422,6 +422,37 @@ check('res_i32 throws a stored load error once, then returns the result again', 
   assert.throws(() => host.wb.res_i32(), (e) => e instanceof R.WasBasRuntimeError && e.number === 53 && e.stmt === 2);
   assert.equal(host.result.error, null);
   assert.equal(host.wb.res_i32(), 4);
+});
+
+check('err_take arms a catchable host: statement errors and load errors are recorded, not thrown (P4a)', () => {
+  const host = newHost();
+  R.defineImport(host, 'wb_snd', 'probe', 'it', (x, stmt) => {
+    if (x < 0) throw new R.WasBasRuntimeError(5, stmt);
+    if (x === 0) throw new R.WasBasRuntimeError(7, -1);
+    return x;
+  });
+  const probe = host.imports.wb_snd.probe;
+  assert.throws(() => probe(-1, 2), (e) => e instanceof R.WasBasRuntimeError && e.number === 5 && e.stmt === 2);
+  assert.equal(host.wb.err_take(), 0);
+  assert.equal(probe(-1, 2), 0);
+  assert.equal(probe(4, 2), 4);
+  assert.equal(host.wb.err_take(), 5);
+  assert.equal(host.wb.err_take(), 0);
+  assert.throws(() => probe(0, 2), (e) => e instanceof R.WasBasRuntimeError && e.number === 7 && e.stmt === -1);
+  host.result.i32 = 4;
+  host.result.error = { number: 53, stmt: 4 };
+  assert.equal(host.wb.res_i32(), 0);
+  assert.equal(host.result.error, null);
+  assert.equal(host.wb.err_take(), 53);
+  assert.equal(host.wb.res_i32(), 4);
+});
+
+check('rt_exc raises the runtime error with the exception message as detail (P4a)', () => {
+  const host = newHost();
+  const n = host.writeStr('boom');
+  assert.throws(() => host.wb.rt_exc(1000, 3, SCRATCH, n), (e) => e instanceof R.WasBasRuntimeError && e.number === 1000 && e.stmt === 3 && e.detail === 'boom' && e.message.endsWith(': boom'));
+  assert.equal(R.runtimeMessage(1000), 'Unhandled exception');
+  assert.equal(new R.WasBasRuntimeError(9, 3).detail, '');
 });
 
 check('the key script drives KeyDown and KeyHit by frame (P3 Part 0 §7.6); an unknown key name throws', () => {

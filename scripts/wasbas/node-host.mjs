@@ -55,6 +55,7 @@ function classify(R, err, debugMap, out) {
   } else if (err instanceof R.WasBasRuntimeError) {
     out.stop = 'error';
     out.error = { number: err.number, stmt: err.stmt, line: stmtLine(debugMap, err.stmt) };
+    if (err.detail) out.error.message = err.detail;
   } else if (err instanceof R.WasBasInputExhausted) {
     out.stop = 'input_exhausted';
   } else if (err instanceof R.WasBasStop) {
@@ -75,6 +76,7 @@ function classify(R, err, debugMap, out) {
 // P3: maxFrames = 0 (no limit), keyEvents = [] (an unknown key name throws before the run),
 // recordCommands = false. Result: {stop, exitCode, stdout, screen, error: {number, stmt, line} |
 // null, yields, slices, frames, commands: {counts, last}, assetsMissing}, plus detail for a trap.
+// P4a: error.message holds the exception message of an uncaught error 1000; it is absent otherwise.
 // A Flip past maxFrames stops the run with frame_limit.
 export async function runModule(input, opts = {}) {
   const R = loadRuntime();
