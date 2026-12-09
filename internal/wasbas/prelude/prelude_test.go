@@ -14,6 +14,18 @@ import (
 // names, so that the inclusion scan (P4a-8) selects the module; an empty
 // program would include nothing. Part E adds "exceptions".
 var uses = map[string]string{
+	"collections": "Dim xs As New List(Of Integer)\n" +
+		"xs.Add(3)\n" +
+		"xs.Sort(Function(a, b) a - b)\n" +
+		"Dim m As New Map(Of String, Integer)\n" +
+		"m(\"a\") = xs(0)\n" +
+		"Dim ks As List(Of String) = m.Keys()\n" +
+		"Dim s As New Set(Of Long)\n" +
+		"Dim q As New Queue(Of String)\n" +
+		"q.Enqueue(\"x\")\n" +
+		"Dim st As New Stack(Of Double)\n" +
+		"st.Push(1.5)\n" +
+		"Print xs.Count; ks(0); s.Add(4); q.Dequeue(); st.Pop()\n",
 	"vec": "Dim a As Vec2 = Vec2(3, 4)\n" +
 		"Dim b As Vec2 = -a + a * 2.0 - 2.0 * a / 2.0\n" +
 		"Print a.Length(); a.Normalized().X; a.Dot(b); a = b; a <> b\n" +
@@ -69,6 +81,24 @@ func TestInclusionScan(t *testing.T) {
 		if got := moduleKeys(res); got != tc.keys {
 			t.Errorf("%q: modules %q, want %q", tc.src, got, tc.keys)
 		}
+	}
+}
+
+// TestHashKeyType checks the key rule of __Hash (Part 0 section 7.3): a class
+// key gives exactly one error, WB2301 at the user's instantiation site, and its
+// message names __Hash.
+func TestHashKeyType(t *testing.T) {
+	src := "Class Box\nEnd Class\nDim m As New Map(Of Box, Integer)()\nPrint m.Count\n"
+	res := sema.CheckSource("main.bas", src, sema.DefaultOptions())
+	var errs []diag.Diagnostic
+	for _, d := range res.Diags {
+		if d.Severity == diag.Error {
+			errs = append(errs, d)
+		}
+	}
+	got := render(errs)
+	if !strings.HasPrefix(got, "WB2301 3:14 ") || strings.Count(got, "\n") != 1 || !strings.Contains(got, "'__Hash'") {
+		t.Fatalf("errors:\n%s", got)
 	}
 }
 

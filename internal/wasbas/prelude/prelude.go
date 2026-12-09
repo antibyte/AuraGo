@@ -15,6 +15,9 @@ type Module struct {
 	Names []string
 }
 
+//go:embed collections.bas
+var collectionsText string
+
 //go:embed vec.bas
 var vecText string
 
@@ -22,6 +25,7 @@ var vecText string
 // collections, vec). Every call returns a fresh slice.
 func Modules() []Module {
 	return []Module{
+		{Name: "collections", Path: "@prelude/collections.bas", Text: collectionsText, Names: []string{"List", "Map", "Set", "Queue", "Stack"}},
 		{Name: "vec", Path: "@prelude/vec.bas", Text: vecText, Names: []string{"Vec2", "Vec3"}},
 	}
 }

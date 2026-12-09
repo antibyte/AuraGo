@@ -1,6 +1,7 @@
 package sema
 
 import (
+	"strconv"
 	"strings"
 
 	"aurago/internal/wasbas/ast"
@@ -8,6 +9,7 @@ import (
 	"aurago/internal/wasbas/parser"
 	"aurago/internal/wasbas/prelude"
 	"aurago/internal/wasbas/source"
+	"aurago/internal/wasbas/types"
 )
 
 // The prelude (Part 0 P4a-8 and section 7). A prelude module is compiled when
@@ -193,4 +195,105 @@ func (c *checker) withPrelude(files []*ast.File) []*ast.File {
 	out := make([]*ast.File, 0, len(files)+len(c.preludeFiles))
 	out = append(out, files...)
 	return append(out, c.preludeFiles...)
+}
+
+// Intrinsics (Part 0 section 7.3). __Equals, __Hash and __Raise exist only in
+// prelude files. User code gets WB2001 for every "__" name (scanIdents); other
+// "__" names are plain names in prelude code. A call is recorded as
+// Call{Kind: CallIntrinsic, Args, Result} under the CallExpr or the CallStmt,
+// with Args in parameter order. This file sorts after the other Part C files,
+// so its init prepends last and these handlers run first.
+
+func init() {
+	exprHandlers = append([]func(*checker, ast.Expr) (types.Type, bool){(*checker).intrinsicExpr}, exprHandlers...)
+	stmtHandlers = append([]func(*checker, ast.Stmt) bool{(*checker).intrinsicStmt}, stmtHandlers...)
+}
+
+// intrinsics holds the parameter count and the result of each intrinsic, by
+// case-folded name.
+var intrinsics = map[string]struct {
+	params int
+	result types.Type
+}{
+	"__equals": {2, types.TBoolean},
+	"__hash":   {1, types.TInteger},
+	"__raise":  {1, types.TVoid},
+}
+
+// intrinsicExpr checks "__Name(args)" in an expression of a prelude file. Like
+// objectExpr it reads and clears c.stmtCall.
+func (c *checker) intrinsicExpr(e ast.Expr) (types.Type, bool) {
+	call, ok := e.(*ast.CallExpr)
+	if !ok {
+		return nil, false
+	}
+	id, ok := call.Fun.(*ast.Ident)
+	if !ok || !c.intrinsicName(id) {
+		return nil, false
+	}
+	return c.intrinsic(call, id, call.Args, c.claimStmtCall()), true
+}
+
+// intrinsicStmt checks the statements "__Name args" and "__Name(args)" of a
+// prelude file.
+func (c *checker) intrinsicStmt(s ast.Stmt) bool {
+	cs, ok := s.(*ast.CallStmt)
+	if !ok || cs.Qual != nil || cs.Name == nil || !c.intrinsicName(cs.Name) {
+		return false
+	}
+	c.intrinsic(cs, cs.Name, cs.Args, false)
+	return true
+}
+
+// intrinsicName reports whether id names an intrinsic inside a prelude file.
+// Instance clones keep the template's positions, so their calls qualify too.
+func (c *checker) intrinsicName(id *ast.Ident) bool {
+	_, ok := intrinsics[fold(id.Name)]
+	return ok && c.preludeIDs[id.S.Start.File]
+}
+
+// intrinsic checks the call of intrinsic id and records it under node. A wrong
+// argument count is WB2010. __Equals converts its second operand to the type of
+// the first (change request 7). __Hash takes a number, Boolean, String or enum,
+// else WB2103 with op "__Hash" (WB2301 inside an instance). __Raise takes an
+// Integer and has no value: WB2005 when inExpr.
+func (c *checker) intrinsic(node ast.Node, id *ast.Ident, args []ast.Expr, inExpr bool) types.Type {
+	spec := intrinsics[fold(id.Name)]
+	if len(args) != spec.params || countArgs(args) != len(args) {
+		c.report("WB2010", id.S, "name", id.Name, "expected", strconv.Itoa(spec.params), "got", strconv.Itoa(countArgs(args)))
+		c.exprs(args)
+		return nil
+	}
+	t := c.expr(args[0])
+	ok := !bad(t)
+	switch fold(id.Name) {
+	case "__equals":
+		ok = c.coerce(args[1], c.expr(args[1]), t, ctxConvert) && ok
+	case "__hash":
+		if ok && !hashable(t) {
+			c.report("WB2103", args[0].Span(), "op", "__Hash", "type", t.String())
+			ok = false
+		}
+	default:
+		ok = c.coerce(args[0], t, types.TInteger, ctxConvert)
+	}
+	if !ok {
+		return nil
+	}
+	n := len(args)
+	c.info.Calls[node] = &Call{Kind: CallIntrinsic, Args: args, Defaults: make([]*types.ConstValue, n), ByRefOut: make([]bool, n), Result: spec.result}
+	if inExpr && spec.result.Kind() == types.Void {
+		c.report("WB2005", id.S, "name", id.Name)
+		return nil
+	}
+	return spec.result
+}
+
+// hashable reports whether __Hash takes a value of type t (Part 0 section 7.3).
+func hashable(t types.Type) bool {
+	switch t.Kind() {
+	case types.Integer, types.Long, types.Single, types.Double, types.Boolean, types.String, types.Enum:
+		return true
+	}
+	return false
 }
