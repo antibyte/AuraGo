@@ -913,3 +913,124 @@ ahead with `C:/disposable/wasbas/bundle-snapshot.mjs` around `npm run build:ui` 
   - All three affect the build machine or packing only.
 
 **Stopped after M4 for the user's review (H-2).** M5–M9 are planned after it.
+
+## 20. The content round M5–M9 (after the M4 review)
+
+### 20.1 The user's decisions at the M4 review (2026-12-09)
+
+- **H-18 Look and style approved.** Chapter 7, Reference F and Appendix A as committed in 5a0139ad8 are the model for every
+  content part, online and in print ("Approved, plan M5–M9").
+- **H-19 The PDF does not ship in the app** (replaces the open question of H-14).
+  - `.pdf` leaves `assets/web-assets.json`.
+  - The window's PDF link opens `https://github.com/antibyte/AuraGo/raw/main/ui/wasbas-manual/wasbas-handbook.pdf` in a new tab; the repository is public.
+  - The build still writes `ui/wasbas-manual/wasbas-handbook.pdf`, and it is committed.
+- **H-20 The PDF is rebuilt and committed once per part.** This happens in the last task of M5, M6, M7, M8 and M9. Chapter tasks build without the PDF stage (20.2 B1).
+- **H-21 fontTools is allowed** (one download, user's yes). It generates a static Inter for print once, so the PDF embeds real fonts instead of about 80 Type 3 subsets (20.2 B4).
+
+### 20.2 Part M4b: build changes before the content (`…-manual-m4b-infra.md`)
+
+- **B1 `--no-pdf`.**
+  - `build.mjs --no-pdf` runs every stage except the PDF. It writes the text outputs and the screenshots, and keeps `pdf` from the committed `build.json`.
+  - A stale PDF (CR-RV-1 `inputHash` differs) is a warning in `--check` and `TestFresh` while `manual.json` says `"coverage": "partial"`, and an error when it says `"complete"`. A screenshot named in `examples.json` that is missing stays an error in both modes.
+- **B2 Pending cross references.**
+  - While coverage is `partial`, an unresolved `[[target]]` or `[[target|text]]` renders as its text without a link. The build prints one line per distinct target: `wasbas-manual: pending link <target> (<file>:<line>)`.
+  - With `complete` it is a build error, as in §4.5.
+  - The target must still have the form of an anchor or a name; anything else stays an error.
+- **B3 The PDF link (H-19).**
+  - The window's PDF button uses the GitHub URL above.
+  - `.pdf` is removed from the `ui` root's extensions in `assets/web-assets.json`; this also closes the security Low of §19.
+  - The guards that pin these change with them.
+- **B4 Static Inter for print (H-21).**
+  - A venv under `C:/disposable/wasbas/fonttools-venv` with `fonttools` and `brotli` (needed to read woff2).
+  - Instance the variable Inter of `ui/fonts` at the weights `print.css` uses, into TTFs under `scripts/wasbas-manual/fonts/`, together with Inter's license. Nothing there ships.
+  - `print.css` loads them, and the build log's font line shows no Type 3 font for Inter.
+- **B5 Held keys in examples.**
+  - The new fence attribute `hold="KEY@frame+frames …"` lists key presses, separated by spaces: a key name as `host.KeyCode` accepts it, the frame at which the key goes down (0 is before the first `Flip`), and optionally how many frames it stays down (default 1).
+  - It is allowed in `basic` and `basic graphics frames=N` examples. Without it, examples cannot show `KeyDown` with a key held, only the path where no key is pressed (the writers' finding for chapters 9, 10 and 29).
+  - The Go runner passes the presses as `interp.Options.KeyEvents`, with the same meaning as `internal/wasbas/service`, and `ValidateKeyEvents` rules apply. The screenshot page installs the runtime's input layer with the same presses (`options.keyEvents`) and steps them after each `Flip`, with the same frame meaning.
+  - The example hash includes the attribute only when it is present, so every existing example keeps its id and screenshot.
+  - One case in `markdown.test.mjs` (parse and reject) covers the attribute. M4b-5 proves both runners with a temporary chapter that is removed again (same picture, same output); afterwards the held-key examples of chapters 9, 10, 29, 31 and Reference K keep it covered in every build.
+
+### 20.3 How the content is written and planned
+
+- **Writers** (planning only) are docs-agents. They write the Markdown files into the scratch worktree `D:/dev-scratch/wbm-content` (detached at the planning base, with M4b applied).
+- **The coordinator proves the writing.**
+  - It keeps that worktree's `manual.json` in step with the files, runs `build.mjs --no-pdf` (text outputs and screenshots) and `go test ./internal/wasbas/manual -run TestExamples`, and sends the failures back to the writer.
+  - A writer is done when its files build and every example passes.
+- **The part plans are generated** from the proven files by `C:/disposable/wasbas/manual/m5plan/gen-content-plan.mjs`. The Markdown in the plans is byte-identical to what passed, so H-3 holds: the plans carry the complete content.
+- **The dry run** applies M4b and all content plans in execution order to a fresh worktree, runs every step, and ends with coverage `complete`.
+- **Content task layout (generated).** Each task covers one chapter, one reference letter file or one appendix:
+  1. the `File:` block;
+  2. an `Edit:` of that part's one line in `manual.json` (each part is one line, so the parts never touch each other's text);
+  3. `node scripts/wasbas-manual/build.mjs --no-pdf`;
+  4. `go test ./internal/wasbas/manual -count=1`;
+  5. the commit of the Markdown, `manual.json` and every changed or new file under `ui/wasbas-manual/`, listed with `git status --porcelain -uall`.
+  The last task of a part adds the full build and commits the PDF (H-20).
+- **Links across writers.**
+  - `[[Name]]` for any name of the reference (keywords, builtins, types, prelude classes and members, `WBnnnn`, `KEY_…`).
+  - `[[chapter-id]]` for the frozen chapter ids of §11.1.
+  - Section anchors only inside the writer's own files.
+  - Pending links (B2) keep every intermediate commit buildable; the dry run's final `complete` proves every link.
+- **Part V layout.**
+  - Files: one per initial letter, `en/ref/<letter>.md`, front matter id `reference-<letter>`, title per CR-M4-2, alphabetical.
+  - Keywords, builtins and types: one `##` entry each per §12.3 and H-10.
+  - Prelude classes: one entry `## List {#cls-list}` with `### List.Add {#cls-list-add}` member headings.
+  - Aliases go through `{{names}}` (CR-RV-9).
+  - The 80 `KEY_…` constants are registered by Appendix D's key table.
+  - Coverage becomes `complete` in M9's last task.
+- **Appendices.**
+  - A: all 128 diagnostics, keeping WB1020 and WB1021 as committed.
+  - B: the 14 runtime errors.
+  - C: operator precedence and the keyword list.
+  - D: key codes (with `{{names}}`), colors and screen modes.
+  - E: differences from QBasic and Visual Basic .NET.
+  - F: the glossary. It is written last, from the italic terms of all chapters.
+- **Size targets.** Part I chapters 8–16 pages, Parts II–IV 10–18 pages. Reference entries leave out template sections that do not apply (§12.3). The whole book is expected at about 600–800 pages.
+
+### 20.4 Writers, parts and batches
+
+| Part | Plan file | Writers (files) |
+|---|---|---|
+| M4b | `…-m4b-infra.md` | plan-agent (code plan, as M1–M3) |
+| M5 | `…-m5-part1.md` | M5a: 01–05 · M5b: 06, 08, 09, 10 |
+| M6 | `…-m6-part2.md` | M6a: 11–16 · M6b: 17–22 |
+| M7 | `…-m7-part3.md` | M7a: 23–27 · M7b: 28–31 |
+| M8 | `…-m8-part4.md` | M8a: 32–36 · M8b: 37–40 |
+| M9 | `…-m9-reference.md` | M9a: ref A–D · M9b: ref E, G–L (F stays; CR-M4-3 may add to it) · M9c: ref M–R · M9d: ref S · M9e: ref T–Z · M9f: Appendix A (three writers by code range, WB1001–WB2016, WB2101–WB2221, WB2301 on; their parts were merged into one file before the plan was generated) · M9g: Appendices B–E · M9h: Appendix F glossary (last) |
+
+Letters without a name (H, Y, Z) get no file. The split follows the name count per letter (A–D 39, E and G–L 65, M–R 59, S 39, T–Z 41; class members count with their class).
+
+- **Execution batches:** M4b, then M5, M6, M7, M8 and M9, in that order.
+- **Tests (H-1, unchanged in spirit).**
+  - Each content task: the build and `go test ./internal/wasbas/manual`.
+  - Each part end: the full build, `--check`, and `go test ./internal/wasbas/manual/... ./cmd/wasbas-dev`.
+  - The end of M9: the browser smoke once.
+
+### 20.5 Planning record of the content round (2026-12-09)
+
+- **Writers.** Eighteen docs-agents wrote the content in `D:/dev-scratch/wbm-content` as in 20.4. Appendix A had three writers by code range (WB1001–WB2016, WB2101–WB2221, WB2301 on). Their parts were proven as temporary chapters `appendix/a-tmp2` and `appendix/a-tmp3`, then merged into `a-compile-errors.md` in code order before the plan was generated. The glossary was written last from the 144 italic first uses of chapters 1–40 (120 terms).
+- **Proof of the content.**
+  - 1288 examples, all pass on the interpreter.
+  - With `"coverage": "complete"`: the full build passes, `--check` says `up to date`, and `go test ./internal/wasbas/manual/... ./cmd/wasbas-dev` passes, `TestCoverage` included: every name of the reference has an entry, every link resolves.
+  - The book: 968 pages, 32.1 MB. That is above the 600–800 pages of 20.3, mainly because Appendix A has an entry with an example and a fix for each of the 128 diagnostics.
+  - Fonts: Inter Regular, Medium and SemiBold and JetBrains Mono are embedded as real fonts (B4). The only Type 3 font is the color emoji 😀 of chapter 17's string example (page 222). Chrome always embeds color glyphs that way.
+- **The part PDFs (H-20).** 156 pages (4.1 MB) after M5, 302 (8.5 MB) after M6, 396 (11.3 MB) after M7, 530 (15.5 MB) after M8, 968 (32.1 MB) after M9. Together with M4b's 50-page PDF (1.2 MB), about 73 MB of PDF go into the history.
+- **The dry run (20.3).**
+  - Tool: `C:/disposable/wasbas/manual/m5plan/replay.mjs`. It applies each step's `File:`/`Edit:` blocks with `apply-step.mjs`, runs the step's `bash` lines in the worktree, expects a failure only in steps whose title says so, and skips GitNexus lines. Commits go through a copy of `commit-paths.sh` without the `main` check (`commit-paths-dry.sh`), on the scratch branch `wbm-replay-dry`.
+  - Fresh tree: `D:/dev-scratch/wbm-replay`, reset to main 4a69f125a, `core.eol=lf` like the main checkout (a CRLF checkout breaks the CSS marker guard of `TestDesktopWasBasManualRegistration`).
+  - Result: all 73 tasks of M4b, M5, M6, M7, M8 and M9 pass in execution order, in 2420 s, with 73 commits and a clean tree after each one. The last task builds the 968-page PDF with coverage `complete`; `--check` says `up to date`, the tests pass, and the browser smoke `TestWasBasManualBrowser` passes.
+  - Plan fixes the dry run found, both in M4b: Task M4b-3 step 1 now reads `grep -c "wasbas" scripts/build-ui-bundles.js || true`, and Task M4b-4 step 8 reads `! grep -n "Inter," …`. In both, `grep` finding nothing is the expected result, but `grep` exits 1 then, which stops an executor.
+- **Coordinator fixes to the content** (besides the failures that went back to the writers):
+  - Chapter 2: a build profile does change behaviour for a loop that never ends (Debug and IDE stop it with a limit error, Release does not); the sentence now says so, as chapter 40 does.
+  - Chapter 22: runtime error 3 ("Return without GoSub") is in the catalog but never raised, because `GoSub` is WB4001; the table row says so.
+  - Chapter 33: a derived class, not the base class, overrides a method.
+  - Appendix D: the key table's heading is the entry `## Key codes {#ref-keycodes}`, because `{{names}}` must be inside an entry.
+  - Reference R: the `Rect` example ends with `Flip` instead of a `Print` with an output block (no output block after a graphics example).
+  - Links: `[[For|For Each]]`, `[[Select|Select Case]]`, `[[differences]]`.
+- **Findings outside the handbook** (not changed; for the user):
+  - `Dim Shared` inside a `Sub` compiles to an ordinary local; in QBasic it makes the variable global.
+  - The catalog text of `Stop` (`internal/wasbas/builtins/console.go:32`, "Pauses in the debugger") and the spec line 198 describe a pause; `Stop` compiles to nothing.
+  - `LoadImage` reads PNG, GIF and JPEG in the Go host, and also WebP and BMP in the browser.
+  - `topics.go:454` says everything drawn appears at the next `Flip`, but the runtime shows drawing before the first `Flip`.
+  - Runtime error 3 is in the catalog but can never be raised.
+  - Not a bug: `Data` in a module is WB4003 (a module holds only declarations), so `collectData` reading only the entry file is right.
