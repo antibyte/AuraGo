@@ -1025,6 +1025,69 @@ async function p2aHost() {
     }
 }
 
+function p2aFakeIdb() {
+    const stores = new Map();
+    const req = (fn) => { const r = {}; setImmediate(() => { r.result = fn(); if (r.onsuccess) r.onsuccess(); }); return r; };
+    return { open: () => { const r = {}; setImmediate(() => {
+        r.result = { objectStoreNames: { contains: (n) => stores.has(n) }, createObjectStore: (n) => stores.set(n, new Map()),
+            transaction: (n) => { const s = stores.get(n); const tx = {}; const store = {
+                put: (v, k) => req(() => { s.set(k, v); setImmediate(() => tx.oncomplete && tx.oncomplete()); }),
+                get: (k) => { const r2 = { result: s.get(k) }; setImmediate(() => tx.oncomplete && tx.oncomplete()); return r2; },
+                delete: (k) => { s.delete(k); setImmediate(() => tx.oncomplete && tx.oncomplete()); return { result: undefined }; } };
+                tx.objectStore = () => store; return tx; } };
+        if (r.onupgradeneeded) r.onupgradeneeded(); if (r.onsuccess) r.onsuccess(); }); return r; } };
+}
+
+async function p2aFiles() {
+    const calls = [], storage = new Map(), dialogs = [], apis = [];
+    const trackerInstance = { pickOpen: async (q) => { calls.push(['pickOpen', q]); return null; }, pickSave: async () => 'Documents/x.sng',
+        read: async (p) => Uint8Array.of(1), write: async (p) => ({ path: p, version: 'v1' }), upload: async () => null, download: () => calls.push(['download']),
+        siblings: () => { throw new Error('not reused'); } };
+    const saved = {};
+    const g = { SynthStudioTrackerFiles: { create: (o) => { calls.push(['trackerCreate', o]); return trackerInstance; } },
+        localStorage: { getItem: (k) => (storage.has(k) ? storage.get(k) : null), setItem: (k, v) => storage.set(k, String(v)), removeItem: (k) => storage.delete(k) },
+        indexedDB: p2aFakeIdb() };
+    for (const k of Object.keys(g)) { saved[k] = Object.getOwnPropertyDescriptor(globalThis, k); globalThis[k] = g[k]; }
+    try {
+        const F = loadUmd('ui/js/desktop/apps/synth-studio-sid-files.js');
+        assert.deepEqual([F.DB_NAME, F.STORE, F.DRAFT_MAX, F.RECENT_KEY, F.RECENT_MAX, F.READ_MAX, F.FOLDER],
+            ['aurago-synth-sid', 'drafts', 1048576, 'aurago:synth-studio:sid-recent', 20, 1048576, 'Documents/Synth Studio']);
+        const ctx = { openFileDialog: async (o) => { dialogs.push(o); return { canceled: false, path: 'Documents/Synth Studio/HVSC', folder: { path: 'Documents/Synth Studio/HVSC', name: 'HVSC' } }; },
+            api: async (u) => { apis.push(u); return { status: 'ok', files: [{ name: 'A.sid', path: 'D/A.sid', type: 'file' }, { name: 'Sub', path: 'D/Sub', type: 'directory' }, { name: 'B', path: 'D/B', is_dir: true }] }; } };
+        const files = F.create({ ctx, signal: null });
+        assert.equal(calls[0][0], 'trackerCreate'); assert.equal(calls[0][1].ctx, ctx);
+        await files.pickOpen({ extensions: ['sng'] }); assert.deepEqual(calls[1], ['pickOpen', { extensions: ['sng'] }]);
+        assert.deepEqual(await files.write('Documents/x.sng', Uint8Array.of(1)), { path: 'Documents/x.sng', version: 'v1' });
+        assert.equal(await files.pickFolder({ title: 'HVSC' }), 'Documents/Synth Studio/HVSC');
+        assert.deepEqual(dialogs[0], { mode: 'select-folder', initialPath: 'Documents/Synth Studio', title: 'HVSC' });
+        assert.deepEqual(await files.list('D'), [{ name: 'A.sid', path: 'D/A.sid', isDir: false }, { name: 'Sub', path: 'D/Sub', isDir: true }, { name: 'B', path: 'D/B', isDir: true }]);
+        assert.equal(apis[0], '/api/desktop/files?path=D');
+        assert.equal(typeof files.siblings, 'undefined', 'only the six reused methods');
+
+        assert.equal(await files.drafts.save('w1', { bytes: new Uint8Array(1048577), name: 'big', settings: {} }), false);
+        assert.equal(await files.drafts.save('w1', { bytes: Uint8Array.of(9, 8), name: 'song.sng', settings: { model: 2 } }), true);
+        const d = await files.drafts.load('w1');
+        assert.deepEqual([Array.from(d.bytes), d.name, d.settings.model, typeof d.savedAt], [[9, 8], 'song.sng', 2, 'number']);
+        assert.equal(await files.drafts.load('none'), null);
+        await files.drafts.clear('w1'); assert.equal(await files.drafts.load('w1'), null);
+
+        for (let i = 0; i < 22; i++) files.recent.add('D/' + i + '.sid');
+        files.recent.add('D/3.sid', 'Three');
+        const rec = files.recent.list();
+        assert.equal(rec.length, 20); assert.deepEqual([rec[0].path, rec[0].name], ['D/3.sid', 'Three']);
+        files.recent.clear(); assert.deepEqual(files.recent.list(), []);
+
+        const listeners = {}, ds = {};
+        const el = { dataset: ds, addEventListener: (t, fn) => { listeners[t] = fn; }, contains: () => false };
+        const off = files.onDrop(el, () => {});
+        listeners.dragover({ dataTransfer: { types: ['Files'] }, preventDefault() {} });
+        assert.equal(ds.sdDrop, '1');
+        off(); assert.equal(ds.sdDrop, undefined);
+    } finally {
+        for (const k of Object.keys(g)) { if (saved[k]) Object.defineProperty(globalThis, k, saved[k]); else delete globalThis[k]; }
+    }
+}
+
 async function p2aRuntime() {
     p2aModelCore();
     p2aModelExtras();
@@ -1033,6 +1096,7 @@ async function p2aRuntime() {
     p2aWorker();
     p2aWorklet();
     await p2aHost();
+    await p2aFiles();
     // p2aRuntime: end of calls
 }
 // ==== end p2aRuntime ====
