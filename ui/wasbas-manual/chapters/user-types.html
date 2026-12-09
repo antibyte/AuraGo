@@ -156,7 +156,7 @@ b.cells(<span class="hl-num">2</span>) <span class="hl-op">=</span> <span class=
 </figure>
 <p>The copy in the second line has its own cells, so the zero in the second element of <code>b</code> does not reach <code>a</code>. <a class="wbm-xref" href="#ref-lbound" data-anchor="ref-lbound">LBound</a>
 and UBound work on a field array just as they work on any array, and they return 1 and 3 here.</p>
-<p>A field array cannot change its size, because its bounds are part of the type. ReDim does not apply to such a field,
+<p>A field array cannot change its size, because its bounds are part of the type. <a class="wbm-xref" href="#ref-redim" data-anchor="ref-redim">ReDim</a> does not apply to such a field,
 and the compiler reports a fixed-bounds array with WB2116.</p>
 <h2 id="user-types--copying-a-type">Copying a type</h2>
 <p>Assigning one variable of a type to another copies the whole value. The copy is independent of the original, and it
@@ -212,7 +212,7 @@ after shared: 2 k++</pre>
 <p><code>BumpCopy</code> adds 100 to its own copy, so <code>k.n</code> stays 0. <code>BumpShared</code> changes the variable <code>k</code> itself, and two calls give <code>n</code>
 the value 2 and append two plus signs to the label.</p>
 <h2 id="user-types--returning-a-type-from-a-function">Returning a type from a function</h2>
-<p>A function can return a whole type value, with Return or by assigning to the function's name, as a function returns
+<p>A function can return a whole type value, with <a class="wbm-xref" href="#ref-return" data-anchor="ref-return">Return</a> or by assigning to the function's name, as a function returns
 any other value. The next program computes the midpoint of two points and returns it as a new point:</p>
 <figure class="wbm-example" data-example="user-types-8" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A function that returns a type</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>

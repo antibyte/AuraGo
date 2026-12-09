@@ -8106,6 +8106,126 @@
       "words": "form when joined with its length 1 len and code 34 other built text constants are lf for line feed tab horizontal strings lists them asc chr print"
     },
     {
+      "id": "reference-r",
+      "chapter": "reference-r",
+      "kind": "chapter",
+      "title": "Randomize to RuntimeError",
+      "text": "The entries from Randomize to RuntimeError, covering random numbers, DATA reading, array resizing, returns, strings, colours and the runtime error class.",
+      "words": ""
+    },
+    {
+      "id": "ref-randomize",
+      "chapter": "reference-r",
+      "kind": "ref",
+      "title": "Randomize",
+      "text": "Seeds the random number generator, so that Rnd gives a repeatable sequence. Without an argument, the seed comes from the timer, so each run differs. seed — optional, a Double. The same seed always gives the same sequence of Rnd values. None. Randomize seed seeds the generator, and the next Rnd valu…",
+      "words": "follow use it once at start game is different program needs numbers on every explicit as example shows math"
+    },
+    {
+      "id": "ref-read",
+      "chapter": "reference-r",
+      "kind": "ref",
+      "title": "Read",
+      "text": "Statement Reads the next items from the Data statements of the program into the variables, in order. Each variable takes one item. variable — a numeric or String variable, array element or field. The item is converted to the type of the variable. Runtime error 4 (Out of DATA) when there is no item…",
+      "words": "left 13 mismatch text not used up so later can it as example shows are however they placed source keeps pointer restore moves back start label failed does move that caused still exceptions describes try catches these errors wb2101"
+    },
+    {
+      "id": "ref-rect",
+      "chapter": "reference-r",
+      "kind": "ref",
+      "title": "Rect",
+      "text": "Draws a box whose top left corner is at x, y. The box is w pixels wide and h pixels high. x, y — the top left corner of the box, in screen pixels. They are Double values. w, h — the width and the height, in pixels. They are Double values. color — the colour, an Integer such as the one that RGB retu…",
+      "words": "returns filled optional out false only its outline none statement raises no error run time with or 0 less invisible unlike circle which takes centre first drawing call opens graphics unless was called before it until then 640 360 commands describes shape together argument line pset"
+    },
+    {
+      "id": "ref-redim",
+      "chapter": "reference-r",
+      "kind": "ref",
+      "title": "ReDim",
+      "text": "Statement Sets the size of a dynamic array. A dynamic array is declared with no bounds, as in Dim a() As Integer, and ReDim gives it bounds. Each ReDim makes new elements, and the values of the old elements are lost unless Preserve is given. name — the dynamic array to size. bounds — the upper boun…",
+      "words": "bound or lower such 1 5 an keeps whose index both see runtime error 9 subscript out range when negative 2 its first can be run again change erase empties ubound arrays wb2101"
+    },
+    {
+      "id": "ref-replace",
+      "chapter": "reference-r",
+      "kind": "ref",
+      "title": "Replace",
+      "text": "Returns a copy of s in which every occurrence of find is replaced by replacement. The search goes from left to right, and the text that is replaced is not searched again. s — the string to search. find — the text to look for. replacement — the text that takes its place. A String: the new text. When…",
+      "words": "does occur result runtime error 7 out memory would be longer than 16777216 characters an empty unchanged otherwise match between character so nothing case comparison sensitive are different change because strings changed describes other functions mid instr"
+    },
+    {
+      "id": "ref-restore",
+      "chapter": "reference-r",
+      "kind": "ref",
+      "title": "Restore",
+      "text": "Statement Moves the Read pointer back, so that the next Read takes the first item of the Data statements, or the first item after label. label — optional, a line label that is placed before a Data statement. None of its own. A later Read can raise runtime error 4 when no item is left. Restore with…",
+      "words": "to program items describes reading and their errors goto"
+    },
+    {
+      "id": "ref-return",
+      "chapter": "reference-r",
+      "kind": "ref",
+      "title": "Return",
+      "text": "Statement Ends a Sub or a Function and returns to the caller. In a Function, Return gives the value that the function returns. value — the value to return from a Function, of the function's return type. A Return in a Sub has no value. Compile error WB1022 when a Sub has Return with a value: 'Return…",
+      "words": "cannot have wb1023 without needs wb1024 stands outside is only allowed inside procedure reaches its end same way for then one last assigned name leaves at once so statements after it do not run gosub form supported wasbas explains why procedures describes"
+    },
+    {
+      "id": "ref-rgb",
+      "chapter": "reference-r",
+      "kind": "ref",
+      "title": "RGB",
+      "text": "Returns the colour that has the red, green and blue parts given, as one whole number in the form &HRRGGBB. r — the red part, from 0 to 255. g — the green part, from 0 to 255. b — the blue part, from 0 to 255. An Integer: r times 65536, plus g times 256, plus b. None. The colour value is what the gr…",
+      "words": "graphics commands take such pset line hff0000 pure h00ff00 h0000ff gives same rect screen"
+    },
+    {
+      "id": "ref-right",
+      "chapter": "reference-r",
+      "kind": "ref",
+      "title": "Right",
+      "text": "Returns the last n characters of s. Right$ is an alias of Right and does the same work. s — the string to cut. n — the number of characters to return, as an Integer. A String with the last n characters of s. Runtime error 5 (Illegal function call) when n is negative. Positions and lengths count UTF…",
+      "words": "16 code units that len counts mirror left mid takes part from any position strings"
+    },
+    {
+      "id": "ref-rnd",
+      "chapter": "reference-r",
+      "kind": "ref",
+      "title": "Rnd",
+      "text": "Returns a pseudo-random number from 0 up to, but not including, 1. With an argument, it also reseeds or repeats the sequence. x — optional, a Double. Its sign and value choose what Rnd does, as described under Remarks. A Double in the range from 0 to 1, not including 1. None. Rnd with no argument g…",
+      "words": "gives next below generator then same equal last again advance above get whole n use int randomize sets seed math"
+    },
+    {
+      "id": "ref-rtrim",
+      "chapter": "reference-r",
+      "kind": "ref",
+      "title": "RTrim",
+      "text": "Returns s with its trailing spaces removed. RTrim$ is an alias of RTrim and does the same work. s — the string to trim. A String with no space characters at its end. None. Only the space character (code 32) is removed. A tab or a line feed at the end of s stays. RTrim leaves the start of the string…",
+      "words": "as it len strings"
+    },
+    {
+      "id": "cls-runtimeerror",
+      "chapter": "reference-r",
+      "kind": "cls",
+      "title": "RuntimeError",
+      "text": "Class The exception class for the runtime errors of WasBas. A runtime error that a Try catches arrives as a RuntimeError, with its number and a message. The class inherits from Exception, so a Catch for Exception also catches it. The message is the text for the number, such as Out of DATA for 4 or…",
+      "words": "subscript range 9 has no own gives followed by have are 5 6 7 11 13 28 52 53 62 91 1000 3 too but does not raise program can throw new exceptions describes statement other classes"
+    },
+    {
+      "id": "cls-runtimeerror-new",
+      "chapter": "reference-r",
+      "kind": "cls",
+      "title": "RuntimeError.New",
+      "text": "Creates a runtime error object with the given number. number — the runtime error number, an Integer. None. The message of the new object is the text for number, as listed under RuntimeError. Creating the object raises nothing. Throw raises it. RuntimeError · RuntimeError.Number · Throw",
+      "words": ""
+    },
+    {
+      "id": "cls-runtimeerror-number",
+      "chapter": "reference-r",
+      "kind": "cls",
+      "title": "RuntimeError.Number",
+      "text": "A read-only Integer property with the runtime error number. None. Number is a property, so write it without parentheses. None. The value is the number that the error was raised with, such as 13 for a type mismatch. A Catch that tests e.Number picks out one kind of error, as the example in Read does…",
+      "words": "when new"
+    },
+    {
       "id": "compile-errors",
       "chapter": "compile-errors",
       "kind": "chapter",

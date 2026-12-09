@@ -27,7 +27,7 @@ reads it, because the values are collected before the program starts:</p>
 </figure>
 <p>Each <code>Read</code> takes the next items in order, so the first <code>Read</code> gets <code>&quot;Ada&quot;</code>, <code>36</code> and <code>1.68</code>.</p>
 <h2 id="data--reading-the-items">Reading the items</h2>
-<p>Read takes a list of variables, and it fills them from the items in the order of the <code>Data</code> statements. A variable
+<p><a class="wbm-xref" href="#ref-read" data-anchor="ref-read">Read</a> takes a list of variables, and it fills them from the items in the order of the <code>Data</code> statements. A variable
 can be an ordinary variable, an array element or a field of a type. Every <code>Read</code> continues where the last one stopped,
 and so the program can read one value at a time in a loop:</p>
 <pre class="wbm-syntax">Read <var>variable</var> <span class="wbm-opt">[, <var>variable</var>]</span> ...</pre>
@@ -77,12 +77,12 @@ letter. That is different from reading it into a <code>Double</code>, which give
 as a number: 1.5</pre>
 </figure>
 <p>The <code>Restore</code> in the middle of the program puts the read position back to the first item, so the last <code>Read</code> gets
-<code>1.50</code> again and stores it as the number 1.5. Restore is described in its own section below.</p>
+<code>1.50</code> again and stores it as the number 1.5. <a class="wbm-xref" href="#ref-restore" data-anchor="ref-restore">Restore</a> is described in its own section below.</p>
 <p>A string item must be read into a <code>String</code> variable or the program stops. Reading a text item into a numeric variable
 gives runtime error 13, and the common mistake section shows that case.</p>
 <h3 id="data--whole-numbers-and-booleans">Whole numbers and Booleans</h3>
 <p>A number item can go into an <code>Integer</code> or <code>Long</code> variable too. The value is rounded to the nearest whole number, and a
-half goes to the even neighbor, as CInt does. A value that does not fit the variable stops the program with error
+half goes to the even neighbor, as <a class="wbm-xref" href="#ref-cint" data-anchor="ref-cint">CInt</a> does. A value that does not fit the variable stops the program with error
 6. A <code>Read</code> target must be a numeric variable or a <code>String</code>. A <code>Boolean</code> target is not accepted, and the compiler
 reports it, as the common mistakes section shows.</p>
 <figure class="wbm-example" data-example="data-4" data-mode="run">
@@ -120,7 +120,7 @@ only a separator when it stands outside the quotes:</p>
 <p>The <code>Data</code> statements of this program add up to five items: 10, 2.5, <code>ten</code>, -3 and <code>minus, three</code>. The first <code>Read</code>
 takes the first three of them, and the second <code>Read</code> takes the last two.</p>
 <h2 id="data--restore">Restore</h2>
-<p>Restore moves the read position. Without a label, it moves to the first item of the program. With a label, it moves to
+<p><a class="wbm-xref" href="#ref-restore" data-anchor="ref-restore">Restore</a> moves the read position. Without a label, it moves to the first item of the program. With a label, it moves to
 the first item in the <code>Data</code> statements that follow the label:</p>
 <pre class="wbm-syntax">Restore <span class="wbm-opt">[<var>label</var>]</span></pre>
 <p>A label is a name followed by a colon on a line of its own. The next program shows both forms, and it places the
@@ -151,9 +151,9 @@ Second:
 after Restore: 1
  30 40 50</pre>
 </figure>
-<p>The first Restore names <code>Second</code>, so the first <code>Read</code> gets 30. The second Restore has no label, and the next <code>Read</code>
-starts again at the first item, 1. The third Restore names <code>Second</code> again, and the loop reads 30, 40 and 50.</p>
-<p>A label can come before or after the Restore that uses it. The label must exist, however, and a Restore to a
+<p>The first <a class="wbm-xref" href="#ref-restore" data-anchor="ref-restore">Restore</a> names <code>Second</code>, so the first <code>Read</code> gets 30. The second <a class="wbm-xref" href="#ref-restore" data-anchor="ref-restore">Restore</a> has no label, and the next <code>Read</code>
+starts again at the first item, 1. The third <a class="wbm-xref" href="#ref-restore" data-anchor="ref-restore">Restore</a> names <code>Second</code> again, and the loop reads 30, 40 and 50.</p>
+<p>A label can come before or after the <a class="wbm-xref" href="#ref-restore" data-anchor="ref-restore">Restore</a> that uses it. The label must exist, however, and a <a class="wbm-xref" href="#ref-restore" data-anchor="ref-restore">Restore</a> to a
 label that is not defined is an error, WB2007.</p>
 <p>If no <code>Data</code> statement follows the label, the next <code>Read</code> finds no item and stops the program with error 4. So a label
 at the end of the program is a way to make a program run out of data on purpose.</p>
@@ -246,18 +246,18 @@ more values than the <code>Data</code> statements hold, or the program must test
 <li>A <code>Data</code> statement lists number and string items. It does nothing when the program runs, and its items are collected in
 the order of the program text.</li>
 <li>Numbers may have a sign. Text must be in double quotes. Any other item is error WB1010.</li>
-<li>Read takes the next items in order. A number read into a <code>String</code> gives its text as written.</li>
+<li><a class="wbm-xref" href="#ref-read" data-anchor="ref-read">Read</a> takes the next items in order. A number read into a <code>String</code> gives its text as written.</li>
 <li>A number read into an <code>Integer</code> or <code>Long</code> is rounded to the nearest whole number, and a value out of range is error 6.
 A <code>Read</code> target must be numeric or a <code>String</code>. A <code>Boolean</code> target is WB2101.</li>
 <li>A text item read into a numeric variable is error 13. Reading past the last item is error 4.</li>
-<li>Restore without a label moves to the first item. With a label, it moves to the first item after the label.
+<li><a class="wbm-xref" href="#ref-restore" data-anchor="ref-restore">Restore</a> without a label moves to the first item. With a label, it moves to the first item after the label.
 A label that does not exist is error WB2007.</li>
 </ul>
 <h2 id="data--exercises">Exercises</h2>
 <ol>
 <li>Store five names in a <code>Data</code> statement, and read them in a loop. Print each name with its number, as <code>1. Ann</code>.</li>
 <li>Store three prices, 2.5, 4 and 1.25, in a <code>Data</code> statement. Read them, add them up and print <code>total: 7.75</code>.</li>
-<li>Read the same three prices twice, with a Restore in between, and compare the two totals. Print
+<li>Read the same three prices twice, with a <a class="wbm-xref" href="#ref-restore" data-anchor="ref-restore">Restore</a> in between, and compare the two totals. Print
 <code>sums match: True</code>.</li>
 <li>Store three pairs of a name and a score in a <code>Data</code> statement. Read the pairs in a loop, and print the name of the
 player with the highest score.</li>
@@ -300,7 +300,7 @@ of the words, as the program in the section on reading does.</li>
 <pre class="wbm-output">total: 7.75</pre>
 </figure>
 <h3 id="data--exercise-3">Exercise 3</h3>
-<p>The first loop reads the prices and adds them. The Restore moves back to the start, and the second loop adds them
+<p>The first loop reads the prices and adds them. The <a class="wbm-xref" href="#ref-restore" data-anchor="ref-restore">Restore</a> moves back to the start, and the second loop adds them
 again:</p>
 <figure class="wbm-example" data-example="data-15" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 3: reading twice</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>

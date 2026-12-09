@@ -109,7 +109,7 @@ greater than 0.</li>
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
 </figure>
 <h4 id="ref-camera--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-cameraoff" data-anchor="ref-cameraoff">CameraOff</a> · Screen · Rect · <a class="wbm-xref" href="#camera" data-anchor="camera">camera</a></p>
+<p><a class="wbm-xref" href="#ref-cameraoff" data-anchor="ref-cameraoff">CameraOff</a> · Screen · <a class="wbm-xref" href="#ref-rect" data-anchor="ref-rect">Rect</a> · <a class="wbm-xref" href="#camera" data-anchor="camera">camera</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-cameraoff">
 <h2 id="ref-cameraoff">CameraOff</h2>
@@ -240,7 +240,7 @@ most one <code>Finally</code> clause, which must come last.</p>
 <ul>
 <li><em>name</em> — the variable that holds the error inside the clause. It is a new local variable of the clause.</li>
 <li><em>type</em> — the class of errors that the clause takes. <code>Catch e</code> alone means <code>Catch e As Exception</code>, which takes every
-exception. A class such as RuntimeError takes only the errors of that class.</li>
+exception. A class such as <a class="wbm-xref" href="#cls-runtimeerror" data-anchor="cls-runtimeerror">RuntimeError</a> takes only the errors of that class.</li>
 <li><em>condition</em> — a <code>Boolean</code> expression after <code>When</code>. The clause runs only when the condition is <code>True</code>. The variable
 of the clause can be used in the condition, as in <code>When e.Number = 9</code>.</li>
 <li>A bare <code>Catch</code>, with no name and no type, takes every error.</li>
@@ -473,7 +473,7 @@ CInt(True) = -1</pre>
 <p>None. A radius of 0 or less, or a centre that is not a finite number, draws nothing and raises no error.</p>
 <h4 id="ref-circle--remarks">Remarks</h4>
 <ul>
-<li>Only the low 24 bits of <em>color</em> are used. Build the colour with RGB, which keeps them in the right order.</li>
+<li>Only the low 24 bits of <em>color</em> are used. Build the colour with <a class="wbm-xref" href="#ref-rgb" data-anchor="ref-rgb">RGB</a>, which keeps them in the right order.</li>
 <li>Until the program calls <a class="wbm-xref" href="#ref-flip" data-anchor="ref-flip">Flip</a> for the first time, drawing shows at once. After that, a drawing reaches the screen
 only at the next <code>Flip</code>.</li>
 <li>For an ellipse with two different radii, use <a class="wbm-xref" href="#ref-ellipse" data-anchor="ref-ellipse">Ellipse</a>.</li>
@@ -492,7 +492,7 @@ only at the next <code>Flip</code>.</li>
 <img class="wbm-shot" src="/wasbas-manual/img/ex-b6913ba6fed4fe83.png" alt="Screenshot of Filled and outlined circles" width="320" height="180">
 </figure>
 <h4 id="ref-circle--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-ellipse" data-anchor="ref-ellipse">Ellipse</a> · Rect · Triangle · RGB · <a class="wbm-xref" href="#drawing-commands" data-anchor="drawing-commands">drawing-commands</a></p>
+<p><a class="wbm-xref" href="#ref-ellipse" data-anchor="ref-ellipse">Ellipse</a> · <a class="wbm-xref" href="#ref-rect" data-anchor="ref-rect">Rect</a> · Triangle · <a class="wbm-xref" href="#ref-rgb" data-anchor="ref-rgb">RGB</a> · <a class="wbm-xref" href="#drawing-commands" data-anchor="drawing-commands">drawing-commands</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-class">
 <h2 id="ref-class">Class</h2>
@@ -673,7 +673,7 @@ console can be cleared at any time with a plain <code>Cls</code>.</li>
 <img class="wbm-shot" src="/wasbas-manual/img/ex-82249a29e85f6893.png" alt="Screenshot of Cls with a colour" width="320" height="180">
 </figure>
 <h4 id="ref-cls--see-also">See also</h4>
-<p>Screen · <a class="wbm-xref" href="#ref-color" data-anchor="ref-color">Color</a> · <a class="wbm-xref" href="#ref-flip" data-anchor="ref-flip">Flip</a> · RGB · <a class="wbm-xref" href="#drawing" data-anchor="drawing">drawing</a></p>
+<p>Screen · <a class="wbm-xref" href="#ref-color" data-anchor="ref-color">Color</a> · <a class="wbm-xref" href="#ref-flip" data-anchor="ref-flip">Flip</a> · <a class="wbm-xref" href="#ref-rgb" data-anchor="ref-rgb">RGB</a> · <a class="wbm-xref" href="#drawing" data-anchor="drawing">drawing</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-color">
 <h2 id="ref-color">Color</h2>
@@ -700,7 +700,7 @@ the new colours.</p>
 <h4 id="ref-color--remarks">Remarks</h4>
 <ul>
 <li>The console has sixteen colour numbers, 0 to 15. Each one is used for the foreground or the background.</li>
-<li><code>Color</code> changes only the text console. Graphics are coloured with RGB values instead.</li>
+<li><code>Color</code> changes only the text console. Graphics are coloured with <a class="wbm-xref" href="#ref-rgb" data-anchor="ref-rgb">RGB</a> values instead.</li>
 </ul>
 <h4 id="ref-color--example">Example</h4>
 <figure class="wbm-example" data-example="reference-c-19" data-mode="run">
@@ -721,7 +721,7 @@ back to the default</pre>
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
 </figure>
 <h4 id="ref-color--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-cls" data-anchor="ref-cls">Cls</a> · <a class="wbm-xref" href="#ref-locate" data-anchor="ref-locate">Locate</a> · RGB · <a class="wbm-xref" href="#input-devices" data-anchor="input-devices">input-devices</a></p>
+<p><a class="wbm-xref" href="#ref-cls" data-anchor="ref-cls">Cls</a> · <a class="wbm-xref" href="#ref-locate" data-anchor="ref-locate">Locate</a> · <a class="wbm-xref" href="#ref-rgb" data-anchor="ref-rgb">RGB</a> · <a class="wbm-xref" href="#input-devices" data-anchor="input-devices">input-devices</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-const">
 <h2 id="ref-const">Const</h2>

@@ -20250,6 +20250,380 @@
       "image": ""
     },
     {
+      "id": "reference-r-1",
+      "chapter": "reference-r",
+      "source": "en/ref/r.md",
+      "line": 31,
+      "title": "Example R.1",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The same seed gives the same sequence\nRandomize 42\nDim a1 As Double = Rnd()\nDim a2 As Double = Rnd()\nRandomize 42\nDim b1 As Double = Rnd()\nDim b2 As Double = Rnd()\nPrint \"same sequence: \" & (a1 = b1 And a2 = b2)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "same sequence: True\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-r-2",
+      "chapter": "reference-r",
+      "source": "en/ref/r.md",
+      "line": 73,
+      "title": "Example R.2",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Read takes items in order; a text item raises 13 and stays unread\nDim n As Integer\nDim s As String\nDim k As Integer\nFor k = 1 To 4\n    Try\n        Read n\n        Print \"number \" & n\n    Catch e As RuntimeError When e.Number = 13\n        Read s\n        Print \"text \" & s & \" (error \" & e.Number & \")\"\n    Catch e As RuntimeError\n        Print \"error \" & e.Number & \": \" & e.Message\n    End Try\nNext\nRestore\nRead n\nPrint \"again \" & n\nData 7, \"seven\", 8\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "number 7\ntext seven (error 13)\nnumber 8\nerror 4: Out of DATA\nagain 7\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-r-3",
+      "chapter": "reference-r",
+      "source": "en/ref/r.md",
+      "line": 102,
+      "title": "Example R.3",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Reading past the last item is runtime error 4\nDim n As Integer\nRead n\nRead n\nData 1\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 4,
+      "image": ""
+    },
+    {
+      "id": "reference-r-4",
+      "chapter": "reference-r",
+      "source": "en/ref/r.md",
+      "line": 135,
+      "title": "Example R.4",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A filled box, then an outlined box below it\nScreen 320, 240\nCls RGB(12, 16, 28)\nRect 20, 20, 80, 50, RGB(255, 120, 90)\nRect 20, 100, 80, 50, RGB(255, 120, 90), False\nFlip\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-65ea68faa95142d5.png"
+    },
+    {
+      "id": "reference-r-5",
+      "chapter": "reference-r",
+      "source": "en/ref/r.md",
+      "line": 172,
+      "title": "Example R.5",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A failed ReDim keeps the old array; a Preserve grows it\nDim a() As Integer\nReDim a(3)\na(3) = 33\nTry\n    ReDim a(-2)\nCatch e As RuntimeError\n    Print \"redim: \" & e.Number & \" \" & e.Message & \", ubound \" & UBound(a) & \", a(3) \" & a(3)\nEnd Try\nReDim Preserve a(5)\nPrint \"grown: \" & UBound(a) & \" \" & a(3)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "redim: 9 Subscript out of range, ubound 3, a(3) 33\ngrown: 5 33\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-r-6",
+      "chapter": "reference-r",
+      "source": "en/ref/r.md",
+      "line": 219,
+      "title": "Example R.6",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Every \"-\" is replaced; an empty find string changes nothing\nPrint Replace(\"a-b-c\", \"-\", \"+\")\nPrint Replace(\"aaa\", \"a\", \"bb\")\nPrint Replace(\"abc\", \"\", \"x\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "a+b+c\nbbbbbb\nabc\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-r-7",
+      "chapter": "reference-r",
+      "source": "en/ref/r.md",
+      "line": 258,
+      "title": "Example R.7",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Restore starts the data again from its first item\nDim n As Integer\nRead n\nRead n\nRestore\nRead n\nPrint \"first again: \" & n\nData 7, 8\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "first again: 7\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-r-8",
+      "chapter": "reference-r",
+      "source": "en/ref/r.md",
+      "line": 303,
+      "title": "Example R.8",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A Function returns its value; Return leaves at once\nFunction Sign(n As Integer) As Integer\n    If n < 0 Then Return -1\n    If n > 0 Then Return 1\n    Return 0\nEnd Function\nPrint Sign(-5); Sign(0); Sign(12)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "-1 0 1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-r-9",
+      "chapter": "reference-r",
+      "source": "en/ref/r.md",
+      "line": 316,
+      "title": "Example R.9",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A Sub returns nothing\nSub Greet()\n    Return \"hello\"\nEnd Sub\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1022",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-r-10",
+      "chapter": "reference-r",
+      "source": "en/ref/r.md",
+      "line": 348,
+      "title": "Example R.10",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The red, green and blue parts are packed into one number\nPrint RGB(255, 0, 0)\nPrint RGB(0, 255, 0)\nPrint RGB(0, 0, 255)\nPrint RGB(255, 0, 0) = &HFF0000\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 16711680\n 65280\n 255\nTrue\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-r-11",
+      "chapter": "reference-r",
+      "source": "en/ref/r.md",
+      "line": 386,
+      "title": "Example R.11",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Right gives the end of a string\nPrint Right(\"WasBas\", 3)\nPrint Right$(\"name.bas\", 4)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Bas\n.bas\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-r-12",
+      "chapter": "reference-r",
+      "source": "en/ref/r.md",
+      "line": 396,
+      "title": "Example R.12",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A negative count is an illegal call\nDim n As Integer = -1\nPrint Right(\"abc\", n)\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "reference-r-13",
+      "chapter": "reference-r",
+      "source": "en/ref/r.md",
+      "line": 429,
+      "title": "Example R.13",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Rnd is always from 0 up to 1; a reseed repeats the values\nDim r As Double = Rnd()\nPrint \"in range: \" & (r >= 0 And r < 1)\nDim first As Double = Rnd(-7)\nDim again As Double = Rnd(-7)\nPrint \"repeat: \" & (first = again)\nDim last As Double = Rnd(0)\nPrint \"last again: \" & (last = Rnd(0))\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "in range: True\nrepeat: True\nlast again: True\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-r-14",
+      "chapter": "reference-r",
+      "source": "en/ref/r.md",
+      "line": 468,
+      "title": "Example R.14",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Trailing spaces go; the text inside stays\nPrint \"[\" & RTrim(\"abc   \") & \"]\"\nPrint \"[\" & RTrim$(\"  x  \") & \"]\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "[abc]\n[  x]\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-r-15",
+      "chapter": "reference-r",
+      "source": "en/ref/r.md",
+      "line": 502,
+      "title": "Example R.15",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A RuntimeError from a program carries its number and message\nTry\n    Throw New RuntimeError(5)\nCatch e As RuntimeError\n    Print \"error \" & e.Number & \": \" & e.Message\nEnd Try\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "error 5: Illegal function call\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-r-16",
+      "chapter": "reference-r",
+      "source": "en/ref/r.md",
+      "line": 537,
+      "title": "Example R.16",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The object holds the number and its text, and nothing is raised yet\nDim err As New RuntimeError(9)\nPrint err.Number & \" \" & err.Message\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "9 Subscript out of range\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-r-17",
+      "chapter": "reference-r",
+      "source": "en/ref/r.md",
+      "line": 568,
+      "title": "Example R.17",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Number tells the kinds of error apart\nDim n As Integer\nTry\n    Read n\nCatch e As RuntimeError When e.Number = 4\n    Print \"no data: \" & e.Number\nEnd Try\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "no data: 4\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
       "id": "compile-errors-1",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",

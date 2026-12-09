@@ -5331,6 +5331,85 @@
               "level": 2
             }
           ]
+        },
+        {
+          "id": "reference-r",
+          "label": "Reference R",
+          "title": "Randomize to RuntimeError",
+          "summary": "The entries from Randomize to RuntimeError, covering random numbers, DATA reading, array resizing, returns, strings, colours and the runtime error class.",
+          "file": "chapters/reference-r.html",
+          "sections": [
+            {
+              "id": "ref-randomize",
+              "title": "Randomize",
+              "level": 2
+            },
+            {
+              "id": "ref-read",
+              "title": "Read",
+              "level": 2
+            },
+            {
+              "id": "ref-rect",
+              "title": "Rect",
+              "level": 2
+            },
+            {
+              "id": "ref-redim",
+              "title": "ReDim",
+              "level": 2
+            },
+            {
+              "id": "ref-replace",
+              "title": "Replace",
+              "level": 2
+            },
+            {
+              "id": "ref-restore",
+              "title": "Restore",
+              "level": 2
+            },
+            {
+              "id": "ref-return",
+              "title": "Return",
+              "level": 2
+            },
+            {
+              "id": "ref-rgb",
+              "title": "RGB",
+              "level": 2
+            },
+            {
+              "id": "ref-right",
+              "title": "Right",
+              "level": 2
+            },
+            {
+              "id": "ref-rnd",
+              "title": "Rnd",
+              "level": 2
+            },
+            {
+              "id": "ref-rtrim",
+              "title": "RTrim",
+              "level": 2
+            },
+            {
+              "id": "cls-runtimeerror",
+              "title": "RuntimeError",
+              "level": 2
+            },
+            {
+              "id": "cls-runtimeerror-new",
+              "title": "RuntimeError.New",
+              "level": 3
+            },
+            {
+              "id": "cls-runtimeerror-number",
+              "title": "RuntimeError.Number",
+              "level": 3
+            }
+          ]
         }
       ]
     },

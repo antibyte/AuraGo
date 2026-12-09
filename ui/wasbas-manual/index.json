@@ -7249,6 +7249,358 @@
       "chapter": "reference-q",
       "title": "See also"
     },
+    "reference-r": {
+      "chapter": "reference-r",
+      "title": "Randomize to RuntimeError"
+    },
+    "ref-randomize": {
+      "chapter": "reference-r",
+      "title": "Randomize"
+    },
+    "ref-randomize--parameters": {
+      "chapter": "reference-r",
+      "title": "Parameters"
+    },
+    "ref-randomize--errors": {
+      "chapter": "reference-r",
+      "title": "Errors"
+    },
+    "ref-randomize--remarks": {
+      "chapter": "reference-r",
+      "title": "Remarks"
+    },
+    "ref-randomize--example": {
+      "chapter": "reference-r",
+      "title": "Example"
+    },
+    "ref-randomize--see-also": {
+      "chapter": "reference-r",
+      "title": "See also"
+    },
+    "ref-read": {
+      "chapter": "reference-r",
+      "title": "Read"
+    },
+    "ref-read--parameters": {
+      "chapter": "reference-r",
+      "title": "Parameters"
+    },
+    "ref-read--errors": {
+      "chapter": "reference-r",
+      "title": "Errors"
+    },
+    "ref-read--remarks": {
+      "chapter": "reference-r",
+      "title": "Remarks"
+    },
+    "ref-read--example": {
+      "chapter": "reference-r",
+      "title": "Example"
+    },
+    "ref-read--see-also": {
+      "chapter": "reference-r",
+      "title": "See also"
+    },
+    "ref-rect": {
+      "chapter": "reference-r",
+      "title": "Rect"
+    },
+    "ref-rect--parameters": {
+      "chapter": "reference-r",
+      "title": "Parameters"
+    },
+    "ref-rect--errors": {
+      "chapter": "reference-r",
+      "title": "Errors"
+    },
+    "ref-rect--remarks": {
+      "chapter": "reference-r",
+      "title": "Remarks"
+    },
+    "ref-rect--example": {
+      "chapter": "reference-r",
+      "title": "Example"
+    },
+    "ref-rect--see-also": {
+      "chapter": "reference-r",
+      "title": "See also"
+    },
+    "ref-redim": {
+      "chapter": "reference-r",
+      "title": "ReDim"
+    },
+    "ref-redim--parameters": {
+      "chapter": "reference-r",
+      "title": "Parameters"
+    },
+    "ref-redim--errors": {
+      "chapter": "reference-r",
+      "title": "Errors"
+    },
+    "ref-redim--remarks": {
+      "chapter": "reference-r",
+      "title": "Remarks"
+    },
+    "ref-redim--example": {
+      "chapter": "reference-r",
+      "title": "Example"
+    },
+    "ref-redim--see-also": {
+      "chapter": "reference-r",
+      "title": "See also"
+    },
+    "ref-replace": {
+      "chapter": "reference-r",
+      "title": "Replace"
+    },
+    "ref-replace--parameters": {
+      "chapter": "reference-r",
+      "title": "Parameters"
+    },
+    "ref-replace--returns": {
+      "chapter": "reference-r",
+      "title": "Returns"
+    },
+    "ref-replace--errors": {
+      "chapter": "reference-r",
+      "title": "Errors"
+    },
+    "ref-replace--remarks": {
+      "chapter": "reference-r",
+      "title": "Remarks"
+    },
+    "ref-replace--example": {
+      "chapter": "reference-r",
+      "title": "Example"
+    },
+    "ref-replace--see-also": {
+      "chapter": "reference-r",
+      "title": "See also"
+    },
+    "ref-restore": {
+      "chapter": "reference-r",
+      "title": "Restore"
+    },
+    "ref-restore--parameters": {
+      "chapter": "reference-r",
+      "title": "Parameters"
+    },
+    "ref-restore--errors": {
+      "chapter": "reference-r",
+      "title": "Errors"
+    },
+    "ref-restore--remarks": {
+      "chapter": "reference-r",
+      "title": "Remarks"
+    },
+    "ref-restore--example": {
+      "chapter": "reference-r",
+      "title": "Example"
+    },
+    "ref-restore--see-also": {
+      "chapter": "reference-r",
+      "title": "See also"
+    },
+    "ref-return": {
+      "chapter": "reference-r",
+      "title": "Return"
+    },
+    "ref-return--parameters": {
+      "chapter": "reference-r",
+      "title": "Parameters"
+    },
+    "ref-return--errors": {
+      "chapter": "reference-r",
+      "title": "Errors"
+    },
+    "ref-return--remarks": {
+      "chapter": "reference-r",
+      "title": "Remarks"
+    },
+    "ref-return--example": {
+      "chapter": "reference-r",
+      "title": "Example"
+    },
+    "ref-return--see-also": {
+      "chapter": "reference-r",
+      "title": "See also"
+    },
+    "ref-rgb": {
+      "chapter": "reference-r",
+      "title": "RGB"
+    },
+    "ref-rgb--parameters": {
+      "chapter": "reference-r",
+      "title": "Parameters"
+    },
+    "ref-rgb--returns": {
+      "chapter": "reference-r",
+      "title": "Returns"
+    },
+    "ref-rgb--errors": {
+      "chapter": "reference-r",
+      "title": "Errors"
+    },
+    "ref-rgb--remarks": {
+      "chapter": "reference-r",
+      "title": "Remarks"
+    },
+    "ref-rgb--example": {
+      "chapter": "reference-r",
+      "title": "Example"
+    },
+    "ref-rgb--see-also": {
+      "chapter": "reference-r",
+      "title": "See also"
+    },
+    "ref-right": {
+      "chapter": "reference-r",
+      "title": "Right"
+    },
+    "ref-right--parameters": {
+      "chapter": "reference-r",
+      "title": "Parameters"
+    },
+    "ref-right--returns": {
+      "chapter": "reference-r",
+      "title": "Returns"
+    },
+    "ref-right--errors": {
+      "chapter": "reference-r",
+      "title": "Errors"
+    },
+    "ref-right--remarks": {
+      "chapter": "reference-r",
+      "title": "Remarks"
+    },
+    "ref-right--example": {
+      "chapter": "reference-r",
+      "title": "Example"
+    },
+    "ref-right--see-also": {
+      "chapter": "reference-r",
+      "title": "See also"
+    },
+    "ref-rnd": {
+      "chapter": "reference-r",
+      "title": "Rnd"
+    },
+    "ref-rnd--parameters": {
+      "chapter": "reference-r",
+      "title": "Parameters"
+    },
+    "ref-rnd--returns": {
+      "chapter": "reference-r",
+      "title": "Returns"
+    },
+    "ref-rnd--errors": {
+      "chapter": "reference-r",
+      "title": "Errors"
+    },
+    "ref-rnd--remarks": {
+      "chapter": "reference-r",
+      "title": "Remarks"
+    },
+    "ref-rnd--example": {
+      "chapter": "reference-r",
+      "title": "Example"
+    },
+    "ref-rnd--see-also": {
+      "chapter": "reference-r",
+      "title": "See also"
+    },
+    "ref-rtrim": {
+      "chapter": "reference-r",
+      "title": "RTrim"
+    },
+    "ref-rtrim--parameters": {
+      "chapter": "reference-r",
+      "title": "Parameters"
+    },
+    "ref-rtrim--returns": {
+      "chapter": "reference-r",
+      "title": "Returns"
+    },
+    "ref-rtrim--errors": {
+      "chapter": "reference-r",
+      "title": "Errors"
+    },
+    "ref-rtrim--remarks": {
+      "chapter": "reference-r",
+      "title": "Remarks"
+    },
+    "ref-rtrim--example": {
+      "chapter": "reference-r",
+      "title": "Example"
+    },
+    "ref-rtrim--see-also": {
+      "chapter": "reference-r",
+      "title": "See also"
+    },
+    "cls-runtimeerror": {
+      "chapter": "reference-r",
+      "title": "RuntimeError"
+    },
+    "cls-runtimeerror--remarks": {
+      "chapter": "reference-r",
+      "title": "Remarks"
+    },
+    "cls-runtimeerror--example": {
+      "chapter": "reference-r",
+      "title": "Example"
+    },
+    "cls-runtimeerror--see-also": {
+      "chapter": "reference-r",
+      "title": "See also"
+    },
+    "cls-runtimeerror-new": {
+      "chapter": "reference-r",
+      "title": "RuntimeError.New"
+    },
+    "cls-runtimeerror-new--parameters": {
+      "chapter": "reference-r",
+      "title": "Parameters"
+    },
+    "cls-runtimeerror-new--errors": {
+      "chapter": "reference-r",
+      "title": "Errors"
+    },
+    "cls-runtimeerror-new--remarks": {
+      "chapter": "reference-r",
+      "title": "Remarks"
+    },
+    "cls-runtimeerror-new--example": {
+      "chapter": "reference-r",
+      "title": "Example"
+    },
+    "cls-runtimeerror-new--see-also": {
+      "chapter": "reference-r",
+      "title": "See also"
+    },
+    "cls-runtimeerror-number": {
+      "chapter": "reference-r",
+      "title": "RuntimeError.Number"
+    },
+    "cls-runtimeerror-number--parameters": {
+      "chapter": "reference-r",
+      "title": "Parameters"
+    },
+    "cls-runtimeerror-number--errors": {
+      "chapter": "reference-r",
+      "title": "Errors"
+    },
+    "cls-runtimeerror-number--remarks": {
+      "chapter": "reference-r",
+      "title": "Remarks"
+    },
+    "cls-runtimeerror-number--example": {
+      "chapter": "reference-r",
+      "title": "Example"
+    },
+    "cls-runtimeerror-number--see-also": {
+      "chapter": "reference-r",
+      "title": "See also"
+    },
     "compile-errors": {
       "chapter": "compile-errors",
       "title": "Compile errors"
@@ -7457,6 +7809,22 @@
     "queue.new": "cls-queue-new",
     "queue.peek": "cls-queue-peek",
     "quote": "ref-quote",
+    "randomize": "ref-randomize",
+    "read": "ref-read",
+    "rect": "ref-rect",
+    "redim": "ref-redim",
+    "replace": "ref-replace",
+    "restore": "ref-restore",
+    "return": "ref-return",
+    "rgb": "ref-rgb",
+    "right": "ref-right",
+    "right$": "ref-right",
+    "rnd": "ref-rnd",
+    "rtrim": "ref-rtrim",
+    "rtrim$": "ref-rtrim",
+    "runtimeerror": "cls-runtimeerror",
+    "runtimeerror.new": "cls-runtimeerror-new",
+    "runtimeerror.number": "cls-runtimeerror-number",
     "wb1020": "wb-1020",
     "wb1021": "wb-1021"
   }

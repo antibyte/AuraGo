@@ -27,7 +27,7 @@ its place there and points to the main entry.</p>
 <p>None. A radius of 0 or less on either axis, or a centre that is not a finite number, draws nothing and raises no error.</p>
 <h4 id="ref-ellipse--remarks">Remarks</h4>
 <ul>
-<li>Only the low 24 bits of <em>color</em> are used. Build the colour with RGB, which keeps them in the right order.</li>
+<li>Only the low 24 bits of <em>color</em> are used. Build the colour with <a class="wbm-xref" href="#ref-rgb" data-anchor="ref-rgb">RGB</a>, which keeps them in the right order.</li>
 <li><a class="wbm-xref" href="#ref-circle" data-anchor="ref-circle">Circle</a> is the same command for an ellipse with equal radii.</li>
 <li>Until the program calls <a class="wbm-xref" href="#ref-flip" data-anchor="ref-flip">Flip</a> for the first time, drawing shows at once. After that, a drawing reaches the screen
 only at the next <code>Flip</code>.</li>
@@ -46,7 +46,7 @@ only at the next <code>Flip</code>.</li>
 <img class="wbm-shot" src="/wasbas-manual/img/ex-ace320ebb9f20c92.png" alt="Screenshot of Filled and outlined ellipses" width="320" height="180">
 </figure>
 <h4 id="ref-ellipse--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-circle" data-anchor="ref-circle">Circle</a> · Triangle · Rect · RGB · <a class="wbm-xref" href="#drawing-commands" data-anchor="drawing-commands">drawing-commands</a></p>
+<p><a class="wbm-xref" href="#ref-circle" data-anchor="ref-circle">Circle</a> · Triangle · <a class="wbm-xref" href="#ref-rect" data-anchor="ref-rect">Rect</a> · <a class="wbm-xref" href="#ref-rgb" data-anchor="ref-rgb">RGB</a> · <a class="wbm-xref" href="#drawing-commands" data-anchor="drawing-commands">drawing-commands</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-else">
 <h2 id="ref-else">Else</h2>
@@ -311,7 +311,7 @@ fixed element: 0
 after ReDim: 0 2</pre>
 </figure>
 <h4 id="ref-erase--see-also">See also</h4>
-<p>ReDim · <a class="wbm-xref" href="#ref-lbound" data-anchor="ref-lbound">LBound</a> · UBound · <a class="wbm-xref" href="#arrays" data-anchor="arrays">arrays</a></p>
+<p><a class="wbm-xref" href="#ref-redim" data-anchor="ref-redim">ReDim</a> · <a class="wbm-xref" href="#ref-lbound" data-anchor="ref-lbound">LBound</a> · UBound · <a class="wbm-xref" href="#arrays" data-anchor="arrays">arrays</a></p>
 </section>
 <section class="wbm-entry" data-anchor="cls-exception">
 <h2 id="cls-exception">Exception</h2>
@@ -362,7 +362,7 @@ caught: bad input: negative
 plain: Exception</pre>
 </figure>
 <h4 id="cls-exception--see-also">See also</h4>
-<p>Throw · Try · <a class="wbm-xref" href="#ref-catch" data-anchor="ref-catch">Catch</a> · RuntimeError · <a class="wbm-xref" href="#exceptions" data-anchor="exceptions">exceptions</a></p>
+<p>Throw · Try · <a class="wbm-xref" href="#ref-catch" data-anchor="ref-catch">Catch</a> · <a class="wbm-xref" href="#cls-runtimeerror" data-anchor="cls-runtimeerror">RuntimeError</a> · <a class="wbm-xref" href="#exceptions" data-anchor="exceptions">exceptions</a></p>
 <section class="wbm-entry" data-anchor="cls-exception-new">
 <h3 id="cls-exception-new">Exception.New</h3>
 <p>Creates an exception. The constructor takes an optional text, which becomes the <code>Message</code>.</p>
@@ -472,7 +472,7 @@ name so far. See <a class="wbm-xref" href="#procedures" data-anchor="procedures"
 smallest divisor of 13: 13</pre>
 </figure>
 <h4 id="ref-exit--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-continue" data-anchor="ref-continue">Continue</a> · <a class="wbm-xref" href="#ref-for" data-anchor="ref-for">For</a> · <a class="wbm-xref" href="#ref-do" data-anchor="ref-do">Do</a> · While · Return · <a class="wbm-xref" href="#wb-1020" data-anchor="wb-1020">WB1020</a></p>
+<p><a class="wbm-xref" href="#ref-continue" data-anchor="ref-continue">Continue</a> · <a class="wbm-xref" href="#ref-for" data-anchor="ref-for">For</a> · <a class="wbm-xref" href="#ref-do" data-anchor="ref-do">Do</a> · While · <a class="wbm-xref" href="#ref-return" data-anchor="ref-return">Return</a> · <a class="wbm-xref" href="#wb-1020" data-anchor="wb-1020">WB1020</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-exp">
 <h2 id="ref-exp">Exp</h2>

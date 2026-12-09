@@ -88,12 +88,12 @@ functions take a <code>Double</code>, and any number you pass is converted to <c
 <td>the smaller or the larger of two numbers</td>
 </tr>
 <tr>
-<td>Rnd</td>
+<td><a class="wbm-xref" href="#ref-rnd" data-anchor="ref-rnd">Rnd</a></td>
 <td><code>Double</code></td>
 <td>a random number from 0 up to, but not including, 1</td>
 </tr>
 <tr>
-<td>Randomize</td>
+<td><a class="wbm-xref" href="#ref-randomize" data-anchor="ref-randomize">Randomize</a></td>
 <td>nothing</td>
 <td>starts the random numbers from a seed</td>
 </tr>
@@ -284,10 +284,10 @@ usual widening, and the result has that type. The example uses the four numeric 
 <p>The second line shows how <code>Print</code> treats negative numbers. A negative number prints without a leading space, so -7 and
 -2 run together as <code>-7-2</code>.</p>
 <h2 id="math--random-numbers">Random numbers</h2>
-<p>Rnd returns a random <code>Double</code> from 0 up to, but not including, 1. Each call gives the next number of a sequence.
-Randomize starts a sequence from a <em>seed</em>, a number that decides the whole sequence. The same seed always gives the
+<p><a class="wbm-xref" href="#ref-rnd" data-anchor="ref-rnd">Rnd</a> returns a random <code>Double</code> from 0 up to, but not including, 1. Each call gives the next number of a sequence.
+<a class="wbm-xref" href="#ref-randomize" data-anchor="ref-randomize">Randomize</a> starts a sequence from a <em>seed</em>, a number that decides the whole sequence. The same seed always gives the
 same numbers, so you can test a program and repeat its results.</p>
-<p>WasBas starts every program with the seed 0. Without a Randomize statement, a program therefore draws the same numbers
+<p>WasBas starts every program with the seed 0. Without a <a class="wbm-xref" href="#ref-randomize" data-anchor="ref-randomize">Randomize</a> statement, a program therefore draws the same numbers
 on every run. The first example repeats a sequence by seeding the generator again:</p>
 <figure class="wbm-example" data-example="math-12" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Repeatable random numbers</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
@@ -298,7 +298,7 @@ on every run. The first example repeats a sequence by seeding the generator agai
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;same first number: &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-fn">Rnd</span>() <span class="hl-op">=</span> first)</code></pre>
 <pre class="wbm-output">same first number: True</pre>
 </figure>
-<p>The second example shows the range. Every value of Rnd lies in the half-open range from 0 up to 1:</p>
+<p>The second example shows the range. Every value of <a class="wbm-xref" href="#ref-rnd" data-anchor="ref-rnd">Rnd</a> lies in the half-open range from 0 up to 1:</p>
 <figure class="wbm-example" data-example="math-13" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Rnd stays in its range</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Rnd gives numbers from 0 up to, but not including, 1</span>
@@ -336,9 +336,9 @@ before it is used as an index into an array:</p>
 <pre class="wbm-output">faces that never came up: 0
 rolls counted: 600</pre>
 </figure>
-<p>Rnd also takes an argument, and the argument decides what happens. A negative argument reseeds the generator with
+<p><a class="wbm-xref" href="#ref-rnd" data-anchor="ref-rnd">Rnd</a> also takes an argument, and the argument decides what happens. A negative argument reseeds the generator with
 that number and then draws. An argument of 0 returns the last number again, and a positive argument draws the next
-number, as an ordinary Rnd does. The following program uses both special forms:</p>
+number, as an ordinary <a class="wbm-xref" href="#ref-rnd" data-anchor="ref-rnd">Rnd</a> does. The following program uses both special forms:</p>
 <figure class="wbm-example" data-example="math-15" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Rnd with an argument</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Rnd(-42) seeds the generator and draws; Rnd(0) repeats the last number</span>
@@ -353,7 +353,7 @@ new number: True</pre>
 </figure>
 <aside class="wbm-callout wbm-callout-warning">
 <p class="wbm-callout-title">Warning</p>
-<p>Randomize without an argument seeds the generator from Timer, so the numbers change from run to run. Use a
+<p><a class="wbm-xref" href="#ref-randomize" data-anchor="ref-randomize">Randomize</a> without an argument seeds the generator from Timer, so the numbers change from run to run. Use a
 fixed seed, such as <code>Randomize 42</code>, whenever the results must be repeatable, for tests and for examples in documents.</p>
 </aside>
 <h2 id="math--common-mistakes">Common mistakes</h2>
@@ -385,8 +385,8 @@ warning WB3101.</li>
 <li>Sqr, <a class="wbm-xref" href="#ref-exp" data-anchor="ref-exp">Exp</a>, <a class="wbm-xref" href="#ref-log" data-anchor="ref-log">Log</a>, Sin, <a class="wbm-xref" href="#ref-cos" data-anchor="ref-cos">Cos</a>, Tan and <a class="wbm-xref" href="#ref-atn" data-anchor="ref-atn">Atn</a> return <code>Double</code> values. Sqr and <a class="wbm-xref" href="#ref-log" data-anchor="ref-log">Log</a> raise
 error 5 outside their domain.</li>
 <li><a class="wbm-xref" href="#ref-min" data-anchor="ref-min">Min</a> and <a class="wbm-xref" href="#ref-max" data-anchor="ref-max">Max</a> return the smaller or larger of two numbers of the same type.</li>
-<li>Rnd returns a number from 0 up to, but not including, 1. Randomize with a seed repeats a sequence.
-A program without Randomize uses the seed 0.</li>
+<li><a class="wbm-xref" href="#ref-rnd" data-anchor="ref-rnd">Rnd</a> returns a number from 0 up to, but not including, 1. <a class="wbm-xref" href="#ref-randomize" data-anchor="ref-randomize">Randomize</a> with a seed repeats a sequence.
+A program without <a class="wbm-xref" href="#ref-randomize" data-anchor="ref-randomize">Randomize</a> uses the seed 0.</li>
 </ul>
 <h2 id="math--exercises">Exercises</h2>
 <ol>
@@ -395,7 +395,7 @@ rounding function does in the section on trigonometry.</li>
 <li>Convert 25 degrees Celsius to Fahrenheit with the formula <code>F = C * 9 / 5 + 32</code>, and print the result as
 <code>fahrenheit: 77</code>.</li>
 <li>The sides of a right triangle are 3 and 4. Use Sqr to compute the hypotenuse and print <code>distance: 5</code>.</li>
-<li>Use Randomize with the seed 99 to toss a coin 100 times, with Rnd and <a class="wbm-xref" href="#ref-cint" data-anchor="ref-cint">CInt</a> on each toss. Count the heads and
+<li>Use <a class="wbm-xref" href="#ref-randomize" data-anchor="ref-randomize">Randomize</a> with the seed 99 to toss a coin 100 times, with <a class="wbm-xref" href="#ref-rnd" data-anchor="ref-rnd">Rnd</a> and <a class="wbm-xref" href="#ref-cint" data-anchor="ref-cint">CInt</a> on each toss. Count the heads and
 the tails, and print <code>heads and tails make 100: True</code>.</li>
 <li>Write a function <code>Clamp(value As Double, low As Double, high As Double) As Double</code> that returns <code>value</code> limited to the
 range from <code>low</code> to <code>high</code>, using <a class="wbm-xref" href="#ref-min" data-anchor="ref-min">Min</a> and <a class="wbm-xref" href="#ref-max" data-anchor="ref-max">Max</a>. Print <code>clamped: 100</code> for <code>Clamp(150, 0, 100)</code> and

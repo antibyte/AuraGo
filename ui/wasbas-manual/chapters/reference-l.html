@@ -52,7 +52,7 @@ grid columns: 0 to 4</pre>
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 9: Subscript out of range.</p>
 </figure>
 <h4 id="ref-lbound--see-also">See also</h4>
-<p>UBound · <a class="wbm-xref" href="#ref-erase" data-anchor="ref-erase">Erase</a> · ReDim · <a class="wbm-xref" href="#arrays" data-anchor="arrays">arrays</a></p>
+<p>UBound · <a class="wbm-xref" href="#ref-erase" data-anchor="ref-erase">Erase</a> · <a class="wbm-xref" href="#ref-redim" data-anchor="ref-redim">ReDim</a> · <a class="wbm-xref" href="#arrays" data-anchor="arrays">arrays</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-lcase">
 <h2 id="ref-lcase">LCase</h2>
@@ -121,7 +121,7 @@ mixed 123</pre>
 <h4 id="ref-left--remarks">Remarks</h4>
 <ul>
 <li><code>Left(s, 0)</code> is the empty string.</li>
-<li>Right and <a class="wbm-xref" href="#ref-mid" data-anchor="ref-mid">Mid</a> cut other parts of the text. <a class="wbm-xref" href="#ref-len" data-anchor="ref-len">Len</a> gives the length that <em>n</em> is compared with.</li>
+<li><a class="wbm-xref" href="#ref-right" data-anchor="ref-right">Right</a> and <a class="wbm-xref" href="#ref-mid" data-anchor="ref-mid">Mid</a> cut other parts of the text. <a class="wbm-xref" href="#ref-len" data-anchor="ref-len">Len</a> gives the length that <em>n</em> is compared with.</li>
 </ul>
 <h4 id="ref-left--example">Example</h4>
 <figure class="wbm-example" data-example="reference-l-4" data-mode="run">
@@ -143,7 +143,7 @@ WasBas</pre>
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
 </figure>
 <h4 id="ref-left--see-also">See also</h4>
-<p>Right · <a class="wbm-xref" href="#ref-mid" data-anchor="ref-mid">Mid</a> · <a class="wbm-xref" href="#ref-len" data-anchor="ref-len">Len</a> · <a class="wbm-xref" href="#strings" data-anchor="strings">strings</a></p>
+<p><a class="wbm-xref" href="#ref-right" data-anchor="ref-right">Right</a> · <a class="wbm-xref" href="#ref-mid" data-anchor="ref-mid">Mid</a> · <a class="wbm-xref" href="#ref-len" data-anchor="ref-len">Len</a> · <a class="wbm-xref" href="#strings" data-anchor="strings">strings</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-len">
 <h2 id="ref-len">Len</h2>
@@ -258,7 +258,7 @@ length of LF: 1</pre>
 <ul>
 <li><em>x1</em>, <em>y1</em> — the start point, in pixels, as <code>Double</code> values.</li>
 <li><em>x2</em>, <em>y2</em> — the end point, in pixels, as <code>Double</code> values.</li>
-<li><em>color</em> — the colour, in the form <code>&amp;HRRGGBB</code> that RGB returns.</li>
+<li><em>color</em> — the colour, in the form <code>&amp;HRRGGBB</code> that <a class="wbm-xref" href="#ref-rgb" data-anchor="ref-rgb">RGB</a> returns.</li>
 </ul>
 <h4 id="ref-line--errors">Errors</h4>
 <p>None.</p>
@@ -284,7 +284,7 @@ is 640 by 360 pixels unless Screen set another size.</li>
 <img class="wbm-shot" src="/wasbas-manual/img/ex-659142ea1fb27dc7.png" alt="Screenshot of Lines of two widths" width="320" height="180">
 </figure>
 <h4 id="ref-line--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-linewidth" data-anchor="ref-linewidth">LineWidth</a> · <a class="wbm-xref" href="#ref-pset" data-anchor="ref-pset">PSet</a> · Rect · <a class="wbm-xref" href="#ref-circle" data-anchor="ref-circle">Circle</a> · <a class="wbm-xref" href="#drawing-commands" data-anchor="drawing-commands">drawing-commands</a></p>
+<p><a class="wbm-xref" href="#ref-linewidth" data-anchor="ref-linewidth">LineWidth</a> · <a class="wbm-xref" href="#ref-pset" data-anchor="ref-pset">PSet</a> · <a class="wbm-xref" href="#ref-rect" data-anchor="ref-rect">Rect</a> · <a class="wbm-xref" href="#ref-circle" data-anchor="ref-circle">Circle</a> · <a class="wbm-xref" href="#drawing-commands" data-anchor="drawing-commands">drawing-commands</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-lineinput">
 <h2 id="ref-lineinput">LineInput</h2>
@@ -378,7 +378,7 @@ length 6</pre>
 <img class="wbm-shot" src="/wasbas-manual/img/ex-73569e5e5eec44be.png" alt="Screenshot of Outlines at width 4" width="320" height="180">
 </figure>
 <h4 id="ref-linewidth--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-line" data-anchor="ref-line">Line</a> · Rect · <a class="wbm-xref" href="#ref-circle" data-anchor="ref-circle">Circle</a> · <a class="wbm-xref" href="#drawing-commands" data-anchor="drawing-commands">drawing-commands</a></p>
+<p><a class="wbm-xref" href="#ref-line" data-anchor="ref-line">Line</a> · <a class="wbm-xref" href="#ref-rect" data-anchor="ref-rect">Rect</a> · <a class="wbm-xref" href="#ref-circle" data-anchor="ref-circle">Circle</a> · <a class="wbm-xref" href="#drawing-commands" data-anchor="drawing-commands">drawing-commands</a></p>
 </section>
 <section class="wbm-entry" data-anchor="cls-list">
 <h2 id="cls-list">List</h2>
@@ -1097,7 +1097,7 @@ pass 3</pre>
 <h4 id="ref-ltrim--remarks">Remarks</h4>
 <ul>
 <li>Only the space character (code 32) is removed. Tabs and other whitespace stay.</li>
-<li>The trailing spaces at the end stay. RTrim removes them, and Trim removes both kinds.</li>
+<li>The trailing spaces at the end stay. <a class="wbm-xref" href="#ref-rtrim" data-anchor="ref-rtrim">RTrim</a> removes them, and Trim removes both kinds.</li>
 </ul>
 <h4 id="ref-ltrim--example">Example</h4>
 <figure class="wbm-example" data-example="reference-l-37" data-mode="run">
@@ -1110,6 +1110,6 @@ pass 3</pre>
 [WasBas]</pre>
 </figure>
 <h4 id="ref-ltrim--see-also">See also</h4>
-<p>RTrim · Trim · <a class="wbm-xref" href="#ref-len" data-anchor="ref-len">Len</a> · <a class="wbm-xref" href="#strings" data-anchor="strings">strings</a></p>
+<p><a class="wbm-xref" href="#ref-rtrim" data-anchor="ref-rtrim">RTrim</a> · Trim · <a class="wbm-xref" href="#ref-len" data-anchor="ref-len">Len</a> · <a class="wbm-xref" href="#strings" data-anchor="strings">strings</a></p>
 </section>
 </article>

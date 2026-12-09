@@ -10,7 +10,7 @@ chapters. <a class="wbm-xref" href="#drawing" data-anchor="drawing">drawing</a> 
 in a book. Every coordinate is measured in pixels, and it may have a fraction. A shape with fractional coordinates is drawn at
 that exact position, so its edges blend into the background. <code>PSet</code> is the exception: it takes the whole pixel that contains the
 point, so a point at 10.7 and 20.2 paints the pixel at 10 and 20.</p>
-<p>A color is one <code>Integer</code>. RGB builds it from red, green and blue values from 0 to 255, and the result has the form
+<p>A color is one <code>Integer</code>. <a class="wbm-xref" href="#ref-rgb" data-anchor="ref-rgb">RGB</a> builds it from red, green and blue values from 0 to 255, and the result has the form
 <code>&amp;HRRGGBB</code>. Only the lowest 24 bits count, so the top 8 bits are ignored. There is no depth order: later drawing always paints
 over earlier drawing.</p>
 <p>The next program paints a gradient one pixel at a time. Each column has its own red and green values, and each row has its own

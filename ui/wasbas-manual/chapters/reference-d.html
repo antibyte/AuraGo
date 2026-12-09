@@ -6,7 +6,7 @@ rules and an example.</p>
 <h2 id="ref-data">Data</h2>
 <p><em>Statement</em></p>
 <pre class="wbm-syntax">Data <var>item</var> <span class="wbm-opt">[, <var>item</var> ...]</span></pre>
-<p>Lists constant numbers and strings for Read. The items of all <code>Data</code> statements form one list, in the order in
+<p>Lists constant numbers and strings for <a class="wbm-xref" href="#ref-read" data-anchor="ref-read">Read</a>. The items of all <code>Data</code> statements form one list, in the order in
 which the statements stand in the program.</p>
 <h4 id="ref-data--parameters">Parameters</h4>
 <ul>
@@ -17,13 +17,13 @@ is a compile error.</li>
 <ul>
 <li>Compile error WB1010 when an item is neither a number nor a string, for example a name or an expression such as
 <code>1 + 2</code>.</li>
-<li>Runtime error rt4 (Out of DATA) when Read needs an item after the last one in the list.</li>
-<li>Runtime error rt13 (Type mismatch) when Read takes a string item into a numeric variable.</li>
+<li>Runtime error rt4 (Out of DATA) when <a class="wbm-xref" href="#ref-read" data-anchor="ref-read">Read</a> needs an item after the last one in the list.</li>
+<li>Runtime error rt13 (Type mismatch) when <a class="wbm-xref" href="#ref-read" data-anchor="ref-read">Read</a> takes a string item into a numeric variable.</li>
 </ul>
 <h4 id="ref-data--remarks">Remarks</h4>
 <ul>
 <li>A <code>Data</code> statement can stand anywhere in the module, before or after the code that reads it.</li>
-<li>Read takes the items in order, and each <code>Read</code> continues after the last item it took. Restore moves back to
+<li><a class="wbm-xref" href="#ref-read" data-anchor="ref-read">Read</a> takes the items in order, and each <code>Read</code> continues after the last item it took. <a class="wbm-xref" href="#ref-restore" data-anchor="ref-restore">Restore</a> moves back to
 the first item, or to the first item after a label.</li>
 <li>A number is stored as a <code>Double</code> and converted when it is read. Reading it into an <code>Integer</code> variable converts it;
 reading it into a <code>String</code> variable gives the text as it was written in the <code>Data</code> statement.</li>
@@ -62,7 +62,7 @@ total: 2.5</pre>
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 4: Out of DATA.</p>
 </figure>
 <h4 id="ref-data--see-also">See also</h4>
-<p>Read · Restore · <a class="wbm-xref" href="#ref-dim" data-anchor="ref-dim">Dim</a> · <a class="wbm-xref" href="#data" data-anchor="data">data</a></p>
+<p><a class="wbm-xref" href="#ref-read" data-anchor="ref-read">Read</a> · <a class="wbm-xref" href="#ref-restore" data-anchor="ref-restore">Restore</a> · <a class="wbm-xref" href="#ref-dim" data-anchor="ref-dim">Dim</a> · <a class="wbm-xref" href="#data" data-anchor="data">data</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-deltatime">
 <h2 id="ref-deltatime">DeltaTime</h2>
@@ -130,7 +130,7 @@ default. <code>Static</code> declares a local variable that keeps its value betw
 <ul>
 <li><em>name</em> — the name of the variable or array. Names are not case-sensitive.</li>
 <li><em>bounds</em> — the size of an array: <code>(10)</code> gives the indexes 0 to 10, <code>(1 To 3)</code> gives 1 to 3, and <code>(2, 3)</code> gives two
-dimensions. An empty pair <code>()</code> declares a dynamic array with no elements yet, which ReDim sets.</li>
+dimensions. An empty pair <code>()</code> declares a dynamic array with no elements yet, which <a class="wbm-xref" href="#ref-redim" data-anchor="ref-redim">ReDim</a> sets.</li>
 <li><em>type</em> — the type of the variable. <code>As New</code> followed by a class name and arguments creates an object at once.</li>
 <li><em>value</em> — the starting value. Without <code>As</code>, the type comes from the value. A <code>Static</code> value must be a constant.</li>
 </ul>
@@ -196,7 +196,7 @@ calls: 2, fresh: 1</pre>
 <p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2009</code>.</p>
 </figure>
 <h4 id="ref-dim--see-also">See also</h4>
-<p>ReDim · <a class="wbm-xref" href="#ref-erase" data-anchor="ref-erase">Erase</a> · <a class="wbm-xref" href="#ref-const" data-anchor="ref-const">Const</a> · Static · Shared · <a class="wbm-xref" href="#variables" data-anchor="variables">variables</a></p>
+<p><a class="wbm-xref" href="#ref-redim" data-anchor="ref-redim">ReDim</a> · <a class="wbm-xref" href="#ref-erase" data-anchor="ref-erase">Erase</a> · <a class="wbm-xref" href="#ref-const" data-anchor="ref-const">Const</a> · Static · Shared · <a class="wbm-xref" href="#variables" data-anchor="variables">variables</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-directcast">
 <h2 id="ref-directcast">DirectCast</h2>
@@ -527,7 +527,7 @@ is 16 pixels when the program does not set it.</p>
 <p>None.</p>
 <h4 id="ref-drawtext--remarks">Remarks</h4>
 <ul>
-<li>Build the colour with RGB, as for the shapes.</li>
+<li>Build the colour with <a class="wbm-xref" href="#ref-rgb" data-anchor="ref-rgb">RGB</a>, as for the shapes.</li>
 <li>To write numbers, join them to text with <code>&amp;</code>, as in <code>DrawText 4, 4, &quot;Score &quot; &amp; score</code>.</li>
 <li>The chapter <a class="wbm-xref" href="#text-graphics" data-anchor="text-graphics">text-graphics</a> covers text on the graphics screen.</li>
 </ul>
@@ -544,6 +544,6 @@ is 16 pixels when the program does not set it.</p>
 <img class="wbm-shot" src="/wasbas-manual/img/ex-d2a60012c2d5e72a.png" alt="Screenshot of Text in two sizes" width="320" height="180">
 </figure>
 <h4 id="ref-drawtext--see-also">See also</h4>
-<p>TextSize · RGB · <a class="wbm-xref" href="#ref-print" data-anchor="ref-print">Print</a> · <a class="wbm-xref" href="#text-graphics" data-anchor="text-graphics">text-graphics</a></p>
+<p>TextSize · <a class="wbm-xref" href="#ref-rgb" data-anchor="ref-rgb">RGB</a> · <a class="wbm-xref" href="#ref-print" data-anchor="ref-print">Print</a> · <a class="wbm-xref" href="#text-graphics" data-anchor="text-graphics">text-graphics</a></p>
 </section>
 </article>
