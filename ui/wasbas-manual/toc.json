@@ -2612,6 +2612,85 @@
               "level": 3
             }
           ]
+        },
+        {
+          "id": "text-graphics",
+          "label": "25",
+          "title": "Text on the graphics screen",
+          "summary": "Draw labels, scores and messages on the graphics screen with DrawText, and choose their size with TextSize.",
+          "file": "chapters/text-graphics.html",
+          "sections": [
+            {
+              "id": "text-graphics--drawing-a-line-of-text",
+              "title": "Drawing a line of text",
+              "level": 2
+            },
+            {
+              "id": "text-graphics--text-size",
+              "title": "Text size",
+              "level": 2
+            },
+            {
+              "id": "text-graphics--text-and-the-camera",
+              "title": "Text and the camera",
+              "level": 2
+            },
+            {
+              "id": "text-graphics--text-that-changes-every-frame",
+              "title": "Text that changes every frame",
+              "level": 2
+            },
+            {
+              "id": "text-graphics--common-mistakes",
+              "title": "Common mistakes",
+              "level": 2
+            },
+            {
+              "id": "text-graphics--a-text-size-that-is-too-small",
+              "title": "A text size that is too small",
+              "level": 3
+            },
+            {
+              "id": "text-graphics--summary",
+              "title": "Summary",
+              "level": 2
+            },
+            {
+              "id": "text-graphics--exercises",
+              "title": "Exercises",
+              "level": 2
+            },
+            {
+              "id": "text-graphics--solutions",
+              "title": "Solutions",
+              "level": 2
+            },
+            {
+              "id": "text-graphics--exercise-1",
+              "title": "Exercise 1",
+              "level": 3
+            },
+            {
+              "id": "text-graphics--exercise-2",
+              "title": "Exercise 2",
+              "level": 3
+            },
+            {
+              "id": "text-graphics--exercise-3",
+              "title": "Exercise 3",
+              "level": 3
+            },
+            {
+              "id": "text-graphics--exercise-4",
+              "title": "Exercise 4",
+              "level": 3
+            },
+            {
+              "id": "text-graphics--exercise-5",
+              "title": "Exercise 5",
+              "level": 3
+            }
+          ]
         }
       ]
     },

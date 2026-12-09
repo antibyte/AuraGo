@@ -1,0 +1,185 @@
+<article class="wbm-chapter" data-chapter="text-graphics" data-part="media">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Chapter 25</p><h1 id="text-graphics">Text on the graphics screen</h1><p class="wbm-chapter-summary">Draw labels, scores and messages on the graphics screen with DrawText, and choose their size with TextSize.</p></header>
+<p>A game needs more than shapes. It needs a score, a message and a title, and those are text. <code>DrawText</code> puts one line of text on
+the graphics screen, in a color of your choice, at a position you give. <code>TextSize</code> chooses the size of the letters for the text
+that follows. This chapter explains both commands, the way the camera changes text, and the errors that the two commands can
+raise.</p>
+<p>The text console of the window is a different thing. <code>Print</code> writes to the console, which a graphics program hides while the
+graphics screen is open. A label that belongs in a picture is drawn with <code>DrawText</code>, and <code>Print</code> is for messages to the
+programmer. <a class="wbm-xref" href="#screen" data-anchor="screen">screen</a> explains when the graphics screen opens.</p>
+<h2 id="text-graphics--drawing-a-line-of-text">Drawing a line of text</h2>
+<p><code>DrawText x, y, text</code> draws the string <em>text</em> with its top left corner at the point <em>x</em>, <em>y</em>. The optional fourth argument is
+the color, and it is white when you leave it out:</p>
+<pre class="wbm-syntax">DrawText <var>x</var>, <var>y</var>, <var>text</var> <span class="wbm-opt">[, <var>color</var>]</span></pre>
+<p><code>DrawText</code> draws one line. It has no notion of a cursor, and it does not wrap long text to the next line. Each call places its
+text at the position it is given, so a second line needs a second call with a larger <em>y</em>. The next program draws three labels,
+two of them in colors and one in the default white:</p>
+<figure class="wbm-example" data-example="text-graphics-1" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Text in the picture</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' DrawText puts one line of text at a position, in a color of your choice</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">120</span>
+<span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">12</span>, <span class="hl-num">16</span>, <span class="hl-num">28</span>)
+<span class="hl-fn">DrawText</span> <span class="hl-num">20</span>, <span class="hl-num">20</span>, <span class="hl-str">&quot;SCORE 1250&quot;</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">220</span>, <span class="hl-num">120</span>)
+<span class="hl-fn">DrawText</span> <span class="hl-num">20</span>, <span class="hl-num">50</span>, <span class="hl-str">&quot;LIVES 3&quot;</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">120</span>, <span class="hl-num">110</span>)
+<span class="hl-fn">DrawText</span> <span class="hl-num">20</span>, <span class="hl-num">80</span>, <span class="hl-str">&quot;White by default&quot;</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-1d759a557fa808d0.png" alt="Screenshot of Text in the picture" width="320" height="120">
+</figure>
+<p>The text argument is a <code>String</code>. A number must become text before it can be drawn, and the <code>&amp;</code> operator does that, as in
+<code>&quot;SCORE &quot; &amp; score</code>. Unlike <code>Print</code>, the <code>&amp;</code> operator does not put a space in front of a positive number, so write the space in
+the text yourself, as the example does after <code>SCORE</code>. An empty string draws nothing.</p>
+<p>The font is the generic monospace font of the browser. Its letters, and the space they take on the screen, depend on the system.
+WasBas has no command that returns the width of a text, so a program that centers a label must leave some room for the difference.</p>
+<h2 id="text-graphics--text-size">Text size</h2>
+<p><code>TextSize size</code> sets the height of the letters in pixels, for every later <code>DrawText</code> until the next <code>TextSize</code>. It takes a size
+from 6 to 128, and the default is 16. A size outside that range raises runtime error 5, and the program stops at that line.</p>
+<figure class="wbm-example" data-example="text-graphics-2" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Text sizes</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' TextSize changes the size of the next DrawText calls</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">12</span>, <span class="hl-num">16</span>, <span class="hl-num">28</span>)
+<span class="hl-fn">TextSize</span> <span class="hl-num">8</span>
+<span class="hl-fn">DrawText</span> <span class="hl-num">10</span>, <span class="hl-num">10</span>, <span class="hl-str">&quot;Size 8: the quick brown fox&quot;</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">255</span>, <span class="hl-num">255</span>)
+<span class="hl-fn">TextSize</span> <span class="hl-num">16</span>
+<span class="hl-fn">DrawText</span> <span class="hl-num">10</span>, <span class="hl-num">40</span>, <span class="hl-str">&quot;Size 16: the quick brown fox&quot;</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">255</span>, <span class="hl-num">255</span>)
+<span class="hl-fn">TextSize</span> <span class="hl-num">32</span>
+<span class="hl-fn">DrawText</span> <span class="hl-num">10</span>, <span class="hl-num">80</span>, <span class="hl-str">&quot;Size 32&quot;</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">255</span>, <span class="hl-num">255</span>)
+<span class="hl-fn">TextSize</span> <span class="hl-num">64</span>
+<span class="hl-fn">DrawText</span> <span class="hl-num">10</span>, <span class="hl-num">108</span>, <span class="hl-str">&quot;64&quot;</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">255</span>, <span class="hl-num">255</span>)</code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-e121aa7b75f84901.png" alt="Screenshot of Text sizes" width="320" height="180">
+</figure>
+<p>The size counts pixels of the graphics screen. When the window scales the picture, the text grows and shrinks with it, like
+everything else on the screen. A large title such as <code>TextSize 32</code> is usually a good choice for a heading, and a small size
+such as 8 suits a footnote. The example uses a size of 64 for the largest text, with a position that keeps it inside the screen.</p>
+<h2 id="text-graphics--text-and-the-camera">Text and the camera</h2>
+<p><code>DrawText</code> is a drawing command like any other, so the camera applies to it. Text drawn while a camera is on turns and scales with
+the world. A <code>TextSize</code> of 16 under a camera with a zoom of 2 gives letters that are 32 pixels high. Line widths scale in the same
+way. A label that belongs on the screen, such as a score, must be drawn after <code>CameraOff</code>, as camera explains:</p>
+<figure class="wbm-example" data-example="text-graphics-3" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A label that follows the camera</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The camera zooms the first label; the second label is drawn after CameraOff</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">12</span>, <span class="hl-num">16</span>, <span class="hl-num">28</span>)
+<span class="hl-fn">Camera</span> <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">2</span>
+<span class="hl-fn">DrawText</span> <span class="hl-op">-</span><span class="hl-num">40</span>, <span class="hl-op">-</span><span class="hl-num">20</span>, <span class="hl-str">&quot;ZOOMED&quot;</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">220</span>, <span class="hl-num">120</span>)
+<span class="hl-fn">CameraOff</span>
+<span class="hl-fn">DrawText</span> <span class="hl-num">10</span>, <span class="hl-num">150</span>, <span class="hl-str">&quot;NOT ZOOMED&quot;</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">255</span>, <span class="hl-num">255</span>)</code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-a26bd4b5a105b9db.png" alt="Screenshot of A label that follows the camera" width="320" height="180">
+</figure>
+<p>The first label sits 40 units to the left of the center and 20 units above it, so the zoom of 2 puts it 80 pixels to the left of
+the center and 40 pixels above it. The second label is drawn after <code>CameraOff</code>, so it sits at the position that it names.</p>
+<h2 id="text-graphics--text-that-changes-every-frame">Text that changes every frame</h2>
+<p>A label that changes in an animation is drawn again in every frame. The program clears the screen, draws the label with the new
+value, and calls <code>Flip</code>. The value of the label is always the current one, because nothing of the old label survives the <code>Cls</code>:</p>
+<figure class="wbm-example" data-example="text-graphics-4" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A label that counts frames</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The label is drawn again in every frame, so it counts up</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">240</span>, <span class="hl-num">80</span>
+<span class="hl-kw">Dim</span> frame <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> frame <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">60</span>
+    <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">12</span>, <span class="hl-num">16</span>, <span class="hl-num">28</span>)
+    <span class="hl-fn">DrawText</span> <span class="hl-num">12</span>, <span class="hl-num">12</span>, <span class="hl-str">&quot;FRAME &quot;</span> <span class="hl-op">&amp;</span> frame, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">230</span>, <span class="hl-num">150</span>)
+    <span class="hl-fn">DrawText</span> <span class="hl-num">12</span>, <span class="hl-num">44</span>, <span class="hl-str">&quot;of 60&quot;</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">170</span>, <span class="hl-num">200</span>, <span class="hl-num">255</span>)
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Next</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-69fa279249023ec6.png" alt="Screenshot of A label that counts frames" width="240" height="80">
+</figure>
+<p>The picture shows frame 60, the last one.</p>
+<h2 id="text-graphics--common-mistakes">Common mistakes</h2>
+<h3 id="text-graphics--a-text-size-that-is-too-small">A text size that is too small</h3>
+<p>The smallest size is 6 pixels. A size of 4 raises runtime error 5 at the <code>TextSize</code> line, and the <code>DrawText</code> after it never runs:</p>
+<figure class="wbm-example" data-example="text-graphics-5" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A text size of 4</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: the smallest text size is 6 pixels</span>
+<span class="hl-fn">TextSize</span> <span class="hl-num">4</span>
+<span class="hl-fn">DrawText</span> <span class="hl-num">10</span>, <span class="hl-num">10</span>, <span class="hl-str">&quot;tiny&quot;</span></code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
+</figure>
+<p>Pick a size from 6 to 128. If the size comes from a calculation, keep the result inside that range with <code>Min</code> and <code>Max</code>.</p>
+<h2 id="text-graphics--summary">Summary</h2>
+<ul>
+<li><code>DrawText x, y, text [, color]</code> draws one line of text with its top left corner at <em>x</em>, <em>y</em>. The default color is white.</li>
+<li><code>DrawText</code> has no cursor and does not wrap. Each line needs its own call with its own position.</li>
+<li><code>TextSize size</code> chooses the size in pixels, from 6 to 128. The default is 16, and the size stays until the next <code>TextSize</code>.</li>
+<li>Text under a camera turns and scales with the camera. Draw screen labels after <code>CameraOff</code>.</li>
+<li>The font is the browser's generic monospace font, and WasBas has no command that measures a text.</li>
+<li><code>Print</code> writes to the text console, not to the graphics screen.</li>
+</ul>
+<h2 id="text-graphics--exercises">Exercises</h2>
+<ol>
+<li>On a 320 by 120 screen, draw the word <code>WASBAS</code> in yellow at size 32, with its top left corner at (16, 16).</li>
+<li>Draw <code>HIT</code> on every third frame and <code>MISS</code> on the others, over 30 frames.</li>
+<li>Draw <code>BIG</code> at size 128 and <code>tiny</code> at size 6 on a screen of 320 by 200 pixels.</li>
+<li>Use a loop to build the labels <code>FRAME 1</code>, <code>FRAME 2</code> and <code>FRAME 3</code>, and print each one with <code>Print</code>.</li>
+<li>Zoom the camera by 3 on a point at the center of the world, draw the label <code>MAP</code> at that point, and draw the label <code>ZOOM 3</code>
+in the top left corner after <code>CameraOff</code>.</li>
+</ol>
+<h2 id="text-graphics--solutions">Solutions</h2>
+<h3 id="text-graphics--exercise-1">Exercise 1</h3>
+<figure class="wbm-example" data-example="text-graphics-6" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 1: a title</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A yellow title in the top left corner</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">120</span>
+<span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">12</span>, <span class="hl-num">16</span>, <span class="hl-num">28</span>)
+<span class="hl-fn">TextSize</span> <span class="hl-num">32</span>
+<span class="hl-fn">DrawText</span> <span class="hl-num">16</span>, <span class="hl-num">16</span>, <span class="hl-str">&quot;WASBAS&quot;</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">220</span>, <span class="hl-num">60</span>)</code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-233fe442afd14c3f.png" alt="Screenshot of Solution 1: a title" width="320" height="120">
+</figure>
+<h3 id="text-graphics--exercise-2">Exercise 2</h3>
+<p>A <code>Mod</code> test on the frame number chooses the word. The word is drawn in each frame, so only the last one stays visible:</p>
+<figure class="wbm-example" data-example="text-graphics-7" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 2: hit or miss</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Every third frame shows HIT, the others show MISS</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">240</span>, <span class="hl-num">80</span>
+<span class="hl-kw">Dim</span> frame <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> frame <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">30</span>
+    <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">12</span>, <span class="hl-num">16</span>, <span class="hl-num">28</span>)
+    <span class="hl-kw">If</span> frame <span class="hl-kw">Mod</span> <span class="hl-num">3</span> <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span>
+        <span class="hl-fn">DrawText</span> <span class="hl-num">40</span>, <span class="hl-num">28</span>, <span class="hl-str">&quot;HIT&quot;</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">120</span>, <span class="hl-num">255</span>, <span class="hl-num">150</span>)
+    <span class="hl-kw">Else</span>
+        <span class="hl-fn">DrawText</span> <span class="hl-num">40</span>, <span class="hl-num">28</span>, <span class="hl-str">&quot;MISS&quot;</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">120</span>, <span class="hl-num">110</span>)
+    <span class="hl-kw">End</span> <span class="hl-kw">If</span>
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Next</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-dff7a3cd905912c6.png" alt="Screenshot of Solution 2: hit or miss" width="240" height="80">
+</figure>
+<p>The picture shows frame 30, which is a multiple of 3, so it shows <code>HIT</code>.</p>
+<h3 id="text-graphics--exercise-3">Exercise 3</h3>
+<p>The size 128 text is tall, so it starts at y = 20, and the small text sits below it:</p>
+<figure class="wbm-example" data-example="text-graphics-8" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 3: the largest and the smallest text</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The largest text size and the smallest one on the same screen</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">200</span>
+<span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">12</span>, <span class="hl-num">16</span>, <span class="hl-num">28</span>)
+<span class="hl-fn">TextSize</span> <span class="hl-num">128</span>
+<span class="hl-fn">DrawText</span> <span class="hl-num">20</span>, <span class="hl-num">20</span>, <span class="hl-str">&quot;BIG&quot;</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">255</span>, <span class="hl-num">255</span>)
+<span class="hl-fn">TextSize</span> <span class="hl-num">6</span>
+<span class="hl-fn">DrawText</span> <span class="hl-num">20</span>, <span class="hl-num">180</span>, <span class="hl-str">&quot;tiny&quot;</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">255</span>, <span class="hl-num">255</span>)</code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-679aa345bd636d55.png" alt="Screenshot of Solution 3: the largest and the smallest text" width="320" height="200">
+</figure>
+<h3 id="text-graphics--exercise-4">Exercise 4</h3>
+<figure class="wbm-example" data-example="text-graphics-9" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 4: labels in a loop</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Build the labels with &amp; and print each one</span>
+<span class="hl-kw">Dim</span> frame <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> frame <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">3</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;FRAME &quot;</span> <span class="hl-op">&amp;</span> frame
+<span class="hl-kw">Next</span></code></pre>
+<pre class="wbm-output">FRAME 1
+FRAME 2
+FRAME 3</pre>
+</figure>
+<h3 id="text-graphics--exercise-5">Exercise 5</h3>
+<p>The center of the world is at the center of the screen. The label <code>MAP</code> is drawn under the camera, so it grows three times, and
+the label <code>ZOOM 3</code> is drawn after <code>CameraOff</code>, so it keeps its size:</p>
+<figure class="wbm-example" data-example="text-graphics-10" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 5: a map label and a zoom label</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A label at the center of the world, zoomed, and a HUD label after CameraOff</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">12</span>, <span class="hl-num">16</span>, <span class="hl-num">28</span>)
+<span class="hl-fn">Camera</span> <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">3</span>
+<span class="hl-fn">DrawText</span> <span class="hl-op">-</span><span class="hl-num">20</span>, <span class="hl-op">-</span><span class="hl-num">8</span>, <span class="hl-str">&quot;MAP&quot;</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">220</span>, <span class="hl-num">120</span>)
+<span class="hl-fn">CameraOff</span>
+<span class="hl-fn">DrawText</span> <span class="hl-num">8</span>, <span class="hl-num">8</span>, <span class="hl-str">&quot;ZOOM 3&quot;</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">255</span>, <span class="hl-num">255</span>)</code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-114087ffeafc4068.png" alt="Screenshot of Solution 5: a map label and a zoom label" width="320" height="180">
+</figure>
+</article>

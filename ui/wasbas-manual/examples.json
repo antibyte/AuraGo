@@ -9797,6 +9797,226 @@
       "image": "img/ex-4605d14f037706dd.png"
     },
     {
+      "id": "text-graphics-1",
+      "chapter": "text-graphics",
+      "source": "en/25-text-graphics.md",
+      "line": 29,
+      "title": "Text in the picture",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' DrawText puts one line of text at a position, in a color of your choice\nScreen 320, 120\nCls RGB(12, 16, 28)\nDrawText 20, 20, \"SCORE 1250\", RGB(255, 220, 120)\nDrawText 20, 50, \"LIVES 3\", RGB(255, 120, 110)\nDrawText 20, 80, \"White by default\"\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-1d759a557fa808d0.png"
+    },
+    {
+      "id": "text-graphics-2",
+      "chapter": "text-graphics",
+      "source": "en/25-text-graphics.md",
+      "line": 50,
+      "title": "Text sizes",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' TextSize changes the size of the next DrawText calls\nScreen 320, 180\nCls RGB(12, 16, 28)\nTextSize 8\nDrawText 10, 10, \"Size 8: the quick brown fox\", RGB(255, 255, 255)\nTextSize 16\nDrawText 10, 40, \"Size 16: the quick brown fox\", RGB(255, 255, 255)\nTextSize 32\nDrawText 10, 80, \"Size 32\", RGB(255, 255, 255)\nTextSize 64\nDrawText 10, 108, \"64\", RGB(255, 255, 255)\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-e121aa7b75f84901.png"
+    },
+    {
+      "id": "text-graphics-3",
+      "chapter": "text-graphics",
+      "source": "en/25-text-graphics.md",
+      "line": 74,
+      "title": "A label that follows the camera",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The camera zooms the first label; the second label is drawn after CameraOff\nScreen 320, 180\nCls RGB(12, 16, 28)\nCamera 0, 0, 2\nDrawText -40, -20, \"ZOOMED\", RGB(255, 220, 120)\nCameraOff\nDrawText 10, 150, \"NOT ZOOMED\", RGB(255, 255, 255)\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-a26bd4b5a105b9db.png"
+    },
+    {
+      "id": "text-graphics-4",
+      "chapter": "text-graphics",
+      "source": "en/25-text-graphics.md",
+      "line": 92,
+      "title": "A label that counts frames",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The label is drawn again in every frame, so it counts up\nScreen 240, 80\nDim frame As Integer\nFor frame = 1 To 60\n    Cls RGB(12, 16, 28)\n    DrawText 12, 12, \"FRAME \" & frame, RGB(255, 230, 150)\n    DrawText 12, 44, \"of 60\", RGB(170, 200, 255)\n    Flip\nNext\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 60,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-69fa279249023ec6.png"
+    },
+    {
+      "id": "text-graphics-5",
+      "chapter": "text-graphics",
+      "source": "en/25-text-graphics.md",
+      "line": 112,
+      "title": "A text size of 4",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: the smallest text size is 6 pixels\nTextSize 4\nDrawText 10, 10, \"tiny\"\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "text-graphics-6",
+      "chapter": "text-graphics",
+      "source": "en/25-text-graphics.md",
+      "line": 142,
+      "title": "Solution 1: a title",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A yellow title in the top left corner\nScreen 320, 120\nCls RGB(12, 16, 28)\nTextSize 32\nDrawText 16, 16, \"WASBAS\", RGB(255, 220, 60)\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-233fe442afd14c3f.png"
+    },
+    {
+      "id": "text-graphics-7",
+      "chapter": "text-graphics",
+      "source": "en/25-text-graphics.md",
+      "line": 154,
+      "title": "Solution 2: hit or miss",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Every third frame shows HIT, the others show MISS\nScreen 240, 80\nDim frame As Integer\nFor frame = 1 To 30\n    Cls RGB(12, 16, 28)\n    If frame Mod 3 = 0 Then\n        DrawText 40, 28, \"HIT\", RGB(120, 255, 150)\n    Else\n        DrawText 40, 28, \"MISS\", RGB(255, 120, 110)\n    End If\n    Flip\nNext\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 30,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-dff7a3cd905912c6.png"
+    },
+    {
+      "id": "text-graphics-8",
+      "chapter": "text-graphics",
+      "source": "en/25-text-graphics.md",
+      "line": 175,
+      "title": "Solution 3: the largest and the smallest text",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The largest text size and the smallest one on the same screen\nScreen 320, 200\nCls RGB(12, 16, 28)\nTextSize 128\nDrawText 20, 20, \"BIG\", RGB(255, 255, 255)\nTextSize 6\nDrawText 20, 180, \"tiny\", RGB(255, 255, 255)\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-679aa345bd636d55.png"
+    },
+    {
+      "id": "text-graphics-9",
+      "chapter": "text-graphics",
+      "source": "en/25-text-graphics.md",
+      "line": 187,
+      "title": "Solution 4: labels in a loop",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Build the labels with & and print each one\nDim frame As Integer\nFor frame = 1 To 3\n    Print \"FRAME \" & frame\nNext\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "FRAME 1\nFRAME 2\nFRAME 3\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "text-graphics-10",
+      "chapter": "text-graphics",
+      "source": "en/25-text-graphics.md",
+      "line": 205,
+      "title": "Solution 5: a map label and a zoom label",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A label at the center of the world, zoomed, and a HUD label after CameraOff\nScreen 320, 180\nCls RGB(12, 16, 28)\nCamera 0, 0, 3\nDrawText -20, -8, \"MAP\", RGB(255, 220, 120)\nCameraOff\nDrawText 8, 8, \"ZOOM 3\", RGB(255, 255, 255)\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-114087ffeafc4068.png"
+    },
+    {
       "id": "reference-f-1",
       "chapter": "reference-f",
       "source": "en/ref/f.md",

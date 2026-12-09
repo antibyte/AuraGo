@@ -1993,6 +1993,66 @@
       "chapter": "drawing-commands",
       "title": "Exercise 5"
     },
+    "text-graphics": {
+      "chapter": "text-graphics",
+      "title": "Text on the graphics screen"
+    },
+    "text-graphics--drawing-a-line-of-text": {
+      "chapter": "text-graphics",
+      "title": "Drawing a line of text"
+    },
+    "text-graphics--text-size": {
+      "chapter": "text-graphics",
+      "title": "Text size"
+    },
+    "text-graphics--text-and-the-camera": {
+      "chapter": "text-graphics",
+      "title": "Text and the camera"
+    },
+    "text-graphics--text-that-changes-every-frame": {
+      "chapter": "text-graphics",
+      "title": "Text that changes every frame"
+    },
+    "text-graphics--common-mistakes": {
+      "chapter": "text-graphics",
+      "title": "Common mistakes"
+    },
+    "text-graphics--a-text-size-that-is-too-small": {
+      "chapter": "text-graphics",
+      "title": "A text size that is too small"
+    },
+    "text-graphics--summary": {
+      "chapter": "text-graphics",
+      "title": "Summary"
+    },
+    "text-graphics--exercises": {
+      "chapter": "text-graphics",
+      "title": "Exercises"
+    },
+    "text-graphics--solutions": {
+      "chapter": "text-graphics",
+      "title": "Solutions"
+    },
+    "text-graphics--exercise-1": {
+      "chapter": "text-graphics",
+      "title": "Exercise 1"
+    },
+    "text-graphics--exercise-2": {
+      "chapter": "text-graphics",
+      "title": "Exercise 2"
+    },
+    "text-graphics--exercise-3": {
+      "chapter": "text-graphics",
+      "title": "Exercise 3"
+    },
+    "text-graphics--exercise-4": {
+      "chapter": "text-graphics",
+      "title": "Exercise 4"
+    },
+    "text-graphics--exercise-5": {
+      "chapter": "text-graphics",
+      "title": "Exercise 5"
+    },
     "reference-f": {
       "chapter": "reference-f",
       "title": "False to Function"

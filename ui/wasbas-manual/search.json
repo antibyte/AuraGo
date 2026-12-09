@@ -3986,6 +3986,126 @@
       "words": ""
     },
     {
+      "id": "text-graphics",
+      "chapter": "text-graphics",
+      "kind": "chapter",
+      "title": "Text on the graphics screen",
+      "text": "Draw labels, scores and messages on the graphics screen with DrawText, and choose their size with TextSize.",
+      "words": ""
+    },
+    {
+      "id": "text-graphics--drawing-a-line-of-text",
+      "chapter": "text-graphics",
+      "kind": "section",
+      "title": "Drawing a line of text",
+      "text": "DrawText x, y, text draws the string text with its top left corner at the point x, y. The optional fourth argument is the color, and it is white when you leave it out: DrawText draws one line. It has no notion of a cursor, and it does not wrap long text to the next line. Each call places its text a…",
+      "words": "position given so second needs larger program three labels two them in colors default number must become before can be drawn operator that as score unlike print put space front positive write yourself example after an empty nothing font generic monospace browser letters they take on screen depend system wasbas command returns width centers label some room for difference"
+    },
+    {
+      "id": "text-graphics--text-size",
+      "chapter": "text-graphics",
+      "kind": "section",
+      "title": "Text size",
+      "text": "TextSize size sets the height of the letters in pixels, for every later DrawText until the next TextSize. It takes a size from 6 to 128, and the default is 16. A size outside that range raises runtime error 5, and the program stops at that line. The size counts pixels of the graphics screen. When t…",
+      "words": "window scales picture grows shrinks with like everything else on large title such as 32 usually good choice heading small 8 suits footnote example uses 64 largest position keeps inside"
+    },
+    {
+      "id": "text-graphics--text-and-the-camera",
+      "chapter": "text-graphics",
+      "kind": "section",
+      "title": "Text and the camera",
+      "text": "DrawText is a drawing command like any other, so the camera applies to it. Text drawn while a camera is on turns and scales with the world. A TextSize of 16 under a camera with a zoom of 2 gives letters that are 32 pixels high. Line widths scale in the same way. A label that belongs on the screen,…",
+      "words": "such as score must be after cameraoff explains first sits 40 units left center 20 above puts 80 second at position names"
+    },
+    {
+      "id": "text-graphics--text-that-changes-every-frame",
+      "chapter": "text-graphics",
+      "kind": "section",
+      "title": "Text that changes every frame",
+      "text": "A label that changes in an animation is drawn again in every frame. The program clears the screen, draws the label with the new value, and calls Flip. The value of the label is always the current one, because nothing of the old label survives the Cls: The picture shows frame 60, the last one.",
+      "words": ""
+    },
+    {
+      "id": "text-graphics--common-mistakes",
+      "chapter": "text-graphics",
+      "kind": "section",
+      "title": "Common mistakes",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "text-graphics--a-text-size-that-is-too-small",
+      "chapter": "text-graphics",
+      "kind": "section",
+      "title": "A text size that is too small",
+      "text": "The smallest size is 6 pixels. A size of 4 raises runtime error 5 at the TextSize line, and the DrawText after it never runs: Pick a size from 6 to 128. If the size comes from a calculation, keep the result inside that range with Min and Max.",
+      "words": ""
+    },
+    {
+      "id": "text-graphics--summary",
+      "chapter": "text-graphics",
+      "kind": "section",
+      "title": "Summary",
+      "text": "DrawText x, y, text [, color] draws one line of text with its top left corner at x, y. The default color is white. DrawText has no cursor and does not wrap. Each line needs its own call with its own position. TextSize size chooses the size in pixels, from 6 to 128. The default is 16, and the size s…",
+      "words": "stays until next under a camera turns scales draw screen labels after cameraoff font browser generic monospace wasbas command that measures print writes console graphics"
+    },
+    {
+      "id": "text-graphics--exercises",
+      "chapter": "text-graphics",
+      "kind": "section",
+      "title": "Exercises",
+      "text": "On a 320 by 120 screen, draw the word WASBAS in yellow at size 32, with its top left corner at (16, 16). Draw HIT on every third frame and MISS on the others, over 30 frames. Draw BIG at size 128 and tiny at size 6 on a screen of 320 by 200 pixels. Use a loop to build the labels FRAME 1, FRAME 2 an…",
+      "words": "3 print each one zoom camera point center world label map that after cameraoff"
+    },
+    {
+      "id": "text-graphics--solutions",
+      "chapter": "text-graphics",
+      "kind": "section",
+      "title": "Solutions",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "text-graphics--exercise-1",
+      "chapter": "text-graphics",
+      "kind": "section",
+      "title": "Exercise 1",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "text-graphics--exercise-2",
+      "chapter": "text-graphics",
+      "kind": "section",
+      "title": "Exercise 2",
+      "text": "A Mod test on the frame number chooses the word. The word is drawn in each frame, so only the last one stays visible: The picture shows frame 30, which is a multiple of 3, so it shows HIT.",
+      "words": ""
+    },
+    {
+      "id": "text-graphics--exercise-3",
+      "chapter": "text-graphics",
+      "kind": "section",
+      "title": "Exercise 3",
+      "text": "The size 128 text is tall, so it starts at y = 20, and the small text sits below it:",
+      "words": ""
+    },
+    {
+      "id": "text-graphics--exercise-4",
+      "chapter": "text-graphics",
+      "kind": "section",
+      "title": "Exercise 4",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "text-graphics--exercise-5",
+      "chapter": "text-graphics",
+      "kind": "section",
+      "title": "Exercise 5",
+      "text": "The center of the world is at the center of the screen. The label MAP is drawn under the camera, so it grows three times, and the label ZOOM 3 is drawn after CameraOff, so it keeps its size:",
+      "words": ""
+    },
+    {
       "id": "reference-f",
       "chapter": "reference-f",
       "kind": "chapter",
