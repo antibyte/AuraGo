@@ -1,0 +1,1115 @@
+<article class="wbm-chapter" data-chapter="reference-l" data-part="reference">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Reference L</p><h1 id="reference-l">LBound to LTrim</h1><p class="wbm-chapter-summary">The keywords, builtins and the List class from LBound to LTrim, with their forms, rules and examples.</p></header>
+<p>This part of the reference covers every keyword, builtin and prelude class whose name starts with L. The class <code>List</code>
+has its own entry, and one heading for each of its members. Each entry gives the form, the rules and an example.</p>
+<section class="wbm-entry" data-anchor="ref-lbound">
+<h2 id="ref-lbound">LBound</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Array</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>LBound(a(), dimension As Integer = 1) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns the lower bound of one dimension of an array. For an array declared <code>Dim a(5)</code> the lower bound is 0, and for
+<code>Dim a(1 To 5)</code> it is 1.</p>
+<h4 id="ref-lbound--parameters">Parameters</h4>
+<ul>
+<li><em>a</em> — an array of any type and any number of dimensions.</li>
+<li><em>dimension</em> — the dimension to ask about, counted from 1. Without it, the first dimension is used.</li>
+</ul>
+<h4 id="ref-lbound--returns">Returns</h4>
+<p>An <code>Integer</code>.</p>
+<h4 id="ref-lbound--errors">Errors</h4>
+<p>Runtime error 9 (Subscript out of range) when <em>dimension</em> is less than 1 or greater than the number of dimensions of <em>a</em>.</p>
+<h4 id="ref-lbound--remarks">Remarks</h4>
+<ul>
+<li><code>LBound</code> and UBound together give the bounds that <code>For Each</code> and the index checks use. An array's elements run from
+<code>LBound</code> to <code>UBound</code> in each dimension.</li>
+<li>The lower bound of a dynamic array is the one given by the <code>ReDim</code> that allocated it.</li>
+<li>The arrays are described in <a class="wbm-xref" href="#arrays" data-anchor="arrays">arrays</a>.</li>
+</ul>
+<h4 id="ref-lbound--example">Example</h4>
+<figure class="wbm-example" data-example="reference-l-1" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.1</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' LBound and UBound give the bounds of each dimension</span>
+<span class="hl-kw">Dim</span> scores(<span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">3</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> grid(<span class="hl-num">2</span>, <span class="hl-num">4</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;scores: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">LBound</span>(scores) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; to &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">UBound</span>(scores)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;grid rows: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">LBound</span>(grid, <span class="hl-num">1</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; to &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">UBound</span>(grid, <span class="hl-num">1</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;grid columns: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">LBound</span>(grid, <span class="hl-num">2</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; to &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">UBound</span>(grid, <span class="hl-num">2</span>)</code></pre>
+<pre class="wbm-output">scores: 1 to 3
+grid rows: 0 to 2
+grid columns: 0 to 4</pre>
+</figure>
+<p>A dimension that the array does not have raises runtime error 9:</p>
+<figure class="wbm-example" data-example="reference-l-2" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.2</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> scores(<span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">3</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Print</span> <span class="hl-fn">UBound</span>(scores, <span class="hl-num">2</span>)</code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 9: Subscript out of range.</p>
+</figure>
+<h4 id="ref-lbound--see-also">See also</h4>
+<p>UBound · <a class="wbm-xref" href="#ref-erase" data-anchor="ref-erase">Erase</a> · ReDim · <a class="wbm-xref" href="#arrays" data-anchor="arrays">arrays</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-lcase">
+<h2 id="ref-lcase">LCase</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · String</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>LCase(s As String) As String</code></td><td><code>String</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns the text with its upper-case letters changed to lower case. <code>LCase$</code> is the same builtin.</p>
+<h4 id="ref-lcase--parameters">Parameters</h4>
+<ul>
+<li><em>s</em> — the text to convert.</li>
+</ul>
+<h4 id="ref-lcase--returns">Returns</h4>
+<p>A <code>String</code> of the same length as <em>s</em>.</p>
+<h4 id="ref-lcase--errors">Errors</h4>
+<p>None.</p>
+<h4 id="ref-lcase--remarks">Remarks</h4>
+<ul>
+<li>Only the ASCII letters <code>A</code> to <code>Z</code> and the Latin-1 letters are changed. Other characters, including digits, spaces and
+punctuation, stay as they are.</li>
+<li>The conversion does not change the length of the text, so <code>Len</code> gives the same value before and after.</li>
+<li>The opposite conversion is UCase. Compare two texts without regard to case by converting both with <code>LCase</code>
+first.</li>
+</ul>
+<h4 id="ref-lcase--example">Example</h4>
+<figure class="wbm-example" data-example="reference-l-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.3</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' LCase changes capital letters; digits and spaces stay</span>
+<span class="hl-kw">Dim</span> s <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;WasBas IS Fun&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-fn">LCase</span>(s)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;same as before: &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-fn">LCase</span>(s) <span class="hl-op">=</span> s)
+<span class="hl-kw">Print</span> <span class="hl-fn">LCase$</span>(<span class="hl-str">&quot;MiXeD 123&quot;</span>)</code></pre>
+<pre class="wbm-output">wasbas is fun
+same as before: False
+mixed 123</pre>
+</figure>
+<h4 id="ref-lcase--see-also">See also</h4>
+<p>UCase · <a class="wbm-xref" href="#ref-len" data-anchor="ref-len">Len</a> · <a class="wbm-xref" href="#strings" data-anchor="strings">strings</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-left">
+<h2 id="ref-left">Left</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · String</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>Left(s As String, n As Integer) As String</code></td><td><code>String</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns the first <em>n</em> characters of <em>s</em>. <code>Left$</code> is the same builtin.</p>
+<h4 id="ref-left--parameters">Parameters</h4>
+<ul>
+<li><em>s</em> — the text to cut.</li>
+<li><em>n</em> — the number of characters to keep, counted in UTF-16 code units.</li>
+</ul>
+<h4 id="ref-left--returns">Returns</h4>
+<p>A <code>String</code>: the first <em>n</em> characters of <em>s</em>. When <em>n</em> is larger than the length of <em>s</em>, the whole of <em>s</em> is returned.</p>
+<h4 id="ref-left--errors">Errors</h4>
+<p>Runtime error 5 (Illegal function call) when <em>n</em> is negative.</p>
+<h4 id="ref-left--remarks">Remarks</h4>
+<ul>
+<li><code>Left(s, 0)</code> is the empty string.</li>
+<li>Right and Mid cut other parts of the text. <a class="wbm-xref" href="#ref-len" data-anchor="ref-len">Len</a> gives the length that <em>n</em> is compared with.</li>
+</ul>
+<h4 id="ref-left--example">Example</h4>
+<figure class="wbm-example" data-example="reference-l-4" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.4</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Left keeps the first characters; a count past the end keeps all of them</span>
+<span class="hl-kw">Dim</span> word <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;WasBas&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-fn">Left</span>(word, <span class="hl-num">3</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;[&quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Left</span>(word, <span class="hl-num">0</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;]&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-fn">Left$</span>(word, <span class="hl-num">100</span>)</code></pre>
+<pre class="wbm-output">Was
+[]
+WasBas</pre>
+</figure>
+<p>A negative count is not allowed:</p>
+<figure class="wbm-example" data-example="reference-l-5" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.5</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> word <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;WasBas&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-fn">Left</span>(word, <span class="hl-op">-</span><span class="hl-num">1</span>)</code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
+</figure>
+<h4 id="ref-left--see-also">See also</h4>
+<p>Right · Mid · <a class="wbm-xref" href="#ref-len" data-anchor="ref-len">Len</a> · <a class="wbm-xref" href="#strings" data-anchor="strings">strings</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-len">
+<h2 id="ref-len">Len</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · String</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>Len(s As String) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns the number of characters in a string, counted in UTF-16 code units.</p>
+<h4 id="ref-len--parameters">Parameters</h4>
+<ul>
+<li><em>s</em> — the text to measure.</li>
+</ul>
+<h4 id="ref-len--returns">Returns</h4>
+<p>An <code>Integer</code>. The empty string has the length 0.</p>
+<h4 id="ref-len--errors">Errors</h4>
+<p>None.</p>
+<h4 id="ref-len--remarks">Remarks</h4>
+<ul>
+<li>A character outside the Basic Multilingual Plane, such as an emoji, takes two code units, so it counts as 2.</li>
+<li><code>Len</code> counts the characters that <code>Left</code>, <code>Right</code>, <code>Mid</code> and <code>InStr</code> use for their positions.</li>
+<li>To count the numbers of a number as text, convert it with <code>Str</code> first.</li>
+</ul>
+<h4 id="ref-len--example">Example</h4>
+<figure class="wbm-example" data-example="reference-l-6" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.6</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Len counts the characters of a string; the empty string has length 0</span>
+<span class="hl-kw">Dim</span> title <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;WasBas&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;length: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Len</span>(title)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;empty: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Len</span>(<span class="hl-str">&quot;&quot;</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;quoted: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Len</span>(<span class="hl-str">&quot;say &quot;&quot;hi&quot;&quot;&quot;</span>)</code></pre>
+<pre class="wbm-output">length: 6
+empty: 0
+quoted: 8</pre>
+</figure>
+<h4 id="ref-len--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-left" data-anchor="ref-left">Left</a> · Mid · <a class="wbm-xref" href="#ref-instr" data-anchor="ref-instr">InStr</a> · Str · <a class="wbm-xref" href="#strings" data-anchor="strings">strings</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-let">
+<h2 id="ref-let">Let</h2>
+<p><em>Keyword</em></p>
+<pre class="wbm-syntax"><span class="wbm-opt">[Let]</span> <var>variable</var> = <var>expression</var>
+<span class="wbm-opt">[Let]</span> <var>variable</var> <var>operator</var>= <var>expression</var></pre>
+<p>Assigns a value to a variable. <code>Let</code> is optional, and it says nothing more than a plain assignment does.</p>
+<h4 id="ref-let--remarks">Remarks</h4>
+<ul>
+<li><code>Let x = 5</code> and <code>x = 5</code> are the same statement. Most programs leave <code>Let</code> out.</li>
+<li>The compound assignments <code>+=</code>, <code>-=</code>, <code>*=</code>, <code>/=</code>, <code>\=</code>, <code>^=</code> and <code>&amp;=</code> also work after <code>Let</code>.</li>
+<li>The target may be a variable, an array element or a field of a <code>TYPE</code> or class.</li>
+</ul>
+<h4 id="ref-let--example">Example</h4>
+<figure class="wbm-example" data-example="reference-l-7" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.7</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Let is optional; the statement works the same with or without it</span>
+<span class="hl-kw">Dim</span> x <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Let</span> x <span class="hl-op">=</span> <span class="hl-num">5</span>
+<span class="hl-kw">Let</span> x <span class="hl-op">=</span> x <span class="hl-op">*</span> <span class="hl-num">3</span>
+x <span class="hl-op">=</span> x <span class="hl-op">+</span> <span class="hl-num">1</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;x = &quot;</span> <span class="hl-op">&amp;</span> x</code></pre>
+<pre class="wbm-output">x = 16</pre>
+</figure>
+<h4 id="ref-let--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-dim" data-anchor="ref-dim">Dim</a> · <a class="wbm-xref" href="#ref-const" data-anchor="ref-const">Const</a> · <a class="wbm-xref" href="#variables" data-anchor="variables">variables</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-lf">
+<h2 id="ref-lf">LF</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Constant · Constant</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>LF As String</code></td><td><code>String</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>The line feed character, <code>Chr(10)</code>. Put it into a string to start a new line inside the text.</p>
+<h4 id="ref-lf--remarks">Remarks</h4>
+<ul>
+<li><code>LF</code> is one character long. <code>CRLF</code> is a carriage return followed by a line feed, and <code>QUOTE</code> is a double quote.</li>
+<li><code>Print</code> ends its line on its own. Use <code>LF</code> only to make a line break in the middle of a string.</li>
+</ul>
+<h4 id="ref-lf--example">Example</h4>
+<figure class="wbm-example" data-example="reference-l-8" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.8</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' LF starts a new line inside a string</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;first line&quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">LF</span> <span class="hl-op">&amp;</span> <span class="hl-str">&quot;second line&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;length of LF: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Len</span>(<span class="hl-fn">LF</span>)</code></pre>
+<pre class="wbm-output">first line
+second line
+length of LF: 1</pre>
+</figure>
+<h4 id="ref-lf--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-crlf" data-anchor="ref-crlf">CRLF</a> · QUOTE · TAB · <a class="wbm-xref" href="#strings" data-anchor="strings">strings</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-line">
+<h2 id="ref-line">Line</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Graphics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>Line x1 As Double, y1 As Double, x2 As Double, y2 As Double, color As Integer</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<p>Draws a straight line from one point to another, in the colour given. The line has the width that <a class="wbm-xref" href="#ref-linewidth" data-anchor="ref-linewidth">LineWidth</a> sets.</p>
+<h4 id="ref-line--parameters">Parameters</h4>
+<ul>
+<li><em>x1</em>, <em>y1</em> — the start point, in pixels, as <code>Double</code> values.</li>
+<li><em>x2</em>, <em>y2</em> — the end point, in pixels, as <code>Double</code> values.</li>
+<li><em>color</em> — the colour, in the form <code>&amp;HRRGGBB</code> that RGB returns.</li>
+</ul>
+<h4 id="ref-line--errors">Errors</h4>
+<p>None.</p>
+<h4 id="ref-line--remarks">Remarks</h4>
+<ul>
+<li>Like the other drawing commands, <code>Line</code> opens the graphics screen when it is the first command to draw, and the screen
+is 640 by 360 pixels unless Screen set another size.</li>
+<li>The statement has no parentheses, as in <code>Line 10, 10, 300, 160, RGB(255, 0, 0)</code>.</li>
+<li><code>Line Input</code> is a different statement that reads text. See <a class="wbm-xref" href="#ref-lineinput" data-anchor="ref-lineinput">LineInput</a>.</li>
+<li>The drawing commands are described in <a class="wbm-xref" href="#drawing-commands" data-anchor="drawing-commands">drawing-commands</a>.</li>
+</ul>
+<h4 id="ref-line--example">Example</h4>
+<figure class="wbm-example" data-example="reference-l-9" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Lines of two widths</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Line draws from the first point to the second; LineWidth sets the thickness</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">16</span>, <span class="hl-num">24</span>, <span class="hl-num">48</span>)
+<span class="hl-fn">LineWidth</span> <span class="hl-num">6</span>
+<span class="hl-kw">Line</span> <span class="hl-num">20</span>, <span class="hl-num">20</span>, <span class="hl-num">300</span>, <span class="hl-num">160</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">200</span>, <span class="hl-num">0</span>)
+<span class="hl-fn">LineWidth</span> <span class="hl-num">1</span>
+<span class="hl-kw">Line</span> <span class="hl-num">300</span>, <span class="hl-num">20</span>, <span class="hl-num">20</span>, <span class="hl-num">160</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">0</span>, <span class="hl-num">200</span>, <span class="hl-num">255</span>)
+<span class="hl-fn">Flip</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-659142ea1fb27dc7.png" alt="Screenshot of Lines of two widths" width="320" height="180">
+</figure>
+<h4 id="ref-line--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-linewidth" data-anchor="ref-linewidth">LineWidth</a> · PSet · Rect · <a class="wbm-xref" href="#ref-circle" data-anchor="ref-circle">Circle</a> · <a class="wbm-xref" href="#drawing-commands" data-anchor="drawing-commands">drawing-commands</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-lineinput">
+<h2 id="ref-lineinput">LineInput</h2>
+<p><em>Statement</em></p>
+<pre class="wbm-syntax">Line Input <span class="wbm-opt">[<var>prompt</var> (; | ,)]</span> <var>variable</var>
+LineInput <span class="wbm-opt">[<var>prompt</var> (; | ,)]</span> <var>variable</var></pre>
+<p>Reads one whole line of text from the console into a <code>String</code> variable. The line may contain commas, quotes and leading
+spaces, and none of them is special.</p>
+<h4 id="ref-lineinput--parameters">Parameters</h4>
+<ul>
+<li><em>prompt</em> — a string literal shown before the answer. The prompt is printed exactly as written, so no question mark is
+added.</li>
+<li><em>variable</em> — a <code>String</code> variable, an array element or a field.</li>
+</ul>
+<h4 id="ref-lineinput--remarks">Remarks</h4>
+<ul>
+<li>The two spellings <code>Line Input</code> and <code>LineInput</code> are the same statement.</li>
+<li>The line is echoed on the console after the prompt, as it is when you type. The line feed that ends the line is not
+stored.</li>
+<li>When the input has no more lines, the run stops at this statement with the stop reason <code>input_exhausted</code>.</li>
+<li><a class="wbm-xref" href="#ref-input" data-anchor="ref-input">Input</a> splits the line into fields at its commas and converts numbers. Use <code>LineInput</code> for text, and <code>Input</code> for
+numbers.</li>
+<li>The console is described in <a class="wbm-xref" href="#input" data-anchor="input">input</a>.</li>
+</ul>
+<h4 id="ref-lineinput--errors">Errors</h4>
+<ul>
+<li>Compile error WB2104 when the target is not a <code>String</code>.</li>
+<li>Compile error WB2014 when the target is not a variable, array element or field.</li>
+</ul>
+<h4 id="ref-lineinput--example">Example</h4>
+<figure class="wbm-example" data-example="reference-l-10" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.10</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Line Input reads the whole line, commas and leading spaces included</span>
+<span class="hl-kw">Dim</span> name <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">Line</span> <span class="hl-kw">Input</span> <span class="hl-str">&quot;Name: &quot;</span>; name
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;[&quot;</span> <span class="hl-op">&amp;</span> name <span class="hl-op">&amp;</span> <span class="hl-str">&quot;]&quot;</span>
+<span class="hl-kw">Line</span> <span class="hl-kw">Input</span> name
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;length &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Len</span>(name)</code></pre>
+<pre class="wbm-output">Name: Ada, Lovelace
+[Ada, Lovelace]
+  lead
+length 6</pre>
+</figure>
+<p>A numeric target is a mistake; the compiler reports it:</p>
+<figure class="wbm-example" data-example="reference-l-11" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.11</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> age <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Line</span> <span class="hl-kw">Input</span> <span class="hl-str">&quot;Age: &quot;</span>; age</code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2104</code>.</p>
+</figure>
+<h4 id="ref-lineinput--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-input" data-anchor="ref-input">Input</a> · Print · <a class="wbm-xref" href="#input" data-anchor="input">input</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-linewidth">
+<h2 id="ref-linewidth">LineWidth</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Graphics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>LineWidth w As Double</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<p>Sets the width of lines and outlines, in pixels, for every drawing command that follows.</p>
+<h4 id="ref-linewidth--parameters">Parameters</h4>
+<ul>
+<li><em>w</em> — the width in pixels, as a <code>Double</code>.</li>
+</ul>
+<h4 id="ref-linewidth--remarks">Remarks</h4>
+<ul>
+<li>The width applies to <a class="wbm-xref" href="#ref-line" data-anchor="ref-line">Line</a> and to the outlines of shapes drawn with <code>False</code> as the last argument, such as
+<code>Rect x, y, w, h, color, False</code>.</li>
+<li>Values below 0.1 are raised to 0.1, and values above 64 are lowered to 64. A width that is not a number gives 1.</li>
+<li><code>LineWidth</code> does not change filled shapes.</li>
+<li>The width stays until the next <code>LineWidth</code> call.</li>
+</ul>
+<h4 id="ref-linewidth--errors">Errors</h4>
+<p>None.</p>
+<h4 id="ref-linewidth--example">Example</h4>
+<figure class="wbm-example" data-example="reference-l-12" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Outlines at width 4</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' LineWidth sets the thickness of lines and of outlines</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">16</span>, <span class="hl-num">24</span>, <span class="hl-num">48</span>)
+<span class="hl-fn">LineWidth</span> <span class="hl-num">4</span>
+<span class="hl-fn">Rect</span> <span class="hl-num">40</span>, <span class="hl-num">40</span>, <span class="hl-num">100</span>, <span class="hl-num">60</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">200</span>, <span class="hl-num">0</span>), <span class="hl-kw">False</span>
+<span class="hl-fn">LineWidth</span> <span class="hl-num">1</span>
+<span class="hl-fn">Circle</span> <span class="hl-num">240</span>, <span class="hl-num">90</span>, <span class="hl-num">30</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">80</span>, <span class="hl-num">200</span>, <span class="hl-num">120</span>), <span class="hl-kw">False</span>
+<span class="hl-fn">Flip</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-73569e5e5eec44be.png" alt="Screenshot of Outlines at width 4" width="320" height="180">
+</figure>
+<h4 id="ref-linewidth--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-line" data-anchor="ref-line">Line</a> · Rect · <a class="wbm-xref" href="#ref-circle" data-anchor="ref-circle">Circle</a> · <a class="wbm-xref" href="#drawing-commands" data-anchor="drawing-commands">drawing-commands</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-list">
+<h2 id="cls-list">List</h2>
+<p><em>Class</em></p>
+<pre class="wbm-syntax">Dim <var>name</var> As New List(Of <var>T</var>)
+Dim <var>name</var> As List(Of <var>T</var>) = New List(Of <var>T</var>)()</pre>
+<p>A <code>List</code> is a growing, ordered collection of items that all have the type <em>T</em>. The items keep the order in which they
+were added, and each item has an index that counts from 0. <code>List</code> is part of the prelude, so a program can use it
+without an <code>Import</code>. It is a generic class, described in <a class="wbm-xref" href="#generics" data-anchor="generics">generics</a>, and the collections of WasBas are described in
+<a class="wbm-xref" href="#collections" data-anchor="collections">collections</a>.</p>
+<p>A new list is empty. Add items with <code>Add</code> or <code>Insert</code>, read and change them with the index in parentheses, such as
+<code>names(0)</code>, and remove them with <code>Remove</code>, <code>RemoveAt</code> or <code>RemoveAll</code>.</p>
+<h4 id="cls-list--remarks">Remarks</h4>
+<ul>
+<li>The storage grows by itself. It doubles when it is full, and starts with room for 8 items, so <code>Add</code> takes a constant
+time on average.</li>
+<li><code>Insert</code>, <code>RemoveAt</code> and <code>Remove</code> move the items behind the change, so each takes time in proportion to the number of
+items. <code>IndexOf</code>, <code>Contains</code> and <code>Remove</code> search from the first item, so they also take time in proportion to the
+number of items. <code>Sort</code> takes time in proportion to <em>n</em> times the logarithm of <em>n</em>.</li>
+<li>An index outside the list raises runtime error 9 (Subscript out of range).</li>
+<li>The items of a list are compared with <code>=</code> for numbers and <code>String</code> values, and by reference for objects. A <code>TYPE</code>
+item is compared with its own <code>=</code> operator when it declares one, and field by field otherwise.</li>
+<li><code>For Each</code> walks a list in the order of its items. See <a class="wbm-xref" href="#ref-for" data-anchor="ref-for">For</a>.</li>
+</ul>
+<h4 id="cls-list--example">Example</h4>
+<figure class="wbm-example" data-example="reference-l-13" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.13</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A List keeps its items in insertion order and grows as you add</span>
+<span class="hl-kw">Dim</span> names <span class="hl-kw">As</span> <span class="hl-kw">New</span> List(Of <span class="hl-type">String</span>)
+names.Add(<span class="hl-str">&quot;Ada&quot;</span>)
+names.Add(<span class="hl-str">&quot;Grace&quot;</span>)
+names.Insert(<span class="hl-num">1</span>, <span class="hl-str">&quot;Linus&quot;</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;count: &quot;</span> <span class="hl-op">&amp;</span> names.Count
+<span class="hl-kw">For</span> Each who <span class="hl-kw">As</span> <span class="hl-type">String</span> In names
+    <span class="hl-kw">Print</span> who
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;first: &quot;</span> <span class="hl-op">&amp;</span> names(<span class="hl-num">0</span>)</code></pre>
+<pre class="wbm-output">count: 3
+Ada
+Linus
+Grace
+first: Ada</pre>
+</figure>
+<h4 id="cls-list--see-also">See also</h4>
+<p>Map · Set · Queue · Stack · <a class="wbm-xref" href="#generics" data-anchor="generics">generics</a> · <a class="wbm-xref" href="#collections" data-anchor="collections">collections</a></p>
+<section class="wbm-entry" data-anchor="cls-list-new">
+<h3 id="cls-list-new">List.New</h3>
+<p>Creates an empty list. A <code>Dim</code> with <code>As New</code> does the same.</p>
+<h4 id="cls-list-new--parameters">Parameters</h4>
+<p>None. The constructor has no arguments.</p>
+<h4 id="cls-list-new--returns">Returns</h4>
+<p>A new <code>List(Of T)</code> with no items.</p>
+<h4 id="cls-list-new--remarks">Remarks</h4>
+<ul>
+<li>Both spellings in the syntax box create an empty list. A variable of the list type holds a reference to its list, so
+two variables can name one list.</li>
+</ul>
+<h4 id="cls-list-new--example">Example</h4>
+<figure class="wbm-example" data-example="reference-l-14" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.14</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' New creates an empty list; Dim with As New does the same</span>
+<span class="hl-kw">Dim</span> empty <span class="hl-kw">As</span> <span class="hl-kw">New</span> List(Of <span class="hl-type">Integer</span>)
+<span class="hl-kw">Dim</span> other <span class="hl-kw">As</span> List(Of <span class="hl-type">Integer</span>) <span class="hl-op">=</span> <span class="hl-kw">New</span> List(Of <span class="hl-type">Integer</span>)()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;empty: &quot;</span> <span class="hl-op">&amp;</span> empty.Count <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, other: &quot;</span> <span class="hl-op">&amp;</span> other.Count</code></pre>
+<pre class="wbm-output">empty: 0, other: 0</pre>
+</figure>
+<h4 id="cls-list-new--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-list" data-anchor="cls-list">List</a> · <a class="wbm-xref" href="#cls-list-clear" data-anchor="cls-list-clear">List.Clear</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-list-add">
+<h3 id="cls-list-add">List.Add</h3>
+<p>Appends an item at the end of the list.</p>
+<h4 id="cls-list-add--parameters">Parameters</h4>
+<ul>
+<li><em>item</em> — the item to add. Its type is <em>T</em>.</li>
+</ul>
+<h4 id="cls-list-add--remarks">Remarks</h4>
+<ul>
+<li>The new item gets the index that is one more than the last index. <code>Count</code> goes up by one.</li>
+<li>The list grows when it is full, as the class overview describes.</li>
+</ul>
+<h4 id="cls-list-add--example">Example</h4>
+<figure class="wbm-example" data-example="reference-l-15" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.15</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Add appends at the end; the indexes count from 0</span>
+<span class="hl-kw">Dim</span> scores <span class="hl-kw">As</span> <span class="hl-kw">New</span> List(Of <span class="hl-type">Integer</span>)
+scores.Add(<span class="hl-num">70</span>)
+scores.Add(<span class="hl-num">85</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;total: &quot;</span> <span class="hl-op">&amp;</span> (scores(<span class="hl-num">0</span>) <span class="hl-op">+</span> scores(<span class="hl-num">1</span>))
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;count: &quot;</span> <span class="hl-op">&amp;</span> scores.Count</code></pre>
+<pre class="wbm-output">total: 155
+count: 2</pre>
+</figure>
+<h4 id="cls-list-add--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-list-insert" data-anchor="cls-list-insert">List.Insert</a> · <a class="wbm-xref" href="#cls-list-count" data-anchor="cls-list-count">List.Count</a> · <a class="wbm-xref" href="#cls-list" data-anchor="cls-list">List</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-list-clear">
+<h3 id="cls-list-clear">List.Clear</h3>
+<p>Removes every item from the list and releases its storage. The list is empty afterwards and can be used again.</p>
+<h4 id="cls-list-clear--remarks">Remarks</h4>
+<ul>
+<li>After <code>Clear</code>, <code>Count</code> is 0, and <code>Add</code> works as on a new list.</li>
+</ul>
+<h4 id="cls-list-clear--example">Example</h4>
+<figure class="wbm-example" data-example="reference-l-16" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.16</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Clear empties the list; it can be filled again</span>
+<span class="hl-kw">Dim</span> tags <span class="hl-kw">As</span> <span class="hl-kw">New</span> List(Of <span class="hl-type">String</span>)
+tags.Add(<span class="hl-str">&quot;a&quot;</span>)
+tags.Clear()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;count after Clear: &quot;</span> <span class="hl-op">&amp;</span> tags.Count
+tags.Add(<span class="hl-str">&quot;b&quot;</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;first: &quot;</span> <span class="hl-op">&amp;</span> tags(<span class="hl-num">0</span>)</code></pre>
+<pre class="wbm-output">count after Clear: 0
+first: b</pre>
+</figure>
+<h4 id="cls-list-clear--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-list-remove" data-anchor="cls-list-remove">List.Remove</a> · <a class="wbm-xref" href="#cls-list-removeall" data-anchor="cls-list-removeall">List.RemoveAll</a> · <a class="wbm-xref" href="#cls-list" data-anchor="cls-list">List</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-list-contains">
+<h3 id="cls-list-contains">List.Contains</h3>
+<p>Tells whether an item equal to <em>item</em> is in the list.</p>
+<h4 id="cls-list-contains--parameters">Parameters</h4>
+<ul>
+<li><em>item</em> — the item to look for.</li>
+</ul>
+<h4 id="cls-list-contains--returns">Returns</h4>
+<p>A <code>Boolean</code>: <code>True</code> when an equal item is in the list, <code>False</code> otherwise.</p>
+<h4 id="cls-list-contains--remarks">Remarks</h4>
+<ul>
+<li><code>Contains</code> is the same test as <a class="wbm-xref" href="#cls-list-indexof" data-anchor="cls-list-indexof">List.IndexOf</a> with a result of -1 or more. Equality follows the rules of
+the class overview.</li>
+</ul>
+<h4 id="cls-list-contains--example">Example</h4>
+<figure class="wbm-example" data-example="reference-l-17" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.17</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Contains tests for an equal item</span>
+<span class="hl-kw">Dim</span> colours <span class="hl-kw">As</span> <span class="hl-kw">New</span> List(Of <span class="hl-type">String</span>)
+colours.Add(<span class="hl-str">&quot;red&quot;</span>)
+colours.Add(<span class="hl-str">&quot;blue&quot;</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;blue: &quot;</span> <span class="hl-op">&amp;</span> colours.Contains(<span class="hl-str">&quot;blue&quot;</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;green: &quot;</span> <span class="hl-op">&amp;</span> colours.Contains(<span class="hl-str">&quot;green&quot;</span>)</code></pre>
+<pre class="wbm-output">blue: True
+green: False</pre>
+</figure>
+<h4 id="cls-list-contains--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-list-indexof" data-anchor="cls-list-indexof">List.IndexOf</a> · <a class="wbm-xref" href="#cls-list-remove" data-anchor="cls-list-remove">List.Remove</a> · <a class="wbm-xref" href="#cls-list" data-anchor="cls-list">List</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-list-count">
+<h3 id="cls-list-count">List.Count</h3>
+<p>A read-only property that gives the number of items in the list.</p>
+<h4 id="cls-list-count--returns">Returns</h4>
+<p>An <code>Integer</code>, 0 or more.</p>
+<h4 id="cls-list-count--remarks">Remarks</h4>
+<ul>
+<li>The property has no setter. The number of items changes only with <code>Add</code>, <code>Insert</code>, <code>Remove</code>, <code>RemoveAt</code>, <code>RemoveAll</code>
+and <code>Clear</code>.</li>
+<li>The last item has the index <code>Count - 1</code>.</li>
+</ul>
+<h4 id="cls-list-count--example">Example</h4>
+<figure class="wbm-example" data-example="reference-l-18" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.18</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Count is the number of items; the last index is one less</span>
+<span class="hl-kw">Dim</span> nums <span class="hl-kw">As</span> <span class="hl-kw">New</span> List(Of <span class="hl-type">Integer</span>)
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">4</span>
+    nums.Add(i <span class="hl-op">*</span> i)
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;count: &quot;</span> <span class="hl-op">&amp;</span> nums.Count
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;last: &quot;</span> <span class="hl-op">&amp;</span> nums(nums.Count <span class="hl-op">-</span> <span class="hl-num">1</span>)</code></pre>
+<pre class="wbm-output">count: 4
+last: 16</pre>
+</figure>
+<h4 id="cls-list-count--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-list-add" data-anchor="cls-list-add">List.Add</a> · <a class="wbm-xref" href="#cls-list-clear" data-anchor="cls-list-clear">List.Clear</a> · <a class="wbm-xref" href="#cls-list" data-anchor="cls-list">List</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-list-indexof">
+<h3 id="cls-list-indexof">List.IndexOf</h3>
+<p>Gives the index of the first item equal to <em>item</em>.</p>
+<h4 id="cls-list-indexof--parameters">Parameters</h4>
+<ul>
+<li><em>item</em> — the item to look for.</li>
+</ul>
+<h4 id="cls-list-indexof--returns">Returns</h4>
+<p>An <code>Integer</code>: the index of the first equal item, counted from 0, or -1 when no item is equal.</p>
+<h4 id="cls-list-indexof--remarks">Remarks</h4>
+<ul>
+<li>The search starts at the first item and stops at the first match, so a repeated item gives the index of its first
+occurrence.</li>
+</ul>
+<h4 id="cls-list-indexof--example">Example</h4>
+<figure class="wbm-example" data-example="reference-l-19" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.19</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' IndexOf gives the position of the first match, or -1</span>
+<span class="hl-kw">Dim</span> tags <span class="hl-kw">As</span> <span class="hl-kw">New</span> List(Of <span class="hl-type">String</span>)
+tags.Add(<span class="hl-str">&quot;b&quot;</span>)
+tags.Add(<span class="hl-str">&quot;a&quot;</span>)
+tags.Add(<span class="hl-str">&quot;b&quot;</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;first b at &quot;</span> <span class="hl-op">&amp;</span> tags.IndexOf(<span class="hl-str">&quot;b&quot;</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;x at &quot;</span> <span class="hl-op">&amp;</span> tags.IndexOf(<span class="hl-str">&quot;x&quot;</span>)</code></pre>
+<pre class="wbm-output">first b at 0
+x at -1</pre>
+</figure>
+<h4 id="cls-list-indexof--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-list-contains" data-anchor="cls-list-contains">List.Contains</a> · <a class="wbm-xref" href="#cls-list-remove" data-anchor="cls-list-remove">List.Remove</a> · <a class="wbm-xref" href="#cls-list" data-anchor="cls-list">List</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-list-insert">
+<h3 id="cls-list-insert">List.Insert</h3>
+<p>Puts an item in front of the item that has the index <em>index</em>. The items behind it move one index up.</p>
+<h4 id="cls-list-insert--parameters">Parameters</h4>
+<ul>
+<li><em>index</em> — the position of the new item, from 0 to <code>Count</code>. The position <code>Count</code> appends the item at the end.</li>
+<li><em>item</em> — the item to insert.</li>
+</ul>
+<h4 id="cls-list-insert--errors">Errors</h4>
+<p>Runtime error 9 (Subscript out of range) when <em>index</em> is less than 0 or greater than <code>Count</code>.</p>
+<h4 id="cls-list-insert--remarks">Remarks</h4>
+<ul>
+<li>Inserting at 0 puts the item first, and inserting at <code>Count</code> puts it last, as <code>Add</code> does.</li>
+</ul>
+<h4 id="cls-list-insert--example">Example</h4>
+<figure class="wbm-example" data-example="reference-l-20" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.20</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Insert puts an item at an index; the position Count appends</span>
+<span class="hl-kw">Dim</span> queue <span class="hl-kw">As</span> <span class="hl-kw">New</span> List(Of <span class="hl-type">String</span>)
+queue.Add(<span class="hl-str">&quot;second&quot;</span>)
+queue.Insert(<span class="hl-num">0</span>, <span class="hl-str">&quot;first&quot;</span>)
+queue.Insert(queue.Count, <span class="hl-str">&quot;third&quot;</span>)
+<span class="hl-kw">For</span> Each item <span class="hl-kw">As</span> <span class="hl-type">String</span> In queue
+    <span class="hl-kw">Print</span> item
+<span class="hl-kw">Next</span></code></pre>
+<pre class="wbm-output">first
+second
+third</pre>
+</figure>
+<h4 id="cls-list-insert--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-list-add" data-anchor="cls-list-add">List.Add</a> · <a class="wbm-xref" href="#cls-list-removeat" data-anchor="cls-list-removeat">List.RemoveAt</a> · <a class="wbm-xref" href="#cls-list" data-anchor="cls-list">List</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-list-item">
+<h3 id="cls-list-item">List.Item</h3>
+<p>The default property of the list: the item at an index. <code>nums(i)</code> and <code>nums.Item(i)</code> are the same, and the property
+can be read and written.</p>
+<h4 id="cls-list-item--parameters">Parameters</h4>
+<ul>
+<li><em>index</em> — the index of the item, from 0 to <code>Count - 1</code>.</li>
+</ul>
+<h4 id="cls-list-item--returns">Returns</h4>
+<p>The item of type <em>T</em>.</p>
+<h4 id="cls-list-item--errors">Errors</h4>
+<p>Runtime error 9 (Subscript out of range) when <em>index</em> is less than 0 or not less than <code>Count</code>. Reading and writing both
+raise it.</p>
+<h4 id="cls-list-item--remarks">Remarks</h4>
+<ul>
+<li>Writing to an index that exists replaces the item there. Writing to an index outside the list raises the same error.</li>
+<li>To add an item at the end, use <a class="wbm-xref" href="#cls-list-add" data-anchor="cls-list-add">List.Add</a>, not an index.</li>
+</ul>
+<h4 id="cls-list-item--example">Example</h4>
+<figure class="wbm-example" data-example="reference-l-21" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.21</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The item at an index can be read and written; nums(1) and nums.Item(1) are the same item</span>
+<span class="hl-kw">Dim</span> nums <span class="hl-kw">As</span> <span class="hl-kw">New</span> List(Of <span class="hl-type">Integer</span>)
+nums.Add(<span class="hl-num">10</span>)
+nums.Add(<span class="hl-num">20</span>)
+nums(<span class="hl-num">1</span>) <span class="hl-op">=</span> <span class="hl-num">25</span>
+nums.Item(<span class="hl-num">0</span>) <span class="hl-op">+=</span> <span class="hl-num">5</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;items: &quot;</span> <span class="hl-op">&amp;</span> nums(<span class="hl-num">0</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; and &quot;</span> <span class="hl-op">&amp;</span> nums(<span class="hl-num">1</span>)</code></pre>
+<pre class="wbm-output">items: 15 and 25</pre>
+</figure>
+<p>An index that is not in the list raises runtime error 9:</p>
+<figure class="wbm-example" data-example="reference-l-22" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.22</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> nums <span class="hl-kw">As</span> <span class="hl-kw">New</span> List(Of <span class="hl-type">Integer</span>)
+nums.Add(<span class="hl-num">10</span>)
+<span class="hl-kw">Print</span> nums(<span class="hl-num">1</span>)</code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 9: Subscript out of range.</p>
+</figure>
+<h4 id="cls-list-item--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-list-count" data-anchor="cls-list-count">List.Count</a> · <a class="wbm-xref" href="#cls-list-add" data-anchor="cls-list-add">List.Add</a> · <a class="wbm-xref" href="#cls-list" data-anchor="cls-list">List</a> · <a class="wbm-xref" href="#arrays" data-anchor="arrays">arrays</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-list-remove">
+<h3 id="cls-list-remove">List.Remove</h3>
+<p>Removes the first item equal to <em>item</em>.</p>
+<h4 id="cls-list-remove--parameters">Parameters</h4>
+<ul>
+<li><em>item</em> — the item to remove.</li>
+</ul>
+<h4 id="cls-list-remove--returns">Returns</h4>
+<p>A <code>Boolean</code>: <code>True</code> when an item was removed, <code>False</code> when no item was equal.</p>
+<h4 id="cls-list-remove--remarks">Remarks</h4>
+<ul>
+<li>Only the first equal item goes. Other equal items stay in the list.</li>
+<li>The items behind the removed item move one index down.</li>
+</ul>
+<h4 id="cls-list-remove--example">Example</h4>
+<figure class="wbm-example" data-example="reference-l-23" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.23</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Remove takes out the first equal item and reports whether it found one</span>
+<span class="hl-kw">Dim</span> tags <span class="hl-kw">As</span> <span class="hl-kw">New</span> List(Of <span class="hl-type">String</span>)
+tags.Add(<span class="hl-str">&quot;b&quot;</span>)
+tags.Add(<span class="hl-str">&quot;a&quot;</span>)
+tags.Add(<span class="hl-str">&quot;b&quot;</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;removed: &quot;</span> <span class="hl-op">&amp;</span> tags.Remove(<span class="hl-str">&quot;b&quot;</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;removed: &quot;</span> <span class="hl-op">&amp;</span> tags.Remove(<span class="hl-str">&quot;z&quot;</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;items: &quot;</span> <span class="hl-op">&amp;</span> tags(<span class="hl-num">0</span>) <span class="hl-op">&amp;</span> tags(<span class="hl-num">1</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, count &quot;</span> <span class="hl-op">&amp;</span> tags.Count</code></pre>
+<pre class="wbm-output">removed: True
+removed: False
+items: ab, count 2</pre>
+</figure>
+<h4 id="cls-list-remove--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-list-removeat" data-anchor="cls-list-removeat">List.RemoveAt</a> · <a class="wbm-xref" href="#cls-list-removeall" data-anchor="cls-list-removeall">List.RemoveAll</a> · <a class="wbm-xref" href="#cls-list-contains" data-anchor="cls-list-contains">List.Contains</a> · <a class="wbm-xref" href="#cls-list" data-anchor="cls-list">List</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-list-removeall">
+<h3 id="cls-list-removeall">List.RemoveAll</h3>
+<p>Removes every item for which a test function returns <code>True</code>.</p>
+<h4 id="cls-list-removeall--parameters">Parameters</h4>
+<ul>
+<li><em>match</em> — a function that takes one item and returns a <code>Boolean</code>. A lambda is the usual form, such as
+<code>Function(w) Len(w) = 4</code>. See <a class="wbm-xref" href="#lambdas" data-anchor="lambdas">lambdas</a>.</li>
+</ul>
+<h4 id="cls-list-removeall--returns">Returns</h4>
+<p>An <code>Integer</code>: the number of items that were removed.</p>
+<h4 id="cls-list-removeall--remarks">Remarks</h4>
+<ul>
+<li>The function is called once for each item, in order from the first to the last. The items that stay keep their order.</li>
+<li>Removing items does not change the order of the others.</li>
+</ul>
+<h4 id="cls-list-removeall--example">Example</h4>
+<figure class="wbm-example" data-example="reference-l-24" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.24</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' RemoveAll drops every item that the test picks and counts them</span>
+<span class="hl-kw">Dim</span> words <span class="hl-kw">As</span> <span class="hl-kw">New</span> List(Of <span class="hl-type">String</span>)
+words.Add(<span class="hl-str">&quot;pear&quot;</span>)
+words.Add(<span class="hl-str">&quot;fig&quot;</span>)
+words.Add(<span class="hl-str">&quot;apple&quot;</span>)
+words.Add(<span class="hl-str">&quot;kiwi&quot;</span>)
+<span class="hl-kw">Dim</span> removed <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> words.RemoveAll(<span class="hl-kw">Function</span>(w) <span class="hl-fn">Len</span>(w) <span class="hl-op">=</span> <span class="hl-num">4</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;removed &quot;</span> <span class="hl-op">&amp;</span> removed <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, left &quot;</span> <span class="hl-op">&amp;</span> words.Count
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;remaining: &quot;</span> <span class="hl-op">&amp;</span> words(<span class="hl-num">0</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> words(<span class="hl-num">1</span>)</code></pre>
+<pre class="wbm-output">removed 2, left 2
+remaining: fig apple</pre>
+</figure>
+<h4 id="cls-list-removeall--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-list-remove" data-anchor="cls-list-remove">List.Remove</a> · <a class="wbm-xref" href="#cls-list-sort" data-anchor="cls-list-sort">List.Sort</a> · <a class="wbm-xref" href="#lambdas" data-anchor="lambdas">lambdas</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-list-removeat">
+<h3 id="cls-list-removeat">List.RemoveAt</h3>
+<p>Removes the item at an index. The items behind it move one index down.</p>
+<h4 id="cls-list-removeat--parameters">Parameters</h4>
+<ul>
+<li><em>index</em> — the index of the item to remove, from 0 to <code>Count - 1</code>.</li>
+</ul>
+<h4 id="cls-list-removeat--errors">Errors</h4>
+<p>Runtime error 9 (Subscript out of range) when <em>index</em> is less than 0 or not less than <code>Count</code>.</p>
+<h4 id="cls-list-removeat--remarks">Remarks</h4>
+<ul>
+<li><code>RemoveAt</code> removes the item at the index, while <code>Remove</code> removes the first item that is equal to a value.</li>
+</ul>
+<h4 id="cls-list-removeat--example">Example</h4>
+<figure class="wbm-example" data-example="reference-l-25" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.25</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' RemoveAt takes out the item at an index; the others move up</span>
+<span class="hl-kw">Dim</span> nums <span class="hl-kw">As</span> <span class="hl-kw">New</span> List(Of <span class="hl-type">Integer</span>)
+nums.Add(<span class="hl-num">1</span>)
+nums.Add(<span class="hl-num">2</span>)
+nums.Add(<span class="hl-num">3</span>)
+nums.RemoveAt(<span class="hl-num">1</span>)
+<span class="hl-kw">For</span> Each n <span class="hl-kw">As</span> <span class="hl-type">Integer</span> In nums
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;item &quot;</span> <span class="hl-op">&amp;</span> n
+<span class="hl-kw">Next</span></code></pre>
+<pre class="wbm-output">item 1
+item 3</pre>
+</figure>
+<h4 id="cls-list-removeat--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-list-remove" data-anchor="cls-list-remove">List.Remove</a> · <a class="wbm-xref" href="#cls-list-insert" data-anchor="cls-list-insert">List.Insert</a> · <a class="wbm-xref" href="#cls-list" data-anchor="cls-list">List</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-list-sort">
+<h3 id="cls-list-sort">List.Sort</h3>
+<p>Sorts the items with a comparison function.</p>
+<h4 id="cls-list-sort--parameters">Parameters</h4>
+<ul>
+<li><em>compare</em> — a function that takes two items and returns an <code>Integer</code>. A negative result means that the first item comes
+before the second, 0 means that they are equal, and a positive result means that the first comes after the second.</li>
+</ul>
+<h4 id="cls-list-sort--remarks">Remarks</h4>
+<ul>
+<li>The sort is stable: items that compare equal keep the order they had before the sort.</li>
+<li>The sort changes the list itself and returns nothing.</li>
+<li>A list with fewer than two items is not changed.</li>
+</ul>
+<h4 id="cls-list-sort--example">Example</h4>
+<figure class="wbm-example" data-example="reference-l-26" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.26</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Sort orders the items by the comparison; equal lengths keep their order</span>
+<span class="hl-kw">Dim</span> words <span class="hl-kw">As</span> <span class="hl-kw">New</span> List(Of <span class="hl-type">String</span>)
+words.Add(<span class="hl-str">&quot;pear&quot;</span>)
+words.Add(<span class="hl-str">&quot;fig&quot;</span>)
+words.Add(<span class="hl-str">&quot;apple&quot;</span>)
+words.Add(<span class="hl-str">&quot;kiwi&quot;</span>)
+words.Sort(<span class="hl-kw">Function</span>(p, q) <span class="hl-fn">Len</span>(p) <span class="hl-op">-</span> <span class="hl-fn">Len</span>(q))
+<span class="hl-kw">For</span> Each w <span class="hl-kw">As</span> <span class="hl-type">String</span> In words
+    <span class="hl-kw">Print</span> w
+<span class="hl-kw">Next</span></code></pre>
+<pre class="wbm-output">fig
+pear
+kiwi
+apple</pre>
+</figure>
+<h4 id="cls-list-sort--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-list-removeall" data-anchor="cls-list-removeall">List.RemoveAll</a> · <a class="wbm-xref" href="#cls-list-toarray" data-anchor="cls-list-toarray">List.ToArray</a> · <a class="wbm-xref" href="#lambdas" data-anchor="lambdas">lambdas</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-list-toarray">
+<h3 id="cls-list-toarray">List.ToArray</h3>
+<p>Copies the items into a new array.</p>
+<h4 id="cls-list-toarray--returns">Returns</h4>
+<p>An array of type <em>T</em> with the items in order. Its lower bound is 0, and its upper bound is <code>Count - 1</code>. An empty list gives
+an empty array, with upper bound -1.</p>
+<h4 id="cls-list-toarray--remarks">Remarks</h4>
+<ul>
+<li>The array is a copy. Changing it does not change the list, and changing the list does not change the array.</li>
+<li>The arrays are described in <a class="wbm-xref" href="#arrays" data-anchor="arrays">arrays</a>.</li>
+</ul>
+<h4 id="cls-list-toarray--example">Example</h4>
+<figure class="wbm-example" data-example="reference-l-27" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.27</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' ToArray gives a copy; changing the copy leaves the list alone</span>
+<span class="hl-kw">Dim</span> nums <span class="hl-kw">As</span> <span class="hl-kw">New</span> List(Of <span class="hl-type">Integer</span>)
+nums.Add(<span class="hl-num">4</span>)
+nums.Add(<span class="hl-num">7</span>)
+<span class="hl-kw">Dim</span> arr() <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> nums.ToArray()
+arr(<span class="hl-num">0</span>) <span class="hl-op">=</span> <span class="hl-num">99</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;array: &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-fn">UBound</span>(arr) <span class="hl-op">+</span> <span class="hl-num">1</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; items, first &quot;</span> <span class="hl-op">&amp;</span> arr(<span class="hl-num">0</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;list still holds &quot;</span> <span class="hl-op">&amp;</span> nums(<span class="hl-num">0</span>)</code></pre>
+<pre class="wbm-output">array: 2 items, first 99
+list still holds 4</pre>
+</figure>
+<h4 id="cls-list-toarray--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-list-sort" data-anchor="cls-list-sort">List.Sort</a> · <a class="wbm-xref" href="#arrays" data-anchor="arrays">arrays</a> · <a class="wbm-xref" href="#cls-list" data-anchor="cls-list">List</a></p>
+</section>
+</section>
+<section class="wbm-entry" data-anchor="ref-loadimage">
+<h2 id="ref-loadimage">LoadImage</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Graphics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>LoadImage(path As String) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Loads an image file from the assets folder of the project and returns its handle. The program waits until the file is
+loaded.</p>
+<h4 id="ref-loadimage--parameters">Parameters</h4>
+<ul>
+<li><em>path</em> — the path of the file. It must start with <code>assets/</code>, and it may name a subfolder, such as <code>assets/sprites/hero.png</code>.</li>
+</ul>
+<h4 id="ref-loadimage--returns">Returns</h4>
+<p>An <code>Integer</code>: the handle of the image. Draw it with <a class="wbm-xref" href="#ref-drawimage" data-anchor="ref-drawimage">DrawImage</a> or <a class="wbm-xref" href="#ref-drawsprite" data-anchor="ref-drawsprite">DrawSprite</a>, and free it with <a class="wbm-xref" href="#ref-freeimage" data-anchor="ref-freeimage">FreeImage</a> when
+you no longer need it.</p>
+<h4 id="ref-loadimage--errors">Errors</h4>
+<ul>
+<li>Runtime error 52 (Bad file name or number) when <em>path</em> does not start with <code>assets/</code>, or when a part of it starts with
+a dot or ends with a dot or a space.</li>
+<li>Runtime error 53 (File not found) when the file is missing or is not a picture that can be decoded.</li>
+<li>Runtime error 7 (Out of memory) when the program already holds 1024 images.</li>
+</ul>
+<h4 id="ref-loadimage--remarks">Remarks</h4>
+<ul>
+<li>The handbook's examples read no image files. Its examples that need pictures make their own images with
+<a class="wbm-xref" href="#ref-createimage" data-anchor="ref-createimage">CreateImage</a>.</li>
+<li>A picture is loaded once. Load it before the frame loop, not in every frame.</li>
+<li>The images are described in <a class="wbm-xref" href="#images" data-anchor="images">images</a>.</li>
+</ul>
+<h4 id="ref-loadimage--example">Example</h4>
+<figure class="wbm-example" data-example="reference-l-28" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.28</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A missing file gives runtime error 53</span>
+<span class="hl-kw">Dim</span> hero <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">LoadImage</span>(<span class="hl-str">&quot;assets/no-such-picture.png&quot;</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;loaded &quot;</span> <span class="hl-op">&amp;</span> hero</code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 53: File not found.</p>
+</figure>
+<p>A path that does not start with <code>assets/</code> gives runtime error 52:</p>
+<figure class="wbm-example" data-example="reference-l-29" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.29</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> hero <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">LoadImage</span>(<span class="hl-str">&quot;hero.png&quot;</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;loaded &quot;</span> <span class="hl-op">&amp;</span> hero</code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 52: Bad file name or number.</p>
+</figure>
+<h4 id="ref-loadimage--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-createimage" data-anchor="ref-createimage">CreateImage</a> · <a class="wbm-xref" href="#ref-drawimage" data-anchor="ref-drawimage">DrawImage</a> · <a class="wbm-xref" href="#ref-drawsprite" data-anchor="ref-drawsprite">DrawSprite</a> · <a class="wbm-xref" href="#ref-freeimage" data-anchor="ref-freeimage">FreeImage</a> · <a class="wbm-xref" href="#images" data-anchor="images">images</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-loadsound">
+<h2 id="ref-loadsound">LoadSound</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Sound</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>LoadSound(path As String) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Loads a sound file from the assets folder of the project and returns its handle. The program waits until the file is
+loaded.</p>
+<h4 id="ref-loadsound--parameters">Parameters</h4>
+<ul>
+<li><em>path</em> — the path of the file. It must start with <code>assets/</code>, and it may name a subfolder, such as <code>assets/sounds/hit.wav</code>.</li>
+</ul>
+<h4 id="ref-loadsound--returns">Returns</h4>
+<p>An <code>Integer</code>: the handle of the sound. Play it with PlaySound, stop it with StopSound, and free it with
+<a class="wbm-xref" href="#ref-freesound" data-anchor="ref-freesound">FreeSound</a> when you no longer need it.</p>
+<h4 id="ref-loadsound--errors">Errors</h4>
+<ul>
+<li>Runtime error 52 (Bad file name or number) when <em>path</em> does not start with <code>assets/</code>, or when a part of it starts with
+a dot or ends with a dot or a space.</li>
+<li>Runtime error 53 (File not found) when the file is missing or cannot be decoded.</li>
+</ul>
+<h4 id="ref-loadsound--remarks">Remarks</h4>
+<ul>
+<li>The sound is loaded once. Load it before the game loop, and play it from there.</li>
+<li>The tones of Sound and <a class="wbm-xref" href="#ref-beep" data-anchor="ref-beep">Beep</a> need no loaded sound.</li>
+<li>The sound system is described in <a class="wbm-xref" href="#sound" data-anchor="sound">sound</a>.</li>
+</ul>
+<h4 id="ref-loadsound--example">Example</h4>
+<figure class="wbm-example" data-example="reference-l-30" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.30</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A missing file gives runtime error 53</span>
+<span class="hl-kw">Dim</span> hit <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">LoadSound</span>(<span class="hl-str">&quot;assets/no-such-sound.wav&quot;</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;loaded &quot;</span> <span class="hl-op">&amp;</span> hit</code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 53: File not found.</p>
+</figure>
+<h4 id="ref-loadsound--see-also">See also</h4>
+<p>PlaySound · StopSound · <a class="wbm-xref" href="#ref-freesound" data-anchor="ref-freesound">FreeSound</a> · <a class="wbm-xref" href="#sound" data-anchor="sound">sound</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-locate">
+<h2 id="ref-locate">Locate</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Console</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>Locate row As Integer = -1, col As Integer = -1</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<p>Moves the text cursor to a row and a column of the text screen. The next <code>Print</code> starts at that position.</p>
+<h4 id="ref-locate--parameters">Parameters</h4>
+<ul>
+<li><em>row</em> — the row, counted from 1 at the top. The value -1 keeps the current row.</li>
+<li><em>col</em> — the column, counted from 1 at the left. The value -1 keeps the current column.</li>
+</ul>
+<h4 id="ref-locate--errors">Errors</h4>
+<p>Runtime error 5 (Illegal function call) when <em>row</em> or <em>col</em> is outside the screen, and the cursor does not move. The
+screen has 80 columns and 25 rows by default, and Width changes its size.</p>
+<h4 id="ref-locate--remarks">Remarks</h4>
+<ul>
+<li>Both arguments are optional. <code>Locate 5</code> moves to row 5 and keeps the column, and <code>Locate , 10</code> moves to column 10 and
+keeps the row.</li>
+<li>The position matters on the text screen, but the text that <code>Print</code> writes to the output is the same wherever the
+cursor is.</li>
+<li>The screen is described in <a class="wbm-xref" href="#screen" data-anchor="screen">screen</a>.</li>
+</ul>
+<h4 id="ref-locate--example">Example</h4>
+<figure class="wbm-example" data-example="reference-l-31" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.31</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Locate moves the cursor; the text is printed where the cursor is</span>
+<span class="hl-fn">Locate</span> <span class="hl-num">3</span>, <span class="hl-num">10</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;here&quot;</span></code></pre>
+<pre class="wbm-output">here</pre>
+</figure>
+<p>A row outside the screen raises runtime error 5:</p>
+<figure class="wbm-example" data-example="reference-l-32" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.32</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-fn">Locate</span> <span class="hl-num">0</span>, <span class="hl-num">1</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;never&quot;</span></code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
+</figure>
+<h4 id="ref-locate--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-color" data-anchor="ref-color">Color</a> · Width · Print · <a class="wbm-xref" href="#screen" data-anchor="screen">screen</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-log">
+<h2 id="ref-log">Log</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Math</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>Log(x As Double) As Double</code></td><td><code>Double</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns the natural logarithm of <em>x</em>: the power to which <em>e</em> (about 2.71828) must be raised to give <em>x</em>.</p>
+<h4 id="ref-log--parameters">Parameters</h4>
+<ul>
+<li><em>x</em> — a positive number, as a <code>Double</code>. An <code>Integer</code> argument is converted to <code>Double</code>.</li>
+</ul>
+<h4 id="ref-log--returns">Returns</h4>
+<p>A <code>Double</code>.</p>
+<h4 id="ref-log--errors">Errors</h4>
+<p>Runtime error 5 (Illegal function call) when <em>x</em> is 0, negative or not a number.</p>
+<h4 id="ref-log--remarks">Remarks</h4>
+<ul>
+<li><code>Log(1)</code> is 0, and <code>Log</code> is the inverse of <a class="wbm-xref" href="#ref-exp" data-anchor="ref-exp">Exp</a>, up to rounding.</li>
+<li>For a logarithm to another base, divide by the logarithm of that base: <code>Log(x) / Log(10)</code> is the base-10 logarithm.</li>
+</ul>
+<h4 id="ref-log--example">Example</h4>
+<figure class="wbm-example" data-example="reference-l-33" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.33</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Log is the natural logarithm; Log(1) is 0</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Log(1) = &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Log</span>(<span class="hl-num">1</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Log(10) to three places: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Int</span>(<span class="hl-fn">Log</span>(<span class="hl-num">10</span>) <span class="hl-op">*</span> <span class="hl-num">1000</span>) <span class="hl-op">/</span> <span class="hl-num">1000</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Log(Exp(3)) rounds to &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CInt</span>(<span class="hl-fn">Log</span>(<span class="hl-fn">Exp</span>(<span class="hl-num">3</span>)))</code></pre>
+<pre class="wbm-output">Log(1) = 0
+Log(10) to three places: 2.302
+Log(Exp(3)) rounds to 3</pre>
+</figure>
+<p>A value of zero has no logarithm:</p>
+<figure class="wbm-example" data-example="reference-l-34" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.34</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">Log</span>(<span class="hl-num">0</span>)</code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
+</figure>
+<h4 id="ref-log--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-exp" data-anchor="ref-exp">Exp</a> · Sqr · <a class="wbm-xref" href="#math" data-anchor="math">math</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-long">
+<h2 id="ref-long">Long</h2>
+<p><em>Type</em></p>
+<pre class="wbm-syntax">Dim <var>name</var> As Long <span class="wbm-opt">[= <var>value</var>]</span></pre>
+<p>A 64-bit whole number. Its values run from -9223372036854775808 to 9223372036854775807. A new <code>Long</code> variable starts as 0.</p>
+<h4 id="ref-long--remarks">Remarks</h4>
+<ul>
+<li>Arithmetic on <code>Long</code> values wraps around at the limits, as on <code>Integer</code> values, unless <code>Option Checked On</code> is in effect.
+With <code>Option Checked On</code>, an overflow raises runtime error 6 (Overflow).</li>
+<li>A whole-number literal that does not fit in an <a class="wbm-xref" href="#ref-integer" data-anchor="ref-integer">Integer</a> is a <code>Long</code>, so <code>Dim big As Long = 3000000000</code> needs no
+other form.</li>
+<li>An arithmetic operation that mixes <code>Integer</code> and <code>Long</code> values uses <code>Long</code>.</li>
+<li><a class="wbm-xref" href="#ref-clng" data-anchor="ref-clng">CLng</a> converts a value to <code>Long</code> and rounds half to even. A value outside the range of <code>Long</code> raises runtime error
+6 (Overflow).</li>
+</ul>
+<h4 id="ref-long--example">Example</h4>
+<figure class="wbm-example" data-example="reference-l-35" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.35</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A Long holds values beyond the Integer range</span>
+<span class="hl-kw">Dim</span> big <span class="hl-kw">As</span> <span class="hl-type">Long</span> <span class="hl-op">=</span> <span class="hl-num">3000000000</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;double: &quot;</span> <span class="hl-op">&amp;</span> big <span class="hl-op">*</span> <span class="hl-num">2</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;as Integer: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CInt</span>(big <span class="hl-op">/</span> <span class="hl-num">1000</span>)</code></pre>
+<pre class="wbm-output">double: 6000000000
+as Integer: 3000000</pre>
+</figure>
+<h4 id="ref-long--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-integer" data-anchor="ref-integer">Integer</a> · <a class="wbm-xref" href="#ref-double" data-anchor="ref-double">Double</a> · <a class="wbm-xref" href="#ref-clng" data-anchor="ref-clng">CLng</a> · <a class="wbm-xref" href="#types" data-anchor="types">types</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-loop">
+<h2 id="ref-loop">Loop</h2>
+<p><em>Keyword</em></p>
+<pre class="wbm-syntax">Do {While | Until} <var>condition</var>
+    <var>statements</var>
+Loop
+
+Do
+    <var>statements</var>
+Loop {While | Until} <var>condition</var></pre>
+<p>Ends a <code>Do</code> block. The <code>Loop</code> line may hold the condition that decides whether the block repeats, and a <code>Loop</code> without
+a condition makes the block repeat until an <code>Exit Do</code> leaves it.</p>
+<h4 id="ref-loop--remarks">Remarks</h4>
+<ul>
+<li>A condition may stand at the <code>Do</code> or at the <code>Loop</code>, but not at both. A second condition is compile error WB1016.</li>
+<li><code>Loop While</code> and <code>Loop Until</code> test after each pass, so the body runs at least once. <code>Do While</code> and <code>Do Until</code> test
+before each pass, so it may not run at all.</li>
+<li>A <code>Loop</code> that does not close a <code>Do</code> is compile error WB1014. A <code>Do</code> without a <code>Loop</code> is compile error WB1013.</li>
+<li>The loops are described in <a class="wbm-xref" href="#loops" data-anchor="loops">loops</a>.</li>
+</ul>
+<h4 id="ref-loop--errors">Errors</h4>
+<ul>
+<li>Compile error WB1016 when a <code>Do</code> loop has a condition at both ends.</li>
+<li>Compile error WB1013 when a <code>Do</code> has no matching <code>Loop</code>.</li>
+<li>Compile error WB1014 when a <code>Loop</code> has no open <code>Do</code>.</li>
+</ul>
+<h4 id="ref-loop--example">Example</h4>
+<figure class="wbm-example" data-example="reference-l-36" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.36</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The test after Loop runs at the bottom, so the body always runs once</span>
+<span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Do</span>
+    n <span class="hl-op">+=</span> <span class="hl-num">1</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;pass &quot;</span> <span class="hl-op">&amp;</span> n
+<span class="hl-kw">Loop</span> <span class="hl-kw">Until</span> n <span class="hl-op">=</span> <span class="hl-num">3</span></code></pre>
+<pre class="wbm-output">pass 1
+pass 2
+pass 3</pre>
+</figure>
+<h4 id="ref-loop--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-do" data-anchor="ref-do">Do</a> · <a class="wbm-xref" href="#ref-exit" data-anchor="ref-exit">Exit</a> · <a class="wbm-xref" href="#ref-continue" data-anchor="ref-continue">Continue</a> · <a class="wbm-xref" href="#loops" data-anchor="loops">loops</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-ltrim">
+<h2 id="ref-ltrim">LTrim</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · String</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>LTrim(s As String) As String</code></td><td><code>String</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns the text without its leading spaces. <code>LTrim$</code> is the same builtin.</p>
+<h4 id="ref-ltrim--parameters">Parameters</h4>
+<ul>
+<li><em>s</em> — the text to trim.</li>
+</ul>
+<h4 id="ref-ltrim--returns">Returns</h4>
+<p>A <code>String</code>: <em>s</em> without the spaces at its start. A text of spaces only gives the empty string.</p>
+<h4 id="ref-ltrim--errors">Errors</h4>
+<p>None.</p>
+<h4 id="ref-ltrim--remarks">Remarks</h4>
+<ul>
+<li>Only the space character (code 32) is removed. Tabs and other whitespace stay.</li>
+<li>The trailing spaces at the end stay. RTrim removes them, and Trim removes both kinds.</li>
+</ul>
+<h4 id="ref-ltrim--example">Example</h4>
+<figure class="wbm-example" data-example="reference-l-37" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.37</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' LTrim removes the spaces at the start only</span>
+<span class="hl-kw">Dim</span> padded <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;   WasBas   &quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;[&quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">LTrim</span>(padded) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;]&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;[&quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Trim</span>(padded) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;]&quot;</span></code></pre>
+<pre class="wbm-output">[WasBas   ]
+[WasBas]</pre>
+</figure>
+<h4 id="ref-ltrim--see-also">See also</h4>
+<p>RTrim · Trim · <a class="wbm-xref" href="#ref-len" data-anchor="ref-len">Len</a> · <a class="wbm-xref" href="#strings" data-anchor="strings">strings</a></p>
+</section>
+</article>

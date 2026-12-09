@@ -1,0 +1,815 @@
+<article class="wbm-chapter" data-chapter="collections" data-part="advanced">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Chapter 38</p><h1 id="collections">Collections</h1><p class="wbm-chapter-summary">Store groups of values in List, Map, Set, Queue and Stack, walk them with For Each, sort them, and use the Vec2 and Vec3 types.</p></header>
+<p>Most programs keep groups of values: the scores of a game, the rooms of a map, the names of the players who joined, the jobs waiting for a printer. A <em>collection</em> holds such a group and gives you operations on it. WasBas ships five collections in its prelude, which are ordinary generic classes written in WasBas itself: <code>List(Of T)</code> for items in a row, <code>Map(Of K, V)</code> for values that you look up by a key, <code>Set(Of T)</code> for items that appear only once, <code>Queue(Of T)</code> for first in, first out work, and <code>Stack(Of T)</code> for last in, first out work. The prelude also has two small value types, <code>Vec2</code> and <code>Vec3</code>, for points and directions.</p>
+<p>You use every collection without writing an import. The examples of this chapter declare collections with <code>Dim … As New</code>, as chapter <a class="wbm-xref" href="#classes" data-anchor="classes">classes</a> describes for any class. The collections are generic, so chapter <a class="wbm-xref" href="#generics" data-anchor="generics">generics</a> explains the <code>(Of T)</code> in their names. Each collection keeps its items in the order in which you added them, so a program that walks a collection gets the same order every time.</p>
+<h2 id="collections--why-collections">Why collections</h2>
+<p>Suppose a program needs the scores of five players. Without a collection, you need five variables and five statements that do the same thing to each. A <code>List</code> keeps the scores in one object, and a loop works on all of them:</p>
+<figure class="wbm-example" data-example="collections-1" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Five scores in one list</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> scores <span class="hl-kw">As</span> <span class="hl-kw">New</span> List(Of <span class="hl-type">Integer</span>)
+<span class="hl-kw">Dim</span> player <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> player <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">5</span>
+    scores.Add(player <span class="hl-op">*</span> <span class="hl-num">10</span>)
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;players &quot;</span> <span class="hl-op">&amp;</span> scores.Count <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, last score &quot;</span> <span class="hl-op">&amp;</span> scores(<span class="hl-num">4</span>)</code></pre>
+<pre class="wbm-output">players 5, last score 50</pre>
+</figure>
+<p><code>scores.Add</code> puts a value at the end of the list, and <code>scores.Count</code> tells you how many values the list holds. <code>scores(4)</code> reads the item at index 4, and indexes start at 0, as in an array. The sections below describe each collection, its members, and what it costs.</p>
+<h2 id="collections--lists">Lists</h2>
+<p>A <code>List(Of T)</code> holds any number of items of type <code>T</code>. Its items have positions, starting at 0, and the list grows as you add items. The members of <code>List(Of T)</code> are:</p>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Member</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a class="wbm-xref" href="#cls-list-add" data-anchor="cls-list-add">List.Add</a>(item)</td>
+<td>adds item at the end</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#cls-list-insert" data-anchor="cls-list-insert">List.Insert</a>(index, item)</td>
+<td>puts item at index and moves the later items one place up; index may be the Count, which adds at the end</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#cls-list-item" data-anchor="cls-list-item">List.Item</a>(index)</td>
+<td>reads or writes the item at index; <code>list(index)</code> is the same as <code>list.Item(index)</code></td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#cls-list-count" data-anchor="cls-list-count">List.Count</a></td>
+<td>the number of items</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#cls-list-removeat" data-anchor="cls-list-removeat">List.RemoveAt</a>(index)</td>
+<td>removes the item at index</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#cls-list-remove" data-anchor="cls-list-remove">List.Remove</a>(item)</td>
+<td>removes the first item equal to item and returns True, or returns False when no item is equal</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#cls-list-removeall" data-anchor="cls-list-removeall">List.RemoveAll</a>(match)</td>
+<td>calls the test match on every item in order, removes each item for which it is True, and returns how many it removed</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#cls-list-contains" data-anchor="cls-list-contains">List.Contains</a>(item)</td>
+<td>True when an item is equal to item</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#cls-list-indexof" data-anchor="cls-list-indexof">List.IndexOf</a>(item)</td>
+<td>the index of the first item equal to item, or -1</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#cls-list-sort" data-anchor="cls-list-sort">List.Sort</a>(compare)</td>
+<td>sorts the items with a comparison function, described below</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#cls-list-toarray" data-anchor="cls-list-toarray">List.ToArray</a></td>
+<td>a new array with the items, starting at index 0</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#cls-list-clear" data-anchor="cls-list-clear">List.Clear</a></td>
+<td>removes every item</td>
+</tr>
+</tbody>
+</table></div>
+<p>The next program uses most of them. Each line of output shows what one member did:</p>
+<figure class="wbm-example" data-example="collections-2" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Adding, inserting, searching and removing</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> scores <span class="hl-kw">As</span> <span class="hl-kw">New</span> List(Of <span class="hl-type">Integer</span>)
+scores.Add(<span class="hl-num">70</span>)
+scores.Add(<span class="hl-num">85</span>)
+scores.Add(<span class="hl-num">90</span>)
+scores.Insert(<span class="hl-num">0</span>, <span class="hl-num">60</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;count &quot;</span> <span class="hl-op">&amp;</span> scores.Count <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, first &quot;</span> <span class="hl-op">&amp;</span> scores(<span class="hl-num">0</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, last &quot;</span> <span class="hl-op">&amp;</span> scores(scores.Count <span class="hl-op">-</span> <span class="hl-num">1</span>)
+<span class="hl-kw">Dim</span> total <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> Each score <span class="hl-kw">As</span> <span class="hl-type">Integer</span> In scores
+    total <span class="hl-op">+=</span> score
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;total &quot;</span> <span class="hl-op">&amp;</span> total
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;contains 85: &quot;</span> <span class="hl-op">&amp;</span> scores.Contains(<span class="hl-num">85</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;index of 90: &quot;</span> <span class="hl-op">&amp;</span> scores.IndexOf(<span class="hl-num">90</span>)
+scores.RemoveAt(<span class="hl-num">1</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;after RemoveAt(1): &quot;</span> <span class="hl-op">&amp;</span> scores(<span class="hl-num">1</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;removed 70: &quot;</span> <span class="hl-op">&amp;</span> scores.Remove(<span class="hl-num">70</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;items &quot;</span> <span class="hl-op">&amp;</span> scores.Count</code></pre>
+<pre class="wbm-output">count 4, first 60, last 90
+total 305
+contains 85: True
+index of 90: 3
+after RemoveAt(1): 85
+removed 70: False
+items 3</pre>
+</figure>
+<p><code>Insert(0, 60)</code> puts 60 in front of the other items. The list then holds 60, 70, 85 and 90. <code>RemoveAt(1)</code> removes the item at index 1, which is 70, so the item at index 1 is now 85. <code>Remove(70)</code> looks for 70 among the remaining items, does not find it, and returns False.</p>
+<p>Copying the items into an array takes one call, and <code>Clear</code> empties the list. The copy is independent of the list afterwards:</p>
+<figure class="wbm-example" data-example="collections-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Copying to an array and clearing a list</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> letters <span class="hl-kw">As</span> <span class="hl-kw">New</span> List(Of <span class="hl-type">String</span>)
+letters.Add(<span class="hl-str">&quot;a&quot;</span>)
+letters.Add(<span class="hl-str">&quot;b&quot;</span>)
+letters.Add(<span class="hl-str">&quot;c&quot;</span>)
+<span class="hl-kw">Dim</span> copy() <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> letters.ToArray()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;array holds &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-fn">UBound</span>(copy) <span class="hl-op">+</span> <span class="hl-num">1</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; items, first &quot;</span> <span class="hl-op">&amp;</span> copy(<span class="hl-num">0</span>)
+letters.Clear()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;list now has &quot;</span> <span class="hl-op">&amp;</span> letters.Count <span class="hl-op">&amp;</span> <span class="hl-str">&quot; items&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;copy upper bound &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">UBound</span>(copy)</code></pre>
+<pre class="wbm-output">array holds 3 items, first a
+list now has 0 items
+copy upper bound 2</pre>
+</figure>
+<p><code>ToArray</code> returns an array whose first index is 0, so the upper bound of a three-item array is 2. The <code>Clear</code> call does not change <code>copy</code>.</p>
+<h3 id="collections--sorting-a-list">Sorting a list</h3>
+<p><code>Sort</code> takes a <em>comparison function</em>. The function receives two items, <code>p</code> and <code>q</code>, and returns an Integer:</p>
+<ul>
+<li>a negative number when <code>p</code> comes before <code>q</code>;</li>
+<li>0 when the two items are equal;</li>
+<li>a positive number when <code>p</code> comes after <code>q</code>.</li>
+</ul>
+<p>Sorting in ascending order returns <code>p - q</code>, and sorting in descending order returns <code>q - p</code>. The lambda passed to <code>Sort</code> takes its parameter types from <code>Sort</code>, so the parameters need no <code>As</code>. The next program sorts both ways and then removes the young ages with <code>RemoveAll</code>:</p>
+<figure class="wbm-example" data-example="collections-4" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Sorting and filtering with a comparison</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> ages <span class="hl-kw">As</span> <span class="hl-kw">New</span> List(Of <span class="hl-type">Integer</span>)
+<span class="hl-kw">For</span> Each age <span class="hl-kw">As</span> <span class="hl-type">Integer</span> In {<span class="hl-num">34</span>, <span class="hl-num">12</span>, <span class="hl-num">58</span>, <span class="hl-num">7</span>, <span class="hl-num">23</span>}
+    ages.Add(age)
+<span class="hl-kw">Next</span>
+ages.Sort(<span class="hl-kw">Function</span>(p, q) p <span class="hl-op">-</span> q)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;ascending: &quot;</span> <span class="hl-op">&amp;</span> ages(<span class="hl-num">0</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> ages(<span class="hl-num">1</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> ages(<span class="hl-num">2</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> ages(<span class="hl-num">3</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> ages(<span class="hl-num">4</span>)
+ages.Sort(<span class="hl-kw">Function</span>(p, q) q <span class="hl-op">-</span> p)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;descending: &quot;</span> <span class="hl-op">&amp;</span> ages(<span class="hl-num">0</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> ages(<span class="hl-num">1</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> ages(<span class="hl-num">2</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> ages(<span class="hl-num">3</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> ages(<span class="hl-num">4</span>)
+<span class="hl-kw">Dim</span> removed <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> ages.RemoveAll(<span class="hl-kw">Function</span>(a) a <span class="hl-op">&lt;</span> <span class="hl-num">18</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;removed &quot;</span> <span class="hl-op">&amp;</span> removed <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, left &quot;</span> <span class="hl-op">&amp;</span> ages.Count</code></pre>
+<pre class="wbm-output">ascending: 7 12 23 34 58
+descending: 58 34 23 12 7
+removed 2, left 3</pre>
+</figure>
+<p><code>RemoveAll</code> calls its test once for each item, in order, and keeps the items for which the test is False. It returns the number of items that it removed.</p>
+<p>Strings have no subtraction, so a comparison of two strings needs a longer function. Write it on several lines and store it in a variable of the function type first, then pass the variable to <code>Sort</code>:</p>
+<figure class="wbm-example" data-example="collections-5" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Sorting words with a multi-line comparison</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> words <span class="hl-kw">As</span> <span class="hl-kw">New</span> List(Of <span class="hl-type">String</span>)
+words.Add(<span class="hl-str">&quot;pear&quot;</span>)
+words.Add(<span class="hl-str">&quot;fig&quot;</span>)
+words.Add(<span class="hl-str">&quot;apple&quot;</span>)
+<span class="hl-kw">Dim</span> byText <span class="hl-kw">As</span> <span class="hl-kw">Function</span>(<span class="hl-type">String</span>, <span class="hl-type">String</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-kw">Function</span>(p <span class="hl-kw">As</span> <span class="hl-type">String</span>, q <span class="hl-kw">As</span> <span class="hl-type">String</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">If</span> p <span class="hl-op">&lt;</span> q <span class="hl-kw">Then</span> <span class="hl-kw">Return</span> <span class="hl-op">-</span><span class="hl-num">1</span>
+    <span class="hl-kw">If</span> p <span class="hl-op">&gt;</span> q <span class="hl-kw">Then</span> <span class="hl-kw">Return</span> <span class="hl-num">1</span>
+    <span class="hl-kw">Return</span> <span class="hl-num">0</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+words.Sort(byText)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;sorted: &quot;</span> <span class="hl-op">&amp;</span> words(<span class="hl-num">0</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> words(<span class="hl-num">1</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> words(<span class="hl-num">2</span>)</code></pre>
+<pre class="wbm-output">sorted: apple, fig, pear</pre>
+</figure>
+<p><code>Sort</code> is <em>stable</em>: items that compare as equal keep the order they had before the sort. The next program has two items with the key 1 and two with the key 2, and it prints them in the order that the sort leaves them:</p>
+<figure class="wbm-example" data-example="collections-6" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Sorting keeps equal items in their order</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Class</span> Note
+    Public Key <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    Public Tag <span class="hl-kw">As</span> <span class="hl-type">String</span>
+    <span class="hl-kw">Sub</span> <span class="hl-kw">New</span>(k <span class="hl-kw">As</span> <span class="hl-type">Integer</span>, t <span class="hl-kw">As</span> <span class="hl-type">String</span>)
+        Key <span class="hl-op">=</span> k
+        Tag <span class="hl-op">=</span> t
+    <span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Dim</span> notes <span class="hl-kw">As</span> <span class="hl-kw">New</span> List(Of Note)
+notes.Add(<span class="hl-kw">New</span> Note(<span class="hl-num">2</span>, <span class="hl-str">&quot;a&quot;</span>))
+notes.Add(<span class="hl-kw">New</span> Note(<span class="hl-num">1</span>, <span class="hl-str">&quot;b&quot;</span>))
+notes.Add(<span class="hl-kw">New</span> Note(<span class="hl-num">2</span>, <span class="hl-str">&quot;c&quot;</span>))
+notes.Add(<span class="hl-kw">New</span> Note(<span class="hl-num">1</span>, <span class="hl-str">&quot;d&quot;</span>))
+notes.Sort(<span class="hl-kw">Function</span>(p, q) p.Key <span class="hl-op">-</span> q.Key)
+<span class="hl-kw">For</span> Each item <span class="hl-kw">As</span> Note In notes
+    <span class="hl-kw">Print</span> item.Key <span class="hl-op">&amp;</span> item.Tag
+<span class="hl-kw">Next</span></code></pre>
+<pre class="wbm-output">1b
+1d
+2a
+2c</pre>
+</figure>
+<p>The two items with key 1 come out as <code>b</code> then <code>d</code>, the order in which they were added. The same holds for the two with key 2.</p>
+<h2 id="collections--maps">Maps</h2>
+<p>A <code>Map(Of K, V)</code> stores a value for each key. A key is of type <code>K</code>, and a value is of type <code>V</code>. You write a value with <code>map(key) = value</code>, and you read it with <code>map(key)</code>. A map keeps each key once: writing a value for a key that is already there replaces the old value, and it does not add a second entry.</p>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Member</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Map.Item(key)</td>
+<td>reads or writes the value of key; reading a key that is not in the map is runtime error 9</td>
+</tr>
+<tr>
+<td>Map.Count</td>
+<td>the number of entries</td>
+</tr>
+<tr>
+<td>Map.ContainsKey(key)</td>
+<td>True when key has a value</td>
+</tr>
+<tr>
+<td>Map.GetOrDefault(key, fallback)</td>
+<td>the value of key, or fallback when key is not in the map</td>
+</tr>
+<tr>
+<td>Map.Remove(key)</td>
+<td>removes the entry of key and returns True, or returns False when key is not in the map</td>
+</tr>
+<tr>
+<td>Map.Keys</td>
+<td>a new list with the keys, in insertion order</td>
+</tr>
+<tr>
+<td>Map.Values</td>
+<td>a new list with the values, in the same order as the keys</td>
+</tr>
+<tr>
+<td>Map.Clear</td>
+<td>removes every entry</td>
+</tr>
+</tbody>
+</table></div>
+<p>The next program stores stock counts by name and reads them back:</p>
+<figure class="wbm-example" data-example="collections-7" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Looking up values by key</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> stock <span class="hl-kw">As</span> <span class="hl-kw">New</span> Map(Of <span class="hl-type">String</span>, <span class="hl-type">Integer</span>)
+stock(<span class="hl-str">&quot;apple&quot;</span>) <span class="hl-op">=</span> <span class="hl-num">12</span>
+stock(<span class="hl-str">&quot;pear&quot;</span>) <span class="hl-op">=</span> <span class="hl-num">5</span>
+stock(<span class="hl-str">&quot;apple&quot;</span>) <span class="hl-op">=</span> <span class="hl-num">9</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;apples: &quot;</span> <span class="hl-op">&amp;</span> stock(<span class="hl-str">&quot;apple&quot;</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;plums: &quot;</span> <span class="hl-op">&amp;</span> stock.GetOrDefault(<span class="hl-str">&quot;plum&quot;</span>, <span class="hl-num">0</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;has pear: &quot;</span> <span class="hl-op">&amp;</span> stock.ContainsKey(<span class="hl-str">&quot;pear&quot;</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;removed pear: &quot;</span> <span class="hl-op">&amp;</span> stock.Remove(<span class="hl-str">&quot;pear&quot;</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;removed pear again: &quot;</span> <span class="hl-op">&amp;</span> stock.Remove(<span class="hl-str">&quot;pear&quot;</span>)
+stock(<span class="hl-str">&quot;pear&quot;</span>) <span class="hl-op">=</span> <span class="hl-num">7</span>
+<span class="hl-kw">Dim</span> names <span class="hl-kw">As</span> List(Of <span class="hl-type">String</span>) <span class="hl-op">=</span> stock.Keys()
+<span class="hl-kw">For</span> Each name <span class="hl-kw">As</span> <span class="hl-type">String</span> In names
+    <span class="hl-kw">Print</span> name <span class="hl-op">&amp;</span> <span class="hl-str">&quot; = &quot;</span> <span class="hl-op">&amp;</span> stock(name)
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;entries: &quot;</span> <span class="hl-op">&amp;</span> stock.Count
+<span class="hl-kw">Dim</span> amounts <span class="hl-kw">As</span> List(Of <span class="hl-type">Integer</span>) <span class="hl-op">=</span> stock.Values()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;amounts: &quot;</span> <span class="hl-op">&amp;</span> amounts(<span class="hl-num">0</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> amounts(<span class="hl-num">1</span>)
+stock.Clear()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;after Clear: &quot;</span> <span class="hl-op">&amp;</span> stock.Count</code></pre>
+<pre class="wbm-output">apples: 9
+plums: 0
+has pear: True
+removed pear: True
+removed pear again: False
+apple = 9
+pear = 7
+entries: 2
+amounts: 9 7
+after Clear: 0</pre>
+</figure>
+<p>The second write to <code>&quot;apple&quot;</code> replaced 12 with 9 and kept the entry where it was. <code>Remove</code> deleted <code>&quot;pear&quot;</code>, so the later write <code>stock(&quot;pear&quot;) = 7</code> added it again. A key that is added again goes to the end of the insertion order, after every key that was still there.</p>
+<p>Reading a key that is not in the map is an error, and it is not the same as <code>GetOrDefault</code>. <code>stock(&quot;plum&quot;)</code> stops the program with runtime error 9, and <code>GetOrDefault</code> returns the fallback. Use <code>ContainsKey</code> first when a missing key is a normal case.</p>
+<aside class="wbm-callout wbm-callout-tip">
+<p class="wbm-callout-title">Tip</p>
+<p>Put a value in a map with <code>map(key) = value</code>, and change it with <code>map(key) += 1</code>. Both forms work on a <code>Map(Of String, Integer)</code>, as the counter in the exercises shows.</p>
+</aside>
+<h2 id="collections--sets">Sets</h2>
+<p>A <code>Set(Of T)</code> holds each item once. Adding an item that is already in the set does nothing, and the operation tells you so: <code>Add</code> returns True when it added the item and False when the item was already there.</p>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Member</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Set.Add(item)</td>
+<td>adds item; returns True when the item was new</td>
+</tr>
+<tr>
+<td>Set.Contains(item)</td>
+<td>True when item is in the set</td>
+</tr>
+<tr>
+<td>Set.Remove(item)</td>
+<td>removes item; returns True when it was there</td>
+</tr>
+<tr>
+<td>Set.Count</td>
+<td>the number of items</td>
+</tr>
+<tr>
+<td>Set.ToList</td>
+<td>a new list with the items, in insertion order</td>
+</tr>
+<tr>
+<td>Set.Clear</td>
+<td>removes every item</td>
+</tr>
+</tbody>
+</table></div>
+<p>The next program records the towns that a traveller visits, and it reports each visit as new or repeated:</p>
+<figure class="wbm-example" data-example="collections-8" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Sets keep one copy of each item</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> visited <span class="hl-kw">As</span> <span class="hl-kw">New</span> Set(Of <span class="hl-type">String</span>)
+<span class="hl-kw">Dim</span> trail <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">For</span> Each town <span class="hl-kw">As</span> <span class="hl-type">String</span> In {<span class="hl-str">&quot;Oslo&quot;</span>, <span class="hl-str">&quot;Rome&quot;</span>, <span class="hl-str">&quot;Oslo&quot;</span>, <span class="hl-str">&quot;Lima&quot;</span>, <span class="hl-str">&quot;Rome&quot;</span>}
+    <span class="hl-kw">If</span> visited.Add(town) <span class="hl-kw">Then</span>
+        trail <span class="hl-op">&amp;=</span> <span class="hl-str">&quot; new:&quot;</span> <span class="hl-op">&amp;</span> town
+    <span class="hl-kw">Else</span>
+        trail <span class="hl-op">&amp;=</span> <span class="hl-str">&quot; again:&quot;</span> <span class="hl-op">&amp;</span> town
+    <span class="hl-kw">End</span> <span class="hl-kw">If</span>
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;trail&quot;</span> <span class="hl-op">&amp;</span> trail
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;towns: &quot;</span> <span class="hl-op">&amp;</span> visited.Count
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Lima seen: &quot;</span> <span class="hl-op">&amp;</span> visited.Contains(<span class="hl-str">&quot;Lima&quot;</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;removed Rome: &quot;</span> <span class="hl-op">&amp;</span> visited.Remove(<span class="hl-str">&quot;Rome&quot;</span>)
+<span class="hl-kw">Dim</span> names <span class="hl-kw">As</span> List(Of <span class="hl-type">String</span>) <span class="hl-op">=</span> visited.ToList()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;left: &quot;</span> <span class="hl-op">&amp;</span> names(<span class="hl-num">0</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> names(<span class="hl-num">1</span>)
+visited.Clear()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;after Clear: &quot;</span> <span class="hl-op">&amp;</span> visited.Count</code></pre>
+<pre class="wbm-output">trail new:Oslo new:Rome again:Oslo new:Lima again:Rome
+towns: 3
+Lima seen: True
+removed Rome: True
+left: Oslo Lima
+after Clear: 0</pre>
+</figure>
+<p><code>If visited.Add(town)</code> tests the result of <code>Add</code> directly, so the program needs no separate <code>Contains</code> call. Use the form that reads best in your program.</p>
+<h2 id="collections--queues-and-stacks">Queues and stacks</h2>
+<p>A <code>Queue(Of T)</code> serves its items in the order in which they came in: the first item added is the first item removed. A <code>Stack(Of T)</code> removes the item that it added last. Both are small, and both have the same kinds of members.</p>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Member</th>
+<th>Queue</th>
+<th>Stack</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>add an item</td>
+<td>Queue.Enqueue(item) puts item at the back</td>
+<td>Stack.Push(item) puts item on the top</td>
+</tr>
+<tr>
+<td>take an item</td>
+<td>Queue.Dequeue removes and returns the front item</td>
+<td>Stack.Pop removes and returns the top item</td>
+</tr>
+<tr>
+<td>look at the next item</td>
+<td>Queue.Peek returns the front item without removing it</td>
+<td>Stack.Peek returns the top item without removing it</td>
+</tr>
+<tr>
+<td>size</td>
+<td>Queue.Count</td>
+<td>Stack.Count</td>
+</tr>
+<tr>
+<td>empty</td>
+<td>Queue.Clear</td>
+<td>Stack.Clear</td>
+</tr>
+</tbody>
+</table></div>
+<p>Taking an item from an empty queue or stack is runtime error 5 (Illegal function call), and the next section shows it. The program below uses both collections:</p>
+<figure class="wbm-example" data-example="collections-9" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">First in, first out and last in, first out</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> waiting <span class="hl-kw">As</span> <span class="hl-kw">New</span> Queue(Of <span class="hl-type">String</span>)
+waiting.Enqueue(<span class="hl-str">&quot;ann&quot;</span>)
+waiting.Enqueue(<span class="hl-str">&quot;ben&quot;</span>)
+waiting.Enqueue(<span class="hl-str">&quot;cy&quot;</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;next: &quot;</span> <span class="hl-op">&amp;</span> waiting.Peek() <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, waiting: &quot;</span> <span class="hl-op">&amp;</span> waiting.Count
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;served: &quot;</span> <span class="hl-op">&amp;</span> waiting.Dequeue()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;served: &quot;</span> <span class="hl-op">&amp;</span> waiting.Dequeue()
+waiting.Clear()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;left after Clear: &quot;</span> <span class="hl-op">&amp;</span> waiting.Count
+<span class="hl-kw">Dim</span> plates <span class="hl-kw">As</span> <span class="hl-kw">New</span> Stack(Of <span class="hl-type">Integer</span>)
+plates.Push(<span class="hl-num">1</span>)
+plates.Push(<span class="hl-num">2</span>)
+plates.Push(<span class="hl-num">3</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;top: &quot;</span> <span class="hl-op">&amp;</span> plates.Peek()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;took: &quot;</span> <span class="hl-op">&amp;</span> plates.Pop()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;took: &quot;</span> <span class="hl-op">&amp;</span> plates.Pop()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;left: &quot;</span> <span class="hl-op">&amp;</span> plates.Count
+plates.Clear()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;left after Clear: &quot;</span> <span class="hl-op">&amp;</span> plates.Count</code></pre>
+<pre class="wbm-output">next: ann, waiting: 3
+served: ann
+served: ben
+left after Clear: 0
+top: 3
+took: 3
+took: 2
+left: 1
+left after Clear: 0</pre>
+</figure>
+<p><code>Peek</code> looks at the item that the next <code>Dequeue</code> or <code>Pop</code> would take, and it leaves the item in place.</p>
+<aside class="wbm-callout wbm-callout-qbasic">
+<p class="wbm-callout-title">QBasic and VB</p>
+<p>QBasic has no queues and no stacks in its language. Programs there keep an array and an index of their own, which WasBas allows too (chapter <a class="wbm-xref" href="#arrays" data-anchor="arrays">arrays</a>). The prelude classes do that work for you, and they check for an empty collection.</p>
+</aside>
+<h2 id="collections--walking-through-a-collection">Walking through a collection</h2>
+<p><code>For Each</code> runs its body once for each item of a collection, in order. A <code>List</code> is walked directly:</p>
+<figure class="wbm-example" data-example="collections-10" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">For Each over a list</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> crew <span class="hl-kw">As</span> <span class="hl-kw">New</span> List(Of <span class="hl-type">String</span>)
+crew.Add(<span class="hl-str">&quot;Ada&quot;</span>)
+crew.Add(<span class="hl-str">&quot;Grace&quot;</span>)
+<span class="hl-kw">For</span> Each who <span class="hl-kw">As</span> <span class="hl-type">String</span> In crew
+    <span class="hl-kw">Print</span> who <span class="hl-op">&amp;</span> <span class="hl-str">&quot; has &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Len</span>(who) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; letters&quot;</span>
+<span class="hl-kw">Next</span></code></pre>
+<pre class="wbm-output">Ada has 3 letters
+Grace has 5 letters</pre>
+</figure>
+<p><code>Map</code> and <code>Set</code> cannot be walked directly. A <code>Map</code> gives its keys with Map.Keys and its values with Map.Values, and a <code>Set</code> gives its items with Set.ToList. Each of those is a <code>List</code>, so <code>For Each</code> works on it. A <code>Queue</code> and a <code>Stack</code> have no <code>For Each</code> form either, because they hide their storage. Take items out of them with <code>Dequeue</code> or <code>Pop</code> instead.</p>
+<p>The walk and the body must agree on the type of the variable. <code>For Each who As String In crew</code> declares the variable as a <code>String</code>, and an item of another type is converted to it or is a compile error, as chapter <a class="wbm-xref" href="#loops" data-anchor="loops">loops</a> explains for every <code>For Each</code>.</p>
+<h2 id="collections--equality-and-hashing">Equality and hashing</h2>
+<p>Some members compare items, and some look keys up. <code>Contains</code>, <code>IndexOf</code> and <code>Remove</code> on a list compare items for equality, and <code>Map</code> and <code>Set</code> compare keys in the same way. A <code>Map</code> or a <code>Set</code> also <em>hashes</em> its keys, which means it computes a number from each key to find the place where the key is stored. The rules are as follows.</p>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Kind of value</th>
+<th>Two values are equal when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Integer</code>, <code>Long</code>, <code>Single</code>, <code>Double</code>, <code>Boolean</code>, <code>String</code></td>
+<td>they hold the same value; the value 0 and the value -0 of a <code>Double</code> are equal</td>
+</tr>
+<tr>
+<td>enum</td>
+<td>they name the same member</td>
+</tr>
+<tr>
+<td>class object, array, function value</td>
+<td>they are the same object, as with <code>Is</code></td>
+</tr>
+<tr>
+<td><code>TYPE</code> value, such as <code>Vec2</code></td>
+<td>their fields are equal, or the type's own <code>Operator =</code> says so</td>
+</tr>
+</tbody>
+</table></div>
+<p>A key of a <code>Map</code> and an item of a <code>Set</code> must be hashable. The hashable types are <code>Integer</code>, <code>Long</code>, <code>Single</code>, <code>Double</code>, <code>Boolean</code>, <code>String</code> and enums. A class, a <code>TYPE</code> such as <code>Vec2</code>, an array or a function value is not hashable, and the compiler reports the mistake as WB2301, as the common mistakes section shows.</p>
+<p>The next program uses a <code>Double</code> key with two values that are equal. The result of <code>zero * 0</code> is -0, and it is the same key as 0:</p>
+<figure class="wbm-example" data-example="collections-11" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Double keys: 0 and -0 are one key</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> byValue <span class="hl-kw">As</span> <span class="hl-kw">New</span> Map(Of <span class="hl-type">Double</span>, <span class="hl-type">String</span>)
+<span class="hl-kw">Dim</span> zero <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-op">-</span><span class="hl-num">1</span>
+zero <span class="hl-op">=</span> zero <span class="hl-op">*</span> <span class="hl-num">0</span>
+byValue(<span class="hl-num">0.5</span>) <span class="hl-op">=</span> <span class="hl-str">&quot;half&quot;</span>
+byValue(zero) <span class="hl-op">=</span> <span class="hl-str">&quot;zero&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;keys: &quot;</span> <span class="hl-op">&amp;</span> byValue.Count <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, value at 0: &quot;</span> <span class="hl-op">&amp;</span> byValue(<span class="hl-num">0</span>)</code></pre>
+<pre class="wbm-output">keys: 2, value at 0: zero</pre>
+</figure>
+<p>The second write did not add a key. It replaced nothing, because 0.5 is a different key, so it added the key -0 that is equal to 0. Reading <code>byValue(0)</code> finds that entry. Floating-point values are compared exactly, so the sum 0.1 + 0.2 is not the same key as 0.3.</p>
+<h2 id="collections--costs">Costs</h2>
+<p>The costs below describe how the work grows with the number of items <em>n</em>. They come from the way the prelude classes store their items. Costs are a guide for choosing a collection, and they are not measurements of the browser.</p>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Operation</th>
+<th>Cost</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>List.Add</code>, <code>Stack.Push</code>, <code>Queue.Enqueue</code></td>
+<td>constant on average</td>
+<td>the storage grows by about doubling, so the copying happens rarely</td>
+</tr>
+<tr>
+<td><code>List.Item</code>, <code>List.Count</code>, <code>Map.Count</code>, <code>Set.Count</code></td>
+<td>constant</td>
+<td>the position or the count is stored</td>
+</tr>
+<tr>
+<td><code>List.Insert</code>, <code>List.RemoveAt</code></td>
+<td>proportional to <em>n</em></td>
+<td>the later items each move one place</td>
+</tr>
+<tr>
+<td><code>List.Contains</code>, <code>List.IndexOf</code>, <code>List.Remove</code></td>
+<td>proportional to <em>n</em></td>
+<td>the items are compared one by one from the start</td>
+</tr>
+<tr>
+<td><code>List.RemoveAll</code></td>
+<td>proportional to <em>n</em></td>
+<td>one pass over the items</td>
+</tr>
+<tr>
+<td><code>List.Sort</code></td>
+<td>proportional to <em>n</em> × log <em>n</em></td>
+<td>a stable merge sort that uses a second array of the same size</td>
+</tr>
+<tr>
+<td><code>Map</code> and <code>Set</code> reads, writes, <code>Add</code>, <code>Contains</code>, <code>Remove</code></td>
+<td>constant on average</td>
+<td>the hash picks a short chain of entries; a <code>String</code> key takes time in proportion to its length</td>
+</tr>
+<tr>
+<td><code>Map.Keys</code>, <code>Map.Values</code>, <code>Set.ToList</code>, <code>List.ToArray</code></td>
+<td>proportional to <em>n</em></td>
+<td>each builds a new collection</td>
+</tr>
+<tr>
+<td><code>Queue.Dequeue</code>, <code>Queue.Peek</code>, <code>Stack.Pop</code>, <code>Stack.Peek</code></td>
+<td>constant</td>
+<td>the front or the top is stored at a known place</td>
+</tr>
+</tbody>
+</table></div>
+<p>Two rules follow from the table. A <code>List</code> is fast at the end and slow in the middle, so a loop that calls <code>RemoveAt(0)</code> on a long list takes time in proportion to the square of its length. A <code>Queue</code> takes its items from the front in constant time. Asking for <code>Keys()</code> inside a loop that tests <code>Count</code> builds a new list in every pass, so compute the keys once before the loop.</p>
+<h2 id="collections--choosing-a-collection">Choosing a collection</h2>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>You need</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>items in an order, and access by position</td>
+<td><code>List(Of T)</code></td>
+</tr>
+<tr>
+<td>a value for each key, and lookup by key</td>
+<td><code>Map(Of K, V)</code></td>
+</tr>
+<tr>
+<td>to know whether an item is present, with each item once</td>
+<td><code>Set(Of T)</code></td>
+</tr>
+<tr>
+<td>items served in the order they came</td>
+<td><code>Queue(Of T)</code></td>
+</tr>
+<tr>
+<td>the most recent item first, and undo-like work</td>
+<td><code>Stack(Of T)</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="collections--vec2-and-vec3">Vec2 and Vec3</h2>
+<p><code>Vec2</code> and <code>Vec3</code> are value types for points, directions and speeds in two or three dimensions. Each has the fields <code>X</code> and <code>Y</code>, and <code>Vec3</code> also has <code>Z</code>. A <code>Vec2</code> value is a <code>TYPE</code>, so an assignment copies it and a procedure that receives it gets its own copy. The reference entries Vec2 and Vec3 describe each member in full. This section shows the common ones.</p>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Member</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Vec2.Length and Vec3.Length</td>
+<td>the distance from the origin</td>
+</tr>
+<tr>
+<td>Vec2.Normalized and Vec3.Normalized</td>
+<td>a vector with the same direction and length 1; the zero vector stays zero</td>
+</tr>
+<tr>
+<td>Vec2.Dot and Vec3.Dot</td>
+<td>the dot product of two vectors, a <code>Double</code></td>
+</tr>
+<tr>
+<td>Vec3.Cross</td>
+<td>the cross product of two <code>Vec3</code> values, a vector at right angles to both</td>
+</tr>
+</tbody>
+</table></div>
+<p>The operators work on the vectors as expected. <code>+</code> and <code>-</code> combine two vectors, <code>-</code> on one vector negates it, <code>*</code> and <code>/</code> scale a vector by a <code>Double</code>, and <code>=</code> and <code>&lt;&gt;</code> compare two vectors. Multiplication works in both orders, so <code>3 * a</code> and <code>a * 3</code> are the same. The next program uses the members and the operators:</p>
+<figure class="wbm-example" data-example="collections-12" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Vectors with members and operators</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> Vec2 <span class="hl-op">=</span> Vec2(<span class="hl-num">3</span>, <span class="hl-num">4</span>)
+<span class="hl-kw">Dim</span> b <span class="hl-kw">As</span> Vec2 <span class="hl-op">=</span> Vec2(<span class="hl-num">1</span>, <span class="hl-op">-</span><span class="hl-num">2</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;length &quot;</span> <span class="hl-op">&amp;</span> a.Length()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;dot &quot;</span> <span class="hl-op">&amp;</span> a.Dot(b)
+<span class="hl-kw">Dim</span> plus <span class="hl-kw">As</span> Vec2 <span class="hl-op">=</span> a <span class="hl-op">+</span> b
+<span class="hl-kw">Dim</span> minus <span class="hl-kw">As</span> Vec2 <span class="hl-op">=</span> a <span class="hl-op">-</span> b
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;sum &quot;</span> <span class="hl-op">&amp;</span> plus.X <span class="hl-op">&amp;</span> <span class="hl-str">&quot;,&quot;</span> <span class="hl-op">&amp;</span> plus.Y <span class="hl-op">&amp;</span> <span class="hl-str">&quot;; diff &quot;</span> <span class="hl-op">&amp;</span> minus.X <span class="hl-op">&amp;</span> <span class="hl-str">&quot;,&quot;</span> <span class="hl-op">&amp;</span> minus.Y
+<span class="hl-kw">Dim</span> doubled <span class="hl-kw">As</span> Vec2 <span class="hl-op">=</span> a <span class="hl-op">*</span> <span class="hl-num">2</span>
+<span class="hl-kw">Dim</span> halved <span class="hl-kw">As</span> Vec2 <span class="hl-op">=</span> a <span class="hl-op">/</span> <span class="hl-num">2</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;scaled &quot;</span> <span class="hl-op">&amp;</span> doubled.X <span class="hl-op">&amp;</span> <span class="hl-str">&quot;,&quot;</span> <span class="hl-op">&amp;</span> doubled.Y <span class="hl-op">&amp;</span> <span class="hl-str">&quot;; half &quot;</span> <span class="hl-op">&amp;</span> halved.X <span class="hl-op">&amp;</span> <span class="hl-str">&quot;,&quot;</span> <span class="hl-op">&amp;</span> halved.Y
+<span class="hl-kw">Dim</span> negated <span class="hl-kw">As</span> Vec2 <span class="hl-op">=</span> <span class="hl-op">-</span>a
+<span class="hl-kw">Dim</span> tripled <span class="hl-kw">As</span> Vec2 <span class="hl-op">=</span> <span class="hl-num">3</span> <span class="hl-op">*</span> a
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;negated &quot;</span> <span class="hl-op">&amp;</span> negated.X <span class="hl-op">&amp;</span> <span class="hl-str">&quot;,&quot;</span> <span class="hl-op">&amp;</span> negated.Y <span class="hl-op">&amp;</span> <span class="hl-str">&quot;; tripled &quot;</span> <span class="hl-op">&amp;</span> tripled.X <span class="hl-op">&amp;</span> <span class="hl-str">&quot;,&quot;</span> <span class="hl-op">&amp;</span> tripled.Y
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;same &quot;</span> <span class="hl-op">&amp;</span> (a <span class="hl-op">=</span> Vec2(<span class="hl-num">3</span>, <span class="hl-num">4</span>)) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, differ &quot;</span> <span class="hl-op">&amp;</span> (a <span class="hl-op">&lt;&gt;</span> b)
+<span class="hl-kw">Dim</span> up <span class="hl-kw">As</span> Vec2 <span class="hl-op">=</span> Vec2(<span class="hl-num">0</span>, <span class="hl-num">5</span>)
+<span class="hl-kw">Dim</span> unit <span class="hl-kw">As</span> Vec2 <span class="hl-op">=</span> up.Normalized()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;unit &quot;</span> <span class="hl-op">&amp;</span> unit.Y</code></pre>
+<pre class="wbm-output">length 5
+dot -5
+sum 4,2; diff 2,6
+scaled 6,8; half 1.5,2
+negated -3,-4; tripled 9,12
+same True, differ True
+unit 1</pre>
+</figure>
+<p>The <code>Double</code> results print without a fraction when the fraction is 0, as <code>5</code> and <code>1</code> do above. A <code>Vec3</code> works in the same way, and <code>Cross</code> is the member that a <code>Vec2</code> does not have:</p>
+<figure class="wbm-example" data-example="collections-13" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">The cross product of two Vec3 values</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> x <span class="hl-kw">As</span> Vec3 <span class="hl-op">=</span> Vec3(<span class="hl-num">1</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>)
+<span class="hl-kw">Dim</span> y <span class="hl-kw">As</span> Vec3 <span class="hl-op">=</span> Vec3(<span class="hl-num">0</span>, <span class="hl-num">1</span>, <span class="hl-num">0</span>)
+<span class="hl-kw">Dim</span> z <span class="hl-kw">As</span> Vec3 <span class="hl-op">=</span> x.Cross(y)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;cross &quot;</span> <span class="hl-op">&amp;</span> z.X <span class="hl-op">&amp;</span> <span class="hl-str">&quot;,&quot;</span> <span class="hl-op">&amp;</span> z.Y <span class="hl-op">&amp;</span> <span class="hl-str">&quot;,&quot;</span> <span class="hl-op">&amp;</span> z.Z
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;dot of Vec3 &quot;</span> <span class="hl-op">&amp;</span> z.Dot(Vec3(<span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">2</span>))</code></pre>
+<pre class="wbm-output">cross 0,0,1
+dot of Vec3 2</pre>
+</figure>
+<p>A <code>Vec2</code> or a <code>Vec3</code> can be an item of a <code>List</code>, and <code>Contains</code> and <code>IndexOf</code> compare the vectors with their <code>=</code> operator:</p>
+<figure class="wbm-example" data-example="collections-14" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Vectors in a list</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> points <span class="hl-kw">As</span> <span class="hl-kw">New</span> List(Of Vec2)
+points.Add(Vec2(<span class="hl-num">1</span>, <span class="hl-num">2</span>))
+points.Add(Vec2(<span class="hl-num">3</span>, <span class="hl-num">4</span>))
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;found (3, 4): &quot;</span> <span class="hl-op">&amp;</span> points.Contains(Vec2(<span class="hl-num">3</span>, <span class="hl-num">4</span>))
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;index of (1, 2): &quot;</span> <span class="hl-op">&amp;</span> points.IndexOf(Vec2(<span class="hl-num">1</span>, <span class="hl-num">2</span>))
+<span class="hl-kw">Dim</span> moved <span class="hl-kw">As</span> Vec2 <span class="hl-op">=</span> points(<span class="hl-num">1</span>) <span class="hl-op">+</span> Vec2(<span class="hl-num">1</span>, <span class="hl-num">1</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;moved: &quot;</span> <span class="hl-op">&amp;</span> moved.X <span class="hl-op">&amp;</span> <span class="hl-str">&quot;,&quot;</span> <span class="hl-op">&amp;</span> moved.Y</code></pre>
+<pre class="wbm-output">found (3, 4): True
+index of (1, 2): 0
+moved: 4,5</pre>
+</figure>
+<p>A <code>Vec2</code> cannot be a key of a <code>Map</code> or an item of a <code>Set</code>, because a <code>TYPE</code> is not hashable. Use a <code>String</code> or an <code>Integer</code> key that stands for the point, such as <code>&quot;3,4&quot;</code> or the index of the point in a list.</p>
+<h2 id="collections--common-mistakes">Common mistakes</h2>
+<h3 id="collections--a-key-that-is-not-in-the-map">A key that is not in the map</h3>
+<p>Reading a missing key stops the program with runtime error 9, &quot;Subscript out of range&quot;. The output before the error stays:</p>
+<figure class="wbm-example" data-example="collections-15" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Reading a key that is not in the map</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> ages <span class="hl-kw">As</span> <span class="hl-kw">New</span> Map(Of <span class="hl-type">String</span>, <span class="hl-type">Integer</span>)
+ages(<span class="hl-str">&quot;ann&quot;</span>) <span class="hl-op">=</span> <span class="hl-num">31</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;ann is &quot;</span> <span class="hl-op">&amp;</span> ages(<span class="hl-str">&quot;ann&quot;</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;bob is &quot;</span> <span class="hl-op">&amp;</span> ages(<span class="hl-str">&quot;bob&quot;</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;never&quot;</span></code></pre>
+<pre class="wbm-output">ann is 31</pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 9: Subscript out of range.</p>
+</figure>
+<p>Check the key with <code>ContainsKey</code> first, or read it with <code>GetOrDefault</code> and a fallback value, as the map example above does with <code>&quot;plum&quot;</code>.</p>
+<h3 id="collections--an-empty-queue">An empty queue</h3>
+<p>Taking an item from an empty <code>Queue</code> or <code>Stack</code> stops the program with runtime error 5, &quot;Illegal function call&quot;. Test <code>Count</code> before the take:</p>
+<figure class="wbm-example" data-example="collections-16" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Taking from an empty queue</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> jobs <span class="hl-kw">As</span> <span class="hl-kw">New</span> Queue(Of <span class="hl-type">String</span>)
+jobs.Enqueue(<span class="hl-str">&quot;wash&quot;</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;took &quot;</span> <span class="hl-op">&amp;</span> jobs.Dequeue()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;took &quot;</span> <span class="hl-op">&amp;</span> jobs.Dequeue()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;never&quot;</span></code></pre>
+<pre class="wbm-output">took wash</pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
+</figure>
+<p>A loop that takes items until the collection is empty tests <code>Count &gt; 0</code> at the top, as the <code>Do While</code> loop in the exercises does.</p>
+<h3 id="collections--for-each-over-a-set">For Each over a set</h3>
+<p>A <code>Set</code> has a <code>Count</code> but no way to read an item by its position, so <code>For Each</code> cannot walk it directly. The compiler reports WB2129:</p>
+<figure class="wbm-example" data-example="collections-17" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Walking a set with For Each</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> tags <span class="hl-kw">As</span> <span class="hl-kw">New</span> Set(Of <span class="hl-type">String</span>)
+tags.Add(<span class="hl-str">&quot;red&quot;</span>)
+<span class="hl-kw">For</span> Each tag <span class="hl-kw">As</span> <span class="hl-type">String</span> In tags
+    <span class="hl-kw">Print</span> tag
+<span class="hl-kw">Next</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2129</code>.</p>
+</figure>
+<p>Walk <code>tags.ToList()</code> instead, which gives a <code>List</code> with the same items in insertion order.</p>
+<h3 id="collections--a-class-as-a-key">A class as a key</h3>
+<p>A class object is not hashable, so a <code>Map</code> or a <code>Set</code> of class objects is an error. The compiler reports WB2301 at the declaration, because the error is inside the instance of the <code>Map</code> class for the key type:</p>
+<figure class="wbm-example" data-example="collections-18" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A class as a Map key</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Class</span> Cell
+    Public Row <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Dim</span> seen <span class="hl-kw">As</span> <span class="hl-kw">New</span> Map(Of Cell, <span class="hl-type">Boolean</span>)</code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2301</code>.</p>
+</figure>
+<p>Use a <code>List(Of Cell)</code> when you need the objects themselves, and a key such as the row number, which is an <code>Integer</code>, when you need a lookup.</p>
+<h2 id="collections--summary">Summary</h2>
+<ul>
+<li><code>List(Of T)</code> keeps items in a row, with positions starting at 0. Its members add, insert, remove, search, sort and copy the items.</li>
+<li><code>Sort</code> takes a comparison function that returns a negative number, 0 or a positive number. The sort is stable.</li>
+<li><code>Map(Of K, V)</code> stores one value for each key. Reading a missing key is runtime error 9, so test it with <code>ContainsKey</code> or read it with <code>GetOrDefault</code>.</li>
+<li><code>Set(Of T)</code> keeps each item once. <code>Add</code> returns True when the item is new.</li>
+<li><code>Queue(Of T)</code> serves items first in, first out. <code>Stack(Of T)</code> removes the item it added last. Taking from an empty one is runtime error 5.</li>
+<li><code>For Each</code> walks a <code>List</code>, and the <code>Keys()</code>, <code>Values()</code> and <code>ToList()</code> results of the others.</li>
+<li>Map keys and set items must be numbers, Booleans, strings or enums. A class or a <code>TYPE</code> in that place is WB2301.</li>
+<li><code>Vec2</code> and <code>Vec3</code> are value types with <code>Length</code>, <code>Normalized</code>, <code>Dot</code>, <code>Cross</code> and the usual operators.</li>
+</ul>
+<h2 id="collections--exercises">Exercises</h2>
+<ol>
+<li>Create a <code>List(Of Integer)</code> with the values 5, 3, 8 and 1. Sort it in ascending order with a comparison function and print each item on its own line with <code>For Each</code>.</li>
+<li>Count the distinct letters of the word &quot;mississippi&quot;. Add each letter to a <code>Set(Of String)</code>, using <code>Mid</code> to take one letter at a time, and print the number of distinct letters and the first letter that was added.</li>
+<li>Use a <code>Map(Of String, Integer)</code> to count how often each word of the list {&quot;the&quot;, &quot;cat&quot;, &quot;and&quot;, &quot;the&quot;, &quot;hat&quot;} occurs. Print the count of &quot;the&quot; and the count of &quot;dog&quot;, which occurs 0 times.</li>
+<li>Simulate a print queue. Enqueue the jobs &quot;report&quot;, &quot;letter&quot; and &quot;photo&quot;. Take the jobs one by one and print &quot;printing&quot; and the job's name. Print the number of jobs that are left at the end.</li>
+<li>Push the words &quot;one&quot;, &quot;two&quot; and &quot;three&quot; onto a <code>Stack(Of String)</code>. Pop them all and print the words on one line, in the order in which they are popped.</li>
+<li>Write a function <code>Longest(points As List(Of Vec2)) As Double</code> that returns the greatest length of the vectors in the list. Print the result for the points (3, 4), (1, 1) and (0, 6).</li>
+</ol>
+<h2 id="collections--solutions">Solutions</h2>
+<h3 id="collections--exercise-1">Exercise 1</h3>
+<p>The comparison <code>p - q</code> sorts the numbers in ascending order:</p>
+<figure class="wbm-example" data-example="collections-19" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 1: sorting five numbers</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> nums <span class="hl-kw">As</span> <span class="hl-kw">New</span> List(Of <span class="hl-type">Integer</span>)
+nums.Add(<span class="hl-num">5</span>)
+nums.Add(<span class="hl-num">3</span>)
+nums.Add(<span class="hl-num">8</span>)
+nums.Add(<span class="hl-num">1</span>)
+nums.Sort(<span class="hl-kw">Function</span>(p, q) p <span class="hl-op">-</span> q)
+<span class="hl-kw">For</span> Each n <span class="hl-kw">As</span> <span class="hl-type">Integer</span> In nums
+    <span class="hl-kw">Print</span> n
+<span class="hl-kw">Next</span></code></pre>
+<pre class="wbm-output"> 1
+ 3
+ 5
+ 8</pre>
+</figure>
+<h3 id="collections--exercise-2">Exercise 2</h3>
+<p>The set keeps the letters once, in the order in which they were first added:</p>
+<figure class="wbm-example" data-example="collections-20" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 2: distinct letters</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> word <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;mississippi&quot;</span>
+<span class="hl-kw">Dim</span> letters <span class="hl-kw">As</span> <span class="hl-kw">New</span> Set(Of <span class="hl-type">String</span>)
+<span class="hl-kw">Dim</span> first <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-fn">Len</span>(word)
+    <span class="hl-kw">Dim</span> ch <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-fn">Mid</span>(word, i, <span class="hl-num">1</span>)
+    <span class="hl-kw">If</span> letters.Add(ch) <span class="hl-kw">And</span> first <span class="hl-op">=</span> <span class="hl-str">&quot;&quot;</span> <span class="hl-kw">Then</span> first <span class="hl-op">=</span> ch
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;distinct letters: &quot;</span> <span class="hl-op">&amp;</span> letters.Count
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;first letter: &quot;</span> <span class="hl-op">&amp;</span> first</code></pre>
+<pre class="wbm-output">distinct letters: 4
+first letter: m</pre>
+</figure>
+<p>Note that <code>letters.Add(ch) And first = &quot;&quot;</code> calls <code>Add</code> in every pass. The <code>And</code> operator does not stop early, and <code>first</code> is set only once, in the first pass.</p>
+<h3 id="collections--exercise-3">Exercise 3</h3>
+<p>The map adds 1 to the count of each word. <code>GetOrDefault</code> gives 0 for a word that has not been counted yet:</p>
+<figure class="wbm-example" data-example="collections-21" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 3: counting words</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> counts <span class="hl-kw">As</span> <span class="hl-kw">New</span> Map(Of <span class="hl-type">String</span>, <span class="hl-type">Integer</span>)
+<span class="hl-kw">For</span> Each word <span class="hl-kw">As</span> <span class="hl-type">String</span> In {<span class="hl-str">&quot;the&quot;</span>, <span class="hl-str">&quot;cat&quot;</span>, <span class="hl-str">&quot;and&quot;</span>, <span class="hl-str">&quot;the&quot;</span>, <span class="hl-str">&quot;hat&quot;</span>}
+    counts(word) <span class="hl-op">=</span> counts.GetOrDefault(word, <span class="hl-num">0</span>) <span class="hl-op">+</span> <span class="hl-num">1</span>
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;the: &quot;</span> <span class="hl-op">&amp;</span> counts(<span class="hl-str">&quot;the&quot;</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;dog: &quot;</span> <span class="hl-op">&amp;</span> counts.GetOrDefault(<span class="hl-str">&quot;dog&quot;</span>, <span class="hl-num">0</span>)</code></pre>
+<pre class="wbm-output">the: 2
+dog: 0</pre>
+</figure>
+<h3 id="collections--exercise-4">Exercise 4</h3>
+<p>The queue serves its items in the order in which they were added, and <code>Count</code> shows how many are left:</p>
+<figure class="wbm-example" data-example="collections-22" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 4: a print queue</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> printer <span class="hl-kw">As</span> <span class="hl-kw">New</span> Queue(Of <span class="hl-type">String</span>)
+printer.Enqueue(<span class="hl-str">&quot;report&quot;</span>)
+printer.Enqueue(<span class="hl-str">&quot;letter&quot;</span>)
+printer.Enqueue(<span class="hl-str">&quot;photo&quot;</span>)
+<span class="hl-kw">Do</span> <span class="hl-kw">While</span> printer.Count <span class="hl-op">&gt;</span> <span class="hl-num">0</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;printing &quot;</span> <span class="hl-op">&amp;</span> printer.Dequeue()
+<span class="hl-kw">Loop</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;jobs left: &quot;</span> <span class="hl-op">&amp;</span> printer.Count</code></pre>
+<pre class="wbm-output">printing report
+printing letter
+printing photo
+jobs left: 0</pre>
+</figure>
+<h3 id="collections--exercise-5">Exercise 5</h3>
+<p>The stack gives the words back in the reverse order of the pushes:</p>
+<figure class="wbm-example" data-example="collections-23" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 5: a stack of words</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> words <span class="hl-kw">As</span> <span class="hl-kw">New</span> Stack(Of <span class="hl-type">String</span>)
+words.Push(<span class="hl-str">&quot;one&quot;</span>)
+words.Push(<span class="hl-str">&quot;two&quot;</span>)
+words.Push(<span class="hl-str">&quot;three&quot;</span>)
+<span class="hl-kw">Dim</span> row <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">Do</span> <span class="hl-kw">While</span> words.Count <span class="hl-op">&gt;</span> <span class="hl-num">0</span>
+    <span class="hl-kw">If</span> row <span class="hl-op">&lt;&gt;</span> <span class="hl-str">&quot;&quot;</span> <span class="hl-kw">Then</span> row <span class="hl-op">&amp;=</span> <span class="hl-str">&quot; &quot;</span>
+    row <span class="hl-op">&amp;=</span> words.Pop()
+<span class="hl-kw">Loop</span>
+<span class="hl-kw">Print</span> row</code></pre>
+<pre class="wbm-output">three two one</pre>
+</figure>
+<h3 id="collections--exercise-6">Exercise 6</h3>
+<p>The function keeps the greatest length it has seen so far. The lengths are 5, about 1.41 and 6, so the result is 6:</p>
+<figure class="wbm-example" data-example="collections-24" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 6: the longest vector</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Function</span> Longest(points <span class="hl-kw">As</span> List(Of Vec2)) <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+    <span class="hl-kw">Dim</span> best <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+    <span class="hl-kw">For</span> Each p <span class="hl-kw">As</span> Vec2 In points
+        <span class="hl-kw">If</span> p.Length() <span class="hl-op">&gt;</span> best <span class="hl-kw">Then</span> best <span class="hl-op">=</span> p.Length()
+    <span class="hl-kw">Next</span>
+    <span class="hl-kw">Return</span> best
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+
+<span class="hl-kw">Dim</span> pts <span class="hl-kw">As</span> <span class="hl-kw">New</span> List(Of Vec2)
+pts.Add(Vec2(<span class="hl-num">3</span>, <span class="hl-num">4</span>))
+pts.Add(Vec2(<span class="hl-num">1</span>, <span class="hl-num">1</span>))
+pts.Add(Vec2(<span class="hl-num">0</span>, <span class="hl-num">6</span>))
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;longest &quot;</span> <span class="hl-op">&amp;</span> Longest(pts)</code></pre>
+<pre class="wbm-output">longest 6</pre>
+</figure>
+</article>

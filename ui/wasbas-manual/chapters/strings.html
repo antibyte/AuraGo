@@ -18,22 +18,22 @@ name, and this book uses the plain names.</p>
 </thead>
 <tbody>
 <tr>
-<td>Len</td>
+<td><a class="wbm-xref" href="#ref-len" data-anchor="ref-len">Len</a></td>
 <td><code>Integer</code></td>
 <td>the number of characters in a string</td>
 </tr>
 <tr>
-<td>UCase and LCase</td>
+<td>UCase and <a class="wbm-xref" href="#ref-lcase" data-anchor="ref-lcase">LCase</a></td>
 <td><code>String</code></td>
 <td>the same text in capitals or in small letters</td>
 </tr>
 <tr>
-<td>Trim, LTrim and RTrim</td>
+<td>Trim, <a class="wbm-xref" href="#ref-ltrim" data-anchor="ref-ltrim">LTrim</a> and RTrim</td>
 <td><code>String</code></td>
 <td>the text without spaces at the ends</td>
 </tr>
 <tr>
-<td>Left, Right and Mid</td>
+<td><a class="wbm-xref" href="#ref-left" data-anchor="ref-left">Left</a>, Right and Mid</td>
 <td><code>String</code></td>
 <td>a part of the text, counted from the start, the end or a position</td>
 </tr>
@@ -80,10 +80,10 @@ name, and this book uses the plain names.</p>
 </tbody>
 </table></div>
 <p>A <em>character</em> in WasBas is a <em>code unit</em> of the UTF-16 encoding. Most characters take one code unit. A character
-outside the first 65,536 takes two, as the example in the section on codes shows. So Len counts code units, which
+outside the first 65,536 takes two, as the example in the section on codes shows. So <a class="wbm-xref" href="#ref-len" data-anchor="ref-len">Len</a> counts code units, which
 is what you see for ordinary text.</p>
 <h2 id="strings--measuring-and-changing-case">Measuring and changing case</h2>
-<p>Len returns the length of a string, and UCase and LCase change its letters to capitals or small letters.
+<p><a class="wbm-xref" href="#ref-len" data-anchor="ref-len">Len</a> returns the length of a string, and UCase and <a class="wbm-xref" href="#ref-lcase" data-anchor="ref-lcase">LCase</a> change its letters to capitals or small letters.
 This program measures a name, cleans it up and prints it in both cases:</p>
 <figure class="wbm-example" data-example="strings-1" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Measuring and changing a name</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
@@ -112,7 +112,7 @@ languages use. Letters outside these ranges stay as they are:</p>
 </figure>
 <p>The sharp s, <code>ß</code>, has no capital of its own in this function, so it stays as it is.</p>
 <h2 id="strings--removing-spaces">Removing spaces</h2>
-<p>Trim removes the spaces at both ends of a string, LTrim only at the start and RTrim only at the end. Only
+<p>Trim removes the spaces at both ends of a string, <a class="wbm-xref" href="#ref-ltrim" data-anchor="ref-ltrim">LTrim</a> only at the start and RTrim only at the end. Only
 the space character counts. A tab is not a space, so it stays:</p>
 <figure class="wbm-example" data-example="strings-3" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Removing spaces from both ends</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
@@ -130,7 +130,7 @@ tab kept: 2</pre>
 <p>The tab in the last line stays, because Trim removes only the trailing space. The text is then a tab and an <code>x</code>,
 two characters long.</p>
 <h2 id="strings--cutting-out-parts-of-a-text">Cutting out parts of a text</h2>
-<p>Left returns the first characters of a string, Right the last ones, and Mid a part that starts at a
+<p><a class="wbm-xref" href="#ref-left" data-anchor="ref-left">Left</a> returns the first characters of a string, Right the last ones, and Mid a part that starts at a
 position you choose. Mid takes the position first, counted from 1, and an optional number of characters. Without
 that number, Mid returns everything from the position to the end.</p>
 <p>This program splits a file name at its dot:</p>
@@ -150,7 +150,7 @@ middle: 2026</pre>
 </figure>
 <p><a class="wbm-xref" href="#ref-instr" data-anchor="ref-instr">InStr</a> finds the dot, at position 11. <code>Left(file, dot - 1)</code> takes the ten characters before it, and
 <code>Mid(file, dot + 1)</code> everything after it.</p>
-<p>Asking for more characters than the text has is not an error. Left and Right return the whole text when the
+<p>Asking for more characters than the text has is not an error. <a class="wbm-xref" href="#ref-left" data-anchor="ref-left">Left</a> and Right return the whole text when the
 count is larger than its length, and Mid returns an empty text when the position lies past the end. A count below
 zero is an error, as the last section of this chapter shows.</p>
 <h2 id="strings--finding-text">Finding text</h2>
@@ -340,7 +340,7 @@ shorter:</p>
 <p>The <code>Single</code> values print with the fewest digits that give the same <code>Single</code> back, which is why <code>a + b</code> shows 0.3.
 The <code>Double</code> in the last line keeps its full precision.</p>
 <h2 id="strings--padding-numbers-in-columns">Padding numbers in columns</h2>
-<p>WasBas has no format function. To line up numbers, convert each one with Str, measure the text with Len and
+<p>WasBas has no format function. To line up numbers, convert each one with Str, measure the text with <a class="wbm-xref" href="#ref-len" data-anchor="ref-len">Len</a> and
 put the right number of spaces in front with Space:</p>
 <figure class="wbm-example" data-example="strings-13" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Right-aligning a column</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
@@ -364,7 +364,7 @@ wide, the number 1000 gets two spaces in front of it.</p>
 <h2 id="strings--characters-and-codes">Characters and codes</h2>
 <p>Every character has a code, and <a class="wbm-xref" href="#ref-asc" data-anchor="ref-asc">Asc</a> and <a class="wbm-xref" href="#ref-chr" data-anchor="ref-chr">Chr</a> convert in both directions. <a class="wbm-xref" href="#ref-asc" data-anchor="ref-asc">Asc</a> returns the code of the first
 character of a text, and <a class="wbm-xref" href="#ref-chr" data-anchor="ref-chr">Chr</a> returns the one-character text for a code from 0 to 65535. The constants <a class="wbm-xref" href="#ref-crlf" data-anchor="ref-crlf">CRLF</a>,
-LF, TAB and QUOTE give the characters that you need most often:</p>
+<a class="wbm-xref" href="#ref-lf" data-anchor="ref-lf">LF</a>, TAB and QUOTE give the characters that you need most often:</p>
 <div class="wbm-table-wrap"><table class="wbm-table">
 <thead>
 <tr>
@@ -382,7 +382,7 @@ LF, TAB and QUOTE give the characters that you need most often:</p>
 <td>a line break for files and text fields that expect Windows line ends</td>
 </tr>
 <tr>
-<td>LF</td>
+<td><a class="wbm-xref" href="#ref-lf" data-anchor="ref-lf">LF</a></td>
 <td>line feed</td>
 <td>10</td>
 <td>a line break in a text</td>
@@ -414,9 +414,9 @@ He said &quot;hi&quot;
  9 10 2</pre>
 </figure>
 <p>The code of <code>&quot;A&quot;</code> is 65, and <code>Chr(97)</code> gives the small letter <code>a</code>. The last line shows the codes of the three special
-characters. <a class="wbm-xref" href="#ref-crlf" data-anchor="ref-crlf">CRLF</a> has two characters, so its Len is 2.</p>
+characters. <a class="wbm-xref" href="#ref-crlf" data-anchor="ref-crlf">CRLF</a> has two characters, so its <a class="wbm-xref" href="#ref-len" data-anchor="ref-len">Len</a> is 2.</p>
 <p>A character outside the first 65,536 codes takes two code units. That pair of codes is called a <em>surrogate pair</em>. You
-can build such a character from its two halves with <a class="wbm-xref" href="#ref-chr" data-anchor="ref-chr">Chr</a>, and Len counts both:</p>
+can build such a character from its two halves with <a class="wbm-xref" href="#ref-chr" data-anchor="ref-chr">Chr</a>, and <a class="wbm-xref" href="#ref-len" data-anchor="ref-len">Len</a> counts both:</p>
 <figure class="wbm-example" data-example="strings-15" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A character outside the first 65 536</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' One emoji takes two code units, and Len counts both</span>
@@ -426,7 +426,7 @@ can build such a character from its two halves with <a class="wbm-xref" href="#r
 <pre class="wbm-output">😀
 length: 2</pre>
 </figure>
-<p>To break a text into lines, join the pieces with LF. This works in the console and in files:</p>
+<p>To break a text into lines, join the pieces with <a class="wbm-xref" href="#ref-lf" data-anchor="ref-lf">LF</a>. This works in the console and in files:</p>
 <figure class="wbm-example" data-example="strings-16" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Two lines from one Print</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' LF starts a new line inside the text</span>
@@ -436,12 +436,12 @@ second</pre>
 </figure>
 <aside class="wbm-callout wbm-callout-tip">
 <p class="wbm-callout-title">Tip</p>
-<p>Use <a class="wbm-xref" href="#ref-crlf" data-anchor="ref-crlf">CRLF</a> when a file or another program expects Windows line ends, and LF everywhere else. Most text in a
+<p>Use <a class="wbm-xref" href="#ref-crlf" data-anchor="ref-crlf">CRLF</a> when a file or another program expects Windows line ends, and <a class="wbm-xref" href="#ref-lf" data-anchor="ref-lf">LF</a> everywhere else. Most text in a
 WasBas program needs no line ends at all, because <code>Print</code> already starts a new line.</p>
 </aside>
 <h2 id="strings--common-mistakes">Common mistakes</h2>
 <p>Three mistakes account for most text errors: passing a number where text is expected, asking for a negative count and
-trusting Val to report bad input. The first one is a compile error, because Len accepts text only:</p>
+trusting Val to report bad input. The first one is a compile error, because <a class="wbm-xref" href="#ref-len" data-anchor="ref-len">Len</a> accepts text only:</p>
 <figure class="wbm-example" data-example="strings-17" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Len of a number</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Mistake: Len measures text, and a number is not text</span>
@@ -449,7 +449,7 @@ trusting Val to report bad input. The first one is a compile error, because Len 
 <span class="hl-kw">Print</span> <span class="hl-fn">Len</span>(total)</code></pre>
 <p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2011</code>.</p>
 </figure>
-<p>The fix is to convert the number first. Str turns it into text, and then Len can measure it:</p>
+<p>The fix is to convert the number first. Str turns it into text, and then <a class="wbm-xref" href="#ref-len" data-anchor="ref-len">Len</a> can measure it:</p>
 <figure class="wbm-example" data-example="strings-18" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Measuring the digits</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Str turns the number into text, and Len counts its characters</span>
@@ -457,7 +457,7 @@ trusting Val to report bad input. The first one is a compile error, because Len 
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;digits: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Len</span>(<span class="hl-fn">Str</span>(total))</code></pre>
 <pre class="wbm-output">digits: 5</pre>
 </figure>
-<p>The second mistake is a count below zero. Left, Right, Mid with a length, Space and String stop the
+<p>The second mistake is a count below zero. <a class="wbm-xref" href="#ref-left" data-anchor="ref-left">Left</a>, Right, Mid with a length, Space and String stop the
 program with runtime error 5, &quot;Illegal function call&quot;. The same error comes from Mid with a start below 1, from
 <a class="wbm-xref" href="#ref-asc" data-anchor="ref-asc">Asc</a> of an empty text, from <a class="wbm-xref" href="#ref-chr" data-anchor="ref-chr">Chr</a> with a code outside the range 0 to 65535. The program prints what it has printed up to that point:</p>
 <figure class="wbm-example" data-example="strings-19" data-mode="runtime-error">
@@ -485,31 +485,31 @@ is listed as rt5 in the runtime error appendix.</p>
 Str of the number you get back.</p>
 <h2 id="strings--summary">Summary</h2>
 <ul>
-<li>Len counts the code units of a string. UCase and LCase change the case of ASCII and Latin-1 letters only.</li>
-<li>Trim, LTrim and RTrim remove spaces only, never tabs.</li>
-<li>Left, Right and Mid cut out parts. A count below zero is error 5.</li>
+<li><a class="wbm-xref" href="#ref-len" data-anchor="ref-len">Len</a> counts the code units of a string. UCase and <a class="wbm-xref" href="#ref-lcase" data-anchor="ref-lcase">LCase</a> change the case of ASCII and Latin-1 letters only.</li>
+<li>Trim, <a class="wbm-xref" href="#ref-ltrim" data-anchor="ref-ltrim">LTrim</a> and RTrim remove spaces only, never tabs.</li>
+<li><a class="wbm-xref" href="#ref-left" data-anchor="ref-left">Left</a>, Right and Mid cut out parts. A count below zero is error 5.</li>
 <li><a class="wbm-xref" href="#ref-instr" data-anchor="ref-instr">InStr</a> finds a text and returns its position, or 0. Replace replaces every match from left to right.</li>
 <li>String repeats a character and Space makes spaces.</li>
 <li>Str converts a number or a Boolean value to text without a leading space. Val reads the number at the start of
 a text and returns 0 when there is none.</li>
 <li><code>Print</code> writes a space in front of a non-negative number. <code>&amp;</code> and Str do not.</li>
-<li><a class="wbm-xref" href="#ref-asc" data-anchor="ref-asc">Asc</a> and <a class="wbm-xref" href="#ref-chr" data-anchor="ref-chr">Chr</a> convert between characters and codes. <a class="wbm-xref" href="#ref-crlf" data-anchor="ref-crlf">CRLF</a>, LF, TAB and QUOTE are constants.</li>
+<li><a class="wbm-xref" href="#ref-asc" data-anchor="ref-asc">Asc</a> and <a class="wbm-xref" href="#ref-chr" data-anchor="ref-chr">Chr</a> convert between characters and codes. <a class="wbm-xref" href="#ref-crlf" data-anchor="ref-crlf">CRLF</a>, <a class="wbm-xref" href="#ref-lf" data-anchor="ref-lf">LF</a>, TAB and QUOTE are constants.</li>
 </ul>
-<p>The reference entries Len, Mid, <a class="wbm-xref" href="#ref-instr" data-anchor="ref-instr">InStr</a> and Str list every parameter and error of these functions.</p>
+<p>The reference entries <a class="wbm-xref" href="#ref-len" data-anchor="ref-len">Len</a>, Mid, <a class="wbm-xref" href="#ref-instr" data-anchor="ref-instr">InStr</a> and Str list every parameter and error of these functions.</p>
 <h2 id="strings--exercises">Exercises</h2>
 <ol>
 <li>Print the text <code>wasbas</code> in capitals on one line, and its length on the next line, as <code>length: 6</code>.</li>
 <li>A line of settings has the form <code>key=value</code>, such as <code>speed=120</code>. Store the setting in a <code>String</code>, then print the key and
-the value on two lines. Use <a class="wbm-xref" href="#ref-instr" data-anchor="ref-instr">InStr</a>, Left and Mid.</li>
+the value on two lines. Use <a class="wbm-xref" href="#ref-instr" data-anchor="ref-instr">InStr</a>, <a class="wbm-xref" href="#ref-left" data-anchor="ref-left">Left</a> and Mid.</li>
 <li>Count how many times the letter <code>a</code> appears in <code>banana</code>. Use a loop with <a class="wbm-xref" href="#ref-instr" data-anchor="ref-instr">InStr</a>, as in the section on finding
 text, and print <code>a appears 3 times</code>.</li>
 <li>Print a frame around the word <code>Hi</code>: a line of stars, a line with the word between two stars and a line of stars.
-Make the frame with String and the width with Len.</li>
+Make the frame with String and the width with <a class="wbm-xref" href="#ref-len" data-anchor="ref-len">Len</a>.</li>
 <li>The text <code>2026</code> holds a year. Use Val to read it, add 1 and print <code>next year: 2027</code>.</li>
 </ol>
 <h2 id="strings--solutions">Solutions</h2>
 <h3 id="strings--exercise-1">Exercise 1</h3>
-<p>UCase changes the letters, and Len counts them:</p>
+<p>UCase changes the letters, and <a class="wbm-xref" href="#ref-len" data-anchor="ref-len">Len</a> counts them:</p>
 <figure class="wbm-example" data-example="strings-21" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 1: capitals and length</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Capitals of a word, and its length</span>

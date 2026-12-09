@@ -154,7 +154,7 @@ b.cells(<span class="hl-num">2</span>) <span class="hl-op">=</span> <span class=
  11 0 33 ann
  1 3</pre>
 </figure>
-<p>The copy in the second line has its own cells, so the zero in the second element of <code>b</code> does not reach <code>a</code>. LBound
+<p>The copy in the second line has its own cells, so the zero in the second element of <code>b</code> does not reach <code>a</code>. <a class="wbm-xref" href="#ref-lbound" data-anchor="ref-lbound">LBound</a>
 and UBound work on a field array just as they work on any array, and they return 1 and 3 here.</p>
 <p>A field array cannot change its size, because its bounds are part of the type. ReDim does not apply to such a field,
 and the compiler reports a fixed-bounds array with WB2116.</p>
@@ -282,7 +282,7 @@ a procedure that changes a global value is harder to follow than one that receiv
 <h2 id="user-types--types-and-members">Types and members</h2>
 <p>A type can also hold procedures: a constructor, <code>Sub</code> and <code>Function</code> members, properties and operators. The prelude
 type Vec2, which represents a two-dimensional vector, is a type of this kind, with a constructor and operators.
-Chapter classes explains members with classes, and the same rules apply to types.</p>
+Chapter <a class="wbm-xref" href="#classes" data-anchor="classes">classes</a> explains members with classes, and the same rules apply to types.</p>
 <h2 id="user-types--common-mistakes">Common mistakes</h2>
 <p>The most common type error is a misspelled field name. The compiler reports it as WB2110, because the type has no field
 with that name:</p>

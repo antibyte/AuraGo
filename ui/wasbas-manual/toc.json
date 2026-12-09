@@ -4902,6 +4902,165 @@
               "level": 2
             }
           ]
+        },
+        {
+          "id": "reference-l",
+          "label": "Reference L",
+          "title": "LBound to LTrim",
+          "summary": "The keywords, builtins and the List class from LBound to LTrim, with their forms, rules and examples.",
+          "file": "chapters/reference-l.html",
+          "sections": [
+            {
+              "id": "ref-lbound",
+              "title": "LBound",
+              "level": 2
+            },
+            {
+              "id": "ref-lcase",
+              "title": "LCase",
+              "level": 2
+            },
+            {
+              "id": "ref-left",
+              "title": "Left",
+              "level": 2
+            },
+            {
+              "id": "ref-len",
+              "title": "Len",
+              "level": 2
+            },
+            {
+              "id": "ref-let",
+              "title": "Let",
+              "level": 2
+            },
+            {
+              "id": "ref-lf",
+              "title": "LF",
+              "level": 2
+            },
+            {
+              "id": "ref-line",
+              "title": "Line",
+              "level": 2
+            },
+            {
+              "id": "ref-lineinput",
+              "title": "LineInput",
+              "level": 2
+            },
+            {
+              "id": "ref-linewidth",
+              "title": "LineWidth",
+              "level": 2
+            },
+            {
+              "id": "cls-list",
+              "title": "List",
+              "level": 2
+            },
+            {
+              "id": "cls-list-new",
+              "title": "List.New",
+              "level": 3
+            },
+            {
+              "id": "cls-list-add",
+              "title": "List.Add",
+              "level": 3
+            },
+            {
+              "id": "cls-list-clear",
+              "title": "List.Clear",
+              "level": 3
+            },
+            {
+              "id": "cls-list-contains",
+              "title": "List.Contains",
+              "level": 3
+            },
+            {
+              "id": "cls-list-count",
+              "title": "List.Count",
+              "level": 3
+            },
+            {
+              "id": "cls-list-indexof",
+              "title": "List.IndexOf",
+              "level": 3
+            },
+            {
+              "id": "cls-list-insert",
+              "title": "List.Insert",
+              "level": 3
+            },
+            {
+              "id": "cls-list-item",
+              "title": "List.Item",
+              "level": 3
+            },
+            {
+              "id": "cls-list-remove",
+              "title": "List.Remove",
+              "level": 3
+            },
+            {
+              "id": "cls-list-removeall",
+              "title": "List.RemoveAll",
+              "level": 3
+            },
+            {
+              "id": "cls-list-removeat",
+              "title": "List.RemoveAt",
+              "level": 3
+            },
+            {
+              "id": "cls-list-sort",
+              "title": "List.Sort",
+              "level": 3
+            },
+            {
+              "id": "cls-list-toarray",
+              "title": "List.ToArray",
+              "level": 3
+            },
+            {
+              "id": "ref-loadimage",
+              "title": "LoadImage",
+              "level": 2
+            },
+            {
+              "id": "ref-loadsound",
+              "title": "LoadSound",
+              "level": 2
+            },
+            {
+              "id": "ref-locate",
+              "title": "Locate",
+              "level": 2
+            },
+            {
+              "id": "ref-log",
+              "title": "Log",
+              "level": 2
+            },
+            {
+              "id": "ref-long",
+              "title": "Long",
+              "level": 2
+            },
+            {
+              "id": "ref-loop",
+              "title": "Loop",
+              "level": 2
+            },
+            {
+              "id": "ref-ltrim",
+              "title": "LTrim",
+              "level": 2
+            }
+          ]
         }
       ]
     },

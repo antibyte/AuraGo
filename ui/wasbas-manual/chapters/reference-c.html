@@ -631,7 +631,7 @@ CLng(-7.5) = -8
 population / 2 = 1500000000</pre>
 </figure>
 <h4 id="ref-clng--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-cint" data-anchor="ref-cint">CInt</a> · <a class="wbm-xref" href="#ref-cdbl" data-anchor="ref-cdbl">CDbl</a> · Long · <a class="wbm-xref" href="#ref-int" data-anchor="ref-int">Int</a> · <a class="wbm-xref" href="#ref-ctype" data-anchor="ref-ctype">CType</a></p>
+<p><a class="wbm-xref" href="#ref-cint" data-anchor="ref-cint">CInt</a> · <a class="wbm-xref" href="#ref-cdbl" data-anchor="ref-cdbl">CDbl</a> · <a class="wbm-xref" href="#ref-long" data-anchor="ref-long">Long</a> · <a class="wbm-xref" href="#ref-int" data-anchor="ref-int">Int</a> · <a class="wbm-xref" href="#ref-ctype" data-anchor="ref-ctype">CType</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-cls">
 <h2 id="ref-cls">Cls</h2>
@@ -721,7 +721,7 @@ back to the default</pre>
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
 </figure>
 <h4 id="ref-color--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-cls" data-anchor="ref-cls">Cls</a> · Locate · RGB · <a class="wbm-xref" href="#input-devices" data-anchor="input-devices">input-devices</a></p>
+<p><a class="wbm-xref" href="#ref-cls" data-anchor="ref-cls">Cls</a> · <a class="wbm-xref" href="#ref-locate" data-anchor="ref-locate">Locate</a> · RGB · <a class="wbm-xref" href="#input-devices" data-anchor="input-devices">input-devices</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-const">
 <h2 id="ref-const">Const</h2>
@@ -739,7 +739,7 @@ back to the default</pre>
 <ul>
 <li>Compile error WB2112 when <em>value</em> is not a constant expression. A constant expression is built only from literals,
 other constants and operators on them, and from the built-in constants such as <a class="wbm-xref" href="#ref-crlf" data-anchor="ref-crlf">CRLF</a>. A call to a builtin such as
-Millisecs or Len is not constant, so <code>Const Start = Millisecs()</code> gives WB2112.</li>
+Millisecs or <a class="wbm-xref" href="#ref-len" data-anchor="ref-len">Len</a> is not constant, so <code>Const Start = Millisecs()</code> gives WB2112.</li>
 <li>A variable named in the initializer is not visible there. The checker reports WB2001 (&quot;is not declared&quot;) at the
 name, not WB2112, so <code>Const Limit = n * 2</code> with a variable <code>n</code> fails with WB2001 and a warning that <code>n</code> is never
 used. Use a literal or another constant instead.</li>
@@ -751,7 +751,7 @@ used. Use a literal or another constant instead.</li>
 <ul>
 <li>A <code>Public</code> constant at the top level of a module can be used by other modules. A constant inside a procedure is local
 to it.</li>
-<li><code>True</code>, <code>False</code>, <a class="wbm-xref" href="#ref-crlf" data-anchor="ref-crlf">CRLF</a>, LF, TAB and QUOTE are constants that WasBas supplies.</li>
+<li><code>True</code>, <code>False</code>, <a class="wbm-xref" href="#ref-crlf" data-anchor="ref-crlf">CRLF</a>, <a class="wbm-xref" href="#ref-lf" data-anchor="ref-lf">LF</a>, TAB and QUOTE are constants that WasBas supplies.</li>
 <li>The chapter <a class="wbm-xref" href="#variables" data-anchor="variables">variables</a> explains constants next to variables.</li>
 </ul>
 <h4 id="ref-const--example">Example</h4>
@@ -909,7 +909,7 @@ needs with <a class="wbm-xref" href="#ref-freeimage" data-anchor="ref-freeimage"
 <ul>
 <li>Set the pixels with SetPixel and read them with <a class="wbm-xref" href="#ref-getpixel" data-anchor="ref-getpixel">GetPixel</a>. A pixel that was never set is transparent, and
 <code>GetPixel</code> reports it as -1.</li>
-<li>LoadImage loads a picture from the project's assets folder, and returns a handle in the same way.</li>
+<li><a class="wbm-xref" href="#ref-loadimage" data-anchor="ref-loadimage">LoadImage</a> loads a picture from the project's assets folder, and returns a handle in the same way.</li>
 <li>A handle is not reused after <a class="wbm-xref" href="#ref-freeimage" data-anchor="ref-freeimage">FreeImage</a>. Each new image gets a new number.</li>
 <li>The chapter <a class="wbm-xref" href="#images" data-anchor="images">images</a> builds pictures pixel by pixel.</li>
 </ul>
@@ -932,7 +932,7 @@ pixel 0, 0 is transparent: True</pre>
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
 </figure>
 <h4 id="ref-createimage--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-freeimage" data-anchor="ref-freeimage">FreeImage</a> · LoadImage · SetPixel · <a class="wbm-xref" href="#ref-getpixel" data-anchor="ref-getpixel">GetPixel</a> · <a class="wbm-xref" href="#images" data-anchor="images">images</a></p>
+<p><a class="wbm-xref" href="#ref-freeimage" data-anchor="ref-freeimage">FreeImage</a> · <a class="wbm-xref" href="#ref-loadimage" data-anchor="ref-loadimage">LoadImage</a> · SetPixel · <a class="wbm-xref" href="#ref-getpixel" data-anchor="ref-getpixel">GetPixel</a> · <a class="wbm-xref" href="#images" data-anchor="images">images</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-crlf">
 <h2 id="ref-crlf">CRLF</h2>
@@ -953,7 +953,7 @@ formats use to end a line.</p>
 <p>None.</p>
 <h4 id="ref-crlf--remarks">Remarks</h4>
 <ul>
-<li><code>Len(CRLF)</code> is 2. The first character has code 13, and the second, LF, has code 10.</li>
+<li><code>Len(CRLF)</code> is 2. The first character has code 13, and the second, <a class="wbm-xref" href="#ref-lf" data-anchor="ref-lf">LF</a>, has code 10.</li>
 <li>Join it with text when a text file or a message needs the two-character line end: <code>&quot;first&quot; &amp; CRLF &amp; &quot;second&quot;</code>.</li>
 <li>The built-in constants TAB and QUOTE are used in the same way.</li>
 </ul>
@@ -967,7 +967,7 @@ formats use to end a line.</p>
 codes: 13 and 10</pre>
 </figure>
 <h4 id="ref-crlf--see-also">See also</h4>
-<p>LF · TAB · QUOTE · <a class="wbm-xref" href="#ref-chr" data-anchor="ref-chr">Chr</a> · <a class="wbm-xref" href="#strings" data-anchor="strings">strings</a></p>
+<p><a class="wbm-xref" href="#ref-lf" data-anchor="ref-lf">LF</a> · TAB · QUOTE · <a class="wbm-xref" href="#ref-chr" data-anchor="ref-chr">Chr</a> · <a class="wbm-xref" href="#strings" data-anchor="strings">strings</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-csng">
 <h2 id="ref-csng">CSng</h2>

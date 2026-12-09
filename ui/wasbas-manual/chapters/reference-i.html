@@ -116,7 +116,7 @@ while the image exists.</li>
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
 </figure>
 <h4 id="ref-imageheight--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-imagewidth" data-anchor="ref-imagewidth">ImageWidth</a> · <a class="wbm-xref" href="#ref-createimage" data-anchor="ref-createimage">CreateImage</a> · LoadImage · <a class="wbm-xref" href="#ref-freeimage" data-anchor="ref-freeimage">FreeImage</a> · <a class="wbm-xref" href="#images" data-anchor="images">images</a></p>
+<p><a class="wbm-xref" href="#ref-imagewidth" data-anchor="ref-imagewidth">ImageWidth</a> · <a class="wbm-xref" href="#ref-createimage" data-anchor="ref-createimage">CreateImage</a> · <a class="wbm-xref" href="#ref-loadimage" data-anchor="ref-loadimage">LoadImage</a> · <a class="wbm-xref" href="#ref-freeimage" data-anchor="ref-freeimage">FreeImage</a> · <a class="wbm-xref" href="#images" data-anchor="images">images</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-imagewidth">
 <h2 id="ref-imagewidth">ImageWidth</h2>
@@ -160,7 +160,7 @@ image 2 is 32 pixels wide
 image 3 is 48 pixels wide</pre>
 </figure>
 <h4 id="ref-imagewidth--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-imageheight" data-anchor="ref-imageheight">ImageHeight</a> · <a class="wbm-xref" href="#ref-createimage" data-anchor="ref-createimage">CreateImage</a> · LoadImage · <a class="wbm-xref" href="#ref-freeimage" data-anchor="ref-freeimage">FreeImage</a> · <a class="wbm-xref" href="#images" data-anchor="images">images</a></p>
+<p><a class="wbm-xref" href="#ref-imageheight" data-anchor="ref-imageheight">ImageHeight</a> · <a class="wbm-xref" href="#ref-createimage" data-anchor="ref-createimage">CreateImage</a> · <a class="wbm-xref" href="#ref-loadimage" data-anchor="ref-loadimage">LoadImage</a> · <a class="wbm-xref" href="#ref-freeimage" data-anchor="ref-freeimage">FreeImage</a> · <a class="wbm-xref" href="#images" data-anchor="images">images</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-imp">
 <h2 id="ref-imp">Imp</h2>
@@ -435,7 +435,7 @@ closing quote, so it may contain commas. The text after the closing quote up to 
 <li>Without a prompt, <code>Input</code> shows a question mark before the answer.</li>
 <li>When the input has no more lines, the run stops at this statement with the stop reason <code>input_exhausted</code>. That is not
 a runtime error.</li>
-<li>LineInput reads a whole line into one <code>String</code>, commas and all. Use it for text that may contain commas.</li>
+<li><a class="wbm-xref" href="#ref-lineinput" data-anchor="ref-lineinput">LineInput</a> reads a whole line into one <code>String</code>, commas and all. Use it for text that may contain commas.</li>
 <li>The console is described in <a class="wbm-xref" href="#input" data-anchor="input">input</a>.</li>
 </ul>
 <h4 id="ref-input--errors">Errors</h4>
@@ -454,7 +454,7 @@ a runtime error.</li>
 sum 9</pre>
 </figure>
 <h4 id="ref-input--see-also">See also</h4>
-<p>LineInput · Print · Val · <a class="wbm-xref" href="#input" data-anchor="input">input</a></p>
+<p><a class="wbm-xref" href="#ref-lineinput" data-anchor="ref-lineinput">LineInput</a> · Print · Val · <a class="wbm-xref" href="#input" data-anchor="input">input</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-instr">
 <h2 id="ref-instr">InStr</h2>
@@ -482,10 +482,10 @@ can begin at a given position.</p>
 <p>Runtime error 5 (Illegal function call) when <em>start</em> is less than 1.</p>
 <h4 id="ref-instr--remarks">Remarks</h4>
 <ul>
-<li>The positions count UTF-16 code units, as Len does.</li>
+<li>The positions count UTF-16 code units, as <a class="wbm-xref" href="#ref-len" data-anchor="ref-len">Len</a> does.</li>
 <li>An empty <em>find</em> gives <em>start</em>, as long as <em>start</em> is not past the end of <em>s</em>.</li>
 <li>A <em>start</em> past the end of <em>s</em> gives 0.</li>
-<li>The search compares the characters exactly. Use LCase on both texts for a search that ignores case.</li>
+<li>The search compares the characters exactly. Use <a class="wbm-xref" href="#ref-lcase" data-anchor="ref-lcase">LCase</a> on both texts for a search that ignores case.</li>
 </ul>
 <h4 id="ref-instr--example">Example</h4>
 <figure class="wbm-example" data-example="reference-i-12" data-mode="run">
@@ -502,7 +502,7 @@ xyz at 0
 empty find at 1</pre>
 </figure>
 <h4 id="ref-instr--see-also">See also</h4>
-<p>Mid · Left · Len · LCase · <a class="wbm-xref" href="#strings" data-anchor="strings">strings</a></p>
+<p>Mid · <a class="wbm-xref" href="#ref-left" data-anchor="ref-left">Left</a> · <a class="wbm-xref" href="#ref-len" data-anchor="ref-len">Len</a> · <a class="wbm-xref" href="#ref-lcase" data-anchor="ref-lcase">LCase</a> · <a class="wbm-xref" href="#strings" data-anchor="strings">strings</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-int">
 <h2 id="ref-int">Int</h2>
@@ -562,7 +562,7 @@ Fix(-3.7) = -3</pre>
 With <code>Option Checked On</code>, an overflow raises runtime error 6 (Overflow) instead.</li>
 <li>Assigning a <code>Double</code> to an <code>Integer</code> rounds the value to the nearest whole number, half to even, and the compiler
 gives warning WB3101. <a class="wbm-xref" href="#ref-cint" data-anchor="ref-cint">CInt</a> does the same conversion on purpose.</li>
-<li>A whole-number literal is an <code>Integer</code> when it fits, and a Long otherwise. The other types are described in
+<li>A whole-number literal is an <code>Integer</code> when it fits, and a <a class="wbm-xref" href="#ref-long" data-anchor="ref-long">Long</a> otherwise. The other types are described in
 <a class="wbm-xref" href="#types" data-anchor="types">types</a>.</li>
 </ul>
 <h4 id="ref-integer--example">Example</h4>
@@ -576,7 +576,7 @@ gives warning WB3101. <a class="wbm-xref" href="#ref-cint" data-anchor="ref-cint
 sum 6</pre>
 </figure>
 <h4 id="ref-integer--see-also">See also</h4>
-<p>Long · <a class="wbm-xref" href="#ref-double" data-anchor="ref-double">Double</a> · <a class="wbm-xref" href="#ref-cint" data-anchor="ref-cint">CInt</a> · Option · <a class="wbm-xref" href="#types" data-anchor="types">types</a></p>
+<p><a class="wbm-xref" href="#ref-long" data-anchor="ref-long">Long</a> · <a class="wbm-xref" href="#ref-double" data-anchor="ref-double">Double</a> · <a class="wbm-xref" href="#ref-cint" data-anchor="ref-cint">CInt</a> · Option · <a class="wbm-xref" href="#types" data-anchor="types">types</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-interface">
 <h2 id="ref-interface">Interface</h2>

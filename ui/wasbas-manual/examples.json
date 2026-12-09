@@ -18028,6 +18028,820 @@
       "image": ""
     },
     {
+      "id": "reference-l-1",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 34,
+      "title": "Example L.1",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' LBound and UBound give the bounds of each dimension\nDim scores(1 To 3) As Integer\nDim grid(2, 4) As Integer\nPrint \"scores: \" & LBound(scores) & \" to \" & UBound(scores)\nPrint \"grid rows: \" & LBound(grid, 1) & \" to \" & UBound(grid, 1)\nPrint \"grid columns: \" & LBound(grid, 2) & \" to \" & UBound(grid, 2)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "scores: 1 to 3\ngrid rows: 0 to 2\ngrid columns: 0 to 4\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-l-2",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 50,
+      "title": "Example L.2",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim scores(1 To 3) As Integer\nPrint UBound(scores, 2)\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 9,
+      "image": ""
+    },
+    {
+      "id": "reference-l-3",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 81,
+      "title": "Example L.3",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' LCase changes capital letters; digits and spaces stay\nDim s As String = \"WasBas IS Fun\"\nPrint LCase(s)\nPrint \"same as before: \" & (LCase(s) = s)\nPrint LCase$(\"MiXeD 123\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "wasbas is fun\nsame as before: False\nmixed 123\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-l-4",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 118,
+      "title": "Example L.4",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Left keeps the first characters; a count past the end keeps all of them\nDim word As String = \"WasBas\"\nPrint Left(word, 3)\nPrint \"[\" & Left(word, 0) & \"]\"\nPrint Left$(word, 100)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Was\n[]\nWasBas\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-l-5",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 133,
+      "title": "Example L.5",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim word As String = \"WasBas\"\nPrint Left(word, -1)\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "reference-l-6",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 162,
+      "title": "Example L.6",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Len counts the characters of a string; the empty string has length 0\nDim title As String = \"WasBas\"\nPrint \"length: \" & Len(title)\nPrint \"empty: \" & Len(\"\")\nPrint \"quoted: \" & Len(\"say \"\"hi\"\"\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "length: 6\nempty: 0\nquoted: 8\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-l-7",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 195,
+      "title": "Example L.7",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Let is optional; the statement works the same with or without it\nDim x As Integer\nLet x = 5\nLet x = x * 3\nx = x + 1\nPrint \"x = \" & x\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "x = 16\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-l-8",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 221,
+      "title": "Example L.8",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' LF starts a new line inside a string\nPrint \"first line\" & LF & \"second line\"\nPrint \"length of LF: \" & Len(LF)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "first line\nsecond line\nlength of LF: 1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-l-9",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 257,
+      "title": "Lines of two widths",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Line draws from the first point to the second; LineWidth sets the thickness\nScreen 320, 180\nCls RGB(16, 24, 48)\nLineWidth 6\nLine 20, 20, 300, 160, RGB(255, 200, 0)\nLineWidth 1\nLine 300, 20, 20, 160, RGB(0, 200, 255)\nFlip\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-659142ea1fb27dc7.png"
+    },
+    {
+      "id": "reference-l-10",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 302,
+      "title": "Example L.10",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Line Input reads the whole line, commas and leading spaces included\nDim name As String\nLine Input \"Name: \"; name\nPrint \"[\" & name & \"]\"\nLine Input name\nPrint \"length \" & Len(name)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "Ada, Lovelace\n  lead",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Name: Ada, Lovelace\n[Ada, Lovelace]\n  lead\nlength 6\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-l-11",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 319,
+      "title": "Example L.11",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim age As Integer\nLine Input \"Age: \"; age\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2104",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-l-12",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 347,
+      "title": "Outlines at width 4",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' LineWidth sets the thickness of lines and of outlines\nScreen 320, 180\nCls RGB(16, 24, 48)\nLineWidth 4\nRect 40, 40, 100, 60, RGB(255, 200, 0), False\nLineWidth 1\nCircle 240, 90, 30, RGB(80, 200, 120), False\nFlip\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-73569e5e5eec44be.png"
+    },
+    {
+      "id": "reference-l-13",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 390,
+      "title": "Example L.13",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A List keeps its items in insertion order and grows as you add\nDim names As New List(Of String)\nnames.Add(\"Ada\")\nnames.Add(\"Grace\")\nnames.Insert(1, \"Linus\")\nPrint \"count: \" & names.Count\nFor Each who As String In names\n    Print who\nNext\nPrint \"first: \" & names(0)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "count: 3\nAda\nLinus\nGrace\nfirst: Ada\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-l-14",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 428,
+      "title": "Example L.14",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' New creates an empty list; Dim with As New does the same\nDim empty As New List(Of Integer)\nDim other As List(Of Integer) = New List(Of Integer)()\nPrint \"empty: \" & empty.Count & \", other: \" & other.Count\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "empty: 0, other: 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-l-15",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 453,
+      "title": "Example L.15",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Add appends at the end; the indexes count from 0\nDim scores As New List(Of Integer)\nscores.Add(70)\nscores.Add(85)\nPrint \"total: \" & (scores(0) + scores(1))\nPrint \"count: \" & scores.Count\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "total: 155\ncount: 2\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-l-16",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 477,
+      "title": "Example L.16",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Clear empties the list; it can be filled again\nDim tags As New List(Of String)\ntags.Add(\"a\")\ntags.Clear()\nPrint \"count after Clear: \" & tags.Count\ntags.Add(\"b\")\nPrint \"first: \" & tags(0)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "count after Clear: 0\nfirst: b\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-l-17",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 509,
+      "title": "Example L.17",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Contains tests for an equal item\nDim colours As New List(Of String)\ncolours.Add(\"red\")\ncolours.Add(\"blue\")\nPrint \"blue: \" & colours.Contains(\"blue\")\nPrint \"green: \" & colours.Contains(\"green\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "blue: True\ngreen: False\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-l-18",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 538,
+      "title": "Example L.18",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Count is the number of items; the last index is one less\nDim nums As New List(Of Integer)\nDim i As Integer\nFor i = 1 To 4\n    nums.Add(i * i)\nNext\nPrint \"count: \" & nums.Count\nPrint \"last: \" & nums(nums.Count - 1)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "count: 4\nlast: 16\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-l-19",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 571,
+      "title": "Example L.19",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' IndexOf gives the position of the first match, or -1\nDim tags As New List(Of String)\ntags.Add(\"b\")\ntags.Add(\"a\")\ntags.Add(\"b\")\nPrint \"first b at \" & tags.IndexOf(\"b\")\nPrint \"x at \" & tags.IndexOf(\"x\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "first b at 0\nx at -1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-l-20",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 603,
+      "title": "Example L.20",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Insert puts an item at an index; the position Count appends\nDim queue As New List(Of String)\nqueue.Add(\"second\")\nqueue.Insert(0, \"first\")\nqueue.Insert(queue.Count, \"third\")\nFor Each item As String In queue\n    Print item\nNext\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "first\nsecond\nthird\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-l-21",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 642,
+      "title": "Example L.21",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The item at an index can be read and written; nums(1) and nums.Item(1) are the same item\nDim nums As New List(Of Integer)\nnums.Add(10)\nnums.Add(20)\nnums(1) = 25\nnums.Item(0) += 5\nPrint \"items: \" & nums(0) & \" and \" & nums(1)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "items: 15 and 25\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-l-22",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 657,
+      "title": "Example L.22",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim nums As New List(Of Integer)\nnums.Add(10)\nPrint nums(1)\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 9,
+      "image": ""
+    },
+    {
+      "id": "reference-l-23",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 681,
+      "title": "Example L.23",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Remove takes out the first equal item and reports whether it found one\nDim tags As New List(Of String)\ntags.Add(\"b\")\ntags.Add(\"a\")\ntags.Add(\"b\")\nPrint \"removed: \" & tags.Remove(\"b\")\nPrint \"removed: \" & tags.Remove(\"z\")\nPrint \"items: \" & tags(0) & tags(1) & \", count \" & tags.Count\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "removed: True\nremoved: False\nitems: ab, count 2\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-l-24",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 716,
+      "title": "Example L.24",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' RemoveAll drops every item that the test picks and counts them\nDim words As New List(Of String)\nwords.Add(\"pear\")\nwords.Add(\"fig\")\nwords.Add(\"apple\")\nwords.Add(\"kiwi\")\nDim removed As Integer = words.RemoveAll(Function(w) Len(w) = 4)\nPrint \"removed \" & removed & \", left \" & words.Count\nPrint \"remaining: \" & words(0) & \" \" & words(1)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "removed 2, left 2\nremaining: fig apple\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-l-25",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 749,
+      "title": "Example L.25",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' RemoveAt takes out the item at an index; the others move up\nDim nums As New List(Of Integer)\nnums.Add(1)\nnums.Add(2)\nnums.Add(3)\nnums.RemoveAt(1)\nFor Each n As Integer In nums\n    Print \"item \" & n\nNext\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "item 1\nitem 3\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-l-26",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 782,
+      "title": "Example L.26",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Sort orders the items by the comparison; equal lengths keep their order\nDim words As New List(Of String)\nwords.Add(\"pear\")\nwords.Add(\"fig\")\nwords.Add(\"apple\")\nwords.Add(\"kiwi\")\nwords.Sort(Function(p, q) Len(p) - Len(q))\nFor Each w As String In words\n    Print w\nNext\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "fig\npear\nkiwi\napple\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-l-27",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 817,
+      "title": "Example L.27",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' ToArray gives a copy; changing the copy leaves the list alone\nDim nums As New List(Of Integer)\nnums.Add(4)\nnums.Add(7)\nDim arr() As Integer = nums.ToArray()\narr(0) = 99\nPrint \"array: \" & (UBound(arr) + 1) & \" items, first \" & arr(0)\nPrint \"list still holds \" & nums(0)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "array: 2 items, first 99\nlist still holds 4\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-l-28",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 862,
+      "title": "Example L.28",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A missing file gives runtime error 53\nDim hero As Integer = LoadImage(\"assets/no-such-picture.png\")\nPrint \"loaded \" & hero\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 53,
+      "image": ""
+    },
+    {
+      "id": "reference-l-29",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 870,
+      "title": "Example L.29",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim hero As Integer = LoadImage(\"hero.png\")\nPrint \"loaded \" & hero\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 52,
+      "image": ""
+    },
+    {
+      "id": "reference-l-30",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 903,
+      "title": "Example L.30",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A missing file gives runtime error 53\nDim hit As Integer = LoadSound(\"assets/no-such-sound.wav\")\nPrint \"loaded \" & hit\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 53,
+      "image": ""
+    },
+    {
+      "id": "reference-l-31",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 934,
+      "title": "Example L.31",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Locate moves the cursor; the text is printed where the cursor is\nLocate 3, 10\nPrint \"here\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "here\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-l-32",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 945,
+      "title": "Example L.32",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Locate 0, 1\nPrint \"never\"\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "reference-l-33",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 973,
+      "title": "Example L.33",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Log is the natural logarithm; Log(1) is 0\nPrint \"Log(1) = \" & Log(1)\nPrint \"Log(10) to three places: \" & Int(Log(10) * 1000) / 1000\nPrint \"Log(Exp(3)) rounds to \" & CInt(Log(Exp(3)))\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Log(1) = 0\nLog(10) to three places: 2.302\nLog(Exp(3)) rounds to 3\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-l-34",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 987,
+      "title": "Example L.34",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print Log(0)\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "reference-l-35",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 1014,
+      "title": "Example L.35",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A Long holds values beyond the Integer range\nDim big As Long = 3000000000\nPrint \"double: \" & big * 2\nPrint \"as Integer: \" & CInt(big / 1000)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "double: 6000000000\nas Integer: 3000000\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-l-36",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 1058,
+      "title": "Example L.36",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The test after Loop runs at the bottom, so the body always runs once\nDim n As Integer\nDo\n    n += 1\n    Print \"pass \" & n\nLoop Until n = 3\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "pass 1\npass 2\npass 3\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-l-37",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 1095,
+      "title": "Example L.37",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' LTrim removes the spaces at the start only\nDim padded As String = \"   WasBas   \"\nPrint \"[\" & LTrim(padded) & \"]\"\nPrint \"[\" & Trim(padded) & \"]\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "[WasBas   ]\n[WasBas]\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
       "id": "compile-errors-1",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",

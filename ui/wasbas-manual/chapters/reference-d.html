@@ -329,7 +329,7 @@ tries: 3
 first square above 50 is 64</pre>
 </figure>
 <h4 id="ref-do--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-exit" data-anchor="ref-exit">Exit</a> · <a class="wbm-xref" href="#ref-continue" data-anchor="ref-continue">Continue</a> · While · Until · Loop · <a class="wbm-xref" href="#loops" data-anchor="loops">loops</a></p>
+<p><a class="wbm-xref" href="#ref-exit" data-anchor="ref-exit">Exit</a> · <a class="wbm-xref" href="#ref-continue" data-anchor="ref-continue">Continue</a> · While · Until · <a class="wbm-xref" href="#ref-loop" data-anchor="ref-loop">Loop</a> · <a class="wbm-xref" href="#loops" data-anchor="loops">loops</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-double">
 <h2 id="ref-double">Double</h2>
@@ -386,7 +386,7 @@ share <span class="hl-op">=</span> <span class="hl-num">7</span> <span class="hl
 background shows through them.</p>
 <h4 id="ref-drawimage--parameters">Parameters</h4>
 <ul>
-<li><em>img</em> — the handle of the image, from <a class="wbm-xref" href="#ref-createimage" data-anchor="ref-createimage">CreateImage</a> or LoadImage.</li>
+<li><em>img</em> — the handle of the image, from <a class="wbm-xref" href="#ref-createimage" data-anchor="ref-createimage">CreateImage</a> or <a class="wbm-xref" href="#ref-loadimage" data-anchor="ref-loadimage">LoadImage</a>.</li>
 <li><em>x</em>, <em>y</em> — the top left corner in pixels, as <code>Double</code> values. They are world units while a <a class="wbm-xref" href="#ref-camera" data-anchor="ref-camera">Camera</a> is on.</li>
 </ul>
 <h4 id="ref-drawimage--errors">Errors</h4>
@@ -432,7 +432,7 @@ tile <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span c
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
 </figure>
 <h4 id="ref-drawimage--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-drawsprite" data-anchor="ref-drawsprite">DrawSprite</a> · <a class="wbm-xref" href="#ref-createimage" data-anchor="ref-createimage">CreateImage</a> · LoadImage · SetPixel · <a class="wbm-xref" href="#images" data-anchor="images">images</a></p>
+<p><a class="wbm-xref" href="#ref-drawsprite" data-anchor="ref-drawsprite">DrawSprite</a> · <a class="wbm-xref" href="#ref-createimage" data-anchor="ref-createimage">CreateImage</a> · <a class="wbm-xref" href="#ref-loadimage" data-anchor="ref-loadimage">LoadImage</a> · SetPixel · <a class="wbm-xref" href="#images" data-anchor="images">images</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-drawsprite">
 <h2 id="ref-drawsprite">DrawSprite</h2>
@@ -449,7 +449,7 @@ tile <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span c
 <em>scale</em>. An image with no frames set by SetFrames has one frame, numbered 0.</p>
 <h4 id="ref-drawsprite--parameters">Parameters</h4>
 <ul>
-<li><em>img</em> — the handle of the image, from <a class="wbm-xref" href="#ref-createimage" data-anchor="ref-createimage">CreateImage</a> or LoadImage.</li>
+<li><em>img</em> — the handle of the image, from <a class="wbm-xref" href="#ref-createimage" data-anchor="ref-createimage">CreateImage</a> or <a class="wbm-xref" href="#ref-loadimage" data-anchor="ref-loadimage">LoadImage</a>.</li>
 <li><em>x</em>, <em>y</em> — the centre of the frame, as <code>Double</code> values.</li>
 <li><em>angle</em> — the turn in degrees, a <code>Double</code> that defaults to 0. Positive angles turn the frame clockwise.</li>
 <li><em>scale</em> — the size factor, a <code>Double</code> that defaults to 1. A scale of 2 makes the frame twice as large.</li>
@@ -502,7 +502,7 @@ tile <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span c
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
 </figure>
 <h4 id="ref-drawsprite--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-drawimage" data-anchor="ref-drawimage">DrawImage</a> · SetFrames · <a class="wbm-xref" href="#ref-createimage" data-anchor="ref-createimage">CreateImage</a> · LoadImage · <a class="wbm-xref" href="#images" data-anchor="images">images</a></p>
+<p><a class="wbm-xref" href="#ref-drawimage" data-anchor="ref-drawimage">DrawImage</a> · SetFrames · <a class="wbm-xref" href="#ref-createimage" data-anchor="ref-createimage">CreateImage</a> · <a class="wbm-xref" href="#ref-loadimage" data-anchor="ref-loadimage">LoadImage</a> · <a class="wbm-xref" href="#images" data-anchor="images">images</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-drawtext">
 <h2 id="ref-drawtext">DrawText</h2>
