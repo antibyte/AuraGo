@@ -70,6 +70,8 @@ func (fs *fnState) natural(e ast.Expr) (*ir.Value, types.Type) {
 		return fs.f64(e.Value), types.TDouble
 	case *ast.StringLit:
 		return fs.strConst(e.Value), types.TString
+	case *ast.ArrayLit:
+		return fs.arrayLit(e)
 	case *ast.BoolLit:
 		if e.Value {
 			return fs.i32(-1), types.TBoolean
@@ -166,8 +168,10 @@ func (fs *fnState) binary(op ast.BinaryOp, a *ir.Value, at types.Type, b *ir.Val
 	panic(internalf("binary operator %d is not lowered", op))
 }
 
+// intOf is the type that comparisons and logic use for t: Integer for a Boolean or an enum
+// (Part 0 §4.6), t itself otherwise.
 func intOf(t types.Type) types.Type {
-	if t.Kind() == types.Boolean {
+	if k := t.Kind(); k == types.Boolean || k == types.Enum {
 		return types.TInteger
 	}
 	return t
@@ -263,11 +267,17 @@ func (fs *fnState) convert(v *ir.Value, from, to types.Type) *ir.Value {
 	if r, ok := fs.convertRef(v, from, to); ok {
 		return r
 	}
+	// A Boolean or an enum value is its Integer value; an Integer becomes an enum unchecked
+	// (Part 0 §4.6).
 	fk := from.Kind()
-	if fk == types.Boolean {
+	if fk == types.Boolean || fk == types.Enum {
 		fk = types.Integer
 	}
 	switch to.Kind() {
+	case types.Enum:
+		if fk == types.Integer {
+			return v
+		}
 	case types.Integer:
 		switch fk {
 		case types.Integer:
@@ -321,7 +331,7 @@ func (fs *fnState) f2i(v *ir.Value, k ir.Kind) *ir.Value {
 // toStr is the Str conversion used by & (P0-3).
 func (fs *fnState) toStr(v *ir.Value, t types.Type) *ir.Value {
 	switch t.Kind() {
-	case types.Integer:
+	case types.Integer, types.Enum:
 		return fs.rt("rt_str_i32", v)
 	case types.Long:
 		return fs.rt("rt_str_i64", v)

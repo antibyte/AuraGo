@@ -119,6 +119,23 @@ func arrayOf(sym *sema.Symbol) *types.ArrayType {
 	return t
 }
 
+// arrayRef loads the array object that a ReDim or Erase item names, with its type and
+// whether it is dynamic. A field of the current object or a Shared field has a MemberRef
+// (B5 arrayVar) and is dynamic unless declared with bounds; a variable or parameter keeps
+// the P1 path.
+func (fs *fnState) arrayRef(id *ast.Ident) (*ir.Value, *types.ArrayType, bool) {
+	if mr := fs.l.info.Members[id]; mr != nil {
+		t, ok := mr.Member.Type.(*types.ArrayType)
+		if !ok {
+			panic(internalf("%s is not an array", id.Name))
+		}
+		f := mr.Member.Field
+		return fs.memberRefLval(mr).load(), t, f == nil || len(f.Dims) == 0
+	}
+	sym := fs.symOf(id)
+	return fs.load(sym), arrayOf(sym), sym.Dynamic
+}
+
 // dimArray stores a new array object: allocated with bounds, or unallocated for "()".
 func (fs *fnState) dimArray(sym *sema.Symbol, dv *ast.DimVar) {
 	t := arrayOf(sym)
@@ -130,13 +147,12 @@ func (fs *fnState) dimArray(sym *sema.Symbol, dv *ast.DimVar) {
 	fs.store(sym, fs.arrayObj(t, fs.newData(t, total), lbs, lens))
 }
 
-// redim replaces data and bounds of the existing object in place (array params share it).
+// redim replaces data and bounds of the existing object in place, so every variable,
+// parameter and field that holds the array sees the change.
 func (fs *fnState) redim(s *ast.ReDimStmt) {
 	for _, item := range s.Items {
-		sym := fs.symOf(item.Name)
-		t := arrayOf(sym)
+		obj, t, _ := fs.arrayRef(item.Name)
 		h, _ := fs.arrHeap(t)
-		obj := fs.load(sym)
 		lbs, lens, total := fs.bounds(item.Dims)
 		data := fs.newData(t, total)
 		if s.Preserve {
@@ -193,11 +209,9 @@ func (fs *fnState) preserve(t *types.ArrayType, obj, data *ir.Value, lbs, lens [
 // erase makes a dynamic array unallocated and resets a fixed array to default elements.
 func (fs *fnState) erase(s *ast.EraseStmt) {
 	for _, id := range s.Names {
-		sym := fs.symOf(id)
-		t := arrayOf(sym)
+		obj, t, dynamic := fs.arrayRef(id)
 		h, dh := fs.arrHeap(t)
-		obj := fs.load(sym)
-		if sym.Dynamic {
+		if dynamic {
 			fs.sset(h, obj, 0, fs.dop(ir.OpDataNew, ir.Ref(dh), dh, fs.i32(0), fs.zero(t.Elem)))
 			for d := 0; d < t.Rank; d++ {
 				fs.sset(h, obj, 1+2*d, fs.i32(0))

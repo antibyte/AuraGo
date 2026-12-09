@@ -1,0 +1,7 @@
+total 6 0 5
+pass 60
+a-b-c [0..2]
+ [0..-1]
+mean 1.5 4
+bumped 11 31
+n 7

@@ -1,0 +1,8 @@
+ 0 5 6 20
+high=6
+lv=5 eq True ne True lt True ge False
+g is low / default 0
+g is below high
+g is 20
+array 0 6 0
+copied 6 True

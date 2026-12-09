@@ -36,6 +36,9 @@ func (fs *fnState) callArgs(c *sema.Call, n int) ([]*ir.Value, []*lval) {
 		case arg != nil:
 			v, t := fs.exprT(arg)
 			args[i] = fs.convert(v, t, ps.Type)
+		case c.Pack && i == len(p.Params)-1:
+			// The ParamArray gets a new array of the packed arguments (P4a-19).
+			args[i] = fs.packArray(arrayOf(ps), c.Packed)
 		default:
 			d := defaultArg(c, ps, i)
 			args[i] = fs.convert(fs.constVal(*d), d.Type, ps.Type)

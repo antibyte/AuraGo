@@ -209,7 +209,7 @@ func (l *lowerer) irType(t types.Type) ir.Type {
 		panic(internalf("missing type"))
 	}
 	switch t.Kind() {
-	case types.Integer, types.Boolean:
+	case types.Integer, types.Boolean, types.Enum:
 		return ir.I32
 	case types.Long:
 		return ir.I64

@@ -64,6 +64,8 @@ func (fs *fnState) statement(s ast.Stmt) {
 		fs.selectStmt(s)
 	case *ast.ForStmt:
 		fs.forStmt(s)
+	case *ast.ForEachStmt:
+		fs.forEach(s)
 	case *ast.DoStmt:
 		fs.doStmt(s)
 	case *ast.WhileStmt:
@@ -150,6 +152,10 @@ func (fs *fnState) dim(s *ast.DimStmt) {
 			continue
 		}
 		switch {
+		case dv.Init != nil && sym.Type.Kind() == types.Array:
+			// "Dim a() As T = x" and "Dim b = x" bind the array that x gives (P4a-20).
+			v, t := fs.exprT(dv.Init)
+			fs.store(sym, fs.convert(v, t, sym.Type))
 		case dv.Dims != nil || dv.Dynamic || sym.Type.Kind() == types.Array:
 			fs.dimArray(sym, dv)
 		case sym.Type.Kind() == types.Struct:
@@ -224,7 +230,7 @@ func (fs *fnState) print(s *ast.PrintStmt) {
 func (fs *fnState) printValue(e ast.Expr) {
 	v, t := fs.exprT(e)
 	switch t.Kind() {
-	case types.Integer, types.Long, types.Single, types.Double:
+	case types.Integer, types.Long, types.Single, types.Double, types.Enum:
 		v = fs.rt("rt_str_print_num", fs.toStr(v, t))
 	default:
 		v = fs.toStr(v, t)

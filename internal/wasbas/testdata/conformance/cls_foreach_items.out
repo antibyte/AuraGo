@@ -1,0 +1,12 @@
+make
+(count 3)
+<pen>
+<ink>
+<cap>
+make
+(count 2)
+walked 2
+(count 4)
+<late> 4
+(count 0)
+done

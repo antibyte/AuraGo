@@ -1,0 +1,11 @@
+size 3
+pop 9 7 size 1
+pop 4 size 0
+adopted 2 pop 6
+0 push 4
+1 push 7
+2 push 9
+3 pop 9
+4 pop 7
+5 pop 4
+6 pop 6

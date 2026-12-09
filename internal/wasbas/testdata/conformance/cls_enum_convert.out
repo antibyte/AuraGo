@@ -1,0 +1,6 @@
+turn 0 N
+cint 2 clng 3 cdbl 1.5
+ctype 4 1
+direct S 2 9
+advanced 1 EW
+NEWSEW

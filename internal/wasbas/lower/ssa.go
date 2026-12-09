@@ -277,7 +277,7 @@ func (fs *fnState) zeroAtEntry(t types.Type) *ir.Value {
 // constVal materializes a constant in its own type.
 func (fs *fnState) constVal(c types.ConstValue) *ir.Value {
 	switch c.Type.Kind() {
-	case types.Integer, types.Boolean:
+	case types.Integer, types.Boolean, types.Enum:
 		return fs.i32(c.I)
 	case types.Long:
 		return fs.i64(c.I)
