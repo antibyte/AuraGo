@@ -2203,6 +2203,110 @@
               "level": 3
             }
           ]
+        },
+        {
+          "id": "modules",
+          "label": "21",
+          "title": "Modules and projects",
+          "summary": "Split a program into files, import them, control what they share and set up a project with wasbas.json.",
+          "file": "chapters/modules.html",
+          "sections": [
+            {
+              "id": "modules--one-file-one-module",
+              "title": "One file, one module",
+              "level": 2
+            },
+            {
+              "id": "modules--importing-a-module",
+              "title": "Importing a module",
+              "level": 2
+            },
+            {
+              "id": "modules--qualified-names",
+              "title": "Qualified names",
+              "level": 3
+            },
+            {
+              "id": "modules--module-paths-and-folders",
+              "title": "Module paths and folders",
+              "level": 3
+            },
+            {
+              "id": "modules--public-and-private",
+              "title": "Public and Private",
+              "level": 2
+            },
+            {
+              "id": "modules--declarations-only-in-other-modules",
+              "title": "Declarations only in other modules",
+              "level": 3
+            },
+            {
+              "id": "modules--initialization-order",
+              "title": "Initialization order",
+              "level": 2
+            },
+            {
+              "id": "modules--project-files",
+              "title": "Project files",
+              "level": 2
+            },
+            {
+              "id": "modules--prelude-modules",
+              "title": "Prelude modules",
+              "level": 2
+            },
+            {
+              "id": "modules--names-that-are-reserved",
+              "title": "Names that are reserved",
+              "level": 2
+            },
+            {
+              "id": "modules--common-mistakes",
+              "title": "Common mistakes",
+              "level": 2
+            },
+            {
+              "id": "modules--summary",
+              "title": "Summary",
+              "level": 2
+            },
+            {
+              "id": "modules--exercises",
+              "title": "Exercises",
+              "level": 2
+            },
+            {
+              "id": "modules--solutions",
+              "title": "Solutions",
+              "level": 2
+            },
+            {
+              "id": "modules--exercise-1",
+              "title": "Exercise 1",
+              "level": 3
+            },
+            {
+              "id": "modules--exercise-2",
+              "title": "Exercise 2",
+              "level": 3
+            },
+            {
+              "id": "modules--exercise-3",
+              "title": "Exercise 3",
+              "level": 3
+            },
+            {
+              "id": "modules--exercise-4",
+              "title": "Exercise 4",
+              "level": 3
+            },
+            {
+              "id": "modules--exercise-5",
+              "title": "Exercise 5",
+              "level": 3
+            }
+          ]
         }
       ]
     },

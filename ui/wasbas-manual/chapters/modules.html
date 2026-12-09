@@ -1,0 +1,365 @@
+<article class="wbm-chapter" data-chapter="modules" data-part="language">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Chapter 21</p><h1 id="modules">Modules and projects</h1><p class="wbm-chapter-summary">Split a program into files, import them, control what they share and set up a project with wasbas.json.</p></header>
+<p>A small program fits in one file. A larger one does not. Once a program has a few hundred lines, you want the drawing
+code in one file, the game rules in another and the sound code in a third. A <em>module</em> is one of those files. Each file
+with the extension <code>.bas</code> is a module, and the <code>Import</code> statement brings the names of one module into another. This
+chapter shows how modules are named and imported, how <code>Public</code> and <code>Private</code> control what a module shares, how a
+project is set up and which modules WasBas provides for you.</p>
+<h2 id="modules--one-file-one-module">One file, one module</h2>
+<p>A module takes its name from its file. The file <code>helper.bas</code> is the module <code>helper</code>, and the file name is not case
+sensitive, so <code>Helper</code> and <code>helper</code> name the same module. A file name must start with a letter, and it may contain
+only letters, digits and underscores.</p>
+<p>One module is the <em>entry</em> module. Its statements run when the program starts, and it is usually called <code>main.bas</code>. The
+other modules contribute declarations, such as procedures, types and constants, and they do not run statements of
+their own. The next example shows a project of two files. The entry module imports the second one, and the examples in
+this chapter use the same form:</p>
+<figure class="wbm-example" data-example="modules-1" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 21.1</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<p class="wbm-file-name">main.bas</p>
+<pre class="wbm-code" data-file="main.bas"><code><span class="hl-kw">Import</span> Helper
+Hello
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;twice: &quot;</span> <span class="hl-op">&amp;</span> Helper.Twice(<span class="hl-num">21</span>)</code></pre>
+<p class="wbm-file-name">helper.bas</p>
+<pre class="wbm-code" data-file="helper.bas"><code>Public <span class="hl-kw">Sub</span> Hello()
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;hello from the helper&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+
+Public <span class="hl-kw">Function</span> Twice(n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Return</span> n <span class="hl-op">*</span> <span class="hl-num">2</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span></code></pre>
+<pre class="wbm-output">hello from the helper
+twice: 42</pre>
+</figure>
+<p>The project has two blocks, one for each file. The output block follows the last block of the project, because the
+program runs once for the whole project. The first line of the entry module imports <code>Helper</code>, and the second line calls
+<code>Hello</code> without a prefix, because <code>Hello</code> is a <code>Public</code> name of the imported module.</p>
+<h2 id="modules--importing-a-module">Importing a module</h2>
+<p><code>Import</code> takes the name of a module, and it brings that module's <code>Public</code> names into the importing file. An <code>Import</code>
+must come before every statement of the file, apart from <code>Option</code> lines and other <code>Import</code> lines. An <code>Import</code> placed
+after a statement is an error, WB1030, and the import is not used:</p>
+<figure class="wbm-example" data-example="modules-2" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">An Import after a statement</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: Import must come before every other statement</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;starting&quot;</span>
+<span class="hl-kw">Import</span> Helper</code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB1030</code>.</p>
+</figure>
+<p>Imports are direct. If <code>main</code> imports <code>helper</code>, and <code>helper</code> imports <code>tools</code>, <code>main</code> cannot use the names of <code>tools</code>
+unless it imports <code>tools</code> itself. This keeps the names that a file uses visible in its own list of imports.</p>
+<h3 id="modules--qualified-names">Qualified names</h3>
+<p>A name from an imported module can be used alone, as <code>Hello</code> in the first example, or with the module name in front of
+it, as <code>Helper.Hello</code>. The qualified form makes the source of a name clear, and it is needed when two imported modules
+have a <code>Public</code> name of the same spelling. The unqualified name then gives error WB2119, because the compiler cannot
+tell which one you mean:</p>
+<figure class="wbm-example" data-example="modules-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 21.3</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<p class="wbm-file-name">main.bas</p>
+<pre class="wbm-code" data-file="main.bas"><code><span class="hl-kw">Import</span> Alpha
+<span class="hl-kw">Import</span> Beta
+<span class="hl-kw">Print</span> Alpha.Label()
+<span class="hl-kw">Print</span> Beta.Label()</code></pre>
+<p class="wbm-file-name">alpha.bas</p>
+<pre class="wbm-code" data-file="alpha.bas"><code>Public <span class="hl-kw">Function</span> Label() <span class="hl-kw">As</span> <span class="hl-type">String</span>
+    <span class="hl-kw">Return</span> <span class="hl-str">&quot;from alpha&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span></code></pre>
+<p class="wbm-file-name">beta.bas</p>
+<pre class="wbm-code" data-file="beta.bas"><code>Public <span class="hl-kw">Function</span> Label() <span class="hl-kw">As</span> <span class="hl-type">String</span>
+    <span class="hl-kw">Return</span> <span class="hl-str">&quot;from beta&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span></code></pre>
+<pre class="wbm-output">from alpha
+from beta</pre>
+</figure>
+<h3 id="modules--module-paths-and-folders">Module paths and folders</h3>
+<p>An <code>Import</code> names a path made of parts separated by dots. Each part but the last is a folder, and the last part is the
+file name. The folders are taken relative to the folder of the entry file. So <code>Import Engine.Physics</code> refers to the file
+<code>engine/physics.bas</code>, and <code>Import Physics</code> refers to <code>physics.bas</code> in the entry folder:</p>
+<figure class="wbm-example" data-example="modules-4" data-mode="fragment">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Module paths</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Import Engine.Physics looks for engine/physics.bas next to the entry file</span>
+<span class="hl-kw">Import</span> Engine.Physics
+<span class="hl-kw">Print</span> Physics.Gravity()</code></pre>
+</figure>
+<p>The qualifier of such an import is the last part of the path, so the module above is used as <code>Physics</code>.</p>
+<h2 id="modules--public-and-private">Public and Private</h2>
+<p>A name declared at the top level of a module is <code>Private</code> by default. A <code>Private</code> name is visible only inside its own
+module, so the importing file cannot see it. To share a name, mark it <code>Public</code>. A <code>Public</code> name can be a <code>Dim</code>, a
+<code>Const</code>, a <code>Sub</code>, a <code>Function</code> or a <code>Type</code>. The short form <code>Public name As Type</code> also works for a variable.</p>
+<p>The example below shows both kinds of name in one module. The importing file uses the public variable and the public
+function, and the private variable stays inside the module:</p>
+<figure class="wbm-example" data-example="modules-5" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 21.5</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<p class="wbm-file-name">main.bas</p>
+<pre class="wbm-code" data-file="main.bas"><code><span class="hl-kw">Import</span> Helper
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;total: &quot;</span> <span class="hl-op">&amp;</span> Helper.total
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;twice: &quot;</span> <span class="hl-op">&amp;</span> Helper.Twice(<span class="hl-num">7</span>)</code></pre>
+<p class="wbm-file-name">helper.bas</p>
+<pre class="wbm-code" data-file="helper.bas"><code>Private <span class="hl-kw">Dim</span> secret <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">42</span>
+Public <span class="hl-kw">Dim</span> total <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">7</span>
+
+Public <span class="hl-kw">Function</span> Twice(n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Return</span> (n <span class="hl-op">+</span> secret <span class="hl-op">-</span> <span class="hl-num">42</span>) <span class="hl-op">*</span> <span class="hl-num">2</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span></code></pre>
+<pre class="wbm-output">total: 7
+twice: 14</pre>
+</figure>
+<p>The function <code>Twice</code> uses the private variable <code>secret</code> inside the module, which is allowed. Only the code of the importing
+file is restricted. The next example reaches for the private variable from outside, and the compiler stops:</p>
+<figure class="wbm-example" data-example="modules-6" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 21.6</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<p class="wbm-file-name">main.bas</p>
+<pre class="wbm-code" data-file="main.bas"><code><span class="hl-kw">Import</span> Helper
+<span class="hl-kw">Print</span> Helper.secret</code></pre>
+<p class="wbm-file-name">helper.bas</p>
+<pre class="wbm-code" data-file="helper.bas"><code>Private <span class="hl-kw">Dim</span> secret <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">42</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2121</code>.</p>
+</figure>
+<p>The compiler reports the private member with WB2121. A name that the module does not declare at all gives WB2120,
+which says that the module has no public member of that name.</p>
+<aside class="wbm-callout wbm-callout-note">
+<p class="wbm-callout-title">Note</p>
+<p><code>Public</code> and <code>Private</code> are allowed only at the top level of a module. A <code>Public</code> or <code>Private</code> inside a <code>Sub</code> or a
+<code>Function</code> is an error, WB1019.</p>
+</aside>
+<h3 id="modules--declarations-only-in-other-modules">Declarations only in other modules</h3>
+<p>A module that is imported may contain only declarations at its top level: <code>Dim</code>, <code>Const</code>, <code>Class</code>, <code>Sub</code>, <code>Function</code>,
+<code>Type</code>, <code>Interface</code> and <code>Enum</code>. A plain statement such as <code>Print</code> at the top level of an imported module is an error,
+WB4003, because the statement would have no clear time to run. The entry module can have statements, of course.</p>
+<h2 id="modules--initialization-order">Initialization order</h2>
+<p>The top level of a module can have a <code>Dim</code> with an initial value. Those initial values run before the statements of the
+entry module, in the order of the imports. The next project shows the order. The helper prints during its
+initialization, and the entry module prints afterward:</p>
+<figure class="wbm-example" data-example="modules-7" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 21.7</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<p class="wbm-file-name">main.bas</p>
+<pre class="wbm-code" data-file="main.bas"><code><span class="hl-kw">Import</span> Helper
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;main: start&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;label: &quot;</span> <span class="hl-op">&amp;</span> Helper.label</code></pre>
+<p class="wbm-file-name">helper.bas</p>
+<pre class="wbm-code" data-file="helper.bas"><code>Public <span class="hl-kw">Function</span> Announce(text <span class="hl-kw">As</span> <span class="hl-type">String</span>) <span class="hl-kw">As</span> <span class="hl-type">String</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;helper: &quot;</span> <span class="hl-op">&amp;</span> text
+    <span class="hl-kw">Return</span> text
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+
+Public <span class="hl-kw">Dim</span> label <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> Announce(<span class="hl-str">&quot;initialized&quot;</span>)</code></pre>
+<pre class="wbm-output">helper: initialized
+main: start
+label: initialized</pre>
+</figure>
+<p>The <code>Dim</code> in the helper runs before the first line of <code>main.bas</code>. That is why <code>helper: initialized</code> comes first in the
+output. Keep the initial values of a module simple, because the code of another module may run during the start of the
+program in an order that is hard to read.</p>
+<h2 id="modules--project-files">Project files</h2>
+<p>A project is the set of <code>.bas</code> files in one folder, and it may have a file named <code>wasbas.json</code> beside them. The file
+tells WasBas which module starts the program and which options apply. Every field is optional:</p>
+<pre class="wbm-text">{
+  &quot;entry&quot;: &quot;main.bas&quot;,
+  &quot;options&quot;: {
+    &quot;checked&quot;: true,
+    &quot;explicit&quot;: true
+  }
+}</pre>
+<p>The fields have these meanings:</p>
+<ul>
+<li><code>entry</code> names the entry module. Without this field, WasBas uses <code>src/main.bas</code> if it exists, then <code>main.bas</code>, and
+then the only <code>.bas</code> file of the project, if there is only one.</li>
+<li><code>options.checked</code> turns on integer overflow checks, so that an overflow stops the program with error 6. Its default is
+false, and the program then wraps around as described in <a class="wbm-xref" href="#math" data-anchor="math">math</a>.</li>
+<li><code>options.explicit</code> requires every name to be declared before use. Its default is true.</li>
+<li><code>dialect</code> selects a language dialect. Only the default dialect is supported, and <code>&quot;qb&quot;</code> gives error WB4001.</li>
+</ul>
+<p>A field that WasBas does not know gives the warning WB6003, and the program still runs. A project may contain at most 200
+<code>.bas</code> files, which gives error WB5005 beyond that count, and its sources may not exceed 2 MiB in total.</p>
+<aside class="wbm-callout wbm-callout-qbasic">
+<p class="wbm-callout-title">QBasic and VB</p>
+<p>QBASIC programs use <code>On Error</code> and <code>Resume</code> for error handling, and WasBas does not support them. Use <code>Try</code> and <code>Catch</code>,
+as chapter errors shows.</p>
+</aside>
+<h2 id="modules--prelude-modules">Prelude modules</h2>
+<p>WasBas comes with a <em>prelude</em>, a set of modules that the language provides without any file of your own. You do not
+<code>Import</code> them. The prelude covers three areas:</p>
+<ul>
+<li>Exceptions: the classes <code>Exception</code> and <code>RuntimeError</code>, described in chapter exceptions.</li>
+<li>Collections: the generic classes list, map, <code>Set</code>, <code>Queue</code> and <code>Stack</code>.</li>
+<li>Vectors: the types vec2 and <code>Vec3</code>, which are used for positions and directions.</li>
+</ul>
+<p>The next program uses <code>Vec2</code> without any <code>Import</code> line. The <code>Vec2</code> constructor takes two numbers, and the type has
+methods and operators, as the next section explains:</p>
+<figure class="wbm-example" data-example="modules-8" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Vectors from the prelude</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Vec2 comes from the prelude, so no Import is needed</span>
+<span class="hl-kw">Dim</span> trip <span class="hl-kw">As</span> Vec2 <span class="hl-op">=</span> Vec2(<span class="hl-num">3</span>, <span class="hl-num">4</span>)
+<span class="hl-kw">Dim</span> unit <span class="hl-kw">As</span> Vec2 <span class="hl-op">=</span> trip.Normalized()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;length: &quot;</span> <span class="hl-op">&amp;</span> trip.Length()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;unit: &quot;</span> <span class="hl-op">&amp;</span> unit.X <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> unit.Y
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;dot: &quot;</span> <span class="hl-op">&amp;</span> trip.Dot(Vec2(<span class="hl-num">2</span>, <span class="hl-op">-</span><span class="hl-num">1</span>))
+<span class="hl-kw">Dim</span> moved <span class="hl-kw">As</span> Vec2 <span class="hl-op">=</span> trip <span class="hl-op">+</span> Vec2(<span class="hl-num">1</span>, <span class="hl-num">1</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;moved: &quot;</span> <span class="hl-op">&amp;</span> moved.X <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> moved.Y</code></pre>
+<pre class="wbm-output">length: 5
+unit: 0.6, 0.8
+dot: 2
+moved: 4, 5</pre>
+</figure>
+<p><code>Length</code> gives the distance from the origin, and <code>Normalized</code> gives a vector of length 1 in the same direction. <code>Dot</code>
+multiplies the matching parts of two vectors and adds them up. The <code>+</code> operator adds two vectors part by part.</p>
+<p>The collections of the prelude are generic, which means that the type of their items is written in the declaration, as
+<code>List(Of Vec2)</code>. A <code>List</code> keeps its items in the order in which you added them, and its <code>Count</code> property gives the number
+of items:</p>
+<figure class="wbm-example" data-example="modules-9" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A list of vectors</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A generic List that stores Vec2 values in the order they were added</span>
+<span class="hl-kw">Dim</span> place <span class="hl-kw">As</span> <span class="hl-kw">New</span> List(Of Vec2)
+place.Add(Vec2(<span class="hl-num">0</span>, <span class="hl-num">0</span>))
+place.Add(Vec2(<span class="hl-num">3</span>, <span class="hl-num">4</span>))
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;count: &quot;</span> <span class="hl-op">&amp;</span> place.Count
+<span class="hl-kw">Dim</span> second <span class="hl-kw">As</span> Vec2 <span class="hl-op">=</span> place(<span class="hl-num">1</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;second length: &quot;</span> <span class="hl-op">&amp;</span> second.Length()</code></pre>
+<pre class="wbm-output">count: 2
+second length: 5</pre>
+</figure>
+<p>The prelude modules are compiled only when a program uses one of their names. They are not part of every program, and a
+program that does not mention <code>List</code> does not pay for it.</p>
+<h2 id="modules--names-that-are-reserved">Names that are reserved</h2>
+<p>A name that starts with two underscores, such as <code>__Helper</code>, is reserved for WasBas. The compiler gives error WB2001 for
+such a name in your own code. The prelude uses these names internally, so you must not choose them.</p>
+<h2 id="modules--common-mistakes">Common mistakes</h2>
+<p>The most common mistake with modules is a missing module. The name in <code>Import</code> must match a <code>.bas</code> file in the project,
+and if it does not, the compiler reports WB6005 and names the path it looked for:</p>
+<figure class="wbm-example" data-example="modules-10" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A module that does not exist</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: there is no file missing.bas in the project</span>
+<span class="hl-kw">Import</span> Missing
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;never reached&quot;</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB6005</code>.</p>
+</figure>
+<p>A second mistake is a cycle of imports. Two modules that import each other make a loop that WasBas cannot load, and the
+compiler reports the loop with WB4002. The next project has a cycle, and the error block shows its message, which
+lists the modules of the cycle:</p>
+<figure class="wbm-example" data-example="modules-11" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 21.11</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<p class="wbm-file-name">main.bas</p>
+<pre class="wbm-code" data-file="main.bas"><code><span class="hl-kw">Import</span> Alpha
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;never reached&quot;</span></code></pre>
+<p class="wbm-file-name">alpha.bas</p>
+<pre class="wbm-code" data-file="alpha.bas"><code><span class="hl-kw">Import</span> Beta
+Public <span class="hl-kw">Sub</span> Ping()
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;ping&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span></code></pre>
+<p class="wbm-file-name">beta.bas</p>
+<pre class="wbm-code" data-file="beta.bas"><code><span class="hl-kw">Import</span> Alpha
+Public <span class="hl-kw">Sub</span> Pong()
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;pong&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB4002</code>.</p>
+</figure>
+<p>The fix is to move the shared declarations into a third module that both modules import. Then the imports form a line
+instead of a loop.</p>
+<p>The third mistake is a <code>Public</code> declaration inside a procedure, which is WB1019. Visibility belongs to the top level of
+a module:</p>
+<figure class="wbm-example" data-example="modules-12" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Public inside a Sub</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: Public declares a module-level name, not a local one</span>
+<span class="hl-kw">Sub</span> Demo()
+    Public count <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB1019</code>.</p>
+</figure>
+<h2 id="modules--summary">Summary</h2>
+<ul>
+<li>Each <code>.bas</code> file is a module named after its file. The entry module holds the statements that run first.</li>
+<li><code>Import</code> must come before every other statement. It brings in the <code>Public</code> names of the module.</li>
+<li>A name may be used alone or qualified with its module name, as <code>Helper.Hello</code>. Two imports that share a name need the
+qualified form.</li>
+<li><code>Import Engine.Physics</code> looks for <code>engine/physics.bas</code> beside the entry file.</li>
+<li>Top-level names are <code>Private</code> by default. <code>Public</code> shares a <code>Dim</code>, <code>Const</code>, <code>Sub</code>, <code>Function</code>, <code>Type</code> or variable.</li>
+<li>Imported modules hold declarations only. Their <code>Dim</code> initial values run before the entry module starts.</li>
+<li><code>wasbas.json</code> may set the entry module and the <code>checked</code> and <code>explicit</code> options.</li>
+<li>The prelude gives you exceptions, collections and vectors without an <code>Import</code>.</li>
+</ul>
+<h2 id="modules--exercises">Exercises</h2>
+<ol>
+<li>Create a project with <code>main.bas</code> and <code>greetings.bas</code>. The module <code>greetings</code> holds a <code>Public Function Greet(name As String) As String</code> that returns <code>&quot;Hello, &quot; &amp; name</code>. Print the greeting for <code>&quot;Ada&quot;</code>.</li>
+<li>Add a <code>Private Dim</code> to the module of exercise 1 and show that the entry module cannot read it. Write the error
+block with WB2121.</li>
+<li>Explain in the solution why an <code>Import</code> placed after a <code>Print</code> is an error, and show the fixed order.</li>
+<li>Use the prelude type vec2 to find the length of the vector from (1, 1) to (4, 5). Compute the difference with <code>-</code>,
+and print the length.</li>
+<li>Write a <code>Public Dim</code> of type <code>Integer</code> in a helper module, set to 10, and a <code>Public Sub</code> that doubles it. Call the
+sub from the entry module and print the new value.</li>
+</ol>
+<h2 id="modules--solutions">Solutions</h2>
+<h3 id="modules--exercise-1">Exercise 1</h3>
+<p>The module returns the text, and the entry module prints it. The qualified form is used, so the source of the name is
+clear:</p>
+<figure class="wbm-example" data-example="modules-13" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 21.13</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<p class="wbm-file-name">main.bas</p>
+<pre class="wbm-code" data-file="main.bas"><code><span class="hl-kw">Import</span> Greetings
+<span class="hl-kw">Print</span> Greetings.Greet(<span class="hl-str">&quot;Ada&quot;</span>)</code></pre>
+<p class="wbm-file-name">greetings.bas</p>
+<pre class="wbm-code" data-file="greetings.bas"><code>Public <span class="hl-kw">Function</span> Greet(name <span class="hl-kw">As</span> <span class="hl-type">String</span>) <span class="hl-kw">As</span> <span class="hl-type">String</span>
+    <span class="hl-kw">Return</span> <span class="hl-str">&quot;Hello, &quot;</span> <span class="hl-op">&amp;</span> name
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span></code></pre>
+<pre class="wbm-output">Hello, Ada</pre>
+</figure>
+<h3 id="modules--exercise-2">Exercise 2</h3>
+<p>The private variable belongs to the module, so the entry module gets error WB2121 when it reads it:</p>
+<figure class="wbm-example" data-example="modules-14" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 21.14</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<p class="wbm-file-name">main.bas</p>
+<pre class="wbm-code" data-file="main.bas"><code><span class="hl-kw">Import</span> Greetings
+<span class="hl-kw">Print</span> Greetings.salutation</code></pre>
+<p class="wbm-file-name">greetings.bas</p>
+<pre class="wbm-code" data-file="greetings.bas"><code>Private <span class="hl-kw">Dim</span> salutation <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;Hello, &quot;</span>
+
+Public <span class="hl-kw">Function</span> Greet(name <span class="hl-kw">As</span> <span class="hl-type">String</span>) <span class="hl-kw">As</span> <span class="hl-type">String</span>
+    <span class="hl-kw">Return</span> salutation <span class="hl-op">&amp;</span> name
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2121</code>.</p>
+</figure>
+<h3 id="modules--exercise-3">Exercise 3</h3>
+<p>An <code>Import</code> must come before every statement, because the names of the imported module must be known before the
+statements of the file are checked. A <code>Print</code> before the <code>Import</code> is therefore an error, WB1030. The fix is to move the
+<code>Import</code> to the top:</p>
+<figure class="wbm-example" data-example="modules-15" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 21.15</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<p class="wbm-file-name">main.bas</p>
+<pre class="wbm-code" data-file="main.bas"><code><span class="hl-com">' The Import comes before the Print</span>
+<span class="hl-kw">Import</span> Helper
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;starting&quot;</span>
+Hello</code></pre>
+<p class="wbm-file-name">helper.bas</p>
+<pre class="wbm-code" data-file="helper.bas"><code>Public <span class="hl-kw">Sub</span> Hello()
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;hello from the helper&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span></code></pre>
+<pre class="wbm-output">starting
+hello from the helper</pre>
+</figure>
+<h3 id="modules--exercise-4">Exercise 4</h3>
+<p>The difference of two vectors is a vector, and its length is the distance between the points. The difference of (4, 5)
+and (1, 1) is (3, 4), which has length 5:</p>
+<figure class="wbm-example" data-example="modules-16" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 4: distance with vec2</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The distance from (1, 1) to (4, 5) is the length of the difference vector</span>
+<span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> Vec2 <span class="hl-op">=</span> Vec2(<span class="hl-num">1</span>, <span class="hl-num">1</span>)
+<span class="hl-kw">Dim</span> b <span class="hl-kw">As</span> Vec2 <span class="hl-op">=</span> Vec2(<span class="hl-num">4</span>, <span class="hl-num">5</span>)
+<span class="hl-kw">Dim</span> delta <span class="hl-kw">As</span> Vec2 <span class="hl-op">=</span> b <span class="hl-op">-</span> a
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;distance: &quot;</span> <span class="hl-op">&amp;</span> delta.Length()</code></pre>
+<pre class="wbm-output">distance: 5</pre>
+</figure>
+<h3 id="modules--exercise-5">Exercise 5</h3>
+<p>The sub changes the public variable of its own module. The entry module reads the new value through the qualified name:</p>
+<figure class="wbm-example" data-example="modules-17" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 21.17</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<p class="wbm-file-name">main.bas</p>
+<pre class="wbm-code" data-file="main.bas"><code><span class="hl-kw">Import</span> Counter
+Doubler
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;value: &quot;</span> <span class="hl-op">&amp;</span> Counter.value</code></pre>
+<p class="wbm-file-name">counter.bas</p>
+<pre class="wbm-code" data-file="counter.bas"><code>Public <span class="hl-kw">Dim</span> value <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">10</span>
+
+Public <span class="hl-kw">Sub</span> Doubler()
+    value <span class="hl-op">=</span> value <span class="hl-op">*</span> <span class="hl-num">2</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span></code></pre>
+<pre class="wbm-output">value: 20</pre>
+</figure>
+</article>

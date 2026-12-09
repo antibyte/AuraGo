@@ -8363,6 +8363,428 @@
       "image": ""
     },
     {
+      "id": "modules-1",
+      "chapter": "modules",
+      "source": "en/21-modules.md",
+      "line": 24,
+      "title": "Example 21.1",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Import Helper\nHello\nPrint \"twice: \" & Helper.Twice(21)\n"
+        },
+        {
+          "name": "helper.bas",
+          "text": "Public Sub Hello()\n    Print \"hello from the helper\"\nEnd Sub\n\nPublic Function Twice(n As Integer) As Integer\n    Return n * 2\nEnd Function\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "hello from the helper\ntwice: 42\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "modules-2",
+      "chapter": "modules",
+      "source": "en/21-modules.md",
+      "line": 53,
+      "title": "An Import after a statement",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: Import must come before every other statement\nPrint \"starting\"\nImport Helper\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1030",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "modules-3",
+      "chapter": "modules",
+      "source": "en/21-modules.md",
+      "line": 69,
+      "title": "Example 21.3",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Import Alpha\nImport Beta\nPrint Alpha.Label()\nPrint Beta.Label()\n"
+        },
+        {
+          "name": "alpha.bas",
+          "text": "Public Function Label() As String\n    Return \"from alpha\"\nEnd Function\n"
+        },
+        {
+          "name": "beta.bas",
+          "text": "Public Function Label() As String\n    Return \"from beta\"\nEnd Function\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "from alpha\nfrom beta\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "modules-4",
+      "chapter": "modules",
+      "source": "en/21-modules.md",
+      "line": 96,
+      "title": "Module paths",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Import Engine.Physics looks for engine/physics.bas next to the entry file\nImport Engine.Physics\nPrint Physics.Gravity()\n"
+        }
+      ],
+      "mode": "fragment",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "modules-5",
+      "chapter": "modules",
+      "source": "en/21-modules.md",
+      "line": 113,
+      "title": "Example 21.5",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Import Helper\nPrint \"total: \" & Helper.total\nPrint \"twice: \" & Helper.Twice(7)\n"
+        },
+        {
+          "name": "helper.bas",
+          "text": "Private Dim secret As Integer = 42\nPublic Dim total As Integer = 7\n\nPublic Function Twice(n As Integer) As Integer\n    Return (n + secret - 42) * 2\nEnd Function\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "total: 7\ntwice: 14\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "modules-6",
+      "chapter": "modules",
+      "source": "en/21-modules.md",
+      "line": 134,
+      "title": "Example 21.6",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Import Helper\nPrint Helper.secret\n"
+        },
+        {
+          "name": "helper.bas",
+          "text": "Private Dim secret As Integer = 42\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2121",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "modules-7",
+      "chapter": "modules",
+      "source": "en/21-modules.md",
+      "line": 161,
+      "title": "Example 21.7",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Import Helper\nPrint \"main: start\"\nPrint \"label: \" & Helper.label\n"
+        },
+        {
+          "name": "helper.bas",
+          "text": "Public Function Announce(text As String) As String\n    Print \"helper: \" & text\n    Return text\nEnd Function\n\nPublic Dim label As String = Announce(\"initialized\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "helper: initialized\nmain: start\nlabel: initialized\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "modules-8",
+      "chapter": "modules",
+      "source": "en/21-modules.md",
+      "line": 227,
+      "title": "Vectors from the prelude",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Vec2 comes from the prelude, so no Import is needed\nDim trip As Vec2 = Vec2(3, 4)\nDim unit As Vec2 = trip.Normalized()\nPrint \"length: \" & trip.Length()\nPrint \"unit: \" & unit.X & \", \" & unit.Y\nPrint \"dot: \" & trip.Dot(Vec2(2, -1))\nDim moved As Vec2 = trip + Vec2(1, 1)\nPrint \"moved: \" & moved.X & \", \" & moved.Y\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "length: 5\nunit: 0.6, 0.8\ndot: 2\nmoved: 4, 5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "modules-9",
+      "chapter": "modules",
+      "source": "en/21-modules.md",
+      "line": 251,
+      "title": "A list of vectors",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A generic List that stores Vec2 values in the order they were added\nDim place As New List(Of Vec2)\nplace.Add(Vec2(0, 0))\nplace.Add(Vec2(3, 4))\nPrint \"count: \" & place.Count\nDim second As Vec2 = place(1)\nPrint \"second length: \" & second.Length()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "count: 2\nsecond length: 5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "modules-10",
+      "chapter": "modules",
+      "source": "en/21-modules.md",
+      "line": 278,
+      "title": "A module that does not exist",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: there is no file missing.bas in the project\nImport Missing\nPrint \"never reached\"\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB6005",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "modules-11",
+      "chapter": "modules",
+      "source": "en/21-modules.md",
+      "line": 288,
+      "title": "Example 21.11",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Import Alpha\nPrint \"never reached\"\n"
+        },
+        {
+          "name": "alpha.bas",
+          "text": "Import Beta\nPublic Sub Ping()\n    Print \"ping\"\nEnd Sub\n"
+        },
+        {
+          "name": "beta.bas",
+          "text": "Import Alpha\nPublic Sub Pong()\n    Print \"pong\"\nEnd Sub\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB4002",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "modules-12",
+      "chapter": "modules",
+      "source": "en/21-modules.md",
+      "line": 311,
+      "title": "Public inside a Sub",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: Public declares a module-level name, not a local one\nSub Demo()\n    Public count As Integer\nEnd Sub\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1019",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "modules-13",
+      "chapter": "modules",
+      "source": "en/21-modules.md",
+      "line": 349,
+      "title": "Example 21.13",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Import Greetings\nPrint Greetings.Greet(\"Ada\")\n"
+        },
+        {
+          "name": "greetings.bas",
+          "text": "Public Function Greet(name As String) As String\n    Return \"Hello, \" & name\nEnd Function\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Hello, Ada\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "modules-14",
+      "chapter": "modules",
+      "source": "en/21-modules.md",
+      "line": 366,
+      "title": "Example 21.14",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Import Greetings\nPrint Greetings.salutation\n"
+        },
+        {
+          "name": "greetings.bas",
+          "text": "Private Dim salutation As String = \"Hello, \"\n\nPublic Function Greet(name As String) As String\n    Return salutation & name\nEnd Function\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2121",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "modules-15",
+      "chapter": "modules",
+      "source": "en/21-modules.md",
+      "line": 384,
+      "title": "Example 21.15",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The Import comes before the Print\nImport Helper\nPrint \"starting\"\nHello\n"
+        },
+        {
+          "name": "helper.bas",
+          "text": "Public Sub Hello()\n    Print \"hello from the helper\"\nEnd Sub\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "starting\nhello from the helper\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "modules-16",
+      "chapter": "modules",
+      "source": "en/21-modules.md",
+      "line": 405,
+      "title": "Solution 4: distance with vec2",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The distance from (1, 1) to (4, 5) is the length of the difference vector\nDim a As Vec2 = Vec2(1, 1)\nDim b As Vec2 = Vec2(4, 5)\nDim delta As Vec2 = b - a\nPrint \"distance: \" & delta.Length()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "distance: 5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "modules-17",
+      "chapter": "modules",
+      "source": "en/21-modules.md",
+      "line": 420,
+      "title": "Example 21.17",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Import Counter\nDoubler\nPrint \"value: \" & Counter.value\n"
+        },
+        {
+          "name": "counter.bas",
+          "text": "Public Dim value As Integer = 10\n\nPublic Sub Doubler()\n    value = value * 2\nEnd Sub\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "value: 20\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
       "id": "reference-f-1",
       "chapter": "reference-f",
       "source": "en/ref/f.md",

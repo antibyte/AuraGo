@@ -1685,6 +1685,86 @@
       "chapter": "data",
       "title": "Exercise 5"
     },
+    "modules": {
+      "chapter": "modules",
+      "title": "Modules and projects"
+    },
+    "modules--one-file-one-module": {
+      "chapter": "modules",
+      "title": "One file, one module"
+    },
+    "modules--importing-a-module": {
+      "chapter": "modules",
+      "title": "Importing a module"
+    },
+    "modules--qualified-names": {
+      "chapter": "modules",
+      "title": "Qualified names"
+    },
+    "modules--module-paths-and-folders": {
+      "chapter": "modules",
+      "title": "Module paths and folders"
+    },
+    "modules--public-and-private": {
+      "chapter": "modules",
+      "title": "Public and Private"
+    },
+    "modules--declarations-only-in-other-modules": {
+      "chapter": "modules",
+      "title": "Declarations only in other modules"
+    },
+    "modules--initialization-order": {
+      "chapter": "modules",
+      "title": "Initialization order"
+    },
+    "modules--project-files": {
+      "chapter": "modules",
+      "title": "Project files"
+    },
+    "modules--prelude-modules": {
+      "chapter": "modules",
+      "title": "Prelude modules"
+    },
+    "modules--names-that-are-reserved": {
+      "chapter": "modules",
+      "title": "Names that are reserved"
+    },
+    "modules--common-mistakes": {
+      "chapter": "modules",
+      "title": "Common mistakes"
+    },
+    "modules--summary": {
+      "chapter": "modules",
+      "title": "Summary"
+    },
+    "modules--exercises": {
+      "chapter": "modules",
+      "title": "Exercises"
+    },
+    "modules--solutions": {
+      "chapter": "modules",
+      "title": "Solutions"
+    },
+    "modules--exercise-1": {
+      "chapter": "modules",
+      "title": "Exercise 1"
+    },
+    "modules--exercise-2": {
+      "chapter": "modules",
+      "title": "Exercise 2"
+    },
+    "modules--exercise-3": {
+      "chapter": "modules",
+      "title": "Exercise 3"
+    },
+    "modules--exercise-4": {
+      "chapter": "modules",
+      "title": "Exercise 4"
+    },
+    "modules--exercise-5": {
+      "chapter": "modules",
+      "title": "Exercise 5"
+    },
     "reference-f": {
       "chapter": "reference-f",
       "title": "False to Function"

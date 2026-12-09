@@ -3370,6 +3370,166 @@
       "words": ""
     },
     {
+      "id": "modules",
+      "chapter": "modules",
+      "kind": "chapter",
+      "title": "Modules and projects",
+      "text": "Split a program into files, import them, control what they share and set up a project with wasbas.json.",
+      "words": ""
+    },
+    {
+      "id": "modules--one-file-one-module",
+      "chapter": "modules",
+      "kind": "section",
+      "title": "One file, one module",
+      "text": "A module takes its name from its file. The file helper.bas is the module helper, and the file name is not case sensitive, so Helper and helper name the same module. A file name must start with a letter, and it may contain only letters, digits and underscores. One module is the entry module. Its sta…",
+      "words": "statements run when program starts usually called main other modules contribute declarations such as procedures types constants they do of their own next example shows project two files imports second examples in this chapter use form has blocks for each output block follows last because runs once whole first line calls hello without prefix public imported"
+    },
+    {
+      "id": "modules--importing-a-module",
+      "chapter": "modules",
+      "kind": "section",
+      "title": "Importing a module",
+      "text": "Import takes the name of a module, and it brings that module's Public names into the importing file. An Import must come before every statement of the file, apart from Option lines and other Import lines. An Import placed after a statement is an error, WB1030, and the import is not used: Imports ar…",
+      "words": "are direct if main helper tools cannot use unless itself this keeps uses visible in its own list"
+    },
+    {
+      "id": "modules--qualified-names",
+      "chapter": "modules",
+      "kind": "section",
+      "title": "Qualified names",
+      "text": "A name from an imported module can be used alone, as Hello in the first example, or with the module name in front of it, as Helper.Hello. The qualified form makes the source of a name clear, and it is needed when two imported modules have a Public name of the same spelling. The unqualified name the…",
+      "words": "then gives error wb2119 because compiler cannot tell which one you mean"
+    },
+    {
+      "id": "modules--module-paths-and-folders",
+      "chapter": "modules",
+      "kind": "section",
+      "title": "Module paths and folders",
+      "text": "An Import names a path made of parts separated by dots. Each part but the last is a folder, and the last part is the file name. The folders are taken relative to the folder of the entry file. So Import Engine.Physics refers to the file engine/physics.bas, and Import Physics refers to physics.bas in…",
+      "words": "qualifier such above used as"
+    },
+    {
+      "id": "modules--public-and-private",
+      "chapter": "modules",
+      "kind": "section",
+      "title": "Public and Private",
+      "text": "A name declared at the top level of a module is Private by default. A Private name is visible only inside its own module, so the importing file cannot see it. To share a name, mark it Public. A Public name can be a Dim, a Const, a Sub, a Function or a Type. The short form Public name As Type also w…",
+      "words": "works for variable example below shows both kinds in one uses stays twice secret which allowed code restricted next reaches from outside compiler stops reports member with wb2121 that does not declare all gives wb2120 says has no are an error wb1019"
+    },
+    {
+      "id": "modules--declarations-only-in-other-modules",
+      "chapter": "modules",
+      "kind": "section",
+      "title": "Declarations only in other modules",
+      "text": "A module that is imported may contain only declarations at its top level: Dim, Const, Class, Sub, Function, Type, Interface and Enum. A plain statement such as Print at the top level of an imported module is an error, WB4003, because the statement would have no clear time to run. The entry module c…",
+      "words": "can statements course"
+    },
+    {
+      "id": "modules--initialization-order",
+      "chapter": "modules",
+      "kind": "section",
+      "title": "Initialization order",
+      "text": "The top level of a module can have a Dim with an initial value. Those initial values run before the statements of the entry module, in the order of the imports. The next project shows the order. The helper prints during its initialization, and the entry module prints afterward: The Dim in the helpe…",
+      "words": "runs first line main bas that is why initialized comes output keep simple because code another may start program hard to read"
+    },
+    {
+      "id": "modules--project-files",
+      "chapter": "modules",
+      "kind": "section",
+      "title": "Project files",
+      "text": "A project is the set of .bas files in one folder, and it may have a file named wasbas.json beside them. The file tells WasBas which module starts the program and which options apply. Every field is optional: The fields have these meanings: entry names the entry module. Without this field, WasBas us…",
+      "words": "uses src main if exists then only there checked turns on integer overflow checks so that an stops with error 6 its default false wraps around as described math explicit requires name to be declared before use true dialect selects language supported qb gives wb4001 does not know warning wb6003 still runs contain at most 200 wb5005 beyond count sources exceed 2 mib total qbasic programs resume for handling support try catch chapter errors shows"
+    },
+    {
+      "id": "modules--prelude-modules",
+      "chapter": "modules",
+      "kind": "section",
+      "title": "Prelude modules",
+      "text": "WasBas comes with a prelude, a set of modules that the language provides without any file of your own. You do not Import them. The prelude covers three areas: Exceptions: the classes Exception and RuntimeError, described in chapter exceptions. Collections: the generic classes list, map, Set, Queue…",
+      "words": "stack vectors types vec2 vec3 which are used for positions directions next program uses line constructor takes two numbers type has methods operators as section explains length gives distance from origin normalized vector 1 same direction dot multiplies matching parts adds up operator part by means their items is written declaration keeps its order added count property number compiled only when one names they every does mention pay it"
+    },
+    {
+      "id": "modules--names-that-are-reserved",
+      "chapter": "modules",
+      "kind": "section",
+      "title": "Names that are reserved",
+      "text": "A name that starts with two underscores, such as __Helper, is reserved for WasBas. The compiler gives error WB2001 for such a name in your own code. The prelude uses these names internally, so you must not choose them.",
+      "words": ""
+    },
+    {
+      "id": "modules--common-mistakes",
+      "chapter": "modules",
+      "kind": "section",
+      "title": "Common mistakes",
+      "text": "The most common mistake with modules is a missing module. The name in Import must match a .bas file in the project, and if it does not, the compiler reports WB6005 and names the path it looked for: A second mistake is a cycle of imports. Two modules that import each other make a loop that WasBas ca…",
+      "words": "cannot load wb4002 next has error block shows its message which lists fix to move shared declarations into third both then form line instead public declaration inside procedure wb1019 visibility belongs top level"
+    },
+    {
+      "id": "modules--summary",
+      "chapter": "modules",
+      "kind": "section",
+      "title": "Summary",
+      "text": "Each .bas file is a module named after its file. The entry module holds the statements that run first. Import must come before every other statement. It brings in the Public names of the module. A name may be used alone or qualified with its module name, as Helper.Hello. Two imports that share a na…",
+      "words": "need form engine physics looks for beside top level are private by default shares dim const sub function type variable imported modules hold declarations only their initial values starts wasbas json set and checked explicit options prelude gives you exceptions collections vectors without an"
+    },
+    {
+      "id": "modules--exercises",
+      "chapter": "modules",
+      "kind": "section",
+      "title": "Exercises",
+      "text": "Create a project with main.bas and greetings.bas. The module greetings holds a Public Function Greet(name As String) As String that returns \"Hello, \" & name. Print the greeting for \"Ada\". Add a Private Dim to the module of exercise 1 and show that the entry module cannot read it. Write the error bl…",
+      "words": "block wb2121 explain in solution why an import placed after is fixed order use prelude type vec2 find length vector from 4 5 compute difference integer helper set 10 sub doubles call new value"
+    },
+    {
+      "id": "modules--solutions",
+      "chapter": "modules",
+      "kind": "section",
+      "title": "Solutions",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "modules--exercise-1",
+      "chapter": "modules",
+      "kind": "section",
+      "title": "Exercise 1",
+      "text": "The module returns the text, and the entry module prints it. The qualified form is used, so the source of the name is clear:",
+      "words": ""
+    },
+    {
+      "id": "modules--exercise-2",
+      "chapter": "modules",
+      "kind": "section",
+      "title": "Exercise 2",
+      "text": "The private variable belongs to the module, so the entry module gets error WB2121 when it reads it:",
+      "words": ""
+    },
+    {
+      "id": "modules--exercise-3",
+      "chapter": "modules",
+      "kind": "section",
+      "title": "Exercise 3",
+      "text": "An Import must come before every statement, because the names of the imported module must be known before the statements of the file are checked. A Print before the Import is therefore an error, WB1030. The fix is to move the Import to the top:",
+      "words": ""
+    },
+    {
+      "id": "modules--exercise-4",
+      "chapter": "modules",
+      "kind": "section",
+      "title": "Exercise 4",
+      "text": "The difference of two vectors is a vector, and its length is the distance between the points. The difference of (4, 5) and (1, 1) is (3, 4), which has length 5:",
+      "words": ""
+    },
+    {
+      "id": "modules--exercise-5",
+      "chapter": "modules",
+      "kind": "section",
+      "title": "Exercise 5",
+      "text": "The sub changes the public variable of its own module. The entry module reads the new value through the qualified name:",
+      "words": ""
+    },
+    {
       "id": "reference-f",
       "chapter": "reference-f",
       "kind": "chapter",
