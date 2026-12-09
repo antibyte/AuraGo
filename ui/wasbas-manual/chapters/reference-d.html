@@ -116,7 +116,7 @@ frame rate.</li>
 <img class="wbm-shot" src="/wasbas-manual/img/ex-f7e933619077fb51.png" alt="Screenshot of A ball moving at 120 pixels a second" width="320" height="180">
 </figure>
 <h4 id="ref-deltatime--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-flip" data-anchor="ref-flip">Flip</a> · <a class="wbm-xref" href="#ref-fixedstep" data-anchor="ref-fixedstep">FixedStep</a> · SetFPS · <a class="wbm-xref" href="#ref-millisecs" data-anchor="ref-millisecs">Millisecs</a> · <a class="wbm-xref" href="#moving-pictures" data-anchor="moving-pictures">moving-pictures</a></p>
+<p><a class="wbm-xref" href="#ref-flip" data-anchor="ref-flip">Flip</a> · <a class="wbm-xref" href="#ref-fixedstep" data-anchor="ref-fixedstep">FixedStep</a> · <a class="wbm-xref" href="#ref-setfps" data-anchor="ref-setfps">SetFPS</a> · <a class="wbm-xref" href="#ref-millisecs" data-anchor="ref-millisecs">Millisecs</a> · <a class="wbm-xref" href="#moving-pictures" data-anchor="moving-pictures">moving-pictures</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-dim">
 <h2 id="ref-dim">Dim</h2>
@@ -147,7 +147,7 @@ dimensions. An empty pair <code>()</code> declares a dynamic array with no eleme
 same statement.</li>
 <li>A new variable starts as 0, as <code>False</code>, as the empty string, or as <a class="wbm-xref" href="#ref-nothing" data-anchor="ref-nothing">Nothing</a> for a class. An array's elements start
 the same way.</li>
-<li>A <code>Dim</code> at the top level of a module declares a global. Every <code>Sub</code> and <code>Function</code> can use it. Shared makes the same
+<li>A <code>Dim</code> at the top level of a module declares a global. Every <code>Sub</code> and <code>Function</code> can use it. <a class="wbm-xref" href="#ref-shared" data-anchor="ref-shared">Shared</a> makes the same
 thing explicit.</li>
 <li>A <code>Dim</code> inside a <code>Sub</code>, a <code>Function</code> or a block such as <code>If</code> or <code>For</code> declares a local. The local starts fresh each
 time the <code>Dim</code> runs. A local may hide a global, but a second local of the same name in the same scope is an error.</li>
@@ -196,7 +196,7 @@ calls: 2, fresh: 1</pre>
 <p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2009</code>.</p>
 </figure>
 <h4 id="ref-dim--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-redim" data-anchor="ref-redim">ReDim</a> · <a class="wbm-xref" href="#ref-erase" data-anchor="ref-erase">Erase</a> · <a class="wbm-xref" href="#ref-const" data-anchor="ref-const">Const</a> · Static · Shared · <a class="wbm-xref" href="#variables" data-anchor="variables">variables</a></p>
+<p><a class="wbm-xref" href="#ref-redim" data-anchor="ref-redim">ReDim</a> · <a class="wbm-xref" href="#ref-erase" data-anchor="ref-erase">Erase</a> · <a class="wbm-xref" href="#ref-const" data-anchor="ref-const">Const</a> · <a class="wbm-xref" href="#ref-static" data-anchor="ref-static">Static</a> · <a class="wbm-xref" href="#ref-shared" data-anchor="ref-shared">Shared</a> · <a class="wbm-xref" href="#variables" data-anchor="variables">variables</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-directcast">
 <h2 id="ref-directcast">DirectCast</h2>
@@ -369,7 +369,7 @@ share <span class="hl-op">=</span> <span class="hl-num">7</span> <span class="hl
 7 \ 2 = 3</pre>
 </figure>
 <h4 id="ref-double--see-also">See also</h4>
-<p>Single · <a class="wbm-xref" href="#ref-integer" data-anchor="ref-integer">Integer</a> · <a class="wbm-xref" href="#ref-cdbl" data-anchor="ref-cdbl">CDbl</a> · <a class="wbm-xref" href="#ref-cint" data-anchor="ref-cint">CInt</a> · <a class="wbm-xref" href="#types" data-anchor="types">types</a></p>
+<p><a class="wbm-xref" href="#ref-single" data-anchor="ref-single">Single</a> · <a class="wbm-xref" href="#ref-integer" data-anchor="ref-integer">Integer</a> · <a class="wbm-xref" href="#ref-cdbl" data-anchor="ref-cdbl">CDbl</a> · <a class="wbm-xref" href="#ref-cint" data-anchor="ref-cint">CInt</a> · <a class="wbm-xref" href="#types" data-anchor="types">types</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-drawimage">
 <h2 id="ref-drawimage">DrawImage</h2>
@@ -432,7 +432,7 @@ tile <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span c
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
 </figure>
 <h4 id="ref-drawimage--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-drawsprite" data-anchor="ref-drawsprite">DrawSprite</a> · <a class="wbm-xref" href="#ref-createimage" data-anchor="ref-createimage">CreateImage</a> · <a class="wbm-xref" href="#ref-loadimage" data-anchor="ref-loadimage">LoadImage</a> · SetPixel · <a class="wbm-xref" href="#images" data-anchor="images">images</a></p>
+<p><a class="wbm-xref" href="#ref-drawsprite" data-anchor="ref-drawsprite">DrawSprite</a> · <a class="wbm-xref" href="#ref-createimage" data-anchor="ref-createimage">CreateImage</a> · <a class="wbm-xref" href="#ref-loadimage" data-anchor="ref-loadimage">LoadImage</a> · <a class="wbm-xref" href="#ref-setpixel" data-anchor="ref-setpixel">SetPixel</a> · <a class="wbm-xref" href="#images" data-anchor="images">images</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-drawsprite">
 <h2 id="ref-drawsprite">DrawSprite</h2>
@@ -446,7 +446,7 @@ tile <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span c
 </table>
 </div>
 <p>Draws one frame of the image <em>img</em>, centred on <em>x</em>, <em>y</em>. The frame can be turned by <em>angle</em> degrees and scaled by
-<em>scale</em>. An image with no frames set by SetFrames has one frame, numbered 0.</p>
+<em>scale</em>. An image with no frames set by <a class="wbm-xref" href="#ref-setframes" data-anchor="ref-setframes">SetFrames</a> has one frame, numbered 0.</p>
 <h4 id="ref-drawsprite--parameters">Parameters</h4>
 <ul>
 <li><em>img</em> — the handle of the image, from <a class="wbm-xref" href="#ref-createimage" data-anchor="ref-createimage">CreateImage</a> or <a class="wbm-xref" href="#ref-loadimage" data-anchor="ref-loadimage">LoadImage</a>.</li>
@@ -462,7 +462,7 @@ or not less than the number of frames.</li>
 </ul>
 <h4 id="ref-drawsprite--remarks">Remarks</h4>
 <ul>
-<li>SetFrames cuts an image into frames of the same size. <code>DrawSprite</code> then draws one of them, which is how a sheet of
+<li><a class="wbm-xref" href="#ref-setframes" data-anchor="ref-setframes">SetFrames</a> cuts an image into frames of the same size. <code>DrawSprite</code> then draws one of them, which is how a sheet of
 animation frames is used.</li>
 <li>The centre of the frame is at <em>x</em>, <em>y</em>, so the frame is drawn half its width to the left and half its height above.</li>
 <li><a class="wbm-xref" href="#ref-drawimage" data-anchor="ref-drawimage">DrawImage</a> draws the whole image at a corner, without a turn or a scale.</li>
@@ -502,7 +502,7 @@ tile <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span c
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
 </figure>
 <h4 id="ref-drawsprite--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-drawimage" data-anchor="ref-drawimage">DrawImage</a> · SetFrames · <a class="wbm-xref" href="#ref-createimage" data-anchor="ref-createimage">CreateImage</a> · <a class="wbm-xref" href="#ref-loadimage" data-anchor="ref-loadimage">LoadImage</a> · <a class="wbm-xref" href="#images" data-anchor="images">images</a></p>
+<p><a class="wbm-xref" href="#ref-drawimage" data-anchor="ref-drawimage">DrawImage</a> · <a class="wbm-xref" href="#ref-setframes" data-anchor="ref-setframes">SetFrames</a> · <a class="wbm-xref" href="#ref-createimage" data-anchor="ref-createimage">CreateImage</a> · <a class="wbm-xref" href="#ref-loadimage" data-anchor="ref-loadimage">LoadImage</a> · <a class="wbm-xref" href="#images" data-anchor="images">images</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-drawtext">
 <h2 id="ref-drawtext">DrawText</h2>

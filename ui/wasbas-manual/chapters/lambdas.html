@@ -1,0 +1,447 @@
+<article class="wbm-chapter" data-chapter="lambdas" data-part="advanced">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Chapter 36</p><h1 id="lambdas">Lambdas and closures</h1><p class="wbm-chapter-summary">Write small functions inside expressions, store them in variables and fields, pass them to procedures, and let them remember local variables.</p></header>
+<p>A <em>lambda</em> is a function that has no name and is written where it is needed. You have already used functions and
+procedures, which have a name and a place in the program. A lambda is a value. You can store it in a variable, pass it
+to a procedure, return it from a function, or keep it in a field. When a lambda uses a local variable of the procedure
+in which it was written, it keeps that variable alive, and such a lambda is called a <em>closure</em>. This chapter shows the
+types of function values, the forms of lambda, how a lambda gets its parameter types, and the rules for the variables
+that a closure captures. Chapter <a class="wbm-xref" href="#procedures" data-anchor="procedures">procedures</a> describes the named <code>Function</code> and <code>Sub</code>, and chapter <a class="wbm-xref" href="#classes" data-anchor="classes">classes</a>
+describes the fields and methods that a lambda can use inside a class.</p>
+<h2 id="lambdas--function-types">Function types</h2>
+<p>A function value has a <em>function type</em>, which says how many parameters it takes and what it returns. The type is
+written as <code>Function(T1, T2) As R</code> for a function that returns a value, and as <code>Sub(T1, T2)</code> for a <code>Sub</code> that returns
+nothing. Each parameter type is written in the parentheses. <code>Function()</code> and <code>Sub()</code> have no parameters.</p>
+<p>A variable of a function type is declared like any other variable. Calling the value uses parentheses after the
+variable name, as in <code>square(7)</code>. A <code>Sub</code> value is called as a statement, as in <code>shout(&quot;hello&quot;)</code>:</p>
+<figure class="wbm-example" data-example="lambdas-1" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Storing a function in a variable</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> square <span class="hl-kw">As</span> <span class="hl-kw">Function</span>(<span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-kw">Function</span>(n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) n <span class="hl-op">*</span> n
+<span class="hl-kw">Dim</span> shout <span class="hl-kw">As</span> <span class="hl-kw">Sub</span>(<span class="hl-type">String</span>) <span class="hl-op">=</span> <span class="hl-kw">Sub</span>(s <span class="hl-kw">As</span> <span class="hl-type">String</span>) <span class="hl-kw">Print</span> s <span class="hl-op">&amp;</span> <span class="hl-str">&quot;!&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;square of 7 is &quot;</span> <span class="hl-op">&amp;</span> square(<span class="hl-num">7</span>)
+shout(<span class="hl-str">&quot;hello&quot;</span>)</code></pre>
+<pre class="wbm-output">square of 7 is 49
+hello!</pre>
+</figure>
+<p>A function value that has not been given a value is <code>Nothing</code>. The next program checks for it with <code>Is Nothing</code>, and it
+shows that two variables can hold the same function value:</p>
+<figure class="wbm-example" data-example="lambdas-2" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Function values and Nothing</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> twice <span class="hl-kw">As</span> <span class="hl-kw">Function</span>(<span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-kw">Function</span>(v <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) v <span class="hl-op">*</span> <span class="hl-num">2</span>
+<span class="hl-kw">Dim</span> later <span class="hl-kw">As</span> <span class="hl-kw">Function</span>(<span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;unset &quot;</span> <span class="hl-op">&amp;</span> (later <span class="hl-kw">Is</span> <span class="hl-kw">Nothing</span>)
+later <span class="hl-op">=</span> twice
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;same &quot;</span> <span class="hl-op">&amp;</span> (later <span class="hl-kw">Is</span> twice) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> later(<span class="hl-num">6</span>)</code></pre>
+<pre class="wbm-output">unset True
+same True 12</pre>
+</figure>
+<p><code>later</code> starts as <code>Nothing</code>. After the assignment it refers to the same function as <code>twice</code>, so <code>Is</code> is true. Calling the
+value runs the function, and calling a <code>Nothing</code> value is a run-time error, which the common mistakes section shows.</p>
+<p>Two function types are the same when they have the same parameter types and the same result type. The names of the
+parameters do not matter. There is no conversion between different function types, so a value of one type cannot be
+given to a variable of another.</p>
+<h2 id="lambdas--single-line-lambdas">Single-line lambdas</h2>
+<p>A single-line lambda is one expression for a <code>Function</code>, and one statement for a <code>Sub</code>:</p>
+<pre class="wbm-syntax">Function(<var>parameters</var>) <var>expression</var>
+Sub(<var>parameters</var>) <var>statement</var></pre>
+<p>The lambda extends as far to the right as it can, so it ends at the end of the line or at a comma or closing parenthesis
+of the call that contains it. A <code>Function</code> lambda gives the value of its expression, and that is its result. The
+single-line forms work well for short procedures that a program passes around:</p>
+<figure class="wbm-example" data-example="lambdas-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Single-line lambdas</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> triple <span class="hl-kw">As</span> <span class="hl-kw">Function</span>(<span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-kw">Function</span>(n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) n <span class="hl-op">*</span> <span class="hl-num">3</span>
+<span class="hl-kw">Dim</span> report <span class="hl-kw">As</span> <span class="hl-kw">Sub</span>(<span class="hl-type">String</span>) <span class="hl-op">=</span> <span class="hl-kw">Sub</span>(s <span class="hl-kw">As</span> <span class="hl-type">String</span>) <span class="hl-kw">Print</span> <span class="hl-str">&quot;report: &quot;</span> <span class="hl-op">&amp;</span> s
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;triple of 4 is &quot;</span> <span class="hl-op">&amp;</span> triple(<span class="hl-num">4</span>)
+report(<span class="hl-str">&quot;ok&quot;</span>)</code></pre>
+<pre class="wbm-output">triple of 4 is 12
+report: ok</pre>
+</figure>
+<h2 id="lambdas--multi-line-lambdas">Multi-line lambdas</h2>
+<p>A longer lambda is written over several lines. A multi-line <code>Function</code> gives its result type after the parameters, with
+<code>As</code>, and ends with <code>End Function</code>. A multi-line <code>Sub</code> ends with <code>End Sub</code>. Within the body, <code>Return</code> gives the value
+of a <code>Function</code>:</p>
+<pre class="wbm-syntax">Function(<var>parameters</var>) As <var>type</var>
+    <var>statements</var>
+End Function
+
+Sub(<var>parameters</var>)
+    <var>statements</var>
+End Sub</pre>
+<figure class="wbm-example" data-example="lambdas-4" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Multi-line lambdas</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> distance <span class="hl-kw">As</span> <span class="hl-kw">Function</span>(<span class="hl-type">Integer</span>, <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-kw">Function</span>(a <span class="hl-kw">As</span> <span class="hl-type">Integer</span>, b <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Dim</span> gap <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> a <span class="hl-op">-</span> b
+    <span class="hl-kw">If</span> gap <span class="hl-op">&lt;</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span> gap <span class="hl-op">=</span> <span class="hl-op">-</span>gap
+    <span class="hl-kw">Return</span> gap
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;distance 3 to 10: &quot;</span> <span class="hl-op">&amp;</span> distance(<span class="hl-num">3</span>, <span class="hl-num">10</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;distance 10 to 3: &quot;</span> <span class="hl-op">&amp;</span> distance(<span class="hl-num">10</span>, <span class="hl-num">3</span>)
+
+<span class="hl-kw">Dim</span> report <span class="hl-kw">As</span> <span class="hl-kw">Sub</span>(<span class="hl-type">String</span>) <span class="hl-op">=</span> <span class="hl-kw">Sub</span>(text <span class="hl-kw">As</span> <span class="hl-type">String</span>)
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;[&quot;</span> <span class="hl-op">&amp;</span> text <span class="hl-op">&amp;</span> <span class="hl-str">&quot;]&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+report(<span class="hl-str">&quot;done&quot;</span>)</code></pre>
+<pre class="wbm-output">distance 3 to 10: 7
+distance 10 to 3: 7
+[done]</pre>
+</figure>
+<p>The body of a lambda may declare its own variables, such as <code>gap</code>, and they exist for one call. A lambda body sees the
+parameters and the variables of the procedure it is written in, as the closure sections below explain.</p>
+<h2 id="lambdas--target-typing">Target typing</h2>
+<p>A lambda needs a type for each parameter and for its result. When the place where the lambda is written has a function
+type, WasBas takes the types from there. The place is called the <em>target</em>. A target can be a variable declaration with a
+function type, a parameter of a function type, the <code>Return</code> of a function whose result is a function type, or an element
+of an array with a function element type. With a target, the parameters need no <code>As</code>:</p>
+<figure class="wbm-example" data-example="lambdas-5" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Lambdas take their types from the target</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Function</span> Apply(op <span class="hl-kw">As</span> <span class="hl-kw">Function</span>(<span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>, v <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Return</span> op(v)
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+
+<span class="hl-kw">Function</span> Doubler() <span class="hl-kw">As</span> <span class="hl-kw">Function</span>(<span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Return</span> <span class="hl-kw">Function</span>(n) n <span class="hl-op">*</span> <span class="hl-num">2</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+
+<span class="hl-kw">Dim</span> inc <span class="hl-kw">As</span> <span class="hl-kw">Function</span>(<span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-kw">Function</span>(n) n <span class="hl-op">+</span> <span class="hl-num">1</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;inc 4 is &quot;</span> <span class="hl-op">&amp;</span> inc(<span class="hl-num">4</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;apply 7 with minus 100: &quot;</span> <span class="hl-op">&amp;</span> Apply(<span class="hl-kw">Function</span>(n) n <span class="hl-op">-</span> <span class="hl-num">100</span>, <span class="hl-num">7</span>)
+<span class="hl-kw">Dim</span> d <span class="hl-kw">As</span> <span class="hl-kw">Function</span>(<span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> Doubler()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;doubler 21 is &quot;</span> <span class="hl-op">&amp;</span> d(<span class="hl-num">21</span>)</code></pre>
+<pre class="wbm-output">inc 4 is 5
+apply 7 with minus 100: -93
+doubler 21 is 42</pre>
+</figure>
+<p><code>inc</code> gets the type of its variable, <code>Apply</code> gets its lambda from the parameter type, and <code>Doubler</code> returns its lambda with
+the result type of the function. Without a target, every parameter needs <code>As</code>. The note below states the full rule.</p>
+<aside class="wbm-callout wbm-callout-note">
+<p class="wbm-callout-title">Note</p>
+<p>A lambda without a target must give the type of every parameter with <code>As</code>. A single-line <code>Function</code> without a target
+takes the type of its expression as its result. A multi-line <code>Function</code> without a target needs <code>As</code> for its result.</p>
+</aside>
+<h2 id="lambdas--lambdas-as-callbacks">Lambdas as callbacks</h2>
+<p>A procedure may take a function value as a parameter and call it. The parameter is then a <em>callback</em>, and the caller
+decides what happens. The next program passes a <code>Sub</code> to <code>Repeat</code>, which calls it three times with the numbers 1, 2 and 3:</p>
+<figure class="wbm-example" data-example="lambdas-6" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A callback passed to a procedure</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Sub</span> Repeat(times <span class="hl-kw">As</span> <span class="hl-type">Integer</span>, act <span class="hl-kw">As</span> <span class="hl-kw">Sub</span>(<span class="hl-type">Integer</span>))
+    <span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> times
+        act(i)
+    <span class="hl-kw">Next</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+
+<span class="hl-kw">Dim</span> total <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> add <span class="hl-kw">As</span> <span class="hl-kw">Sub</span>(<span class="hl-type">Integer</span>) <span class="hl-op">=</span> <span class="hl-kw">Sub</span>(k) total <span class="hl-op">+=</span> k
+Repeat(<span class="hl-num">3</span>, add)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;total &quot;</span> <span class="hl-op">&amp;</span> total</code></pre>
+<pre class="wbm-output">total 6</pre>
+</figure>
+<p><code>add</code> is a <code>Sub(Integer)</code>, so <code>Repeat</code> can call it with the loop counter. The variable <code>total</code> is a module variable, so the
+lambda reads and changes it directly.</p>
+<h2 id="lambdas--closures">Closures</h2>
+<p>A lambda may use the local variables and the parameters of the procedure in which it is written. Such a variable is
+<em>captured</em>: it lives on for as long as a lambda refers to it. The procedure and its lambdas share the one variable, so
+a change made by either one is seen by the other. Each call of the procedure creates its own variable. The next program
+returns a lambda that counts. The function <code>Counter</code> is called twice, and each returned lambda keeps its own count:</p>
+<figure class="wbm-example" data-example="lambdas-7" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A closure keeps its variables</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Function</span> Counter(start <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-kw">Function</span>() <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> start
+    <span class="hl-kw">Return</span> <span class="hl-kw">Function</span>() <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+        n <span class="hl-op">+=</span> <span class="hl-num">1</span>
+        <span class="hl-kw">Return</span> n
+    <span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+
+<span class="hl-kw">Dim</span> first <span class="hl-kw">As</span> <span class="hl-kw">Function</span>() <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> Counter(<span class="hl-num">10</span>)
+<span class="hl-kw">Dim</span> second <span class="hl-kw">As</span> <span class="hl-kw">Function</span>() <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> Counter(<span class="hl-num">20</span>)
+<span class="hl-kw">Print</span> first() <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> first() <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> second() <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> first()</code></pre>
+<pre class="wbm-output">11 12 21 13</pre>
+</figure>
+<p><code>Counter</code> creates <code>n</code> once for each call. The lambda in the <code>Return</code> keeps that <code>n</code>, so every call of <code>first</code> adds 1 to
+the same variable. <code>second</code> has its own <code>n</code>, which started at 20.</p>
+<p>The procedure may also change the variable after the lambda was created. Both see the change:</p>
+<figure class="wbm-example" data-example="lambdas-8" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">The procedure and its lambda share a variable</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Sub</span> Tally()
+    <span class="hl-kw">Dim</span> total <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Dim</span> plus <span class="hl-kw">As</span> <span class="hl-kw">Sub</span>(<span class="hl-type">Integer</span>) <span class="hl-op">=</span> <span class="hl-kw">Sub</span>(v) total <span class="hl-op">+=</span> v
+    plus(<span class="hl-num">3</span>)
+    plus(<span class="hl-num">4</span>)
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;total &quot;</span> <span class="hl-op">&amp;</span> total
+    total <span class="hl-op">=</span> <span class="hl-num">100</span>
+    plus(<span class="hl-num">1</span>)
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;after reset &quot;</span> <span class="hl-op">&amp;</span> total
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+
+Tally()</code></pre>
+<pre class="wbm-output">total 7
+after reset 101</pre>
+</figure>
+<p>The lambda adds to <code>total</code> from inside, and the procedure reads and writes the same <code>total</code>.</p>
+<h2 id="lambdas--loops-and-closures">Loops and closures</h2>
+<p>A <code>Dim</code> inside a loop body creates a new variable every time the body runs. A lambda written in that body therefore
+captures a different variable on each pass. The counter of a <code>For</code> loop, and the variable of a <code>For Each</code> loop, is one
+variable for the whole loop, so every lambda that captures it sees its final value. The program below puts the loops in
+a <code>Sub</code>, because the rule applies to local variables only:</p>
+<figure class="wbm-example" data-example="lambdas-9" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Each pass gets its own variable</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Function</span> Fetch(f <span class="hl-kw">As</span> <span class="hl-kw">Function</span>() <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Return</span> f()
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+
+<span class="hl-kw">Sub</span> Run()
+    <span class="hl-kw">Dim</span> fresh(<span class="hl-num">2</span>) <span class="hl-kw">As</span> <span class="hl-kw">Function</span>() <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Dim</span> same(<span class="hl-num">2</span>) <span class="hl-kw">As</span> <span class="hl-kw">Function</span>() <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">2</span>
+        <span class="hl-kw">Dim</span> k <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> i <span class="hl-op">*</span> <span class="hl-num">10</span>
+        fresh(i) <span class="hl-op">=</span> <span class="hl-kw">Function</span>() k
+        same(i) <span class="hl-op">=</span> <span class="hl-kw">Function</span>() i
+    <span class="hl-kw">Next</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;fresh &quot;</span> <span class="hl-op">&amp;</span> Fetch(fresh(<span class="hl-num">0</span>)) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> Fetch(fresh(<span class="hl-num">1</span>)) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> Fetch(fresh(<span class="hl-num">2</span>))
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;same &quot;</span> <span class="hl-op">&amp;</span> Fetch(same(<span class="hl-num">0</span>)) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> Fetch(same(<span class="hl-num">2</span>))
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+
+Run()</code></pre>
+<pre class="wbm-output">fresh 0 10 20
+same 3 3</pre>
+</figure>
+<p>The <code>Dim k</code> runs three times, so there are three variables, and each lambda keeps its own: 0, 10 and 20. The counter <code>i</code>
+is one variable. After the loop has ended it holds 3, and both <code>same</code> lambdas read it at that value.</p>
+<aside class="wbm-callout wbm-callout-warning">
+<p class="wbm-callout-title">Warning</p>
+<p>Variables at the top level of a module are not captured. A lambda that uses a module variable reads it directly, at
+the time the lambda runs. Put the loop in a <code>Sub</code>, as the example does, when every pass must keep its own value.</p>
+</aside>
+<h2 id="lambdas--lambdas-in-instance-members">Lambdas in instance members</h2>
+<p>Inside a method of a class, a lambda may use the fields and the methods of the object. It captures <code>Me</code>, the object the
+method was called on, so the lambda works on that same object later on. The next program creates two lambdas in methods
+of an <code>Account</code>. They read and change the private <code>balance</code> of the account:</p>
+<figure class="wbm-example" data-example="lambdas-10" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A lambda in an instance member</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Class</span> Account
+    Public Owner <span class="hl-kw">As</span> <span class="hl-type">String</span>
+    Private balance <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Sub</span> <span class="hl-kw">New</span>(who <span class="hl-kw">As</span> <span class="hl-type">String</span>)
+        Owner <span class="hl-op">=</span> who
+    <span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+    <span class="hl-kw">Function</span> Depositor() <span class="hl-kw">As</span> <span class="hl-kw">Sub</span>(<span class="hl-type">Integer</span>)
+        <span class="hl-kw">Return</span> <span class="hl-kw">Sub</span>(v) balance <span class="hl-op">+=</span> v
+    <span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+    <span class="hl-kw">Function</span> Reporter() <span class="hl-kw">As</span> <span class="hl-kw">Function</span>() <span class="hl-kw">As</span> <span class="hl-type">String</span>
+        <span class="hl-kw">Return</span> <span class="hl-kw">Function</span>() Owner <span class="hl-op">&amp;</span> <span class="hl-str">&quot; has &quot;</span> <span class="hl-op">&amp;</span> balance
+    <span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Dim</span> acc <span class="hl-kw">As</span> <span class="hl-kw">New</span> Account(<span class="hl-str">&quot;ann&quot;</span>)
+<span class="hl-kw">Dim</span> pay <span class="hl-kw">As</span> <span class="hl-kw">Sub</span>(<span class="hl-type">Integer</span>) <span class="hl-op">=</span> acc.Depositor()
+<span class="hl-kw">Dim</span> report <span class="hl-kw">As</span> <span class="hl-kw">Function</span>() <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> acc.Reporter()
+pay(<span class="hl-num">5</span>)
+pay(<span class="hl-num">7</span>)
+<span class="hl-kw">Print</span> report()
+acc.Owner <span class="hl-op">=</span> <span class="hl-str">&quot;bob&quot;</span>
+<span class="hl-kw">Print</span> report()</code></pre>
+<pre class="wbm-output">ann has 12
+bob has 12</pre>
+</figure>
+<p><code>pay</code> and <code>report</code> keep the account they came from. Changing <code>Owner</code> later is seen by the reporter, because it reads the
+field each time it runs.</p>
+<h2 id="lambdas--function-values-in-fields-and-collections">Function values in fields and collections</h2>
+<p>A field may have a function type, and a field of a <code>Sub</code> type is a <em>callback slot</em>. The class calls the callback when it
+has one. The class below keeps a <code>Sub(String)</code> in the field <code>OnPress</code>, and it does nothing when the field is <code>Nothing</code>:</p>
+<figure class="wbm-example" data-example="lambdas-11" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A callback in a field</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Class</span> Button
+    Public Caption <span class="hl-kw">As</span> <span class="hl-type">String</span>
+    Public OnPress <span class="hl-kw">As</span> <span class="hl-kw">Sub</span>(<span class="hl-type">String</span>)
+    <span class="hl-kw">Sub</span> Press()
+        <span class="hl-kw">Dim</span> act <span class="hl-kw">As</span> <span class="hl-kw">Sub</span>(<span class="hl-type">String</span>) <span class="hl-op">=</span> OnPress
+        <span class="hl-kw">If</span> act <span class="hl-kw">Is</span> <span class="hl-kw">Nothing</span> <span class="hl-kw">Then</span>
+            <span class="hl-kw">Print</span> Caption <span class="hl-op">&amp;</span> <span class="hl-str">&quot; does nothing&quot;</span>
+        <span class="hl-kw">Else</span>
+            act(Caption)
+        <span class="hl-kw">End</span> <span class="hl-kw">If</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Dim</span> runButton <span class="hl-kw">As</span> <span class="hl-kw">New</span> Button
+runButton.Caption <span class="hl-op">=</span> <span class="hl-str">&quot;run&quot;</span>
+runButton.Press()
+runButton.OnPress <span class="hl-op">=</span> <span class="hl-kw">Sub</span>(name <span class="hl-kw">As</span> <span class="hl-type">String</span>) <span class="hl-kw">Print</span> <span class="hl-fn">UCase</span>(name) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;!&quot;</span>
+runButton.Press()</code></pre>
+<pre class="wbm-output">run does nothing
+RUN!</pre>
+</figure>
+<p>The method copies the field into a local variable before it calls the value, so the test and the call read the same
+value.</p>
+<p>An array may hold function values too. Each element is called separately, and a <code>For Each</code> loop calls them one after
+another:</p>
+<figure class="wbm-example" data-example="lambdas-12" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A table of operations</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> ops() <span class="hl-kw">As</span> <span class="hl-kw">Function</span>(<span class="hl-type">Integer</span>, <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> {<span class="hl-kw">Function</span>(a, b) a <span class="hl-op">+</span> b, <span class="hl-kw">Function</span>(a, b) a <span class="hl-op">-</span> b, <span class="hl-kw">Function</span>(a, b) a <span class="hl-op">*</span> b}
+<span class="hl-kw">For</span> Each op <span class="hl-kw">As</span> <span class="hl-kw">Function</span>(<span class="hl-type">Integer</span>, <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span> In ops
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;7 and 3: &quot;</span> <span class="hl-op">&amp;</span> op(<span class="hl-num">7</span>, <span class="hl-num">3</span>)
+<span class="hl-kw">Next</span></code></pre>
+<pre class="wbm-output">7 and 3: 10
+7 and 3: 4
+7 and 3: 21</pre>
+</figure>
+<p>The array literal takes its element type from the declared array, which is the target of each lambda. Chapter <a class="wbm-xref" href="#arrays" data-anchor="arrays">arrays</a>
+describes arrays, and <a class="wbm-xref" href="#ref-for" data-anchor="ref-for">For</a> describes <code>For Each</code>.</p>
+<h2 id="lambdas--no-addressof">No AddressOf</h2>
+<p>WasBas has no <code>AddressOf</code> operator for passing a named procedure. To pass a procedure by its name, write a lambda that
+calls it. The lambda <code>Function(a, b) Compare(a, b)</code> passes the procedure <code>Compare</code> with the same effect. The keyword
+<code>AddressOf</code> itself is not supported and is reported as WB4001.</p>
+<h2 id="lambdas--common-mistakes">Common mistakes</h2>
+<h3 id="lambdas--a-parameter-without-a-type-and-without-a-target">A parameter without a type and without a target</h3>
+<p>A lambda that is not given a target, and whose parameter has no <code>As</code>, has no type for that parameter. The compiler
+reports it as WB2217:</p>
+<figure class="wbm-example" data-example="lambdas-13" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A parameter with no type</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> twice <span class="hl-op">=</span> <span class="hl-kw">Function</span>(n) n <span class="hl-op">*</span> <span class="hl-num">2</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2217</code>.</p>
+</figure>
+<p>Write <code>Function(n As Integer) n * 2</code>, or declare the variable with its function type.</p>
+<h3 id="lambdas--a-sub-value-used-inside-an-expression">A Sub value used inside an expression</h3>
+<p>A <code>Sub</code> does not return a value, so a call of a <code>Sub</code> value cannot be part of an expression. The compiler reports it as
+WB2005:</p>
+<figure class="wbm-example" data-example="lambdas-14" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A Sub value used as a value</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> shout <span class="hl-kw">As</span> <span class="hl-kw">Sub</span>(<span class="hl-type">String</span>) <span class="hl-op">=</span> <span class="hl-kw">Sub</span>(s <span class="hl-kw">As</span> <span class="hl-type">String</span>) <span class="hl-kw">Print</span> s
+<span class="hl-kw">Print</span> shout(<span class="hl-str">&quot;hi&quot;</span>)</code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2005</code>.</p>
+</figure>
+<p>Call the <code>Sub</code> as a statement, as in <code>shout(&quot;hi&quot;)</code>, or write a <code>Function</code> if the caller needs a value.</p>
+<h3 id="lambdas--a-lambda-that-captures-a-byref-parameter">A lambda that captures a ByRef parameter</h3>
+<p>A lambda cannot use a parameter that is passed <code>ByRef</code>, because the lambda may outlive the call. The compiler reports
+the use as WB2218:</p>
+<figure class="wbm-example" data-example="lambdas-15" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A lambda with a ByRef parameter</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Sub</span> Count(<span class="hl-kw">ByRef</span> total <span class="hl-kw">As</span> <span class="hl-type">Integer</span>)
+    <span class="hl-kw">Dim</span> bump <span class="hl-kw">As</span> <span class="hl-kw">Sub</span>() <span class="hl-op">=</span> <span class="hl-kw">Sub</span>() total <span class="hl-op">+=</span> <span class="hl-num">1</span>
+    bump()
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+
+<span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+Count(n)</code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2218</code>.</p>
+</figure>
+<p>Copy the value into a local variable first, or pass the value by <code>ByVal</code>.</p>
+<h3 id="lambdas--parameters-of-a-lambda-are-always-byval">Parameters of a lambda are always ByVal</h3>
+<p>A lambda's parameters are passed by value. A <code>ByRef</code> or <code>Optional</code> parameter in a lambda, or a <code>ParamArray</code> parameter,
+is not supported, and the compiler reports it as WB4001:</p>
+<figure class="wbm-example" data-example="lambdas-16" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A ByRef parameter in a lambda</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> addOne <span class="hl-kw">As</span> <span class="hl-kw">Sub</span>(<span class="hl-type">Integer</span>) <span class="hl-op">=</span> <span class="hl-kw">Sub</span>(<span class="hl-kw">ByRef</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) n <span class="hl-op">+=</span> <span class="hl-num">1</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB4001</code>.</p>
+</figure>
+<p>Declare the parameter without <code>ByRef</code>, and return the new value from a <code>Function</code> if the caller needs it.</p>
+<h3 id="lambdas--calling-a-function-value-that-is-nothing">Calling a function value that is Nothing</h3>
+<p>A function variable that holds <code>Nothing</code> cannot be called. The call stops the program with runtime error 91, &quot;Object
+variable not set&quot;, and the output before it stays:</p>
+<figure class="wbm-example" data-example="lambdas-17" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Calling a function value that is Nothing</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> twice <span class="hl-kw">As</span> <span class="hl-kw">Function</span>(<span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-kw">Function</span>(v <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) v <span class="hl-op">*</span> <span class="hl-num">2</span>
+<span class="hl-kw">Dim</span> later <span class="hl-kw">As</span> <span class="hl-kw">Function</span>(<span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+later <span class="hl-op">=</span> twice
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;twice 4 is &quot;</span> <span class="hl-op">&amp;</span> later(<span class="hl-num">4</span>)
+later <span class="hl-op">=</span> <span class="hl-kw">Nothing</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;before&quot;</span>
+<span class="hl-kw">Print</span> later(<span class="hl-num">1</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;after&quot;</span></code></pre>
+<pre class="wbm-output">twice 4 is 8
+before</pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 91: Object variable not set.</p>
+</figure>
+<p>Test for <code>Nothing</code> with <code>Is Nothing</code> before calling a value that may be unset, as the callback example does.</p>
+<h2 id="lambdas--summary">Summary</h2>
+<ul>
+<li>A function type is written <code>Function(T1, ...) As R</code> or <code>Sub(T1, ...)</code>. A variable of such a type holds a function value
+that is <code>Nothing</code> until it is assigned.</li>
+<li>A single-line lambda is one expression or statement. A multi-line lambda ends with <code>End Function</code> or <code>End Sub</code>.</li>
+<li>A lambda takes the types of its parameters from the target: a variable declaration, a parameter, a <code>Return</code> or an array
+element of a function type.</li>
+<li>A lambda that uses a local variable or a parameter captures it. The procedure and the lambda share the variable.</li>
+<li>A <code>Dim</code> in a loop body creates a new variable on each pass. The <code>For</code> counter is one variable for the whole loop.</li>
+<li>A lambda in an instance member captures <code>Me</code>, so it can use the fields and methods of the object.</li>
+<li>Lambda parameters are <code>ByVal</code>. A lambda cannot use a <code>ByRef</code> parameter of the procedure around it.</li>
+<li>A <code>Sub</code> value cannot be used inside an expression. Calling a function value that is <code>Nothing</code> is runtime error 91.</li>
+</ul>
+<p>The reference entries <a class="wbm-xref" href="#ref-function" data-anchor="ref-function">Function</a> and <a class="wbm-xref" href="#ref-sub" data-anchor="ref-sub">Sub</a> describe the named procedures, and the lambda forms appear in both.</p>
+<h2 id="lambdas--exercises">Exercises</h2>
+<ol>
+<li>Write a function <code>Twice(op As Function(Integer) As Integer, v As Integer) As Integer</code> that applies <code>op</code> two times.
+Pass the lambda <code>Function(n) n + 3</code> and the value 1, and print the result.</li>
+<li>Write a <code>Sub Visit(xs() As Integer, act As Sub(Integer))</code> that calls <code>act</code> with every element of <code>xs</code>. Use it with a
+lambda that adds each element to a module variable <code>sum</code>, and print <code>sum</code> for the array 4, 5 and 6.</li>
+<li>Write a function <code>MakeAdder(amount As Integer) As Function(Integer) As Integer</code> that returns a lambda adding <code>amount</code>.
+Create one adder for 5 and one for 10, and print the results of both for the number 1.</li>
+<li>In a <code>Sub</code>, create three lambdas in a loop, each returning the square of its counter. Declare the square with <code>Dim</code>
+inside the loop, and print the three results.</li>
+</ol>
+<h2 id="lambdas--solutions">Solutions</h2>
+<h3 id="lambdas--exercise-1">Exercise 1</h3>
+<p>The function calls <code>op</code> once on the result of the first call:</p>
+<figure class="wbm-example" data-example="lambdas-18" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 1: applying a function twice</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Function</span> Twice(op <span class="hl-kw">As</span> <span class="hl-kw">Function</span>(<span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>, v <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Return</span> op(op(v))
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+
+<span class="hl-kw">Dim</span> add3 <span class="hl-kw">As</span> <span class="hl-kw">Function</span>(<span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-kw">Function</span>(n) n <span class="hl-op">+</span> <span class="hl-num">3</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;twice: &quot;</span> <span class="hl-op">&amp;</span> Twice(add3, <span class="hl-num">1</span>)</code></pre>
+<pre class="wbm-output">twice: 7</pre>
+</figure>
+<h3 id="lambdas--exercise-2">Exercise 2</h3>
+<p>The lambda adds to the module variable, and the procedure calls it once per element:</p>
+<figure class="wbm-example" data-example="lambdas-19" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 2: visiting elements</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> sum <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+
+<span class="hl-kw">Sub</span> Visit(xs() <span class="hl-kw">As</span> <span class="hl-type">Integer</span>, act <span class="hl-kw">As</span> <span class="hl-kw">Sub</span>(<span class="hl-type">Integer</span>))
+    <span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-fn">UBound</span>(xs)
+        act(xs(i))
+    <span class="hl-kw">Next</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+
+<span class="hl-kw">Dim</span> add <span class="hl-kw">As</span> <span class="hl-kw">Sub</span>(<span class="hl-type">Integer</span>) <span class="hl-op">=</span> <span class="hl-kw">Sub</span>(v) sum <span class="hl-op">+=</span> v
+<span class="hl-kw">Dim</span> nums() <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> {<span class="hl-num">4</span>, <span class="hl-num">5</span>, <span class="hl-num">6</span>}
+Visit(nums, add)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;sum &quot;</span> <span class="hl-op">&amp;</span> sum</code></pre>
+<pre class="wbm-output">sum 15</pre>
+</figure>
+<h3 id="lambdas--exercise-3">Exercise 3</h3>
+<p>Each call of <code>MakeAdder</code> creates its own <code>amount</code>, so the two adders do not interfere:</p>
+<figure class="wbm-example" data-example="lambdas-20" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 3: adders</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Function</span> MakeAdder(amount <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-kw">Function</span>(<span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Return</span> <span class="hl-kw">Function</span>(n) n <span class="hl-op">+</span> amount
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+
+<span class="hl-kw">Dim</span> add5 <span class="hl-kw">As</span> <span class="hl-kw">Function</span>(<span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> MakeAdder(<span class="hl-num">5</span>)
+<span class="hl-kw">Dim</span> add10 <span class="hl-kw">As</span> <span class="hl-kw">Function</span>(<span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> MakeAdder(<span class="hl-num">10</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;1 + 5 = &quot;</span> <span class="hl-op">&amp;</span> add5(<span class="hl-num">1</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, 1 + 10 = &quot;</span> <span class="hl-op">&amp;</span> add10(<span class="hl-num">1</span>)</code></pre>
+<pre class="wbm-output">1 + 5 = 6, 1 + 10 = 11</pre>
+</figure>
+<h3 id="lambdas--exercise-4">Exercise 4</h3>
+<p>The <code>Dim sq</code> in the loop body gives each lambda its own square:</p>
+<figure class="wbm-example" data-example="lambdas-21" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 4: squares from a loop</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Sub</span> Squares()
+    <span class="hl-kw">Dim</span> funcs(<span class="hl-num">2</span>) <span class="hl-kw">As</span> <span class="hl-kw">Function</span>() <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">3</span>
+        <span class="hl-kw">Dim</span> sq <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> i <span class="hl-op">*</span> i
+        funcs(i <span class="hl-op">-</span> <span class="hl-num">1</span>) <span class="hl-op">=</span> <span class="hl-kw">Function</span>() sq
+    <span class="hl-kw">Next</span>
+    <span class="hl-kw">Dim</span> first <span class="hl-kw">As</span> <span class="hl-kw">Function</span>() <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> funcs(<span class="hl-num">0</span>)
+    <span class="hl-kw">Dim</span> second <span class="hl-kw">As</span> <span class="hl-kw">Function</span>() <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> funcs(<span class="hl-num">1</span>)
+    <span class="hl-kw">Dim</span> third <span class="hl-kw">As</span> <span class="hl-kw">Function</span>() <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> funcs(<span class="hl-num">2</span>)
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;squares &quot;</span> <span class="hl-op">&amp;</span> first() <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> second() <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> third()
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+
+Squares()</code></pre>
+<pre class="wbm-output">squares 1 4 9</pre>
+</figure>
+</article>

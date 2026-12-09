@@ -72,7 +72,7 @@ camera point appears at <em>d</em> times the zoom from the center of the screen,
 <code>DrawImage</code> and <code>DrawSprite</code>. The zoom changes their size, and the angle turns them, so a shape drawn with the camera on takes its
 position, size and direction from the world. The line width and the text size scale too: a <code>LineWidth</code> of 2 with a zoom of 3 gives
 lines 6 pixels wide.</p>
-<p><code>Cls</code> ignores the camera, so the background is always the whole screen. SetAlpha and SetBlend keep their effect under the
+<p><code>Cls</code> ignores the camera, so the background is always the whole screen. <a class="wbm-xref" href="#ref-setalpha" data-anchor="ref-setalpha">SetAlpha</a> and <a class="wbm-xref" href="#ref-setblend" data-anchor="ref-setblend">SetBlend</a> keep their effect under the
 camera, because they are settings of the drawing, not of the coordinates.</p>
 <p>If the camera has a value that is not a finite number, such as a position or angle that has become infinite, the drawing commands
 draw nothing until the camera changes or turns off. A program that needs the camera to stay on should keep its values within a

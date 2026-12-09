@@ -45,7 +45,7 @@ runtime error 5 when it is used again.</li>
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
 </figure>
 <h4 id="ref-playsound--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-loadsound" data-anchor="ref-loadsound">LoadSound</a> · StopSound · <a class="wbm-xref" href="#ref-freesound" data-anchor="ref-freesound">FreeSound</a> · <a class="wbm-xref" href="#sound" data-anchor="sound">sound</a> · runtime-errors</p>
+<p><a class="wbm-xref" href="#ref-loadsound" data-anchor="ref-loadsound">LoadSound</a> · <a class="wbm-xref" href="#ref-stopsound" data-anchor="ref-stopsound">StopSound</a> · <a class="wbm-xref" href="#ref-freesound" data-anchor="ref-freesound">FreeSound</a> · <a class="wbm-xref" href="#sound" data-anchor="sound">sound</a> · runtime-errors</p>
 </section>
 <section class="wbm-entry" data-anchor="ref-preserve">
 <h2 id="ref-preserve">Preserve</h2>
@@ -145,7 +145,7 @@ line is the way to build a line in parts.</li>
 <li><strong>Strings</strong> are written as they are, with no space added. A line feed inside a string (<code>LF</code>, as in <code>&quot;a&quot; &amp; LF &amp; &quot;b&quot;</code>)
 starts a new line.</li>
 <li><strong>Numbers</strong> are written in their shortest form that reads back as the same value, with a leading space when they are not
-negative. Str writes the same digits without the leading space, and the <code>&amp;</code> operator uses the <code>Str</code> rule, so
+negative. <a class="wbm-xref" href="#ref-str" data-anchor="ref-str">Str</a> writes the same digits without the leading space, and the <code>&amp;</code> operator uses the <code>Str</code> rule, so
 <code>&quot;n=&quot; &amp; 5</code> gives <code>n=5</code>.</li>
 <li><strong>Integers and Longs</strong> are written with all their digits: <code>Print 2147483647</code> shows <code> 2147483647</code>, and <code>Print -2147483647 - 1</code>
 shows <code>-2147483648</code>.</li>
@@ -225,7 +225,7 @@ done</pre>
 <p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2101</code>.</p>
 </figure>
 <h4 id="ref-print--see-also">See also</h4>
-<p>Str · <a class="wbm-xref" href="#ref-input" data-anchor="ref-input">Input</a> · <a class="wbm-xref" href="#ref-lineinput" data-anchor="ref-lineinput">LineInput</a> · WB2101</p>
+<p><a class="wbm-xref" href="#ref-str" data-anchor="ref-str">Str</a> · <a class="wbm-xref" href="#ref-input" data-anchor="ref-input">Input</a> · <a class="wbm-xref" href="#ref-lineinput" data-anchor="ref-lineinput">LineInput</a> · WB2101</p>
 </section>
 <section class="wbm-entry" data-anchor="ref-property">
 <h2 id="ref-property">Property</h2>

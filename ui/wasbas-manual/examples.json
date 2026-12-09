@@ -20624,6 +20624,1128 @@
       "image": ""
     },
     {
+      "id": "reference-s-1",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 30,
+      "title": "A circle on a dark blue screen",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Open a small screen, clear it to dark blue and draw a yellow circle\nScreen 320, 180\nCls RGB(16, 24, 48)\nCircle 160, 90, 60, RGB(255, 200, 0)\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-0878197df59024f0.png"
+    },
+    {
+      "id": "reference-s-2",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 39,
+      "title": "Example S.2",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' 8 is below the minimum of 16, so the size is refused\nScreen 8, 200\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "reference-s-3",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 69,
+      "title": "Example S.3",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The height is 360 until Screen sets it; then it is 180\nPrint ScreenHeight\nScreen 320, 180\nPrint ScreenHeight\nScreen 16, 16\nPrint ScreenWidth; ScreenHeight\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 360\n 180\n 16 16\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-4",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 105,
+      "title": "Example S.4",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The width is 640 until Screen sets it; then it is 320\nPrint ScreenWidth & \"x\" & ScreenHeight\nScreen 320, 180\nPrint ScreenWidth & \"x\" & ScreenHeight\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "640x360\n320x180\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-5",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 167,
+      "title": "Example S.5",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Each value meets the first Case that matches it\nDim n As Integer\nFor n = 0 To 12 Step 3\n    Select Case n\n        Case 0\n            Print n; \" zero\"\n        Case 1, 2, 3\n            Print n; \" small\"\n        Case 4 To 7\n            Print n; \" medium\"\n        Case Is > 10\n            Print n; \" large\"\n        Case Else\n            Print n; \" other\"\n    End Select\nNext\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 0 zero\n 3 small\n 6 medium\n 9 other\n 12 large\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-6",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 195,
+      "title": "Example S.6",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Strings compare by code unit, so \"Mango\" sorts before \"a\"\nDim words(4) As String\nDim i As Integer\nwords(0) = \"apple\"\nwords(1) = \"kiwi\"\nwords(2) = \"zebra\"\nwords(3) = \"\"\nwords(4) = \"Mango\"\nFor i = 0 To 4\n    Select Case words(i)\n        Case \"\"\n            Print \"empty\"\n        Case \"apple\", \"pear\"\n            Print \"pome\"\n        Case \"a\" To \"m\"\n            Print \"a to m: \"; words(i)\n        Case Is >= \"n\"\n            Print \"n or later: \"; words(i)\n        Case Else\n            Print \"else: \"; words(i)\n    End Select\nNext\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "pome\na to m: kiwi\nn or later: zebra\nempty\nelse: Mango\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-7",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 266,
+      "title": "Example S.7",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A Set keeps each word once, in the order the words first appear\nDim seen As New Set(Of String)\nFor Each word In {\"to\", \"be\", \"or\", \"not\", \"to\", \"be\"}\n    If seen.Add(word) Then Print \"new: \"; word\nNext\nPrint \"distinct words:\"; seen.Count\nPrint \"has or: \" & seen.Contains(\"or\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "new: to\nnew: be\nnew: or\nnew: not\ndistinct words: 4\nhas or: True\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-8",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 308,
+      "title": "Example S.8",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A new set starts empty\nDim seen As New Set(Of String)\nPrint \"items:\"; seen.Count\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "items: 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-9",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 341,
+      "title": "Example S.9",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim seen As New Set(Of String)\nPrint \"to: \" & seen.Add(\"to\") & \", again: \" & seen.Add(\"to\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "to: True, again: False\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-10",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 373,
+      "title": "Example S.10",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim seen As New Set(Of Integer)\nPrint \"added \"; seen.Add(4)\nseen.Clear()\nPrint \"count after Clear:\"; seen.Count\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "added True\ncount after Clear: 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-11",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 408,
+      "title": "Example S.11",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim primes As New Set(Of Integer)\nprimes.Add(2)\nprimes.Add(3)\nPrint \"has 3: \" & primes.Contains(3) & \", has 4: \" & primes.Contains(4)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "has 3: True, has 4: False\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-12",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 442,
+      "title": "Example S.12",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim colors As New Set(Of String)\ncolors.Add(\"red\")\ncolors.Add(\"red\")\ncolors.Add(\"blue\")\nPrint \"distinct:\"; colors.Count\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "distinct: 2\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-13",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 477,
+      "title": "Example S.13",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim seen As New Set(Of String)\nseen.Add(\"or\")\nPrint seen.Remove(\"or\") & \" \" & seen.Remove(\"or\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "True False\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-14",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 510,
+      "title": "Example S.14",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim seen As New Set(Of String)\nseen.Add(\"to\")\nseen.Add(\"be\")\nseen.Add(\"to\")\nFor Each word In seen.ToList()\n    Print word\nNext\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "to\nbe\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-15",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 548,
+      "title": "Two translucent circles",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Half-transparent circles overlap and show the colour underneath\nScreen 320, 180\nCls RGB(16, 24, 48)\nSetAlpha 0.5\nCircle 130, 90, 60, RGB(255, 80, 80)\nCircle 190, 90, 60, RGB(80, 160, 255)\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-08f3f5240a7cface.png"
+    },
+    {
+      "id": "reference-s-16",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 581,
+      "title": "Add and multiply",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Add brightens where the circles overlap; multiply darkens the rectangle\nScreen 320, 180\nCls RGB(16, 24, 48)\nSetBlend 1\nCircle 120, 90, 50, RGB(200, 60, 0)\nCircle 160, 90, 50, RGB(0, 120, 200)\nSetBlend 2\nRect 200, 40, 90, 100, RGB(255, 160, 0)\nSetBlend 0\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-70205b4828bef557.png"
+    },
+    {
+      "id": "reference-s-17",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 595,
+      "title": "Example S.17",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Blend modes are 0, 1 and 2 only\nSetBlend 3\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "reference-s-18",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 624,
+      "title": "Example S.18",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' SetFPS limits Flip; a run without a display only checks the value\nSetFPS 30\nPrint \"frame rate limit set\"\nSetFPS 0\nPrint \"limit removed\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "frame rate limit set\nlimit removed\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-19",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 636,
+      "title": "Example S.19",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The limit must be between 0 and 1000 frames per second\nSetFPS 1001\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "reference-s-20",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 667,
+      "title": "Example S.20",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A 64 by 32 image cut into 16 by 16 frames has 8 frames, numbered 0 to 7\nDim sheet As Integer = CreateImage(64, 32)\nSetFrames sheet, 16, 16\nDrawSprite sheet, 8, 8, 0, 1, 7\nPrint \"frame 7 drawn\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "frame 7 drawn\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-21",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 678,
+      "title": "Example S.21",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Frame 8 does not exist in a sheet of 8 frames\nDim sheet As Integer = CreateImage(64, 32)\nSetFrames sheet, 16, 16\nPrint \"drawing frame 8\"\nDrawSprite sheet, 8, 8, 0, 1, 8\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "drawing frame 8\n",
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "reference-s-22",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 715,
+      "title": "Example S.22",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Set two pixels of a 4 by 4 image and read them back\nDim pic As Integer = CreateImage(4, 4)\nSetPixel pic, 1, 1, RGB(255, 0, 0)\nSetPixel pic, 2, 2, -1\nSetPixel pic, 9, 9, RGB(0, 0, 255)\nPrint GetPixel(pic, 1, 1)\nPrint GetPixel(pic, 2, 2)\nPrint GetPixel(pic, 0, 0)\nPrint GetPixel(pic, 9, 9)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 16711680\n-1\n-1\n-1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-23",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 733,
+      "title": "Example S.23",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Handle 0 is never a live image\nSetPixel 0, 0, 0, RGB(0, 0, 0)\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "reference-s-24",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 761,
+      "title": "Example S.24",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Sgn gives the sign as an Integer, whatever the number type\nPrint Sgn(-7)\nPrint Sgn(0)\nPrint Sgn(2.5)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "-1\n 0\n 1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-25",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 808,
+      "title": "Example S.25",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Dim Shared at the top level: the variable is visible in every procedure\nDim Shared label As String = \"sum\"\nDim total As Integer\nSub Add(n As Integer)\n    total += n\nEnd Sub\nSub Report()\n    Print label; \"=\"; total\nEnd Sub\nAdd 3\nAdd 4\nReport\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "sum= 7\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-26",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 828,
+      "title": "Example S.26",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Shared fields and methods belong to the class; each object has its own Number\nClass Ticket\n    Public Shared Issued As Integer = 100\n    Public Number As Integer\n    Sub New()\n        Issued += 1\n        Number = Issued\n    End Sub\n    Public Shared Function Remaining() As Integer\n        Return 103 - Issued\n    End Function\nEnd Class\nPrint \"start \" & Ticket.Issued & \" left \" & Ticket.Remaining()\nDim a As New Ticket\nDim b As New Ticket\nPrint a.Number & \" \" & b.Number & \" left \" & Ticket.Remaining()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "start 100 left 3\n101 102 left 1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-27",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 877,
+      "title": "Example S.27",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Sin of 0 is exactly 0; Sin of 0.5 is about 0.479\nPrint Sin(0)\nPrint (Sin(0.5) > 0.47) And (Sin(0.5) < 0.48)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 0\nTrue\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-28",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 908,
+      "title": "Example S.28",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A Single keeps about seven digits, so 0.1 read back as a Double shows its rounding\nDim tenth As Single = 0.1!\nDim wide As Double = tenth\nDim big As Single = 123456789\nPrint tenth\nPrint wide\nPrint big\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 0.1\n 0.10000000149011612\n 1.2345679E+8\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-29",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 948,
+      "title": "Example S.29",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Sleep 1500 moves the program's clock forward by 1.5 seconds\nSleep 1500\nPrint Timer\nSleep 250\nSleep 250\nPrint Timer\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 1.5\n 2\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-30",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 963,
+      "title": "Example S.30",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print \"before\"\nSleep\nPrint \"after\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "before\nafter\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-31",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 1003,
+      "title": "Example S.31",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Queue four tones, one after another; the program does not wait for them\nSound 440, 300\nSound 660, 300, 2\nSound 0, 100\nSound 880, 300, 3\nPrint \"queued\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "queued\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-32",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 1042,
+      "title": "Example S.32",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Space pads a label to a fixed width\nDim label As String = \"Score\"\nPrint \"[\" & Space(3) & label & \"]\"\nPrint \"[\" & Space$(0) & \"]\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "[   Score]\n[]\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-33",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 1053,
+      "title": "Example S.33",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A negative count of spaces is an illegal function call\nDim count As Integer = -1\nPrint \"before\"\nPrint Space(count)\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "before\n",
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "reference-s-34",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 1086,
+      "title": "Example S.34",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The root of 16 is exact; the root of 2 is between 1.41 and 1.42\nPrint Sqr(16)\nPrint (Sqr(2) > 1.41) And (Sqr(2) < 1.42)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 4\nTrue\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-35",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 1096,
+      "title": "Example S.35",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The root of a negative number is not a real number\nDim x As Double = -4\nPrint Sqr(x)\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "reference-s-36",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 1130,
+      "title": "Example S.36",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A stack returns the last item pushed first\nDim plates As New Stack(Of String)\nplates.Push(\"red\")\nplates.Push(\"green\")\nplates.Push(\"blue\")\nPrint \"top \" & plates.Peek() & \" size \" & plates.Count\nDim popped As String\nDo While plates.Count > 0\n    popped &= \" \" & plates.Pop()\nLoop\nPrint \"popped\" & popped\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "top blue size 3\npopped blue green red\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-37",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 1172,
+      "title": "Example S.37",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A new stack is empty\nDim plates As New Stack(Of String)\nPrint \"size:\"; plates.Count\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "size: 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-38",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 1205,
+      "title": "Example S.38",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim plates As New Stack(Of String)\nplates.Push(\"red\")\nplates.Clear()\nPrint \"size:\"; plates.Count\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "size: 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-39",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 1239,
+      "title": "Example S.39",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim plates As New Stack(Of String)\nplates.Push(\"red\")\nplates.Push(\"blue\")\nPrint \"items:\"; plates.Count\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "items: 2\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-40",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 1273,
+      "title": "Example S.40",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim plates As New Stack(Of String)\nplates.Push(\"red\")\nplates.Push(\"green\")\nPrint \"top: \"; plates.Peek()\nPrint \"size:\"; plates.Count\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "top: green\nsize: 2\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-41",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 1310,
+      "title": "Example S.41",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim plates As New Stack(Of String)\nplates.Push(\"red\")\nplates.Push(\"green\")\nPrint plates.Pop()\nPrint plates.Pop()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "green\nred\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-42",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 1322,
+      "title": "Example S.42",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Pop on an empty stack is illegal\nDim plates As New Stack(Of String)\nPrint \"about to pop\"\nPrint plates.Pop()\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "about to pop\n",
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "reference-s-43",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 1356,
+      "title": "Example S.43",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim plates As New Stack(Of String)\nplates.Push(\"red\")\nplates.Push(\"green\")\nPrint \"size:\"; plates.Count\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "size: 2\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-44",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 1397,
+      "title": "Example S.44",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Static locals keep their values between calls\nFunction NextId() As Integer\n    Static counter As Integer = 100\n    counter += 1\n    Return counter\nEnd Function\nSub Tick()\n    Static n As Integer\n    n += 1\n    Print \"tick\"; n\nEnd Sub\nPrint NextId(); NextId(); NextId()\nTick\nTick\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 101 102 103\ntick 1\ntick 2\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-45",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 1450,
+      "title": "Example S.45",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Step counts down by 2, then goes up by 0.5 with a Double counter\nDim n As Integer\nFor n = 10 To 0 Step -2\n    Print n;\nNext\nPrint\nDim x As Double\nFor x = 0 To 1 Step 0.5\n    Print x;\nNext\nPrint\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 10 8 6 4 2 0\n 0 0.5 1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-46",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 1493,
+      "title": "Example S.46",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Stop does nothing in this build; the program runs to the end\nPrint \"one\"\nStop\nPrint \"two\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "one\ntwo\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-47",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 1530,
+      "title": "Example S.47",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Handle 0 is never a live sound\nPrint \"stopping\"\nStopSound 0\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "stopping\n",
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "reference-s-48",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 1541,
+      "title": "Example S.48",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Start a sound effect, let it play for half a second, then stop it\nDim hit As Integer = LoadSound(\"assets/hit.wav\")\nPlaySound hit\nSleep 500\nStopSound hit\nPrint \"stopped; the sound is still loaded\"\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-49",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 1575,
+      "title": "Example S.49",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Str gives text without the leading space that Print adds\nPrint \"[\" & Str(42) & \"]\"\nPrint \"[\" & Str(-3.5) & \"]\"\nPrint Str(True) & \" \" & Str(False)\nDim wide As Double = 1\nPrint \"[\" & Str(wide / 8) & \"]\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "[42]\n[-3.5]\nTrue False\n[0.125]\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-50",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 1620,
+      "title": "Example S.50",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' String repeats a code unit, or the first unit of a text\nPrint String(5, 42)\nPrint String(3, \"ab\")\nPrint \"[\" & String$(0, 65) & \"]\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "*****\naaa\n[]\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-51",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 1669,
+      "title": "Example S.51",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A Sub prints a line; the arguments follow its name without parentheses\nSub Greet(name As String, times As Integer)\n    Dim i As Integer\n    For i = 1 To times\n        Print \"Hello, \"; name\n    Next\nEnd Sub\nGreet \"Ada\", 2\nGreet \"Ben\", 1\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Hello, Ada\nHello, Ada\nHello, Ben\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
       "id": "compile-errors-1",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",

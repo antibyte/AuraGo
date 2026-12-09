@@ -184,7 +184,7 @@ empty: 0
 quoted: 8</pre>
 </figure>
 <h4 id="ref-len--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-left" data-anchor="ref-left">Left</a> · <a class="wbm-xref" href="#ref-mid" data-anchor="ref-mid">Mid</a> · <a class="wbm-xref" href="#ref-instr" data-anchor="ref-instr">InStr</a> · Str · <a class="wbm-xref" href="#strings" data-anchor="strings">strings</a></p>
+<p><a class="wbm-xref" href="#ref-left" data-anchor="ref-left">Left</a> · <a class="wbm-xref" href="#ref-mid" data-anchor="ref-mid">Mid</a> · <a class="wbm-xref" href="#ref-instr" data-anchor="ref-instr">InStr</a> · <a class="wbm-xref" href="#ref-str" data-anchor="ref-str">Str</a> · <a class="wbm-xref" href="#strings" data-anchor="strings">strings</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-let">
 <h2 id="ref-let">Let</h2>
@@ -265,7 +265,7 @@ length of LF: 1</pre>
 <h4 id="ref-line--remarks">Remarks</h4>
 <ul>
 <li>Like the other drawing commands, <code>Line</code> opens the graphics screen when it is the first command to draw, and the screen
-is 640 by 360 pixels unless Screen set another size.</li>
+is 640 by 360 pixels unless <a class="wbm-xref" href="#ref-screen" data-anchor="ref-screen">Screen</a> set another size.</li>
 <li>The statement has no parentheses, as in <code>Line 10, 10, 300, 160, RGB(255, 0, 0)</code>.</li>
 <li><code>Line Input</code> is a different statement that reads text. See <a class="wbm-xref" href="#ref-lineinput" data-anchor="ref-lineinput">LineInput</a>.</li>
 <li>The drawing commands are described in <a class="wbm-xref" href="#drawing-commands" data-anchor="drawing-commands">drawing-commands</a>.</li>
@@ -423,7 +423,7 @@ Grace
 first: Ada</pre>
 </figure>
 <h4 id="cls-list--see-also">See also</h4>
-<p><a class="wbm-xref" href="#cls-map" data-anchor="cls-map">Map</a> · Set · <a class="wbm-xref" href="#cls-queue" data-anchor="cls-queue">Queue</a> · Stack · <a class="wbm-xref" href="#generics" data-anchor="generics">generics</a> · <a class="wbm-xref" href="#collections" data-anchor="collections">collections</a></p>
+<p><a class="wbm-xref" href="#cls-map" data-anchor="cls-map">Map</a> · <a class="wbm-xref" href="#cls-set" data-anchor="cls-set">Set</a> · <a class="wbm-xref" href="#cls-queue" data-anchor="cls-queue">Queue</a> · <a class="wbm-xref" href="#cls-stack" data-anchor="cls-stack">Stack</a> · <a class="wbm-xref" href="#generics" data-anchor="generics">generics</a> · <a class="wbm-xref" href="#collections" data-anchor="collections">collections</a></p>
 <section class="wbm-entry" data-anchor="cls-list-new">
 <h3 id="cls-list-new">List.New</h3>
 <p>Creates an empty list. A <code>Dim</code> with <code>As New</code> does the same.</p>
@@ -888,7 +888,7 @@ loaded.</p>
 <li><em>path</em> — the path of the file. It must start with <code>assets/</code>, and it may name a subfolder, such as <code>assets/sounds/hit.wav</code>.</li>
 </ul>
 <h4 id="ref-loadsound--returns">Returns</h4>
-<p>An <code>Integer</code>: the handle of the sound. Play it with <a class="wbm-xref" href="#ref-playsound" data-anchor="ref-playsound">PlaySound</a>, stop it with StopSound, and free it with
+<p>An <code>Integer</code>: the handle of the sound. Play it with <a class="wbm-xref" href="#ref-playsound" data-anchor="ref-playsound">PlaySound</a>, stop it with <a class="wbm-xref" href="#ref-stopsound" data-anchor="ref-stopsound">StopSound</a>, and free it with
 <a class="wbm-xref" href="#ref-freesound" data-anchor="ref-freesound">FreeSound</a> when you no longer need it.</p>
 <h4 id="ref-loadsound--errors">Errors</h4>
 <ul>
@@ -899,7 +899,7 @@ a dot or ends with a dot or a space.</li>
 <h4 id="ref-loadsound--remarks">Remarks</h4>
 <ul>
 <li>The sound is loaded once. Load it before the game loop, and play it from there.</li>
-<li>The tones of Sound and <a class="wbm-xref" href="#ref-beep" data-anchor="ref-beep">Beep</a> need no loaded sound.</li>
+<li>The tones of <a class="wbm-xref" href="#ref-sound" data-anchor="ref-sound">Sound</a> and <a class="wbm-xref" href="#ref-beep" data-anchor="ref-beep">Beep</a> need no loaded sound.</li>
 <li>The sound system is described in <a class="wbm-xref" href="#sound" data-anchor="sound">sound</a>.</li>
 </ul>
 <h4 id="ref-loadsound--example">Example</h4>
@@ -911,7 +911,7 @@ a dot or ends with a dot or a space.</li>
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 53: File not found.</p>
 </figure>
 <h4 id="ref-loadsound--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-playsound" data-anchor="ref-playsound">PlaySound</a> · StopSound · <a class="wbm-xref" href="#ref-freesound" data-anchor="ref-freesound">FreeSound</a> · <a class="wbm-xref" href="#sound" data-anchor="sound">sound</a></p>
+<p><a class="wbm-xref" href="#ref-playsound" data-anchor="ref-playsound">PlaySound</a> · <a class="wbm-xref" href="#ref-stopsound" data-anchor="ref-stopsound">StopSound</a> · <a class="wbm-xref" href="#ref-freesound" data-anchor="ref-freesound">FreeSound</a> · <a class="wbm-xref" href="#sound" data-anchor="sound">sound</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-locate">
 <h2 id="ref-locate">Locate</h2>
@@ -1002,7 +1002,7 @@ Log(Exp(3)) rounds to 3</pre>
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
 </figure>
 <h4 id="ref-log--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-exp" data-anchor="ref-exp">Exp</a> · Sqr · <a class="wbm-xref" href="#math" data-anchor="math">math</a></p>
+<p><a class="wbm-xref" href="#ref-exp" data-anchor="ref-exp">Exp</a> · <a class="wbm-xref" href="#ref-sqr" data-anchor="ref-sqr">Sqr</a> · <a class="wbm-xref" href="#math" data-anchor="math">math</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-long">
 <h2 id="ref-long">Long</h2>

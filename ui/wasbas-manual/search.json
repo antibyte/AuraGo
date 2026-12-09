@@ -8226,6 +8226,326 @@
       "words": "when new"
     },
     {
+      "id": "reference-s",
+      "chapter": "reference-s",
+      "kind": "chapter",
+      "title": "Screen to Sub",
+      "text": "The keywords, builtins and prelude classes from Screen to Sub, with their forms, rules and examples.",
+      "words": ""
+    },
+    {
+      "id": "ref-screen",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "Screen",
+      "text": "Opens the graphics screen at w by h pixels and clears it. From then on, drawing commands paint on this screen, and the text console gives way to it. Print output still reaches the console panel. w — the width in pixels, from 16 to 2048. h — the height in pixels, from 16 to 2048. Runtime error 5 (Il…",
+      "words": "illegal function call when or is outside cleared but keeps size had before see rt5 a program that never calls gets of 640 360 first draws screenwidth screenheight report until changes second resizes again pixel coordinates count 0 top left corner paints frame nobody sees yet show each an animation flip once per picture shows without one cls colour changing its limits stops there qbasic s takes mode number such as 12 wasbas instead has no modes"
+    },
+    {
+      "id": "ref-screenheight",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "ScreenHeight",
+      "text": "Returns the height of the graphics screen in pixels. None. An Integer: 360 before the program sets the screen size, and the h of the last Screen call after that. None. Use ScreenHeight with ScreenWidth to place things relative to the screen's bottom edge or centre, so the same code works after a Sc…",
+      "words": "changes setframes"
+    },
+    {
+      "id": "ref-screenwidth",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "ScreenWidth",
+      "text": "Returns the width of the graphics screen in pixels. None. An Integer: 640 before the program sets the screen size, and the w of the last Screen call after that. None. A failed Screen call, which raises runtime error 5, leaves the width unchanged. The example joins the numbers with &, which writes t…",
+      "words": "them without leading space print adds front each number see strings for how screenheight"
+    },
+    {
+      "id": "ref-select",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "Select",
+      "text": "Statement Runs the statements of the first Case clause with an item that matches subject. Each item can be a value, a range written with To, or a comparison written with Is. Case Else runs when no clause matches. subject — any expression. It is evaluated once, before the first Case. item — one of t…",
+      "words": "three forms which equals last at least and most op true operator code may empty none wb1010 line after not has followed by wb1017 follows includes second wb1013 block end wb2102 cannot compared for example string integer wb1028 stands outside only matching later would also match skipped appears in two clauses error are tested from top bottom items left right rest its below implies using common type both itself never converted double as ends whose above nothing strings compare unit time ordinal order upper letters sort lower so mango less than must come other matched without body exit leaves innermost early wb1020 nested often placed inside loop repeats whole taught examples control flow on compares them if"
+    },
+    {
+      "id": "cls-set",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Set",
+      "text": "Set(Of T) is a prelude class that holds distinct values of type T. Adding a value that is already in the set changes nothing. The items keep the order in which they were first added, so a loop over Set.ToList always visits them in the same order. The class is generic. T is the type of the items, gi…",
+      "words": "given as string or integer none its own members listed below describe their errors built on map boolean are keys hash table add contains and remove take about constant time average copies every item takes proportion to count equality hashing rules must follow collections read only property written without parentheses seen word has second meaning inside declaration starts setter code runs when program assigns it contextual not keyword no elsewhere exactly one parameter accessors taught classes itself stack list generics"
+    },
+    {
+      "id": "cls-set-new",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Set.New",
+      "text": "Creates an empty set. New is the constructor, and it stands in the Dim that declares the set. None. A new Set(Of T) with no items. None. New takes no arguments. The only thing written after the class name is the type parameter. Set · New · generics",
+      "words": ""
+    },
+    {
+      "id": "cls-set-add",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Set.Add",
+      "text": "Adds item to the set when it is not there yet. item — the value to add, of type T. A Boolean: True when item was added, and False when the set already held it. None. The return value tells the program whether the item was new, so If seen.Add(word) Then counts each distinct word once. Set · Set.Cont…",
+      "words": "contains remove"
+    },
+    {
+      "id": "cls-set-clear",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Set.Clear",
+      "text": "Removes every item from the set. The set stays usable. None. None. None. After Clear, Set.Count is 0. Set · Set.Count",
+      "words": ""
+    },
+    {
+      "id": "cls-set-contains",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Set.Contains",
+      "text": "Tells whether item is in the set. item — the value to look for, of type T. A Boolean: True when the set holds item, otherwise False. None. Contains does not change the set. Set · Set.Add · Set.Remove",
+      "words": ""
+    },
+    {
+      "id": "cls-set-count",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Set.Count",
+      "text": "The number of items in the set, as an Integer. None. Count is a read-only property, so it is written without parentheses. An Integer. None. Count goes down when Set.Remove takes an item out, and it goes to 0 after Set.Clear. Set · Set.Add · Set.Clear",
+      "words": ""
+    },
+    {
+      "id": "cls-set-remove",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Set.Remove",
+      "text": "Takes item out of the set when it is there. item — the value to remove, of type T. A Boolean: True when item was in the set and is now removed, and False when it was not there. None. Removing an item that is not in the set is not an error. It returns False. Set · Set.Add · Set.Contains",
+      "words": ""
+    },
+    {
+      "id": "cls-set-tolist",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Set.ToList",
+      "text": "Returns the items of the set as a new List(Of T), in the order they were first added. None. A List(Of T) that holds every item once. The list is a copy, so changing it does not change the set. None. Use ToList to loop over the items in insertion order with For Each, or to sort them with List.Sort.…",
+      "words": "collections"
+    },
+    {
+      "id": "ref-setalpha",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "SetAlpha",
+      "text": "Sets the opacity of all later drawing. An opacity of 1 draws solid colour, and 0 draws nothing. The setting stays until the next SetAlpha call. Pictures that are already drawn do not change. a — the opacity, a Double from 0 to 1. A value below 0 counts as 0, and a value above 1 counts as 1. Not-a-n…",
+      "words": "number gives none out range values clamped refused combine with setblend choose how translucent colours mix picture underneath starts at for every run transparency is taught commands in circle rect"
+    },
+    {
+      "id": "ref-setblend",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "SetBlend",
+      "text": "Sets the blend mode of all later drawing. The mode decides how each new colour combines with the colour already on the screen. mode — an Integer: 0 for normal drawing, which replaces the colour underneath; 1 for add, which adds the new colour to the colour underneath; or 2 for multiply, which multi…",
+      "words": "multiplies two colours and so darkens picture none runtime error 5 illegal function call when is not then unchanged see rt5 starts as it stays until next brightens where shapes overlap setalpha opacity settings work together a outside rect circle commands"
+    },
+    {
+      "id": "ref-setfps",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "SetFPS",
+      "text": "Limits how often Flip shows a new frame to n frames per second. Zero removes the limit, so frames come at the rate of the display. n — the frame limit, an Integer from 0 to 1000. Zero means the display rate. None. Runtime error 5 (Illegal function call) when n is below 0 or above 1000. See rt5. The…",
+      "words": "applies ready early waits until its time comes on real deltatime reports that really took lengthens them in run without such as examples this handbook only checks value every there counts 1 60 fixedstep"
+    },
+    {
+      "id": "ref-setframes",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "SetFrames",
+      "text": "Splits an image into frames of frameW by frameH pixels. The frames are taken row by row from the top left corner, and they are numbered from 0. DrawSprite draws one frame by its number. img — a handle that CreateImage or LoadImage returned. frameW — the frame width in pixels, from 1 up to the width…",
+      "words": "height none runtime error 5 illegal function call when is not live outside range keeps earlier split see rt5 where whole division parts do fill at right bottom edge counted new again it does change raises for count minus imagewidth images"
+    },
+    {
+      "id": "ref-setpixel",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "SetPixel",
+      "text": "Sets one pixel of an image to a colour. A negative colour makes the pixel transparent. PSet does the same job on the screen. img — a handle that CreateImage or LoadImage returned. x, y — the pixel, counted from 0 at the top left corner. color — the colour as an Integer in the form &HRRGGBB (see RGB…",
+      "words": "value any other is masked its 24 bits so above them are ignored none runtime error 5 illegal function call when not live rt5 outside and it raises no new everywhere getpixel reports 1 use build pictures code draw images"
+    },
+    {
+      "id": "ref-sgn",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "Sgn",
+      "text": "Returns the sign of x: -1 for a negative number, 0 for zero and 1 for a positive number. x — the number. It may be an Integer, Long, Single or Double. An Integer, whatever the type of x. Sgn(2.5) is 1. None. Sgn of not-a-number is 0. Abs gives the size of a number, and Sgn gives its direction. Abs…",
+      "words": "int fix math"
+    },
+    {
+      "id": "ref-shared",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "Shared",
+      "text": "Keyword Marks a variable as shared, or a class member as shared. A Dim Shared variable is a global. A Shared class member exists once for the whole class, not once per object. name — the variable, declared as with Dim. member — a field, a property, a Sub or Function, or an operator. Operators are a…",
+      "words": "always none wb2209 when uses me instance because it has no to reach wb2214 modifier allowed on example new initializer in generic supported this build at top level of program and declare same kind that every procedure can read write first shows reached through ticket issued method runs without so call remaining where declaration stands enum members constants classes taught procedures however many objects makes qbasic needs module see wasbas static"
+    },
+    {
+      "id": "ref-sin",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "Sin",
+      "text": "Returns the sine of x. The angle is in radians, so a full turn is 2 times pi. x — the angle in radians, a Double. An Integer or Single is converted to Double. A Double from -1 to 1. None. WasBas has no built-in constant for pi. Write one yourself, for example Const Pi = 3.14159265358979, and conver…",
+      "words": "convert degrees with deg 180 other trigonometric functions are cos tan atn sqr math"
+    },
+    {
+      "id": "ref-single",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "Single",
+      "text": "Type The Single type holds a 32-bit floating-point number. A Single keeps about seven significant decimal digits, which is less precision than a Double keeps. Declare a variable with Dim x As Single. Write a literal as a Single with the suffix !, as in 0.1!. Convert a value with CSng. A Single prin…",
+      "words": "prints fewest up to nine that still identify its plain notation for exponents from 5 7 and e outside range shortest 15 storing rounded so extra show example shows this types are taught integer str"
+    },
+    {
+      "id": "ref-sleep",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "Sleep",
+      "text": "Waits for ms milliseconds, then goes on with the next statement. Without an argument, Sleep waits until a key is pressed. ms — the wait in milliseconds, an Integer. The default is -1, which waits for a key. Zero returns at once. Any negative number waits for a key, as -1 does. None. None. In a brow…",
+      "words": "browser real time and rest of program page keep running meanwhile 200 or more shows sleeping ide press ends that not used up so inkey can still read it run display such examples this handbook moves clock timer reads forward by there frame animation call flip per use deltatime fixedstep see s runs do qbasic counts seconds one second millisecond wasbas millisecs"
+    },
+    {
+      "id": "ref-sound",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "Sound",
+      "text": "Queues a tone of freq hertz that plays for ms milliseconds with the wave shape wave. Tones play one after another. Sound returns at once, so the program does not wait for the tone to end. freq — the frequency in hertz, a Double. Zero is a rest, which is silence for ms milliseconds. Any other value…",
+      "words": "must be from 20 20000 length an integer 1 10000 optional 0 3 default square triangle 2 sine and sawtooth none runtime error 5 illegal function call when neither nor outside or queued see rt5 handle it needs no loadsound freesound beep 800 250 run without display arguments are checked playsound effect project instead its own volume pan pitch qbasic s takes clock ticks has argument wasbas"
+    },
+    {
+      "id": "ref-space",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "Space",
+      "text": "Returns a string of n spaces. Space$ is an alias that returns the same text. n — the number of spaces, an Integer. A String of n characters. Space(0) is the empty string. Runtime error 5 (Illegal function call) when n is negative. See rt5. Runtime error 7 (Out of memory) when n is more than 1677721…",
+      "words": "16777216 longest program can make rt7 as 32 because code unit use to pad column width example does len str strings"
+    },
+    {
+      "id": "ref-sqr",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "Sqr",
+      "text": "Returns the square root of x. x — the number to take the root of, a Double. An Integer is converted to Double. A Double. The root of 16 is the Double 4. Runtime error 5 (Illegal function call) when x is negative or not a number. See rt5. Sqr(0) is 0. Test a number for being negative before you take…",
+      "words": "its so that program never raises sin abs int math"
+    },
+    {
+      "id": "cls-stack",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Stack",
+      "text": "Stack(Of T) is a prelude class: a last-in, first-out collection. Stack.Push puts an item on top. Stack.Pop takes the top item off. Stack.Peek reads the top item and leaves it in place. The stack keeps its items in an array that grows as needed. Stack.Push and Stack.Pop take constant time, except th…",
+      "words": "when has to grow copies stored into larger generic type string none own members listed below describe their errors pushed one popped are popping lowers count but does not give back memory collections teaches classes queue list set generics"
+    },
+    {
+      "id": "cls-stack-new",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Stack.New",
+      "text": "Creates an empty stack. New is the constructor, and it stands in the Dim that declares the stack. None. A new Stack(Of T) with no items. None. A new stack has a Stack.Count of 0. Stack · New · generics",
+      "words": ""
+    },
+    {
+      "id": "cls-stack-clear",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Stack.Clear",
+      "text": "Removes every item from the stack. The stack stays usable. None. None. None. After Clear, Stack.Count is 0. Stack · Stack.Count",
+      "words": ""
+    },
+    {
+      "id": "cls-stack-count",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Stack.Count",
+      "text": "The number of items on the stack, as an Integer. None. Count is a read-only property, so it is written without parentheses. An Integer. None. Count goes up with each Stack.Push and down with each Stack.Pop. Stack · Stack.Push · Stack.Pop",
+      "words": ""
+    },
+    {
+      "id": "cls-stack-peek",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Stack.Peek",
+      "text": "Returns the top item without taking it off the stack. None. A value of type T: the item pushed last that has not been popped. Runtime error 5 (Illegal function call) when the stack is empty. See rt5. Peek does not change the stack, so Stack.Count stays the same. Stack · Stack.Pop · Stack.Push",
+      "words": ""
+    },
+    {
+      "id": "cls-stack-pop",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Stack.Pop",
+      "text": "Takes the top item off the stack and returns it. None. A value of type T: the item that was on top. Runtime error 5 (Illegal function call) when the stack is empty. See rt5. Each Pop lowers Stack.Count by one. Test Stack.Count before popping when the stack might be empty. Stack · Stack.Peek · Stack…",
+      "words": "push"
+    },
+    {
+      "id": "cls-stack-push",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Stack.Push",
+      "text": "Puts item on top of the stack. item — the value to push, of type T. None. None. Pushing grows the stack when its array is full. The growth copies the stored items, as the class overview describes. Stack · Stack.Pop · Stack.Peek",
+      "words": ""
+    },
+    {
+      "id": "ref-static",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "static",
+      "text": "Statement Declares a local variable of a Sub or a Function that keeps its value from one call to the next. Its initial value is a constant, and it is set once, when the program starts. name — the variable name. The variable is local to the procedure in which it stands. type — the type of the variab…",
+      "words": "may be left out gives expression such as 100 made with const wb2016 outside wb2112 not wb2009 neither nor given without an default 0 empty string false each has own variables two procedures declare same keep separate values recursive uses because belongs for whole run use dim again on every are taught qbasic s takes no so sets first wasbas shared"
+    },
+    {
+      "id": "ref-step",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "Step",
+      "text": "Keyword Step is a keyword of For. It sets the amount by which counter changes after each pass. It is optional, and it follows the end value. step — the amount to add to the counter after each pass. It is evaluated once, before the first pass, and converted to the type of the counter. Without Step,…",
+      "words": "1 none its own 0 not an error but never ends loop see remarks negative counts down then runs while at least fractional allowed when single or double moves so forever unless start already past rest s rules including next are in loops"
+    },
+    {
+      "id": "ref-stop",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "Stop",
+      "text": "Statement Stop is a statement of the language, but this build generates no code for it. It does not pause the program, and it does not end it. The program goes on with the next statement. None. None. The parser accepts Stop wherever a statement can stand, and the checker reports nothing for it. The…",
+      "words": "generator emits instructions so costs when runs ide s button shift f5 key ends run that command to use structure taught in qbasic halts returns editor wasbas must halt uses"
+    },
+    {
+      "id": "ref-stopsound",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "StopSound",
+      "text": "Stops every voice of the sound snd that is playing. The sound stays loaded, so PlaySound can start it again. To release the sound, use FreeSound. snd — a handle that LoadSound returned. None. Runtime error 5 (Illegal function call) when snd is not a live sound: 0, a number that was never returned,…",
+      "words": "or has been freed see rt5 play several times at once and each copy all them nothing does raises no next program needs file handbook run assets hit wav must be in project"
+    },
+    {
+      "id": "ref-str",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "Str",
+      "text": "Converts a number or a Boolean to text. Str$ is an alias that returns the same text. x — the value to convert: an Integer, Long, Single, Double or Boolean. A String. Str(True) is \"True\", and Str(False) is \"False\". None. The text has no leading space. Print writes a space before a positive number, s…",
+      "words": "so 5 shows while negative starts with minus sign written digits described in shortest identify it read back as use val makes from character code not qbasic puts wasbas does add one strings"
+    },
+    {
+      "id": "ref-string",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "String",
+      "text": "Returns a string of n copies of one character. String$ is an alias that returns the same text. n — the number of characters, an Integer. code — the character, as a UTF-16 code unit from 0 to 65535. The overload with code takes an Integer. s — a String whose first code unit is repeated. The overload…",
+      "words": "and only its used units 65 empty runtime error 5 illegal function call when negative outside or see rt5 7 out memory more than 16777216 rt7 most are beyond basic plane take two len counts in chr for asc space 32 strings"
+    },
+    {
+      "id": "ref-sub",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "Sub",
+      "text": "Statement Declares a procedure that runs statements and returns no value. Call it by its name, with the arguments after the name and no parentheses, as in Greet \"Ada\", 2. name — the name of the Sub. Inside a Class, Sub New is the constructor, as taught in New. T — the type parameters of a generic S…",
+      "words": "stands at top level program parameter optional byval byref default are unless they marked an needs constant none has clause use function to return wb2005 when used wb1019 declared another or block runtime error 28 out stack space calls nest too deeply for example itself without end cannot catch this try see rt28 can stand anywhere file only called may exit ends early does same module other than main public makes visible files method written expression lambda lambdas procedures static"
+    },
+    {
       "id": "compile-errors",
       "chapter": "compile-errors",
       "kind": "chapter",

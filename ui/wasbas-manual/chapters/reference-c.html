@@ -54,7 +54,7 @@ Hello, Linus
 done</pre>
 </figure>
 <h4 id="ref-call--see-also">See also</h4>
-<p>Sub · <a class="wbm-xref" href="#ref-function" data-anchor="ref-function">Function</a> · <a class="wbm-xref" href="#ref-byref" data-anchor="ref-byref">ByRef</a> · <a class="wbm-xref" href="#procedures" data-anchor="procedures">procedures</a></p>
+<p><a class="wbm-xref" href="#ref-sub" data-anchor="ref-sub">Sub</a> · <a class="wbm-xref" href="#ref-function" data-anchor="ref-function">Function</a> · <a class="wbm-xref" href="#ref-byref" data-anchor="ref-byref">ByRef</a> · <a class="wbm-xref" href="#procedures" data-anchor="procedures">procedures</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-camera">
 <h2 id="ref-camera">Camera</h2>
@@ -109,7 +109,7 @@ greater than 0.</li>
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
 </figure>
 <h4 id="ref-camera--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-cameraoff" data-anchor="ref-cameraoff">CameraOff</a> · Screen · <a class="wbm-xref" href="#ref-rect" data-anchor="ref-rect">Rect</a> · <a class="wbm-xref" href="#camera" data-anchor="camera">camera</a></p>
+<p><a class="wbm-xref" href="#ref-cameraoff" data-anchor="ref-cameraoff">CameraOff</a> · <a class="wbm-xref" href="#ref-screen" data-anchor="ref-screen">Screen</a> · <a class="wbm-xref" href="#ref-rect" data-anchor="ref-rect">Rect</a> · <a class="wbm-xref" href="#camera" data-anchor="camera">camera</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-cameraoff">
 <h2 id="ref-cameraoff">CameraOff</h2>
@@ -147,7 +147,7 @@ greater than 0.</li>
 <img class="wbm-shot" src="/wasbas-manual/img/ex-62050dc4cd467f03.png" alt="Screenshot of Camera off again" width="320" height="180">
 </figure>
 <h4 id="ref-cameraoff--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-camera" data-anchor="ref-camera">Camera</a> · Screen · <a class="wbm-xref" href="#camera" data-anchor="camera">camera</a></p>
+<p><a class="wbm-xref" href="#ref-camera" data-anchor="ref-camera">Camera</a> · <a class="wbm-xref" href="#ref-screen" data-anchor="ref-screen">Screen</a> · <a class="wbm-xref" href="#camera" data-anchor="camera">camera</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-case">
 <h2 id="ref-case">Case</h2>
@@ -158,7 +158,7 @@ greater than 0.</li>
     Case Is <var>comparison</var> <var>value</var>
     Case Else
 End Select</pre>
-<p>Starts one branch of a Select <code>Case</code> block. <code>Case</code> lists the values, ranges or comparisons that a <em>subject</em> must
+<p>Starts one branch of a <a class="wbm-xref" href="#ref-select" data-anchor="ref-select">Select</a> <code>Case</code> block. <code>Case</code> lists the values, ranges or comparisons that a <em>subject</em> must
 match for the branch to run. The first branch that matches runs, and the others are skipped.</p>
 <h4 id="ref-case--parameters">Parameters</h4>
 <ul>
@@ -221,7 +221,7 @@ other fruit: kiwi</pre>
 <p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB1028</code>.</p>
 </figure>
 <h4 id="ref-case--see-also">See also</h4>
-<p>Select · <a class="wbm-xref" href="#ref-if" data-anchor="ref-if">If</a> · <a class="wbm-xref" href="#ref-is" data-anchor="ref-is">Is</a> · <a class="wbm-xref" href="#control-flow" data-anchor="control-flow">control-flow</a></p>
+<p><a class="wbm-xref" href="#ref-select" data-anchor="ref-select">Select</a> · <a class="wbm-xref" href="#ref-if" data-anchor="ref-if">If</a> · <a class="wbm-xref" href="#ref-is" data-anchor="ref-is">Is</a> · <a class="wbm-xref" href="#control-flow" data-anchor="control-flow">control-flow</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-catch">
 <h2 id="ref-catch">Catch</h2>
@@ -358,7 +358,7 @@ explicitly a <code>String</code>.</p>
 <li><code>Chr(65)</code> is &quot;A&quot;. The codes 32 to 126 are the printable characters of the ASCII table, with the space first.</li>
 <li>A code in the surrogate range (55296 to 57343) gives a single half of a character pair. Such a string is not a
 complete character.</li>
-<li>Use String to repeat one character, as in <code>String(10, 42)</code> for ten stars.</li>
+<li>Use <a class="wbm-xref" href="#ref-string" data-anchor="ref-string">String</a> to repeat one character, as in <code>String(10, 42)</code> for ten stars.</li>
 </ul>
 <h4 id="ref-chr--example">Example</h4>
 <figure class="wbm-example" data-example="reference-c-9" data-mode="run">
@@ -382,7 +382,7 @@ code <span class="hl-op">+=</span> <span class="hl-num">1</span>
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
 </figure>
 <h4 id="ref-chr--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-asc" data-anchor="ref-asc">Asc</a> · String · <a class="wbm-xref" href="#strings" data-anchor="strings">strings</a></p>
+<p><a class="wbm-xref" href="#ref-asc" data-anchor="ref-asc">Asc</a> · <a class="wbm-xref" href="#ref-string" data-anchor="ref-string">String</a> · <a class="wbm-xref" href="#strings" data-anchor="strings">strings</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-cint">
 <h2 id="ref-cint">CInt</h2>
@@ -658,7 +658,7 @@ are used.</li>
 <ul>
 <li>Use <code>Cls</code> at the start of each frame of a game, before the drawing commands. The frame then starts with an empty
 screen.</li>
-<li>The graphics screen takes over from the text console as soon as the program opens it, as Screen does. The text
+<li>The graphics screen takes over from the text console as soon as the program opens it, as <a class="wbm-xref" href="#ref-screen" data-anchor="ref-screen">Screen</a> does. The text
 console can be cleared at any time with a plain <code>Cls</code>.</li>
 <li><a class="wbm-xref" href="#ref-color" data-anchor="ref-color">Color</a> sets the text colours for the console. It does not change the graphics screen.</li>
 </ul>
@@ -673,7 +673,7 @@ console can be cleared at any time with a plain <code>Cls</code>.</li>
 <img class="wbm-shot" src="/wasbas-manual/img/ex-82249a29e85f6893.png" alt="Screenshot of Cls with a colour" width="320" height="180">
 </figure>
 <h4 id="ref-cls--see-also">See also</h4>
-<p>Screen · <a class="wbm-xref" href="#ref-color" data-anchor="ref-color">Color</a> · <a class="wbm-xref" href="#ref-flip" data-anchor="ref-flip">Flip</a> · <a class="wbm-xref" href="#ref-rgb" data-anchor="ref-rgb">RGB</a> · <a class="wbm-xref" href="#drawing" data-anchor="drawing">drawing</a></p>
+<p><a class="wbm-xref" href="#ref-screen" data-anchor="ref-screen">Screen</a> · <a class="wbm-xref" href="#ref-color" data-anchor="ref-color">Color</a> · <a class="wbm-xref" href="#ref-flip" data-anchor="ref-flip">Flip</a> · <a class="wbm-xref" href="#ref-rgb" data-anchor="ref-rgb">RGB</a> · <a class="wbm-xref" href="#drawing" data-anchor="drawing">drawing</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-color">
 <h2 id="ref-color">Color</h2>
@@ -861,7 +861,7 @@ odd numbers up to 7: 4</pre>
 <ul>
 <li>The angle is in radians, not degrees. A half turn is π, which is about 3.14159. <a class="wbm-xref" href="#ref-atn" data-anchor="ref-atn">Atn</a> shows how to get π.</li>
 <li><code>Cos(0)</code> is 1, and <code>Cos</code> of π is close to -1 but not exactly -1, because π itself is stored with a rounding error.</li>
-<li>The cosine of an angle and the sine of the same angle, Sin, give the coordinates of a point on the circle of
+<li>The cosine of an angle and the sine of the same angle, <a class="wbm-xref" href="#ref-sin" data-anchor="ref-sin">Sin</a>, give the coordinates of a point on the circle of
 radius 1.</li>
 <li>The chapter <a class="wbm-xref" href="#math" data-anchor="math">math</a> covers the trigonometric functions.</li>
 </ul>
@@ -877,7 +877,7 @@ pi <span class="hl-op">=</span> <span class="hl-num">4</span> <span class="hl-op
 cos(pi) rounded = -1</pre>
 </figure>
 <h4 id="ref-cos--see-also">See also</h4>
-<p>Sin · Tan · <a class="wbm-xref" href="#ref-atn" data-anchor="ref-atn">Atn</a> · <a class="wbm-xref" href="#math" data-anchor="math">math</a></p>
+<p><a class="wbm-xref" href="#ref-sin" data-anchor="ref-sin">Sin</a> · Tan · <a class="wbm-xref" href="#ref-atn" data-anchor="ref-atn">Atn</a> · <a class="wbm-xref" href="#math" data-anchor="math">math</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-createimage">
 <h2 id="ref-createimage">CreateImage</h2>
@@ -907,7 +907,7 @@ needs with <a class="wbm-xref" href="#ref-freeimage" data-anchor="ref-freeimage"
 </ul>
 <h4 id="ref-createimage--remarks">Remarks</h4>
 <ul>
-<li>Set the pixels with SetPixel and read them with <a class="wbm-xref" href="#ref-getpixel" data-anchor="ref-getpixel">GetPixel</a>. A pixel that was never set is transparent, and
+<li>Set the pixels with <a class="wbm-xref" href="#ref-setpixel" data-anchor="ref-setpixel">SetPixel</a> and read them with <a class="wbm-xref" href="#ref-getpixel" data-anchor="ref-getpixel">GetPixel</a>. A pixel that was never set is transparent, and
 <code>GetPixel</code> reports it as -1.</li>
 <li><a class="wbm-xref" href="#ref-loadimage" data-anchor="ref-loadimage">LoadImage</a> loads a picture from the project's assets folder, and returns a handle in the same way.</li>
 <li>A handle is not reused after <a class="wbm-xref" href="#ref-freeimage" data-anchor="ref-freeimage">FreeImage</a>. Each new image gets a new number.</li>
@@ -932,7 +932,7 @@ pixel 0, 0 is transparent: True</pre>
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
 </figure>
 <h4 id="ref-createimage--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-freeimage" data-anchor="ref-freeimage">FreeImage</a> · <a class="wbm-xref" href="#ref-loadimage" data-anchor="ref-loadimage">LoadImage</a> · SetPixel · <a class="wbm-xref" href="#ref-getpixel" data-anchor="ref-getpixel">GetPixel</a> · <a class="wbm-xref" href="#images" data-anchor="images">images</a></p>
+<p><a class="wbm-xref" href="#ref-freeimage" data-anchor="ref-freeimage">FreeImage</a> · <a class="wbm-xref" href="#ref-loadimage" data-anchor="ref-loadimage">LoadImage</a> · <a class="wbm-xref" href="#ref-setpixel" data-anchor="ref-setpixel">SetPixel</a> · <a class="wbm-xref" href="#ref-getpixel" data-anchor="ref-getpixel">GetPixel</a> · <a class="wbm-xref" href="#images" data-anchor="images">images</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-crlf">
 <h2 id="ref-crlf">CRLF</h2>

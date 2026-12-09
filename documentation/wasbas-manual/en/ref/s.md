@@ -1,0 +1,1687 @@
+---
+id: reference-s
+title: Screen to Sub
+summary: The keywords, builtins and prelude classes from Screen to Sub, with their forms, rules and examples.
+---
+
+This part of the reference covers every keyword, builtin and prelude class whose name starts with S. Each entry gives the form, the rules and an example.
+
+## Screen {#ref-screen}
+
+{{signatures Screen}}
+
+Opens the graphics screen at *w* by *h* pixels and clears it. From then on, drawing commands paint on this screen, and the text console gives way to it. `Print` output still reaches the console panel.
+
+#### Parameters
+- *w* — the width in pixels, from 16 to 2048.
+- *h* — the height in pixels, from 16 to 2048.
+
+#### Errors
+Runtime error 5 (Illegal function call) when *w* or *h* is outside 16 to 2048. The screen still opens and is cleared, but it keeps the size it had before. See [[rt5]].
+
+#### Remarks
+- A program that never calls `Screen` gets a screen of 640 by 360 pixels when it first draws. [[ScreenWidth]] and [[ScreenHeight]] report that size until `Screen` changes it.
+- A second `Screen` resizes the screen and clears it again.
+- Pixel coordinates count from 0 at the top left corner.
+- Drawing paints a frame that nobody sees yet. To show each frame of an animation, call [[Flip]] once per frame. Until the first `Flip`, the picture shows without one.
+- [[Cls]] clears the screen to a colour without changing its size.
+
+#### Example
+```basic graphics frames=1 title="A circle on a dark blue screen"
+' Open a small screen, clear it to dark blue and draw a yellow circle
+Screen 320, 180
+Cls RGB(16, 24, 48)
+Circle 160, 90, 60, RGB(255, 200, 0)
+```
+
+A size outside the limits is a runtime error, and the program stops there.
+
+```basic runtime-error=5
+' 8 is below the minimum of 16, so the size is refused
+Screen 8, 200
+```
+
+> [!QBASIC]
+> QBasic's `SCREEN` takes a mode number, such as `SCREEN 12`. WasBas's `Screen` takes a size in pixels instead, and it has no modes.
+
+#### See also
+[[ScreenWidth]] · [[ScreenHeight]] · [[Cls]] · [[Flip]] · [[drawing-commands]] · [[screen]]
+
+## ScreenHeight {#ref-screenheight}
+
+{{signatures ScreenHeight}}
+
+Returns the height of the graphics screen in pixels.
+
+#### Parameters
+None.
+
+#### Returns
+An `Integer`: 360 before the program sets the screen size, and the *h* of the last [[Screen]] call after that.
+
+#### Errors
+None.
+
+#### Remarks
+- Use `ScreenHeight` with [[ScreenWidth]] to place things relative to the screen's bottom edge or centre, so the same code works after a `Screen` call changes the size.
+
+#### Example
+```basic
+' The height is 360 until Screen sets it; then it is 180
+Print ScreenHeight
+Screen 320, 180
+Print ScreenHeight
+Screen 16, 16
+Print ScreenWidth; ScreenHeight
+```
+```output
+ 360
+ 180
+ 16 16
+```
+
+#### See also
+[[ScreenWidth]] · [[Screen]] · [[SetFrames]]
+
+## ScreenWidth {#ref-screenwidth}
+
+{{signatures ScreenWidth}}
+
+Returns the width of the graphics screen in pixels.
+
+#### Parameters
+None.
+
+#### Returns
+An `Integer`: 640 before the program sets the screen size, and the *w* of the last [[Screen]] call after that.
+
+#### Errors
+None.
+
+#### Remarks
+- A failed [[Screen]] call, which raises runtime error 5, leaves the width unchanged.
+
+#### Example
+```basic
+' The width is 640 until Screen sets it; then it is 320
+Print ScreenWidth & "x" & ScreenHeight
+Screen 320, 180
+Print ScreenWidth & "x" & ScreenHeight
+```
+```output
+640x360
+320x180
+```
+
+The example joins the numbers with `&`, which writes them without the leading space that `Print` adds in front of each number after a `;`. See [[strings]] for how numbers print.
+
+#### See also
+[[ScreenHeight]] · [[Screen]]
+
+## Select {#ref-select}
+
+*Statement*
+
+```syntax
+Select Case *subject*
+    Case *item* [, *item*] ...
+        *statements*
+    [Case Else
+        *statements*]
+End Select
+```
+
+Runs the statements of the first `Case` clause with an item that matches *subject*. Each item can be a value, a range written with `To`, or a comparison written with `Is`. `Case Else` runs when no clause matches.
+
+#### Parameters
+- *subject* — any expression. It is evaluated once, before the first `Case`.
+- *item* — one of three forms:
+  - *value*, which matches when the subject equals it;
+  - *first* `To` *last*, which matches when the subject is at least *first* and at most *last*;
+  - `Is` *op* *value*, which matches when the comparison *subject op value* is true. The operator *op* is `=`, `<>`, `<`, `<=`, `>` or `>=`.
+- *statements* — the code of one clause. It may be empty.
+
+#### Returns
+None.
+
+#### Errors
+- [[WB1010]] when the first line after `Select Case` is not a `Case`, when a `Case` has no item, or when `Is` is not followed by a comparison operator.
+- [[WB1017]] when a `Case` clause follows `Case Else`. That includes a second `Case Else`.
+- [[WB1013]] when the block has no `End Select`.
+- [[WB2102]] when an item cannot be compared with the subject, for example a string item with an `Integer` subject.
+- [[WB1028]] when a `Case` stands outside a `Select Case` block.
+
+#### Remarks
+- Only the first matching clause runs. A later clause that would also match is skipped. A value that appears in two clauses is not an error.
+- The clauses are tested from top to bottom, and the items of one clause from left to right. Once an item matches, the rest of its clause and the clauses below are not evaluated.
+- Each item is compared with the subject with the operator that the item implies, using the common type of both. The subject itself is never converted. A `Double` subject with `Integer` items is compared as a `Double`.
+- A range includes both ends. A range whose first value is above its last value matches nothing, and it is not an error.
+- Strings compare one code unit at a time, in ordinal order. Upper-case letters sort before lower-case letters, so `"Mango"` is less than `"a"`.
+- `Case Else` must come last, and it runs only when no other clause matched. Without it, a subject with no matching clause runs nothing.
+- A clause body may be empty.
+- `Exit Select` leaves the innermost `Select Case` block early. Outside a `Select` block it is [[WB1020]].
+- `Select Case` can be nested, and it is often placed inside a loop, which repeats the whole block.
+- The forms are taught with examples in [[control-flow]].
+
+#### Example
+```basic
+' Each value meets the first Case that matches it
+Dim n As Integer
+For n = 0 To 12 Step 3
+    Select Case n
+        Case 0
+            Print n; " zero"
+        Case 1, 2, 3
+            Print n; " small"
+        Case 4 To 7
+            Print n; " medium"
+        Case Is > 10
+            Print n; " large"
+        Case Else
+            Print n; " other"
+    End Select
+Next
+```
+```output
+ 0 zero
+ 3 small
+ 6 medium
+ 9 other
+ 12 large
+```
+
+A `Select` on strings compares them in code unit order.
+
+```basic
+' Strings compare by code unit, so "Mango" sorts before "a"
+Dim words(4) As String
+Dim i As Integer
+words(0) = "apple"
+words(1) = "kiwi"
+words(2) = "zebra"
+words(3) = ""
+words(4) = "Mango"
+For i = 0 To 4
+    Select Case words(i)
+        Case ""
+            Print "empty"
+        Case "apple", "pear"
+            Print "pome"
+        Case "a" To "m"
+            Print "a to m: "; words(i)
+        Case Is >= "n"
+            Print "n or later: "; words(i)
+        Case Else
+            Print "else: "; words(i)
+    End Select
+Next
+```
+```output
+pome
+a to m: kiwi
+n or later: zebra
+empty
+else: Mango
+```
+
+#### See also
+[[Case]] · [[Is]] · [[To]] · [[Exit]] · [[If]] · [[control-flow]]
+
+## Set {#cls-set}
+
+```syntax
+Dim name As New Set(Of T)
+```
+
+`Set(Of T)` is a prelude class that holds distinct values of type *T*. Adding a value that is already in the set changes nothing. The items keep the order in which they were first added, so a loop over [[Set.ToList]] always visits them in the same order.
+
+#### Parameters
+The class is generic. *T* is the type of the items, given as in `Set(Of String)` or `Set(Of Integer)`.
+
+#### Returns
+None.
+
+#### Errors
+None of its own. The members listed below describe their errors.
+
+#### Remarks
+- `Set` is built on `Map(Of T, Boolean)`. Its items are the keys of a hash table, so [[Set.Add]], [[Set.Contains]] and [[Set.Remove]] take about constant time on average. [[Set.ToList]] copies every item and takes time in proportion to the count. The equality and hashing rules that the items must follow are in [[collections]].
+- `Count` is a read-only property, written without parentheses: `seen.Count`.
+- The word `Set` has a second meaning. Inside a `Property` declaration, `Set` starts the setter, the code that runs when the program assigns a value to the property. It is a contextual word, not a keyword, and it has no meaning elsewhere:
+
+```syntax
+Property name As type
+    Get
+        *statements*
+    End Get
+    Set(value As type)
+        *statements*
+    End Set
+End Property
+```
+
+The setter takes exactly one parameter. The accessors are taught in [[classes]], and the declaration itself is [[Property]].
+
+#### Example
+```basic
+' A Set keeps each word once, in the order the words first appear
+Dim seen As New Set(Of String)
+For Each word In {"to", "be", "or", "not", "to", "be"}
+    If seen.Add(word) Then Print "new: "; word
+Next
+Print "distinct words:"; seen.Count
+Print "has or: " & seen.Contains("or")
+```
+```output
+new: to
+new: be
+new: or
+new: not
+distinct words: 4
+has or: True
+```
+
+#### See also
+[[Stack]] · [[Map]] · [[List]] · [[collections]] · [[generics]]
+
+### Set.New {#cls-set-new}
+
+```syntax
+Dim name As New Set(Of T)
+```
+
+Creates an empty set. `New` is the constructor, and it stands in the `Dim` that declares the set.
+
+#### Parameters
+None.
+
+#### Returns
+A new `Set(Of T)` with no items.
+
+#### Errors
+None.
+
+#### Remarks
+- `New` takes no arguments. The only thing written after the class name is the type parameter.
+
+#### Example
+```basic
+' A new set starts empty
+Dim seen As New Set(Of String)
+Print "items:"; seen.Count
+```
+```output
+items: 0
+```
+
+#### See also
+[[Set]] · [[New]] · [[generics]]
+
+### Set.Add {#cls-set-add}
+
+```syntax
+name.Add(item) As Boolean
+```
+
+Adds *item* to the set when it is not there yet.
+
+#### Parameters
+- *item* — the value to add, of type *T*.
+
+#### Returns
+A `Boolean`: `True` when *item* was added, and `False` when the set already held it.
+
+#### Errors
+None.
+
+#### Remarks
+- The return value tells the program whether the item was new, so `If seen.Add(word) Then` counts each distinct word once.
+
+#### Example
+```basic
+Dim seen As New Set(Of String)
+Print "to: " & seen.Add("to") & ", again: " & seen.Add("to")
+```
+```output
+to: True, again: False
+```
+
+#### See also
+[[Set]] · [[Set.Contains]] · [[Set.Remove]]
+
+### Set.Clear {#cls-set-clear}
+
+```syntax
+name.Clear()
+```
+
+Removes every item from the set. The set stays usable.
+
+#### Parameters
+None.
+
+#### Returns
+None.
+
+#### Errors
+None.
+
+#### Remarks
+- After `Clear`, [[Set.Count]] is 0.
+
+#### Example
+```basic
+Dim seen As New Set(Of Integer)
+Print "added "; seen.Add(4)
+seen.Clear()
+Print "count after Clear:"; seen.Count
+```
+```output
+added True
+count after Clear: 0
+```
+
+#### See also
+[[Set]] · [[Set.Count]]
+
+### Set.Contains {#cls-set-contains}
+
+```syntax
+name.Contains(item) As Boolean
+```
+
+Tells whether *item* is in the set.
+
+#### Parameters
+- *item* — the value to look for, of type *T*.
+
+#### Returns
+A `Boolean`: `True` when the set holds *item*, otherwise `False`.
+
+#### Errors
+None.
+
+#### Remarks
+- `Contains` does not change the set.
+
+#### Example
+```basic
+Dim primes As New Set(Of Integer)
+primes.Add(2)
+primes.Add(3)
+Print "has 3: " & primes.Contains(3) & ", has 4: " & primes.Contains(4)
+```
+```output
+has 3: True, has 4: False
+```
+
+#### See also
+[[Set]] · [[Set.Add]] · [[Set.Remove]]
+
+### Set.Count {#cls-set-count}
+
+```syntax
+name.Count
+```
+
+The number of items in the set, as an `Integer`.
+
+#### Parameters
+None. `Count` is a read-only property, so it is written without parentheses.
+
+#### Returns
+An `Integer`.
+
+#### Errors
+None.
+
+#### Remarks
+- `Count` goes down when [[Set.Remove]] takes an item out, and it goes to 0 after [[Set.Clear]].
+
+#### Example
+```basic
+Dim colors As New Set(Of String)
+colors.Add("red")
+colors.Add("red")
+colors.Add("blue")
+Print "distinct:"; colors.Count
+```
+```output
+distinct: 2
+```
+
+#### See also
+[[Set]] · [[Set.Add]] · [[Set.Clear]]
+
+### Set.Remove {#cls-set-remove}
+
+```syntax
+name.Remove(item) As Boolean
+```
+
+Takes *item* out of the set when it is there.
+
+#### Parameters
+- *item* — the value to remove, of type *T*.
+
+#### Returns
+A `Boolean`: `True` when *item* was in the set and is now removed, and `False` when it was not there.
+
+#### Errors
+None.
+
+#### Remarks
+- Removing an item that is not in the set is not an error. It returns `False`.
+
+#### Example
+```basic
+Dim seen As New Set(Of String)
+seen.Add("or")
+Print seen.Remove("or") & " " & seen.Remove("or")
+```
+```output
+True False
+```
+
+#### See also
+[[Set]] · [[Set.Add]] · [[Set.Contains]]
+
+### Set.ToList {#cls-set-tolist}
+
+```syntax
+name.ToList() As List(Of T)
+```
+
+Returns the items of the set as a new `List(Of T)`, in the order they were first added.
+
+#### Parameters
+None.
+
+#### Returns
+A `List(Of T)` that holds every item once. The list is a copy, so changing it does not change the set.
+
+#### Errors
+None.
+
+#### Remarks
+- Use `ToList` to loop over the items in insertion order with `For Each`, or to sort them with [[List.Sort]].
+
+#### Example
+```basic
+Dim seen As New Set(Of String)
+seen.Add("to")
+seen.Add("be")
+seen.Add("to")
+For Each word In seen.ToList()
+    Print word
+Next
+```
+```output
+to
+be
+```
+
+#### See also
+[[Set]] · [[List]] · [[For]] · [[collections]]
+
+## SetAlpha {#ref-setalpha}
+
+{{signatures SetAlpha}}
+
+Sets the opacity of all later drawing. An opacity of 1 draws solid colour, and 0 draws nothing. The setting stays until the next `SetAlpha` call. Pictures that are already drawn do not change.
+
+#### Parameters
+- *a* — the opacity, a `Double` from 0 to 1. A value below 0 counts as 0, and a value above 1 counts as 1. Not-a-number gives 1.
+
+#### Returns
+None.
+
+#### Errors
+None. Out-of-range values are clamped, not refused.
+
+#### Remarks
+- Combine `SetAlpha` with [[SetBlend]] to choose how translucent colours mix with the picture underneath.
+- The opacity starts at 1 for every run.
+- Transparency is taught with the drawing commands in [[drawing-commands]].
+
+#### Example
+```basic graphics frames=1 title="Two translucent circles"
+' Half-transparent circles overlap and show the colour underneath
+Screen 320, 180
+Cls RGB(16, 24, 48)
+SetAlpha 0.5
+Circle 130, 90, 60, RGB(255, 80, 80)
+Circle 190, 90, 60, RGB(80, 160, 255)
+```
+
+#### See also
+[[SetBlend]] · [[Circle]] · [[Rect]] · [[drawing-commands]]
+
+## SetBlend {#ref-setblend}
+
+{{signatures SetBlend}}
+
+Sets the blend mode of all later drawing. The mode decides how each new colour combines with the colour already on the screen.
+
+#### Parameters
+- *mode* — an `Integer`: 0 for normal drawing, which replaces the colour underneath; 1 for add, which adds the new colour to the colour underneath; or 2 for multiply, which multiplies the two colours and so darkens the picture.
+
+#### Returns
+None.
+
+#### Errors
+Runtime error 5 (Illegal function call) when *mode* is not 0, 1 or 2. The blend mode is then unchanged. See [[rt5]].
+
+#### Remarks
+- The mode starts as normal, and it stays until the next `SetBlend`.
+- Add brightens where shapes overlap. Multiply darkens.
+- [[SetAlpha]] sets the opacity, and the two settings work together.
+
+#### Example
+```basic graphics frames=1 title="Add and multiply"
+' Add brightens where the circles overlap; multiply darkens the rectangle
+Screen 320, 180
+Cls RGB(16, 24, 48)
+SetBlend 1
+Circle 120, 90, 50, RGB(200, 60, 0)
+Circle 160, 90, 50, RGB(0, 120, 200)
+SetBlend 2
+Rect 200, 40, 90, 100, RGB(255, 160, 0)
+SetBlend 0
+```
+
+A mode outside 0 to 2 is a runtime error.
+
+```basic runtime-error=5
+' Blend modes are 0, 1 and 2 only
+SetBlend 3
+```
+
+#### See also
+[[SetAlpha]] · [[Rect]] · [[Circle]] · [[drawing-commands]]
+
+## SetFPS {#ref-setfps}
+
+{{signatures SetFPS}}
+
+Limits how often [[Flip]] shows a new frame to *n* frames per second. Zero removes the limit, so frames come at the rate of the display.
+
+#### Parameters
+- *n* — the frame limit, an `Integer` from 0 to 1000. Zero means the display rate.
+
+#### Returns
+None.
+
+#### Errors
+Runtime error 5 (Illegal function call) when *n* is below 0 or above 1000. See [[rt5]].
+
+#### Remarks
+- The limit applies to [[Flip]]. When a frame is ready early, `Flip` waits until its time comes.
+- On a real display, [[DeltaTime]] reports the time that the frames really took, so a limit lengthens them.
+- In a run without a display, such as the examples of this handbook, `SetFPS` only checks its value. Every frame there counts as 1/60 second.
+
+#### Example
+```basic
+' SetFPS limits Flip; a run without a display only checks the value
+SetFPS 30
+Print "frame rate limit set"
+SetFPS 0
+Print "limit removed"
+```
+```output
+frame rate limit set
+limit removed
+```
+
+```basic runtime-error=5
+' The limit must be between 0 and 1000 frames per second
+SetFPS 1001
+```
+
+#### See also
+[[Flip]] · [[DeltaTime]] · [[FixedStep]] · [[time]]
+
+## SetFrames {#ref-setframes}
+
+{{signatures SetFrames}}
+
+Splits an image into frames of *frameW* by *frameH* pixels. The frames are taken row by row from the top left corner, and they are numbered from 0. [[DrawSprite]] draws one frame by its number.
+
+#### Parameters
+- *img* — a handle that [[CreateImage]] or [[LoadImage]] returned.
+- *frameW* — the frame width in pixels, from 1 up to the width of the image.
+- *frameH* — the frame height in pixels, from 1 up to the height of the image.
+
+#### Returns
+None.
+
+#### Errors
+Runtime error 5 (Illegal function call) when *img* is not a live image, or when *frameW* or *frameH* is outside its range. The image keeps its earlier split. See [[rt5]].
+
+#### Remarks
+- The number of frames is `(width \ frameW) * (height \ frameH)`, where `\` is whole-number division. Parts of the image that do not fill a whole frame at the right or the bottom edge are not counted.
+- A new `SetFrames` call splits the image again. It does not change the pixels.
+- [[DrawSprite]] raises runtime error 5 for a frame number outside the range from 0 to the frame count minus 1.
+
+#### Example
+```basic
+' A 64 by 32 image cut into 16 by 16 frames has 8 frames, numbered 0 to 7
+Dim sheet As Integer = CreateImage(64, 32)
+SetFrames sheet, 16, 16
+DrawSprite sheet, 8, 8, 0, 1, 7
+Print "frame 7 drawn"
+```
+```output
+frame 7 drawn
+```
+
+```basic runtime-error=5
+' Frame 8 does not exist in a sheet of 8 frames
+Dim sheet As Integer = CreateImage(64, 32)
+SetFrames sheet, 16, 16
+Print "drawing frame 8"
+DrawSprite sheet, 8, 8, 0, 1, 8
+```
+```output
+drawing frame 8
+```
+
+#### See also
+[[DrawSprite]] · [[CreateImage]] · [[LoadImage]] · [[ImageWidth]] · [[images]]
+
+## SetPixel {#ref-setpixel}
+
+{{signatures SetPixel}}
+
+Sets one pixel of an image to a colour. A negative colour makes the pixel transparent. [[PSet]] does the same job on the screen.
+
+#### Parameters
+- *img* — a handle that [[CreateImage]] or [[LoadImage]] returned.
+- *x*, *y* — the pixel, counted from 0 at the top left corner.
+- *color* — the colour as an `Integer` in the form `&HRRGGBB` (see [[RGB]]). A negative value makes the pixel transparent. Any other value is masked to its 24 colour bits, so the bits above them are ignored.
+
+#### Returns
+None.
+
+#### Errors
+- Runtime error 5 (Illegal function call) when *img* is not a live image. See [[rt5]].
+- A pixel outside the image is ignored, and it raises no error.
+
+#### Remarks
+- A new image is transparent everywhere. [[GetPixel]] reports a transparent pixel as -1.
+- Use `SetPixel` to build pictures in code. Use [[PSet]] to draw on the screen.
+
+#### Example
+```basic
+' Set two pixels of a 4 by 4 image and read them back
+Dim pic As Integer = CreateImage(4, 4)
+SetPixel pic, 1, 1, RGB(255, 0, 0)
+SetPixel pic, 2, 2, -1
+SetPixel pic, 9, 9, RGB(0, 0, 255)
+Print GetPixel(pic, 1, 1)
+Print GetPixel(pic, 2, 2)
+Print GetPixel(pic, 0, 0)
+Print GetPixel(pic, 9, 9)
+```
+```output
+ 16711680
+-1
+-1
+-1
+```
+
+```basic runtime-error=5
+' Handle 0 is never a live image
+SetPixel 0, 0, 0, RGB(0, 0, 0)
+```
+
+#### See also
+[[GetPixel]] · [[PSet]] · [[RGB]] · [[CreateImage]] · [[images]]
+
+## Sgn {#ref-sgn}
+
+{{signatures Sgn}}
+
+Returns the sign of *x*: -1 for a negative number, 0 for zero and 1 for a positive number.
+
+#### Parameters
+- *x* — the number. It may be an `Integer`, `Long`, `Single` or `Double`.
+
+#### Returns
+An `Integer`, whatever the type of *x*. `Sgn(2.5)` is 1.
+
+#### Errors
+None.
+
+#### Remarks
+- `Sgn` of not-a-number is 0.
+- [[Abs]] gives the size of a number, and `Sgn` gives its direction.
+
+#### Example
+```basic
+' Sgn gives the sign as an Integer, whatever the number type
+Print Sgn(-7)
+Print Sgn(0)
+Print Sgn(2.5)
+```
+```output
+-1
+ 0
+ 1
+```
+
+#### See also
+[[Abs]] · [[Int]] · [[Fix]] · [[math]]
+
+## Shared {#ref-shared}
+
+*Keyword*
+
+```syntax
+Dim Shared name [As type] [= value]
+[Public | Private | Protected] Shared member
+```
+
+Marks a variable as shared, or a class member as shared. A `Dim Shared` variable is a global. A `Shared` class member exists once for the whole class, not once per object.
+
+#### Parameters
+- *name* — the variable, declared as with [[Dim]].
+- *member* — a field, a property, a `Sub` or `Function`, or an operator. Operators are always shared.
+
+#### Returns
+None.
+
+#### Errors
+- [[WB2209]] when a `Shared` member uses `Me` or an instance member, because it has no object to reach.
+- [[WB2214]] when a modifier is not allowed on the member, for example `Shared Sub New`.
+- A `Shared` initializer in a generic class is not supported in this build.
+
+#### Remarks
+- At the top level of a program, `Dim Shared` and `Dim` declare the same kind of variable: a global that every procedure can read and write. The first example shows this.
+- A `Shared` field or property is reached through the class name or through an object. `Ticket.Issued` and `a.Issued` read the same variable.
+- A `Shared` method runs without an object, so it has no `Me`. Call it through the class name, as in `Ticket.Remaining()`.
+- The initializer of a `Shared` field runs where the class declaration stands in the program.
+- Enum members are always shared constants.
+- Classes are taught in [[classes]], and procedures in [[procedures]].
+
+#### Example
+```basic
+' Dim Shared at the top level: the variable is visible in every procedure
+Dim Shared label As String = "sum"
+Dim total As Integer
+Sub Add(n As Integer)
+    total += n
+End Sub
+Sub Report()
+    Print label; "="; total
+End Sub
+Add 3
+Add 4
+Report
+```
+```output
+sum= 7
+```
+
+A `Shared` field exists once for the class, however many objects the program makes.
+
+```basic
+' Shared fields and methods belong to the class; each object has its own Number
+Class Ticket
+    Public Shared Issued As Integer = 100
+    Public Number As Integer
+    Sub New()
+        Issued += 1
+        Number = Issued
+    End Sub
+    Public Shared Function Remaining() As Integer
+        Return 103 - Issued
+    End Function
+End Class
+Print "start " & Ticket.Issued & " left " & Ticket.Remaining()
+Dim a As New Ticket
+Dim b As New Ticket
+Print a.Number & " " & b.Number & " left " & Ticket.Remaining()
+```
+```output
+start 100 left 3
+101 102 left 1
+```
+
+> [!QBASIC]
+> QBasic needs `DIM SHARED` at the top of the module so that a `SUB` can see a module variable. WasBas procedures see every top-level variable without it, as the first example shows.
+
+#### See also
+[[Dim]] · [[Static]] · [[Class]] · [[Me]] · [[classes]]
+
+## Sin {#ref-sin}
+
+{{signatures Sin}}
+
+Returns the sine of *x*. The angle is in radians, so a full turn is 2 times pi.
+
+#### Parameters
+- *x* — the angle in radians, a `Double`. An `Integer` or `Single` is converted to `Double`.
+
+#### Returns
+A `Double` from -1 to 1.
+
+#### Errors
+None.
+
+#### Remarks
+- WasBas has no built-in constant for pi. Write one yourself, for example `Const Pi = 3.14159265358979`, and convert degrees with `deg * Pi / 180`.
+- The other trigonometric functions are [[Cos]], [[Tan]] and [[Atn]].
+
+#### Example
+```basic
+' Sin of 0 is exactly 0; Sin of 0.5 is about 0.479
+Print Sin(0)
+Print (Sin(0.5) > 0.47) And (Sin(0.5) < 0.48)
+```
+```output
+ 0
+True
+```
+
+#### See also
+[[Cos]] · [[Tan]] · [[Atn]] · [[Sqr]] · [[math]]
+
+## Single {#ref-single}
+
+*Type*
+
+```syntax
+Single
+```
+
+The `Single` type holds a 32-bit floating-point number. A `Single` keeps about seven significant decimal digits, which is less precision than a [[Double]] keeps.
+
+#### Remarks
+- Declare a variable with `Dim x As Single`. Write a literal as a `Single` with the suffix `!`, as in `0.1!`. Convert a value with [[CSng]].
+- A `Single` prints with the fewest digits, up to nine, that still identify its value. A `Single` prints in plain notation for exponents from -5 to 7, and in E notation outside that range.
+- A `Double` prints with the shortest digits that identify its value, in plain notation for exponents from -5 to 15.
+- Storing a `Single` in a `Double` keeps its rounded value, so the extra digits show. The example shows this.
+- Types are taught in [[types]].
+
+#### Example
+```basic
+' A Single keeps about seven digits, so 0.1 read back as a Double shows its rounding
+Dim tenth As Single = 0.1!
+Dim wide As Double = tenth
+Dim big As Single = 123456789
+Print tenth
+Print wide
+Print big
+```
+```output
+ 0.1
+ 0.10000000149011612
+ 1.2345679E+8
+```
+
+#### See also
+[[Double]] · [[Integer]] · [[CSng]] · [[Str]] · [[types]]
+
+## Sleep {#ref-sleep}
+
+{{signatures Sleep}}
+
+Waits for *ms* milliseconds, then goes on with the next statement. Without an argument, `Sleep` waits until a key is pressed.
+
+#### Parameters
+- *ms* — the wait in milliseconds, an `Integer`. The default is -1, which waits for a key. Zero returns at once. Any negative number waits for a key, as -1 does.
+
+#### Returns
+None.
+
+#### Errors
+None.
+
+#### Remarks
+- In a browser, a sleep waits in real time, and the rest of the program and the page keep running meanwhile. A sleep of 200 milliseconds or more shows the program as sleeping in the IDE.
+- A key press ends a `Sleep` that waits for a key. The key is not used up, so [[InKey]] can still read it.
+- In a run without a display, such as the examples of this handbook, `Sleep` does not wait. It moves the clock that [[Timer]] reads forward by *ms*. A `Sleep` without a number returns at once there.
+- `Sleep` is not a frame timer. For animation, call [[Flip]] once per frame, and use [[DeltaTime]] or [[FixedStep]] (see [[time]]).
+
+#### Example
+```basic
+' Sleep 1500 moves the program's clock forward by 1.5 seconds
+Sleep 1500
+Print Timer
+Sleep 250
+Sleep 250
+Print Timer
+```
+```output
+ 1.5
+ 2
+```
+
+A `Sleep` without a number waits for a key in a browser. The handbook's runs do not wait, so the program goes on at once.
+
+```basic
+Print "before"
+Sleep
+Print "after"
+```
+```output
+before
+after
+```
+
+> [!QBASIC]
+> QBasic's `SLEEP` counts seconds, not milliseconds. `SLEEP 1` waits one second in QBasic and one millisecond in WasBas.
+
+#### See also
+[[Timer]] · [[Millisecs]] · [[Flip]] · [[InKey]] · [[time]]
+
+## Sound {#ref-sound}
+
+{{signatures Sound}}
+
+Queues a tone of *freq* hertz that plays for *ms* milliseconds with the wave shape *wave*. Tones play one after another. `Sound` returns at once, so the program does not wait for the tone to end.
+
+#### Parameters
+- *freq* — the frequency in hertz, a `Double`. Zero is a rest, which is silence for *ms* milliseconds. Any other value must be from 20 to 20000.
+- *ms* — the length in milliseconds, an `Integer` from 1 to 10000.
+- *wave* — the wave shape, an optional `Integer` from 0 to 3. The default is 0: 0 is square, 1 is triangle, 2 is sine and 3 is sawtooth.
+
+#### Returns
+None.
+
+#### Errors
+Runtime error 5 (Illegal function call) when *freq* is neither 0 nor from 20 to 20000, when *ms* is outside 1 to 10000, or when *wave* is outside 0 to 3. The tone is not queued. See [[rt5]].
+
+#### Remarks
+- A tone is not a sound handle. It needs no [[LoadSound]] and no [[FreeSound]].
+- [[Beep]] queues a tone of 800 hertz for 250 milliseconds.
+- In a run without a display, the arguments are checked, and no sound plays.
+- [[PlaySound]] plays a sound effect from the project instead, with its own volume, pan and pitch.
+
+#### Example
+```basic
+' Queue four tones, one after another; the program does not wait for them
+Sound 440, 300
+Sound 660, 300, 2
+Sound 0, 100
+Sound 880, 300, 3
+Print "queued"
+```
+```output
+queued
+```
+
+> [!QBASIC]
+> QBasic's `SOUND` takes its length in clock ticks, not milliseconds, and it has no wave argument. WasBas's `Sound` takes milliseconds and the optional wave.
+
+#### See also
+[[Beep]] · [[PlaySound]] · [[LoadSound]] · [[sound]]
+
+## Space {#ref-space}
+
+{{signatures Space}}
+
+Returns a string of *n* spaces. `Space$` is an alias that returns the same text.
+
+#### Parameters
+- *n* — the number of spaces, an `Integer`.
+
+#### Returns
+A `String` of *n* characters. `Space(0)` is the empty string.
+
+#### Errors
+- Runtime error 5 (Illegal function call) when *n* is negative. See [[rt5]].
+- Runtime error 7 (Out of memory) when *n* is more than 16777216, the longest string a program can make. See [[rt7]].
+
+#### Remarks
+- `Space(n)` is the same as `String(n, 32)`, because code unit 32 is the space. See [[String]].
+- Use `Space` to pad text to a column width, as the example does.
+
+#### Example
+```basic
+' Space pads a label to a fixed width
+Dim label As String = "Score"
+Print "[" & Space(3) & label & "]"
+Print "[" & Space$(0) & "]"
+```
+```output
+[   Score]
+[]
+```
+
+```basic runtime-error=5
+' A negative count of spaces is an illegal function call
+Dim count As Integer = -1
+Print "before"
+Print Space(count)
+```
+```output
+before
+```
+
+#### See also
+[[String]] · [[Len]] · [[Str]] · [[strings]]
+
+## Sqr {#ref-sqr}
+
+{{signatures Sqr}}
+
+Returns the square root of *x*.
+
+#### Parameters
+- *x* — the number to take the root of, a `Double`. An `Integer` is converted to `Double`.
+
+#### Returns
+A `Double`. The root of 16 is the `Double` 4.
+
+#### Errors
+Runtime error 5 (Illegal function call) when *x* is negative or not a number. See [[rt5]].
+
+#### Remarks
+- `Sqr(0)` is 0.
+- Test a number for being negative before you take its root, so that the program never raises the error.
+
+#### Example
+```basic
+' The root of 16 is exact; the root of 2 is between 1.41 and 1.42
+Print Sqr(16)
+Print (Sqr(2) > 1.41) And (Sqr(2) < 1.42)
+```
+```output
+ 4
+True
+```
+
+```basic runtime-error=5
+' The root of a negative number is not a real number
+Dim x As Double = -4
+Print Sqr(x)
+```
+
+#### See also
+[[Sin]] · [[Abs]] · [[Int]] · [[math]]
+
+## Stack {#cls-stack}
+
+```syntax
+Dim name As New Stack(Of T)
+```
+
+`Stack(Of T)` is a prelude class: a last-in, first-out collection. [[Stack.Push]] puts an item on top. [[Stack.Pop]] takes the top item off. [[Stack.Peek]] reads the top item and leaves it in place.
+
+The stack keeps its items in an array that grows as needed. [[Stack.Push]] and [[Stack.Pop]] take constant time, except that when the array has to grow, a push copies the stored items into the larger array.
+
+#### Parameters
+The class is generic. *T* is the type of the items, as in `Stack(Of String)`.
+
+#### Returns
+None.
+
+#### Errors
+None of its own. The members listed below describe their errors.
+
+#### Remarks
+- The item pushed last is the first one popped.
+- A stack grows as items are pushed. Popping lowers [[Stack.Count]] but does not give back the memory of the array.
+- [[collections]] teaches the collection classes.
+
+#### Example
+```basic
+' A stack returns the last item pushed first
+Dim plates As New Stack(Of String)
+plates.Push("red")
+plates.Push("green")
+plates.Push("blue")
+Print "top " & plates.Peek() & " size " & plates.Count
+Dim popped As String
+Do While plates.Count > 0
+    popped &= " " & plates.Pop()
+Loop
+Print "popped" & popped
+```
+```output
+top blue size 3
+popped blue green red
+```
+
+#### See also
+[[Queue]] · [[List]] · [[Set]] · [[collections]] · [[generics]]
+
+### Stack.New {#cls-stack-new}
+
+```syntax
+Dim name As New Stack(Of T)
+```
+
+Creates an empty stack. `New` is the constructor, and it stands in the `Dim` that declares the stack.
+
+#### Parameters
+None.
+
+#### Returns
+A new `Stack(Of T)` with no items.
+
+#### Errors
+None.
+
+#### Remarks
+- A new stack has a [[Stack.Count]] of 0.
+
+#### Example
+```basic
+' A new stack is empty
+Dim plates As New Stack(Of String)
+Print "size:"; plates.Count
+```
+```output
+size: 0
+```
+
+#### See also
+[[Stack]] · [[New]] · [[generics]]
+
+### Stack.Clear {#cls-stack-clear}
+
+```syntax
+name.Clear()
+```
+
+Removes every item from the stack. The stack stays usable.
+
+#### Parameters
+None.
+
+#### Returns
+None.
+
+#### Errors
+None.
+
+#### Remarks
+- After `Clear`, [[Stack.Count]] is 0.
+
+#### Example
+```basic
+Dim plates As New Stack(Of String)
+plates.Push("red")
+plates.Clear()
+Print "size:"; plates.Count
+```
+```output
+size: 0
+```
+
+#### See also
+[[Stack]] · [[Stack.Count]]
+
+### Stack.Count {#cls-stack-count}
+
+```syntax
+name.Count
+```
+
+The number of items on the stack, as an `Integer`.
+
+#### Parameters
+None. `Count` is a read-only property, so it is written without parentheses.
+
+#### Returns
+An `Integer`.
+
+#### Errors
+None.
+
+#### Remarks
+- `Count` goes up with each [[Stack.Push]] and down with each [[Stack.Pop]].
+
+#### Example
+```basic
+Dim plates As New Stack(Of String)
+plates.Push("red")
+plates.Push("blue")
+Print "items:"; plates.Count
+```
+```output
+items: 2
+```
+
+#### See also
+[[Stack]] · [[Stack.Push]] · [[Stack.Pop]]
+
+### Stack.Peek {#cls-stack-peek}
+
+```syntax
+name.Peek() As T
+```
+
+Returns the top item without taking it off the stack.
+
+#### Parameters
+None.
+
+#### Returns
+A value of type *T*: the item pushed last that has not been popped.
+
+#### Errors
+Runtime error 5 (Illegal function call) when the stack is empty. See [[rt5]].
+
+#### Remarks
+- `Peek` does not change the stack, so [[Stack.Count]] stays the same.
+
+#### Example
+```basic
+Dim plates As New Stack(Of String)
+plates.Push("red")
+plates.Push("green")
+Print "top: "; plates.Peek()
+Print "size:"; plates.Count
+```
+```output
+top: green
+size: 2
+```
+
+#### See also
+[[Stack]] · [[Stack.Pop]] · [[Stack.Push]]
+
+### Stack.Pop {#cls-stack-pop}
+
+```syntax
+name.Pop() As T
+```
+
+Takes the top item off the stack and returns it.
+
+#### Parameters
+None.
+
+#### Returns
+A value of type *T*: the item that was on top.
+
+#### Errors
+Runtime error 5 (Illegal function call) when the stack is empty. See [[rt5]].
+
+#### Remarks
+- Each `Pop` lowers [[Stack.Count]] by one.
+- Test [[Stack.Count]] before popping when the stack might be empty.
+
+#### Example
+```basic
+Dim plates As New Stack(Of String)
+plates.Push("red")
+plates.Push("green")
+Print plates.Pop()
+Print plates.Pop()
+```
+```output
+green
+red
+```
+
+```basic runtime-error=5
+' Pop on an empty stack is illegal
+Dim plates As New Stack(Of String)
+Print "about to pop"
+Print plates.Pop()
+```
+```output
+about to pop
+```
+
+#### See also
+[[Stack]] · [[Stack.Peek]] · [[Stack.Push]]
+
+### Stack.Push {#cls-stack-push}
+
+```syntax
+name.Push(item)
+```
+
+Puts *item* on top of the stack.
+
+#### Parameters
+- *item* — the value to push, of type *T*.
+
+#### Returns
+None.
+
+#### Errors
+None.
+
+#### Remarks
+- Pushing grows the stack when its array is full. The growth copies the stored items, as the class overview describes.
+
+#### Example
+```basic
+Dim plates As New Stack(Of String)
+plates.Push("red")
+plates.Push("green")
+Print "size:"; plates.Count
+```
+```output
+size: 2
+```
+
+#### See also
+[[Stack]] · [[Stack.Pop]] · [[Stack.Peek]]
+
+## static {#ref-static}
+
+*Statement*
+
+```syntax
+Static *name* [As *type*] [= *constant*]
+```
+
+Declares a local variable of a [[Sub]] or a [[Function]] that keeps its value from one call to the next. Its initial value is a constant, and it is set once, when the program starts.
+
+#### Parameters
+- *name* — the variable name. The variable is local to the procedure in which it stands.
+- *type* — the type of the variable. It may be left out when *constant* gives one.
+- *constant* — the initial value, a constant expression such as `100`, or a name made with [[Const]].
+
+#### Errors
+- [[WB2016]] when `Static` stands outside a `Sub` or `Function`.
+- [[WB2112]] when the initial value is not a constant expression.
+- [[WB2009]] when neither *type* nor *constant* is given.
+
+#### Remarks
+- Without an initial value, the variable starts with the default value of its type: 0, the empty string or `False`.
+- Each procedure has its own static variables. Two procedures that each declare a `Static` of the same name keep separate values.
+- A recursive call uses the same static variable, because the variable belongs to the procedure and not to one call.
+- A static variable keeps its value for the whole run. Use [[Dim]] for a variable that starts again on every call.
+- Procedures are taught in [[procedures]].
+
+#### Example
+```basic
+' Static locals keep their values between calls
+Function NextId() As Integer
+    Static counter As Integer = 100
+    counter += 1
+    Return counter
+End Function
+Sub Tick()
+    Static n As Integer
+    n += 1
+    Print "tick"; n
+End Sub
+Print NextId(); NextId(); NextId()
+Tick
+Tick
+```
+```output
+ 101 102 103
+tick 1
+tick 2
+```
+
+> [!QBASIC]
+> QBasic's `STATIC` takes no initial value, so the program sets the value on the first call. WasBas takes a constant as the initial value.
+
+#### See also
+[[Dim]] · [[Shared]] · [[Sub]] · [[Function]] · [[procedures]]
+
+## Step {#ref-step}
+
+*Keyword*
+
+```syntax
+For *counter* = *start* To *end* Step *step*
+    *statements*
+Next
+```
+
+`Step` is a keyword of [[For]]. It sets the amount by which *counter* changes after each pass. It is optional, and it follows the *end* value.
+
+#### Parameters
+- *step* — the amount to add to the counter after each pass. It is evaluated once, before the first pass, and converted to the type of the counter. Without `Step`, the amount is 1.
+
+#### Errors
+None of its own. A `Step` of 0 is not an error, but it never ends the loop (see the remarks).
+
+#### Remarks
+- A negative *step* counts down. The loop then runs while the counter is at least *end*.
+- A fractional *step* is allowed when the counter is a `Single` or a `Double`.
+- `Step 0` never moves the counter, so the loop runs forever unless *start* is already past *end*.
+- The rest of the loop's rules, including the value of the counter after `Next`, are in [[For]].
+
+#### Example
+```basic
+' Step counts down by 2, then goes up by 0.5 with a Double counter
+Dim n As Integer
+For n = 10 To 0 Step -2
+    Print n;
+Next
+Print
+Dim x As Double
+For x = 0 To 1 Step 0.5
+    Print x;
+Next
+Print
+```
+```output
+ 10 8 6 4 2 0
+ 0 0.5 1
+```
+
+#### See also
+[[For]] · [[To]] · [[Next]] · [[loops]]
+
+## Stop {#ref-stop}
+
+*Statement*
+
+```syntax
+Stop
+```
+
+`Stop` is a statement of the language, but this build generates no code for it. It does not pause the program, and it does not end it. The program goes on with the next statement.
+
+#### Parameters
+None.
+
+#### Errors
+None.
+
+#### Remarks
+- The parser accepts `Stop` wherever a statement can stand, and the checker reports nothing for it. The code generator emits no instructions for it, so a `Stop` costs nothing when the program runs.
+- The IDE's Stop button, with the Shift+F5 key, ends a run. That is a command of the IDE, not this statement.
+- To end a program, use [[End]]. The program structure is taught in [[structure]].
+
+#### Example
+```basic
+' Stop does nothing in this build; the program runs to the end
+Print "one"
+Stop
+Print "two"
+```
+```output
+one
+two
+```
+
+> [!QBASIC]
+> In QBasic, `STOP` halts the program and returns to the editor. WasBas's `Stop` does nothing, so a program that must halt uses [[End]].
+
+#### See also
+[[End]] · [[structure]]
+
+## StopSound {#ref-stopsound}
+
+{{signatures StopSound}}
+
+Stops every voice of the sound *snd* that is playing. The sound stays loaded, so [[PlaySound]] can start it again. To release the sound, use [[FreeSound]].
+
+#### Parameters
+- *snd* — a handle that [[LoadSound]] returned.
+
+#### Returns
+None.
+
+#### Errors
+Runtime error 5 (Illegal function call) when *snd* is not a live sound: 0, a number that was never returned, or a sound that has been freed. See [[rt5]].
+
+#### Remarks
+- A sound can play several times at once, and each playing copy is a voice. `StopSound` stops all of them.
+- When nothing is playing, `StopSound` does nothing and raises no error.
+
+#### Example
+```basic runtime-error=5
+' Handle 0 is never a live sound
+Print "stopping"
+StopSound 0
+```
+```output
+stopping
+```
+
+The next program needs a sound file, so the handbook does not run it. The file `assets/hit.wav` must be in the project.
+
+```basic no-run
+' Start a sound effect, let it play for half a second, then stop it
+Dim hit As Integer = LoadSound("assets/hit.wav")
+PlaySound hit
+Sleep 500
+StopSound hit
+Print "stopped; the sound is still loaded"
+```
+
+#### See also
+[[PlaySound]] · [[LoadSound]] · [[FreeSound]] · [[Sound]]
+
+## Str {#ref-str}
+
+{{signatures Str}}
+
+Converts a number or a Boolean to text. `Str$` is an alias that returns the same text.
+
+#### Parameters
+- *x* — the value to convert: an `Integer`, `Long`, `Single`, `Double` or `Boolean`.
+
+#### Returns
+A `String`. `Str(True)` is `"True"`, and `Str(False)` is `"False"`.
+
+#### Errors
+None.
+
+#### Remarks
+- The text has no leading space. [[Print]] writes a space before a positive number, so `Print 5` shows ` 5`, while `Str(5)` is `"5"`.
+- A negative number starts with a minus sign.
+- A `Single` is written with the digits described in [[Single]]. A `Double` is written with the shortest digits that identify it.
+- To read text back as a number, use [[Val]]. [[String]] makes text from a character code, not from a number.
+
+#### Example
+```basic
+' Str gives text without the leading space that Print adds
+Print "[" & Str(42) & "]"
+Print "[" & Str(-3.5) & "]"
+Print Str(True) & " " & Str(False)
+Dim wide As Double = 1
+Print "[" & Str(wide / 8) & "]"
+```
+```output
+[42]
+[-3.5]
+True False
+[0.125]
+```
+
+> [!QBASIC]
+> QBasic's `STR$` puts a leading space before a positive number. WasBas's `Str` does not add one.
+
+#### See also
+[[Val]] · [[Print]] · [[Single]] · [[String]] · [[strings]]
+
+## String {#ref-string}
+
+{{signatures String}}
+
+Returns a string of *n* copies of one character. `String$` is an alias that returns the same text.
+
+#### Parameters
+- *n* — the number of characters, an `Integer`.
+- *code* — the character, as a UTF-16 code unit from 0 to 65535. The overload with *code* takes an `Integer`.
+- *s* — a `String` whose first code unit is repeated. The overload with *s* takes a `String`, and only its first code unit is used.
+
+#### Returns
+A `String` of *n* code units. `String(0, 65)` is the empty string.
+
+#### Errors
+- Runtime error 5 (Illegal function call) when *n* is negative, when *code* is outside 0 to 65535, or when *s* is empty. See [[rt5]].
+- Runtime error 7 (Out of memory) when *n* is more than 16777216. See [[rt7]].
+
+#### Remarks
+- A code unit is one unit of UTF-16. Most characters are one unit, and characters beyond the basic plane take two. [[Len]] counts in the same units.
+- [[Chr]] returns a one-character string for a code, and [[Asc]] returns the code of the first character.
+- [[Space]] is the same as `String` with the code 32.
+
+#### Example
+```basic
+' String repeats a code unit, or the first unit of a text
+Print String(5, 42)
+Print String(3, "ab")
+Print "[" & String$(0, 65) & "]"
+```
+```output
+*****
+aaa
+[]
+```
+
+#### See also
+[[Space]] · [[Chr]] · [[Asc]] · [[Len]] · [[strings]]
+
+## Sub {#ref-sub}
+
+*Statement*
+
+```syntax
+[{Public | Private}] Sub *name*[(Of *T*, ...)][([*parameter*, ...])]
+    *statements*
+End Sub
+```
+
+Declares a procedure that runs statements and returns no value. Call it by its name, with the arguments after the name and no parentheses, as in `Greet "Ada", 2`.
+
+#### Parameters
+- *name* — the name of the Sub. Inside a [[Class]], `Sub New` is the constructor, as taught in [[New]].
+- *T* — the type parameters of a generic Sub that stands at the top level of the program.
+- *parameter* — `[Optional] [ByVal | ByRef] name[()] As type [= default]`. Parameters are [[ByVal]] unless they are marked [[ByRef]], and an [[Optional]] parameter needs a constant default.
+
+#### Returns
+None. A `Sub` has no `As` clause. Use [[Function]] to return a value.
+
+#### Errors
+- [[WB2005]] when the call of a Sub is used as a value.
+- [[WB1019]] when a Sub is declared inside another procedure or inside a block of statements.
+- Runtime error 28 (Out of stack space) when calls nest too deeply, for example when a Sub calls itself without an end. A program cannot catch this error with [[Try]]. See [[rt28]].
+
+#### Remarks
+- A Sub can stand anywhere in the file. It runs only when it is called, and it may call itself.
+- `Exit Sub` ends the Sub early. A [[Return]] with no value does the same.
+- In a module other than the main file, `Public Sub` makes the Sub visible to the other files of the program.
+- Inside a [[Class]] or a [[Type]], a Sub is a method.
+- `Sub(...)` written inside an expression, with no name, is a lambda. Lambdas are taught in [[lambdas]].
+- Procedures are taught in [[procedures]].
+
+#### Example
+```basic
+' A Sub prints a line; the arguments follow its name without parentheses
+Sub Greet(name As String, times As Integer)
+    Dim i As Integer
+    For i = 1 To times
+        Print "Hello, "; name
+    Next
+End Sub
+Greet "Ada", 2
+Greet "Ben", 1
+```
+```output
+Hello, Ada
+Hello, Ada
+Hello, Ben
+```
+
+#### See also
+[[Function]] · [[Return]] · [[Exit]] · [[Static]] · [[Optional]] · [[ByRef]] · [[procedures]] · [[lambdas]]

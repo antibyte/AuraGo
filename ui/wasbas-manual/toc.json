@@ -5410,6 +5410,210 @@
               "level": 3
             }
           ]
+        },
+        {
+          "id": "reference-s",
+          "label": "Reference S",
+          "title": "Screen to Sub",
+          "summary": "The keywords, builtins and prelude classes from Screen to Sub, with their forms, rules and examples.",
+          "file": "chapters/reference-s.html",
+          "sections": [
+            {
+              "id": "ref-screen",
+              "title": "Screen",
+              "level": 2
+            },
+            {
+              "id": "ref-screenheight",
+              "title": "ScreenHeight",
+              "level": 2
+            },
+            {
+              "id": "ref-screenwidth",
+              "title": "ScreenWidth",
+              "level": 2
+            },
+            {
+              "id": "ref-select",
+              "title": "Select",
+              "level": 2
+            },
+            {
+              "id": "cls-set",
+              "title": "Set",
+              "level": 2
+            },
+            {
+              "id": "cls-set-new",
+              "title": "Set.New",
+              "level": 3
+            },
+            {
+              "id": "cls-set-add",
+              "title": "Set.Add",
+              "level": 3
+            },
+            {
+              "id": "cls-set-clear",
+              "title": "Set.Clear",
+              "level": 3
+            },
+            {
+              "id": "cls-set-contains",
+              "title": "Set.Contains",
+              "level": 3
+            },
+            {
+              "id": "cls-set-count",
+              "title": "Set.Count",
+              "level": 3
+            },
+            {
+              "id": "cls-set-remove",
+              "title": "Set.Remove",
+              "level": 3
+            },
+            {
+              "id": "cls-set-tolist",
+              "title": "Set.ToList",
+              "level": 3
+            },
+            {
+              "id": "ref-setalpha",
+              "title": "SetAlpha",
+              "level": 2
+            },
+            {
+              "id": "ref-setblend",
+              "title": "SetBlend",
+              "level": 2
+            },
+            {
+              "id": "ref-setfps",
+              "title": "SetFPS",
+              "level": 2
+            },
+            {
+              "id": "ref-setframes",
+              "title": "SetFrames",
+              "level": 2
+            },
+            {
+              "id": "ref-setpixel",
+              "title": "SetPixel",
+              "level": 2
+            },
+            {
+              "id": "ref-sgn",
+              "title": "Sgn",
+              "level": 2
+            },
+            {
+              "id": "ref-shared",
+              "title": "Shared",
+              "level": 2
+            },
+            {
+              "id": "ref-sin",
+              "title": "Sin",
+              "level": 2
+            },
+            {
+              "id": "ref-single",
+              "title": "Single",
+              "level": 2
+            },
+            {
+              "id": "ref-sleep",
+              "title": "Sleep",
+              "level": 2
+            },
+            {
+              "id": "ref-sound",
+              "title": "Sound",
+              "level": 2
+            },
+            {
+              "id": "ref-space",
+              "title": "Space",
+              "level": 2
+            },
+            {
+              "id": "ref-sqr",
+              "title": "Sqr",
+              "level": 2
+            },
+            {
+              "id": "cls-stack",
+              "title": "Stack",
+              "level": 2
+            },
+            {
+              "id": "cls-stack-new",
+              "title": "Stack.New",
+              "level": 3
+            },
+            {
+              "id": "cls-stack-clear",
+              "title": "Stack.Clear",
+              "level": 3
+            },
+            {
+              "id": "cls-stack-count",
+              "title": "Stack.Count",
+              "level": 3
+            },
+            {
+              "id": "cls-stack-peek",
+              "title": "Stack.Peek",
+              "level": 3
+            },
+            {
+              "id": "cls-stack-pop",
+              "title": "Stack.Pop",
+              "level": 3
+            },
+            {
+              "id": "cls-stack-push",
+              "title": "Stack.Push",
+              "level": 3
+            },
+            {
+              "id": "ref-static",
+              "title": "static",
+              "level": 2
+            },
+            {
+              "id": "ref-step",
+              "title": "Step",
+              "level": 2
+            },
+            {
+              "id": "ref-stop",
+              "title": "Stop",
+              "level": 2
+            },
+            {
+              "id": "ref-stopsound",
+              "title": "StopSound",
+              "level": 2
+            },
+            {
+              "id": "ref-str",
+              "title": "Str",
+              "level": 2
+            },
+            {
+              "id": "ref-string",
+              "title": "String",
+              "level": 2
+            },
+            {
+              "id": "ref-sub",
+              "title": "Sub",
+              "level": 2
+            }
+          ]
         }
       ]
     },

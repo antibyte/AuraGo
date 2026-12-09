@@ -48,17 +48,17 @@ name, and this book uses the plain names.</p>
 <td>the text with every match of one part replaced</td>
 </tr>
 <tr>
-<td>String</td>
+<td><a class="wbm-xref" href="#ref-string" data-anchor="ref-string">String</a></td>
 <td><code>String</code></td>
 <td>a text made of one character repeated</td>
 </tr>
 <tr>
-<td>Space</td>
+<td><a class="wbm-xref" href="#ref-space" data-anchor="ref-space">Space</a></td>
 <td><code>String</code></td>
 <td>a text made of spaces</td>
 </tr>
 <tr>
-<td>Str</td>
+<td><a class="wbm-xref" href="#ref-str" data-anchor="ref-str">Str</a></td>
 <td><code>String</code></td>
 <td>a number or a Boolean value as text</td>
 </tr>
@@ -198,7 +198,7 @@ bb
 <p>In the third line the two pairs of &quot;a&quot; each form one match, so the result has two &quot;b&quot;. The last line shows a rule that
 is easy to forget: an empty text to find changes nothing, and the result is the original text.</p>
 <h2 id="strings--repeating-characters-and-spaces">Repeating characters and spaces</h2>
-<p>String returns a text made of one character repeated, and Space returns a text made of spaces. String
+<p><a class="wbm-xref" href="#ref-string" data-anchor="ref-string">String</a> returns a text made of one character repeated, and <a class="wbm-xref" href="#ref-space" data-anchor="ref-space">Space</a> returns a text made of spaces. <a class="wbm-xref" href="#ref-string" data-anchor="ref-string">String</a>
 takes the count first and then either a code or a text. From a text it uses the first character:</p>
 <figure class="wbm-example" data-example="strings-7" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A box around a title</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
@@ -213,9 +213,9 @@ takes the count first and then either a code or a text. From a text it uses the 
 **********</pre>
 </figure>
 <p>The frame is four characters wider than the title, so <code>Len(title) + 4</code> gives the width of the edge. The count of
-String and Space may be 0, which gives an empty text.</p>
+<a class="wbm-xref" href="#ref-string" data-anchor="ref-string">String</a> and <a class="wbm-xref" href="#ref-space" data-anchor="ref-space">Space</a> may be 0, which gives an empty text.</p>
 <h2 id="strings--numbers-as-text">Numbers as text</h2>
-<p>Str converts a number or a Boolean value into text, and Val goes the other way. Val reads a number from
+<p><a class="wbm-xref" href="#ref-str" data-anchor="ref-str">Str</a> converts a number or a Boolean value into text, and Val goes the other way. Val reads a number from
 the start of a text and ignores everything after it. The example shows both:</p>
 <figure class="wbm-example" data-example="strings-8" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Numbers as text</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
@@ -235,7 +235,7 @@ flag: True
  18
  0</pre>
 </figure>
-<p>Str and <code>&amp;</code> both give text without a leading space, so <code>&quot;twice: &quot; &amp; Str(count * 2)</code> has no gap after the colon.
+<p><a class="wbm-xref" href="#ref-str" data-anchor="ref-str">Str</a> and <code>&amp;</code> both give text without a leading space, so <code>&quot;twice: &quot; &amp; Str(count * 2)</code> has no gap after the colon.
 The last three lines are numbers, and <code>Print</code> writes a space in front of every non-negative number. That is why they
 begin with a space.</p>
 <p>Val stops at the first character that cannot be part of a number, and it returns 0 when the text starts with no
@@ -262,7 +262,7 @@ that starts with <code>E</code>, <code>e</code>, <code>D</code> or <code>d</code
 </figure>
 <h2 id="strings--how-numbers-print">How numbers print</h2>
 <p><code>Print</code> and <code>&amp;</code> do not show numbers in the same way. <code>Print</code> writes a space in front of every number that is not
-negative, so that the numbers of a list stay apart. <code>&amp;</code> and Str write the number as it is. The example puts the two
+negative, so that the numbers of a list stay apart. <code>&amp;</code> and <a class="wbm-xref" href="#ref-str" data-anchor="ref-str">Str</a> write the number as it is. The example puts the two
 side by side:</p>
 <figure class="wbm-example" data-example="strings-10" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Print adds a space, Str does not</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
@@ -340,8 +340,8 @@ shorter:</p>
 <p>The <code>Single</code> values print with the fewest digits that give the same <code>Single</code> back, which is why <code>a + b</code> shows 0.3.
 The <code>Double</code> in the last line keeps its full precision.</p>
 <h2 id="strings--padding-numbers-in-columns">Padding numbers in columns</h2>
-<p>WasBas has no format function. To line up numbers, convert each one with Str, measure the text with <a class="wbm-xref" href="#ref-len" data-anchor="ref-len">Len</a> and
-put the right number of spaces in front with Space:</p>
+<p>WasBas has no format function. To line up numbers, convert each one with <a class="wbm-xref" href="#ref-str" data-anchor="ref-str">Str</a>, measure the text with <a class="wbm-xref" href="#ref-len" data-anchor="ref-len">Len</a> and
+put the right number of spaces in front with <a class="wbm-xref" href="#ref-space" data-anchor="ref-space">Space</a>:</p>
 <figure class="wbm-example" data-example="strings-13" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Right-aligning a column</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Right-align three numbers in a column six characters wide</span>
@@ -449,7 +449,7 @@ trusting Val to report bad input. The first one is a compile error, because <a c
 <span class="hl-kw">Print</span> <span class="hl-fn">Len</span>(total)</code></pre>
 <p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2011</code>.</p>
 </figure>
-<p>The fix is to convert the number first. Str turns it into text, and then <a class="wbm-xref" href="#ref-len" data-anchor="ref-len">Len</a> can measure it:</p>
+<p>The fix is to convert the number first. <a class="wbm-xref" href="#ref-str" data-anchor="ref-str">Str</a> turns it into text, and then <a class="wbm-xref" href="#ref-len" data-anchor="ref-len">Len</a> can measure it:</p>
 <figure class="wbm-example" data-example="strings-18" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Measuring the digits</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Str turns the number into text, and Len counts its characters</span>
@@ -457,7 +457,7 @@ trusting Val to report bad input. The first one is a compile error, because <a c
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;digits: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Len</span>(<span class="hl-fn">Str</span>(total))</code></pre>
 <pre class="wbm-output">digits: 5</pre>
 </figure>
-<p>The second mistake is a count below zero. <a class="wbm-xref" href="#ref-left" data-anchor="ref-left">Left</a>, <a class="wbm-xref" href="#ref-right" data-anchor="ref-right">Right</a>, <a class="wbm-xref" href="#ref-mid" data-anchor="ref-mid">Mid</a> with a length, Space and String stop the
+<p>The second mistake is a count below zero. <a class="wbm-xref" href="#ref-left" data-anchor="ref-left">Left</a>, <a class="wbm-xref" href="#ref-right" data-anchor="ref-right">Right</a>, <a class="wbm-xref" href="#ref-mid" data-anchor="ref-mid">Mid</a> with a length, <a class="wbm-xref" href="#ref-space" data-anchor="ref-space">Space</a> and <a class="wbm-xref" href="#ref-string" data-anchor="ref-string">String</a> stop the
 program with runtime error 5, &quot;Illegal function call&quot;. The same error comes from <a class="wbm-xref" href="#ref-mid" data-anchor="ref-mid">Mid</a> with a start below 1, from
 <a class="wbm-xref" href="#ref-asc" data-anchor="ref-asc">Asc</a> of an empty text, from <a class="wbm-xref" href="#ref-chr" data-anchor="ref-chr">Chr</a> with a code outside the range 0 to 65535. The program prints what it has printed up to that point:</p>
 <figure class="wbm-example" data-example="strings-19" data-mode="runtime-error">
@@ -482,20 +482,20 @@ is listed as rt5 in the runtime error appendix.</p>
  12</pre>
 </figure>
 <p>If the input has to be a number, check it before you trust the result, for example by comparing the text with
-Str of the number you get back.</p>
+<a class="wbm-xref" href="#ref-str" data-anchor="ref-str">Str</a> of the number you get back.</p>
 <h2 id="strings--summary">Summary</h2>
 <ul>
 <li><a class="wbm-xref" href="#ref-len" data-anchor="ref-len">Len</a> counts the code units of a string. UCase and <a class="wbm-xref" href="#ref-lcase" data-anchor="ref-lcase">LCase</a> change the case of ASCII and Latin-1 letters only.</li>
 <li>Trim, <a class="wbm-xref" href="#ref-ltrim" data-anchor="ref-ltrim">LTrim</a> and <a class="wbm-xref" href="#ref-rtrim" data-anchor="ref-rtrim">RTrim</a> remove spaces only, never tabs.</li>
 <li><a class="wbm-xref" href="#ref-left" data-anchor="ref-left">Left</a>, <a class="wbm-xref" href="#ref-right" data-anchor="ref-right">Right</a> and <a class="wbm-xref" href="#ref-mid" data-anchor="ref-mid">Mid</a> cut out parts. A count below zero is error 5.</li>
 <li><a class="wbm-xref" href="#ref-instr" data-anchor="ref-instr">InStr</a> finds a text and returns its position, or 0. <a class="wbm-xref" href="#ref-replace" data-anchor="ref-replace">Replace</a> replaces every match from left to right.</li>
-<li>String repeats a character and Space makes spaces.</li>
-<li>Str converts a number or a Boolean value to text without a leading space. Val reads the number at the start of
+<li><a class="wbm-xref" href="#ref-string" data-anchor="ref-string">String</a> repeats a character and <a class="wbm-xref" href="#ref-space" data-anchor="ref-space">Space</a> makes spaces.</li>
+<li><a class="wbm-xref" href="#ref-str" data-anchor="ref-str">Str</a> converts a number or a Boolean value to text without a leading space. Val reads the number at the start of
 a text and returns 0 when there is none.</li>
-<li><code>Print</code> writes a space in front of a non-negative number. <code>&amp;</code> and Str do not.</li>
+<li><code>Print</code> writes a space in front of a non-negative number. <code>&amp;</code> and <a class="wbm-xref" href="#ref-str" data-anchor="ref-str">Str</a> do not.</li>
 <li><a class="wbm-xref" href="#ref-asc" data-anchor="ref-asc">Asc</a> and <a class="wbm-xref" href="#ref-chr" data-anchor="ref-chr">Chr</a> convert between characters and codes. <a class="wbm-xref" href="#ref-crlf" data-anchor="ref-crlf">CRLF</a>, <a class="wbm-xref" href="#ref-lf" data-anchor="ref-lf">LF</a>, TAB and <a class="wbm-xref" href="#ref-quote" data-anchor="ref-quote">QUOTE</a> are constants.</li>
 </ul>
-<p>The reference entries <a class="wbm-xref" href="#ref-len" data-anchor="ref-len">Len</a>, <a class="wbm-xref" href="#ref-mid" data-anchor="ref-mid">Mid</a>, <a class="wbm-xref" href="#ref-instr" data-anchor="ref-instr">InStr</a> and Str list every parameter and error of these functions.</p>
+<p>The reference entries <a class="wbm-xref" href="#ref-len" data-anchor="ref-len">Len</a>, <a class="wbm-xref" href="#ref-mid" data-anchor="ref-mid">Mid</a>, <a class="wbm-xref" href="#ref-instr" data-anchor="ref-instr">InStr</a> and <a class="wbm-xref" href="#ref-str" data-anchor="ref-str">Str</a> list every parameter and error of these functions.</p>
 <h2 id="strings--exercises">Exercises</h2>
 <ol>
 <li>Print the text <code>wasbas</code> in capitals on one line, and its length on the next line, as <code>length: 6</code>.</li>
@@ -504,7 +504,7 @@ the value on two lines. Use <a class="wbm-xref" href="#ref-instr" data-anchor="r
 <li>Count how many times the letter <code>a</code> appears in <code>banana</code>. Use a loop with <a class="wbm-xref" href="#ref-instr" data-anchor="ref-instr">InStr</a>, as in the section on finding
 text, and print <code>a appears 3 times</code>.</li>
 <li>Print a frame around the word <code>Hi</code>: a line of stars, a line with the word between two stars and a line of stars.
-Make the frame with String and the width with <a class="wbm-xref" href="#ref-len" data-anchor="ref-len">Len</a>.</li>
+Make the frame with <a class="wbm-xref" href="#ref-string" data-anchor="ref-string">String</a> and the width with <a class="wbm-xref" href="#ref-len" data-anchor="ref-len">Len</a>.</li>
 <li>The text <code>2026</code> holds a year. Use Val to read it, add 1 and print <code>next year: 2027</code>.</li>
 </ol>
 <h2 id="strings--solutions">Solutions</h2>

@@ -7601,6 +7601,1074 @@
       "chapter": "reference-r",
       "title": "See also"
     },
+    "reference-s": {
+      "chapter": "reference-s",
+      "title": "Screen to Sub"
+    },
+    "ref-screen": {
+      "chapter": "reference-s",
+      "title": "Screen"
+    },
+    "ref-screen--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "ref-screen--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "ref-screen--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-screen--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-screen--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "ref-screenheight": {
+      "chapter": "reference-s",
+      "title": "ScreenHeight"
+    },
+    "ref-screenheight--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "ref-screenheight--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "ref-screenheight--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "ref-screenheight--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-screenheight--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-screenheight--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "ref-screenwidth": {
+      "chapter": "reference-s",
+      "title": "ScreenWidth"
+    },
+    "ref-screenwidth--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "ref-screenwidth--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "ref-screenwidth--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "ref-screenwidth--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-screenwidth--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-screenwidth--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "ref-select": {
+      "chapter": "reference-s",
+      "title": "Select"
+    },
+    "ref-select--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "ref-select--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "ref-select--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "ref-select--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-select--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-select--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "cls-set": {
+      "chapter": "reference-s",
+      "title": "Set"
+    },
+    "cls-set--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "cls-set--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "cls-set--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "cls-set--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "cls-set--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "cls-set--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "cls-set-new": {
+      "chapter": "reference-s",
+      "title": "Set.New"
+    },
+    "cls-set-new--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "cls-set-new--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "cls-set-new--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "cls-set-new--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "cls-set-new--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "cls-set-new--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "cls-set-add": {
+      "chapter": "reference-s",
+      "title": "Set.Add"
+    },
+    "cls-set-add--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "cls-set-add--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "cls-set-add--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "cls-set-add--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "cls-set-add--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "cls-set-add--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "cls-set-clear": {
+      "chapter": "reference-s",
+      "title": "Set.Clear"
+    },
+    "cls-set-clear--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "cls-set-clear--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "cls-set-clear--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "cls-set-clear--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "cls-set-clear--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "cls-set-clear--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "cls-set-contains": {
+      "chapter": "reference-s",
+      "title": "Set.Contains"
+    },
+    "cls-set-contains--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "cls-set-contains--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "cls-set-contains--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "cls-set-contains--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "cls-set-contains--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "cls-set-contains--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "cls-set-count": {
+      "chapter": "reference-s",
+      "title": "Set.Count"
+    },
+    "cls-set-count--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "cls-set-count--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "cls-set-count--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "cls-set-count--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "cls-set-count--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "cls-set-count--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "cls-set-remove": {
+      "chapter": "reference-s",
+      "title": "Set.Remove"
+    },
+    "cls-set-remove--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "cls-set-remove--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "cls-set-remove--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "cls-set-remove--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "cls-set-remove--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "cls-set-remove--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "cls-set-tolist": {
+      "chapter": "reference-s",
+      "title": "Set.ToList"
+    },
+    "cls-set-tolist--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "cls-set-tolist--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "cls-set-tolist--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "cls-set-tolist--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "cls-set-tolist--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "cls-set-tolist--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "ref-setalpha": {
+      "chapter": "reference-s",
+      "title": "SetAlpha"
+    },
+    "ref-setalpha--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "ref-setalpha--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "ref-setalpha--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "ref-setalpha--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-setalpha--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-setalpha--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "ref-setblend": {
+      "chapter": "reference-s",
+      "title": "SetBlend"
+    },
+    "ref-setblend--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "ref-setblend--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "ref-setblend--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "ref-setblend--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-setblend--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-setblend--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "ref-setfps": {
+      "chapter": "reference-s",
+      "title": "SetFPS"
+    },
+    "ref-setfps--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "ref-setfps--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "ref-setfps--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "ref-setfps--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-setfps--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-setfps--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "ref-setframes": {
+      "chapter": "reference-s",
+      "title": "SetFrames"
+    },
+    "ref-setframes--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "ref-setframes--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "ref-setframes--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "ref-setframes--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-setframes--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-setframes--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "ref-setpixel": {
+      "chapter": "reference-s",
+      "title": "SetPixel"
+    },
+    "ref-setpixel--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "ref-setpixel--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "ref-setpixel--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "ref-setpixel--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-setpixel--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-setpixel--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "ref-sgn": {
+      "chapter": "reference-s",
+      "title": "Sgn"
+    },
+    "ref-sgn--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "ref-sgn--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "ref-sgn--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "ref-sgn--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-sgn--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-sgn--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "ref-shared": {
+      "chapter": "reference-s",
+      "title": "Shared"
+    },
+    "ref-shared--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "ref-shared--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "ref-shared--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "ref-shared--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-shared--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-shared--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "ref-sin": {
+      "chapter": "reference-s",
+      "title": "Sin"
+    },
+    "ref-sin--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "ref-sin--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "ref-sin--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "ref-sin--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-sin--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-sin--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "ref-single": {
+      "chapter": "reference-s",
+      "title": "Single"
+    },
+    "ref-single--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-single--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-single--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "ref-sleep": {
+      "chapter": "reference-s",
+      "title": "Sleep"
+    },
+    "ref-sleep--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "ref-sleep--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "ref-sleep--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "ref-sleep--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-sleep--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-sleep--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "ref-sound": {
+      "chapter": "reference-s",
+      "title": "Sound"
+    },
+    "ref-sound--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "ref-sound--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "ref-sound--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "ref-sound--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-sound--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-sound--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "ref-space": {
+      "chapter": "reference-s",
+      "title": "Space"
+    },
+    "ref-space--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "ref-space--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "ref-space--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "ref-space--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-space--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-space--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "ref-sqr": {
+      "chapter": "reference-s",
+      "title": "Sqr"
+    },
+    "ref-sqr--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "ref-sqr--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "ref-sqr--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "ref-sqr--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-sqr--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-sqr--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "cls-stack": {
+      "chapter": "reference-s",
+      "title": "Stack"
+    },
+    "cls-stack--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "cls-stack--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "cls-stack--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "cls-stack--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "cls-stack--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "cls-stack--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "cls-stack-new": {
+      "chapter": "reference-s",
+      "title": "Stack.New"
+    },
+    "cls-stack-new--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "cls-stack-new--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "cls-stack-new--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "cls-stack-new--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "cls-stack-new--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "cls-stack-new--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "cls-stack-clear": {
+      "chapter": "reference-s",
+      "title": "Stack.Clear"
+    },
+    "cls-stack-clear--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "cls-stack-clear--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "cls-stack-clear--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "cls-stack-clear--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "cls-stack-clear--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "cls-stack-clear--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "cls-stack-count": {
+      "chapter": "reference-s",
+      "title": "Stack.Count"
+    },
+    "cls-stack-count--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "cls-stack-count--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "cls-stack-count--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "cls-stack-count--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "cls-stack-count--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "cls-stack-count--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "cls-stack-peek": {
+      "chapter": "reference-s",
+      "title": "Stack.Peek"
+    },
+    "cls-stack-peek--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "cls-stack-peek--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "cls-stack-peek--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "cls-stack-peek--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "cls-stack-peek--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "cls-stack-peek--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "cls-stack-pop": {
+      "chapter": "reference-s",
+      "title": "Stack.Pop"
+    },
+    "cls-stack-pop--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "cls-stack-pop--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "cls-stack-pop--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "cls-stack-pop--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "cls-stack-pop--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "cls-stack-pop--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "cls-stack-push": {
+      "chapter": "reference-s",
+      "title": "Stack.Push"
+    },
+    "cls-stack-push--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "cls-stack-push--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "cls-stack-push--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "cls-stack-push--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "cls-stack-push--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "cls-stack-push--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "ref-static": {
+      "chapter": "reference-s",
+      "title": "static"
+    },
+    "ref-static--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "ref-static--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "ref-static--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-static--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-static--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "ref-step": {
+      "chapter": "reference-s",
+      "title": "Step"
+    },
+    "ref-step--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "ref-step--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "ref-step--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-step--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-step--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "ref-stop": {
+      "chapter": "reference-s",
+      "title": "Stop"
+    },
+    "ref-stop--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "ref-stop--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "ref-stop--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-stop--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-stop--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "ref-stopsound": {
+      "chapter": "reference-s",
+      "title": "StopSound"
+    },
+    "ref-stopsound--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "ref-stopsound--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "ref-stopsound--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "ref-stopsound--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-stopsound--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-stopsound--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "ref-str": {
+      "chapter": "reference-s",
+      "title": "Str"
+    },
+    "ref-str--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "ref-str--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "ref-str--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "ref-str--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-str--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-str--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "ref-string": {
+      "chapter": "reference-s",
+      "title": "String"
+    },
+    "ref-string--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "ref-string--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "ref-string--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "ref-string--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-string--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-string--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "ref-sub": {
+      "chapter": "reference-s",
+      "title": "Sub"
+    },
+    "ref-sub--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "ref-sub--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "ref-sub--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "ref-sub--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-sub--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-sub--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
     "compile-errors": {
       "chapter": "compile-errors",
       "title": "Compile errors"
@@ -7825,6 +8893,48 @@
     "runtimeerror": "cls-runtimeerror",
     "runtimeerror.new": "cls-runtimeerror-new",
     "runtimeerror.number": "cls-runtimeerror-number",
+    "screen": "ref-screen",
+    "screenheight": "ref-screenheight",
+    "screenwidth": "ref-screenwidth",
+    "select": "ref-select",
+    "set": "cls-set",
+    "set.add": "cls-set-add",
+    "set.clear": "cls-set-clear",
+    "set.contains": "cls-set-contains",
+    "set.count": "cls-set-count",
+    "set.new": "cls-set-new",
+    "set.remove": "cls-set-remove",
+    "set.tolist": "cls-set-tolist",
+    "setalpha": "ref-setalpha",
+    "setblend": "ref-setblend",
+    "setfps": "ref-setfps",
+    "setframes": "ref-setframes",
+    "setpixel": "ref-setpixel",
+    "sgn": "ref-sgn",
+    "shared": "ref-shared",
+    "sin": "ref-sin",
+    "single": "ref-single",
+    "sleep": "ref-sleep",
+    "sound": "ref-sound",
+    "space": "ref-space",
+    "space$": "ref-space",
+    "sqr": "ref-sqr",
+    "stack": "cls-stack",
+    "stack.clear": "cls-stack-clear",
+    "stack.count": "cls-stack-count",
+    "stack.new": "cls-stack-new",
+    "stack.peek": "cls-stack-peek",
+    "stack.pop": "cls-stack-pop",
+    "stack.push": "cls-stack-push",
+    "static": "ref-static",
+    "step": "ref-step",
+    "stop": "ref-stop",
+    "stopsound": "ref-stopsound",
+    "str": "ref-str",
+    "str$": "ref-str",
+    "string": "ref-string",
+    "string$": "ref-string",
+    "sub": "ref-sub",
     "wb1020": "wb-1020",
     "wb1021": "wb-1021"
   }

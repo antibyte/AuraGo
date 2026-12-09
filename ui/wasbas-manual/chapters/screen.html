@@ -28,7 +28,7 @@ relative to the edges:</p>
 whatever the size of the window, so a program never has to know how large the window is on the display.</p>
 <p>A second call to <code>Screen</code> resizes the screen and clears it to black. A side outside the range from 16 to 2048 raises runtime
 error 5 (Illegal function call). The screen still opens in that case, at its current size, but the program stops at the
-<code>Screen</code> line. Screen lists the rule in the reference.</p>
+<code>Screen</code> line. <a class="wbm-xref" href="#ref-screen" data-anchor="ref-screen">Screen</a> lists the rule in the reference.</p>
 <aside class="wbm-callout wbm-callout-qbasic">
 <p class="wbm-callout-title">QBasic and VB</p>
 <p>QBasic chooses a screen mode with a number, as in <code>SCREEN 12</code>. WasBas has no numbered modes. <code>Screen</code> takes a size in pixels,
@@ -57,7 +57,7 @@ because nothing erases them:</p>
 <img class="wbm-shot" src="/wasbas-manual/img/ex-410cdfa703baf2a0.png" alt="Screenshot of Dots without Cls" width="320" height="180">
 </figure>
 <p>The picture shows all twenty dots, the last one at the right edge of the screen. A <code>Cls</code> clears the screen to an opaque
-color whatever the state of the camera, SetAlpha or SetBlend: it ignores all three.</p>
+color whatever the state of the camera, <a class="wbm-xref" href="#ref-setalpha" data-anchor="ref-setalpha">SetAlpha</a> or <a class="wbm-xref" href="#ref-setblend" data-anchor="ref-setblend">SetBlend</a>: it ignores all three.</p>
 <h2 id="screen--pictures-frames-and-flip">Pictures, frames and Flip</h2>
 <h3 id="screen--showing-a-frame-with-flip">Showing a frame with Flip</h3>
 <p>A <em>frame</em> is one picture of an animation. The program draws a frame, and <code>Flip</code> shows it. Each <code>Flip</code> also counts one frame,

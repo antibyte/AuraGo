@@ -23,7 +23,7 @@ functions take a <code>Double</code>, and any number you pass is converted to <c
 <td>the absolute value, without the sign</td>
 </tr>
 <tr>
-<td>Sgn</td>
+<td><a class="wbm-xref" href="#ref-sgn" data-anchor="ref-sgn">Sgn</a></td>
 <td><code>Integer</code></td>
 <td>-1, 0 or 1, the sign of the argument</td>
 </tr>
@@ -58,12 +58,12 @@ functions take a <code>Double</code>, and any number you pass is converted to <c
 <td>the argument as a <code>Double</code></td>
 </tr>
 <tr>
-<td>Sqr</td>
+<td><a class="wbm-xref" href="#ref-sqr" data-anchor="ref-sqr">Sqr</a></td>
 <td><code>Double</code></td>
 <td>the square root</td>
 </tr>
 <tr>
-<td>Sin, <a class="wbm-xref" href="#ref-cos" data-anchor="ref-cos">Cos</a> and Tan</td>
+<td><a class="wbm-xref" href="#ref-sin" data-anchor="ref-sin">Sin</a>, <a class="wbm-xref" href="#ref-cos" data-anchor="ref-cos">Cos</a> and Tan</td>
 <td><code>Double</code></td>
 <td>sine, cosine and tangent of an angle in radians</td>
 </tr>
@@ -102,7 +102,7 @@ functions take a <code>Double</code>, and any number you pass is converted to <c
 <p>Powers are not in this table, because WasBas writes them with the <code>^</code> operator. WasBas
 has no built-in constant for pi. <code>4 * Atn(1)</code> computes it.</p>
 <h2 id="math--absolute-value-and-sign">Absolute value and sign</h2>
-<p><a class="wbm-xref" href="#ref-abs" data-anchor="ref-abs">Abs</a> drops the minus sign of a number, and it keeps the type of the argument. Sgn reports the direction of a
+<p><a class="wbm-xref" href="#ref-abs" data-anchor="ref-abs">Abs</a> drops the minus sign of a number, and it keeps the type of the argument. <a class="wbm-xref" href="#ref-sgn" data-anchor="ref-sgn">Sgn</a> reports the direction of a
 number: -1 for a negative number, 1 for a positive one and 0 for zero. Its result is always an <code>Integer</code>:</p>
 <figure class="wbm-example" data-example="math-1" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Absolute value and sign</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
@@ -219,7 +219,7 @@ such case, and so is a <code>Long</code> stored in an <code>Integer</code>:</p>
 <pre class="wbm-output"> 100000</pre>
 </figure>
 <h2 id="math--square-roots-exponents-and-logarithms">Square roots, exponents and logarithms</h2>
-<p>Sqr returns the square root of a number, <a class="wbm-xref" href="#ref-exp" data-anchor="ref-exp">Exp</a> returns <em>e</em> raised to a power, and <a class="wbm-xref" href="#ref-log" data-anchor="ref-log">Log</a> returns the natural
+<p><a class="wbm-xref" href="#ref-sqr" data-anchor="ref-sqr">Sqr</a> returns the square root of a number, <a class="wbm-xref" href="#ref-exp" data-anchor="ref-exp">Exp</a> returns <em>e</em> raised to a power, and <a class="wbm-xref" href="#ref-log" data-anchor="ref-log">Log</a> returns the natural
 logarithm, the logarithm to base <em>e</em>. The results are <code>Double</code> values, and the calculations follow the IEEE rules
 for floating-point numbers. A result can therefore differ from the exact value by a tiny amount:</p>
 <figure class="wbm-example" data-example="math-9" data-mode="run">
@@ -234,11 +234,11 @@ False</pre>
 </figure>
 <p>The square of <code>Sqr(2)</code> is not exactly 2, so the comparison is false. Compare floating-point numbers with a tolerance
 when you need to know that two values match.</p>
-<p>Sqr and <a class="wbm-xref" href="#ref-log" data-anchor="ref-log">Log</a> are defined only for some arguments. The square root of a negative number and the logarithm of zero
+<p><a class="wbm-xref" href="#ref-sqr" data-anchor="ref-sqr">Sqr</a> and <a class="wbm-xref" href="#ref-log" data-anchor="ref-log">Log</a> are defined only for some arguments. The square root of a negative number and the logarithm of zero
 or of a negative number stop the program with runtime error 5. The next section rounds results for printing, and it
 uses <a class="wbm-xref" href="#ref-exp" data-anchor="ref-exp">Exp</a> and <a class="wbm-xref" href="#ref-log" data-anchor="ref-log">Log</a> as well as the trigonometric functions.</p>
 <h2 id="math--trigonometry-and-rounding-for-printing">Trigonometry and rounding for printing</h2>
-<p>Sin, <a class="wbm-xref" href="#ref-cos" data-anchor="ref-cos">Cos</a>, Tan and <a class="wbm-xref" href="#ref-atn" data-anchor="ref-atn">Atn</a> work with angles in radians. A full turn is 2 * pi radians, about 6.283185.
+<p><a class="wbm-xref" href="#ref-sin" data-anchor="ref-sin">Sin</a>, <a class="wbm-xref" href="#ref-cos" data-anchor="ref-cos">Cos</a>, Tan and <a class="wbm-xref" href="#ref-atn" data-anchor="ref-atn">Atn</a> work with angles in radians. A full turn is 2 * pi radians, about 6.283185.
 Printing these results shows many digits, so the next program rounds them to six decimal places with a function of its
 own. The function uses <a class="wbm-xref" href="#ref-int" data-anchor="ref-int">Int</a>, which rounds down, so it adds half a unit before it cuts the number:</p>
 <figure class="wbm-example" data-example="math-10" data-mode="run">
@@ -359,7 +359,7 @@ fixed seed, such as <code>Randomize 42</code>, whenever the results must be repe
 <h2 id="math--common-mistakes">Common mistakes</h2>
 <p>The most frequent mistake with numbers is a conversion that the compiler refuses, because the value could lose data.
 The compiler asks for the explicit conversion, as the example in the section on conversions showed. A second mistake
-is a function called outside its domain. Sqr of a negative number stops the program:</p>
+is a function called outside its domain. <a class="wbm-xref" href="#ref-sqr" data-anchor="ref-sqr">Sqr</a> of a negative number stops the program:</p>
 <figure class="wbm-example" data-example="math-16" data-mode="runtime-error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">The square root of a negative number</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Mistake: Sqr accepts only numbers that are zero or more</span>
@@ -375,14 +375,14 @@ runtime error 5, &quot;Illegal function call&quot;. The same error comes from <a
 value before the call whenever it can fall outside the domain.</p>
 <h2 id="math--summary">Summary</h2>
 <ul>
-<li><a class="wbm-xref" href="#ref-abs" data-anchor="ref-abs">Abs</a> and Sgn give the size and the sign of a number. Sgn returns an <code>Integer</code>.</li>
+<li><a class="wbm-xref" href="#ref-abs" data-anchor="ref-abs">Abs</a> and <a class="wbm-xref" href="#ref-sgn" data-anchor="ref-sgn">Sgn</a> give the size and the sign of a number. <a class="wbm-xref" href="#ref-sgn" data-anchor="ref-sgn">Sgn</a> returns an <code>Integer</code>.</li>
 <li><a class="wbm-xref" href="#ref-int" data-anchor="ref-int">Int</a> rounds down, <a class="wbm-xref" href="#ref-fix" data-anchor="ref-fix">Fix</a> rounds toward zero, and both keep the type of their argument.</li>
 <li><a class="wbm-xref" href="#ref-cint" data-anchor="ref-cint">CInt</a> and <a class="wbm-xref" href="#ref-clng" data-anchor="ref-clng">CLng</a> round to the nearest whole number, and a half goes to the even neighbor. A value that does not fit
 raises error 6.</li>
 <li><a class="wbm-xref" href="#ref-csng" data-anchor="ref-csng">CSng</a> and <a class="wbm-xref" href="#ref-cdbl" data-anchor="ref-cdbl">CDbl</a> convert between the floating-point types. A <code>Double</code> stored in a <code>Single</code>, or a <code>Long</code> stored in an
 <code>Integer</code>, needs an explicit conversion when the value is not a constant. A fraction stored in an <code>Integer</code> rounds with
 warning WB3101.</li>
-<li>Sqr, <a class="wbm-xref" href="#ref-exp" data-anchor="ref-exp">Exp</a>, <a class="wbm-xref" href="#ref-log" data-anchor="ref-log">Log</a>, Sin, <a class="wbm-xref" href="#ref-cos" data-anchor="ref-cos">Cos</a>, Tan and <a class="wbm-xref" href="#ref-atn" data-anchor="ref-atn">Atn</a> return <code>Double</code> values. Sqr and <a class="wbm-xref" href="#ref-log" data-anchor="ref-log">Log</a> raise
+<li><a class="wbm-xref" href="#ref-sqr" data-anchor="ref-sqr">Sqr</a>, <a class="wbm-xref" href="#ref-exp" data-anchor="ref-exp">Exp</a>, <a class="wbm-xref" href="#ref-log" data-anchor="ref-log">Log</a>, <a class="wbm-xref" href="#ref-sin" data-anchor="ref-sin">Sin</a>, <a class="wbm-xref" href="#ref-cos" data-anchor="ref-cos">Cos</a>, Tan and <a class="wbm-xref" href="#ref-atn" data-anchor="ref-atn">Atn</a> return <code>Double</code> values. <a class="wbm-xref" href="#ref-sqr" data-anchor="ref-sqr">Sqr</a> and <a class="wbm-xref" href="#ref-log" data-anchor="ref-log">Log</a> raise
 error 5 outside their domain.</li>
 <li><a class="wbm-xref" href="#ref-min" data-anchor="ref-min">Min</a> and <a class="wbm-xref" href="#ref-max" data-anchor="ref-max">Max</a> return the smaller or larger of two numbers of the same type.</li>
 <li><a class="wbm-xref" href="#ref-rnd" data-anchor="ref-rnd">Rnd</a> returns a number from 0 up to, but not including, 1. <a class="wbm-xref" href="#ref-randomize" data-anchor="ref-randomize">Randomize</a> with a seed repeats a sequence.
@@ -394,7 +394,7 @@ A program without <a class="wbm-xref" href="#ref-randomize" data-anchor="ref-ran
 rounding function does in the section on trigonometry.</li>
 <li>Convert 25 degrees Celsius to Fahrenheit with the formula <code>F = C * 9 / 5 + 32</code>, and print the result as
 <code>fahrenheit: 77</code>.</li>
-<li>The sides of a right triangle are 3 and 4. Use Sqr to compute the hypotenuse and print <code>distance: 5</code>.</li>
+<li>The sides of a right triangle are 3 and 4. Use <a class="wbm-xref" href="#ref-sqr" data-anchor="ref-sqr">Sqr</a> to compute the hypotenuse and print <code>distance: 5</code>.</li>
 <li>Use <a class="wbm-xref" href="#ref-randomize" data-anchor="ref-randomize">Randomize</a> with the seed 99 to toss a coin 100 times, with <a class="wbm-xref" href="#ref-rnd" data-anchor="ref-rnd">Rnd</a> and <a class="wbm-xref" href="#ref-cint" data-anchor="ref-cint">CInt</a> on each toss. Count the heads and
 the tails, and print <code>heads and tails make 100: True</code>.</li>
 <li>Write a function <code>Clamp(value As Double, low As Double, high As Double) As Double</code> that returns <code>value</code> limited to the

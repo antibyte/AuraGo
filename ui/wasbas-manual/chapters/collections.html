@@ -283,27 +283,27 @@ after Clear: 0</pre>
 </thead>
 <tbody>
 <tr>
-<td>Set.Add(item)</td>
+<td><a class="wbm-xref" href="#cls-set-add" data-anchor="cls-set-add">Set.Add</a>(item)</td>
 <td>adds item; returns True when the item was new</td>
 </tr>
 <tr>
-<td>Set.Contains(item)</td>
+<td><a class="wbm-xref" href="#cls-set-contains" data-anchor="cls-set-contains">Set.Contains</a>(item)</td>
 <td>True when item is in the set</td>
 </tr>
 <tr>
-<td>Set.Remove(item)</td>
+<td><a class="wbm-xref" href="#cls-set-remove" data-anchor="cls-set-remove">Set.Remove</a>(item)</td>
 <td>removes item; returns True when it was there</td>
 </tr>
 <tr>
-<td>Set.Count</td>
+<td><a class="wbm-xref" href="#cls-set-count" data-anchor="cls-set-count">Set.Count</a></td>
 <td>the number of items</td>
 </tr>
 <tr>
-<td>Set.ToList</td>
+<td><a class="wbm-xref" href="#cls-set-tolist" data-anchor="cls-set-tolist">Set.ToList</a></td>
 <td>a new list with the items, in insertion order</td>
 </tr>
 <tr>
-<td>Set.Clear</td>
+<td><a class="wbm-xref" href="#cls-set-clear" data-anchor="cls-set-clear">Set.Clear</a></td>
 <td>removes every item</td>
 </tr>
 </tbody>
@@ -350,27 +350,27 @@ after Clear: 0</pre>
 <tr>
 <td>add an item</td>
 <td><a class="wbm-xref" href="#cls-queue-enqueue" data-anchor="cls-queue-enqueue">Queue.Enqueue</a>(item) puts item at the back</td>
-<td>Stack.Push(item) puts item on the top</td>
+<td><a class="wbm-xref" href="#cls-stack-push" data-anchor="cls-stack-push">Stack.Push</a>(item) puts item on the top</td>
 </tr>
 <tr>
 <td>take an item</td>
 <td><a class="wbm-xref" href="#cls-queue-dequeue" data-anchor="cls-queue-dequeue">Queue.Dequeue</a> removes and returns the front item</td>
-<td>Stack.Pop removes and returns the top item</td>
+<td><a class="wbm-xref" href="#cls-stack-pop" data-anchor="cls-stack-pop">Stack.Pop</a> removes and returns the top item</td>
 </tr>
 <tr>
 <td>look at the next item</td>
 <td><a class="wbm-xref" href="#cls-queue-peek" data-anchor="cls-queue-peek">Queue.Peek</a> returns the front item without removing it</td>
-<td>Stack.Peek returns the top item without removing it</td>
+<td><a class="wbm-xref" href="#cls-stack-peek" data-anchor="cls-stack-peek">Stack.Peek</a> returns the top item without removing it</td>
 </tr>
 <tr>
 <td>size</td>
 <td><a class="wbm-xref" href="#cls-queue-count" data-anchor="cls-queue-count">Queue.Count</a></td>
-<td>Stack.Count</td>
+<td><a class="wbm-xref" href="#cls-stack-count" data-anchor="cls-stack-count">Stack.Count</a></td>
 </tr>
 <tr>
 <td>empty</td>
 <td><a class="wbm-xref" href="#cls-queue-clear" data-anchor="cls-queue-clear">Queue.Clear</a></td>
-<td>Stack.Clear</td>
+<td><a class="wbm-xref" href="#cls-stack-clear" data-anchor="cls-stack-clear">Stack.Clear</a></td>
 </tr>
 </tbody>
 </table></div>
@@ -424,7 +424,7 @@ crew.Add(<span class="hl-str">&quot;Grace&quot;</span>)
 <pre class="wbm-output">Ada has 3 letters
 Grace has 5 letters</pre>
 </figure>
-<p><code>Map</code> and <code>Set</code> cannot be walked directly. A <code>Map</code> gives its keys with <a class="wbm-xref" href="#cls-map-keys" data-anchor="cls-map-keys">Map.Keys</a> and its values with <a class="wbm-xref" href="#cls-map-values" data-anchor="cls-map-values">Map.Values</a>, and a <code>Set</code> gives its items with Set.ToList. Each of those is a <code>List</code>, so <code>For Each</code> works on it. A <code>Queue</code> and a <code>Stack</code> have no <code>For Each</code> form either, because they hide their storage. Take items out of them with <code>Dequeue</code> or <code>Pop</code> instead.</p>
+<p><code>Map</code> and <code>Set</code> cannot be walked directly. A <code>Map</code> gives its keys with <a class="wbm-xref" href="#cls-map-keys" data-anchor="cls-map-keys">Map.Keys</a> and its values with <a class="wbm-xref" href="#cls-map-values" data-anchor="cls-map-values">Map.Values</a>, and a <code>Set</code> gives its items with <a class="wbm-xref" href="#cls-set-tolist" data-anchor="cls-set-tolist">Set.ToList</a>. Each of those is a <code>List</code>, so <code>For Each</code> works on it. A <code>Queue</code> and a <code>Stack</code> have no <code>For Each</code> form either, because they hide their storage. Take items out of them with <code>Dequeue</code> or <code>Pop</code> instead.</p>
 <p>The walk and the body must agree on the type of the variable. <code>For Each who As String In crew</code> declares the variable as a <code>String</code>, and an item of another type is converted to it or is a compile error, as chapter <a class="wbm-xref" href="#loops" data-anchor="loops">loops</a> explains for every <code>For Each</code>.</p>
 <h2 id="collections--equality-and-hashing">Equality and hashing</h2>
 <p>Some members compare items, and some look keys up. <code>Contains</code>, <code>IndexOf</code> and <code>Remove</code> on a list compare items for equality, and <code>Map</code> and <code>Set</code> compare keys in the same way. A <code>Map</code> or a <code>Set</code> also <em>hashes</em> its keys, which means it computes a number from each key to find the place where the key is stored. The rules are as follows.</p>

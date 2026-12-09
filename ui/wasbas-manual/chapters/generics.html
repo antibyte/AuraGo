@@ -1,0 +1,479 @@
+<article class="wbm-chapter" data-chapter="generics" data-part="advanced">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Chapter 37</p><h1 id="generics">Generics</h1><p class="wbm-chapter-summary">Write a class or procedure once for many types with (Of T), and learn how WasBas infers type arguments and reports generic errors.</p></header>
+<p>Many jobs are the same for every type: finding the larger of two values, keeping a box for one value, remembering a pair of values. A <em>generic</em> class or procedure states the job once and leaves the type open. The open type is a <em>type parameter</em>, a name such as <code>T</code> that you write after the name of the class or procedure, in <code>(Of T)</code>. When the code uses the generic, the compiler gives <code>T</code> a real type, such as <code>Integer</code> or <code>String</code>, and builds an ordinary version of the class or procedure for that type.</p>
+<p>This chapter shows generic procedures and generic classes, the rules that decide which type a type parameter gets, and the errors that generics report. The prelude collections of chapter <a class="wbm-xref" href="#collections" data-anchor="collections">collections</a> are generic classes too. Chapter <a class="wbm-xref" href="#classes" data-anchor="classes">classes</a> describes the class syntax that this chapter builds on, and chapter <a class="wbm-xref" href="#procedures" data-anchor="procedures">procedures</a> describes the <code>Sub</code> and <code>Function</code> syntax.</p>
+<h2 id="generics--why-generics">Why generics</h2>
+<p>Without generics, a procedure works for one type only. These two functions differ in their types and in nothing else:</p>
+<figure class="wbm-example" data-example="generics-1" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Two procedures for two types</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Function</span> LargerInt(a <span class="hl-kw">As</span> <span class="hl-type">Integer</span>, b <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">If</span> a <span class="hl-op">&gt;</span> b <span class="hl-kw">Then</span> <span class="hl-kw">Return</span> a
+    <span class="hl-kw">Return</span> b
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+
+<span class="hl-kw">Function</span> LargerText(a <span class="hl-kw">As</span> <span class="hl-type">String</span>, b <span class="hl-kw">As</span> <span class="hl-type">String</span>) <span class="hl-kw">As</span> <span class="hl-type">String</span>
+    <span class="hl-kw">If</span> a <span class="hl-op">&gt;</span> b <span class="hl-kw">Then</span> <span class="hl-kw">Return</span> a
+    <span class="hl-kw">Return</span> b
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;int: &quot;</span> <span class="hl-op">&amp;</span> LargerInt(<span class="hl-num">3</span>, <span class="hl-num">9</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;text: &quot;</span> <span class="hl-op">&amp;</span> LargerText(<span class="hl-str">&quot;pear&quot;</span>, <span class="hl-str">&quot;apple&quot;</span>)</code></pre>
+<pre class="wbm-output">int: 9
+text: pear</pre>
+</figure>
+<p>A third type would need a third copy of the same comparison. A generic procedure removes the copies.</p>
+<h2 id="generics--generic-procedures">Generic procedures</h2>
+<p>A generic procedure lists its type parameters after its name. The <code>Function</code> form and the <code>Sub</code> form look like this:</p>
+<pre class="wbm-syntax">Function <var>name</var>(Of <var>T</var>, ...)(<span class="wbm-opt">[<var>parameter</var>, ...]</span>) As <var>type</var>
+    <var>statements</var>
+End Function
+
+Sub <var>name</var>(Of <var>T</var>, ...)(<span class="wbm-opt">[<var>parameter</var>, ...]</span>)
+    <var>statements</var>
+End Sub</pre>
+<p>Inside the procedure, a type parameter works like a type. You can declare variables of type <code>T</code>, pass <code>T</code> values to other procedures and return a <code>T</code>. The next program has one <code>Larger</code> for every type it is used with:</p>
+<figure class="wbm-example" data-example="generics-2" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">One generic function for every type</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Function</span> Larger(Of T)(a <span class="hl-kw">As</span> T, b <span class="hl-kw">As</span> T) <span class="hl-kw">As</span> T
+    <span class="hl-kw">If</span> a <span class="hl-op">&gt;</span> b <span class="hl-kw">Then</span> <span class="hl-kw">Return</span> a
+    <span class="hl-kw">Return</span> b
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;int: &quot;</span> <span class="hl-op">&amp;</span> Larger(<span class="hl-num">3</span>, <span class="hl-num">9</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;text: &quot;</span> <span class="hl-op">&amp;</span> Larger(<span class="hl-str">&quot;pear&quot;</span>, <span class="hl-str">&quot;apple&quot;</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;double: &quot;</span> <span class="hl-op">&amp;</span> Larger(<span class="hl-num">2.5</span>, <span class="hl-num">1</span>)</code></pre>
+<pre class="wbm-output">int: 9
+text: pear
+double: 2.5</pre>
+</figure>
+<p>No call writes <code>Of</code> in this program. The compiler reads the arguments and decides the type itself. Both <code>3</code> and <code>9</code> are <code>Integer</code>, so <code>T</code> is <code>Integer</code> in the first call. The last call mixes a <code>Double</code> with an <code>Integer</code>. Both are numbers, so <code>T</code> becomes the wider of the two, <code>Double</code>, and the result is a <code>Double</code>. Section <a class="wbm-xref" href="#generics--how-the-compiler-infers-type-arguments" data-anchor="generics--how-the-compiler-infers-type-arguments">How the compiler infers type arguments</a> lists every rule.</p>
+<aside class="wbm-callout wbm-callout-qbasic">
+<p class="wbm-callout-title">QBasic and VB</p>
+<p>QBasic has no generic procedures. Visual Basic .NET writes them with the same <code>(Of T)</code> syntax as WasBas, but it also lets you add constraints with <code>As</code>. WasBas has no constraints, as the section on limits explains.</p>
+</aside>
+<h3 id="generics--giving-the-type-argument-explicitly">Giving the type argument explicitly</h3>
+<p>When the arguments do not tell the compiler the type you want, write the type argument yourself. The <code>Of</code> list goes between the name and the argument list:</p>
+<figure class="wbm-example" data-example="generics-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A type argument written with Of</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Function</span> Larger(Of T)(a <span class="hl-kw">As</span> T, b <span class="hl-kw">As</span> T) <span class="hl-kw">As</span> T
+    <span class="hl-kw">If</span> a <span class="hl-op">&gt;</span> b <span class="hl-kw">Then</span> <span class="hl-kw">Return</span> a
+    <span class="hl-kw">Return</span> b
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;as Double: &quot;</span> <span class="hl-op">&amp;</span> Larger(Of <span class="hl-type">Double</span>)(<span class="hl-num">3</span>, <span class="hl-num">5</span>)</code></pre>
+<pre class="wbm-output">as Double: 5</pre>
+</figure>
+<p>Both arguments are converted to <code>Double</code> before the comparison, so the result is the <code>Double</code> 5. A <code>Double</code> that holds a whole number prints without a fraction, as in <code>5</code>.</p>
+<h3 id="generics--a-generic-sub-with-byref-parameters">A generic Sub with ByRef parameters</h3>
+<p>A generic <code>Sub</code> works the same way. The next program swaps two variables of any type. The <code>ByRef</code> parameters let the <code>Sub</code> change the variables that the caller passed:</p>
+<figure class="wbm-example" data-example="generics-4" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A generic Sub with ByRef parameters</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Sub</span> Swap(Of T)(<span class="hl-kw">ByRef</span> a <span class="hl-kw">As</span> T, <span class="hl-kw">ByRef</span> b <span class="hl-kw">As</span> T)
+    <span class="hl-kw">Dim</span> saved <span class="hl-kw">As</span> T <span class="hl-op">=</span> a
+    a <span class="hl-op">=</span> b
+    b <span class="hl-op">=</span> saved
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+
+<span class="hl-kw">Dim</span> first <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;red&quot;</span>
+<span class="hl-kw">Dim</span> second <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;blue&quot;</span>
+Swap first, second
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;first is &quot;</span> <span class="hl-op">&amp;</span> first <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, second is &quot;</span> <span class="hl-op">&amp;</span> second
+<span class="hl-kw">Dim</span> x <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">1</span>
+<span class="hl-kw">Dim</span> y <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">2</span>
+Swap x, y
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;x is &quot;</span> <span class="hl-op">&amp;</span> x <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, y is &quot;</span> <span class="hl-op">&amp;</span> y</code></pre>
+<pre class="wbm-output">first is blue, second is red
+x is 2, y is 1</pre>
+</figure>
+<p><code>Swap first, second</code> calls the <code>Sub</code> in the statement form, without parentheses, as any <code>Sub</code> is called. The local variable <code>saved</code> has type <code>T</code>, so it holds a <code>String</code> in the first call and an <code>Integer</code> in the second. The compiler makes one version of <code>Swap</code> for <code>String</code> and one for <code>Integer</code>.</p>
+<h2 id="generics--how-the-compiler-infers-type-arguments">How the compiler infers type arguments</h2>
+<p>When a call leaves out <code>(Of ...)</code>, the compiler looks at each parameter of the generic procedure. A parameter can give the type of one type parameter, and only in the forms of this table:</p>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Parameter declaration</th>
+<th>Gives <code>T</code> from the argument</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>a As T</code></td>
+<td>yes, the type of the argument</td>
+</tr>
+<tr>
+<td><code>xs() As T</code> or <code>xs As T()</code></td>
+<td>yes, the element type of a one-dimensional array argument</td>
+</tr>
+<tr>
+<td><code>b As Box(Of T)</code></td>
+<td>no, the call must write <code>Of</code></td>
+</tr>
+<tr>
+<td><code>f As Function(T) As Boolean</code></td>
+<td>no, the call must write <code>Of</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Once the arguments give their candidates, the compiler decides the type with two rules:</p>
+<ul>
+<li>When every candidate is a number, <code>T</code> is the widest of the number types. <code>Larger(2.5, 1)</code> gives <code>T</code> the type <code>Double</code>.</li>
+<li>Otherwise every candidate must have the same type. Candidates of different types, such as <code>Integer</code> and <code>String</code>, leave <code>T</code> undecided, and the compiler reports WB2220.</li>
+</ul>
+<p>Two kinds of argument give no candidate at all. An argument that is <code>Nothing</code> gives none, and so does a lambda, because a lambda takes its parameter types from the procedure. A type parameter that no argument gives must be written with <code>Of</code>.</p>
+<p>The next program shows an array parameter, which the compiler reads, and an explicit type argument for an array literal:</p>
+<figure class="wbm-example" data-example="generics-5" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Inference from arrays and an explicit type argument</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Function</span> FirstOf(Of T)(xs() <span class="hl-kw">As</span> T) <span class="hl-kw">As</span> T
+    <span class="hl-kw">Return</span> xs(<span class="hl-fn">LBound</span>(xs))
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+
+<span class="hl-kw">Dim</span> words() <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> {<span class="hl-str">&quot;x&quot;</span>, <span class="hl-str">&quot;y&quot;</span>, <span class="hl-str">&quot;x&quot;</span>}
+<span class="hl-kw">Dim</span> nums() <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> {<span class="hl-num">4</span>, <span class="hl-num">8</span>}
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;first word: &quot;</span> <span class="hl-op">&amp;</span> FirstOf(words)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;first number: &quot;</span> <span class="hl-op">&amp;</span> FirstOf(nums)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;explicit: &quot;</span> <span class="hl-op">&amp;</span> FirstOf(Of <span class="hl-type">Double</span>)({<span class="hl-num">0.5</span>, <span class="hl-num">1.5</span>})</code></pre>
+<pre class="wbm-output">first word: x
+first number: 4
+explicit: 0.5</pre>
+</figure>
+<p><code>FirstOf(words)</code> finds <code>T</code> in the element type of <code>words</code>, which is <code>String</code>. The call <code>FirstOf(Of Double)({0.5, 1.5})</code> gives the type itself, and the array literal takes its element type from the parameter.</p>
+<h2 id="generics--generic-classes">Generic classes</h2>
+<p>A class can have type parameters as well. <code>Class Box(Of T)</code> declares a box that holds one value of type <code>T</code>. To create a box, give the type argument after the class name in the <code>New</code> expression:</p>
+<pre class="wbm-syntax">Class <var>name</var>(Of <var>T</var>, ...)
+    <var>members</var>
+End Class
+
+New <var>name</var>(Of <var>type</var>, ...)(<span class="wbm-opt">[<var>arguments</var>]</span>)</pre>
+<p>The next program uses one class for two types. The property <code>Content</code> and the method <code>Describe</code> work on the type that the box was created with:</p>
+<figure class="wbm-example" data-example="generics-6" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A generic class with one type parameter</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Class</span> Box(Of T)
+    Private held <span class="hl-kw">As</span> T
+    <span class="hl-kw">Sub</span> <span class="hl-kw">New</span>(v <span class="hl-kw">As</span> T)
+        held <span class="hl-op">=</span> v
+    <span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+    Public <span class="hl-kw">Property</span> Content <span class="hl-kw">As</span> T
+        Get
+            <span class="hl-kw">Return</span> held
+        <span class="hl-kw">End</span> Get
+        Set(value <span class="hl-kw">As</span> T)
+            held <span class="hl-op">=</span> value
+        <span class="hl-kw">End</span> Set
+    <span class="hl-kw">End</span> <span class="hl-kw">Property</span>
+    <span class="hl-kw">Function</span> Describe() <span class="hl-kw">As</span> <span class="hl-type">String</span>
+        <span class="hl-kw">Return</span> <span class="hl-str">&quot;[&quot;</span> <span class="hl-op">&amp;</span> held <span class="hl-op">&amp;</span> <span class="hl-str">&quot;]&quot;</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Dim</span> number <span class="hl-kw">As</span> Box(Of <span class="hl-type">Integer</span>) <span class="hl-op">=</span> <span class="hl-kw">New</span> Box(Of <span class="hl-type">Integer</span>)(<span class="hl-num">7</span>)
+<span class="hl-kw">Dim</span> text <span class="hl-kw">As</span> <span class="hl-kw">New</span> Box(Of <span class="hl-type">String</span>)(<span class="hl-str">&quot;seven&quot;</span>)
+number.Content <span class="hl-op">=</span> number.Content <span class="hl-op">*</span> <span class="hl-num">6</span>
+text.Content <span class="hl-op">&amp;=</span> <span class="hl-str">&quot;!&quot;</span>
+<span class="hl-kw">Print</span> number.Describe() <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> text.Describe()</code></pre>
+<pre class="wbm-output">[42] [seven!]</pre>
+</figure>
+<p><code>number</code> holds a <code>Box(Of Integer)</code> and <code>text</code> holds a <code>Box(Of String)</code>. Each list of type arguments gives a class of its own. The two classes are different types, so you cannot assign a <code>Box(Of String)</code> object to a variable declared as <code>Box(Of Integer)</code>.</p>
+<p>Each class built from a generic class has its own copy of every <code>Shared</code> member too. The next program counts the boxes of each type separately:</p>
+<figure class="wbm-example" data-example="generics-7" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Shared fields belong to each type argument</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Class</span> Tag(Of T)
+    Public <span class="hl-kw">Shared</span> Made <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    Public Value <span class="hl-kw">As</span> T
+    <span class="hl-kw">Sub</span> <span class="hl-kw">New</span>(v <span class="hl-kw">As</span> T)
+        Value <span class="hl-op">=</span> v
+        Made <span class="hl-op">+=</span> <span class="hl-num">1</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> <span class="hl-kw">New</span> Tag(Of <span class="hl-type">Integer</span>)(<span class="hl-num">1</span>)
+<span class="hl-kw">Dim</span> b <span class="hl-kw">As</span> <span class="hl-kw">New</span> Tag(Of <span class="hl-type">Integer</span>)(<span class="hl-num">2</span>)
+<span class="hl-kw">Dim</span> c <span class="hl-kw">As</span> <span class="hl-kw">New</span> Tag(Of <span class="hl-type">String</span>)(<span class="hl-str">&quot;c&quot;</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;integer &quot;</span> <span class="hl-op">&amp;</span> a.Made <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, string &quot;</span> <span class="hl-op">&amp;</span> c.Made</code></pre>
+<pre class="wbm-output">integer 2, string 1</pre>
+</figure>
+<p><code>Tag(Of Integer)</code> was created twice, so its <code>Made</code> is 2. <code>Tag(Of String)</code> was created once, so its <code>Made</code> is 1.</p>
+<h3 id="generics--two-type-parameters">Two type parameters</h3>
+<p>A class may take several type parameters, separated by commas. Its methods can create instances of the same class with other arguments. The next program swaps the two parts of a pair:</p>
+<figure class="wbm-example" data-example="generics-8" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Two type parameters and a Flip method</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Class</span> Pair(Of A, B)
+    Public First <span class="hl-kw">As</span> A
+    Public Second <span class="hl-kw">As</span> B
+    <span class="hl-kw">Sub</span> <span class="hl-kw">New</span>(x <span class="hl-kw">As</span> A, y <span class="hl-kw">As</span> B)
+        First <span class="hl-op">=</span> x
+        Second <span class="hl-op">=</span> y
+    <span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+    <span class="hl-kw">Function</span> <span class="hl-fn">Flip</span>() <span class="hl-kw">As</span> Pair(Of B, A)
+        <span class="hl-kw">Return</span> <span class="hl-kw">New</span> Pair(Of B, A)(Second, First)
+    <span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+    <span class="hl-kw">Function</span> Text() <span class="hl-kw">As</span> <span class="hl-type">String</span>
+        <span class="hl-kw">Return</span> <span class="hl-str">&quot;(&quot;</span> <span class="hl-op">&amp;</span> First <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> Second <span class="hl-op">&amp;</span> <span class="hl-str">&quot;)&quot;</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Dim</span> p <span class="hl-kw">As</span> <span class="hl-kw">New</span> Pair(Of <span class="hl-type">Integer</span>, <span class="hl-type">String</span>)(<span class="hl-num">1</span>, <span class="hl-str">&quot;one&quot;</span>)
+<span class="hl-kw">Dim</span> f <span class="hl-kw">As</span> Pair(Of <span class="hl-type">String</span>, <span class="hl-type">Integer</span>) <span class="hl-op">=</span> p.Flip()
+<span class="hl-kw">Print</span> p.Text() <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> f.Text()</code></pre>
+<pre class="wbm-output">(1, one) (one, 1)</pre>
+</figure>
+<p><code>Flip</code> returns a <code>Pair(Of B, A)</code>. Inside <code>Pair(Of Integer, String)</code>, the type <code>B</code> is <code>String</code> and <code>A</code> is <code>Integer</code>, so <code>Flip</code> creates a <code>Pair(Of String, Integer)</code>.</p>
+<p>A generic class may also refer to itself. A linked list node declares <code>Public Rest As Chain(Of T)</code> and uses that field for the next node. A type argument may be any type, including another generic instance, as in <code>Chain(Of Chain(Of String))</code>. The chain of instances that one class creates from another has a limit of 16 levels, which section <a class="wbm-xref" href="#generics--checking-generic-code" data-anchor="generics--checking-generic-code">Checking generic code</a> describes.</p>
+<h2 id="generics--checking-generic-code">Checking generic code</h2>
+<p>The compiler does not check a generic class or procedure as a whole. It checks the body once for each list of type arguments that a program uses. This has two consequences.</p>
+<p>First, an operation in the body works only if the type supports it. <code>a &gt; b</code> works for <code>Integer</code>, <code>Double</code> and <code>String</code>, so <code>Larger</code> works for all three. An operator that a type does not have, such as <code>\</code> for a <code>String</code>, is an error for that type, and only for that type.</p>
+<p>Second, a generic that no program uses is not checked. A mistake in an unused generic is not reported, so test each generic with the types that you use.</p>
+<p>When the body fails for a type, the compiler reports the error as WB2301 at the place where the generic was used. The message names the instance, such as <code>Half(Of String)</code>, and gives the original message. Section <a class="wbm-xref" href="#generics--common-mistakes" data-anchor="generics--common-mistakes">Common mistakes</a> shows an example.</p>
+<p>A runtime error inside a generic instance stops the program like any other runtime error, and the report gives the line of the statement in the generic class. The next program fails in the <code>Store</code> method of a <code>Grid</code> of strings:</p>
+<figure class="wbm-example" data-example="generics-9" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A runtime error inside a generic class</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Class</span> Grid(Of T)
+    Private cells(<span class="hl-num">3</span>) <span class="hl-kw">As</span> T
+    <span class="hl-kw">Sub</span> Store(i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>, v <span class="hl-kw">As</span> T)
+        cells(i) <span class="hl-op">=</span> v
+    <span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Dim</span> names <span class="hl-kw">As</span> <span class="hl-kw">New</span> Grid(Of <span class="hl-type">String</span>)
+names.Store(<span class="hl-num">1</span>, <span class="hl-str">&quot;one&quot;</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;stored one&quot;</span>
+names.Store(<span class="hl-num">4</span>, <span class="hl-str">&quot;four&quot;</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;never&quot;</span></code></pre>
+<pre class="wbm-output">stored one</pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 9: Subscript out of range.</p>
+</figure>
+<p>The array <code>cells</code> holds the indexes 0 to 3, so the store at index 4 raises runtime error 9. The statement <code>Print &quot;never&quot;</code> does not run.</p>
+<h2 id="generics--what-generics-do-not-have">What generics do not have</h2>
+<p>WasBas has a deliberately small set of generic features. Each of the following is a compile error, and the table in the next section gives the code:</p>
+<ul>
+<li><strong>No constraints.</strong> Writing <code>As</code> after a type parameter, as in <code>Of T As Integer</code>, is a syntax error, WB1010. A type parameter can stand for any type, and the body is checked for each type that is used, as the previous section explains.</li>
+<li><strong>No generic interfaces and no generic TYPE values.</strong> Writing <code>(Of T)</code> after the name of an <code>Interface</code> or of a <code>Type</code> is a syntax error, WB1012. Only <code>Class</code>, <code>Sub</code> and <code>Function</code> take type parameters.</li>
+<li><strong>No generic methods.</strong> A method of a class cannot declare its own type parameters, so <code>Sub Put(Of T)(item As T)</code> inside a class is WB1031. Calling a method with a type argument, as in <code>bag.Has(Of Integer)(3)</code>, is WB4001, &quot;Generic methods&quot;. A class can have type parameters, and its methods then use them.</li>
+<li><strong>No generic function without its arguments.</strong> Naming a generic procedure with <code>Of</code> and no argument list is WB4001, &quot;Generic call without an argument list&quot;.</li>
+<li><strong>No Shared initializers in a generic class.</strong> A <code>Shared</code> member of a generic class may not have an initial value, because no program statement creates the instances that could run it. The compiler reports WB4001.</li>
+<li><strong>No variance.</strong> A <code>Box(Of Integer)</code> is never a <code>Box(Of Object)</code>, and no conversion connects two instances.</li>
+</ul>
+<aside class="wbm-callout wbm-callout-warning">
+<p class="wbm-callout-title">Warning</p>
+<p>Generic code that compiles for one type can still fail for another. Test every generic class and procedure with each type that your program passes to it, because the compiler checks only the types that are used.</p>
+</aside>
+<h2 id="generics--generic-diagnostics">Generic diagnostics</h2>
+<p>The compiler reports the following codes for generic code. The appendix <a class="wbm-xref" href="#compile-errors" data-anchor="compile-errors">compile-errors</a> gives the full entry for each code.</p>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Code</th>
+<th>Reported when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WB1010</td>
+<td>a constraint, <code>As</code>, follows a type parameter</td>
+</tr>
+<tr>
+<td>WB1012</td>
+<td><code>(Of ...)</code> follows the name of an <code>Interface</code> or a <code>Type</code></td>
+</tr>
+<tr>
+<td>WB1031</td>
+<td>a method of a class declares type parameters</td>
+</tr>
+<tr>
+<td>WB2219</td>
+<td>a generic class is used without type arguments, or with the wrong number of them</td>
+</tr>
+<tr>
+<td>WB2220</td>
+<td>a type parameter cannot be inferred from the arguments</td>
+</tr>
+<tr>
+<td>WB2301</td>
+<td>the body of an instance has an error</td>
+</tr>
+<tr>
+<td>WB4001</td>
+<td>a generic method call, a generic procedure without arguments, or a Shared initializer in a generic class</td>
+</tr>
+<tr>
+<td>WB5009</td>
+<td>generic instances are nested deeper than 16 levels</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="generics--common-mistakes">Common mistakes</h2>
+<h3 id="generics--a-type-argument-that-cannot-be-inferred">A type argument that cannot be inferred</h3>
+<p>The procedure <code>Describe</code> takes a <code>Box(Of T)</code>. That parameter gives no candidate, so the call <code>Describe(tag)</code> leaves <code>T</code> open. The compiler reports WB2220 and asks for <code>(Of ...)</code>:</p>
+<figure class="wbm-example" data-example="generics-10" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A type parameter that no argument gives</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Class</span> Box(Of T)
+    Public Content <span class="hl-kw">As</span> T
+    <span class="hl-kw">Sub</span> <span class="hl-kw">New</span>(v <span class="hl-kw">As</span> T)
+        Content <span class="hl-op">=</span> v
+    <span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Function</span> Describe(Of T)(b <span class="hl-kw">As</span> Box(Of T)) <span class="hl-kw">As</span> <span class="hl-type">String</span>
+    <span class="hl-kw">Return</span> <span class="hl-str">&quot;box holds &quot;</span> <span class="hl-op">&amp;</span> b.Content
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+
+<span class="hl-kw">Dim</span> tag <span class="hl-kw">As</span> <span class="hl-kw">New</span> Box(Of <span class="hl-type">String</span>)(<span class="hl-str">&quot;open&quot;</span>)
+<span class="hl-kw">Print</span> Describe(tag)</code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2220</code>.</p>
+</figure>
+<p>Write the type argument: <code>Describe(Of String)(tag)</code>. The rules of the section <a class="wbm-xref" href="#generics--how-the-compiler-infers-type-arguments" data-anchor="generics--how-the-compiler-infers-type-arguments">How the compiler infers type arguments</a> explain which parameters give a type.</p>
+<h3 id="generics--a-generic-class-used-without-type-arguments">A generic class used without type arguments</h3>
+<p>A generic class is a template, not a type. Declaring a variable with the bare name <code>Box</code> gives WB2219, which says how many type arguments the class needs:</p>
+<figure class="wbm-example" data-example="generics-11" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A generic class used without type arguments</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Class</span> Box(Of T)
+    Public Content <span class="hl-kw">As</span> T
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Dim</span> b <span class="hl-kw">As</span> Box</code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2219</code>.</p>
+</figure>
+<p>Write <code>Dim b As Box(Of Integer)</code> or whichever type the box holds.</p>
+<h3 id="generics--an-error-inside-an-instance">An error inside an instance</h3>
+<p>The next function divides its parameter by 2. The division is legal for <code>Integer</code> but not for <code>String</code>. When the program passes a <code>String</code>, the compiler reports the error inside the instance as WB2301, at the call:</p>
+<figure class="wbm-example" data-example="generics-12" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">An error inside an instance</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Function</span> Half(Of T)(v <span class="hl-kw">As</span> T) <span class="hl-kw">As</span> T
+    <span class="hl-kw">Return</span> v <span class="hl-op">\</span> <span class="hl-num">2</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;half: &quot;</span> <span class="hl-op">&amp;</span> Half(<span class="hl-str">&quot;ten&quot;</span>)</code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2301</code>.</p>
+</figure>
+<p>The message names the instance <code>Half(Of String)</code> and the operator that the type lacks. The fix is to call the function with a number, such as <code>Half(20)</code>, or to write a separate function for text.</p>
+<h3 id="generics--a-method-with-its-own-type-parameters">A method with its own type parameters</h3>
+<p>A method of a class cannot have type parameters. The class may have type parameters, and its methods use them, as <code>Box</code> does above. The next class puts <code>(Of T)</code> on a method, and the compiler reports WB1031:</p>
+<figure class="wbm-example" data-example="generics-13" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A method with its own type parameter</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Class</span> Bag
+    Private items <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Sub</span> Put(Of T)(item <span class="hl-kw">As</span> T)
+        items <span class="hl-op">+=</span> <span class="hl-num">1</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB1031</code>.</p>
+</figure>
+<p>Move the type parameter to the class: <code>Class Bag(Of T)</code> with <code>Sub Put(item As T)</code>.</p>
+<h3 id="generics--a-shared-initializer-in-a-generic-class">A Shared initializer in a generic class</h3>
+<p>A <code>Shared</code> field with an initial value needs a program statement to run the initializer once. A generic class has no such statement, because each instance has its own statements. The compiler reports WB4001:</p>
+<figure class="wbm-example" data-example="generics-14" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A Shared initializer in a generic class</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Class</span> Counter(Of T)
+    Public <span class="hl-kw">Shared</span> Total <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">5</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB4001</code>.</p>
+</figure>
+<p>Remove the initializer and set the value in a <code>Sub New</code> that runs for each object, or make the class ordinary.</p>
+<h2 id="generics--summary">Summary</h2>
+<ul>
+<li>A type parameter, written in <code>(Of T)</code> after a <code>Class</code>, <code>Sub</code> or <code>Function</code> name, stands for a type that the code gives at each use.</li>
+<li>The compiler infers type arguments from parameters declared as <code>T</code> or <code>T()</code>. Parameters such as <code>Box(Of T)</code> need an explicit <code>Of</code>.</li>
+<li>When every candidate is a number, the widest number type is chosen. Other candidates must agree, or the compiler reports WB2220.</li>
+<li>Each list of type arguments makes a separate class or procedure, with its own <code>Shared</code> members.</li>
+<li>The body is checked for each type that is used. An error in an instance is reported as WB2301 at the use.</li>
+<li>WasBas has no constraints, no generic interfaces, no generic TYPE values and no generic methods.</li>
+</ul>
+<p>The reference entries <a class="wbm-xref" href="#ref-class" data-anchor="ref-class">Class</a>, <a class="wbm-xref" href="#ref-function" data-anchor="ref-function">Function</a> and <a class="wbm-xref" href="#ref-sub" data-anchor="ref-sub">Sub</a> describe the declarations that this chapter uses.</p>
+<h2 id="generics--exercises">Exercises</h2>
+<ol>
+<li>Write a generic function <code>Smaller(Of T)(a As T, b As T) As T</code>. Print the smaller of 8 and 3, and the smaller of &quot;pear&quot; and &quot;apple&quot;.</li>
+<li>Write a generic <code>Sub ShowAll(Of T)(xs() As T)</code> that prints the items of an array on one line, separated by spaces. Call it with an array of integers and with an array of strings.</li>
+<li>Write a generic class <code>Holder(Of T)</code> with a public field <code>Value</code> and a function <code>Replace(v As T) As T</code>. The function stores <code>v</code> and returns the old value. Create a holder of integers with the value 10, replace the value with 20, and print the old and the new value.</li>
+<li>Write a generic function <code>CountOf(Of T)(xs() As T, want As T) As Integer</code> that counts the items equal to <code>want</code>. Use it on an array of strings and on an array of integers.</li>
+<li>Write a generic <code>Sub Show(Of T)(label As String, v As T)</code> that prints <code>label &amp; &quot;: &quot; &amp; v</code>. Call it with an integer, a <code>Double</code> and a string.</li>
+</ol>
+<h2 id="generics--solutions">Solutions</h2>
+<h3 id="generics--exercise-1">Exercise 1</h3>
+<p>The function returns <code>a</code> when <code>a</code> is smaller, and <code>b</code> otherwise:</p>
+<figure class="wbm-example" data-example="generics-15" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 1: the smaller value</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Function</span> Smaller(Of T)(a <span class="hl-kw">As</span> T, b <span class="hl-kw">As</span> T) <span class="hl-kw">As</span> T
+    <span class="hl-kw">If</span> a <span class="hl-op">&lt;</span> b <span class="hl-kw">Then</span> <span class="hl-kw">Return</span> a
+    <span class="hl-kw">Return</span> b
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;smaller number: &quot;</span> <span class="hl-op">&amp;</span> Smaller(<span class="hl-num">8</span>, <span class="hl-num">3</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;smaller word: &quot;</span> <span class="hl-op">&amp;</span> Smaller(<span class="hl-str">&quot;pear&quot;</span>, <span class="hl-str">&quot;apple&quot;</span>)</code></pre>
+<pre class="wbm-output">smaller number: 3
+smaller word: apple</pre>
+</figure>
+<h3 id="generics--exercise-2">Exercise 2</h3>
+<p>The <code>Sub</code> adds a space before every item except the first. The check <code>row &lt;&gt; &quot;&quot;</code> tells the two cases apart:</p>
+<figure class="wbm-example" data-example="generics-16" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 2: printing any array</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Sub</span> ShowAll(Of T)(xs() <span class="hl-kw">As</span> T)
+    <span class="hl-kw">Dim</span> row <span class="hl-kw">As</span> <span class="hl-type">String</span>
+    <span class="hl-kw">For</span> Each x <span class="hl-kw">As</span> T In xs
+        <span class="hl-kw">If</span> row <span class="hl-op">&lt;&gt;</span> <span class="hl-str">&quot;&quot;</span> <span class="hl-kw">Then</span> row <span class="hl-op">&amp;=</span> <span class="hl-str">&quot; &quot;</span>
+        row <span class="hl-op">&amp;=</span> x
+    <span class="hl-kw">Next</span>
+    <span class="hl-kw">Print</span> row
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+
+<span class="hl-kw">Dim</span> primes() <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> {<span class="hl-num">2</span>, <span class="hl-num">3</span>, <span class="hl-num">5</span>}
+<span class="hl-kw">Dim</span> colours() <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> {<span class="hl-str">&quot;red&quot;</span>, <span class="hl-str">&quot;green&quot;</span>}
+ShowAll(primes)
+ShowAll(colours)</code></pre>
+<pre class="wbm-output">2 3 5
+red green</pre>
+</figure>
+<h3 id="generics--exercise-3">Exercise 3</h3>
+<p>The method keeps the old value in a local variable of type <code>T</code> before it stores the new one:</p>
+<figure class="wbm-example" data-example="generics-17" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 3: a holder</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Class</span> Holder(Of T)
+    Public Value <span class="hl-kw">As</span> T
+    <span class="hl-kw">Sub</span> <span class="hl-kw">New</span>(start <span class="hl-kw">As</span> T)
+        Value <span class="hl-op">=</span> start
+    <span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+    <span class="hl-kw">Function</span> <span class="hl-fn">Replace</span>(v <span class="hl-kw">As</span> T) <span class="hl-kw">As</span> T
+        <span class="hl-kw">Dim</span> old <span class="hl-kw">As</span> T <span class="hl-op">=</span> Value
+        Value <span class="hl-op">=</span> v
+        <span class="hl-kw">Return</span> old
+    <span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Dim</span> h <span class="hl-kw">As</span> <span class="hl-kw">New</span> Holder(Of <span class="hl-type">Integer</span>)(<span class="hl-num">10</span>)
+<span class="hl-kw">Dim</span> before <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> h.Replace(<span class="hl-num">20</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;old &quot;</span> <span class="hl-op">&amp;</span> before <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, now &quot;</span> <span class="hl-op">&amp;</span> h.Value</code></pre>
+<pre class="wbm-output">old 10, now 20</pre>
+</figure>
+<h3 id="generics--exercise-4">Exercise 4</h3>
+<p>Each item is compared with <code>want</code>, and the count rises for every match:</p>
+<figure class="wbm-example" data-example="generics-18" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 4: counting matches</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Function</span> CountOf(Of T)(xs() <span class="hl-kw">As</span> T, want <span class="hl-kw">As</span> T) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">For</span> Each x <span class="hl-kw">As</span> T In xs
+        <span class="hl-kw">If</span> x <span class="hl-op">=</span> want <span class="hl-kw">Then</span> n <span class="hl-op">+=</span> <span class="hl-num">1</span>
+    <span class="hl-kw">Next</span>
+    <span class="hl-kw">Return</span> n
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+
+<span class="hl-kw">Dim</span> words() <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> {<span class="hl-str">&quot;a&quot;</span>, <span class="hl-str">&quot;b&quot;</span>, <span class="hl-str">&quot;a&quot;</span>}
+<span class="hl-kw">Dim</span> digits() <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> {<span class="hl-num">1</span>, <span class="hl-num">2</span>, <span class="hl-num">2</span>, <span class="hl-num">2</span>}
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;a appears &quot;</span> <span class="hl-op">&amp;</span> CountOf(words, <span class="hl-str">&quot;a&quot;</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; times&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;2 appears &quot;</span> <span class="hl-op">&amp;</span> CountOf(digits, <span class="hl-num">2</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; times&quot;</span></code></pre>
+<pre class="wbm-output">a appears 2 times
+2 appears 3 times</pre>
+</figure>
+<h3 id="generics--exercise-5">Exercise 5</h3>
+<p>The <code>Sub</code> joins its label and its value. Each call gives <code>T</code> the type of the value:</p>
+<figure class="wbm-example" data-example="generics-19" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 5: a labelled value</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Sub</span> Show(Of T)(label <span class="hl-kw">As</span> <span class="hl-type">String</span>, v <span class="hl-kw">As</span> T)
+    <span class="hl-kw">Print</span> label <span class="hl-op">&amp;</span> <span class="hl-str">&quot;: &quot;</span> <span class="hl-op">&amp;</span> v
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+
+Show(<span class="hl-str">&quot;answer&quot;</span>, <span class="hl-num">42</span>)
+Show(<span class="hl-str">&quot;ratio&quot;</span>, <span class="hl-num">0.5</span>)
+Show(<span class="hl-str">&quot;status&quot;</span>, <span class="hl-str">&quot;ok&quot;</span>)</code></pre>
+<pre class="wbm-output">answer: 42
+ratio: 0.5
+status: ok</pre>
+</figure>
+</article>
