@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "anchors": {
+    "loops": {"chapter": "loops", "title": "Repeating things"},
+    "loops--for-loops": {"chapter": "loops", "title": "For loops"},
+    "reference-f": {"chapter": "reference-f", "title": "False to For"},
+    "ref-for": {"chapter": "reference-f", "title": "For … Next"}
+  },
+  "names": {"for": "ref-for", "next": "ref-for"}
+}

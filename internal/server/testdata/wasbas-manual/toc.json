@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "title": "WasBas Handbook",
+  "subtitle": "Smoke test fixture",
+  "edition": "test",
+  "language": "en",
+  "parts": [
+    {
+      "id": "language",
+      "numeral": "II",
+      "title": "The language",
+      "color": "#2F6FDE",
+      "chapters": [
+        {"id": "loops", "label": "7", "title": "Repeating things", "summary": "Loops run code again and again.", "file": "chapters/loops.html", "sections": [{"id": "loops--for-loops", "title": "For loops", "level": 2}]}
+      ]
+    },
+    {
+      "id": "reference",
+      "numeral": "V",
+      "title": "Reference",
+      "color": "#5F6B7A",
+      "chapters": [
+        {"id": "reference-f", "label": "Reference F", "title": "False to For", "summary": "Reference entries that start with F.", "file": "chapters/reference-f.html", "sections": [{"id": "ref-for", "title": "For … Next", "level": 2}]}
+      ]
+    }
+  ]
+}

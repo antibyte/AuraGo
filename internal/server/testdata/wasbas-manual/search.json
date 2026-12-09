@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "docs": [
+    {"id": "loops", "chapter": "loops", "kind": "chapter", "title": "Repeating things", "text": "Loops run a block of code again and again. For loops count."},
+    {"id": "loops--for-loops", "chapter": "loops", "kind": "section", "title": "For loops", "text": "A For loop counts from a start value to an end value."},
+    {"id": "reference-f", "chapter": "reference-f", "kind": "chapter", "title": "False to For", "text": "Reference entries that start with F."},
+    {"id": "ref-for", "chapter": "reference-f", "kind": "ref", "title": "For … Next", "text": "Repeats a block a counted number of times."}
+  ]
+}
