@@ -19,8 +19,8 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 	html := readDesktopAssetText(t, "desktop.html")
 	html = regexp.MustCompile(`(?s)<script\b[^>]*>.*?</script>`).ReplaceAllString(html, "")
 	html = regexp.MustCompile(`\{\{[^}]*\}\}`).ReplaceAllString(html, "")
-	html = strings.Replace(html, "</head>", `<link rel="stylesheet" href="/css/desktop-app-synth-studio.css"><link rel="stylesheet" href="/css/desktop-app-synth-studio-modern.css"><link rel="stylesheet" href="/css/desktop-app-synth-studio-rb338.css"><link rel="stylesheet" href="/css/desktop-app-synth-studio-tracker.css"><style>body{margin:0}.vd-shell{height:100vh}</style></head>`, 1)
-	scripts := []string{"/synth-shell.js", "/js/desktop/apps/writer-session.js", "/js/vendor/synth-studio/gm-data.js", "/js/desktop/apps/synth-studio-presets.js", "/js/desktop/apps/synth-studio-designer.js", "/js/vendor/synth-studio/tone-midi-2.0.28.bundle.js", "/js/desktop/apps/synth-studio-model.js", "/js/desktop/apps/synth-studio-fx.js", "/js/desktop/apps/synth-studio-music.js", "/js/desktop/apps/synth-studio-voices.js", "/js/desktop/apps/synth-studio-audio.js", "/js/desktop/apps/synth-studio-export.js", "/js/desktop/apps/synth-studio-midi.js", "/js/desktop/apps/synth-studio-storage.js", "/js/desktop/apps/synth-studio-editor.js", "/js/desktop/apps/synth-studio-controls.js", "/js/desktop/apps/synth-studio-curves.js", "/js/desktop/apps/synth-studio-workspace.js", "/js/desktop/apps/synth-studio-compose.js", "/js/desktop/apps/synth-studio-performance.js", "/js/desktop/apps/synth-studio-stage.js", "/js/desktop/apps/synth-studio-rb338-model.js", "/js/desktop/apps/synth-studio-rb338-host.js", "/js/desktop/bundles/synth-studio-rb338.bundle.js", "/js/desktop/apps/synth-studio-tracker-abi.js", "/js/desktop/apps/synth-studio-tracker-model.js", "/js/desktop/apps/synth-studio-tracker-host.js", "/js/desktop/bundles/synth-studio-tracker.bundle.js", "/js/desktop/apps/synth-studio.js", "/testdata/synth-studio-fixture.js"}
+	html = strings.Replace(html, "</head>", `<link rel="stylesheet" href="/css/desktop-app-synth-studio.css"><link rel="stylesheet" href="/css/desktop-app-synth-studio-modern.css"><link rel="stylesheet" href="/css/desktop-app-synth-studio-rb338.css"><link rel="stylesheet" href="/css/desktop-app-synth-studio-tracker.css"><link rel="stylesheet" href="/css/desktop-app-synth-studio-sid.css"><style>body{margin:0}.vd-shell{height:100vh}</style></head>`, 1)
+	scripts := []string{"/synth-shell.js", "/js/desktop/apps/writer-session.js", "/js/vendor/synth-studio/gm-data.js", "/js/desktop/apps/synth-studio-presets.js", "/js/desktop/apps/synth-studio-designer.js", "/js/vendor/synth-studio/tone-midi-2.0.28.bundle.js", "/js/desktop/apps/synth-studio-model.js", "/js/desktop/apps/synth-studio-fx.js", "/js/desktop/apps/synth-studio-music.js", "/js/desktop/apps/synth-studio-voices.js", "/js/desktop/apps/synth-studio-audio.js", "/js/desktop/apps/synth-studio-export.js", "/js/desktop/apps/synth-studio-midi.js", "/js/desktop/apps/synth-studio-storage.js", "/js/desktop/apps/synth-studio-editor.js", "/js/desktop/apps/synth-studio-controls.js", "/js/desktop/apps/synth-studio-curves.js", "/js/desktop/apps/synth-studio-workspace.js", "/js/desktop/apps/synth-studio-compose.js", "/js/desktop/apps/synth-studio-performance.js", "/js/desktop/apps/synth-studio-stage.js", "/js/desktop/apps/synth-studio-rb338-model.js", "/js/desktop/apps/synth-studio-rb338-host.js", "/js/desktop/bundles/synth-studio-rb338.bundle.js", "/js/desktop/apps/synth-studio-tracker-abi.js", "/js/desktop/apps/synth-studio-tracker-model.js", "/js/desktop/apps/synth-studio-tracker-host.js", "/js/desktop/bundles/synth-studio-tracker.bundle.js", "/js/desktop/apps/synth-studio-sid-abi.js", "/js/desktop/apps/synth-studio-sid-model.js", "/js/desktop/apps/synth-studio-sid-host.js", "/js/desktop/bundles/synth-studio-sid.bundle.js", "/js/desktop/apps/synth-studio.js", "/testdata/synth-studio-fixture.js"}
 	var tags strings.Builder
 	scripts = append([]string{"/js/desktop/apps/synth-studio-strudel.js"}, scripts...)
 	for _, path := range scripts {
@@ -721,6 +721,61 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 	tkWait("Tracker clip rendered", `()=>{const p=synthInstance().project(),t=p.tracks.find(x=>x.instrument==='audio'&&x.name==='Tracker');const c=t&&t.clips.find(x=>x.audio&&x.audio.kind==='tracker');const b=c&&SynthStudioTrackerHost.clips.buffer(c);if(!b)return fixtureErrors.length>0;let m=0;for(let k=0;k<b.numberOfChannels;k++){const d=b.getChannelData(k);for(let i=0;i<d.length;i+=7)m=Math.max(m,Math.abs(d[i]))}window.tkClipPeak=m;return true}`)
 	check("Send to Arrange adds an audio track 'Tracker' with a rendered tracker clip", `()=>{const p=synthInstance().project(),t=p.tracks.find(x=>x.instrument==='audio'&&x.name==='Tracker'),c=t&&t.clips[t.clips.length-1];return fixtureErrors.length===0&&p.version===4&&!!c&&c.audio.kind==='tracker'&&c.audio.mode==='song'&&c.audio.start===0&&c.audio.end===synthInstance().tracker().song().length&&window.tkClipPeak>0}`)
 	// ---- Tracker end ----
+	// ---- SID ----
+	// GoatTracker runs in an AudioWorklet (goat.wasm). Alt+8 opens SID Studio; a note typed on the keyboard must
+	// reach the song model and the running engine, and the pattern must play audibly.
+	for _, asset := range []string{"/js/vendor/sid/goat.wasm", "/js/desktop/apps/synth-studio-sid-worklet.js", "/js/desktop/apps/synth-studio-sid-abi.js"} {
+		resp, err := http.Get(srv.URL + asset)
+		if err != nil {
+			t.Fatal(err)
+		}
+		size := resp.ContentLength
+		_ = resp.Body.Close()
+		if resp.StatusCode != http.StatusOK || size == 0 {
+			t.Fatalf("%s is not served: status %d, length %d", asset, resp.StatusCode, size)
+		}
+	}
+	sdWait := func(name, js string) {
+		deadline := time.Now().Add(30 * time.Second)
+		for !page.MustEval(js).Bool() {
+			if time.Now().After(deadline) {
+				t.Fatalf("SID: %s timed out (state %s, errors %s)", name, page.MustEval(`()=>document.querySelector('.ss-sd')?.dataset.sdState||'missing'`).Str(), page.MustEval(`()=>JSON.stringify(fixtureErrors)`).Str())
+			}
+			time.Sleep(100 * time.Millisecond)
+		}
+	}
+	sdKey := func(key, code string, vk, mods int) {
+		for _, typ := range []proto.InputDispatchKeyEventType{proto.InputDispatchKeyEventTypeKeyDown, proto.InputDispatchKeyEventTypeKeyUp} {
+			if err := (proto.InputDispatchKeyEvent{Type: typ, Key: key, Code: code, Modifiers: mods, WindowsVirtualKeyCode: vk}).Call(page); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	check("SID tab is offered", `()=>!!document.querySelector('[data-work-tab=sid]')`)
+	page.MustEval(`()=>document.querySelector('[data-work-tab=tracker]').focus()`)
+	sdKey("8", "Digit8", 56, 1)
+	sdWait("Alt+8 selects the SID tab", `()=>document.querySelector('[data-work-tab=sid]').getAttribute('aria-selected')==='true'`)
+	sdWait("engine boot", `()=>!!document.querySelector('.ss-sd[data-sd-ready]')||document.querySelector('.ss-sd')?.dataset.sdState==='error'`)
+	check("SID engine is ready and the arrangement transport is hidden", `()=>fixtureErrors.length===0&&!!document.querySelector('.ss-sd[data-sd-ready]')&&document.querySelector('.ss-sd').dataset.sdView==='editor'&&[...document.querySelectorAll('.ss-transport')].every(e=>getComputedStyle(e).display==='none')`)
+	page.MustEval(`async()=>{const M=SynthStudioSidModel,s=M.emptySong();Object.assign(s.instruments[1],{ad:0x00,sr:0xF0,wave:1,name:'saw'});s.tables[0].left[0]=0x21;s.tables[0].right[0]=0x00;s.tables[0].left[1]=0xFF;s.tables[0].right[1]=0x00;return await synthInstance().sid().openBytes(M.serialize(s),'sd-browser.sng',{view:'editor'})}`)
+	sdWait("editor reload", `()=>!!document.querySelector('.ss-sd[data-sd-ready]')&&synthInstance().sid().song().instruments[1].name==='saw'`)
+	page.MustElement(`.ss-sd [data-sd-cell][data-voice="0"][data-row="0"][data-field="note"]`).MustClick()
+	sdKey("Escape", "Escape", 27, 0)
+	check("Esc switches SID Studio to edit mode", `()=>document.querySelector('.ss-sd [data-sd-action=record]').getAttribute('aria-pressed')==='true'`)
+	sdKey("z", "KeyZ", 90, 0)
+	sdWait("note in the model", `()=>{const M=SynthStudioSidModel,o=+document.querySelector('.ss-sd [data-sd-octave]').textContent,p=synthInstance().sid().song().patterns[0];return p[0]===M.noteForKey('KeyZ',o)&&p[1]===1}`)
+	sdWait("note in the engine", `async()=>{const M=SynthStudioSidModel,l=synthInstance().sid().live('editor');if(!l)return false;const o=+document.querySelector('.ss-sd [data-sd-octave]').textContent,s=M.parse(await l.saveSong());return s.patterns[0][0]===M.noteForKey('KeyZ',o)}`)
+	check("the typed note shows in the grid", `()=>{const M=SynthStudioSidModel,o=+document.querySelector('.ss-sd [data-sd-octave]').textContent;return document.querySelector('.ss-sd [data-sd-cell][data-voice="0"][data-row="0"][data-field="note"]').textContent===M.noteName(M.noteForKey('KeyZ',o))}`)
+	sdWait("note preview fades", `()=>document.querySelector('.ss-sd').dataset.sdPeak==='0'`)
+	page.MustElement(".ss-sd [data-sd-action=play-pattern]").MustClick()
+	sdWait("pattern playback starts", `()=>synthInstance().sid().isPlaying()`)
+	sdWait("audible pattern playback", `()=>document.querySelector('.ss-sd').dataset.sdPeak==='1'`)
+	check("SID Studio plays without errors", `()=>fixtureErrors.length===0&&synthInstance().sid().isPlaying()`)
+	page.MustElement(".ss-sd [data-sd-action=stop]").MustClick()
+	sdWait("playback stops", `()=>!synthInstance().sid().isPlaying()`)
+	sdKey("Escape", "Escape", 27, 0)
+	check("Esc leaves edit mode", `()=>document.querySelector('.ss-sd [data-sd-action=record]').getAttribute('aria-pressed')==='false'`)
+	// ---- SID end ----
 	page.MustElement("[data-work-tab=notes]").MustClick()
 	page.MustEval(`()=>{const w=document.querySelector('[data-app-id="synth-studio"]');w.classList.remove('maximized');w.style.width='420px';w.style.height='800px';w.style.left='8px';w.style.top='8px';}`)
 	page.MustElement("[data-work-tab=performance]").MustClick()
