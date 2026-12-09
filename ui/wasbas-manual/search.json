@@ -4106,6 +4106,158 @@
       "words": ""
     },
     {
+      "id": "images",
+      "chapter": "images",
+      "kind": "chapter",
+      "title": "Images and sprites",
+      "text": "Create and load images, draw them whole or as sprites with frames, and free them when the program no longer needs them.",
+      "words": ""
+    },
+    {
+      "id": "images--creating-an-image",
+      "chapter": "images",
+      "kind": "section",
+      "title": "Creating an image",
+      "text": "CreateImage(width, height) makes a new image of the given size in pixels, and it returns the handle of that image. Both sides must be from 1 to 2048. A new image is transparent, so nothing shows until you paint it. You paint an image with SetPixel, which drawing-commands explains together with GetP…",
+      "words": "getpixel next program disc yellow 16 by loops test each pixel lies inside when its distance center at 7 most other stay then draws three ways drawimage whole top left corner 20 own drawsprite centers on point 120 60 scales 2 last call turns ball 45 degrees 3 picture balls their edges looking blocky because wasbas images without smoothing leaves screen as was dark background through corners or load counts toward memory 4 bytes for"
+    },
+    {
+      "id": "images--loading-an-image-from-the-project",
+      "chapter": "images",
+      "kind": "section",
+      "title": "Loading an image from the project",
+      "text": "LoadImage(path) loads a picture file from the project and returns its handle. The path is a string that begins with \"assets/\", followed by the file name. A subfolder is allowed, as in \"assets/levels/one.png\". Each part of the path must use only letters, digits, the underscore, the space, the period…",
+      "words": "hyphen start letter digit or it not end whole can be at most 240 characters long jpeg gif side 1 to 2048 pixels pixel loaded either opaque transparent no half way values whose alpha value 128 more becomes every other waits while fetched then wait ends after 30 seconds latest missing cannot decoded too large has outside range gives runtime error 53 which found valid raises 52 bad number handbook folder so examples this chapter load are run example below shows call makes real keeps pictures own them same program uses many times should once keep for rest"
+    },
+    {
+      "id": "images--image-size",
+      "chapter": "images",
+      "kind": "section",
+      "title": "Image size",
+      "text": "ImageWidth(img) and ImageHeight(img) return the size of an image in pixels. A handle that does not name a live image raises runtime error 5 (Illegal function call). The next example creates an image and reads its size. It then cuts the image into frames of 8 by 5 pixels, and it counts how many fram…",
+      "words": "fit across down setframes is section explains"
+    },
+    {
+      "id": "images--sprite-sheets-and-frames",
+      "chapter": "images",
+      "kind": "section",
+      "title": "Sprite sheets and frames",
+      "text": "A sprite sheet is one image that holds several pictures of the same size, such as the poses of a character. SetFrames img, frameWidth, frameHeight cuts the image into cells of that size. The cells are numbered from 0, starting in the top left corner, and they run row by row from left to right. An i…",
+      "words": "not cut has frame whole drawsprite draws cell call x y angle scale centers on point turns it clockwise degrees scales last two arguments optional defaults 1 must be number minus any other raises runtime error 5 or less nothing next program paints four different colors then shows after another with new every animation picture 40 which uses because multiple 4 each block color here makes change clear real drawn changes animate drawing images follow camera like all sets its own transform for explains"
+    },
+    {
+      "id": "images--freeing-an-image",
+      "chapter": "images",
+      "kind": "section",
+      "title": "Freeing an image",
+      "text": "FreeImage img releases an image and the memory it uses. Its handle becomes invalid, and every later use of that handle raises runtime error 5. A program can hold at most 1024 images at the same time. Creating one more raises runtime error 7 (Out of memory), so free the images that a finished level…",
+      "words": "or screen no longer needs wasbas does not reuse numbers new gets next number even when earlier has been freed all are ends creates frees 5000 after another limit live is never reached because each before made"
+    },
+    {
+      "id": "images--common-mistakes",
+      "chapter": "images",
+      "kind": "section",
+      "title": "Common mistakes",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "images--a-path-that-does-not-begin-with-assets",
+      "chapter": "images",
+      "kind": "section",
+      "title": "A path that does not begin with assets",
+      "text": "A path for LoadImage must begin with \"assets/\". A file name without that folder is not a valid path, and the call raises runtime error 52: Write the path as \"assets/hero.png\". The file must sit in the assets folder of the project.",
+      "words": ""
+    },
+    {
+      "id": "images--a-picture-that-is-not-in-the-project",
+      "chapter": "images",
+      "kind": "section",
+      "title": "A picture that is not in the project",
+      "text": "When the file does not exist, LoadImage raises runtime error 53, and the program stops at that line: Check the spelling of the file name, including upper and lower case, against the file in the assets folder.",
+      "words": ""
+    },
+    {
+      "id": "images--drawing-with-a-freed-image",
+      "chapter": "images",
+      "kind": "section",
+      "title": "Drawing with a freed image",
+      "text": "After FreeImage, the handle names no image. Drawing with it raises runtime error 5: Keep each handle until you have drawn the last time with it, and then free it.",
+      "words": ""
+    },
+    {
+      "id": "images--one-image-too-many",
+      "chapter": "images",
+      "kind": "section",
+      "title": "One image too many",
+      "text": "A program can hold 1024 images at the same time. This loop keeps every image, so the 1025th CreateImage raises runtime error 7: Free each image when it is no longer needed, as the example of the last section does.",
+      "words": ""
+    },
+    {
+      "id": "images--summary",
+      "chapter": "images",
+      "kind": "section",
+      "title": "Summary",
+      "text": "CreateImage(width, height) makes a transparent image, with both sides from 1 to 2048. It returns the handle. LoadImage(\"assets/name.png\") loads a PNG, JPEG or GIF picture from the project's assets folder. A missing or unreadable file raises runtime error 53. A pixel of a loaded picture is opaque wh…",
+      "words": "when its alpha value 128 more and otherwise drawimage img x y draws whole top left corner at setframes framewidth frameheight cuts an into numbered cells 0 row by drawsprite angle scale frame one cell centered on point turned scaled imagewidth imageheight return size freeimage releases freed 5 program can hold most 1024 images same time"
+    },
+    {
+      "id": "images--exercises",
+      "chapter": "images",
+      "kind": "section",
+      "title": "Exercises",
+      "text": "Create an 8 by 8 image with a checkerboard of light and dark pixels, and draw it four times in a row with DrawImage. Draw the ball of the first example eight times in one row, at the angles 0, 45, 90 and so on up to 315 degrees. Create a 5 by 5 image, paint its diagonal red, count the transparent p…",
+      "words": "getpixel print 4 make cells setframes as 2 frames number across down frame sprite sheet scaled centered screen"
+    },
+    {
+      "id": "images--solutions",
+      "chapter": "images",
+      "kind": "section",
+      "title": "Solutions",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "images--exercise-1",
+      "chapter": "images",
+      "kind": "section",
+      "title": "Exercise 1",
+      "text": "The checkerboard is painted with two loops and a test on the sum of the coordinates. The four copies are drawn in a row, 40 pixels apart:",
+      "words": ""
+    },
+    {
+      "id": "images--exercise-2",
+      "chapter": "images",
+      "kind": "section",
+      "title": "Exercise 2",
+      "text": "The loop turns the ball by 45 degrees each time, and the scale of 2 keeps the balls large enough to see:",
+      "words": ""
+    },
+    {
+      "id": "images--exercise-3",
+      "chapter": "images",
+      "kind": "section",
+      "title": "Exercise 3",
+      "text": "Each of the 25 pixels is read once, and the five painted ones are not transparent, so 20 pixels are counted:",
+      "words": ""
+    },
+    {
+      "id": "images--exercise-4",
+      "chapter": "images",
+      "kind": "section",
+      "title": "Exercise 4",
+      "text": "A 4 by 4 image holds two frames across and two down, because 4 divided by 2 is 2 in each direction:",
+      "words": ""
+    },
+    {
+      "id": "images--exercise-5",
+      "chapter": "images",
+      "kind": "section",
+      "title": "Exercise 5",
+      "text": "The sheet is built as in the sprite sheet example. Frame 2 is the third cell, because frames count from 0. The scale of 5 makes each cell 40 pixels wide: </content>",
+      "words": ""
+    },
+    {
       "id": "reference-f",
       "chapter": "reference-f",
       "kind": "chapter",

@@ -2053,6 +2053,82 @@
       "chapter": "text-graphics",
       "title": "Exercise 5"
     },
+    "images": {
+      "chapter": "images",
+      "title": "Images and sprites"
+    },
+    "images--creating-an-image": {
+      "chapter": "images",
+      "title": "Creating an image"
+    },
+    "images--loading-an-image-from-the-project": {
+      "chapter": "images",
+      "title": "Loading an image from the project"
+    },
+    "images--image-size": {
+      "chapter": "images",
+      "title": "Image size"
+    },
+    "images--sprite-sheets-and-frames": {
+      "chapter": "images",
+      "title": "Sprite sheets and frames"
+    },
+    "images--freeing-an-image": {
+      "chapter": "images",
+      "title": "Freeing an image"
+    },
+    "images--common-mistakes": {
+      "chapter": "images",
+      "title": "Common mistakes"
+    },
+    "images--a-path-that-does-not-begin-with-assets": {
+      "chapter": "images",
+      "title": "A path that does not begin with assets"
+    },
+    "images--a-picture-that-is-not-in-the-project": {
+      "chapter": "images",
+      "title": "A picture that is not in the project"
+    },
+    "images--drawing-with-a-freed-image": {
+      "chapter": "images",
+      "title": "Drawing with a freed image"
+    },
+    "images--one-image-too-many": {
+      "chapter": "images",
+      "title": "One image too many"
+    },
+    "images--summary": {
+      "chapter": "images",
+      "title": "Summary"
+    },
+    "images--exercises": {
+      "chapter": "images",
+      "title": "Exercises"
+    },
+    "images--solutions": {
+      "chapter": "images",
+      "title": "Solutions"
+    },
+    "images--exercise-1": {
+      "chapter": "images",
+      "title": "Exercise 1"
+    },
+    "images--exercise-2": {
+      "chapter": "images",
+      "title": "Exercise 2"
+    },
+    "images--exercise-3": {
+      "chapter": "images",
+      "title": "Exercise 3"
+    },
+    "images--exercise-4": {
+      "chapter": "images",
+      "title": "Exercise 4"
+    },
+    "images--exercise-5": {
+      "chapter": "images",
+      "title": "Exercise 5"
+    },
     "reference-f": {
       "chapter": "reference-f",
       "title": "False to Function"

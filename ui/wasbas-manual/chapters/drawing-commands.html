@@ -150,7 +150,7 @@ as well as to shapes. <code>Cls</code> ignores the blend mode, as it ignores alp
 screen. A program that needs the colors it has drawn must keep them in its own variables.</p>
 <p>Images have their own pixels, and two commands work on them. <code>SetPixel img, x, y, color</code> paints one pixel of the image that
 the handle <em>img</em> names, and <code>GetPixel(img, x, y)</code> returns its color. A handle is the number that <code>CreateImage</code> and <code>LoadImage</code>
-return, and images explains images in full. Both commands take coordinates that count from 0 in the image's top left
+return, and <a class="wbm-xref" href="#images" data-anchor="images">images</a> explains images in full. Both commands take coordinates that count from 0 in the image's top left
 corner.</p>
 <p>Two rules apply to image pixels:</p>
 <ul>
@@ -178,7 +178,7 @@ untouched: -1
 outside: -1</pre>
 </figure>
 <p>The pixel at (3, 3) was made transparent again, and the pixel at (1, 1) was never painted, so both report -1. The value 16711680
-is <code>&amp;HFF0000</code>, the red of <code>RGB(255, 0, 0)</code>. <code>FreeImage</code> releases the image when the program no longer needs it, and images
+is <code>&amp;HFF0000</code>, the red of <code>RGB(255, 0, 0)</code>. <code>FreeImage</code> releases the image when the program no longer needs it, and <a class="wbm-xref" href="#images" data-anchor="images">images</a>
 explains it in full.</p>
 <h2 id="drawing-commands--common-mistakes">Common mistakes</h2>
 <h3 id="drawing-commands--a-point-without-a-color">A point without a color</h3>

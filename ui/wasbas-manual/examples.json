@@ -10017,6 +10017,314 @@
       "image": "img/ex-114087ffeafc4068.png"
     },
     {
+      "id": "images-1",
+      "chapter": "images",
+      "source": "en/26-images.md",
+      "line": 26,
+      "title": "A ball drawn into an image",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Paint a yellow disc into a 16 x 16 image, then draw it three ways\nScreen 320, 120\nCls RGB(12, 16, 28)\nDim ball As Integer\nDim x As Integer\nDim y As Integer\nball = CreateImage(16, 16)\nFor x = 0 To 15\n    For y = 0 To 15\n        If (x - 7) * (x - 7) + (y - 7) * (y - 7) <= 49 Then SetPixel ball, x, y, RGB(255, 210, 60)\n    Next\nNext\nDrawImage ball, 20, 20\nDrawSprite ball, 120, 60, 0, 2\nDrawSprite ball, 220, 60, 45, 3\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-12c024e2888fd2f6.png"
+    },
+    {
+      "id": "images-2",
+      "chapter": "images",
+      "source": "en/26-images.md",
+      "line": 72,
+      "title": "Loading a picture from the project",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' hero.png lives in the assets folder of the project\nDim hero As Integer\nhero = LoadImage(\"assets/hero.png\")\nDrawImage hero, 20, 20\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "images-3",
+      "chapter": "images",
+      "source": "en/26-images.md",
+      "line": 87,
+      "title": "Sizes and frames of an image",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' An image of 24 x 10 pixels, cut into frames of 8 x 5 pixels\nDim sheet As Integer\nsheet = CreateImage(24, 10)\nPrint \"size \" & ImageWidth(sheet) & \" x \" & ImageHeight(sheet)\nSetFrames sheet, 8, 5\nPrint \"frames across \" & (ImageWidth(sheet) \\ 8) & \", down \" & (ImageHeight(sheet) \\ 5)\nFreeImage sheet\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "size 24 x 10\nframes across 3, down 2\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "images-4",
+      "chapter": "images",
+      "source": "en/26-images.md",
+      "line": 117,
+      "title": "Cycling through a sprite sheet",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A sheet of four 8 x 8 cells; each frame shows the next cell\nScreen 160, 90\nDim sheet As Integer\nDim cell As Integer\nDim x As Integer\nDim y As Integer\nDim frame As Integer\nsheet = CreateImage(32, 8)\nFor cell = 0 To 3\n    For x = 0 To 7\n        For y = 0 To 7\n            SetPixel sheet, cell * 8 + x, y, RGB(60 + cell * 50, 200 - cell * 40, 255)\n        Next\n    Next\nNext\nSetFrames sheet, 8, 8\nFor frame = 1 To 40\n    Cls RGB(12, 16, 28)\n    DrawSprite sheet, 80, 45, 0, 4, frame Mod 4\n    Flip\nNext\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 40,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-34beb214927eb0bd.png"
+    },
+    {
+      "id": "images-5",
+      "chapter": "images",
+      "source": "en/26-images.md",
+      "line": 157,
+      "title": "Creating and freeing images in turn",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Only one image is alive at a time, so the limit is never reached\nDim i As Integer\nDim created As Integer\nDim img As Integer\nFor i = 1 To 5000\n    img = CreateImage(1, 1)\n    FreeImage img\n    created += 1\nNext\nPrint \"created \" & created & \" images\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "created 5000 images\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "images-6",
+      "chapter": "images",
+      "source": "en/26-images.md",
+      "line": 180,
+      "title": "A path outside the assets folder",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: the path must begin with assets/\nDim picture As Integer\npicture = LoadImage(\"hero.png\")\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 52,
+      "image": ""
+    },
+    {
+      "id": "images-7",
+      "chapter": "images",
+      "source": "en/26-images.md",
+      "line": 192,
+      "title": "A picture that is not in the project",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The project has no file named missing.png, so loading it fails\nDim picture As Integer\npicture = LoadImage(\"assets/missing.png\")\nPrint \"loaded \" & picture\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 53,
+      "image": ""
+    },
+    {
+      "id": "images-8",
+      "chapter": "images",
+      "source": "en/26-images.md",
+      "line": 205,
+      "title": "A freed image",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: a freed image has no handle any more\nDim img As Integer\nimg = CreateImage(8, 8)\nFreeImage img\nDrawImage img, 0, 0\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "images-9",
+      "chapter": "images",
+      "source": "en/26-images.md",
+      "line": 219,
+      "title": "One image too many",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Each CreateImage adds a live image; the 1025th one has no room\nDim i As Integer\nDim img As Integer\nFor i = 1 To 1025\n    img = CreateImage(1, 1)\nNext\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 7,
+      "image": ""
+    },
+    {
+      "id": "images-10",
+      "chapter": "images",
+      "source": "en/26-images.md",
+      "line": 256,
+      "title": "Solution 1: a checkerboard, four times",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' An 8 x 8 checkerboard image, drawn four times\nScreen 200, 60\nCls RGB(12, 16, 28)\nDim board As Integer\nDim x As Integer\nDim y As Integer\nDim copy As Integer\nboard = CreateImage(8, 8)\nFor x = 0 To 7\n    For y = 0 To 7\n        If (x + y) Mod 2 = 0 Then\n            SetPixel board, x, y, RGB(240, 230, 200)\n        Else\n            SetPixel board, x, y, RGB(90, 70, 50)\n        End If\n    Next\nNext\nFor copy = 0 To 3\n    DrawImage board, 10 + copy * 40, 10\nNext\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-5c747c6f3e018d21.png"
+    },
+    {
+      "id": "images-11",
+      "chapter": "images",
+      "source": "en/26-images.md",
+      "line": 283,
+      "title": "Solution 2: the ball at eight angles",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The ball turned in steps of 45 degrees\nScreen 320, 80\nCls RGB(12, 16, 28)\nDim ball As Integer\nDim x As Integer\nDim y As Integer\nDim i As Integer\nball = CreateImage(16, 16)\nFor x = 0 To 15\n    For y = 0 To 15\n        If (x - 7) * (x - 7) + (y - 7) * (y - 7) <= 49 Then SetPixel ball, x, y, RGB(255, 210, 60)\n    Next\nNext\nFor i = 0 To 7\n    DrawSprite ball, 20 + i * 38, 40, i * 45, 2\nNext\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-6440dbcd9615fe09.png"
+    },
+    {
+      "id": "images-12",
+      "chapter": "images",
+      "source": "en/26-images.md",
+      "line": 306,
+      "title": "Solution 3: transparent pixels",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Paint the diagonal of a 5 by 5 image and count the transparent pixels\nDim img As Integer\nDim x As Integer\nDim y As Integer\nDim empty As Integer\nimg = CreateImage(5, 5)\nFor x = 0 To 4\n    SetPixel img, x, x, RGB(255, 0, 0)\nNext\nFor x = 0 To 4\n    For y = 0 To 4\n        If GetPixel(img, x, y) = -1 Then empty += 1\n    Next\nNext\nPrint \"transparent pixels: \" & empty\nFreeImage img\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "transparent pixels: 20\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "images-13",
+      "chapter": "images",
+      "source": "en/26-images.md",
+      "line": 332,
+      "title": "Solution 4: frames of a small image",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Cut a 4 x 4 image into 2 x 2 frames and count them\nDim img As Integer\nimg = CreateImage(4, 4)\nSetFrames img, 2, 2\nPrint \"frames across \" & (ImageWidth(img) \\ 2) & \", down \" & (ImageHeight(img) \\ 2)\nFreeImage img\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "frames across 2, down 2\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "images-14",
+      "chapter": "images",
+      "source": "en/26-images.md",
+      "line": 349,
+      "title": "Solution 5: frame 2, scaled",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Frame 2 of a sheet of four cells, drawn at the center of the screen\nScreen 160, 90\nCls RGB(12, 16, 28)\nDim sheet As Integer\nDim cell As Integer\nDim x As Integer\nDim y As Integer\nsheet = CreateImage(32, 8)\nFor cell = 0 To 3\n    For x = 0 To 7\n        For y = 0 To 7\n            SetPixel sheet, cell * 8 + x, y, RGB(60 + cell * 50, 200 - cell * 40, 255)\n        Next\n    Next\nNext\nSetFrames sheet, 8, 8\nDrawSprite sheet, 80, 45, 0, 5, 2\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-77db2840d6529a74.png"
+    },
+    {
       "id": "reference-f-1",
       "chapter": "reference-f",
       "source": "en/ref/f.md",

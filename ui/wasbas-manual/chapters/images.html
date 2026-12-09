@@ -1,0 +1,319 @@
+<article class="wbm-chapter" data-chapter="images" data-part="media">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Chapter 26</p><h1 id="images">Images and sprites</h1><p class="wbm-chapter-summary">Create and load images, draw them whole or as sprites with frames, and free them when the program no longer needs them.</p></header>
+<p>Shapes and text cover a lot of a picture, but a game also needs artwork: a ship, a tile, a character with several poses. WasBas
+handles artwork as <em>images</em>. An image is a rectangle of pixels that lives in memory. You draw it on the graphics screen with
+<code>DrawImage</code>, or you draw one cell of it with <code>DrawSprite</code>. This chapter shows how to make an image in the program, how to load
+one from the project's assets folder, how to cut an image into frames, and how to free an image again.</p>
+<p>Every image is named by a <em>handle</em>. A handle is an <code>Integer</code> that <code>CreateImage</code> and <code>LoadImage</code> return. A program keeps the
+handle in a variable and passes it to every command that works on the image. Copying a handle into another variable does not
+copy the image: both variables name the same image.</p>
+<h2 id="images--creating-an-image">Creating an image</h2>
+<p><code>CreateImage(width, height)</code> makes a new image of the given size in pixels, and it returns the handle of that image. Both sides
+must be from 1 to 2048. A new image is transparent, so nothing shows until you paint it. You paint an image with SetPixel,
+which <a class="wbm-xref" href="#drawing-commands" data-anchor="drawing-commands">drawing-commands</a> explains together with GetPixel.</p>
+<p>The next program makes a disc of yellow pixels in a 16 by 16 image. The loops test each pixel: a pixel lies inside the disc when
+its distance from the center, which is at (7, 7), is at most 7 pixels. The other pixels stay transparent. Then the program draws the
+image three ways:</p>
+<figure class="wbm-example" data-example="images-1" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A ball drawn into an image</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Paint a yellow disc into a 16 x 16 image, then draw it three ways</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">120</span>
+<span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">12</span>, <span class="hl-num">16</span>, <span class="hl-num">28</span>)
+<span class="hl-kw">Dim</span> ball <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> x <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> y <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+ball <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span class="hl-num">16</span>, <span class="hl-num">16</span>)
+<span class="hl-kw">For</span> x <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">15</span>
+    <span class="hl-kw">For</span> y <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">15</span>
+        <span class="hl-kw">If</span> (x <span class="hl-op">-</span> <span class="hl-num">7</span>) <span class="hl-op">*</span> (x <span class="hl-op">-</span> <span class="hl-num">7</span>) <span class="hl-op">+</span> (y <span class="hl-op">-</span> <span class="hl-num">7</span>) <span class="hl-op">*</span> (y <span class="hl-op">-</span> <span class="hl-num">7</span>) <span class="hl-op">&lt;=</span> <span class="hl-num">49</span> <span class="hl-kw">Then</span> <span class="hl-fn">SetPixel</span> ball, x, y, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">210</span>, <span class="hl-num">60</span>)
+    <span class="hl-kw">Next</span>
+<span class="hl-kw">Next</span>
+<span class="hl-fn">DrawImage</span> ball, <span class="hl-num">20</span>, <span class="hl-num">20</span>
+<span class="hl-fn">DrawSprite</span> ball, <span class="hl-num">120</span>, <span class="hl-num">60</span>, <span class="hl-num">0</span>, <span class="hl-num">2</span>
+<span class="hl-fn">DrawSprite</span> ball, <span class="hl-num">220</span>, <span class="hl-num">60</span>, <span class="hl-num">45</span>, <span class="hl-num">3</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-12c024e2888fd2f6.png" alt="Screenshot of A ball drawn into an image" width="320" height="120">
+</figure>
+<p><code>DrawImage</code> draws the whole image with its top left corner at (20, 20), at its own size. <code>DrawSprite</code> centers the image on the point
+(120, 60) and scales it by 2, and the last call turns the ball by 45 degrees and scales it by 3. The picture shows the three
+balls, with their edges looking blocky, because WasBas draws images without smoothing.</p>
+<p>A transparent pixel leaves the screen as it was, so the disc shows the dark background through its corners. An image that you
+paint or load counts toward the memory of the program, at 4 bytes for each pixel.</p>
+<h2 id="images--loading-an-image-from-the-project">Loading an image from the project</h2>
+<p><code>LoadImage(path)</code> loads a picture file from the project and returns its handle. The path is a string that begins with
+<code>&quot;assets/&quot;</code>, followed by the file name. A subfolder is allowed, as in <code>&quot;assets/levels/one.png&quot;</code>. Each part of the path must use
+only letters, digits, the underscore, the space, the period and the hyphen. A part must start with a letter, a digit or an
+underscore, and it must not end with a period or a space. The whole path can be at most 240 characters long.</p>
+<p>The file must be a PNG, JPEG or GIF picture. Each side of the picture must be from 1 to 2048 pixels. Each pixel of a loaded picture
+is either opaque or transparent, with no half-way values: a pixel whose alpha value is 128 or more becomes opaque, and every
+other pixel becomes transparent.</p>
+<p><code>LoadImage</code> waits while the picture is fetched from the project, and then it returns the handle. The wait ends after 30 seconds
+at the latest. A file that is missing, cannot be decoded, is too large, or has a side outside the range gives runtime error 53,
+which is File not found. A path that is not valid raises runtime error 52, which is
+Bad file name or number.</p>
+<aside class="wbm-callout wbm-callout-note">
+<p class="wbm-callout-title">Note</p>
+<p>The handbook has no picture file in its assets folder, so the examples in this chapter that load a file are not run. The
+example that loads a file, below, shows the call that a project makes. A real project keeps its pictures in its own assets
+folder and loads them with the same call.</p>
+</aside>
+<figure class="wbm-example" data-example="images-2" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Loading a picture from the project</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' hero.png lives in the assets folder of the project</span>
+<span class="hl-kw">Dim</span> hero <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+hero <span class="hl-op">=</span> <span class="hl-fn">LoadImage</span>(<span class="hl-str">&quot;assets/hero.png&quot;</span>)
+<span class="hl-fn">DrawImage</span> hero, <span class="hl-num">20</span>, <span class="hl-num">20</span></code></pre>
+</figure>
+<p>A program that uses a picture many times should load it once, at the start, and keep the handle for the rest of the run.</p>
+<h2 id="images--image-size">Image size</h2>
+<p><code>ImageWidth(img)</code> and <code>ImageHeight(img)</code> return the size of an image in pixels. A handle that does not name a live image raises
+runtime error 5 (Illegal function call). The next example creates an image and reads its size. It then cuts the image
+into frames of 8 by 5 pixels, and it counts how many frames fit across and down:</p>
+<figure class="wbm-example" data-example="images-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Sizes and frames of an image</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' An image of 24 x 10 pixels, cut into frames of 8 x 5 pixels</span>
+<span class="hl-kw">Dim</span> sheet <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+sheet <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span class="hl-num">24</span>, <span class="hl-num">10</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;size &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">ImageWidth</span>(sheet) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; x &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">ImageHeight</span>(sheet)
+<span class="hl-fn">SetFrames</span> sheet, <span class="hl-num">8</span>, <span class="hl-num">5</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;frames across &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-fn">ImageWidth</span>(sheet) <span class="hl-op">\</span> <span class="hl-num">8</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, down &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-fn">ImageHeight</span>(sheet) <span class="hl-op">\</span> <span class="hl-num">5</span>)
+<span class="hl-fn">FreeImage</span> sheet</code></pre>
+<pre class="wbm-output">size 24 x 10
+frames across 3, down 2</pre>
+</figure>
+<p><code>SetFrames</code> is the call that cuts the image, and the next section explains it.</p>
+<h2 id="images--sprite-sheets-and-frames">Sprite sheets and frames</h2>
+<p>A <em>sprite sheet</em> is one image that holds several pictures of the same size, such as the poses of a character. <code>SetFrames img, frameWidth, frameHeight</code> cuts the image into cells of that size. The cells are numbered from 0, starting in the top left corner,
+and they run row by row from left to right. An image that is not cut by <code>SetFrames</code> has one frame, the whole image.</p>
+<p><code>DrawSprite</code> draws one cell. The call <code>DrawSprite img, x, y, angle, scale, frame</code> centers the cell on the point (x, y), turns it
+clockwise by <em>angle</em> degrees, and scales it by <em>scale</em>. The last two arguments are optional: <code>angle</code> defaults to 0, <code>scale</code>
+defaults to 1, and <code>frame</code> defaults to 0. The frame must be from 0 to the number of cells minus 1; any other frame raises runtime
+error 5. A scale of 0 or less draws nothing.</p>
+<p>The next program paints four cells of different colors into one image. It then shows one cell after another, with a new cell in
+every frame of the animation:</p>
+<figure class="wbm-example" data-example="images-4" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Cycling through a sprite sheet</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A sheet of four 8 x 8 cells; each frame shows the next cell</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">160</span>, <span class="hl-num">90</span>
+<span class="hl-kw">Dim</span> sheet <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> cell <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> x <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> y <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> frame <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+sheet <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span class="hl-num">32</span>, <span class="hl-num">8</span>)
+<span class="hl-kw">For</span> cell <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">3</span>
+    <span class="hl-kw">For</span> x <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">7</span>
+        <span class="hl-kw">For</span> y <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">7</span>
+            <span class="hl-fn">SetPixel</span> sheet, cell <span class="hl-op">*</span> <span class="hl-num">8</span> <span class="hl-op">+</span> x, y, <span class="hl-fn">RGB</span>(<span class="hl-num">60</span> <span class="hl-op">+</span> cell <span class="hl-op">*</span> <span class="hl-num">50</span>, <span class="hl-num">200</span> <span class="hl-op">-</span> cell <span class="hl-op">*</span> <span class="hl-num">40</span>, <span class="hl-num">255</span>)
+        <span class="hl-kw">Next</span>
+    <span class="hl-kw">Next</span>
+<span class="hl-kw">Next</span>
+<span class="hl-fn">SetFrames</span> sheet, <span class="hl-num">8</span>, <span class="hl-num">8</span>
+<span class="hl-kw">For</span> frame <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">40</span>
+    <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">12</span>, <span class="hl-num">16</span>, <span class="hl-num">28</span>)
+    <span class="hl-fn">DrawSprite</span> sheet, <span class="hl-num">80</span>, <span class="hl-num">45</span>, <span class="hl-num">0</span>, <span class="hl-num">4</span>, frame <span class="hl-kw">Mod</span> <span class="hl-num">4</span>
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Next</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-34beb214927eb0bd.png" alt="Screenshot of Cycling through a sprite sheet" width="160" height="90">
+</figure>
+<p>The picture shows frame 40, which uses cell 0, because 40 is a multiple of 4. Each cell is a block of one color here, which makes the
+change clear. A real sprite sheet holds drawn cells, and the program changes the cell to animate the drawing.</p>
+<p>Images follow the camera like all other drawing, and <code>DrawSprite</code> sets its own transform for each cell. camera explains the
+camera.</p>
+<h2 id="images--freeing-an-image">Freeing an image</h2>
+<p><code>FreeImage img</code> releases an image and the memory it uses. Its handle becomes invalid, and every later use of that handle raises
+runtime error 5. A program can hold at most 1024 images at the same time. Creating one more raises runtime error 7 (Out of memory), so
+free the images that a finished level or a finished screen no longer needs.</p>
+<p>WasBas does not reuse handle numbers. Every new image gets the next number, even when an earlier image has been freed. All
+images are freed when the program ends. The next program creates and frees 5000 images, one after another. The limit of 1024
+live images is never reached, because each image is freed before the next one is made:</p>
+<figure class="wbm-example" data-example="images-5" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Creating and freeing images in turn</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Only one image is alive at a time, so the limit is never reached</span>
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> created <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> img <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">5000</span>
+    img <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span class="hl-num">1</span>, <span class="hl-num">1</span>)
+    <span class="hl-fn">FreeImage</span> img
+    created <span class="hl-op">+=</span> <span class="hl-num">1</span>
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;created &quot;</span> <span class="hl-op">&amp;</span> created <span class="hl-op">&amp;</span> <span class="hl-str">&quot; images&quot;</span></code></pre>
+<pre class="wbm-output">created 5000 images</pre>
+</figure>
+<h2 id="images--common-mistakes">Common mistakes</h2>
+<h3 id="images--a-path-that-does-not-begin-with-assets">A path that does not begin with assets</h3>
+<p>A path for <code>LoadImage</code> must begin with <code>&quot;assets/&quot;</code>. A file name without that folder is not a valid path, and the call raises
+runtime error 52:</p>
+<figure class="wbm-example" data-example="images-6" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A path outside the assets folder</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: the path must begin with assets/</span>
+<span class="hl-kw">Dim</span> picture <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+picture <span class="hl-op">=</span> <span class="hl-fn">LoadImage</span>(<span class="hl-str">&quot;hero.png&quot;</span>)</code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 52: Bad file name or number.</p>
+</figure>
+<p>Write the path as <code>&quot;assets/hero.png&quot;</code>. The file must sit in the assets folder of the project.</p>
+<h3 id="images--a-picture-that-is-not-in-the-project">A picture that is not in the project</h3>
+<p>When the file does not exist, <code>LoadImage</code> raises runtime error 53, and the program stops at that line:</p>
+<figure class="wbm-example" data-example="images-7" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A picture that is not in the project</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The project has no file named missing.png, so loading it fails</span>
+<span class="hl-kw">Dim</span> picture <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+picture <span class="hl-op">=</span> <span class="hl-fn">LoadImage</span>(<span class="hl-str">&quot;assets/missing.png&quot;</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;loaded &quot;</span> <span class="hl-op">&amp;</span> picture</code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 53: File not found.</p>
+</figure>
+<p>Check the spelling of the file name, including upper and lower case, against the file in the assets folder.</p>
+<h3 id="images--drawing-with-a-freed-image">Drawing with a freed image</h3>
+<p>After <code>FreeImage</code>, the handle names no image. Drawing with it raises runtime error 5:</p>
+<figure class="wbm-example" data-example="images-8" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A freed image</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: a freed image has no handle any more</span>
+<span class="hl-kw">Dim</span> img <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+img <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span class="hl-num">8</span>, <span class="hl-num">8</span>)
+<span class="hl-fn">FreeImage</span> img
+<span class="hl-fn">DrawImage</span> img, <span class="hl-num">0</span>, <span class="hl-num">0</span></code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
+</figure>
+<p>Keep each handle until you have drawn the last time with it, and then free it.</p>
+<h3 id="images--one-image-too-many">One image too many</h3>
+<p>A program can hold 1024 images at the same time. This loop keeps every image, so the 1025th <code>CreateImage</code> raises runtime error 7:</p>
+<figure class="wbm-example" data-example="images-9" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">One image too many</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Each CreateImage adds a live image; the 1025th one has no room</span>
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> img <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">1025</span>
+    img <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span class="hl-num">1</span>, <span class="hl-num">1</span>)
+<span class="hl-kw">Next</span></code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 7: Out of memory.</p>
+</figure>
+<p>Free each image when it is no longer needed, as the example of the last section does.</p>
+<h2 id="images--summary">Summary</h2>
+<ul>
+<li><code>CreateImage(width, height)</code> makes a transparent image, with both sides from 1 to 2048. It returns the handle.</li>
+<li><code>LoadImage(&quot;assets/name.png&quot;)</code> loads a PNG, JPEG or GIF picture from the project's assets folder. A missing or unreadable file raises runtime error 53.</li>
+<li>A pixel of a loaded picture is opaque when its alpha value is 128 or more, and transparent otherwise.</li>
+<li><code>DrawImage img, x, y</code> draws the whole image with its top left corner at <em>x</em>, <em>y</em>.</li>
+<li><code>SetFrames img, frameWidth, frameHeight</code> cuts an image into numbered cells, from 0, row by row.</li>
+<li><code>DrawSprite img, x, y [, angle] [, scale] [, frame]</code> draws one cell centered on the point, turned and scaled.</li>
+<li><code>ImageWidth</code> and <code>ImageHeight</code> return the size of an image. <code>FreeImage</code> releases it, and a freed handle raises runtime error 5.</li>
+<li>A program can hold at most 1024 images at the same time.</li>
+</ul>
+<h2 id="images--exercises">Exercises</h2>
+<ol>
+<li>Create an 8 by 8 image with a checkerboard of light and dark pixels, and draw it four times in a row with <code>DrawImage</code>.</li>
+<li>Draw the ball of the first example eight times in one row, at the angles 0, 45, 90 and so on up to 315 degrees.</li>
+<li>Create a 5 by 5 image, paint its diagonal red, count the transparent pixels with <code>GetPixel</code>, and print the count.</li>
+<li>Create an image of 4 by 4 pixels, make its cells with <code>SetFrames</code> as 2 by 2 frames, and print the number of frames across and down.</li>
+<li>Draw frame 2 of a sprite sheet of four 8 by 8 cells, scaled by 5 and centered on the screen.</li>
+</ol>
+<h2 id="images--solutions">Solutions</h2>
+<h3 id="images--exercise-1">Exercise 1</h3>
+<p>The checkerboard is painted with two loops and a test on the sum of the coordinates. The four copies are drawn in a row, 40
+pixels apart:</p>
+<figure class="wbm-example" data-example="images-10" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 1: a checkerboard, four times</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' An 8 x 8 checkerboard image, drawn four times</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">200</span>, <span class="hl-num">60</span>
+<span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">12</span>, <span class="hl-num">16</span>, <span class="hl-num">28</span>)
+<span class="hl-kw">Dim</span> board <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> x <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> y <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> copy <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+board <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span class="hl-num">8</span>, <span class="hl-num">8</span>)
+<span class="hl-kw">For</span> x <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">7</span>
+    <span class="hl-kw">For</span> y <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">7</span>
+        <span class="hl-kw">If</span> (x <span class="hl-op">+</span> y) <span class="hl-kw">Mod</span> <span class="hl-num">2</span> <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span>
+            <span class="hl-fn">SetPixel</span> board, x, y, <span class="hl-fn">RGB</span>(<span class="hl-num">240</span>, <span class="hl-num">230</span>, <span class="hl-num">200</span>)
+        <span class="hl-kw">Else</span>
+            <span class="hl-fn">SetPixel</span> board, x, y, <span class="hl-fn">RGB</span>(<span class="hl-num">90</span>, <span class="hl-num">70</span>, <span class="hl-num">50</span>)
+        <span class="hl-kw">End</span> <span class="hl-kw">If</span>
+    <span class="hl-kw">Next</span>
+<span class="hl-kw">Next</span>
+<span class="hl-kw">For</span> copy <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">3</span>
+    <span class="hl-fn">DrawImage</span> board, <span class="hl-num">10</span> <span class="hl-op">+</span> copy <span class="hl-op">*</span> <span class="hl-num">40</span>, <span class="hl-num">10</span>
+<span class="hl-kw">Next</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-5c747c6f3e018d21.png" alt="Screenshot of Solution 1: a checkerboard, four times" width="200" height="60">
+</figure>
+<h3 id="images--exercise-2">Exercise 2</h3>
+<p>The loop turns the ball by 45 degrees each time, and the scale of 2 keeps the balls large enough to see:</p>
+<figure class="wbm-example" data-example="images-11" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 2: the ball at eight angles</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The ball turned in steps of 45 degrees</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">80</span>
+<span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">12</span>, <span class="hl-num">16</span>, <span class="hl-num">28</span>)
+<span class="hl-kw">Dim</span> ball <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> x <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> y <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+ball <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span class="hl-num">16</span>, <span class="hl-num">16</span>)
+<span class="hl-kw">For</span> x <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">15</span>
+    <span class="hl-kw">For</span> y <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">15</span>
+        <span class="hl-kw">If</span> (x <span class="hl-op">-</span> <span class="hl-num">7</span>) <span class="hl-op">*</span> (x <span class="hl-op">-</span> <span class="hl-num">7</span>) <span class="hl-op">+</span> (y <span class="hl-op">-</span> <span class="hl-num">7</span>) <span class="hl-op">*</span> (y <span class="hl-op">-</span> <span class="hl-num">7</span>) <span class="hl-op">&lt;=</span> <span class="hl-num">49</span> <span class="hl-kw">Then</span> <span class="hl-fn">SetPixel</span> ball, x, y, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">210</span>, <span class="hl-num">60</span>)
+    <span class="hl-kw">Next</span>
+<span class="hl-kw">Next</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">7</span>
+    <span class="hl-fn">DrawSprite</span> ball, <span class="hl-num">20</span> <span class="hl-op">+</span> i <span class="hl-op">*</span> <span class="hl-num">38</span>, <span class="hl-num">40</span>, i <span class="hl-op">*</span> <span class="hl-num">45</span>, <span class="hl-num">2</span>
+<span class="hl-kw">Next</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-6440dbcd9615fe09.png" alt="Screenshot of Solution 2: the ball at eight angles" width="320" height="80">
+</figure>
+<h3 id="images--exercise-3">Exercise 3</h3>
+<p>Each of the 25 pixels is read once, and the five painted ones are not transparent, so 20 pixels are counted:</p>
+<figure class="wbm-example" data-example="images-12" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 3: transparent pixels</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Paint the diagonal of a 5 by 5 image and count the transparent pixels</span>
+<span class="hl-kw">Dim</span> img <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> x <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> y <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> empty <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+img <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span class="hl-num">5</span>, <span class="hl-num">5</span>)
+<span class="hl-kw">For</span> x <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">4</span>
+    <span class="hl-fn">SetPixel</span> img, x, x, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>)
+<span class="hl-kw">Next</span>
+<span class="hl-kw">For</span> x <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">4</span>
+    <span class="hl-kw">For</span> y <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">4</span>
+        <span class="hl-kw">If</span> <span class="hl-fn">GetPixel</span>(img, x, y) <span class="hl-op">=</span> <span class="hl-op">-</span><span class="hl-num">1</span> <span class="hl-kw">Then</span> empty <span class="hl-op">+=</span> <span class="hl-num">1</span>
+    <span class="hl-kw">Next</span>
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;transparent pixels: &quot;</span> <span class="hl-op">&amp;</span> empty
+<span class="hl-fn">FreeImage</span> img</code></pre>
+<pre class="wbm-output">transparent pixels: 20</pre>
+</figure>
+<h3 id="images--exercise-4">Exercise 4</h3>
+<p>A 4 by 4 image holds two frames across and two down, because 4 divided by 2 is 2 in each direction:</p>
+<figure class="wbm-example" data-example="images-13" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 4: frames of a small image</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Cut a 4 x 4 image into 2 x 2 frames and count them</span>
+<span class="hl-kw">Dim</span> img <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+img <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span class="hl-num">4</span>, <span class="hl-num">4</span>)
+<span class="hl-fn">SetFrames</span> img, <span class="hl-num">2</span>, <span class="hl-num">2</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;frames across &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-fn">ImageWidth</span>(img) <span class="hl-op">\</span> <span class="hl-num">2</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, down &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-fn">ImageHeight</span>(img) <span class="hl-op">\</span> <span class="hl-num">2</span>)
+<span class="hl-fn">FreeImage</span> img</code></pre>
+<pre class="wbm-output">frames across 2, down 2</pre>
+</figure>
+<h3 id="images--exercise-5">Exercise 5</h3>
+<p>The sheet is built as in the sprite sheet example. Frame 2 is the third cell, because frames count from 0. The scale of 5 makes each
+cell 40 pixels wide:</p>
+<figure class="wbm-example" data-example="images-14" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 5: frame 2, scaled</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Frame 2 of a sheet of four cells, drawn at the center of the screen</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">160</span>, <span class="hl-num">90</span>
+<span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">12</span>, <span class="hl-num">16</span>, <span class="hl-num">28</span>)
+<span class="hl-kw">Dim</span> sheet <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> cell <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> x <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> y <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+sheet <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span class="hl-num">32</span>, <span class="hl-num">8</span>)
+<span class="hl-kw">For</span> cell <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">3</span>
+    <span class="hl-kw">For</span> x <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">7</span>
+        <span class="hl-kw">For</span> y <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">7</span>
+            <span class="hl-fn">SetPixel</span> sheet, cell <span class="hl-op">*</span> <span class="hl-num">8</span> <span class="hl-op">+</span> x, y, <span class="hl-fn">RGB</span>(<span class="hl-num">60</span> <span class="hl-op">+</span> cell <span class="hl-op">*</span> <span class="hl-num">50</span>, <span class="hl-num">200</span> <span class="hl-op">-</span> cell <span class="hl-op">*</span> <span class="hl-num">40</span>, <span class="hl-num">255</span>)
+        <span class="hl-kw">Next</span>
+    <span class="hl-kw">Next</span>
+<span class="hl-kw">Next</span>
+<span class="hl-fn">SetFrames</span> sheet, <span class="hl-num">8</span>, <span class="hl-num">8</span>
+<span class="hl-fn">DrawSprite</span> sheet, <span class="hl-num">80</span>, <span class="hl-num">45</span>, <span class="hl-num">0</span>, <span class="hl-num">5</span>, <span class="hl-num">2</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-77db2840d6529a74.png" alt="Screenshot of Solution 5: frame 2, scaled" width="160" height="90">
+</figure>
+<p>&lt;/content&gt;</p>
+</article>

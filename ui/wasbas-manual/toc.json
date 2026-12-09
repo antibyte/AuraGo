@@ -2691,6 +2691,105 @@
               "level": 3
             }
           ]
+        },
+        {
+          "id": "images",
+          "label": "26",
+          "title": "Images and sprites",
+          "summary": "Create and load images, draw them whole or as sprites with frames, and free them when the program no longer needs them.",
+          "file": "chapters/images.html",
+          "sections": [
+            {
+              "id": "images--creating-an-image",
+              "title": "Creating an image",
+              "level": 2
+            },
+            {
+              "id": "images--loading-an-image-from-the-project",
+              "title": "Loading an image from the project",
+              "level": 2
+            },
+            {
+              "id": "images--image-size",
+              "title": "Image size",
+              "level": 2
+            },
+            {
+              "id": "images--sprite-sheets-and-frames",
+              "title": "Sprite sheets and frames",
+              "level": 2
+            },
+            {
+              "id": "images--freeing-an-image",
+              "title": "Freeing an image",
+              "level": 2
+            },
+            {
+              "id": "images--common-mistakes",
+              "title": "Common mistakes",
+              "level": 2
+            },
+            {
+              "id": "images--a-path-that-does-not-begin-with-assets",
+              "title": "A path that does not begin with assets",
+              "level": 3
+            },
+            {
+              "id": "images--a-picture-that-is-not-in-the-project",
+              "title": "A picture that is not in the project",
+              "level": 3
+            },
+            {
+              "id": "images--drawing-with-a-freed-image",
+              "title": "Drawing with a freed image",
+              "level": 3
+            },
+            {
+              "id": "images--one-image-too-many",
+              "title": "One image too many",
+              "level": 3
+            },
+            {
+              "id": "images--summary",
+              "title": "Summary",
+              "level": 2
+            },
+            {
+              "id": "images--exercises",
+              "title": "Exercises",
+              "level": 2
+            },
+            {
+              "id": "images--solutions",
+              "title": "Solutions",
+              "level": 2
+            },
+            {
+              "id": "images--exercise-1",
+              "title": "Exercise 1",
+              "level": 3
+            },
+            {
+              "id": "images--exercise-2",
+              "title": "Exercise 2",
+              "level": 3
+            },
+            {
+              "id": "images--exercise-3",
+              "title": "Exercise 3",
+              "level": 3
+            },
+            {
+              "id": "images--exercise-4",
+              "title": "Exercise 4",
+              "level": 3
+            },
+            {
+              "id": "images--exercise-5",
+              "title": "Exercise 5",
+              "level": 3
+            }
+          ]
         }
       ]
     },
