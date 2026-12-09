@@ -165,6 +165,98 @@
       "chapter": "ide",
       "title": "Solutions"
     },
+    "first-program": {
+      "chapter": "first-program",
+      "title": "Your first program"
+    },
+    "first-program--printing-text": {
+      "chapter": "first-program",
+      "title": "Printing text"
+    },
+    "first-program--printing-numbers": {
+      "chapter": "first-program",
+      "title": "Printing numbers"
+    },
+    "first-program--keeping-the-cursor-on-the-line": {
+      "chapter": "first-program",
+      "title": "Keeping the cursor on the line"
+    },
+    "first-program--printing-in-columns": {
+      "chapter": "first-program",
+      "title": "Printing in columns"
+    },
+    "first-program--quotation-marks-inside-text": {
+      "chapter": "first-program",
+      "title": "Quotation marks inside text"
+    },
+    "first-program--comments": {
+      "chapter": "first-program",
+      "title": "Comments"
+    },
+    "first-program--clearing-the-screen": {
+      "chapter": "first-program",
+      "title": "Clearing the screen"
+    },
+    "first-program--placing-text-with-locate": {
+      "chapter": "first-program",
+      "title": "Placing text with Locate"
+    },
+    "first-program--coloring-text-with-color": {
+      "chapter": "first-program",
+      "title": "Coloring text with Color"
+    },
+    "first-program--common-mistakes": {
+      "chapter": "first-program",
+      "title": "Common mistakes"
+    },
+    "first-program--text-without-quotation-marks": {
+      "chapter": "first-program",
+      "title": "Text without quotation marks"
+    },
+    "first-program--a-text-that-is-not-closed": {
+      "chapter": "first-program",
+      "title": "A text that is not closed"
+    },
+    "first-program--a-row-or-a-color-that-does-not-exist": {
+      "chapter": "first-program",
+      "title": "A row or a color that does not exist"
+    },
+    "first-program--summary": {
+      "chapter": "first-program",
+      "title": "Summary"
+    },
+    "first-program--exercises": {
+      "chapter": "first-program",
+      "title": "Exercises"
+    },
+    "first-program--solutions": {
+      "chapter": "first-program",
+      "title": "Solutions"
+    },
+    "first-program--exercise-1": {
+      "chapter": "first-program",
+      "title": "Exercise 1"
+    },
+    "first-program--exercise-2": {
+      "chapter": "first-program",
+      "title": "Exercise 2"
+    },
+    "first-program--exercise-3": {
+      "chapter": "first-program",
+      "title": "Exercise 3"
+    },
+    "first-program--exercise-4": {
+      "chapter": "first-program",
+      "title": "Exercise 4"
+    },
+    "first-program--exercise-5": {
+      "chapter": "first-program",
+      "title": "Exercise 5"
+    },
+    "first-program--exercise-6": {
+      "chapter": "first-program",
+      "title": "Exercise 6"
+    },
     "loops": {
       "chapter": "loops",
       "title": "Repeating things"

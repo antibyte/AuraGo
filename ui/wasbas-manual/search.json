@@ -330,6 +330,190 @@
       "words": "no longer says unsaved tooltip writable workspace example new your own you can save read only preview stays off problems list shows error wb1002 unterminated string literal question mark button appendix status reads waiting input"
     },
     {
+      "id": "first-program",
+      "chapter": "first-program",
+      "kind": "chapter",
+      "title": "Your first program",
+      "text": "Print text and numbers, write comments, and control the text screen with Cls, Locate and Color.",
+      "words": ""
+    },
+    {
+      "id": "first-program--printing-text",
+      "chapter": "first-program",
+      "kind": "section",
+      "title": "Printing text",
+      "text": "The statement Print writes what follows it to the screen, and then it moves the cursor to the start of the next line. The text that you want to print goes in double quotation marks. A piece of text inside quotation marks is a string. A string is text, and WasBas prints it exactly as you wrote it. T…",
+      "words": "syntax box shows form an item number or later book value another kind may leave out all items words square brackets are optional three dots mean part before them repeat here simplest one each starts new when write more than every appears on its own with nothing after empty use gap output program must be reads name chapter 4 explains names section common mistakes below happens forget"
+    },
+    {
+      "id": "first-program--printing-numbers",
+      "chapter": "first-program",
+      "kind": "section",
+      "title": "Printing numbers",
+      "text": "A number needs no quotation marks. Print writes the digits of the number: Look at the Output block closely. The positive numbers 42 and 0 have one space in front of their digits. The negative number -42 has its minus sign in that place. WasBas keeps the space free for the minus sign, so the digits…",
+      "words": "every start same column rule applies to you it is reason why blocks this book often begin with appears only not behind ends line right after text can share semicolon joins items statement adds between them first shows 3 lives end brings own third puts printed exactly as written if second warning below follows give two spaces score write leave out let bring"
+    },
+    {
+      "id": "first-program--keeping-the-cursor-on-the-line",
+      "chapter": "first-program",
+      "kind": "section",
+      "title": "Keeping the cursor on the line",
+      "text": "A semicolon at the end of a Print statement keeps the cursor on the same line. The next Print continues the line: The first Print writes Loading and leaves the cursor after it. The second writes ... straight after the word, because a text adds no space in front of itself. The third starts a new lin…",
+      "words": "has its"
+    },
+    {
+      "id": "first-program--printing-in-columns",
+      "chapter": "first-program",
+      "kind": "section",
+      "title": "Printing in columns",
+      "text": "A comma between two items moves the second item to the next print zone. A print zone is 14 columns wide. The first zone starts in column 1, the second in column 15, the third in column 29, and so on. Commas are the easiest way to line up a table: Each second item starts in column 15, so the words l…",
+      "words": "names of different lengths but towns start same at end cursor keeps it text screen has 80 after that 71 new because would begin right edge"
+    },
+    {
+      "id": "first-program--quotation-marks-inside-text",
+      "chapter": "first-program",
+      "kind": "section",
+      "title": "Quotation marks inside text",
+      "text": "A text cannot contain a quotation mark, because the quotation mark ends the text. To put one quotation mark into a text, write two quotation marks in a row: The question mark, ?, is a shorter way to write Print. Both words do the same thing, and the question mark is common in older programs:",
+      "words": ""
+    },
+    {
+      "id": "first-program--comments",
+      "chapter": "first-program",
+      "kind": "section",
+      "title": "Comments",
+      "text": "A comment is a note for the reader of the program. WasBas ignores comments completely, so they never change the result. Use comments to explain why a part of the program is written the way it is. Comments do not repeat what the statement already says. WasBas has three kinds of comment: An apostroph…",
+      "words": "apostrophe starts that runs end line word rem older form block with and ends may run over several lines most programs in this book begin each does as examples chapter"
+    },
+    {
+      "id": "first-program--clearing-the-screen",
+      "chapter": "first-program",
+      "kind": "section",
+      "title": "Clearing the screen",
+      "text": "The statement Cls clears the text screen. The cursor goes back to the top left corner, and the screen is empty again. Use Cls to start a new screen, for example at the start of a menu or after a page of text. The Output block shows both lines, but the runner shows only the second one. Cls clears th…",
+      "words": "that you see it does not remove from console keeps record every line program prints this difference useful when want check what printed even has cleared since"
+    },
+    {
+      "id": "first-program--placing-text-with-locate",
+      "chapter": "first-program",
+      "kind": "section",
+      "title": "Placing text with Locate",
+      "text": "The statement Locate moves the cursor to a row and a column of the text screen. The next Print starts at that place. Rows count from 1 at the top, and columns count from 1 at the left edge. The screen has 25 rows and 80 columns. The first Print appears in row 3, starting in column 10. The second ap…",
+      "words": "corner runner you see both lines their places output block lists them order which they were printed missing number keeps old value 20 its"
+    },
+    {
+      "id": "first-program--coloring-text-with-color",
+      "chapter": "first-program",
+      "kind": "section",
+      "title": "Coloring text with Color",
+      "text": "The statement Color sets the color of the text and the color of its background. Each color is a number from 0 to 15. The first number is the text color, and the second is the background color. A missing number keeps the old color. The default text color is 7, and the default background is 0. Append…",
+      "words": "appendix d lists all 16 colors change only screen itself stays same so output block shows words without any"
+    },
+    {
+      "id": "first-program--common-mistakes",
+      "chapter": "first-program",
+      "kind": "section",
+      "title": "Common mistakes",
+      "text": "WasBas checks the program before it runs it. When it finds an error, it reports the error with a code, and the program does not run. The following examples show the most common mistakes of this chapter.",
+      "words": ""
+    },
+    {
+      "id": "first-program--text-without-quotation-marks",
+      "chapter": "first-program",
+      "kind": "section",
+      "title": "Text without quotation marks",
+      "text": "Without quotation marks, WasBas reads the word after Print as a name. A name must be declared before it is used, so WasBas stops with an error: The fix is to put the text in quotation marks: Print \"Hello\". Chapter 4 explains names. The entry for WB2001 explains this error in detail.",
+      "words": ""
+    },
+    {
+      "id": "first-program--a-text-that-is-not-closed",
+      "chapter": "first-program",
+      "kind": "section",
+      "title": "A text that is not closed",
+      "text": "A text that starts with a quotation mark must end with one. When the line ends first, WasBas stops with the error WB1002: The fix is to add the closing quotation mark at the end of the text. The error is listed under WB1002.",
+      "words": ""
+    },
+    {
+      "id": "first-program--a-row-or-a-color-that-does-not-exist",
+      "chapter": "first-program",
+      "kind": "section",
+      "title": "A row or a color that does not exist",
+      "text": "The text screen has 25 rows, and the colors run from 0 to 15. A statement that asks for a row or a color outside these ranges stops the program with runtime error 5, \"Illegal function call\". The program stops at that line, so the Print after it never runs: The color in the next example is outside i…",
+      "words": "its range too both programs stop message appendix b lists every when prints past right edge of continues on reaches bottom whole moves up one make room output block shows as long because keeps printed splits"
+    },
+    {
+      "id": "first-program--summary",
+      "chapter": "first-program",
+      "kind": "section",
+      "title": "Summary",
+      "text": "Print writes text and numbers, and then it moves the cursor to the next line. A Print with nothing after it writes an empty line. A text goes in double quotation marks. Two quotation marks in a row make one quotation mark inside a text. A number that is not negative has a space in front of its digi…",
+      "words": "digits place where minus sign semicolon joins items without adding comma zone which 14 columns wide at end keeps on comment starts apostrophe rem or ends wasbas ignores comments cls clears screen locate column color sets background colors from 0 15"
+    },
+    {
+      "id": "first-program--exercises",
+      "chapter": "first-program",
+      "kind": "section",
+      "title": "Exercises",
+      "text": "Print your first name on one line, and the name of your home town on the next line. Print a price list of three items in two columns. Use a comma to start the second column. Print the words Score: and a number, so that the output reads Score: 1200. Use a semicolon. Print three words, each in a diff…",
+      "words": "different color before set background 0 locate write wasbas row 2 30 then done below it following program does not compile find error correct total 5"
+    },
+    {
+      "id": "first-program--solutions",
+      "chapter": "first-program",
+      "kind": "section",
+      "title": "Solutions",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "first-program--exercise-1",
+      "chapter": "first-program",
+      "kind": "section",
+      "title": "Exercise 1",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "first-program--exercise-2",
+      "chapter": "first-program",
+      "kind": "section",
+      "title": "Exercise 2",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "first-program--exercise-3",
+      "chapter": "first-program",
+      "kind": "section",
+      "title": "Exercise 3",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "first-program--exercise-4",
+      "chapter": "first-program",
+      "kind": "section",
+      "title": "Exercise 4",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "first-program--exercise-5",
+      "chapter": "first-program",
+      "kind": "section",
+      "title": "Exercise 5",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "first-program--exercise-6",
+      "chapter": "first-program",
+      "kind": "section",
+      "title": "Exercise 6",
+      "text": "The text is not closed, so WasBas reports WB1002. The fix adds the closing quotation mark, and the text becomes Total: 5:",
+      "words": ""
+    },
+    {
       "id": "loops",
       "chapter": "loops",
       "kind": "chapter",

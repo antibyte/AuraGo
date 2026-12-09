@@ -225,6 +225,125 @@
           ]
         },
         {
+          "id": "first-program",
+          "label": "3",
+          "title": "Your first program",
+          "summary": "Print text and numbers, write comments, and control the text screen with Cls, Locate and Color.",
+          "file": "chapters/first-program.html",
+          "sections": [
+            {
+              "id": "first-program--printing-text",
+              "title": "Printing text",
+              "level": 2
+            },
+            {
+              "id": "first-program--printing-numbers",
+              "title": "Printing numbers",
+              "level": 2
+            },
+            {
+              "id": "first-program--keeping-the-cursor-on-the-line",
+              "title": "Keeping the cursor on the line",
+              "level": 2
+            },
+            {
+              "id": "first-program--printing-in-columns",
+              "title": "Printing in columns",
+              "level": 2
+            },
+            {
+              "id": "first-program--quotation-marks-inside-text",
+              "title": "Quotation marks inside text",
+              "level": 2
+            },
+            {
+              "id": "first-program--comments",
+              "title": "Comments",
+              "level": 2
+            },
+            {
+              "id": "first-program--clearing-the-screen",
+              "title": "Clearing the screen",
+              "level": 2
+            },
+            {
+              "id": "first-program--placing-text-with-locate",
+              "title": "Placing text with Locate",
+              "level": 2
+            },
+            {
+              "id": "first-program--coloring-text-with-color",
+              "title": "Coloring text with Color",
+              "level": 2
+            },
+            {
+              "id": "first-program--common-mistakes",
+              "title": "Common mistakes",
+              "level": 2
+            },
+            {
+              "id": "first-program--text-without-quotation-marks",
+              "title": "Text without quotation marks",
+              "level": 3
+            },
+            {
+              "id": "first-program--a-text-that-is-not-closed",
+              "title": "A text that is not closed",
+              "level": 3
+            },
+            {
+              "id": "first-program--a-row-or-a-color-that-does-not-exist",
+              "title": "A row or a color that does not exist",
+              "level": 3
+            },
+            {
+              "id": "first-program--summary",
+              "title": "Summary",
+              "level": 2
+            },
+            {
+              "id": "first-program--exercises",
+              "title": "Exercises",
+              "level": 2
+            },
+            {
+              "id": "first-program--solutions",
+              "title": "Solutions",
+              "level": 2
+            },
+            {
+              "id": "first-program--exercise-1",
+              "title": "Exercise 1",
+              "level": 3
+            },
+            {
+              "id": "first-program--exercise-2",
+              "title": "Exercise 2",
+              "level": 3
+            },
+            {
+              "id": "first-program--exercise-3",
+              "title": "Exercise 3",
+              "level": 3
+            },
+            {
+              "id": "first-program--exercise-4",
+              "title": "Exercise 4",
+              "level": 3
+            },
+            {
+              "id": "first-program--exercise-5",
+              "title": "Exercise 5",
+              "level": 3
+            },
+            {
+              "id": "first-program--exercise-6",
+              "title": "Exercise 6",
+              "level": 3
+            }
+          ]
+        },
+        {
           "id": "loops",
           "label": "7",
           "title": "Repeating things",

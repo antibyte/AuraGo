@@ -1,0 +1,343 @@
+<article class="wbm-chapter" data-chapter="first-program" data-part="start">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Chapter 3</p><h1 id="first-program">Your first program</h1><p class="wbm-chapter-summary">Print text and numbers, write comments, and control the text screen with Cls, Locate and Color.</p></header>
+<p>A program is a list of instructions that the computer carries out in order, from the first line to the last. In
+WasBas each instruction is a <em>statement</em>. Most statements start with a word that tells the computer what to do, such
+as <code>Print</code>, which writes text to the screen. This chapter teaches your first statements. You will print text and
+numbers, leave notes for yourself in the program, and place text and colors on the screen.</p>
+<p>Chapter 2 showed you how to run a program in the IDE. Every example in this chapter is a complete program. Type it
+into a new project, press F5, and compare the result with the Output block under the code. The Output block shows
+exactly what the program prints.</p>
+<h2 id="first-program--printing-text">Printing text</h2>
+<p>The statement <code>Print</code> writes what follows it to the screen, and then it moves the cursor to the start of the next
+line. The text that you want to print goes in double quotation marks. A piece of text inside quotation marks is a
+<em>string</em>. A string is text, and WasBas prints it exactly as you wrote it.</p>
+<pre class="wbm-syntax">Print <span class="wbm-opt">[<var>item</var>]</span> <span class="wbm-opt">[{; | ,} <var>item</var>]</span> ...</pre>
+<p>The syntax box shows the form of <code>Print</code>. An <em>item</em> is text, a number or, later in the book, a value of another kind.
+You may leave out all items. The words in square brackets are optional, and the three dots mean that the part before
+them may repeat. Here is the simplest form, one line of text:</p>
+<figure class="wbm-example" data-example="first-program-1" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Printing one line of text</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Print writes the text, then moves to the next line</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Hello from WasBas&quot;</span></code></pre>
+<pre class="wbm-output">Hello from WasBas</pre>
+</figure>
+<p>Each <code>Print</code> statement starts a new line. When you write more than one, every text appears on its own line:</p>
+<figure class="wbm-example" data-example="first-program-2" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Three lines</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-str">&quot;Line one&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Line two&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Line three&quot;</span></code></pre>
+<pre class="wbm-output">Line one
+Line two
+Line three</pre>
+</figure>
+<p>A <code>Print</code> with nothing after it writes an empty line. Use it to leave a gap in the output:</p>
+<figure class="wbm-example" data-example="first-program-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A blank line</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-str">&quot;Above the gap&quot;</span>
+<span class="hl-kw">Print</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Below the gap&quot;</span></code></pre>
+<pre class="wbm-output">Above the gap
+
+Below the gap</pre>
+</figure>
+<aside class="wbm-callout wbm-callout-note">
+<p class="wbm-callout-title">Note</p>
+<p>Text in the program must be inside quotation marks, or WasBas reads it as a name. Chapter 4 explains names. Section
+&quot;Common mistakes&quot; below shows what happens when you forget the quotation marks.</p>
+</aside>
+<h2 id="first-program--printing-numbers">Printing numbers</h2>
+<p>A number needs no quotation marks. <code>Print</code> writes the digits of the number:</p>
+<figure class="wbm-example" data-example="first-program-4" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Numbers and their sign</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Print writes a space in front of a number that is not negative</span>
+<span class="hl-kw">Print</span> <span class="hl-num">42</span>
+<span class="hl-kw">Print</span> <span class="hl-op">-</span><span class="hl-num">42</span>
+<span class="hl-kw">Print</span> <span class="hl-num">0</span></code></pre>
+<pre class="wbm-output"> 42
+-42
+ 0</pre>
+</figure>
+<p>Look at the Output block closely. The positive numbers 42 and 0 have one space in front of their digits. The negative
+number -42 has its minus sign in that place. WasBas keeps the space free for the minus sign, so the digits of every
+number start in the same column. The rule applies to every number that you print, and it is the reason why the
+Output blocks of this book often begin a number with a space.</p>
+<p>The space appears only in front of a number, not behind it. A <code>Print</code> of a number ends the line right after the digits.</p>
+<p>Numbers and text can share one <code>Print</code>. The semicolon, <code>;</code>, joins the items of one statement, and it adds no space
+between them:</p>
+<figure class="wbm-example" data-example="first-program-5" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Text and numbers with a semicolon</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A semicolon joins the items of one Print with no space added</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Lives:&quot;</span>; <span class="hl-num">3</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Level&quot;</span>; <span class="hl-num">2</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Gold:&quot;</span>; <span class="hl-num">150</span>; <span class="hl-str">&quot; coins&quot;</span></code></pre>
+<pre class="wbm-output">Lives: 3
+Level 2
+Gold: 150 coins</pre>
+</figure>
+<p>The first line shows the space in front of the 3. The text <code>Lives:</code> has no space at its end, and the number brings its
+own. The third line puts a text after a number, and the text is printed exactly as it is written. If a text ends with a
+space, the number adds a second space, as the warning below shows.</p>
+<aside class="wbm-callout wbm-callout-warning">
+<p class="wbm-callout-title">Warning</p>
+<p>A text that ends with a space and a number that follows it give two spaces. <code>Print &quot;Score: &quot;; 42</code> writes
+<code>Score:  42</code>. To write one space, leave the space out of the text and let the number bring its own.</p>
+</aside>
+<h2 id="first-program--keeping-the-cursor-on-the-line">Keeping the cursor on the line</h2>
+<p>A semicolon at the end of a <code>Print</code> statement keeps the cursor on the same line. The next <code>Print</code> continues the line:</p>
+<figure class="wbm-example" data-example="first-program-6" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Staying on the same line</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A semicolon at the end of a Print keeps the cursor on its line</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Loading&quot;</span>;
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;...&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Done&quot;</span></code></pre>
+<pre class="wbm-output">Loading...
+Done</pre>
+</figure>
+<p>The first <code>Print</code> writes <code>Loading</code> and leaves the cursor after it. The second writes <code>...</code> straight after the
+word, because a text adds no space in front of itself. The third starts a new line, because it has no semicolon at its
+end.</p>
+<h2 id="first-program--printing-in-columns">Printing in columns</h2>
+<p>A comma between two items moves the second item to the next <em>print zone</em>. A print zone is 14 columns wide. The first
+zone starts in column 1, the second in column 15, the third in column 29, and so on. Commas are the easiest way to
+line up a table:</p>
+<figure class="wbm-example" data-example="first-program-7" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Columns with commas</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A comma moves to the next print zone, 14 columns wide</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Name&quot;</span>, <span class="hl-str">&quot;Town&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Ada&quot;</span>, <span class="hl-str">&quot;London&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Grace&quot;</span>, <span class="hl-str">&quot;Arlington&quot;</span></code></pre>
+<pre class="wbm-output">Name          Town
+Ada           London
+Grace         Arlington</pre>
+</figure>
+<p>Each second item starts in column 15, so the words line up. The names are of different lengths, but the towns start in
+the same column. A comma at the end of a <code>Print</code> moves the cursor to the next zone and keeps it on the same line.</p>
+<p>The text screen has 80 columns. After the zone that starts in column 71, a comma starts a new line, because the next
+zone would begin after the right edge of the screen.</p>
+<h2 id="first-program--quotation-marks-inside-text">Quotation marks inside text</h2>
+<p>A text cannot contain a quotation mark, because the quotation mark ends the text. To put one quotation mark into a
+text, write two quotation marks in a row:</p>
+<figure class="wbm-example" data-example="first-program-8" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Quotation marks inside text</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Two quotation marks in a row make one quotation mark in the text</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;She said &quot;&quot;Hello&quot;&quot; to me&quot;</span></code></pre>
+<pre class="wbm-output">She said &quot;Hello&quot; to me</pre>
+</figure>
+<p>The question mark, <code>?</code>, is a shorter way to write <code>Print</code>. Both words do the same thing, and the question mark is
+common in older programs:</p>
+<figure class="wbm-example" data-example="first-program-9" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">The question mark</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' ? is a shorter way to write Print</span>
+? <span class="hl-str">&quot;Short form&quot;</span>
+? <span class="hl-str">&quot;Same result&quot;</span></code></pre>
+<pre class="wbm-output">Short form
+Same result</pre>
+</figure>
+<h2 id="first-program--comments">Comments</h2>
+<p>A <em>comment</em> is a note for the reader of the program. WasBas ignores comments completely, so they never change the
+result. Use comments to explain why a part of the program is written the way it is. Comments do not repeat what the
+statement already says.</p>
+<p>WasBas has three kinds of comment:</p>
+<ul>
+<li>An apostrophe, <code>'</code>, starts a comment that runs to the end of the line.</li>
+<li>The word <code>REM</code> starts a comment that runs to the end of the line. It is the older form of the comment.</li>
+<li>A block comment starts with <code>/'</code> and ends with <code>'/</code>. A block comment may run over several lines.</li>
+</ul>
+<figure class="wbm-example" data-example="first-program-10" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Three kinds of comment</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' An apostrophe starts a comment that runs to the end of the line</span>
+<span class="hl-com">REM The word REM starts a comment as well</span>
+<span class="hl-com">/' A block comment
+   can run over several lines '/</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Only this line prints&quot;</span></code></pre>
+<pre class="wbm-output">Only this line prints</pre>
+</figure>
+<p>Most programs in this book use the apostrophe. Begin each program with a comment that says what the program does,
+as the examples in this chapter do.</p>
+<h2 id="first-program--clearing-the-screen">Clearing the screen</h2>
+<p>The statement <code>Cls</code> clears the text screen. The cursor goes back to the top left corner, and the screen is empty
+again. Use <code>Cls</code> to start a new screen, for example at the start of a menu or after a page of text.</p>
+<figure class="wbm-example" data-example="first-program-11" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Clearing the screen</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Cls clears the text screen; the second line is the only one left on it</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;This line is on the screen&quot;</span>
+<span class="hl-fn">Cls</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Only this line is on the screen now&quot;</span></code></pre>
+<pre class="wbm-output">This line is on the screen
+Only this line is on the screen now</pre>
+</figure>
+<p>The Output block shows both lines, but the runner shows only the second one. <code>Cls</code> clears the screen that you see, and
+it does not remove text from the console. The console keeps a record of every line that the program prints. This
+difference is useful when you want to check what a program printed, even when it has cleared the screen since.</p>
+<h2 id="first-program--placing-text-with-locate">Placing text with Locate</h2>
+<p>The statement <code>Locate</code> moves the cursor to a row and a column of the text screen. The next <code>Print</code> starts at that
+place. Rows count from 1 at the top, and columns count from 1 at the left edge. The screen has 25 rows and 80 columns.</p>
+<figure class="wbm-example" data-example="first-program-12" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Placing text with Locate</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Row 1 is the top line of the screen, column 1 is the left edge</span>
+<span class="hl-fn">Cls</span>
+<span class="hl-fn">Locate</span> <span class="hl-num">3</span>, <span class="hl-num">10</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Row 3, column 10&quot;</span>
+<span class="hl-fn">Locate</span> <span class="hl-num">1</span>, <span class="hl-num">1</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Row 1, column 1&quot;</span></code></pre>
+<pre class="wbm-output">Row 3, column 10
+Row 1, column 1</pre>
+</figure>
+<p>The first <code>Print</code> appears in row 3, starting in column 10. The second appears at the top left corner. In the runner you
+see both lines in their places. The Output block lists them in the order in which they were printed.</p>
+<p>A <code>Locate</code> with a missing number keeps the old value of that number. <code>Locate , 20</code> moves the cursor to column 20 and
+keeps its row.</p>
+<h2 id="first-program--coloring-text-with-color">Coloring text with Color</h2>
+<p>The statement <code>Color</code> sets the color of the text and the color of its background. Each color is a number from 0 to 15.
+The first number is the text color, and the second is the background color. A missing number keeps the old color. The
+default text color is 7, and the default background is 0. Appendix D lists all 16 colors.</p>
+<figure class="wbm-example" data-example="first-program-13" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Text colors</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Color sets the text color and the background color, from 0 to 15</span>
+<span class="hl-fn">Color</span> <span class="hl-num">14</span>, <span class="hl-num">1</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Text in color 14 on color 1&quot;</span>
+<span class="hl-fn">Color</span> <span class="hl-num">7</span>, <span class="hl-num">0</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Back to the normal colors&quot;</span></code></pre>
+<pre class="wbm-output">Text in color 14 on color 1
+Back to the normal colors</pre>
+</figure>
+<p>The colors change only the screen. The text itself stays the same, so the Output block shows the words without any color.</p>
+<h2 id="first-program--common-mistakes">Common mistakes</h2>
+<p>WasBas checks the program before it runs it. When it finds an error, it reports the error with a code, and the program
+does not run. The following examples show the most common mistakes of this chapter.</p>
+<h3 id="first-program--text-without-quotation-marks">Text without quotation marks</h3>
+<p>Without quotation marks, WasBas reads the word after <code>Print</code> as a name. A name must be declared before it is used, so
+WasBas stops with an error:</p>
+<figure class="wbm-example" data-example="first-program-14" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Text without quotation marks</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Without quotation marks, Hello is read as a name that does not exist</span>
+<span class="hl-kw">Print</span> Hello</code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2001</code>.</p>
+</figure>
+<p>The fix is to put the text in quotation marks: <code>Print &quot;Hello&quot;</code>. Chapter 4 explains names. The entry for WB2001
+explains this error in detail.</p>
+<h3 id="first-program--a-text-that-is-not-closed">A text that is not closed</h3>
+<p>A text that starts with a quotation mark must end with one. When the line ends first, WasBas stops with the error
+WB1002:</p>
+<figure class="wbm-example" data-example="first-program-15" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A missing closing quotation mark</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-str">&quot;Hello</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB1002</code>.</p>
+</figure>
+<p>The fix is to add the closing quotation mark at the end of the text. The error is listed under WB1002.</p>
+<h3 id="first-program--a-row-or-a-color-that-does-not-exist">A row or a color that does not exist</h3>
+<p>The text screen has 25 rows, and the colors run from 0 to 15. A statement that asks for a row or a color outside these
+ranges stops the program with runtime error 5, &quot;Illegal function call&quot;. The program stops at that line, so the
+<code>Print</code> after it never runs:</p>
+<figure class="wbm-example" data-example="first-program-16" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A row that is off the screen</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The text screen has 25 rows, so row 26 does not exist</span>
+<span class="hl-fn">Cls</span>
+<span class="hl-fn">Locate</span> <span class="hl-num">26</span>, <span class="hl-num">1</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;This line is never printed&quot;</span></code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
+</figure>
+<p>The color in the next example is outside its range too:</p>
+<figure class="wbm-example" data-example="first-program-17" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A color that does not exist</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Colors run from 0 to 15, so 16 is not a color</span>
+<span class="hl-fn">Color</span> <span class="hl-num">16</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;This line is never printed&quot;</span></code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
+</figure>
+<p>Both programs stop with the message &quot;Illegal function call&quot;. Appendix B lists every runtime error.</p>
+<aside class="wbm-callout wbm-callout-tip">
+<p class="wbm-callout-title">Tip</p>
+<p>When a program prints text that runs past the right edge of the screen, the text continues on the next row. When the
+text reaches the bottom row, the whole screen moves up one row to make room. The Output block shows the text as one
+long line, because it keeps the text as the program printed it, and not as the screen splits it.</p>
+</aside>
+<h2 id="first-program--summary">Summary</h2>
+<ul>
+<li><code>Print</code> writes text and numbers, and then it moves the cursor to the next line. A <code>Print</code> with nothing after it
+writes an empty line.</li>
+<li>A text goes in double quotation marks. Two quotation marks in a row make one quotation mark inside a text.</li>
+<li>A number that is not negative has a space in front of its digits. The space is the place where a minus sign goes.</li>
+<li>A semicolon joins items without adding a space. A comma moves to the next print zone, which is 14 columns wide.
+A semicolon at the end of a <code>Print</code> keeps the cursor on its line.</li>
+<li>A comment starts with an apostrophe, with <code>REM</code>, or with <code>/'</code> and ends with <code>'/</code>. WasBas ignores comments.</li>
+<li><code>Cls</code> clears the screen. <code>Locate</code> moves the cursor to a row and a column. <code>Color</code> sets the text and background
+colors, from 0 to 15.</li>
+</ul>
+<h2 id="first-program--exercises">Exercises</h2>
+<ol>
+<li>Print your first name on one line, and the name of your home town on the next line.</li>
+<li>Print a price list of three items in two columns. Use a comma to start the second column.</li>
+<li>Print the words <code>Score:</code> and a number, so that the output reads <code>Score: 1200</code>. Use a semicolon.</li>
+<li>Print three words, each in a different color. Use <code>Color</code> before each <code>Print</code>, and set the background to 0.</li>
+<li>Use <code>Locate</code> to write <code>WasBas</code> in row 2, column 30. Then write <code>Done</code> on the line below it.</li>
+<li>The following program does not compile. Find the error and correct it:
+<code>Print &quot;Total: 5</code>.</li>
+</ol>
+<h2 id="first-program--solutions">Solutions</h2>
+<h3 id="first-program--exercise-1">Exercise 1</h3>
+<figure class="wbm-example" data-example="first-program-18" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 1: a name and a town</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A first name and a home town, one line each</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Ada&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;London&quot;</span></code></pre>
+<pre class="wbm-output">Ada
+London</pre>
+</figure>
+<h3 id="first-program--exercise-2">Exercise 2</h3>
+<figure class="wbm-example" data-example="first-program-19" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 2: a price list</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Items in the first column, prices in the second</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Item&quot;</span>, <span class="hl-str">&quot;Price&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Bread&quot;</span>, <span class="hl-str">&quot;2&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Milk&quot;</span>, <span class="hl-str">&quot;1&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Cheese&quot;</span>, <span class="hl-str">&quot;5&quot;</span></code></pre>
+<pre class="wbm-output">Item          Price
+Bread         2
+Milk          1
+Cheese        5</pre>
+</figure>
+<h3 id="first-program--exercise-3">Exercise 3</h3>
+<figure class="wbm-example" data-example="first-program-20" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 3: a score</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A text, a semicolon and a number: the text needs no space at its end</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Score:&quot;</span>; <span class="hl-num">1200</span></code></pre>
+<pre class="wbm-output">Score: 1200</pre>
+</figure>
+<h3 id="first-program--exercise-4">Exercise 4</h3>
+<figure class="wbm-example" data-example="first-program-21" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 4: three colors</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Each word has its own color; the background stays color 0</span>
+<span class="hl-fn">Color</span> <span class="hl-num">10</span>, <span class="hl-num">0</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;First&quot;</span>
+<span class="hl-fn">Color</span> <span class="hl-num">12</span>, <span class="hl-num">0</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Second&quot;</span>
+<span class="hl-fn">Color</span> <span class="hl-num">9</span>, <span class="hl-num">0</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Third&quot;</span>
+<span class="hl-fn">Color</span> <span class="hl-num">7</span>, <span class="hl-num">0</span></code></pre>
+<pre class="wbm-output">First
+Second
+Third</pre>
+</figure>
+<h3 id="first-program--exercise-5">Exercise 5</h3>
+<figure class="wbm-example" data-example="first-program-22" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 5: placing a word</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Row 2, column 30 holds the word; the Print after it starts the next line</span>
+<span class="hl-fn">Cls</span>
+<span class="hl-fn">Locate</span> <span class="hl-num">2</span>, <span class="hl-num">30</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;WasBas&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Done&quot;</span></code></pre>
+<pre class="wbm-output">WasBas
+Done</pre>
+</figure>
+<h3 id="first-program--exercise-6">Exercise 6</h3>
+<p>The text is not closed, so WasBas reports WB1002. The fix adds the closing quotation mark, and the text becomes
+<code>Total: 5</code>:</p>
+<figure class="wbm-example" data-example="first-program-23" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 6: a closed text</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The closing quotation mark ends the text</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Total: 5&quot;</span></code></pre>
+<pre class="wbm-output">Total: 5</pre>
+</figure>
+</article>

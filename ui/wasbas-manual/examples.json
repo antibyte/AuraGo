@@ -24,6 +24,512 @@
       "image": ""
     },
     {
+      "id": "first-program-1",
+      "chapter": "first-program",
+      "source": "en/03-first-program.md",
+      "line": 30,
+      "title": "Printing one line of text",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Print writes the text, then moves to the next line\nPrint \"Hello from WasBas\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Hello from WasBas\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "first-program-2",
+      "chapter": "first-program",
+      "source": "en/03-first-program.md",
+      "line": 40,
+      "title": "Three lines",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print \"Line one\"\nPrint \"Line two\"\nPrint \"Line three\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Line one\nLine two\nLine three\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "first-program-3",
+      "chapter": "first-program",
+      "source": "en/03-first-program.md",
+      "line": 53,
+      "title": "A blank line",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print \"Above the gap\"\nPrint\nPrint \"Below the gap\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Above the gap\n\nBelow the gap\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "first-program-4",
+      "chapter": "first-program",
+      "source": "en/03-first-program.md",
+      "line": 72,
+      "title": "Numbers and their sign",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Print writes a space in front of a number that is not negative\nPrint 42\nPrint -42\nPrint 0\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 42\n-42\n 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "first-program-5",
+      "chapter": "first-program",
+      "source": "en/03-first-program.md",
+      "line": 94,
+      "title": "Text and numbers with a semicolon",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A semicolon joins the items of one Print with no space added\nPrint \"Lives:\"; 3\nPrint \"Level\"; 2\nPrint \"Gold:\"; 150; \" coins\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Lives: 3\nLevel 2\nGold: 150 coins\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "first-program-6",
+      "chapter": "first-program",
+      "source": "en/03-first-program.md",
+      "line": 118,
+      "title": "Staying on the same line",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A semicolon at the end of a Print keeps the cursor on its line\nPrint \"Loading\";\nPrint \"...\"\nPrint \"Done\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Loading...\nDone\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "first-program-7",
+      "chapter": "first-program",
+      "source": "en/03-first-program.md",
+      "line": 139,
+      "title": "Columns with commas",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A comma moves to the next print zone, 14 columns wide\nPrint \"Name\", \"Town\"\nPrint \"Ada\", \"London\"\nPrint \"Grace\", \"Arlington\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Name          Town\nAda           London\nGrace         Arlington\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "first-program-8",
+      "chapter": "first-program",
+      "source": "en/03-first-program.md",
+      "line": 162,
+      "title": "Quotation marks inside text",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Two quotation marks in a row make one quotation mark in the text\nPrint \"She said \"\"Hello\"\" to me\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "She said \"Hello\" to me\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "first-program-9",
+      "chapter": "first-program",
+      "source": "en/03-first-program.md",
+      "line": 173,
+      "title": "The question mark",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' ? is a shorter way to write Print\n? \"Short form\"\n? \"Same result\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Short form\nSame result\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "first-program-10",
+      "chapter": "first-program",
+      "source": "en/03-first-program.md",
+      "line": 195,
+      "title": "Three kinds of comment",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' An apostrophe starts a comment that runs to the end of the line\nREM The word REM starts a comment as well\n/' A block comment\n   can run over several lines '/\nPrint \"Only this line prints\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Only this line prints\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "first-program-11",
+      "chapter": "first-program",
+      "source": "en/03-first-program.md",
+      "line": 214,
+      "title": "Clearing the screen",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Cls clears the text screen; the second line is the only one left on it\nPrint \"This line is on the screen\"\nCls\nPrint \"Only this line is on the screen now\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "This line is on the screen\nOnly this line is on the screen now\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "first-program-12",
+      "chapter": "first-program",
+      "source": "en/03-first-program.md",
+      "line": 234,
+      "title": "Placing text with Locate",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Row 1 is the top line of the screen, column 1 is the left edge\nCls\nLocate 3, 10\nPrint \"Row 3, column 10\"\nLocate 1, 1\nPrint \"Row 1, column 1\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Row 3, column 10\nRow 1, column 1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "first-program-13",
+      "chapter": "first-program",
+      "source": "en/03-first-program.md",
+      "line": 259,
+      "title": "Text colors",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Color sets the text color and the background color, from 0 to 15\nColor 14, 1\nPrint \"Text in color 14 on color 1\"\nColor 7, 0\nPrint \"Back to the normal colors\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Text in color 14 on color 1\nBack to the normal colors\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "first-program-14",
+      "chapter": "first-program",
+      "source": "en/03-first-program.md",
+      "line": 283,
+      "title": "Text without quotation marks",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Without quotation marks, Hello is read as a name that does not exist\nPrint Hello\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2001",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "first-program-15",
+      "chapter": "first-program",
+      "source": "en/03-first-program.md",
+      "line": 296,
+      "title": "A missing closing quotation mark",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print \"Hello\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1002",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "first-program-16",
+      "chapter": "first-program",
+      "source": "en/03-first-program.md",
+      "line": 308,
+      "title": "A row that is off the screen",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The text screen has 25 rows, so row 26 does not exist\nCls\nLocate 26, 1\nPrint \"This line is never printed\"\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "first-program-17",
+      "chapter": "first-program",
+      "source": "en/03-first-program.md",
+      "line": 317,
+      "title": "A color that does not exist",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Colors run from 0 to 15, so 16 is not a color\nColor 16\nPrint \"This line is never printed\"\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "first-program-18",
+      "chapter": "first-program",
+      "source": "en/03-first-program.md",
+      "line": 356,
+      "title": "Solution 1: a name and a town",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A first name and a home town, one line each\nPrint \"Ada\"\nPrint \"London\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Ada\nLondon\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "first-program-19",
+      "chapter": "first-program",
+      "source": "en/03-first-program.md",
+      "line": 368,
+      "title": "Solution 2: a price list",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Items in the first column, prices in the second\nPrint \"Item\", \"Price\"\nPrint \"Bread\", \"2\"\nPrint \"Milk\", \"1\"\nPrint \"Cheese\", \"5\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Item          Price\nBread         2\nMilk          1\nCheese        5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "first-program-20",
+      "chapter": "first-program",
+      "source": "en/03-first-program.md",
+      "line": 384,
+      "title": "Solution 3: a score",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A text, a semicolon and a number: the text needs no space at its end\nPrint \"Score:\"; 1200\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Score: 1200\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "first-program-21",
+      "chapter": "first-program",
+      "source": "en/03-first-program.md",
+      "line": 394,
+      "title": "Solution 4: three colors",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Each word has its own color; the background stays color 0\nColor 10, 0\nPrint \"First\"\nColor 12, 0\nPrint \"Second\"\nColor 9, 0\nPrint \"Third\"\nColor 7, 0\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "First\nSecond\nThird\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "first-program-22",
+      "chapter": "first-program",
+      "source": "en/03-first-program.md",
+      "line": 412,
+      "title": "Solution 5: placing a word",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Row 2, column 30 holds the word; the Print after it starts the next line\nCls\nLocate 2, 30\nPrint \"WasBas\"\nPrint \"Done\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "WasBas\nDone\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "first-program-23",
+      "chapter": "first-program",
+      "source": "en/03-first-program.md",
+      "line": 429,
+      "title": "Solution 6: a closed text",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The closing quotation mark ends the text\nPrint \"Total: 5\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Total: 5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
       "id": "loops-1",
       "chapter": "loops",
       "source": "en/07-loops.md",
