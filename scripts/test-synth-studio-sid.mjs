@@ -1592,6 +1592,17 @@ async function p3InstrumentsSide(sb) {
   assert.equal(H.gateTooHigh(0x85, 0x86), false);
   assert.equal(H.gateTooHigh(0x46, 0x86), true);
   assert.equal(H.gateTooHigh(0x3f, 0), false);
+  // Funktempo: F00/F01 is tempo data below 3, where gplay.c:330/334 compares against the funktable, so no gate warning.
+  assert.equal(typeof H.startTempoInfo, 'function', 'startTempoInfo helper');
+  const fsong = M.emptySong();
+  assert.equal(JSON.stringify(H.startTempoInfo(M, fsong, 0)), JSON.stringify({ tempo: 6, funk: false }));
+  fsong.patterns[0][2] = 15; fsong.patterns[0][3] = 8;
+  assert.equal(JSON.stringify(H.startTempoInfo(M, fsong, 0)), JSON.stringify({ tempo: 8, funk: false }));
+  fsong.patterns[0][3] = 0;
+  assert.equal(JSON.stringify(H.startTempoInfo(M, fsong, 0)), JSON.stringify({ tempo: 6, funk: true }));
+  fsong.instruments[1].gateTimer = 0x09;
+  assert.equal(H.instrumentWarnings(fsong, 1, 6, false).some((w) => w.key === 'sd_ins_warn_gate'), true);
+  assert.equal(H.instrumentWarnings(fsong, 1, 6, true).some((w) => w.key === 'sd_ins_warn_gate'), false, 'funktempo gives no gate warning');
   assert.equal(H.fixGateTimer(0x80), 0x81);
   assert.equal(H.fixGateTimer(0x40), 0x41);
   assert.equal(H.fixGateTimer(0x02), 0x02);
@@ -1626,7 +1637,7 @@ async function p3InstrumentsSide(sb) {
     files: {
       pickSave: async (o) => { calls.push(['pickSave', o.defaultName, o.extension]); return 'Documents/Synth Studio/' + o.defaultName; },
       write: async (path, bytes) => { calls.push(['write', path]); picked = bytes; return { path, version: 1 }; },
-      pickOpen: async (o) => { calls.push(['pickOpen', JSON.stringify(o.extensions), o.multiple]); return [{ name: 'Lead.ins', path: 'x/Lead.ins', bytes: picked }]; }
+      pickOpen: async (o) => { calls.push(['pickOpen', JSON.stringify(o.extensions), o.multiple, o.maxBytes]); return [{ name: 'Lead.ins', path: 'x/Lead.ins', bytes: picked }]; }
     }
   };
   assert.equal(await H.saveIns(v, 5), true);
@@ -1639,6 +1650,7 @@ async function p3InstrumentsSide(sb) {
   assert.equal(calls[4][0], 'pickOpen');
   assert.equal(calls[4][1], '["ins"]');
   assert.equal(calls[4][2], false);
+  assert.equal(calls[4][3], 16384, 'pickOpen gets the 16 KiB .ins limit');
   assert.equal(applied.length, 1);
   assert.equal(applied[0].type, 'importInstrument');
   assert.equal(applied[0].slot, 7);
@@ -1649,6 +1661,13 @@ async function p3InstrumentsSide(sb) {
   assert.equal(await H.loadIns(v, 7), false);
   assert.equal(applied.length, 1);
   assert.ok(notices[notices.length - 1].startsWith('sd_ins_err_format'), notices[notices.length - 1]);
+  // A read over the limit is a load error naming the file, not a dialog failure.
+  v.files.pickOpen = async () => { const e = new Error('too big'); e.code = 'file_too_large'; e.fileName = 'huge.ins'; throw e; };
+  assert.equal(await H.loadIns(v, 7), false);
+  assert.equal(notices[notices.length - 1], 'sd_ins_err_load{"file":"huge.ins"}');
+  v.files.pickOpen = async () => { throw new Error('dialog'); };
+  assert.equal(await H.loadIns(v, 7), false);
+  assert.equal(notices[notices.length - 1], 'sd_ins_err_open');
   // A refused op (plan 2b's apply reports it, e.g. sd_err_table_full, and returns false) gives no second notice.
   v.files.pickOpen = async () => [{ name: 'Lead.ins', bytes: picked }];
   const noticesBefore = notices.length;
@@ -1707,6 +1726,13 @@ async function p3Tables(sb) {
   chk(d(0, 9), 'sd_tbl_w_cmd{"cmd":"6","param":"2A"}', '', -1, false);
   chk(d(0, 10), 'sd_tbl_w_badcmd{"cmd":"8"}', '', -1, true);
   chk(d(0, 11), 'sd_tbl_stop', 'stop', -1, false);
+  // Absolute notes 0xDD-0xDF are A-7, A#7 and B-7; the model's noteName would show them as REST/KEYOFF/KEYON.
+  T[0].left[12] = 0x41; T[0].right[12] = 0xdf;
+  T[0].left[13] = 0x41; T[0].right[13] = 0xdd;
+  T[0].left[14] = 0x41; T[0].right[14] = 0xde;
+  assert.ok(d(0, 12).text.endsWith('sd_tbl_n_abs{"note":"B-7"}'), d(0, 12).text);
+  assert.ok(d(0, 13).text.endsWith('sd_tbl_n_abs{"note":"A-7"}'), d(0, 13).text);
+  assert.ok(d(0, 14).text.endsWith('sd_tbl_n_abs{"note":"A#7"}'), d(0, 14).text);
   // Pulse table (readme 3.4.2; gplay.c:851-904).
   assert.equal(d(1, 0).text, 'sd_tbl_p_set{"value":"$800"}');
   assert.equal(d(1, 1).text, 'sd_tbl_p_mod{"time":32,"speed":"+64"}');
@@ -1794,7 +1820,7 @@ async function p3Wiring() {
   assert.ok(at['synth-studio-sid-regs.js'] < at['synth-studio-sid-editor.js'] && at['synth-studio-sid-editor.js'] < at['synth-studio-sid-instruments.js'],
     'bundle order files, regs, editor, instruments (plan 0 3g)');
   const panel = read('ui/js/desktop/apps/synth-studio-sid.js');
-  assert.ok(panel.includes('SynthStudioSidRegs.editorTab(') || (panel.includes("'regs'") && panel.includes('SynthStudioSidRegs.create(')),
+  assert.ok(panel.includes("if (window.SynthStudioSidRegs && typeof window.SynthStudioSidRegs.editorTab === 'function') window.SynthStudioSidRegs.editorTab(viewCtx);"),
     'the panel registers the regs tab (plan 0 3g)');
   assert.ok(panel.includes('SynthStudioSidInstruments.create('), 'the panel creates the instruments module');
   const css = read('ui/css/desktop-app-synth-studio-sid.css');

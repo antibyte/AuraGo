@@ -98,7 +98,7 @@
     const life = new AbortController();
     const texts = new Map();
     let source = o.analyser || null, regs = null, clock = 1, sid = 0, sidCount = 1;
-    let dirty = false, raf = 0, lastActive = 0, disposed = false, scopeBuf = null, scopeColor = '', ro = null;
+    let dirty = false, raf = 0, lastActive = 0, disposed = false, scopeBuf = null, ro = null;
 
     const el = document.createElement('div');
     el.className = 'ss-sd-regs';
@@ -149,7 +149,7 @@
       if (!g) return;
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       g.clearRect(0, 0, w, h);
-      if (!scopeColor) scopeColor = root.getComputedStyle(scope).color || '#86f3df';
+      const scopeColor = root.getComputedStyle(scope).color || '#86f3df';   // read per draw so a theme change shows at once
       g.globalAlpha = 0.35;
       g.fillStyle = scopeColor;
       g.fillRect(0, Math.floor(h / 2), w, 1);

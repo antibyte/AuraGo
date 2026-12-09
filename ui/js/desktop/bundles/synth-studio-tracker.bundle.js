@@ -142,7 +142,12 @@
           const paths = Array.isArray(choice.paths) && choice.paths.length ? choice.paths : (choice.path ? [choice.path] : []);
           if (!paths.length) return null;
           const out = [];
-          for (const path of paths) out.push({ name: baseName(path), path, bytes: await read(path) });
+          // Optional q.maxBytes caps each read (default READ_MAX); a refusal carries the file name for the caller's notice.
+          const readOpts = q.maxBytes ? { maxBytes: q.maxBytes } : undefined;
+          for (const path of paths) {
+              try { out.push({ name: baseName(path), path, bytes: await read(path, readOpts) }); }
+              catch (err) { if (err && typeof err === 'object' && !err.fileName) err.fileName = baseName(path); throw err; }
+          }
           return out;
       }
 

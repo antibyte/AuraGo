@@ -80,7 +80,8 @@
     return fmt('sd_ins_s', { n: String(Math.round(ms / 100) / 10) });
   }
   // readme 3.3: the HR/gate timer "can be at most tempo-1"; gplay.c:333-335 stops the song when
-  // (gatetimer & 0x3f) > tick, and the tick reloads to tempo-1. Funktempo (tempo below 3) is not checked here.
+  // (gatetimer & 0x3f) > tick, and the tick reloads to tempo-1. With funktempo (tempo data below 3) gplay.c:330/334
+  // compares against the funktable instead, so startTempoInfo() detects it and the warning is skipped.
   function gateTooHigh(gateTimer, tempo) {
     const t = (Number(tempo) | 0) & 0x7f;
     if (t < 3) return false;
@@ -117,7 +118,19 @@
     }
     return { rows, error: null };
   }
-  function instrumentWarnings(song, slot, tempo) {
+  // The model's startTempo() returns 6 both for "no tempo command" and for F00/F01 (funktempo). This finds the first
+  // tempo command of the subtune the same way (voice 1-3, row 0 of the first pattern) and reports funktempo separately.
+  const CMD_SETTEMPO = 15;
+  function startTempoInfo(model, song, subtune) {
+    for (let vc = 0; vc < 3; vc++) {
+      const at = model.patternAt(song, subtune, vc, 0);
+      if (!at) continue;
+      const p = song.patterns[at.pattern];
+      if (p && p[2] === CMD_SETTEMPO) { const t = p[3] & 0x7f; return { tempo: t < 3 ? 6 : t, funk: t < 3 }; }
+    }
+    return { tempo: 6, funk: false };
+  }
+  function instrumentWarnings(song, slot, tempo, funk) {
     const ins = song.instruments[slot], out = [];
     for (let t = 0; t < 3; t++) {
       const ptr = ins[TABLES[t]] | 0;
@@ -126,17 +139,24 @@
       if (w.error === 'jump') out.push({ key: 'sd_ins_warn_jump', table: t });
       else if (w.error === 'overflow') out.push({ key: 'sd_ins_warn_overflow', table: t });
     }
-    if (gateTooHigh(ins.gateTimer, tempo)) out.push({ key: 'sd_ins_warn_gate', gate: hex2(ins.gateTimer & 0x3f), tempo: hex2(tempo & 0x7f) });
+    if (!funk && gateTooHigh(ins.gateTimer, tempo)) out.push({ key: 'sd_ins_warn_gate', gate: hex2(ins.gateTimer & 0x3f), tempo: hex2(tempo & 0x7f) });
     return out;
   }
 
+  // A GTI5 file is at most about 2.2 KB (header, name, 4 tables of 255 rows x 2 bytes at the very most), so 16 KiB is generous.
+  const INS_MAX_BYTES = 16 * 1024;
   // ---- .ins files -----------------------------------------------------------------------------------
   // GoatTracker loadinstrument() (gsong.c:848-1228) runs as the model op importInstrument (plan 0 3e).
   async function loadIns(v, slot) {
     if (!v.editor() || v.readonly() || v.blocked()) return false;
     let list;
-    try { list = await v.files.pickOpen({ multiple: false, extensions: ['ins'], filterLabel: v.tr('sd_ins_filter_label') }); }
-    catch (_) { v.notice(v.tr('sd_ins_err_open')); return false; }
+    try { list = await v.files.pickOpen({ multiple: false, extensions: ['ins'], filterLabel: v.tr('sd_ins_filter_label'), maxBytes: INS_MAX_BYTES }); }
+    catch (err) {
+      // A file over the limit is a load problem with a named file; only dialog failures say the dialog could not open.
+      if (err && err.code === 'file_too_large') v.notice(v.fmt('sd_ins_err_load', { file: baseName(err.fileName || '') || '.ins' }));
+      else v.notice(v.tr('sd_ins_err_open'));
+      return false;
+    }
     const f = list && list[0];
     if (!f) return false;
     const file = baseName(f.name);
@@ -246,7 +266,7 @@
     }
     function paintForm(s, n) {
       const ins = s ? s.instruments[n] : null, editable = canEdit();
-      const tempo = s ? v.model.startTempo(s, Number(v.selection.get().subtune) | 0) : 6;
+      const st = s ? startTempoInfo(v.model, s, Number(v.selection.get().subtune) | 0) : { tempo: 6, funk: false }, tempo = st.tempo;
       q('[data-sd-ins-empty]').hidden = !!s;
       q('[data-sd-ins-title]').textContent = fmt('sd_ins_slot', { n: hex2(n) });
       for (const f of FIELDS) {
@@ -264,13 +284,14 @@
       gate.disabled = !editable;
       for (const b of box.querySelectorAll('[data-sd-ins-goto]')) b.disabled = !s;
       testBtn.disabled = !s || v.blocked();
+      if (testBtn.disabled) stopTest();   // a disabled button gets no pointerup, so a held test note would hang
       q('[data-sd-action="ins-load"]').disabled = !editable;
       q('[data-sd-action="ins-save"]').disabled = !s;
       q('[data-sd-ins-fw]').textContent = ins ? fwText(ins.firstWave, tr, fmt) : '';
       const t = ins ? adsrTimes(ins.ad, ins.sr) : null;
       q('[data-sd-adsr-times]').textContent = t
         ? fmt('sd_ins_adsr_times', { a: formatTime(t.attack, fmt), d: formatTime(t.decay, fmt), s: t.sustain, r: formatTime(t.release, fmt) }) : '';
-      const warns = s && ins ? instrumentWarnings(s, n, tempo) : [];
+      const warns = s && ins ? instrumentWarnings(s, n, tempo, st.funk) : [];
       const html = warns.map((w) => '<li>' + esc(w.key === 'sd_ins_warn_gate'
         ? fmt(w.key, { gate: w.gate, tempo: w.tempo })
         : fmt(w.key, { table: tr(TABLE_KEYS[w.table]) })) + '</li>').join('');
@@ -338,6 +359,9 @@
     }
     // ginstr.c:139-167: Enter on a pointer goes to its table row. A zero pointer goes to the first free row,
     // and Shift also sets the pointer to that row.
+    // Known difference: GoatTracker's Shift+Enter on a non-zero vibrato pointer converts the old-style vibrato
+    // parameter into a speed table row (ginstr.c:152-156, makespeedtable). Here it only navigates; the conversion
+    // is out of plan 3's scope (plan 3 note 5).
     function gotoTable(t, shift) {
       const s = song();
       if (!s || t < 0) return;
@@ -444,10 +468,14 @@
   }
   // Wave table right side (readme 3.4.1; gplay.c:717-726): 00-5F up, 60-7F down (added and masked with
   // 0x7F), 80 keeps the pitch, 81-DF are absolute notes C#0-B-7.
+  // The model's noteName() maps bytes 0xBD-0xBF to REST/KEYOFF/KEYON, but absolute wave-table notes 0xDD-0xDF are
+  // A-7, A#7 and B-7 (gplay.c:714-727), so the name is computed from the note number n = 0..95 here.
+  const NOTE_NAMES = ['C-', 'C#', 'D-', 'D#', 'E-', 'F-', 'F#', 'G-', 'G#', 'A-', 'A#', 'B-'];
+  const absNoteName = (n) => NOTE_NAMES[n % 12] + Math.floor(n / 12);
   function notePart(right, ctx) {
     if (right === 0x80) return ctx.tr('sd_tbl_n_keep');
     if (right < 0x80) return ctx.fmt('sd_tbl_n_rel', { n: plus(right < 0x60 ? right : right - 0x80) });
-    return ctx.fmt('sd_tbl_n_abs', { note: ctx.noteName(0x60 + (right & 0x7f)) });
+    return ctx.fmt('sd_tbl_n_abs', { note: absNoteName(right & 0x7f) });
   }
   // One line per row: {text, flag: ''|'jump'|'loop'|'stop', target: row index or -1, warn}.
   function describeRow(t, index, tables, ctx) {
@@ -743,6 +771,7 @@
       const tableEl = e.target && e.target.closest ? e.target.closest('[data-sd-table]') : null;
       if (!tableEl || e.altKey || e.ctrlKey || e.metaKey) return;
       const t = Number(tableEl.dataset.sdTable), key = e.key;
+      const prev = cur;
       if (t !== cur.table) cur = { table: t, index: cur.index, col: 0 };
       if (NAV_KEYS.has(key)) {
         const from = cur.table;
@@ -755,7 +784,7 @@
       else if (key === 'Delete') tableOp('delete');
       else if (key === 'Backspace') tableOp('clear');
       else if (key === 'Enter') follow();
-      else return;
+      else { cur = prev; return; }   // an unhandled key must not leave the cursor on another table than the highlight
       e.preventDefault();
       e.stopPropagation();   // hex letters must not jam notes in the panel's key handler
     }
@@ -853,7 +882,7 @@
     return { dispose };
   }
 
-  const helpers = { parseHex, latinName, waveLabel, fwText, adsrTimes, adsrPoints, formatTime, gateTooHigh, fixGateTimer, isUsed, tableLen, walkTable, instrumentWarnings, loadIns, saveIns,
+  const helpers = { parseHex, latinName, waveLabel, fwText, adsrTimes, adsrPoints, formatTime, gateTooHigh, startTempoInfo, fixGateTimer, isUsed, tableLen, walkTable, instrumentWarnings, loadIns, saveIns,
     describeRow, nibbleEdit, moveCursor, advance, playMarks };
   root.SynthStudioSidInstruments = { create, helpers };
 })(typeof window !== 'undefined' ? window : globalThis);
