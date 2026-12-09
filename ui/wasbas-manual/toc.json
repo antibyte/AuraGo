@@ -5850,6 +5850,20 @@
               "level": 2
             }
           ]
+        },
+        {
+          "id": "reference-x",
+          "label": "Reference X",
+          "title": "Xor",
+          "summary": "The Xor operator, which is True when exactly one of two Boolean values is True, and works bit by bit on whole numbers.",
+          "file": "chapters/reference-x.html",
+          "sections": [
+            {
+              "id": "ref-xor",
+              "title": "Xor",
+              "level": 2
+            }
+          ]
         }
       ]
     },

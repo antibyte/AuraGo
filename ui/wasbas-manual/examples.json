@@ -22692,6 +22692,28 @@
       "image": ""
     },
     {
+      "id": "reference-x-1",
+      "chapter": "reference-x",
+      "source": "en/ref/x.md",
+      "line": 48,
+      "title": "Example X.1",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Xor is True when exactly one side is True; on whole numbers it works bit by bit\nDim a As Boolean = True\nDim b As Boolean = True\nPrint \"True Xor False: \" & (True Xor False)\nPrint \"a Xor b: \" & (a Xor b)\nPrint \"12 Xor 10: \" & (12 Xor 10)\nPrint \"True Xor 6: \" & (True Xor 6)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "True Xor False: True\na Xor b: False\n12 Xor 10: 6\nTrue Xor 6: -7\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
       "id": "compile-errors-1",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",

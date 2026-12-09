@@ -1,0 +1,59 @@
+<article class="wbm-chapter" data-chapter="reference-x" data-part="reference">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Reference X</p><h1 id="reference-x">Xor</h1><p class="wbm-chapter-summary">The Xor operator, which is True when exactly one of two Boolean values is True, and works bit by bit on whole numbers.</p></header>
+<p>This part of the reference covers the one keyword whose name starts with X: the <code>Xor</code> operator. Its entry gives the form,
+the rules and an example.</p>
+<section class="wbm-entry" data-anchor="ref-xor">
+<h2 id="ref-xor">Xor</h2>
+<p><em>Operator</em></p>
+<pre class="wbm-syntax"><var>a</var> Xor <var>b</var></pre>
+<p>The exclusive or of two values. On two <code>Boolean</code> values, <code>Xor</code> gives <code>True</code> when exactly one of them is <code>True</code>, and
+<code>False</code> when both are <code>True</code> or both are <code>False</code>. On whole numbers it works bit by bit, as the other bitwise operators
+do.</p>
+<h4 id="ref-xor--parameters">Parameters</h4>
+<ul>
+<li><em>a</em>, <em>b</em> — two <code>Boolean</code> values, or two whole numbers. A <code>Boolean</code> may be mixed with a whole number. The result takes
+the wider of the two integer types.</li>
+</ul>
+<h4 id="ref-xor--returns">Returns</h4>
+<p>A <code>Boolean</code> when both operands are <code>Boolean</code>. Otherwise a whole number of the wider integer type, with the bits of the
+two operands combined.</p>
+<h4 id="ref-xor--errors">Errors</h4>
+<ul>
+<li>Compile error WB2102 when an operand is not a <code>Boolean</code> and not a whole number, such as a <code>String</code>.</li>
+</ul>
+<h4 id="ref-xor--remarks">Remarks</h4>
+<ul>
+<li><code>Xor</code> evaluates both operands. Only <a class="wbm-xref" href="#ref-andalso" data-anchor="ref-andalso">AndAlso</a> and <a class="wbm-xref" href="#ref-orelse" data-anchor="ref-orelse">OrElse</a> skip the right operand.</li>
+<li>The operator binds more loosely than the comparisons, so <code>a &gt; 1 Xor b &gt; 2</code> compares first and then combines the two
+<code>Boolean</code> results. It binds more tightly than <a class="wbm-xref" href="#ref-eqv" data-anchor="ref-eqv">Eqv</a> and <a class="wbm-xref" href="#ref-imp" data-anchor="ref-imp">Imp</a>.</li>
+<li>A <code>Boolean</code> is -1 when it is read as a number, and 0 for <code>False</code>. So <code>True Xor 6</code> works on the bits of -1 and 6, and the
+result is -7.</li>
+<li>Both conditions of an <code>Xor</code> are always evaluated. If the left condition already decides the result, use <a class="wbm-xref" href="#ref-andalso" data-anchor="ref-andalso">AndAlso</a> or
+<a class="wbm-xref" href="#ref-orelse" data-anchor="ref-orelse">OrElse</a> to skip the right one, as those operators do for <code>And</code> and <code>Or</code>.</li>
+<li>The other bitwise and logical operators, <a class="wbm-xref" href="#ref-and" data-anchor="ref-and">And</a>, <a class="wbm-xref" href="#ref-or" data-anchor="ref-or">Or</a> and <a class="wbm-xref" href="#ref-not" data-anchor="ref-not">Not</a>, are described in their own entries.</li>
+</ul>
+<aside class="wbm-callout wbm-callout-qbasic">
+<p class="wbm-callout-title">QBasic and VB</p>
+<p>QBasic has <code>XOR</code> and works bit by bit on whole numbers, as WasBas does. QBasic has no <code>Boolean</code> type, so the <code>True</code>
+value there is the number -1.</p>
+</aside>
+<h4 id="ref-xor--example">Example</h4>
+<figure class="wbm-example" data-example="reference-x-1" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example X.1</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Xor is True when exactly one side is True; on whole numbers it works bit by bit</span>
+<span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> <span class="hl-type">Boolean</span> <span class="hl-op">=</span> <span class="hl-kw">True</span>
+<span class="hl-kw">Dim</span> b <span class="hl-kw">As</span> <span class="hl-type">Boolean</span> <span class="hl-op">=</span> <span class="hl-kw">True</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;True Xor False: &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-kw">True</span> <span class="hl-kw">Xor</span> <span class="hl-kw">False</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;a Xor b: &quot;</span> <span class="hl-op">&amp;</span> (a <span class="hl-kw">Xor</span> b)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;12 Xor 10: &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-num">12</span> <span class="hl-kw">Xor</span> <span class="hl-num">10</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;True Xor 6: &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-kw">True</span> <span class="hl-kw">Xor</span> <span class="hl-num">6</span>)</code></pre>
+<pre class="wbm-output">True Xor False: True
+a Xor b: False
+12 Xor 10: 6
+True Xor 6: -7</pre>
+</figure>
+<p>The result 6 comes from the bits 1100 and 1010, where each bit is set in exactly one of the two numbers: 0110 is 6.</p>
+<h4 id="ref-xor--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-and" data-anchor="ref-and">And</a> · <a class="wbm-xref" href="#ref-or" data-anchor="ref-or">Or</a> · <a class="wbm-xref" href="#ref-not" data-anchor="ref-not">Not</a> · <a class="wbm-xref" href="#ref-eqv" data-anchor="ref-eqv">Eqv</a> · <a class="wbm-xref" href="#ref-imp" data-anchor="ref-imp">Imp</a> · <a class="wbm-xref" href="#ref-true" data-anchor="ref-true">True</a> · <a class="wbm-xref" href="#operators" data-anchor="operators">operators</a></p>
+</section>
+</article>

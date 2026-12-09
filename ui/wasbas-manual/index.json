@@ -9605,6 +9605,38 @@
       "chapter": "reference-w",
       "title": "See also"
     },
+    "reference-x": {
+      "chapter": "reference-x",
+      "title": "Xor"
+    },
+    "ref-xor": {
+      "chapter": "reference-x",
+      "title": "Xor"
+    },
+    "ref-xor--parameters": {
+      "chapter": "reference-x",
+      "title": "Parameters"
+    },
+    "ref-xor--returns": {
+      "chapter": "reference-x",
+      "title": "Returns"
+    },
+    "ref-xor--errors": {
+      "chapter": "reference-x",
+      "title": "Errors"
+    },
+    "ref-xor--remarks": {
+      "chapter": "reference-x",
+      "title": "Remarks"
+    },
+    "ref-xor--example": {
+      "chapter": "reference-x",
+      "title": "Example"
+    },
+    "ref-xor--see-also": {
+      "chapter": "reference-x",
+      "title": "See also"
+    },
     "compile-errors": {
       "chapter": "compile-errors",
       "title": "Compile errors"
@@ -9914,6 +9946,7 @@
     "wb1021": "wb-1021",
     "wend": "ref-wend",
     "while": "ref-while",
-    "width": "ref-width"
+    "width": "ref-width",
+    "xor": "ref-xor"
   }
 }

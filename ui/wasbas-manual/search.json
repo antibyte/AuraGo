@@ -8898,6 +8898,22 @@
       "words": "keeps has runtime error rt5 illegal function call when program stops as cls does with no colour a comma in moves next zone 14 wide whose would start beyond last column starts new line instead zones at 0 28 qbasic s also lines same kind values locate color"
     },
     {
+      "id": "reference-x",
+      "chapter": "reference-x",
+      "kind": "chapter",
+      "title": "Xor",
+      "text": "The Xor operator, which is True when exactly one of two Boolean values is True, and works bit by bit on whole numbers.",
+      "words": ""
+    },
+    {
+      "id": "ref-xor",
+      "chapter": "reference-x",
+      "kind": "ref",
+      "title": "Xor",
+      "text": "Operator The exclusive or of two values. On two Boolean values, Xor gives True when exactly one of them is True, and False when both are True or both are False. On whole numbers it works bit by bit, as the other bitwise operators do. a, b — two Boolean values, or two whole numbers. A Boolean may be…",
+      "words": "mixed with number result takes wider integer types operands otherwise type bits combined compile error wb2102 an operand not such string evaluates only andalso orelse skip right binds more loosely than comparisons so 1 2 compares first then combines results tightly eqv imp read 0 for 6 7 conditions always evaluated if left condition already decides use to those logical described in their own entries qbasic has wasbas does no value there comes from 1100 1010 where each set 0110"
+    },
+    {
       "id": "compile-errors",
       "chapter": "compile-errors",
       "kind": "chapter",
