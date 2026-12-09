@@ -110,13 +110,15 @@
 .wbm-btn[data-state="done"] { border-color: color-mix(in srgb, var(--wbm-tip) 45%, var(--wbm-border)); color: var(--wbm-tip); }
 .wbm-file-name { margin: 0; padding: 7px 16px; border-top: 1px solid var(--wbm-border); background: var(--wbm-bg); color: var(--wbm-text-2); font: 600 12px/1.4 var(--wbm-mono); }
 .wbm-example-head + .wbm-file-name { border-top: 0; }
-.wbm-code, .wbm-output, .wbm-syntax { margin: 0; overflow-x: auto; font: 400 13.5px/1.55 var(--wbm-mono); scrollbar-width: thin; tab-size: 4; white-space: pre; }
+.wbm-code, .wbm-output, .wbm-syntax, .wbm-text { margin: 0; overflow-x: auto; font: 400 13.5px/1.55 var(--wbm-mono); scrollbar-width: thin; tab-size: 4; white-space: pre; }
 .wbm-code { padding: 14px 16px; color: var(--wbm-text); }
-.wbm-code code, .wbm-output code { padding: 0; border: 0; background: none; font: inherit; white-space: inherit; }
+.wbm-text { margin: 18px 0 22px; padding: 14px 16px; border: 1px solid var(--wbm-border); border-radius: 8px; background: var(--wbm-surface); color: var(--wbm-text); }
+.wbm-code code, .wbm-output code, .wbm-text code { padding: 0; border: 0; background: none; font: inherit; white-space: inherit; }
 .wbm-output { padding: 12px 16px 14px; border-top: 1px dashed var(--wbm-border); background: var(--wbm-bg); color: var(--wbm-text-2); }
 .wbm-output::before { content: "Output"; display: block; margin: 0 0 6px; color: var(--wbm-text-2); font: 600 10.5px/1.4 var(--wbm-font); letter-spacing: .08em; text-transform: uppercase; }
 .wbm-shot { display: block; max-width: 100%; height: auto; margin: 0 auto; border-top: 1px solid var(--wbm-border); }
 .wbm-error-note { margin: 0; padding: 10px 16px; border-top: 1px solid color-mix(in srgb, var(--wbm-error) 25%, var(--wbm-border)); background: var(--wbm-error-bg); color: var(--wbm-error); font-size: 13.5px; line-height: 1.5; }
+.wbm-error-note a { color: inherit; text-decoration-color: currentColor; }
 .wbm-example:is([data-mode="error"], [data-mode="runtime-error"]) { border-color: color-mix(in srgb, var(--wbm-error) 30%, var(--wbm-border)); }
 .wbm-example:is([data-mode="error"], [data-mode="runtime-error"]) .wbm-example-head { box-shadow: inset 3px 0 0 var(--wbm-error); }
 
@@ -142,12 +144,16 @@
 .wbm-sig-table :is(th, td), .wbm-table :is(th, td) { padding: 9px 12px; border-bottom: 1px solid var(--wbm-border); text-align: left; vertical-align: top; }
 .wbm-sig-table tr:last-child > *, .wbm-table tr:last-child > * { border-bottom: 0; }
 .wbm-sig-table th { background: var(--wbm-surface); color: var(--wbm-text-2); font-size: 11.5px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; }
-.wbm-sig-table code { font-size: 13px; }
-.wbm-diag, .wbm-rt { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 6px 0 22px; padding: 12px 16px; border: 1px solid var(--wbm-border); border-radius: 8px; background: var(--wbm-surface); }
-.wbm-rt > * { margin: 0; }
-.wbm-code-badge { padding: 2px 9px; border-radius: 999px; background: var(--wbm-error-bg); color: var(--wbm-error); font: 600 12.5px/1.5 var(--wbm-mono); }
+.wbm-sig-table code { padding: 0; border: 0; background: none; font-size: 13px; }
+.wbm-diag, .wbm-rt { margin: 6px 0 22px; padding: 12px 16px; border: 1px solid var(--wbm-border); border-radius: 8px; background: var(--wbm-surface); }
+.wbm-diag > p, .wbm-rt > p { margin: 0; }
+.wbm-diag > p:first-child, .wbm-rt > p:first-child { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.wbm-diag > p + p, .wbm-rt > p + p { margin-top: 8px; }
+.wbm-code-badge { padding: 2px 9px; border: 0; border-radius: 999px; background: var(--wbm-error-bg); color: var(--wbm-error); font: 600 12.5px/1.5 var(--wbm-mono); }
+.wbm-rt .wbm-code-badge { background: var(--wbm-warn-bg); color: var(--wbm-warn); }
 .wbm-severity { color: var(--wbm-text-2); font-size: 11.5px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; }
-.wbm-template { flex: 1 0 100%; margin: 0; color: var(--wbm-text); font: 400 13.5px/1.55 var(--wbm-mono); }
+.wbm-template { color: var(--wbm-text); font: 400 13.5px/1.55 var(--wbm-mono); overflow-wrap: anywhere; }
+.wbm-template var { color: var(--wbm-hl-type); font-style: italic; }
 
 /* Tables and figures */
 .wbm-table-wrap { margin: 18px 0 24px; overflow-x: auto; border: 1px solid var(--wbm-border); border-radius: 8px; scrollbar-width: thin; }

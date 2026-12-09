@@ -459,12 +459,18 @@ func TestDesktopWasBasManualRegistration(t *testing.T) {
 	loader := wasbasRegRead(t, "js/desktop/core/module-loader.js")
 	for _, marker := range []string{
 		"\n        'wasbas-manual': { styles: appStyles('/fonts/jetbrains-mono.css', '/css/wasbas-manual-content.css', '/css/desktop-app-wasbas-manual.css'), scripts: [",
-		"'/js/desktop/apps/wasbas-manual/wasbas-manual.js'] },",
+		"scripts: ['/js/desktop/apps/wasbas-manual/wasbas-manual-search.js', '/js/desktop/apps/wasbas-manual/wasbas-manual-view.js', '/js/desktop/apps/wasbas-manual/wasbas-manual.js'] },",
 		"\n        'wasbas-manual': ['wasbas'],",
 	} {
 		if !strings.Contains(loader, marker) {
 			t.Errorf("module-loader.js lacks %q", marker)
 		}
+	}
+	// Handbook CR-M3-3: the print HTML imports the content sheet into a cascade layer, so the sheet must not use
+	// !important (it would beat the unlayered print rules) or @page, and it keeps the tokens on .wbm-root (section 7.2).
+	content := wasbasRegRead(t, "css/wasbas-manual-content.css")
+	if strings.Contains(content, "!important") || strings.Contains(content, "@page") || !strings.Contains(content, ".wbm-root {\n    --wbm-bg: #ffffff;") || !strings.Contains(content, ".wbm-root[data-scheme=\"dark\"] {") {
+		t.Error("css/wasbas-manual-content.css: no !important, no @page, and the light and dark tokens on .wbm-root (handbook section 7.2, CR-M3-3)")
 	}
 
 	bundle := wasbasRegRead(t, "js/desktop/bundles/main.bundle.js")
