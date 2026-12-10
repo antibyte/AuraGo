@@ -2246,10 +2246,62 @@ async function p5Hvsc() {
   console.log('p5 hvsc ok');
 }
 
+async function p5DemoLib() {
+  const { lib, assert } = await p5Env();
+  // Meter: a 1 kHz sine at -23 dBFS peak on both channels reads -23 LUFS and -23 dBTP.
+  const n = 3 * lib.RATE;
+  const wav = Buffer.alloc(44 + n * 4);
+  const amp = Math.pow(10, -23 / 20);
+  for (let i = 0; i < n; i++) {
+      const v = Math.round(amp * Math.sin(2 * Math.PI * 1000 * i / lib.RATE) * 32767);
+      wav.writeInt16LE(v, 44 + 4 * i);
+      wav.writeInt16LE(v, 46 + 4 * i);
+  }
+  const m = lib.measureWav(wav);
+  assert.ok(Math.abs(m.lufs + 23) <= 0.2, 'sine loudness ' + m.lufs);
+  assert.ok(Math.abs(m.truePeak + 23) <= 0.2, 'sine true peak ' + m.truePeak);
+  // Notation.
+  assert.equal(lib.noteByte('C-0'), 0x60);
+  assert.equal(lib.noteByte('A-4'), 0x60 + 57);
+  assert.equal(lib.noteByte('G#7'), 0xbc);
+  assert.throws(() => lib.noteByte('A-7'));
+  assert.equal(lib.absNote('B-7'), 0xdf);
+  const p = lib.parsePattern('C-4:1/F05@2 =*2 ./A{sw} +', { filter: { sw: 3 } });
+  assert.deepEqual(Array.from(p), [0x90, 1, 0x0f, 0x05, 0xbd, 0, 0, 0, 0xbe, 0, 0, 0, 0xbe, 0, 0, 0, 0xbd, 0, 0x0a, 3, 0xbf, 0, 0, 0]);
+  assert.throws(() => lib.parsePattern('.:1'));
+  // Tables: jumps are relative to the program start.
+  const t = lib.layoutTable({ a: [[0x41, 0], 'stop'], b: [[0x41, 0], [0x41, 4], ['jump', 0]] });
+  assert.deepEqual(t.pointers, { a: 1, b: 3 });
+  assert.deepEqual(Array.from(t.left.subarray(0, 5)), [0x41, 0xff, 0x41, 0x41, 0xff]);
+  assert.deepEqual(Array.from(t.right.subarray(0, 5)), [0, 0, 0, 4, 3]);
+  assert.throws(() => lib.layoutTable({ a: [['jump', 0]] }));
+  // Builder: a tiny spec builds, validates, round-trips and sets the volume on voice 3.
+  const spec = {
+      id: 'p5-tiny', title: 'Tiny', style: 'test', feature: 'test', settings: {}, framesPerRow: 6,
+      instruments: [{ name: 'Lead', ad: 0x09, sr: 0xa9, wave: 'plain', pulse: 'half' }],
+      tables: { wave: { plain: [[lib.WAVE.PULSE, 0], 'stop'] }, pulse: { half: [lib.pw(0x800), 'stop'] }, filter: {}, speed: {} },
+      patterns: { one: 'C-4:1/F06@8 =@8', two: '.@16' },
+      orders: [['one'], ['two'], [{ t: 2 }, 'two', { t: 0 }]],
+      lift: [1]
+  };
+  const built = lib.buildSong(spec, { volume: 12, lift: 2 });
+  assert.equal(built.rows, 16);
+  assert.equal(built.song.instruments[1].sr, 0xc9);
+  assert.deepEqual(Array.from(built.song.subtunes[0][2].list), [0xf2, 1]);
+  assert.deepEqual(Array.from(built.song.patterns[1].subarray(0, 4)), [0xbd, 0, 0x0d, 12]);
+  const sng = lib.Model.serialize(built.song);
+  assert.deepEqual(lib.Model.serialize(lib.Model.parse(sng)), sng);
+  assert.equal(lib.nominalSeconds(spec, built.rows), 16 * 6 / 50);
+  assert.throws(() => lib.buildSong({ ...spec, orders: [['one'], ['two'], ['two', 'two']] }), /voice rows differ/);
+  assert.throws(() => lib.buildSong({ ...spec, orders: [['one'], ['two'], [{ t: 2 }, 'two']] }), /transpose 0/);
+  console.log('p5 demo lib ok');
+}
+
 async function p5Content() {
   await p5Pipeline();
   await p5Roms();
   await p5Hvsc();
+  await p5DemoLib();
   // ---- p5Content end ----
 }
 
