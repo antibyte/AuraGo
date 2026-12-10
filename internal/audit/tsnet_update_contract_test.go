@@ -169,8 +169,16 @@ func TestUpdaterNoOpDoesNotInvokeSystemctlOrSudo(t *testing.T) {
 if [ "${1:-}" = "-C" ]; then shift 2; fi
 case "${1:-}" in
   fetch) exit 0 ;;
-  rev-parse) [ "$2" = "--show-toplevel" ] && pwd -P; exit ;;
-  rev-list) printf '%s\n' "$AURAGO_TEST_COUNTS"; exit 0 ;;
+  rev-parse)
+    case "$2:${3:-}" in
+      --show-toplevel:) pwd -P ;;
+      HEAD:refs/remotes/origin/main) printf '%s\n' "$AURAGO_TEST_HEAD" "$AURAGO_TEST_ORIGIN" ;;
+      *) exit 95 ;;
+    esac
+    exit ;;
+  rev-list)
+    [ "$*" = "rev-list --left-right --count $AURAGO_TEST_HEAD...$AURAGO_TEST_ORIGIN" ] || exit 96
+    printf '%s\n' "$AURAGO_TEST_COUNTS"; exit 0 ;;
   log) echo "same-commit already current"; exit 0 ;;
   remote) echo "https://example.invalid/AuraGo.git"; exit 0 ;;
 esac
@@ -178,12 +186,19 @@ exit 0`)
 			writeExecutable("sudo", `printf 'sudo\n' >> "$AURAGO_TEST_MARKER"; exit 99`)
 			writeExecutable("systemctl", `printf 'systemctl\n' >> "$AURAGO_TEST_MARKER"; exit 99`)
 
+			origin := strings.Repeat("a", 40)
+			head := origin
+			if test.counts != "0 0" {
+				head = strings.Repeat("b", 40)
+			}
 			command := exec.Command("bash", script, "--yes")
 			command.Dir = root
 			command.Env = append(os.Environ(),
 				"PATH="+fakeBin+string(os.PathListSeparator)+os.Getenv("PATH"),
 				"AURAGO_TEST_MARKER="+marker,
 				"AURAGO_TEST_COUNTS="+test.counts,
+				"AURAGO_TEST_HEAD="+head,
+				"AURAGO_TEST_ORIGIN="+origin,
 				"CHROMIUM_USERNS_SYSCTL="+filepath.Join(root, "no-userns-restriction"),
 			)
 			output, err := command.CombinedOutput()
