@@ -1,0 +1,4 @@
+visible: front top right (3 culled)
+draw top at depth 410 in grey 23
+draw right at depth 390 in grey 21
+draw front at depth 300 in grey 28

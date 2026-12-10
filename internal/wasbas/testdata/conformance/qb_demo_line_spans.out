@@ -1,0 +1,3 @@
+LINE rows 10, 20, 30: 6 5 10
+BF rows 40, 50, 60, 70: 320 101 1 0
+BF rows off the screen: 0

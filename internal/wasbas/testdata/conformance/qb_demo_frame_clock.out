@@ -1,0 +1,8 @@
+frame 1 at 16 ms
+frame 2 at 33 ms
+frame 3 at 50 ms
+frame 4 at 66 ms
+frames: 30, ms: 500
+60.0 fps
+3.84 Mpx/s
+bit 3 set: 0 ms

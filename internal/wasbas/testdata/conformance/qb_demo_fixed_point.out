@@ -1,0 +1,11 @@
+cos, sin at 0, 32, 64: 256 0 181 181 0 256
+-300 \ 256 = -1, INT(-300 / 256) = -2
+rotate (100, 0) by 0: 100 0
+rotate (100, 0) by 32: 70 70
+rotate (100, 0) by 64: 0 100
+rotate (100, 0) by 96: -70 70
+rotate (100, 0) by 128: -100 0
+project to 210 75
+project to 60 150
+Long offset: 63999
+Integer offset: error 6

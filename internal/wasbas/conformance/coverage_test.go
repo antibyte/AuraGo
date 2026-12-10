@@ -398,8 +398,10 @@ func TestMatchPatterns(t *testing.T) {
 }
 
 // TestCorpusCounts enforces the per-prefix minimums of P1 Part 0 section 13,
-// the P4a group minimums, the P4b groups qb_ (>= 40) and qbc_ (>= 15) and the
-// P4b corpus size: >= 350 programs outside qbc_ (P4b Part 0 section 11).
+// the P4a group minimums, the groups qb_ (>= 60) and qbc_ (>= 30), the corpus
+// size of >= 400 programs outside qbc_, and the mix of the qbc_ corpus: at
+// least 10 programs with a .pix, 3 that use OPEN and 2 that use PLAY or SOUND
+// (P4b Part 0 section 2, P4c exits 1 and 2).
 func TestCorpusCounts(t *testing.T) {
 	cases, err := Load(DefaultDir())
 	if err != nil {
@@ -407,10 +409,29 @@ func TestCorpusCounts(t *testing.T) {
 	}
 	count := map[string]int{}
 	gotos := 0
+	mix := map[string]int{}
 	for _, c := range cases {
 		count[Prefix(c.Name)]++
 		if strings.HasPrefix(c.Name, "ctl_goto_") {
 			gotos++
+		}
+		if !strings.HasPrefix(c.Name, "qbc_") {
+			continue
+		}
+		if c.Pix != nil {
+			mix["a .pix"]++
+		}
+		words := map[string]bool{}
+		for _, tk := range scan(c.Source) {
+			if tk.kind == 'i' {
+				words[tk.text] = true
+			}
+		}
+		if words["open"] {
+			mix["OPEN"]++
+		}
+		if words["play"] || words["sound"] {
+			mix["PLAY or SOUND"]++
 		}
 	}
 	groups := []struct {
@@ -430,8 +451,8 @@ func TestCorpusCounts(t *testing.T) {
 		{[]string{"fn_"}, 20},
 		{[]string{"gen_"}, 25},
 		{[]string{"exc_"}, 22},
-		{[]string{"qb_"}, 40},
-		{[]string{"qbc_"}, 15},
+		{[]string{"qb_"}, 60},
+		{[]string{"qbc_"}, 30},
 	}
 	for _, g := range groups {
 		n := 0
@@ -445,8 +466,16 @@ func TestCorpusCounts(t *testing.T) {
 	if gotos < 2 {
 		t.Errorf("ctl_goto_*: %d cases, need >= 2 (irreducible control flow)", gotos)
 	}
-	if n := len(cases) - count["qbc_"]; n < 350 {
-		t.Errorf("corpus has %d cases outside qbc_, need >= 350", n)
+	if n := len(cases) - count["qbc_"]; n < 400 {
+		t.Errorf("corpus has %d cases outside qbc_, need >= 400", n)
+	}
+	for _, m := range []struct {
+		what string
+		min  int
+	}{{"a .pix", 10}, {"OPEN", 3}, {"PLAY or SOUND", 2}} {
+		if mix[m.what] < m.min {
+			t.Errorf("qbc_ cases with %s: %d, need >= %d", m.what, mix[m.what], m.min)
+		}
 	}
 }
 
