@@ -455,6 +455,8 @@ the prompt, as it is when you type.
 - When the input has no more lines, the run stops at this statement with the stop reason `input_exhausted`. That is not
   a runtime error.
 - [[LineInput]] reads a whole line into one `String`, commas and all. Use it for text that may contain commas.
+- In QB mode, `INPUT #n, a, b$` reads items from the file opened as number *n* (see [[Open]]). It shows no prompt.
+- While `INPUT` waits on a QB graphics screen, the IDE shows the text console. The picture comes back after Enter.
 - The console is described in [[input]].
 
 #### Errors

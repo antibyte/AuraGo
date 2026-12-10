@@ -265,6 +265,17 @@ Line 300, 20, 20, 160, RGB(0, 200, 255)
 Flip
 ```
 
+#### QB mode
+```syntax
+Line [[Step] (*x1*, *y1*)]-[Step] (*x2*, *y2*) [, [*color*] [, [B | BF] [, *style*]]]
+```
+In a QB file, `LINE` draws on the screen of [[Screen]] in a palette colour.
+- `B` draws the outline of the box with the two points as corners, and `BF` fills it.
+- *style* is a 16-bit mask for dashed lines: pixel *k* is drawn when bit 15 − (*k* mod 16) is set.
+- Without the first point, the line starts at the last point. `STEP` counts from the last point, and for the second
+  point from the first.
+- The example of [[Screen]] uses each form.
+
 #### See also
 [[LineWidth]] · [[PSet]] · [[Rect]] · [[Circle]] · [[drawing-commands]]
 
@@ -292,6 +303,8 @@ spaces, and none of them is special.
 - When the input has no more lines, the run stops at this statement with the stop reason `input_exhausted`.
 - [[Input]] splits the line into fields at its commas and converts numbers. Use `LineInput` for text, and `Input` for
   numbers.
+- In QB mode, `LINE INPUT #n, s$` reads the next line of the file opened as number *n* (see [[Open]]). A CR before the
+  line end is dropped. Past the end it raises [[rt62]].
 - The console is described in [[input]].
 
 #### Errors
@@ -832,6 +845,40 @@ list still holds 4
 #### See also
 [[List.Sort]] · [[arrays]] · [[List]]
 
+## LoadData {#ref-loaddata}
+
+{{signatures LoadData}}
+
+Gives the value that [[SaveData]] stored under *key*, or an empty `String` when there is none.
+
+#### Parameters
+- *key* — the name of the value.
+
+#### Returns
+A `String`.
+
+#### Errors
+- None.
+
+#### Remarks
+- In the IDE, the store is saved with the project, so a value is still there in the next run. A headless run, such as
+  the agent's `run`, starts with an empty store.
+- [[SaveData]] describes the store and its limit.
+
+#### Example
+```basic
+' Count the runs; in the IDE the count goes up from run to run
+Dim runs As Integer = CInt(Val(LoadData("runs"))) + 1
+SaveData "runs", Str(runs)
+Print "run " & runs
+```
+```output
+run 1
+```
+
+#### See also
+[[SaveData]] · [[DeleteData]] · [[Val]]
+
 ## LoadImage {#ref-loadimage}
 
 {{signatures LoadImage}}
@@ -949,6 +996,46 @@ Print "never"
 
 #### See also
 [[Color]] · [[Width]] · [[Print]] · [[screen]]
+
+## Lof {#ref-lof}
+
+*Function*
+
+```syntax
+Lof(*n*)
+```
+
+In QB mode, gives the length of the open file number *n* in characters (UTF-16 units). For a file open for writing,
+the length includes the text written so far.
+
+#### Parameters
+- *n* — the file number of [[Open]].
+
+#### Returns
+A whole number.
+
+#### Errors
+- Runtime error 52 (Bad file name or number) when *n* is not an open file. See [[rt52]].
+
+#### Remarks
+- `PRINT #` ends a line with one character, LF. QBasic writes CR and LF, so its lengths are larger by one per line.
+
+#### Example
+```basic
+'$DIALECT: QB
+' Two lines of 3 characters plus their line ends make 8
+OPEN "n.txt" FOR OUTPUT AS #1
+PRINT #1, "abc"
+PRINT #1, "def"
+PRINT "while writing" + STR$(LOF(1))
+CLOSE #1
+```
+```output
+while writing 8
+```
+
+#### See also
+[[Open]] · [[Eof]]
 
 ## Log {#ref-log}
 

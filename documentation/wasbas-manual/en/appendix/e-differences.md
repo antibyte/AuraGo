@@ -160,11 +160,12 @@ value.
 
 ### Screen, sound and time
 
-QBasic chooses a screen mode with a number, as in `SCREEN 12`. WasBas has no numbered modes. `Screen` takes a size in pixels,
-as in `Screen 320, 180`, and [[screen]] describes the sizes that are allowed.
+QBasic chooses a screen mode with a number, as in `SCREEN 12`. The default dialect has no numbered modes. `Screen` takes
+a size in pixels, as in `Screen 320, 180`, and [[screen]] describes the sizes that are allowed. QB mode has QBasic's
+modes, as the section *QB mode* describes.
 
 > [!QBASIC]
-> QBasic chooses a screen mode with a number, as in `SCREEN 12`. WasBas has no numbered modes. `Screen` takes a size in pixels,
+> QBasic chooses a screen mode with a number, as in `SCREEN 12`. The default dialect has no numbered modes. `Screen` takes a size in pixels,
 > and `ScreenWidth` and `ScreenHeight` describe the graphics screen. The `Width` statement is different: it sets the number of
 > columns of the text console, 40 or 80.
 
@@ -178,6 +179,7 @@ In QB mode, `SLEEP` counts seconds, as in QBasic. The section *QB mode* describe
 QBasic's `SOUND` takes its length in clock ticks, not milliseconds, and it has no wave argument. WasBas's `Sound` takes
 milliseconds and an optional wave. QBasic has `SOUND freq, duration` and `BEEP`. WasBas has the same two ideas as `Sound`
 and `Beep`, but a tone is queued, and the program goes on at once. `LoadSound` and `PlaySound` have no QBasic counterpart.
+In QB mode, `SOUND` counts clock ticks and `PLAY` plays music strings, as in QBasic.
 
 ### Keyboard
 
@@ -250,6 +252,10 @@ One rounding case differs. WasBas rounds the shortest decimal text of a `SINGLE`
 QBasic rounds the binary value. When the 8th significant digit of that text is a 5 and no digit follows it, the 7th
 digit can differ by one from QBasic.
 
+Two more number cases differ:
+- **Division by zero.** `1 / 0` gives an infinity, where QBasic raises error 11 (Division by zero). `\` by zero still raises [[rt11]].
+- **`READ` of text into a number.** When `READ` puts a `DATA` item that is not a number into a numeric variable, it raises [[rt13]]. QBasic may report a syntax error (2) instead.
+
 ### PRINT USING
 
 `PRINT USING` takes QBasic's format strings. A number that does not fit its field prints with `%` in front of it, as
@@ -283,34 +289,97 @@ PRINT USING "[##.#]"; 123.4
   `CLS`, `COLOR`, `STRING$` and `INPUT$`. When one of them raises a runtime error and no handler traps it, as
   `CLS 3` or `COLOR 99` does, the console reports the line in `@prelude/qb.bas`, not your line. Under `ON ERROR`,
   the error arrives at your statement, so `ERL`, `RESUME` and `RESUME NEXT` work on your line.
+- Some errors are raised by the test at the end of a loop, such as an overflow of the counter at `NEXT` or an error in
+  the condition of `LOOP UNTIL`. For those, the console and `RuntimeError.Line` name the line of the `DO` or the
+  `FOR`. `ERL` names the right line.
+- An array used without `DIM` with seven subscripts would need more than 19 million elements. It raises [[rt7]], and
+  the error names line 0.
+- While `INPUT` or `LINE INPUT` waits in a graphics mode, the IDE shows the text console with the answer line, and the
+  picture comes back after Enter. QBasic draws the question on the graphics screen.
+
+### Graphics
+
+- **Modes.** `SCREEN` takes the modes 0, 1, 2, 7, 9, 12 and 13. There are no screen pages, so `SCREEN` takes only the
+  mode.
+- **Rejected forms.** These give [[WB4105]]:
+  - `PCOPY`, `VIEW`, `WINDOW` and `PMAP`;
+  - the graphics `GET` and `PUT`;
+  - `PAINT` with a tile pattern, `PALETTE USING` and `POINT(n)`.
+- **Frame sync.** `WAIT &H3DA, 8` shows the picture and waits for the next frame of the display, so QBasic demos run at
+  the display rate. Each one counts as a frame, like `Flip`.
+- **Display.** The IDE shows every mode in a 4:3 box.
+- **Text.** Text in graphics modes uses an 8 by 8 font drawn for WasBas, not the font of the VGA card, so letters look
+  different.
+  - A character code below 32, other than line feed, carriage return and tab, draws a hollow box.
+  - `COLOR` takes palette indexes and has no blinking colours 16 to 31.
+- **SCREEN 13 colours.** Colours 16 to 255 come from WasBas's own default palette: a grey ramp and blocks of hues, close
+  to the VGA default but not the same. Set exact colours with [[Palette]].
+- **DRAW.** [[Draw]] turns each move by A·90 + TA degrees and scales it by S/4. It then rounds the move to whole pixels,
+  so a long path of small moves can end a pixel away from QBasic's. `C`, `S`, `A` and `TA` stay set until the next
+  `SCREEN`.
+
+### Sound
+
+- **SOUND.** `SOUND` counts its length in clock ticks of 1/18.2 seconds, as in QBasic.
+  - A frequency above 20000 Hz plays silence. QBasic raises error 5 above 32767.
+  - `SOUND f, 0` plays nothing and does not stop a tone that is playing.
+- **Waiting.** In `MF` mode, `PLAY` and `SOUND` wait only for their own notes, not for notes queued before in `MB` mode.
+  `MB` has no buffer of 32 notes, so it never waits.
+- **Error 5.** A note or pause longer than one hour raises [[rt5]]. So do `X` and `=`, because WasBas has no `VARPTR$`.
+- **Rejected forms.** `PLAY(n)` gives [[WB4001]]. `ON PLAY`, `PLAY ON`, `PLAY OFF` and `PLAY STOP` give [[WB4104]].
+- **Error lines.** A sound error that no `ON ERROR` handler traps names a line of `@prelude/qbsound.bas`. Under
+  `ON ERROR`, `ERL` and `RESUME` see your line.
+
+### Files and saved data
+
+- **The store.** Files live in the program's store, not on a disk.
+  - Each project has one store of at most 1,048,576 characters, shared with [[SaveData]].
+  - The IDE saves it in `.wasbas/save/store.json` in the project folder.
+  - A headless run, an example preview and the agent's `run` start with an empty store and keep nothing.
+- **File names.** A file name has 1 to 64 characters from `A`–`Z`, `a`–`z`, `0`–`9`, `_`, `-` and `.`, does not start
+  with `.`, and ignores case. There are no folders, drives or devices: a name in quotes with `:` gives [[WB4102]],
+  and a computed one raises [[rt64]].
+- **Text files only.** `RANDOM`, `BINARY`, `GET #`, `PUT #`, `FIELD`, `LSET`, `RSET`, `SEEK`, `LOCK`, `UNLOCK`, `LOC`
+  and the `MKx$` and `CVx` functions give [[WB4102]].
+- **Line ends and lengths.** `PRINT #` ends a line with LF alone, and `LINE INPUT #` drops a CR before the LF. [[Lof]]
+  counts characters (UTF-16 units), not bytes.
+- **Closing and EOF.** `CLOSE` of a number that is not open does nothing. [[Eof]] of a file opened for writing raises
+  [[rt54]].
+- **The comma.** The comma after `#n` is required in `PRINT #`, `WRITE #`, `INPUT #` and `LINE INPUT #`. Without it,
+  the line is [[WB1010]].
+- **When writes count.** Text written to a file counts in the store when the file is closed or the program ends.
+- **Saving in the IDE.**
+  - The runner sends the store to AuraGo at most twice a second and at the end of the run. So up to half a second of
+    changes is lost when a run is cut off, for example by closing the window.
+  - A damaged `store.json` makes runs start empty, and the console shows a hint until the file is fixed or deleted.
+  - On a read-only desktop, the store is not saved.
 
 ### QBasic features that QB mode rejects
 
-QB mode reports these QBasic features with the codes below. The program does not run until you remove them. The
-features that give WB4001 come with a later version of WasBas.
+QB mode reports these QBasic features with the codes below. The program does not run until you remove them.
 
 | Feature | Diagnostic | Use instead |
 |---|---|---|
-| `PEEK`, `POKE`, `INP`, `OUT`, `WAIT`, `DEF SEG`, `BLOAD`, `BSAVE`, `VARPTR`, `VARSEG`, `SADD`, `SETMEM` | WB4101 | Variables and arrays of the program |
+| `PEEK`, `POKE`, `INP`, `OUT`, `WAIT` (except `WAIT &H3DA, 8`), `DEF SEG`, `BLOAD`, `BSAVE`, `VARPTR`, `VARSEG`, `SADD`, `SETMEM` | WB4101 | Variables and arrays of the program |
 | `CALL ABSOLUTE`, `CALL INTERRUPT`, `CALL INTERRUPTX` | WB4101 | A `SUB` or a `FUNCTION` in BASIC |
 | `SHELL`, `CHAIN`, `RUN`, `ENVIRON`, `FILES`, `CHDIR`, `MKDIR`, `RMDIR`, `NAME` | WB4103 | The modules of the project, as [[modules]] describes |
 | `CLEAR`, `TRON`, `TROFF`, `IOCTL`, `VIEW PRINT`, `'$INCLUDE` | WB4103 | Remove the statement; put shared code in a module |
 | `KEY n, text`, `KEY LIST`, `DATE$`, `TIME$`, `PEN`, `STRIG`, `STICK` | WB4103 | `INKEY$` for keys; remove the rest |
 | `ENVIRON$`, `COMMAND$`, `FRE`, `ERDEV`, `ERDEV$`, `IOCTL$`, `CSRLIN`, `POS` | WB4103 | A variable of your own |
 | `ON KEY`, `ON TIMER`, `ON PLAY`, `ON STRIG`, `ON COM`, `ON PEN`, `ON UEVENT` | WB4104 | A loop that checks `INKEY$` or `TIMER` |
-| `TIMER ON`, `KEY(n) ON`, `COM(n)`, `STRIG(n)` and the other event switches | WB4104 | A loop that checks `INKEY$` or `TIMER` |
+| `TIMER ON`, `PLAY ON`, `KEY(n) ON`, `COM(n)`, `STRIG(n)` and the other event switches | WB4104 | A loop that checks `INKEY$` or `TIMER` |
 | A multi-line `DEF FN`, `EXIT DEF`, `END DEF` | WB4107 | A `FUNCTION`, or a single-line `DEF FN` |
 | `LPRINT`, `LPRINT USING`, `WIDTH LPRINT`, `LPOS` | WB4108 | `PRINT` and `PRINT USING` |
-| `SCREEN`, `PSET`, `PRESET`, `CIRCLE`, `PAINT`, `DRAW`, `PALETTE`, `VIEW`, `WINDOW`, `PCOPY`, `POINT`, `PMAP` | WB4001 | The default dialect, as [[drawing]] describes |
-| `SOUND`, `PLAY` | WB4001 | `Sound` and `Beep` in the default dialect |
-| `OPEN`, `CLOSE`, `GET`, `PUT`, `FIELD`, `LSET`, `RSET`, `SEEK`, `LOCK`, `UNLOCK`, `KILL`, `WRITE #` | WB4001 | `DATA` and `READ` for fixed data |
-| `EOF`, `LOF`, `LOC`, `FREEFILE`, `MKI$`, `MKL$`, `MKS$`, `MKD$`, `CVI`, `CVL`, `CVS`, `CVD` | WB4001 | A later version of WasBas |
+| `SCREEN` pages, `PCOPY`, `VIEW`, `WINDOW`, `PMAP`, the graphics `GET` and `PUT`, `PAINT` tiles, `PALETTE USING`, `POINT(n)` | WB4105 | One screen with pixel coordinates, and [[Wait]] for each frame |
+| `OPEN` with `RANDOM`, `BINARY`, `ACCESS`, `LOCK` or `LEN =`, the form `OPEN "O", #1, name`, a name in quotes with `:` | WB4102 | Text files `FOR INPUT`, `OUTPUT` or `APPEND` |
+| `GET #`, `PUT #`, `FIELD`, `LSET`, `RSET`, `SEEK`, `LOCK`, `UNLOCK`, `LOC`, `MKI$`, `MKL$`, `MKS$`, `MKD$`, `CVI`, `CVL`, `CVS`, `CVD` | WB4102 | `WRITE #` and `INPUT #`, or [[SaveData]] |
+| The function `PLAY(n)` | WB4001 | Time the music with `TIMER` |
 
 Section [[compile-errors]] has an entry for each of these codes.
 
 ## Not supported in this version
 
-These features are read by the checker and reported with WB4001 or WB4004. The program stops at the compile error and
+These features are read by the checker and reported with WB1010, WB4001 or WB4004. The program stops at the compile error and
 does not run. Remove the feature or write its replacement from the list. The features reported with WB4004 work in QB
 mode, so `'$DIALECT: QB` on line 1 is the other way out for them.
 
@@ -328,5 +397,9 @@ mode, so `'$DIALECT: QB` on line 1 is the other way out for them.
 | `With`, `Using`, `SyncLock` | WB4001, the word | Plain statements, or a variable for the object |
 | `Module`, `Namespace`, `Structure` | WB4001, the word | Top-level declarations, or a `Class` or a `Type` |
 | `Friend`, `Shadows`, `Overloads`, `NotOverridable`, `WriteOnly` | WB4001, the word | The default access, or remove the word |
+| A statement whose first argument begins with a parenthesis, such as `LOCATE (y) + 1, x` | WB1010 | Put the value in a variable first, or write `LOCATE y + 1, x` |
+
+The WB1010 row does not apply to the point in parentheses of `PSET`, `PRESET`, `LINE`, `CIRCLE` and `PAINT`, which is
+part of those statements.
 
 Section [[compile-errors]] describes WB4001 and the other compile errors.

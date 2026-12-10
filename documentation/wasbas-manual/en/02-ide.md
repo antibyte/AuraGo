@@ -302,6 +302,15 @@ The examples show a range of WasBas programs, from short programs that draw a si
 simulations. Each example is a complete program. Read an example after you finish Part I, and run it, to see how a
 larger program is built.
 
+The last eight examples are QBasic demos in SCREEN 13: Starlight, Neon Plasma, Inferno, Tunnel Run, Metaballs, Rain
+Pond, Julia Morph and Vector Cubes.
+- Each one computes the whole screen anew in every frame.
+- A small display at the top shows its speed: frames per second, and millions of pixels (Mpx/s) or of iterations
+  (Miter/s) per second.
+- The keys are the same in all eight: `+` and `-` change the amount of detail, Space pauses, H hides the speed display,
+  and Esc ends the demo.
+- They are written in QB mode, with the statements that [[Screen]], [[Wait]] and [[Play]] describe.
+
 ## The handbook and F1
 
 The handbook is the book you are reading now. The IDE gives you three ways to reach it:

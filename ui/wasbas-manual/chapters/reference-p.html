@@ -1,8 +1,172 @@
 <article class="wbm-chapter" data-chapter="reference-p" data-part="reference">
-<header class="wbm-chapter-head"><p class="wbm-chapter-label">Reference P</p><h1 id="reference-p">PlaySound to PSet</h1><p class="wbm-chapter-summary">The entries from PlaySound to PSet, covering sound, array resizing, the Print statement, class properties and the pixel command.</p></header>
-<p>This part of the reference covers the entries whose names run from PlaySound to PSet. <code>Print</code> has the most rules, so its
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Reference P</p><h1 id="reference-p">Paint to PSet</h1><p class="wbm-chapter-summary">The entries from Paint to PSet, covering the QB graphics and music statements, sound, array resizing, the Print statement, class properties and the pixel command.</p></header>
+<p>This part of the reference covers the entries whose names run from Paint to PSet. <code>Paint</code>, <code>Palette</code>, <code>Play</code>, <code>Point</code>
+and <code>PReset</code> belong to QB mode. <code>Print</code> has the most rules, so its
 entry lists the separators, the print zones and the number formats in full. <code>Preserve</code> is the option of <code>ReDim</code> that keeps
 values, and <code>Property</code> declares a member that reads and writes like a field.</p>
+<section class="wbm-entry" data-anchor="ref-paint">
+<h2 id="ref-paint">Paint</h2>
+<p><em>Statement</em></p>
+<pre class="wbm-syntax">Paint <span class="wbm-opt">[Step]</span> (<var>x</var>, <var>y</var>) <span class="wbm-opt">[, <span class="wbm-opt">[<var>color</var>]</span> <span class="wbm-opt">[, <var>border</var>]</span>]</span></pre>
+<p>In QB mode, fills the area around the point <em>x</em>, <em>y</em> with <em>color</em>. The fill spreads to the four neighbours of each
+pixel and stops at pixels of the colour <em>border</em>.</p>
+<h4 id="ref-paint--parameters">Parameters</h4>
+<ul>
+<li><em>x</em>, <em>y</em> — the start point. With <code>STEP</code> they count from the last point.</li>
+<li><em>color</em> — the palette index of the fill. The default is the foreground colour.</li>
+<li><em>border</em> — the palette index that bounds the fill. The default is <em>color</em>.</li>
+</ul>
+<h4 id="ref-paint--errors">Errors</h4>
+<ul>
+<li>Runtime error 5 (Illegal function call) in SCREEN 0, or for a colour outside the mode. See <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a>.</li>
+<li>Compile error <a class="wbm-xref" href="#wb-4105" data-anchor="wb-4105">WB4105</a> for a tile pattern: a string as the colour, or a background argument after <em>border</em>.</li>
+</ul>
+<h4 id="ref-paint--remarks">Remarks</h4>
+<ul>
+<li>A pixel that already has the fill colour also stops the fill. When the start pixel has the border or the fill
+colour, or lies off the screen, nothing happens.</li>
+<li>The shape must be closed, or the paint leaks out to the rest of the screen.</li>
+</ul>
+<h4 id="ref-paint--example">Example</h4>
+<figure class="wbm-example" data-example="reference-p-1" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A ring filled with PAINT</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
+<span class="hl-com">' Two circles make a ring; PAINT fills the space between them</span>
+<span class="hl-fn">SCREEN</span> <span class="hl-num">13</span>
+<span class="hl-fn">CIRCLE</span> (<span class="hl-num">160</span>, <span class="hl-num">100</span>), <span class="hl-num">60</span>, <span class="hl-num">15</span>
+<span class="hl-fn">CIRCLE</span> (<span class="hl-num">160</span>, <span class="hl-num">100</span>), <span class="hl-num">30</span>, <span class="hl-num">15</span>
+PAINT (<span class="hl-num">160</span>, <span class="hl-num">60</span>), <span class="hl-num">9</span>, <span class="hl-num">15</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-413244ff338bf732.png" alt="Screenshot of A ring filled with PAINT" width="320" height="200">
+</figure>
+<h4 id="ref-paint--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-draw" data-anchor="ref-draw">Draw</a> · <a class="wbm-xref" href="#ref-screen" data-anchor="ref-screen">Screen</a> · <a class="wbm-xref" href="#ref-palette" data-anchor="ref-palette">Palette</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-palette">
+<h2 id="ref-palette">Palette</h2>
+<p><em>Statement</em></p>
+<pre class="wbm-syntax">Palette
+Palette <var>attribute</var>, <var>rgb</var></pre>
+<p>In QB mode, sets the colour that the palette index <em>attribute</em> shows. <code>PALETTE</code> without arguments restores the
+colours of the mode.</p>
+<h4 id="ref-palette--parameters">Parameters</h4>
+<ul>
+<li><em>attribute</em> — the palette index, from 0 to the number of colours of the mode minus 1.</li>
+<li><em>rgb</em> — the colour as <code>65536 * blue + 256 * green + red</code>, each part from 0 to 63.</li>
+</ul>
+<h4 id="ref-palette--errors">Errors</h4>
+<ul>
+<li>Runtime error 5 (Illegal function call) in SCREEN 0, for an index outside the mode, and for a negative <em>rgb</em> or a
+part above 63. See <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a>.</li>
+<li>Compile error <a class="wbm-xref" href="#wb-4105" data-anchor="wb-4105">WB4105</a> for <code>PALETTE USING</code>.</li>
+</ul>
+<h4 id="ref-palette--remarks">Remarks</h4>
+<ul>
+<li>Pixels already drawn in that index change colour too, as on a VGA card. Changing the palette each frame animates a
+still picture.</li>
+<li>Each part from 0 to 63 is widened to 0 to 255 for the display.</li>
+</ul>
+<h4 id="ref-palette--example">Example</h4>
+<figure class="wbm-example" data-example="reference-p-2" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Sixty-four shades of red from PALETTE</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
+<span class="hl-com">' Colours 16 to 79 become a ramp from black to red, drawn as 64 bars</span>
+<span class="hl-fn">SCREEN</span> <span class="hl-num">13</span>
+<span class="hl-kw">FOR</span> i% <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">TO</span> <span class="hl-num">63</span>
+    PALETTE <span class="hl-num">16</span> <span class="hl-op">+</span> i%, i%
+    <span class="hl-kw">LINE</span> (i% <span class="hl-op">*</span> <span class="hl-num">5</span>, <span class="hl-num">60</span>)<span class="hl-op">-</span>(i% <span class="hl-op">*</span> <span class="hl-num">5</span> <span class="hl-op">+</span> <span class="hl-num">4</span>, <span class="hl-num">140</span>), <span class="hl-num">16</span> <span class="hl-op">+</span> i%, BF
+<span class="hl-kw">NEXT</span> i%</code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-0100bc75503a49d8.png" alt="Screenshot of Sixty-four shades of red from PALETTE" width="320" height="200">
+</figure>
+<h4 id="ref-palette--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-screen" data-anchor="ref-screen">Screen</a> · <a class="wbm-xref" href="#ref-paint" data-anchor="ref-paint">Paint</a> · <a class="wbm-xref" href="#differences" data-anchor="differences">differences</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-play">
+<h2 id="ref-play">Play</h2>
+<p><em>Statement</em></p>
+<pre class="wbm-syntax">Play <var>music</var></pre>
+<p>In QB mode, plays the notes in the string <em>music</em>, written in QBasic's music macro language.</p>
+<h4 id="ref-play--parameters">Parameters</h4>
+<ul>
+<li><em>music</em> — a string of commands. Letters may be upper or lower case, and spaces are skipped.</li>
+</ul>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Command</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>A</code> to <code>G</code></td>
+<td>A note; <code>#</code> or <code>+</code> after it raises it, <code>-</code> lowers it; a number after it is its length (<code>C8</code>)</td>
+</tr>
+<tr>
+<td><code>N</code> <em>n</em></td>
+<td>Note number <em>n</em>, 1 to 84; <code>N0</code> is a pause</td>
+</tr>
+<tr>
+<td><code>P</code> <em>n</em></td>
+<td>A pause of length <em>n</em></td>
+</tr>
+<tr>
+<td><code>O</code> <em>n</em>, <code>&lt;</code>, <code>&gt;</code></td>
+<td>Octave 0 to 6 (default 4), one octave down, one up; <code>O3 C</code> is middle C</td>
+</tr>
+<tr>
+<td><code>L</code> <em>n</em></td>
+<td>Default length 1 to 64, where 4 is a quarter note (default 4)</td>
+</tr>
+<tr>
+<td><code>T</code> <em>n</em></td>
+<td>Tempo, 32 to 255 quarter notes per minute (default 120)</td>
+</tr>
+<tr>
+<td><code>.</code></td>
+<td>After a note or pause: 1.5 times as long, again for each dot</td>
+</tr>
+<tr>
+<td><code>MN</code>, <code>ML</code>, <code>MS</code></td>
+<td>Notes sound 7/8 of their length (default), all of it, or 3/4</td>
+</tr>
+<tr>
+<td><code>MF</code>, <code>MB</code></td>
+<td>Wait for the notes (default) or play them in the background</td>
+</tr>
+</tbody>
+</table></div>
+<h4 id="ref-play--errors">Errors</h4>
+<ul>
+<li>Runtime error 5 (Illegal function call) for <code>X</code>, <code>=</code>, an unknown letter, a missing or out-of-range number, and a
+note longer than one hour. Notes queued before the error still play. See <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a>.</li>
+<li>Compile error <a class="wbm-xref" href="#wb-4104" data-anchor="wb-4104">WB4104</a> for <code>ON PLAY</code>, <code>PLAY ON</code>, <code>PLAY OFF</code> and <code>PLAY STOP</code>, and <a class="wbm-xref" href="#wb-4001" data-anchor="wb-4001">WB4001</a> for the function
+<code>PLAY(n)</code>.</li>
+</ul>
+<h4 id="ref-play--remarks">Remarks</h4>
+<ul>
+<li>A note lasts 240000 / (tempo × length) milliseconds. <code>N46</code>, the A of octave 3, is 440 Hz.</li>
+<li>With <code>MF</code>, <code>PLAY</code> waits only for its own notes. With <code>MB</code> it returns at once, so a game loop keeps running. WasBas
+has no limit on the notes waiting in the background.</li>
+<li>The settings stay for the whole run, and they apply to <code>SOUND</code> in QB mode too (see <a class="wbm-xref" href="#ref-sound" data-anchor="ref-sound">Sound</a>).</li>
+<li>An error that no <code>ON ERROR</code> handler traps is reported at a line of <code>@prelude/qbsound.bas</code>.</li>
+</ul>
+<h4 id="ref-play--example">Example</h4>
+<figure class="wbm-example" data-example="reference-p-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.3</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
+<span class="hl-com">' Three quarter notes at tempo 120 take 1.5 seconds; MB returns at once</span>
+t0 <span class="hl-op">=</span> <span class="hl-fn">TIMER</span>
+PLAY <span class="hl-str">&quot;T120 L4 O3 C D E&quot;</span>
+<span class="hl-kw">PRINT</span> <span class="hl-str">&quot;foreground:&quot;</span> <span class="hl-op">+</span> <span class="hl-fn">STR$</span>(<span class="hl-fn">CLNG</span>((<span class="hl-fn">TIMER</span> <span class="hl-op">-</span> t0) <span class="hl-op">*</span> <span class="hl-num">1000</span>)) <span class="hl-op">+</span> <span class="hl-str">&quot; ms&quot;</span>
+t0 <span class="hl-op">=</span> <span class="hl-fn">TIMER</span>
+PLAY <span class="hl-str">&quot;MB O4 L8 C E G &gt; C&quot;</span>
+<span class="hl-kw">PRINT</span> <span class="hl-str">&quot;background:&quot;</span> <span class="hl-op">+</span> <span class="hl-fn">STR$</span>(<span class="hl-fn">CLNG</span>((<span class="hl-fn">TIMER</span> <span class="hl-op">-</span> t0) <span class="hl-op">*</span> <span class="hl-num">1000</span>)) <span class="hl-op">+</span> <span class="hl-str">&quot; ms&quot;</span></code></pre>
+<pre class="wbm-output">foreground: 1500 ms
+background: 0 ms</pre>
+</figure>
+<h4 id="ref-play--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-sound" data-anchor="ref-sound">Sound</a> · <a class="wbm-xref" href="#ref-timer" data-anchor="ref-timer">Timer</a> · <a class="wbm-xref" href="#sound" data-anchor="sound">sound</a> · <a class="wbm-xref" href="#differences" data-anchor="differences">differences</a></p>
+</section>
 <section class="wbm-entry" data-anchor="ref-playsound">
 <h2 id="ref-playsound">PlaySound</h2>
 <div class="wbm-sig">
@@ -37,8 +201,8 @@ runtime error 5 when it is used again.</li>
 <li>The audio is described at <a class="wbm-xref" href="#sound" data-anchor="sound">sound</a>.</li>
 </ul>
 <h4 id="ref-playsound--example">Example</h4>
-<figure class="wbm-example" data-example="reference-p-1" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.1</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-p-4" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.4</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A handle that was never loaded is not a live sound</span>
 <span class="hl-kw">Dim</span> snd <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">0</span>
 <span class="hl-fn">PlaySound</span> snd</code></pre>
@@ -46,6 +210,39 @@ runtime error 5 when it is used again.</li>
 </figure>
 <h4 id="ref-playsound--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-loadsound" data-anchor="ref-loadsound">LoadSound</a> · <a class="wbm-xref" href="#ref-stopsound" data-anchor="ref-stopsound">StopSound</a> · <a class="wbm-xref" href="#ref-freesound" data-anchor="ref-freesound">FreeSound</a> · <a class="wbm-xref" href="#sound" data-anchor="sound">sound</a> · <a class="wbm-xref" href="#runtime-errors" data-anchor="runtime-errors">runtime-errors</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-point">
+<h2 id="ref-point">Point</h2>
+<p><em>Function</em></p>
+<pre class="wbm-syntax">Point(<var>x</var>, <var>y</var>)</pre>
+<p>In QB mode, gives the palette index of the pixel at <em>x</em>, <em>y</em> on the graphics screen, or -1 when the point lies off the
+screen.</p>
+<h4 id="ref-point--parameters">Parameters</h4>
+<ul>
+<li><em>x</em>, <em>y</em> — the position, rounded like <code>CINT</code>.</li>
+</ul>
+<h4 id="ref-point--returns">Returns</h4>
+<p>A whole number.</p>
+<h4 id="ref-point--errors">Errors</h4>
+<ul>
+<li>Runtime error 5 (Illegal function call) in SCREEN 0. See <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a>.</li>
+<li>Compile error <a class="wbm-xref" href="#wb-4105" data-anchor="wb-4105">WB4105</a> for the form <code>POINT(n)</code> with one argument, which reads the graphics cursor in QBasic.</li>
+</ul>
+<h4 id="ref-point--example">Example</h4>
+<figure class="wbm-example" data-example="reference-p-5" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.5</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
+<span class="hl-com">' Draw, read the pixels back, then show the numbers on the text console</span>
+<span class="hl-fn">SCREEN</span> <span class="hl-num">13</span>
+<span class="hl-kw">LINE</span> (<span class="hl-num">10</span>, <span class="hl-num">10</span>)<span class="hl-op">-</span>(<span class="hl-num">100</span>, <span class="hl-num">60</span>), <span class="hl-num">4</span>, B
+<span class="hl-fn">PSET</span> (<span class="hl-num">5</span>, <span class="hl-num">5</span>), <span class="hl-num">2</span>
+a% <span class="hl-op">=</span> <span class="hl-fn">POINT</span>(<span class="hl-num">10</span>, <span class="hl-num">10</span>): b% <span class="hl-op">=</span> <span class="hl-fn">POINT</span>(<span class="hl-num">5</span>, <span class="hl-num">5</span>): c% <span class="hl-op">=</span> <span class="hl-fn">POINT</span>(<span class="hl-num">50</span>, <span class="hl-num">30</span>): d% <span class="hl-op">=</span> <span class="hl-fn">POINT</span>(<span class="hl-num">400</span>, <span class="hl-num">0</span>)
+<span class="hl-fn">SCREEN</span> <span class="hl-num">0</span>
+<span class="hl-kw">PRINT</span> <span class="hl-str">&quot;box&quot;</span> <span class="hl-op">+</span> <span class="hl-fn">STR$</span>(a%) <span class="hl-op">+</span> <span class="hl-str">&quot;, pixel&quot;</span> <span class="hl-op">+</span> <span class="hl-fn">STR$</span>(b%) <span class="hl-op">+</span> <span class="hl-str">&quot;, inside&quot;</span> <span class="hl-op">+</span> <span class="hl-fn">STR$</span>(c%) <span class="hl-op">+</span> <span class="hl-str">&quot;, outside &quot;</span> <span class="hl-op">+</span> <span class="hl-fn">LTRIM$</span>(<span class="hl-fn">STR$</span>(d%))</code></pre>
+<pre class="wbm-output">box 4, pixel 2, inside 0, outside -1</pre>
+</figure>
+<h4 id="ref-point--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-preset" data-anchor="ref-preset">PReset</a> · <a class="wbm-xref" href="#ref-screen" data-anchor="ref-screen">Screen</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-preserve">
 <h2 id="ref-preserve">Preserve</h2>
@@ -70,8 +267,8 @@ still element 2.</li>
 <li><a class="wbm-xref" href="#ref-erase" data-anchor="ref-erase">erase</a> empties a dynamic array, and <a class="wbm-xref" href="#arrays" data-anchor="arrays">arrays</a> describes the array forms.</li>
 </ul>
 <h4 id="ref-preserve--example">Example</h4>
-<figure class="wbm-example" data-example="reference-p-2" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.2</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-p-6" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.6</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Preserve keeps the values that have an index in the new bounds</span>
 <span class="hl-kw">Dim</span> a() <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 <span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
@@ -92,8 +289,8 @@ still element 2.</li>
 <pre class="wbm-output"> 10 20 30 0 0
  20 30 0</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-p-3" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.3</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-p-7" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.7</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A two-dimensional array keeps its elements by index on both axes</span>
 <span class="hl-kw">Dim</span> m(,) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 <span class="hl-kw">Dim</span> r <span class="hl-kw">As</span> <span class="hl-type">Integer</span>, c <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
@@ -116,6 +313,47 @@ still element 2.</li>
 </figure>
 <h4 id="ref-preserve--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-redim" data-anchor="ref-redim">ReDim</a> · <a class="wbm-xref" href="#ref-erase" data-anchor="ref-erase">Erase</a> · <a class="wbm-xref" href="#ref-ubound" data-anchor="ref-ubound">UBound</a> · <a class="wbm-xref" href="#arrays" data-anchor="arrays">arrays</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-preset">
+<h2 id="ref-preset">PReset</h2>
+<p><em>Statement</em></p>
+<pre class="wbm-syntax">PSet <span class="wbm-opt">[Step]</span> (<var>x</var>, <var>y</var>) <span class="wbm-opt">[, <var>color</var>]</span>
+PReset <span class="wbm-opt">[Step]</span> (<var>x</var>, <var>y</var>) <span class="wbm-opt">[, <var>color</var>]</span></pre>
+<p>In QB mode, <code>PSET</code> sets the pixel at <em>x</em>, <em>y</em> to <em>color</em>. <code>PRESET</code> does the same, with the background colour as its
+default. Both move the last point to <em>x</em>, <em>y</em>.</p>
+<h4 id="ref-preset--parameters">Parameters</h4>
+<ul>
+<li><em>x</em>, <em>y</em> — the point, rounded like <code>CINT</code>. With <code>STEP</code> they count from the last point. A point off the screen is
+skipped.</li>
+<li><em>color</em> — a palette index of the mode. <code>PSET</code> uses the foreground colour of <code>COLOR</code> by default, and <code>PRESET</code> the
+background colour.</li>
+</ul>
+<h4 id="ref-preset--errors">Errors</h4>
+<ul>
+<li>Runtime error 5 (Illegal function call) in SCREEN 0, or for a colour outside the mode. See <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a>.</li>
+</ul>
+<h4 id="ref-preset--remarks">Remarks</h4>
+<ul>
+<li><code>PSet x, y, color</code> in the default dialect takes an <a class="wbm-xref" href="#ref-rgb" data-anchor="ref-rgb">RGB</a> colour. See <a class="wbm-xref" href="#ref-pset" data-anchor="ref-pset">PSet</a>.</li>
+<li>A release build sets all 64000 pixels of SCREEN 13 in a few milliseconds, so a pixel effect can redraw the whole
+screen in every frame. The QB demos of the examples gallery do that.</li>
+</ul>
+<h4 id="ref-preset--example">Example</h4>
+<figure class="wbm-example" data-example="reference-p-8" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A colour square drawn pixel by pixel</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
+<span class="hl-com">' Every pixel of a 64 by 64 square takes its colour from the SCREEN 13 palette; PRESET clears one</span>
+<span class="hl-fn">SCREEN</span> <span class="hl-num">13</span>
+<span class="hl-kw">FOR</span> y% <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">TO</span> <span class="hl-num">63</span>
+    <span class="hl-kw">FOR</span> x% <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">TO</span> <span class="hl-num">63</span>
+        <span class="hl-fn">PSET</span> (<span class="hl-num">128</span> <span class="hl-op">+</span> x%, <span class="hl-num">68</span> <span class="hl-op">+</span> y%), <span class="hl-num">32</span> <span class="hl-op">+</span> (x% <span class="hl-op">\</span> <span class="hl-num">8</span>) <span class="hl-op">*</span> <span class="hl-num">3</span> <span class="hl-op">+</span> y% <span class="hl-op">\</span> <span class="hl-num">22</span>
+    <span class="hl-kw">NEXT</span> x%
+<span class="hl-kw">NEXT</span> y%
+PRESET (<span class="hl-num">160</span>, <span class="hl-num">100</span>)</code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-9ef121a19029688c.png" alt="Screenshot of A colour square drawn pixel by pixel" width="320" height="200">
+</figure>
+<h4 id="ref-preset--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-point" data-anchor="ref-point">Point</a> · <a class="wbm-xref" href="#ref-screen" data-anchor="ref-screen">Screen</a> · <a class="wbm-xref" href="#ref-pset" data-anchor="ref-pset">PSet</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-print">
 <h2 id="ref-print">Print</h2>
@@ -182,8 +420,8 @@ A <code>Single</code> shows 7 digits and a <code>Double</code> 16, with no 0 bef
 </li>
 </ul>
 <h4 id="ref-print--example">Example</h4>
-<figure class="wbm-example" data-example="reference-p-4" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.4</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-p-9" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.9</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Separators: ; joins with no space, , moves to the next zone</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;a&quot;</span>, <span class="hl-str">&quot;b&quot;</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;x&quot;</span>; <span class="hl-num">1</span>; <span class="hl-str">&quot;y&quot;</span>
@@ -195,8 +433,8 @@ x 1y
 ab            cd
 sum            5</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-p-5" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.5</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-p-10" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.10</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Number and Boolean forms</span>
 <span class="hl-kw">Dim</span> x <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-op">-</span><span class="hl-num">3</span>
 <span class="hl-kw">Dim</span> y <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">1.5</span>
@@ -215,8 +453,8 @@ TrueFalse
  0.30000000000000004
  0.3333333333333333</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-p-6" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.6</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-p-11" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.11</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' ? is the same statement as Print; a trailing comma keeps the line open</span>
 ? <span class="hl-str">&quot;hello&quot;</span>
 ? <span class="hl-num">1</span> <span class="hl-op">+</span> <span class="hl-num">1</span>
@@ -226,8 +464,8 @@ TrueFalse
  2
 ab            c</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-p-7" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.7</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-p-12" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.12</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Zones 1 to 71 fit on one line; the zone at column 85 starts a new line</span>
 <span class="hl-kw">Print</span> <span class="hl-num">1</span>, <span class="hl-num">2</span>, <span class="hl-num">3</span>, <span class="hl-num">4</span>, <span class="hl-num">5</span>, <span class="hl-num">6</span>, <span class="hl-num">7</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;done&quot;</span></code></pre>
@@ -235,8 +473,8 @@ ab            c</pre>
  7
 done</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-p-8" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.8</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-p-13" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.13</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' An object has no text form that Print can write</span>
 <span class="hl-kw">Class</span> Box
     Public Size <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
@@ -245,8 +483,8 @@ done</pre>
 <span class="hl-kw">Print</span> b</code></pre>
 <p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2101" data-anchor="wb-2101">WB2101</a>.</p>
 </figure>
-<figure class="wbm-example" data-example="reference-p-9" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.9</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-p-14" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.14</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
 <span class="hl-com">' QB mode: numbers get a space on both sides; PRINT USING formats fields</span>
 <span class="hl-kw">PRINT</span> <span class="hl-num">1</span>; <span class="hl-num">2</span>; <span class="hl-str">&quot;|&quot;</span>
@@ -262,8 +500,14 @@ done</pre>
 &lt; 1&gt;&lt;22&gt;&lt;%333&gt;
 [Basi]</pre>
 </figure>
+<h4 id="ref-print--qb-mode">QB mode</h4>
+<ul>
+<li><code>PRINT #n, ...</code> writes the same text to the file opened as number <em>n</em> (see <a class="wbm-xref" href="#ref-open" data-anchor="ref-open">Open</a>). <code>PRINT #n, USING</code> works
+too.</li>
+<li>In a graphics mode of <a class="wbm-xref" href="#ref-screen" data-anchor="ref-screen">Screen</a>, <code>PRINT</code> draws its text on the screen with an 8 by 8 font, not on the console.</li>
+</ul>
 <h4 id="ref-print--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-str" data-anchor="ref-str">Str</a> · <a class="wbm-xref" href="#ref-input" data-anchor="ref-input">Input</a> · <a class="wbm-xref" href="#ref-lineinput" data-anchor="ref-lineinput">LineInput</a> · <a class="wbm-xref" href="#ref-write" data-anchor="ref-write">Write</a> · <a class="wbm-xref" href="#wb-2101" data-anchor="wb-2101">WB2101</a></p>
+<p><a class="wbm-xref" href="#ref-str" data-anchor="ref-str">Str</a> · <a class="wbm-xref" href="#ref-input" data-anchor="ref-input">Input</a> · <a class="wbm-xref" href="#ref-lineinput" data-anchor="ref-lineinput">LineInput</a> · <a class="wbm-xref" href="#ref-write" data-anchor="ref-write">Write</a> · <a class="wbm-xref" href="#ref-open" data-anchor="ref-open">Open</a> · <a class="wbm-xref" href="#wb-2101" data-anchor="wb-2101">WB2101</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-property">
 <h2 id="ref-property">Property</h2>
@@ -299,8 +543,8 @@ is WB2214, and a <code>Default</code> property without parameters is WB2214 too.
 <li><a class="wbm-xref" href="#classes" data-anchor="classes">classes</a> describes class members, and <a class="wbm-xref" href="#cls-map" data-anchor="cls-map">Map</a> uses <code>Default Property Item</code> for its <code>name(key)</code> form.</li>
 </ul>
 <h4 id="ref-property--example">Example</h4>
-<figure class="wbm-example" data-example="reference-p-10" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.10</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-p-15" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.15</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A full property converts on the way in and out; a ReadOnly one only reads</span>
 <span class="hl-kw">Class</span> Thermo
     Private m_c <span class="hl-kw">As</span> <span class="hl-type">Double</span>
@@ -323,8 +567,8 @@ t.Celsius <span class="hl-op">=</span> <span class="hl-num">0</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;Kelvin: &quot;</span> <span class="hl-op">&amp;</span> t.Kelvin</code></pre>
 <pre class="wbm-output">Kelvin: 273.15</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-p-11" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.11</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-p-16" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.16</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' ReadOnly forbids a Set accessor</span>
 <span class="hl-kw">Class</span> Thermo
     Private m_c <span class="hl-kw">As</span> <span class="hl-type">Double</span>
@@ -368,10 +612,11 @@ whole number is accepted.</li>
 <ul>
 <li>The colour is an <code>Integer</code> with the red, green and blue parts of <a class="wbm-xref" href="#ref-rgb" data-anchor="ref-rgb">RGB</a>, so <code>PSet x, y, RGB(255, 0, 0)</code> draws a red pixel.</li>
 <li>For a shape, <a class="wbm-xref" href="#ref-line" data-anchor="ref-line">Line</a> and <a class="wbm-xref" href="#ref-rect" data-anchor="ref-rect">Rect</a> draw in one call. <a class="wbm-xref" href="#screen" data-anchor="screen">screen</a> describes the screen and the coordinate system.</li>
+<li>In QB mode, <code>PSET (x, y), c</code> takes a palette index of a <code>SCREEN</code> mode. See <a class="wbm-xref" href="#ref-preset" data-anchor="ref-preset">PReset</a>.</li>
 </ul>
 <h4 id="ref-pset--example">Example</h4>
-<figure class="wbm-example" data-example="reference-p-12" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.12</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-p-17" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.17</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' One red pixel, then a line of text to show the program went on</span>
 <span class="hl-fn">PSet</span> <span class="hl-num">10</span>, <span class="hl-num">20</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>)
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;pixel set&quot;</span></code></pre>

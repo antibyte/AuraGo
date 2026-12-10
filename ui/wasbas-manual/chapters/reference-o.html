@@ -66,6 +66,73 @@ second:
 <h4 id="ref-on--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-select" data-anchor="ref-select">Select Case</a> · <a class="wbm-xref" href="#ref-goto" data-anchor="ref-goto">GoTo</a> · <a class="wbm-xref" href="#ref-gosub" data-anchor="ref-gosub">GoSub</a> · <a class="wbm-xref" href="#ref-return" data-anchor="ref-return">Return</a> · <a class="wbm-xref" href="#wb-4004" data-anchor="wb-4004">WB4004</a> · <a class="wbm-xref" href="#control-flow" data-anchor="control-flow">control-flow</a></p>
 </section>
+<section class="wbm-entry" data-anchor="ref-open">
+<h2 id="ref-open">Open</h2>
+<p><em>Statement</em></p>
+<pre class="wbm-syntax">Open <var>name</var> For Input As <span class="wbm-opt">[#]</span><var>n</var>
+Open <var>name</var> For Output As <span class="wbm-opt">[#]</span><var>n</var>
+Open <var>name</var> For Append As <span class="wbm-opt">[#]</span><var>n</var></pre>
+<p>In QB mode, opens the text file <em>name</em> in the program's store under the number <em>n</em>:</p>
+<ul>
+<li><code>INPUT</code> reads an existing file from its start;</li>
+<li><code>OUTPUT</code> creates the file or empties it;</li>
+<li><code>APPEND</code> adds to its end, and creates it when it is missing.</li>
+</ul>
+<h4 id="ref-open--parameters">Parameters</h4>
+<ul>
+<li><em>name</em> — the file name: 1 to 64 characters from <code>A</code>–<code>Z</code>, <code>a</code>–<code>z</code>, <code>0</code>–<code>9</code>, <code>_</code>, <code>-</code> and <code>.</code>, not starting with <code>.</code>.
+Spaces around it are dropped, and upper and lower case name the same file. There are no folders.</li>
+<li><em>n</em> — the file number, 1 to 255. <a class="wbm-xref" href="#ref-freefile" data-anchor="ref-freefile">FreeFile</a> gives a free one.</li>
+</ul>
+<h4 id="ref-open--errors">Errors</h4>
+<ul>
+<li>Runtime error 52 (Bad file name or number) when <em>n</em> is outside 1 to 255. See <a class="wbm-xref" href="#rt-52" data-anchor="rt-52">rt52</a>.</li>
+<li>Runtime error 53 (File not found) for <code>INPUT</code> of a missing file. See <a class="wbm-xref" href="#rt-53" data-anchor="rt-53">rt53</a>.</li>
+<li>Runtime error 55 (File already open) when <em>n</em> is in use. It is also raised for <code>INPUT</code> of a file that is open for
+writing, and for <code>OUTPUT</code> or <code>APPEND</code> of a file that is open at all. See <a class="wbm-xref" href="#rt-55" data-anchor="rt-55">rt55</a>.</li>
+<li>Runtime error 61 (Disk full) when the store would grow past 1,048,576 characters. See <a class="wbm-xref" href="#rt-61" data-anchor="rt-61">rt61</a>.</li>
+<li>Runtime error 64 (Bad file name) for a name that breaks the rules. See <a class="wbm-xref" href="#rt-64" data-anchor="rt-64">rt64</a>.</li>
+<li>Compile error <a class="wbm-xref" href="#wb-4102" data-anchor="wb-4102">WB4102</a> for <code>RANDOM</code>, <code>BINARY</code>, <code>ACCESS</code>, <code>SHARED</code>, <code>LOCK</code>, <code>LEN =</code>, the old form
+<code>OPEN &quot;O&quot;, #1, name</code>, and a name in quotes that contains <code>:</code>.</li>
+</ul>
+<h4 id="ref-open--remarks">Remarks</h4>
+<ul>
+<li><strong>The store.</strong> Files live in the program's store, next to the values of <a class="wbm-xref" href="#ref-savedata" data-anchor="ref-savedata">SaveData</a>. In the IDE the store is saved with the project; a
+headless run starts with an empty store.</li>
+<li><strong>Reading and writing.</strong> <code>PRINT #n</code>, <code>WRITE #n</code>, <code>INPUT #n</code> and <code>LINE INPUT #n</code> write and read the file, and the comma after <code>#n</code> is
+required. <a class="wbm-xref" href="#ref-eof" data-anchor="ref-eof">Eof</a> and <a class="wbm-xref" href="#ref-lof" data-anchor="ref-lof">Lof</a> tell where the file stands, and <a class="wbm-xref" href="#ref-close" data-anchor="ref-close">Close</a> ends the work with it.</li>
+<li><strong>Line ends.</strong> <code>PRINT #</code> ends lines with LF alone. <code>LINE INPUT #</code> also accepts CR LF.</li>
+<li><strong>When writes count.</strong> What a program writes counts in the store when the file is closed or the program ends.</li>
+</ul>
+<h4 id="ref-open--example">Example</h4>
+<figure class="wbm-example" data-example="reference-o-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example O.3</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
+<span class="hl-com">' Write a small table with WRITE #, then read it back item by item with INPUT #</span>
+OPEN <span class="hl-str">&quot;scores.txt&quot;</span> <span class="hl-kw">FOR</span> OUTPUT <span class="hl-kw">AS</span> #<span class="hl-num">1</span>
+WRITE #<span class="hl-num">1</span>, <span class="hl-str">&quot;Ada&quot;</span>, <span class="hl-num">120</span>
+WRITE #<span class="hl-num">1</span>, <span class="hl-str">&quot;Bob&quot;</span>, <span class="hl-num">95</span>
+CLOSE #<span class="hl-num">1</span>
+OPEN <span class="hl-str">&quot;scores.txt&quot;</span> <span class="hl-kw">FOR</span> <span class="hl-kw">INPUT</span> <span class="hl-kw">AS</span> #<span class="hl-num">1</span>
+<span class="hl-kw">DO</span> <span class="hl-kw">WHILE</span> <span class="hl-kw">NOT</span> <span class="hl-fn">EOF</span>(<span class="hl-num">1</span>)
+    <span class="hl-kw">INPUT</span> #<span class="hl-num">1</span>, who$, points%
+    <span class="hl-kw">PRINT</span> who$ <span class="hl-op">+</span> <span class="hl-fn">STR$</span>(points%)
+<span class="hl-kw">LOOP</span>
+CLOSE #<span class="hl-num">1</span></code></pre>
+<pre class="wbm-output">Ada 120
+Bob 95</pre>
+</figure>
+<p>A name with a folder breaks the rules:</p>
+<figure class="wbm-example" data-example="reference-o-4" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example O.4</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
+<span class="hl-com">' Files in the store have no folders</span>
+OPEN <span class="hl-str">&quot;notes/a.txt&quot;</span> <span class="hl-kw">FOR</span> OUTPUT <span class="hl-kw">AS</span> #<span class="hl-num">1</span></code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-64" data-anchor="rt-64">Error 64</a>: Bad file name.</p>
+</figure>
+<h4 id="ref-open--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-close" data-anchor="ref-close">Close</a> · <a class="wbm-xref" href="#ref-eof" data-anchor="ref-eof">Eof</a> · <a class="wbm-xref" href="#ref-lof" data-anchor="ref-lof">Lof</a> · <a class="wbm-xref" href="#ref-freefile" data-anchor="ref-freefile">FreeFile</a> · <a class="wbm-xref" href="#ref-kill" data-anchor="ref-kill">Kill</a> · <a class="wbm-xref" href="#ref-savedata" data-anchor="ref-savedata">SaveData</a> · <a class="wbm-xref" href="#differences" data-anchor="differences">differences</a></p>
+</section>
 <section class="wbm-entry" data-anchor="ref-operator">
 <h2 id="ref-operator">Operator</h2>
 <p><em>Keyword</em></p>
@@ -98,8 +165,8 @@ operator takes two.</li>
 <li><a class="wbm-xref" href="#operators" data-anchor="operators">operators</a> lists the built-in operators and <a class="wbm-xref" href="#classes" data-anchor="classes">classes</a> describes class members.</li>
 </ul>
 <h4 id="ref-operator--example">Example</h4>
-<figure class="wbm-example" data-example="reference-o-3" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example O.3</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-o-5" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example O.5</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A small vector type with + and an equality operator</span>
 <span class="hl-kw">Class</span> Vec
     Public X <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
@@ -122,8 +189,8 @@ operator takes two.</li>
 <pre class="wbm-output">x=4 y=6
 equal: True</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-o-4" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example O.4</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-o-6" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example O.6</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A binary operator such as * needs two parameters; this one has one</span>
 <span class="hl-kw">Class</span> Vec
     Public X <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
@@ -171,8 +238,8 @@ used. The default is <code>On</code>.</li>
 <li><a class="wbm-xref" href="#structure" data-anchor="structure">structure</a> shows where the options go in a program, and <a class="wbm-xref" href="#types" data-anchor="types">types</a> describes the integer types.</li>
 </ul>
 <h4 id="ref-option--example">Example</h4>
-<figure class="wbm-example" data-example="reference-o-5" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example O.5</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-o-7" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example O.7</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Checked Off lets an Integer wrap around past its largest value</span>
 <span class="hl-kw">Option</span> Checked Off
 <span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">2147483647</span>
@@ -182,15 +249,15 @@ a <span class="hl-op">+=</span> <span class="hl-num">1</span>
 <pre class="wbm-output">-2147483648
  2147483647</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-o-6" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example O.6</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-o-8" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example O.8</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' An Option statement must come first in the file</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;hello&quot;</span>
 <span class="hl-kw">Option</span> Explicit Off</code></pre>
 <p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-1026" data-anchor="wb-1026">WB1026</a>.</p>
 </figure>
-<figure class="wbm-example" data-example="reference-o-7" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example O.7</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-o-9" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example O.9</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Only Explicit and Checked are known options</span>
 <span class="hl-kw">Option</span> Strict <span class="hl-kw">On</span></code></pre>
 <p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-1025" data-anchor="wb-1025">WB1025</a>.</p>
@@ -215,8 +282,8 @@ positional ones, so <code>Tiles(pad:=&quot;*&quot;, h:=2, w:=2)</code> is valid,
 <li><a class="wbm-xref" href="#procedures" data-anchor="procedures">procedures</a> shows the forms of Sub and Function.</li>
 </ul>
 <h4 id="ref-optional--example">Example</h4>
-<figure class="wbm-example" data-example="reference-o-8" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example O.8</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-o-10" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example O.10</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Optional parameters take their defaults; named arguments skip ahead</span>
 <span class="hl-kw">Function</span> Tiles(w <span class="hl-kw">As</span> <span class="hl-type">Integer</span>, <span class="hl-kw">Optional</span> h <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">1</span>, <span class="hl-kw">Optional</span> pad <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;.&quot;</span>) <span class="hl-kw">As</span> <span class="hl-type">String</span>
     <span class="hl-kw">Dim</span> s <span class="hl-kw">As</span> <span class="hl-type">String</span>
@@ -261,8 +328,8 @@ decides the result.</li>
 <li>A class can define its own <code>Or</code> with <code>Operator Or</code>. See <a class="wbm-xref" href="#ref-operator" data-anchor="ref-operator">Operator</a>.</li>
 </ul>
 <h4 id="ref-or--example">Example</h4>
-<figure class="wbm-example" data-example="reference-o-9" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example O.9</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-o-11" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example O.11</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Boolean Or is True when one side is; numbers combine bit by bit</span>
 <span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> <span class="hl-type">Boolean</span> <span class="hl-op">=</span> <span class="hl-kw">False</span>
 <span class="hl-kw">Dim</span> b <span class="hl-kw">As</span> <span class="hl-type">Boolean</span> <span class="hl-op">=</span> <span class="hl-kw">True</span>
@@ -271,8 +338,8 @@ decides the result.</li>
 <pre class="wbm-output">Boolean: True
 bits: 7</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-o-10" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example O.10</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-o-12" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example O.12</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Or is not defined for a String operand</span>
 <span class="hl-kw">Dim</span> s <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;a&quot;</span>
 <span class="hl-kw">Print</span> s <span class="hl-kw">Or</span> <span class="hl-num">1</span></code></pre>
@@ -304,8 +371,8 @@ bits: 7</pre>
 <li>For whole numbers there is no short-circuit form; use <a class="wbm-xref" href="#ref-or" data-anchor="ref-or">Or</a>.</li>
 </ul>
 <h4 id="ref-orelse--example">Example</h4>
-<figure class="wbm-example" data-example="reference-o-11" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example O.11</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-o-13" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example O.13</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The right side is not evaluated once the left side is True</span>
 <span class="hl-kw">Function</span> Check() <span class="hl-kw">As</span> <span class="hl-type">Boolean</span>
     <span class="hl-kw">Print</span> <span class="hl-str">&quot;Check was called&quot;</span>

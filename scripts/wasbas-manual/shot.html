@@ -12,6 +12,8 @@ canvas { display: block; }
 <script src="/js/wasbas/runtime/gfx2d.js"></script>
 <script src="/js/wasbas/runtime/input.js"></script>
 <script src="/js/wasbas/runtime/audio.js"></script>
+<script src="/js/wasbas/runtime/qb-screen.js"></script>
+<script src="/js/wasbas/runtime/storage.js"></script>
 <script src="/js/wasbas/runtime/screen-view.js"></script>
 <script src="/js/wasbas/runtime/runner.js"></script>
 </head>
@@ -23,6 +25,7 @@ canvas { display: block; }
 //   - a virtual clock that moves only when no tick, fetch or decode is pending;
 //   - frames exactly 1/60 s apart;
 //   - a canvas device whose clock is the virtual one, and a silent audio device;
+//   - a second canvas for QB frames (R.createQbDevice, P4c G1); a QB example is shot from that canvas;
 //   - the example's keys typed when the run starts, and its Input lines typed when the runner asks;
 //   - the example's hold presses as the runtime's key script (see the wbmShot installer);
 //   - assets fetched from /__assets/.
@@ -151,6 +154,10 @@ canvas { display: block; }
     const canvas = document.createElement('canvas');
     document.body.appendChild(canvas);
     const device = R.createCanvasDevice(canvas);
+    // QB examples (SCREEN 1 to 13) present on their own canvas, at the size of the mode (P4c F.7, G1).
+    const qbCanvas = document.createElement('canvas');
+    document.body.appendChild(qbCanvas);
+    const qbDevice = R.createQbDevice(qbCanvas);
     const decodeImage = device.decodeImage;
     device.now = function () {
       return clock.now;
@@ -266,6 +273,7 @@ canvas { display: block; }
         });
       },
       gfxDevice: device,
+      qbDevice: qbDevice,
       audioDevice: audio,
       gamepads: function () {
         return [];
@@ -331,21 +339,25 @@ canvas { display: block; }
       if (exit.status !== 'done' && !limit) {
         throw new Error('the run ended with status ' + exit.status + (exit.detail ? ': ' + exit.detail : ''));
       }
-      if (!g || !g.open) throw new Error('the program never opened the graphics screen');
+      // A QB program is shot from its last QB frame: WAIT presented it, or the runner's exit flush did (G1).
+      const qb = !!(host && host.qbScreen && host.qbScreen.w > 0);
+      if (!qb && (!g || !g.open)) throw new Error('the program never opened the graphics screen');
       if (limit && g.frames !== frames) throw new Error('the frame limit hit after frame ' + g.frames + ' instead of ' + frames);
-      const url = canvas.toDataURL('image/png');
+      const shown = qb ? qbCanvas : canvas;
+      const url = shown.toDataURL('image/png');
       return {
         ok: true,
         png: url.slice(url.indexOf(',') + 1),
-        width: canvas.width,
-        height: canvas.height,
-        frames: g.frames,
+        width: shown.width,
+        height: shown.height,
+        frames: g ? g.frames : 0,
         status: limit ? 'frame_limit' : 'done',
       };
     } finally {
       current = null;
       if (!exit) session.handle({ type: 'wb:stop', runId: RUN_ID });
       canvas.remove();
+      qbCanvas.remove();
     }
   }
 

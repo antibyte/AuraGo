@@ -31,10 +31,12 @@
     const DEFINING = new Set(['sub', 'function', 'type', 'class', 'interface', 'enum', 'property', 'operator']);
     const NOT_DEFINING_AFTER = new Set(['end', 'exit', 'continue']);
     const INDENT_ON_INPUT = /^\s*(?:end\s+(?:if|select|sub|function|type|class|interface|enum|property|get|set|operator|try)|next|loop|wend|else|elseif|case|catch|finally|get|set)$/i;
-    // The QB statement words of qbwords.Statements (P4b §4.1). They are keywords only in a file whose line 1 is the
-    // '$DIALECT: QB metacommand (source.DetectDialect); a project-wide "dialect": "qb" does not reach the tokenizer.
+    // The QB statement words of qbwords.Statements (P4b §4.1, plus the P4c graphics, sound, file and WAIT words). They
+    // are keywords only in a file whose line 1 is the '$DIALECT: QB metacommand (source.DetectDialect); a project-wide
+    // "dialect": "qb" does not reach the tokenizer.
     const QB_WORDS = new Set(['resume', 'error', 'defint', 'deflng', 'defsng', 'defdbl', 'defstr', 'def', 'declare',
-        'common', 'swap', 'mid$', 'write', 'system', 'key']);
+        'common', 'swap', 'mid$', 'write', 'system', 'key', 'sound', 'play', 'screen', 'pset', 'preset', 'circle',
+        'paint', 'draw', 'palette', 'open', 'close', 'kill', 'wait']);
     const QB_DIALECT_RE = /^[ \t]*' *\$dialect[ \t]*:[ \t]*qb[ \t]*$/i;
     const BOM = String.fromCodePoint(0xFEFF);
 

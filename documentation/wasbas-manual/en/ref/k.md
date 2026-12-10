@@ -1,10 +1,10 @@
 ---
 id: reference-k
-title: Key to KeyHit
-summary: The QB statement Key and the keyboard builtins KeyDown and KeyHit, with their forms, key codes, rules and examples.
+title: Key to Kill
+summary: The QB statements Key and Kill and the keyboard builtins KeyDown and KeyHit, with their forms, key codes, rules and examples.
 ---
 
-This part of the reference covers the QB statement `Key` and the two keyboard builtins whose name starts with K. The
+This part of the reference covers the QB statements `Key` and `Kill` and the two keyboard builtins whose name starts with K. The
 builtins take a key code, and the codes are named with constants that start with `KEY_`. The complete list of key
 codes is in [[keys-colors]]. Each entry gives the form, the rules and an example.
 
@@ -150,3 +150,38 @@ A hit: False
 
 #### See also
 [[KeyDown]] · [[InKey]] · [[MouseHit]] · [[JoyDown]] · [[keys-colors]]
+
+## Kill {#ref-kill}
+
+*Statement*
+
+```syntax
+Kill *name*
+```
+
+In QB mode, deletes the file *name* from the program's store.
+
+#### Parameters
+- *name* — the file name, with the rules of [[Open]].
+
+#### Errors
+- Runtime error 53 (File not found) when there is no such file. See [[rt53]].
+- Runtime error 55 (File already open) when the file is open. See [[rt55]].
+- Runtime error 64 (Bad file name) for a name that breaks the rules of [[Open]]. See [[rt64]].
+- Compile error [[WB4102]] for a name in quotes that contains `:`, such as a drive.
+
+#### Remarks
+- QBasic's `KILL` takes wildcards such as `*.TXT`. WasBas's does not, because `*` is not allowed in a name.
+
+#### Example
+```basic runtime-error=53
+'$DIALECT: QB
+' After KILL the file is gone, so opening it for INPUT fails
+OPEN "old.txt" FOR OUTPUT AS #1
+CLOSE #1
+KILL "old.txt"
+OPEN "old.txt" FOR INPUT AS #1
+```
+
+#### See also
+[[Open]] · [[Close]] · [[DeleteData]]

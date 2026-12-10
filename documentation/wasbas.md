@@ -226,7 +226,7 @@ P4a adds the modern language: classes, interfaces, enums, lambdas, generics, the
     - `On Error`/`Resume`/`Erl`, and `RuntimeError.Line` and `.File`;
     - `PRINT USING`;
     - at least 350 conformance programs, 40 of them `qb_`, and at least 15 `qbc_` programs.
-  - P4c adds `SCREEN` modes, `PLAY`, `DRAW`, `PAINT`, storage-backed `OPEN`, gallery demo 20, at least 30 `qbc_` programs and at least 400 conformance programs.
+  - P4c adds QBasic graphics (`SCREEN` modes, `LINE`, `CIRCLE`, `PAINT`, `DRAW`, `PALETTE`, `POINT`, the `WAIT &H3DA, 8` frame sync), sound (`SOUND`, `PLAY`) and text files in a per-project store (`OPEN`, `SaveData`). It also adds eight SCREEN 13 gallery demos, 20 to 27: Starlight, Neon Plasma, Inferno, Tunnel Run, Metaballs, Rain Pond, Julia Morph and Vector Cubes. The corpus grows to 31 `qbc_` programs and 400 programs outside `qbc_` (see QB screen, sound and files below).
 
 ### QB dialect (P4b)
 
@@ -247,7 +247,8 @@ P4b adds the QB dialect: QBasic programs in text mode. The reference topics `qb`
     - WB4104 for event trapping;
     - WB4107 for multi-line `DEF FN`;
     - WB4108 for the printer;
-    - WB4001 for the statements that P4c brings.
+    - WB4102 for the file forms WasBas lacks (`RANDOM`, `BINARY`, `GET #`, `FIELD`, `LOC`, `MKI$` …);
+    - WB4105 for the graphics forms WasBas lacks (`VIEW`, `WINDOW`, `PCOPY`, `PMAP`, graphics `GET`/`PUT`).
   - The parser checks statement keys. Sema checks names before it creates an implicit variable.
   - `qbwords.Statements()` lists the supported statement words. `manual.ExpectedNames` adds them to the handbook's coverage.
 - **Sema** (`sema/qb_*.go`).
@@ -292,6 +293,70 @@ P4b adds the QB dialect: QBasic programs in text mode. The reference topics `qb`
   - IR goldens `testdata/ir/qb_small`, `qb_gosub` and `qb_onerror`.
   - `testdata/l2/chaos_onerror.bas` under `TestChaosAgainstL0`, and `TestOnErrorUnderTry` (`internal/wasbas/resume`).
 - **IDE.** `wasbas-lang.js` highlights the QB statement words as keywords when line 1 of the file is `'$DIALECT: QB`. A project-wide `"dialect": "qb"` does not reach the tokenizer.
+
+### QB screen, sound and files (P4c)
+
+P4c adds QBasic's graphics, sound and file statements to QB files. For programmers, they are described in the reference topics `qb-graphics`, `qb-sound` and `qb-files` and in the handbook. This section covers how they are built.
+
+- **Statements become prelude calls.**
+  - The parser turns these words into `ast.QBCallStmt` nodes:
+    - `SCREEN`, `PSET`, `PRESET`, `LINE`, `CIRCLE`, `PAINT`, `DRAW`, `PALETTE` and `WAIT &H3DA, 8` (`parser/qb_gfx.go`);
+    - `SOUND` and `PLAY` (`parser/qb_sound.go`).
+  - Each node is a call of a private procedure of the prelude module `qbscreen` or `qbsound`. An omitted argument becomes a constant.
+  - Sema (`sema/qb_gfx.go`) checks the call against the procedure, and lowering uses the user-call path.
+  - `File.QBNeeds` includes only the modules a program uses.
+  - `POINT(x, y)` is the QB-only builtin `Point`, bound to `qbscreen.__QbPoint`.
+- **The QB screen.**
+  - `prelude/qbscreen.bas` keeps a framebuffer of palette indexes and draws everything in BASIC:
+    - modes 1, 2, 7, 9, 12 and 13;
+    - LINE, CIRCLE, PAINT, DRAW and PALETTE;
+    - an original 8 by 8 font and text in graphics modes. `lower/qb_redirect.go` sends `PRINT`, `CLS`, `COLOR` and `LOCATE` of a QB file there.
+  - The intrinsics `__PixSet` and `__PixGet` keep PSET and POINT cheap.
+- **Presenting.**
+  - `__QbFlush` presents a changed frame through host row 79, `wb_gfx.qb_present`:
+    - `qb-screen.js` in the browser and Node;
+    - `Result.QBFrame` and `Result.PixelHash` in Go.
+  - `WAIT &H3DA, 8` flushes and then calls `Flip`, so it counts as a frame.
+  - The export `wb_qb_flush` lets a host flush.
+    - The runner flushes at yields only until the first Flip, then once at exit, except after a trap.
+    - `R.createQbDevice` draws frames on a canvas that `.wb-qb` stretches to a 4:3 box.
+    - While `INPUT` waits, the text console shows instead.
+- **Sound.** `prelude/qbsound.bas` turns ticks and music strings into tones. In MF mode it waits with `Sleep`. Its settings last for the run.
+- **Files and the store.**
+  - The program store `{version, data, files}` is defined in `host/storage.go`: the name rule and a quota of 1,048,576 UTF-16 units.
+  - Both hosts keep it in memory: `host/files.go` and `interp/storage.go` in Go, `storage.js` in JS.
+  - Host rows 80–92 (`wb_io.*`) serve these synchronously:
+    - `OPEN` and `CLOSE`;
+    - the `#` forms of `PRINT`, `WRITE`, `INPUT` and `LINE INPUT`;
+    - `EOF`, `LOF`, `FREEFILE` and `KILL`;
+    - `SaveData`, `LoadData` and `DeleteData` (both dialects).
+  - A writer commits at `CLOSE` and at the end of the run.
+- **Saving** (`internal/server/wasbas_save.go`).
+  - **The route.** `GET /api/wasbas/save?root=WasBas/<name>` returns the store of a project, and `PUT` replaces it (204). The file is `<project>/.wasbas/save/store.json`.
+  - **The gates.** GET is a desktop read, and PUT is a desktop write, so a read-only desktop refuses it.
+  - **The answers:**
+    - 400 `bad_path`, `invalid_json` or `invalid_store`;
+    - 403, 404 and 405;
+    - 409 for a damaged file;
+    - 413 `too_large`;
+    - 500.
+  - **The flow.** The IDE loads the store before a run. The runner posts `wb:store` at most every 500 ms and at exit, and the IDE saves it. A failed save shows the console hint `wasbas.run.store_failed`.
+- **Known limits.**
+  - **Lost changes.** Up to 500 ms of the last changes are lost when the runner page is replaced during a run: Stop of a release loop that never yields, closing the window, or a new run.
+  - **Lone surrogates** become U+FFFD on the server.
+  - **A damaged `store.json`** answers 409. Runs then start empty until the file is fixed or deleted.
+  - **A linked `.wasbas` folder** gives the empty store, and PUT answers 404.
+  - **Stale files.** A stale `.store-*.tmp` is ignored, and the project loader skips `.wasbas`.
+  - **Empty starts.** Example previews and headless, agent and conformance runs start with an empty store.
+- **Tests.**
+  - **Pixel hashes.** A conformance `.pix` file pins the pixel hash of the final frame; `-update-pix` writes it. `wasbas-dev qbshot` writes a PNG of a program's last frame.
+  - **Groups.** The new groups are `qb_gfx_*`, `qb_sound_*`, `qb_file_*`, `qb_demo_*` and `io_save_*`, and there are 31 `qbc_` programs.
+  - **Counts.** `TestCorpusCounts` pins at least 400 programs outside `qbc_`.
+- **Demos.**
+  - Gallery demos 20 to 27 are SCREEN 13 QB demos: Starlight, Neon Plasma, Inferno, Tunnel Run, Metaballs, Rain Pond, Julia Morph and Vector Cubes.
+  - Each redraws the whole screen every frame from Integer/Long tables and syncs with one `WAIT &H3DA, 8`. Its HUD shows fps and Mpx/s or Miter/s, and H toggles it.
+  - `expect.json` sets `frames: 1` and a `max_steps` up to `maxDemoSteps` (120M).
+  - In a Node release build, a frame takes about 1 to 3.5 ms.
 
 ### Number formatting
 

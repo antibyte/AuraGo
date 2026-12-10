@@ -436,6 +436,8 @@ closing quote, so it may contain commas. The text after the closing quote up to 
 <li>When the input has no more lines, the run stops at this statement with the stop reason <code>input_exhausted</code>. That is not
 a runtime error.</li>
 <li><a class="wbm-xref" href="#ref-lineinput" data-anchor="ref-lineinput">LineInput</a> reads a whole line into one <code>String</code>, commas and all. Use it for text that may contain commas.</li>
+<li>In QB mode, <code>INPUT #n, a, b$</code> reads items from the file opened as number <em>n</em> (see <a class="wbm-xref" href="#ref-open" data-anchor="ref-open">Open</a>). It shows no prompt.</li>
+<li>While <code>INPUT</code> waits on a QB graphics screen, the IDE shows the text console. The picture comes back after Enter.</li>
 <li>The console is described in <a class="wbm-xref" href="#input" data-anchor="input">input</a>.</li>
 </ul>
 <h4 id="ref-input--errors">Errors</h4>

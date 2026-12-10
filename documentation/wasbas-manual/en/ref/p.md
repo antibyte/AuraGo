@@ -1,12 +1,148 @@
 ---
 id: reference-p
-title: PlaySound to PSet
-summary: The entries from PlaySound to PSet, covering sound, array resizing, the Print statement, class properties and the pixel command.
+title: Paint to PSet
+summary: The entries from Paint to PSet, covering the QB graphics and music statements, sound, array resizing, the Print statement, class properties and the pixel command.
 ---
 
-This part of the reference covers the entries whose names run from PlaySound to PSet. `Print` has the most rules, so its
+This part of the reference covers the entries whose names run from Paint to PSet. `Paint`, `Palette`, `Play`, `Point`
+and `PReset` belong to QB mode. `Print` has the most rules, so its
 entry lists the separators, the print zones and the number formats in full. `Preserve` is the option of `ReDim` that keeps
 values, and `Property` declares a member that reads and writes like a field.
+
+## Paint {#ref-paint}
+
+*Statement*
+
+```syntax
+Paint [Step] (*x*, *y*) [, [*color*] [, *border*]]
+```
+
+In QB mode, fills the area around the point *x*, *y* with *color*. The fill spreads to the four neighbours of each
+pixel and stops at pixels of the colour *border*.
+
+#### Parameters
+- *x*, *y* — the start point. With `STEP` they count from the last point.
+- *color* — the palette index of the fill. The default is the foreground colour.
+- *border* — the palette index that bounds the fill. The default is *color*.
+
+#### Errors
+- Runtime error 5 (Illegal function call) in SCREEN 0, or for a colour outside the mode. See [[rt5]].
+- Compile error [[WB4105]] for a tile pattern: a string as the colour, or a background argument after *border*.
+
+#### Remarks
+- A pixel that already has the fill colour also stops the fill. When the start pixel has the border or the fill
+  colour, or lies off the screen, nothing happens.
+- The shape must be closed, or the paint leaks out to the rest of the screen.
+
+#### Example
+```basic graphics frames=1 title="A ring filled with PAINT"
+'$DIALECT: QB
+' Two circles make a ring; PAINT fills the space between them
+SCREEN 13
+CIRCLE (160, 100), 60, 15
+CIRCLE (160, 100), 30, 15
+PAINT (160, 60), 9, 15
+```
+
+#### See also
+[[Draw]] · [[Screen]] · [[Palette]]
+
+## Palette {#ref-palette}
+
+*Statement*
+
+```syntax
+Palette
+Palette *attribute*, *rgb*
+```
+
+In QB mode, sets the colour that the palette index *attribute* shows. `PALETTE` without arguments restores the
+colours of the mode.
+
+#### Parameters
+- *attribute* — the palette index, from 0 to the number of colours of the mode minus 1.
+- *rgb* — the colour as `65536 * blue + 256 * green + red`, each part from 0 to 63.
+
+#### Errors
+- Runtime error 5 (Illegal function call) in SCREEN 0, for an index outside the mode, and for a negative *rgb* or a
+  part above 63. See [[rt5]].
+- Compile error [[WB4105]] for `PALETTE USING`.
+
+#### Remarks
+- Pixels already drawn in that index change colour too, as on a VGA card. Changing the palette each frame animates a
+  still picture.
+- Each part from 0 to 63 is widened to 0 to 255 for the display.
+
+#### Example
+```basic graphics frames=1 title="Sixty-four shades of red from PALETTE"
+'$DIALECT: QB
+' Colours 16 to 79 become a ramp from black to red, drawn as 64 bars
+SCREEN 13
+FOR i% = 0 TO 63
+    PALETTE 16 + i%, i%
+    LINE (i% * 5, 60)-(i% * 5 + 4, 140), 16 + i%, BF
+NEXT i%
+```
+
+#### See also
+[[Screen]] · [[Paint]] · [[differences]]
+
+## Play {#ref-play}
+
+*Statement*
+
+```syntax
+Play *music*
+```
+
+In QB mode, plays the notes in the string *music*, written in QBasic's music macro language.
+
+#### Parameters
+- *music* — a string of commands. Letters may be upper or lower case, and spaces are skipped.
+
+| Command | Effect |
+|---|---|
+| `A` to `G` | A note; `#` or `+` after it raises it, `-` lowers it; a number after it is its length (`C8`) |
+| `N` *n* | Note number *n*, 1 to 84; `N0` is a pause |
+| `P` *n* | A pause of length *n* |
+| `O` *n*, `<`, `>` | Octave 0 to 6 (default 4), one octave down, one up; `O3 C` is middle C |
+| `L` *n* | Default length 1 to 64, where 4 is a quarter note (default 4) |
+| `T` *n* | Tempo, 32 to 255 quarter notes per minute (default 120) |
+| `.` | After a note or pause: 1.5 times as long, again for each dot |
+| `MN`, `ML`, `MS` | Notes sound 7/8 of their length (default), all of it, or 3/4 |
+| `MF`, `MB` | Wait for the notes (default) or play them in the background |
+
+#### Errors
+- Runtime error 5 (Illegal function call) for `X`, `=`, an unknown letter, a missing or out-of-range number, and a
+  note longer than one hour. Notes queued before the error still play. See [[rt5]].
+- Compile error [[WB4104]] for `ON PLAY`, `PLAY ON`, `PLAY OFF` and `PLAY STOP`, and [[WB4001]] for the function
+  `PLAY(n)`.
+
+#### Remarks
+- A note lasts 240000 / (tempo × length) milliseconds. `N46`, the A of octave 3, is 440 Hz.
+- With `MF`, `PLAY` waits only for its own notes. With `MB` it returns at once, so a game loop keeps running. WasBas
+  has no limit on the notes waiting in the background.
+- The settings stay for the whole run, and they apply to `SOUND` in QB mode too (see [[Sound]]).
+- An error that no `ON ERROR` handler traps is reported at a line of `@prelude/qbsound.bas`.
+
+#### Example
+```basic
+'$DIALECT: QB
+' Three quarter notes at tempo 120 take 1.5 seconds; MB returns at once
+t0 = TIMER
+PLAY "T120 L4 O3 C D E"
+PRINT "foreground:" + STR$(CLNG((TIMER - t0) * 1000)) + " ms"
+t0 = TIMER
+PLAY "MB O4 L8 C E G > C"
+PRINT "background:" + STR$(CLNG((TIMER - t0) * 1000)) + " ms"
+```
+```output
+foreground: 1500 ms
+background: 0 ms
+```
+
+#### See also
+[[Sound]] · [[Timer]] · [[sound]] · [[differences]]
 
 ## PlaySound {#ref-playsound}
 
@@ -41,6 +177,45 @@ PlaySound snd
 
 #### See also
 [[LoadSound]] · [[StopSound]] · [[FreeSound]] · [[sound]] · [[runtime-errors]]
+
+## Point {#ref-point}
+
+*Function*
+
+```syntax
+Point(*x*, *y*)
+```
+
+In QB mode, gives the palette index of the pixel at *x*, *y* on the graphics screen, or -1 when the point lies off the
+screen.
+
+#### Parameters
+- *x*, *y* — the position, rounded like `CINT`.
+
+#### Returns
+A whole number.
+
+#### Errors
+- Runtime error 5 (Illegal function call) in SCREEN 0. See [[rt5]].
+- Compile error [[WB4105]] for the form `POINT(n)` with one argument, which reads the graphics cursor in QBasic.
+
+#### Example
+```basic
+'$DIALECT: QB
+' Draw, read the pixels back, then show the numbers on the text console
+SCREEN 13
+LINE (10, 10)-(100, 60), 4, B
+PSET (5, 5), 2
+a% = POINT(10, 10): b% = POINT(5, 5): c% = POINT(50, 30): d% = POINT(400, 0)
+SCREEN 0
+PRINT "box" + STR$(a%) + ", pixel" + STR$(b%) + ", inside" + STR$(c%) + ", outside " + LTRIM$(STR$(d%))
+```
+```output
+box 4, pixel 2, inside 0, outside -1
+```
+
+#### See also
+[[PReset]] · [[Screen]]
 
 ## Preserve {#ref-preserve}
 
@@ -118,6 +293,48 @@ Next
 
 #### See also
 [[ReDim]] · [[Erase]] · [[UBound]] · [[arrays]]
+
+## PReset {#ref-preset}
+
+*Statement*
+
+```syntax
+PSet [Step] (*x*, *y*) [, *color*]
+PReset [Step] (*x*, *y*) [, *color*]
+```
+
+In QB mode, `PSET` sets the pixel at *x*, *y* to *color*. `PRESET` does the same, with the background colour as its
+default. Both move the last point to *x*, *y*.
+
+#### Parameters
+- *x*, *y* — the point, rounded like `CINT`. With `STEP` they count from the last point. A point off the screen is
+  skipped.
+- *color* — a palette index of the mode. `PSET` uses the foreground colour of `COLOR` by default, and `PRESET` the
+  background colour.
+
+#### Errors
+- Runtime error 5 (Illegal function call) in SCREEN 0, or for a colour outside the mode. See [[rt5]].
+
+#### Remarks
+- `PSet x, y, color` in the default dialect takes an [[RGB]] colour. See [[PSet]].
+- A release build sets all 64000 pixels of SCREEN 13 in a few milliseconds, so a pixel effect can redraw the whole
+  screen in every frame. The QB demos of the examples gallery do that.
+
+#### Example
+```basic graphics frames=1 title="A colour square drawn pixel by pixel"
+'$DIALECT: QB
+' Every pixel of a 64 by 64 square takes its colour from the SCREEN 13 palette; PRESET clears one
+SCREEN 13
+FOR y% = 0 TO 63
+    FOR x% = 0 TO 63
+        PSET (128 + x%, 68 + y%), 32 + (x% \ 8) * 3 + y% \ 22
+    NEXT x%
+NEXT y%
+PRESET (160, 100)
+```
+
+#### See also
+[[Point]] · [[Screen]] · [[PSet]]
 
 ## Print {#ref-print}
 
@@ -270,8 +487,13 @@ PRINT USING "[\  \]"; "Basic"
 [Basi]
 ```
 
+#### QB mode
+- `PRINT #n, ...` writes the same text to the file opened as number *n* (see [[Open]]). `PRINT #n, USING` works
+  too.
+- In a graphics mode of [[Screen]], `PRINT` draws its text on the screen with an 8 by 8 font, not on the console.
+
 #### See also
-[[Str]] · [[Input]] · [[LineInput]] · [[Write]] · [[WB2101]]
+[[Str]] · [[Input]] · [[LineInput]] · [[Write]] · [[Open]] · [[WB2101]]
 
 ## Property {#ref-property}
 
@@ -371,6 +593,7 @@ Sets the pixel at *x*, *y* to *color*.
 #### Remarks
 - The colour is an `Integer` with the red, green and blue parts of [[RGB]], so `PSet x, y, RGB(255, 0, 0)` draws a red pixel.
 - For a shape, [[Line]] and [[Rect]] draw in one call. [[screen]] describes the screen and the coordinate system.
+- In QB mode, `PSET (x, y), c` takes a palette index of a `SCREEN` mode. See [[PReset]].
 
 #### Example
 ```basic

@@ -218,6 +218,15 @@ check('tokenizer: QB statement words are keywords only in a QB file', () => {
   assert.deepEqual(tokens(PARSER, ['SWAP a, b']), ['variableName:SWAP', 'variableName:a', 'punctuation:,', 'variableName:b']);
 });
 
+check('tokenizer: the P4c QB words WAIT, PLAY and KILL are keywords in a QB file', () => {
+  assert.deepEqual(tokens(PARSER, ["'$DIALECT: QB", 'WAIT &H3DA, 8', 'PLAY "C"', 'KILL f$']), [
+    "meta:'$DIALECT: QB",
+    'keyword:WAIT', 'number:&H3DA', 'punctuation:,', 'number:8',
+    'keyword:PLAY', 'string:"C"',
+    'keyword:KILL', 'variableName:f$',
+  ]);
+});
+
 check('wordSets keep identifier-like builtin names only', () => {
   const words = L.wordSets(REF);
   assert.ok(words.builtins.has('mid') && words.builtins.has('mid$') && words.builtins.has('print'));

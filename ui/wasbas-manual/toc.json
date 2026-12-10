@@ -3,7 +3,7 @@
   "title": "WasBas Handbook",
   "subtitle": "The complete guide to the WasBas BASIC language",
   "edition": "First edition",
-  "language": "WasBas P4b",
+  "language": "WasBas P4c",
   "parts": [
     {
       "id": "start",
@@ -4539,6 +4539,11 @@
               "level": 2
             },
             {
+              "id": "ref-close",
+              "title": "Close",
+              "level": 2
+            },
+            {
               "id": "ref-cls",
               "title": "Cls",
               "level": 2
@@ -4633,6 +4638,11 @@
               "level": 2
             },
             {
+              "id": "ref-deletedata",
+              "title": "DeleteData",
+              "level": 2
+            },
+            {
               "id": "ref-deltatime",
               "title": "DeltaTime",
               "level": 2
@@ -4655,6 +4665,11 @@
             {
               "id": "ref-double",
               "title": "Double",
+              "level": 2
+            },
+            {
+              "id": "ref-draw",
+              "title": "Draw",
               "level": 2
             },
             {
@@ -4704,6 +4719,11 @@
             {
               "id": "ref-enum",
               "title": "Enum",
+              "level": 2
+            },
+            {
+              "id": "ref-eof",
+              "title": "Eof",
               "level": 2
             },
             {
@@ -4788,6 +4808,11 @@
             {
               "id": "ref-for",
               "title": "For … Next",
+              "level": 2
+            },
+            {
+              "id": "ref-freefile",
+              "title": "FreeFile",
               "level": 2
             },
             {
@@ -4942,8 +4967,8 @@
         {
           "id": "reference-k",
           "label": "Reference K",
-          "title": "Key to KeyHit",
-          "summary": "The QB statement Key and the keyboard builtins KeyDown and KeyHit, with their forms, key codes, rules and examples.",
+          "title": "Key to Kill",
+          "summary": "The QB statements Key and Kill and the keyboard builtins KeyDown and KeyHit, with their forms, key codes, rules and examples.",
           "file": "chapters/reference-k.html",
           "sections": [
             {
@@ -4959,6 +4984,11 @@
             {
               "id": "ref-keyhit",
               "title": "KeyHit",
+              "level": 2
+            },
+            {
+              "id": "ref-kill",
+              "title": "Kill",
               "level": 2
             }
           ]
@@ -5086,6 +5116,11 @@
               "level": 3
             },
             {
+              "id": "ref-loaddata",
+              "title": "LoadData",
+              "level": 2
+            },
+            {
               "id": "ref-loadimage",
               "title": "LoadImage",
               "level": 2
@@ -5098,6 +5133,11 @@
             {
               "id": "ref-locate",
               "title": "Locate",
+              "level": 2
+            },
+            {
+              "id": "ref-lof",
+              "title": "Lof",
               "level": 2
             },
             {
@@ -5283,6 +5323,11 @@
               "level": 2
             },
             {
+              "id": "ref-open",
+              "title": "Open",
+              "level": 2
+            },
+            {
               "id": "ref-operator",
               "title": "Operator",
               "level": 2
@@ -5312,18 +5357,43 @@
         {
           "id": "reference-p",
           "label": "Reference P",
-          "title": "PlaySound to PSet",
-          "summary": "The entries from PlaySound to PSet, covering sound, array resizing, the Print statement, class properties and the pixel command.",
+          "title": "Paint to PSet",
+          "summary": "The entries from Paint to PSet, covering the QB graphics and music statements, sound, array resizing, the Print statement, class properties and the pixel command.",
           "file": "chapters/reference-p.html",
           "sections": [
+            {
+              "id": "ref-paint",
+              "title": "Paint",
+              "level": 2
+            },
+            {
+              "id": "ref-palette",
+              "title": "Palette",
+              "level": 2
+            },
+            {
+              "id": "ref-play",
+              "title": "Play",
+              "level": 2
+            },
             {
               "id": "ref-playsound",
               "title": "PlaySound",
               "level": 2
             },
             {
+              "id": "ref-point",
+              "title": "Point",
+              "level": 2
+            },
+            {
               "id": "ref-preserve",
               "title": "Preserve",
+              "level": 2
+            },
+            {
+              "id": "ref-preset",
+              "title": "PReset",
               "level": 2
             },
             {
@@ -5489,10 +5559,15 @@
         {
           "id": "reference-s",
           "label": "Reference S",
-          "title": "SByte to System",
-          "summary": "The keywords, builtins, types and prelude classes from SByte to System, with their forms, rules and examples.",
+          "title": "SaveData to System",
+          "summary": "The keywords, builtins, types and prelude classes from SaveData to System, with their forms, rules and examples.",
           "file": "chapters/reference-s.html",
           "sections": [
+            {
+              "id": "ref-savedata",
+              "title": "SaveData",
+              "level": 2
+            },
             {
               "id": "ref-sbyte",
               "title": "SByte",
@@ -5930,10 +6005,15 @@
         {
           "id": "reference-w",
           "label": "Reference W",
-          "title": "Wend to Write",
-          "summary": "The While loop, its closing keyword Wend, the Width statement and the QB statement Write, with their forms, rules and examples.",
+          "title": "Wait to Write",
+          "summary": "The QB frame sync Wait, the While loop, its closing keyword Wend, the Width statement and the QB statement Write, with their forms, rules and examples.",
           "file": "chapters/reference-w.html",
           "sections": [
+            {
+              "id": "ref-wait",
+              "title": "Wait",
+              "level": 2
+            },
             {
               "id": "ref-wend",
               "title": "Wend",
@@ -6616,6 +6696,11 @@
               "level": 2
             },
             {
+              "id": "wb-4102",
+              "title": "WB4102",
+              "level": 2
+            },
+            {
               "id": "wb-4103",
               "title": "WB4103",
               "level": 2
@@ -6623,6 +6708,11 @@
             {
               "id": "wb-4104",
               "title": "WB4104",
+              "level": 2
+            },
+            {
+              "id": "wb-4105",
+              "title": "WB4105",
               "level": 2
             },
             {
@@ -6984,6 +7074,21 @@
             {
               "id": "differences--waiting-keys-and-errors",
               "title": "Waiting, keys and errors",
+              "level": 3
+            },
+            {
+              "id": "differences--graphics",
+              "title": "Graphics",
+              "level": 3
+            },
+            {
+              "id": "differences--sound",
+              "title": "Sound",
+              "level": 3
+            },
+            {
+              "id": "differences--files-and-saved-data",
+              "title": "Files and saved data",
               "level": 3
             },
             {

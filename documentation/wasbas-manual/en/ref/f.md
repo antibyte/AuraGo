@@ -317,6 +317,40 @@ Earth has 5 letters
 #### See also
 [[loops|Chapter 7: Repeating things]] · [[Do]] · [[While]] · [[Exit]] · [[Continue]]
 
+## FreeFile {#ref-freefile}
+
+*Function*
+
+```syntax
+FreeFile
+```
+
+In QB mode, gives the lowest file number from 1 to 255 that no open file uses. Pass it to [[Open]] when the program
+does not know which numbers are taken.
+
+#### Returns
+A whole number from 1 to 255.
+
+#### Errors
+- Runtime error 67 (Too many files) when all 255 numbers are open. See [[rt67]].
+
+#### Example
+```basic
+'$DIALECT: QB
+' FREEFILE skips the numbers that are in use
+OPEN "a.txt" FOR OUTPUT AS #1
+f% = FREEFILE
+OPEN "b.txt" FOR OUTPUT AS #f%
+PRINT "first free" + STR$(f%) + ", next free" + STR$(FREEFILE)
+CLOSE
+```
+```output
+first free 2, next free 3
+```
+
+#### See also
+[[Open]] · [[Close]]
+
 ## FreeImage {#ref-freeimage}
 
 {{signatures FreeImage}}

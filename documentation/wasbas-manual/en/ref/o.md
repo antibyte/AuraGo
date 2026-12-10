@@ -74,6 +74,75 @@ second
 #### See also
 [[Select|Select Case]] · [[GoTo]] · [[GoSub]] · [[Return]] · [[WB4004]] · [[control-flow]]
 
+## Open {#ref-open}
+
+*Statement*
+
+```syntax
+Open *name* For Input As [#]*n*
+Open *name* For Output As [#]*n*
+Open *name* For Append As [#]*n*
+```
+
+In QB mode, opens the text file *name* in the program's store under the number *n*:
+- `INPUT` reads an existing file from its start;
+- `OUTPUT` creates the file or empties it;
+- `APPEND` adds to its end, and creates it when it is missing.
+
+#### Parameters
+- *name* — the file name: 1 to 64 characters from `A`–`Z`, `a`–`z`, `0`–`9`, `_`, `-` and `.`, not starting with `.`.
+  Spaces around it are dropped, and upper and lower case name the same file. There are no folders.
+- *n* — the file number, 1 to 255. [[FreeFile]] gives a free one.
+
+#### Errors
+- Runtime error 52 (Bad file name or number) when *n* is outside 1 to 255. See [[rt52]].
+- Runtime error 53 (File not found) for `INPUT` of a missing file. See [[rt53]].
+- Runtime error 55 (File already open) when *n* is in use. It is also raised for `INPUT` of a file that is open for
+  writing, and for `OUTPUT` or `APPEND` of a file that is open at all. See [[rt55]].
+- Runtime error 61 (Disk full) when the store would grow past 1,048,576 characters. See [[rt61]].
+- Runtime error 64 (Bad file name) for a name that breaks the rules. See [[rt64]].
+- Compile error [[WB4102]] for `RANDOM`, `BINARY`, `ACCESS`, `SHARED`, `LOCK`, `LEN =`, the old form
+  `OPEN "O", #1, name`, and a name in quotes that contains `:`.
+
+#### Remarks
+- **The store.** Files live in the program's store, next to the values of [[SaveData]]. In the IDE the store is saved with the project; a
+  headless run starts with an empty store.
+- **Reading and writing.** `PRINT #n`, `WRITE #n`, `INPUT #n` and `LINE INPUT #n` write and read the file, and the comma after `#n` is
+  required. [[Eof]] and [[Lof]] tell where the file stands, and [[Close]] ends the work with it.
+- **Line ends.** `PRINT #` ends lines with LF alone. `LINE INPUT #` also accepts CR LF.
+- **When writes count.** What a program writes counts in the store when the file is closed or the program ends.
+
+#### Example
+```basic
+'$DIALECT: QB
+' Write a small table with WRITE #, then read it back item by item with INPUT #
+OPEN "scores.txt" FOR OUTPUT AS #1
+WRITE #1, "Ada", 120
+WRITE #1, "Bob", 95
+CLOSE #1
+OPEN "scores.txt" FOR INPUT AS #1
+DO WHILE NOT EOF(1)
+    INPUT #1, who$, points%
+    PRINT who$ + STR$(points%)
+LOOP
+CLOSE #1
+```
+```output
+Ada 120
+Bob 95
+```
+
+A name with a folder breaks the rules:
+
+```basic runtime-error=64
+'$DIALECT: QB
+' Files in the store have no folders
+OPEN "notes/a.txt" FOR OUTPUT AS #1
+```
+
+#### See also
+[[Close]] · [[Eof]] · [[Lof]] · [[FreeFile]] · [[Kill]] · [[SaveData]] · [[differences]]
+
 ## Operator {#ref-operator}
 
 *Keyword*

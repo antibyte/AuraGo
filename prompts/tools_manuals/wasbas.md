@@ -108,7 +108,7 @@ WasBas follows QBasic with a few modern additions:
   - Read the error with `e.Message`, `Err.Number` and `Err.Description` (read-only).
 - **Graphics, input and sound:** see the next section.
 
-When unsure whether a statement or builtin exists, ask `docs`. Its topics include `graphics`, `game-loop`, `sound`, `classes`, `properties`, `enums`, `lambdas`, `generics`, `for-each`, `exceptions`, `qb` and `on-error`.
+When unsure whether a statement or builtin exists, ask `docs`. Its topics include `graphics`, `game-loop`, `sound`, `classes`, `properties`, `enums`, `lambdas`, `generics`, `for-each`, `exceptions`, `qb`, `on-error`, `qb-graphics`, `qb-sound` and `qb-files`.
 
 An uncaught runtime error stops the program; inside `Try` it is a `RuntimeError` with `Number` and `Message`, and any other uncaught exception ends the run with error 1000. Integer division `\` by zero raises error 11, while `/` by zero gives infinity. Positive numbers print with a leading space (`Print "n ="; 5` prints `n = 5`).
 
@@ -119,7 +119,10 @@ Put `'$DIALECT: QB` on line 1 to write classic QBasic, or set `"dialect": "qb"` 
 - `GOSUB`/`RETURN`, `ON n GOTO`/`GOSUB`, line numbers as labels, one-line `DEF FN`, `SWAP`, the `MID$` statement, `WRITE`, `PRINT USING`, unquoted `DATA`, `DIM SHARED`/`SHARED`/`COMMON`, `DECLARE`, `OPTION BASE` and `STRING * n`.
 - `ON ERROR GOTO label` with `ERR`, `ERL`, `RESUME`, `RESUME NEXT` and `ERROR n`.
 - Numbers print QBasic style: a space before and after, no 0 before the point (`.5`), 7 digits for SINGLE. `STR$` keeps the sign space. Overflow raises error 6. `SLEEP n` waits n seconds.
-- Not in this version: `SCREEN`, `PSET`, `PLAY`, `OPEN` and the other graphics, sound and file statements (WB4001). Hardware, DOS, event trapping and `LPRINT` are WB4101 to WB4108.
+- Graphics: `SCREEN 13` (also 1, 2, 7, 9, 12), `PSET`, `PRESET`, `LINE`, `CIRCLE`, `PAINT`, `DRAW`, `PALETTE` and `POINT(x, y)` with palette indexes; `PRINT` draws text there. `WAIT &H3DA, 8` shows the frame and waits like `Flip`, so `frames` counts it.
+- Sound: `SOUND freq, ticks` (18.2 ticks per second) and `PLAY "T120 L8 CDE"`; `MB` plays in the background.
+- Files: `OPEN f$ FOR INPUT|OUTPUT|APPEND AS #1`, `PRINT #1,`, `WRITE #1,`, `INPUT #1,`, `LINE INPUT #1,`, `EOF(1)`, `LOF(1)`, `FREEFILE`, `CLOSE`, `KILL`. Files live in the project's store; a headless `run` starts with it empty.
+- Not supported: `RANDOM`/`BINARY` files, `GET #`, `PUT #`, `FIELD` (WB4102); `VIEW`, `WINDOW`, `PCOPY`, screen pages (WB4105). Hardware, DOS, event trapping and `LPRINT` are WB4101 to WB4108.
 - The formatter leaves QB files as they are.
 
 ```json
@@ -134,6 +137,7 @@ Games and animations draw on a graphics screen (640x360 at start; `Screen w, h` 
 - **Frame loop:** `Flip` shows the frame and waits for the next one; `DeltaTime`, `FixedStep`, `SetFPS`, `Millisecs`.
 - **Input:** `KeyDown(KEY_RIGHT)`, `KeyHit(KEY_SPACE)`, `MouseX`, `MouseY`, `MouseDown`, `MouseHit`, `JoyDown`, `JoyAxis`, `TouchCount`.
 - **Sound:** `LoadSound`, `PlaySound`, `StopSound`, `FreeSound`, `Sound freq, ms, wave`, `Beep`.
+- **Saved data:** `SaveData key, value`, `LoadData(key)` ("" when missing) and `DeleteData key` keep text in the project's store between IDE runs. A headless `run` starts with an empty store.
 
 A headless `run` draws and plays nothing. Instead:
 - `frames` ends the program after that many `Flip`s with stop `frame_limit` (default 300, at most 6000).

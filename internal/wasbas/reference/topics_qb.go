@@ -1,6 +1,6 @@
 package reference
 
-// qbTopics are the P4b QB topics (P4b Part 0 section 11), in reference order
+// qbTopics are the QB topics of P4b and P4c (Part 0 section 11), in reference order
 // after "exceptions". Each example starts with '$DIALECT: QB, compiles at L1
 // without any diagnostic and runs to the end. The formatter returns QB files
 // unchanged, so TestTopicExamplesRun's format check holds by construction.
@@ -55,6 +55,72 @@ END
 Handler:
 PRINT "error"; ERR; "near line"; ERL
 RESUME NEXT
+`,
+	},
+	{
+		ID:       "qb-graphics",
+		Title:    "QB graphics",
+		Keywords: []string{"SCREEN", "PSET", "PRESET", "LINE", "CIRCLE", "PAINT", "DRAW", "PALETTE", "POINT", "WAIT"},
+		Body: "SCREEN m opens a QB graphics screen: 1 (320x200, 4 colours), 2 (640x200, 2), 7 (320x200, 16), 9 (640x350, 16), 12 (640x480, 16) or 13 (320x200, 256). Each SCREEN starts fresh, and SCREEN 0 shows the text console again.\n" +
+			"PSET (x, y), c and PRESET set a point, LINE (x1, y1)-(x2, y2), c[, B|BF][, style] draws a line or box, CIRCLE (x, y), r[, c[, start, end[, aspect]]] a circle or arc (radians), PAINT (x, y), c[, border] fills a 4-connected area, and DRAW \"U10 R10 D10 L10\" moves a pen. STEP (dx, dy) counts from the last point. Coordinates round like CINT; a colour outside the mode raises error 5.\n" +
+			"POINT(x, y) reads a palette index, or -1 off the screen. PALETTE attr, 65536 * b + 256 * g + r sets a colour from parts 0 to 63, PALETTE alone restores the default, and pixels already drawn change colour too.\n" +
+			"PRINT, CLS, COLOR and LOCATE draw text on the graphics screen; INPUT shows the text console while it waits. WAIT &H3DA, 8 shows the frame and waits for the next one, like Flip. VIEW, WINDOW, PCOPY and graphics GET/PUT give WB4105.",
+		Example: `'$DIALECT: QB
+' Draw in SCREEN 13, read pixels back with POINT, then report on the console
+SCREEN 13
+LINE (10, 10)-(100, 60), 4, B
+CIRCLE (160, 100), 40, 14
+PAINT (160, 100), 1, 14
+PSET (5, 5), 2
+a% = POINT(10, 10): b% = POINT(160, 100): c% = POINT(5, 5): d% = POINT(400, 0)
+SCREEN 0
+PRINT "box"; a%; "disc"; b%; "point"; c%; "outside"; d%
+`,
+	},
+	{
+		ID:       "qb-sound",
+		Title:    "QB sound and music",
+		Keywords: []string{"SOUND", "PLAY", "MML", "MB", "MF"},
+		Body: "SOUND freq, ticks plays a tone. A tick is 1/18.2 s, so SOUND 440, 18.2 lasts one second. freq is 37 to 20000 Hz (higher is silence) and ticks 0 to 65535, else error 5.\n" +
+			"PLAY \"...\" plays QBasic music strings: notes A to G with # or + (sharp) and - (flat) and an optional length (C8), Pn a pause, N0 to N84 a note number, O0 to O6 or < and > the octave, L1 to L64 the default length, T32 to T255 the tempo in quarter notes per minute, and a dot for 1.5 times the length. MN, ML and MS sound 7/8, all or 3/4 of a note. Defaults: T120 L4 O4 MN MF. O3 C is middle C and N46 is 440 Hz. Spaces are skipped and lower case works.\n" +
+			"In MF mode PLAY waits until its own notes end; after MB it returns at once and the notes play in the background, so a game keeps drawing. The settings last for the whole run, and SOUND follows MB and MF too. X, = and unknown letters raise error 5, and so does a note longer than one hour. ON PLAY and PLAY ON give WB4104, PLAY(n) WB4001. The default dialect has Sound freq, ms, wave instead (topic sound).",
+		Example: `'$DIALECT: QB
+' PLAY waits for its notes in MF mode; after MB it returns at once
+t0 = TIMER
+PLAY "T120 L4 O3 C D E"
+PRINT "three quarter notes take"; CLNG((TIMER - t0) * 1000); "ms"
+t0 = TIMER
+SOUND 440, 18.2
+PRINT "SOUND 440, 18.2 takes"; CLNG((TIMER - t0) * 1000); "ms"
+t0 = TIMER
+PLAY "MB L8 C E G > C"
+PRINT "in the background it takes"; CLNG((TIMER - t0) * 1000); "ms"
+`,
+	},
+	{
+		ID:       "qb-files",
+		Title:    "QB files and saved data",
+		Keywords: []string{"OPEN", "CLOSE", "PRINT #", "WRITE #", "INPUT #", "LINE INPUT #", "EOF", "LOF", "FREEFILE", "KILL", "SaveData", "LoadData", "DeleteData"},
+		Body: "OPEN f$ FOR INPUT, OUTPUT or APPEND AS #n opens a text file under a number from 1 to 255; FREEFILE gives a free one. CLOSE #n closes one file and CLOSE alone all. PRINT #n, WRITE #n, INPUT #n and LINE INPUT #n write and read like their console forms; the comma after #n is required. EOF(n) is -1 at the end of an INPUT file, LOF(n) is the length in characters, and KILL f$ deletes a file.\n" +
+			"Files live in the program's store, not on a disk: a name has 1 to 64 letters, digits, _, - and . (not first), no folders, and any case. A project has one store of up to 1,048,576 characters. The IDE saves it with the project; headless runs start with an empty store. Writes count when the file is closed or the program ends.\n" +
+			"SaveData key$, value$, LoadData(key$) and DeleteData key$ keep single values in the same store, in both dialects; LoadData gives \"\" for a missing key. Errors: 52 bad number, 53 not found, 54 wrong mode, 55 already open, 61 store full, 62 past the end, 64 bad name, 67 no free number. RANDOM, BINARY, GET #, PUT # and FIELD give WB4102.",
+		Example: `'$DIALECT: QB
+' Write a file, append to it, then read it back line by line
+OPEN "notes.txt" FOR OUTPUT AS #1
+PRINT #1, "first"
+WRITE #1, "second", 2
+CLOSE #1
+OPEN "notes.txt" FOR APPEND AS #1
+PRINT #1, "third"
+CLOSE #1
+OPEN "notes.txt" FOR INPUT AS #1
+PRINT "length" + STR$(LOF(1))
+DO WHILE NOT EOF(1)
+    LINE INPUT #1, l$
+    PRINT l$
+LOOP
+CLOSE #1
+KILL "notes.txt"
 `,
 	},
 }

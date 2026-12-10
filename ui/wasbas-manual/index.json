@@ -3889,6 +3889,10 @@
       "chapter": "reference-c",
       "title": "Example"
     },
+    "ref-circle--qb-mode": {
+      "chapter": "reference-c",
+      "title": "QB mode"
+    },
     "ref-circle--see-also": {
       "chapter": "reference-c",
       "title": "See also"
@@ -3942,6 +3946,30 @@
       "title": "Example"
     },
     "ref-clng--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-close": {
+      "chapter": "reference-c",
+      "title": "Close"
+    },
+    "ref-close--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-close--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-close--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-close--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-close--see-also": {
       "chapter": "reference-c",
       "title": "See also"
     },
@@ -4381,6 +4409,30 @@
       "chapter": "reference-d",
       "title": "See also"
     },
+    "ref-deletedata": {
+      "chapter": "reference-d",
+      "title": "DeleteData"
+    },
+    "ref-deletedata--parameters": {
+      "chapter": "reference-d",
+      "title": "Parameters"
+    },
+    "ref-deletedata--errors": {
+      "chapter": "reference-d",
+      "title": "Errors"
+    },
+    "ref-deletedata--remarks": {
+      "chapter": "reference-d",
+      "title": "Remarks"
+    },
+    "ref-deletedata--example": {
+      "chapter": "reference-d",
+      "title": "Example"
+    },
+    "ref-deletedata--see-also": {
+      "chapter": "reference-d",
+      "title": "See also"
+    },
     "ref-deltatime": {
       "chapter": "reference-d",
       "title": "DeltaTime"
@@ -4498,6 +4550,30 @@
       "title": "Example"
     },
     "ref-double--see-also": {
+      "chapter": "reference-d",
+      "title": "See also"
+    },
+    "ref-draw": {
+      "chapter": "reference-d",
+      "title": "Draw"
+    },
+    "ref-draw--parameters": {
+      "chapter": "reference-d",
+      "title": "Parameters"
+    },
+    "ref-draw--errors": {
+      "chapter": "reference-d",
+      "title": "Errors"
+    },
+    "ref-draw--remarks": {
+      "chapter": "reference-d",
+      "title": "Remarks"
+    },
+    "ref-draw--example": {
+      "chapter": "reference-d",
+      "title": "Example"
+    },
+    "ref-draw--see-also": {
       "chapter": "reference-d",
       "title": "See also"
     },
@@ -4682,6 +4758,30 @@
       "title": "Example"
     },
     "ref-enum--see-also": {
+      "chapter": "reference-e",
+      "title": "See also"
+    },
+    "ref-eof": {
+      "chapter": "reference-e",
+      "title": "Eof"
+    },
+    "ref-eof--parameters": {
+      "chapter": "reference-e",
+      "title": "Parameters"
+    },
+    "ref-eof--returns": {
+      "chapter": "reference-e",
+      "title": "Returns"
+    },
+    "ref-eof--errors": {
+      "chapter": "reference-e",
+      "title": "Errors"
+    },
+    "ref-eof--example": {
+      "chapter": "reference-e",
+      "title": "Example"
+    },
+    "ref-eof--see-also": {
       "chapter": "reference-e",
       "title": "See also"
     },
@@ -5022,6 +5122,26 @@
       "title": "Example"
     },
     "ref-for--see-also": {
+      "chapter": "reference-f",
+      "title": "See also"
+    },
+    "ref-freefile": {
+      "chapter": "reference-f",
+      "title": "FreeFile"
+    },
+    "ref-freefile--returns": {
+      "chapter": "reference-f",
+      "title": "Returns"
+    },
+    "ref-freefile--errors": {
+      "chapter": "reference-f",
+      "title": "Errors"
+    },
+    "ref-freefile--example": {
+      "chapter": "reference-f",
+      "title": "Example"
+    },
+    "ref-freefile--see-also": {
       "chapter": "reference-f",
       "title": "See also"
     },
@@ -5619,7 +5739,7 @@
     },
     "reference-k": {
       "chapter": "reference-k",
-      "title": "Key to KeyHit"
+      "title": "Key to Kill"
     },
     "ref-key": {
       "chapter": "reference-k",
@@ -5694,6 +5814,30 @@
       "title": "Example"
     },
     "ref-keyhit--see-also": {
+      "chapter": "reference-k",
+      "title": "See also"
+    },
+    "ref-kill": {
+      "chapter": "reference-k",
+      "title": "Kill"
+    },
+    "ref-kill--parameters": {
+      "chapter": "reference-k",
+      "title": "Parameters"
+    },
+    "ref-kill--errors": {
+      "chapter": "reference-k",
+      "title": "Errors"
+    },
+    "ref-kill--remarks": {
+      "chapter": "reference-k",
+      "title": "Remarks"
+    },
+    "ref-kill--example": {
+      "chapter": "reference-k",
+      "title": "Example"
+    },
+    "ref-kill--see-also": {
       "chapter": "reference-k",
       "title": "See also"
     },
@@ -5864,6 +6008,10 @@
     "ref-line--example": {
       "chapter": "reference-l",
       "title": "Example"
+    },
+    "ref-line--qb-mode": {
+      "chapter": "reference-l",
+      "title": "QB mode"
     },
     "ref-line--see-also": {
       "chapter": "reference-l",
@@ -6225,6 +6373,34 @@
       "chapter": "reference-l",
       "title": "See also"
     },
+    "ref-loaddata": {
+      "chapter": "reference-l",
+      "title": "LoadData"
+    },
+    "ref-loaddata--parameters": {
+      "chapter": "reference-l",
+      "title": "Parameters"
+    },
+    "ref-loaddata--returns": {
+      "chapter": "reference-l",
+      "title": "Returns"
+    },
+    "ref-loaddata--errors": {
+      "chapter": "reference-l",
+      "title": "Errors"
+    },
+    "ref-loaddata--remarks": {
+      "chapter": "reference-l",
+      "title": "Remarks"
+    },
+    "ref-loaddata--example": {
+      "chapter": "reference-l",
+      "title": "Example"
+    },
+    "ref-loaddata--see-also": {
+      "chapter": "reference-l",
+      "title": "See also"
+    },
     "ref-loadimage": {
       "chapter": "reference-l",
       "title": "LoadImage"
@@ -6302,6 +6478,34 @@
       "title": "Example"
     },
     "ref-locate--see-also": {
+      "chapter": "reference-l",
+      "title": "See also"
+    },
+    "ref-lof": {
+      "chapter": "reference-l",
+      "title": "Lof"
+    },
+    "ref-lof--parameters": {
+      "chapter": "reference-l",
+      "title": "Parameters"
+    },
+    "ref-lof--returns": {
+      "chapter": "reference-l",
+      "title": "Returns"
+    },
+    "ref-lof--errors": {
+      "chapter": "reference-l",
+      "title": "Errors"
+    },
+    "ref-lof--remarks": {
+      "chapter": "reference-l",
+      "title": "Remarks"
+    },
+    "ref-lof--example": {
+      "chapter": "reference-l",
+      "title": "Example"
+    },
+    "ref-lof--see-also": {
       "chapter": "reference-l",
       "title": "See also"
     },
@@ -7105,6 +7309,30 @@
       "chapter": "reference-o",
       "title": "See also"
     },
+    "ref-open": {
+      "chapter": "reference-o",
+      "title": "Open"
+    },
+    "ref-open--parameters": {
+      "chapter": "reference-o",
+      "title": "Parameters"
+    },
+    "ref-open--errors": {
+      "chapter": "reference-o",
+      "title": "Errors"
+    },
+    "ref-open--remarks": {
+      "chapter": "reference-o",
+      "title": "Remarks"
+    },
+    "ref-open--example": {
+      "chapter": "reference-o",
+      "title": "Example"
+    },
+    "ref-open--see-also": {
+      "chapter": "reference-o",
+      "title": "See also"
+    },
     "ref-operator": {
       "chapter": "reference-o",
       "title": "Operator"
@@ -7235,7 +7463,79 @@
     },
     "reference-p": {
       "chapter": "reference-p",
-      "title": "PlaySound to PSet"
+      "title": "Paint to PSet"
+    },
+    "ref-paint": {
+      "chapter": "reference-p",
+      "title": "Paint"
+    },
+    "ref-paint--parameters": {
+      "chapter": "reference-p",
+      "title": "Parameters"
+    },
+    "ref-paint--errors": {
+      "chapter": "reference-p",
+      "title": "Errors"
+    },
+    "ref-paint--remarks": {
+      "chapter": "reference-p",
+      "title": "Remarks"
+    },
+    "ref-paint--example": {
+      "chapter": "reference-p",
+      "title": "Example"
+    },
+    "ref-paint--see-also": {
+      "chapter": "reference-p",
+      "title": "See also"
+    },
+    "ref-palette": {
+      "chapter": "reference-p",
+      "title": "Palette"
+    },
+    "ref-palette--parameters": {
+      "chapter": "reference-p",
+      "title": "Parameters"
+    },
+    "ref-palette--errors": {
+      "chapter": "reference-p",
+      "title": "Errors"
+    },
+    "ref-palette--remarks": {
+      "chapter": "reference-p",
+      "title": "Remarks"
+    },
+    "ref-palette--example": {
+      "chapter": "reference-p",
+      "title": "Example"
+    },
+    "ref-palette--see-also": {
+      "chapter": "reference-p",
+      "title": "See also"
+    },
+    "ref-play": {
+      "chapter": "reference-p",
+      "title": "Play"
+    },
+    "ref-play--parameters": {
+      "chapter": "reference-p",
+      "title": "Parameters"
+    },
+    "ref-play--errors": {
+      "chapter": "reference-p",
+      "title": "Errors"
+    },
+    "ref-play--remarks": {
+      "chapter": "reference-p",
+      "title": "Remarks"
+    },
+    "ref-play--example": {
+      "chapter": "reference-p",
+      "title": "Example"
+    },
+    "ref-play--see-also": {
+      "chapter": "reference-p",
+      "title": "See also"
     },
     "ref-playsound": {
       "chapter": "reference-p",
@@ -7261,6 +7561,30 @@
       "chapter": "reference-p",
       "title": "See also"
     },
+    "ref-point": {
+      "chapter": "reference-p",
+      "title": "Point"
+    },
+    "ref-point--parameters": {
+      "chapter": "reference-p",
+      "title": "Parameters"
+    },
+    "ref-point--returns": {
+      "chapter": "reference-p",
+      "title": "Returns"
+    },
+    "ref-point--errors": {
+      "chapter": "reference-p",
+      "title": "Errors"
+    },
+    "ref-point--example": {
+      "chapter": "reference-p",
+      "title": "Example"
+    },
+    "ref-point--see-also": {
+      "chapter": "reference-p",
+      "title": "See also"
+    },
     "ref-preserve": {
       "chapter": "reference-p",
       "title": "Preserve"
@@ -7281,6 +7605,30 @@
       "chapter": "reference-p",
       "title": "See also"
     },
+    "ref-preset": {
+      "chapter": "reference-p",
+      "title": "PReset"
+    },
+    "ref-preset--parameters": {
+      "chapter": "reference-p",
+      "title": "Parameters"
+    },
+    "ref-preset--errors": {
+      "chapter": "reference-p",
+      "title": "Errors"
+    },
+    "ref-preset--remarks": {
+      "chapter": "reference-p",
+      "title": "Remarks"
+    },
+    "ref-preset--example": {
+      "chapter": "reference-p",
+      "title": "Example"
+    },
+    "ref-preset--see-also": {
+      "chapter": "reference-p",
+      "title": "See also"
+    },
     "ref-print": {
       "chapter": "reference-p",
       "title": "Print"
@@ -7296,6 +7644,10 @@
     "ref-print--example": {
       "chapter": "reference-p",
       "title": "Example"
+    },
+    "ref-print--qb-mode": {
+      "chapter": "reference-p",
+      "title": "QB mode"
     },
     "ref-print--see-also": {
       "chapter": "reference-p",
@@ -7959,7 +8311,31 @@
     },
     "reference-s": {
       "chapter": "reference-s",
-      "title": "SByte to System"
+      "title": "SaveData to System"
+    },
+    "ref-savedata": {
+      "chapter": "reference-s",
+      "title": "SaveData"
+    },
+    "ref-savedata--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "ref-savedata--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "ref-savedata--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-savedata--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-savedata--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
     },
     "ref-sbyte": {
       "chapter": "reference-s",
@@ -7996,6 +8372,10 @@
     "ref-screen--example": {
       "chapter": "reference-s",
       "title": "Example"
+    },
+    "ref-screen--qb-mode": {
+      "chapter": "reference-s",
+      "title": "QB mode"
     },
     "ref-screen--see-also": {
       "chapter": "reference-s",
@@ -8616,6 +8996,10 @@
     "ref-sound--example": {
       "chapter": "reference-s",
       "title": "Example"
+    },
+    "ref-sound--qb-mode": {
+      "chapter": "reference-s",
+      "title": "QB mode"
     },
     "ref-sound--see-also": {
       "chapter": "reference-s",
@@ -9983,7 +10367,31 @@
     },
     "reference-w": {
       "chapter": "reference-w",
-      "title": "Wend to Write"
+      "title": "Wait to Write"
+    },
+    "ref-wait": {
+      "chapter": "reference-w",
+      "title": "Wait"
+    },
+    "ref-wait--parameters": {
+      "chapter": "reference-w",
+      "title": "Parameters"
+    },
+    "ref-wait--errors": {
+      "chapter": "reference-w",
+      "title": "Errors"
+    },
+    "ref-wait--remarks": {
+      "chapter": "reference-w",
+      "title": "Remarks"
+    },
+    "ref-wait--example": {
+      "chapter": "reference-w",
+      "title": "Example"
+    },
+    "ref-wait--see-also": {
+      "chapter": "reference-w",
+      "title": "See also"
     },
     "ref-wend": {
       "chapter": "reference-w",
@@ -11589,6 +11997,18 @@
       "chapter": "compile-errors",
       "title": "Fix"
     },
+    "wb-4102": {
+      "chapter": "compile-errors",
+      "title": "WB4102"
+    },
+    "wb-4102--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-4102--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
     "wb-4103": {
       "chapter": "compile-errors",
       "title": "WB4103"
@@ -11610,6 +12030,18 @@
       "title": "Cause"
     },
     "wb-4104--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-4105": {
+      "chapter": "compile-errors",
+      "title": "WB4105"
+    },
+    "wb-4105--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-4105--fix": {
       "chapter": "compile-errors",
       "title": "Fix"
     },
@@ -11997,6 +12429,10 @@
       "chapter": "runtime-errors",
       "title": "Cause"
     },
+    "rt-54--fix": {
+      "chapter": "runtime-errors",
+      "title": "Fix"
+    },
     "rt-55": {
       "chapter": "runtime-errors",
       "title": "55 · File already open"
@@ -12004,6 +12440,10 @@
     "rt-55--cause": {
       "chapter": "runtime-errors",
       "title": "Cause"
+    },
+    "rt-55--fix": {
+      "chapter": "runtime-errors",
+      "title": "Fix"
     },
     "rt-61": {
       "chapter": "runtime-errors",
@@ -12013,6 +12453,10 @@
       "chapter": "runtime-errors",
       "title": "Cause"
     },
+    "rt-61--fix": {
+      "chapter": "runtime-errors",
+      "title": "Fix"
+    },
     "rt-62": {
       "chapter": "runtime-errors",
       "title": "62 · Input past end of file"
@@ -12020,6 +12464,10 @@
     "rt-62--cause": {
       "chapter": "runtime-errors",
       "title": "Cause"
+    },
+    "rt-62--fix": {
+      "chapter": "runtime-errors",
+      "title": "Fix"
     },
     "rt-64": {
       "chapter": "runtime-errors",
@@ -12029,6 +12477,10 @@
       "chapter": "runtime-errors",
       "title": "Cause"
     },
+    "rt-64--fix": {
+      "chapter": "runtime-errors",
+      "title": "Fix"
+    },
     "rt-67": {
       "chapter": "runtime-errors",
       "title": "67 · Too many files"
@@ -12036,6 +12488,10 @@
     "rt-67--cause": {
       "chapter": "runtime-errors",
       "title": "Cause"
+    },
+    "rt-67--fix": {
+      "chapter": "runtime-errors",
+      "title": "Fix"
     },
     "rt-91": {
       "chapter": "runtime-errors",
@@ -12173,6 +12629,18 @@
       "chapter": "differences",
       "title": "Waiting, keys and errors"
     },
+    "differences--graphics": {
+      "chapter": "differences",
+      "title": "Graphics"
+    },
+    "differences--sound": {
+      "chapter": "differences",
+      "title": "Sound"
+    },
+    "differences--files-and-saved-data": {
+      "chapter": "differences",
+      "title": "Files and saved data"
+    },
     "differences--qbasic-features-that-qb-mode-rejects": {
       "chapter": "differences",
       "title": "QBasic features that QB mode rejects"
@@ -12300,6 +12768,7 @@
     "circle": "ref-circle",
     "class": "ref-class",
     "clng": "ref-clng",
+    "close": "ref-close",
     "cls": "ref-cls",
     "color": "ref-color",
     "common": "ref-common",
@@ -12321,11 +12790,13 @@
     "deflng": "ref-defint",
     "defsng": "ref-defint",
     "defstr": "ref-defint",
+    "deletedata": "ref-deletedata",
     "deltatime": "ref-deltatime",
     "dim": "ref-dim",
     "directcast": "ref-directcast",
     "do": "ref-do",
     "double": "ref-double",
+    "draw": "ref-draw",
     "drawimage": "ref-drawimage",
     "drawsprite": "ref-drawsprite",
     "drawtext": "ref-drawtext",
@@ -12334,6 +12805,7 @@
     "elseif": "ref-elseif",
     "end": "ref-end",
     "enum": "ref-enum",
+    "eof": "ref-eof",
     "eqv": "ref-eqv",
     "erase": "ref-erase",
     "erl": "ref-erl",
@@ -12349,6 +12821,7 @@
     "fixedstep": "ref-fixedstep",
     "flip": "ref-flip",
     "for": "ref-for",
+    "freefile": "ref-freefile",
     "freeimage": "ref-freeimage",
     "freesound": "ref-freesound",
     "function": "ref-function",
@@ -12458,6 +12931,7 @@
     "keycodes": "ref-keycodes",
     "keydown": "ref-keydown",
     "keyhit": "ref-keyhit",
+    "kill": "ref-kill",
     "lbound": "ref-lbound",
     "lcase": "ref-lcase",
     "lcase$": "ref-lcase",
@@ -12484,9 +12958,11 @@
     "list.removeat": "cls-list-removeat",
     "list.sort": "cls-list-sort",
     "list.toarray": "cls-list-toarray",
+    "loaddata": "ref-loaddata",
     "loadimage": "ref-loadimage",
     "loadsound": "ref-loadsound",
     "locate": "ref-locate",
+    "lof": "ref-lof",
     "log": "ref-log",
     "long": "ref-long",
     "loop": "ref-loop",
@@ -12520,13 +12996,19 @@
     "not": "ref-not",
     "nothing": "ref-nothing",
     "on": "ref-on",
+    "open": "ref-open",
     "operator": "ref-operator",
     "option": "ref-option",
     "optional": "ref-optional",
     "or": "ref-or",
     "orelse": "ref-orelse",
+    "paint": "ref-paint",
+    "palette": "ref-palette",
+    "play": "ref-play",
     "playsound": "ref-playsound",
+    "point": "ref-point",
     "preserve": "ref-preserve",
+    "preset": "ref-preset",
     "print": "ref-print",
     "property": "ref-property",
     "pset": "ref-pset",
@@ -12577,6 +13059,7 @@
     "runtimeerror.line": "cls-runtimeerror-line",
     "runtimeerror.new": "cls-runtimeerror-new",
     "runtimeerror.number": "cls-runtimeerror-number",
+    "savedata": "ref-savedata",
     "sbyte": "ref-sbyte",
     "screen": "ref-screen",
     "screenheight": "ref-screenheight",
@@ -12663,6 +13146,7 @@
     "vec3.x": "cls-vec3-x",
     "vec3.y": "cls-vec3-y",
     "vec3.z": "cls-vec3-z",
+    "wait": "ref-wait",
     "wb1001": "wb-1001",
     "wb1002": "wb-1002",
     "wb1003": "wb-1003",
@@ -12785,8 +13269,10 @@
     "wb4003": "wb-4003",
     "wb4004": "wb-4004",
     "wb4101": "wb-4101",
+    "wb4102": "wb-4102",
     "wb4103": "wb-4103",
     "wb4104": "wb-4104",
+    "wb4105": "wb-4105",
     "wb4106": "wb-4106",
     "wb4107": "wb-4107",
     "wb4108": "wb-4108",

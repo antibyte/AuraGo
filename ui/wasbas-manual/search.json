@@ -287,7 +287,7 @@
       "kind": "section",
       "title": "The examples gallery",
       "text": "The left column lists the examples under Examples. Each example has a title and a short description. Click one to open it: In a writable workspace, the example is copied into a new project of its own, and the copy opens in the editor. The copy is an ordinary project. You can change it and save it,…",
-      "words": "original stays unchanged read only as preview runs text but cannot show range wasbas programs from that draw single picture longer games simulations complete program after finish part i run see how larger built"
+      "words": "original stays unchanged read only as preview runs text but cannot show range wasbas programs from that draw single picture longer games simulations complete program after finish part i run see how larger built last eight are qbasic demos screen 13 starlight neon plasma inferno tunnel metaballs rain pond julia morph vector cubes computes whole anew every frame small display at top shows speed frames per second millions pixels mpx s or iterations miter keys same all amount detail space pauses h hides esc ends demo they written qb mode with statements wait play describe"
     },
     {
       "id": "ide--the-handbook-and-f1",
@@ -3695,7 +3695,7 @@
       "kind": "section",
       "title": "Opening the screen",
       "text": "The graphics screen starts closed, and the text console fills the window. The first graphics command opens it. You can open it with Screen, or with any drawing command that paints something, such as Cls with a color or Circle. From then on the canvas replaces the text console in the window, and Pri…",
-      "words": "print output still goes to panel of ide use choose size both sides are measured pixels each must be 16 2048 until program calls is 640 wide 360 high screenwidth screenheight return current so place things relative edges scales picture fit its box keeps proportions coordinates stay whatever never has know how large display second call resizes clears black side outside range raises runtime error 5 illegal function case at but stops line lists rule reference qbasic chooses mode number 12 wasbas no numbered modes takes every 24 bit value rgb builds three components describe width statement different sets columns 40 80 nothing do see"
+      "words": "print output still goes to panel of ide use choose size both sides are measured pixels each must be 16 2048 until program calls is 640 wide 360 high screenwidth screenheight return current so place things relative edges scales picture fit its box keeps proportions coordinates stay whatever never has know how large display second call resizes clears black side outside range raises runtime error 5 illegal function case at but stops line lists rule reference qbasic chooses mode number 12 default dialect no numbered modes takes every 24 bit value rgb builds three components qb other work palette colours describes describe width statement different sets columns 40 80 nothing do see"
     },
     {
       "id": "screen--clearing-the-screen",
@@ -6903,7 +6903,7 @@
       "kind": "ref",
       "title": "Circle",
       "text": "Draws a circle with its centre at x, y and radius r. With filled left out or True, the circle is filled with color. With filled False, only its outline is drawn. x, y — the centre of the circle, as Double values in pixels, or in world units while a Camera is on. r — the radius in pixels, a Double.…",
-      "words": "colour an integer such rgb 255 200 0 boolean that defaults to none less not finite number nothing raises no error low 24 bits are used build which keeps them right order until program calls flip for first time drawing shows once after reaches screen next ellipse two different radii use chapter commands lists every shape command rect triangle"
+      "words": "colour an integer such rgb 255 200 0 boolean that defaults to none less not finite number nothing raises no error low 24 bits are used build which keeps them right order until program calls flip for first time drawing shows once after reaches screen next ellipse two different radii use chapter commands lists every shape command qb file palette start end angles radians counter clockwise from negative angle also line arc aspect height divided by width default makes round 4 3 5 6 13 rt5 example rect triangle"
     },
     {
       "id": "ref-class",
@@ -6920,6 +6920,14 @@
       "title": "CLng",
       "text": "Converts x to a Long, a 64-bit whole number. Like CInt, it rounds the fraction half to even. x — the value to convert: an Integer, a Long, a Single, a Double or a Boolean. An enum value is converted too, as its Integer. A Long. A Boolean gives -1 for True and 0 for False. Runtime error rt6 (Overflo…",
       "words": "overflow when after rounding does not fit in use values that are larger than range such populations byte counts 1e10 5 10000000000 because halfway goes neighbour wider so of may where cdbl int ctype"
+    },
+    {
+      "id": "ref-close",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "Close",
+      "text": "Statement In QB mode, closes the files that Open opened under the numbers n. CLOSE with no number, or CLOSE 0, closes every open file. n — a file number from 1 to 255. The # is optional. None. A number that is not open, or that lies outside 1 to 255, is ignored. What the program wrote to a file cou…",
+      "words": "counts store when closed end of after free again for and freefile kill differences"
     },
     {
       "id": "ref-cls",
@@ -7066,6 +7074,14 @@
       "words": "declared keeps that for any other last def before its decides inside sub function statements procedure count without is on lines makes plain many qbasic programs start way dim types"
     },
     {
+      "id": "ref-deletedata",
+      "chapter": "reference-d",
+      "kind": "ref",
+      "title": "DeleteData",
+      "text": "Removes key and its value from the program's store. A key that is not there is no error. key — the name of the value, 1 to 64 characters. Runtime error 5 (Illegal function call) when key is empty or longer than 64 characters. See rt5. SaveData stores a value and LoadData reads it. All three work in…",
+      "words": "both dialects"
+    },
+    {
       "id": "ref-deltatime",
       "chapter": "reference-d",
       "kind": "ref",
@@ -7104,6 +7120,14 @@
       "title": "Double",
       "text": "Type The type of a 64-bit floating-point number. It is the default type of a number with a decimal point, and it holds fractions, such as 0.5 or 3.14159. A literal with a decimal point, such as 2.5, is a Double. A whole number literal is an Integer, or a Long when it is too large for an Integer. /…",
       "words": "always gives single both sides are arithmetic uses wider two types converts to cint clng which round int rounds down fix cuts off fraction about 15 16 significant digits values 1 have no exact binary form so sum them can differ from expected value by tiny amount new variable starts qbasic marks precision suffix in price wasbas writes instead visual basic net does cdbl"
+    },
+    {
+      "id": "ref-draw",
+      "chapter": "reference-d",
+      "kind": "ref",
+      "title": "Draw",
+      "text": "Statement In QB mode, draws lines with the pen commands in the string commands. The pen starts at the last point of the graphics screen. commands — a string of commands. Letters may be upper or lower case. Spaces and ; between commands are skipped. Command Effect U n, D n, L n, R n Move up, down, l…",
+      "words": "left right by units default 1 e f g h diagonally m x y to sign on as 5 3 that much b prefix next does not returns c colour s scale unit is 4 pixels 255 turn moves 90 degrees 0 ta 360 p paint from border runtime error illegal function call for an unknown letter missing out range number see rt5 each relative turned counter clockwise scaled it then rounded whole so long path small can end pixel away qbasic keep their values later statements until preset differences"
     },
     {
       "id": "ref-drawimage",
@@ -7176,6 +7200,14 @@
       "title": "Enum",
       "text": "Statement Declares an enumeration: a named type whose values are a list of named Integer constants. Each member is written *name*.*member*, as in Level.High. name — the name of the new type. member — a name for one value of the type. value — an Integer constant that gives the number of the member.…",
       "words": "first 0 unless it has without more than before so follows medium 5 6 must be any other compile error wb2215 its own variable declared accepts only default even when no compare with and select case works on them conversions explicit cint ctype turns back into checking print show public makes visible to modules else enums operators"
+    },
+    {
+      "id": "ref-eof",
+      "chapter": "reference-e",
+      "kind": "ref",
+      "title": "Eof",
+      "text": "Function In QB mode, gives -1 (true) when the file opened FOR INPUT as number n has no more text to read, and 0 otherwise. n — the file number of Open. -1 or 0. Runtime error 52 (Bad file name or number) when n is not an open file. See rt52. Runtime error 54 (Bad file mode) when the file is open fo…",
+      "words": "output append rt54 lof lineinput rt62"
     },
     {
       "id": "ref-eqv",
@@ -7304,6 +7336,14 @@
       "title": "For … Next",
       "text": "Statement Repeats statements with a counter that runs through a range of numbers. As For Each, it repeats them once for every element of an array or a collection. counter — a numeric variable, declared before the loop. It cannot be an array element or a field, and For cannot declare it. start, end…",
       "words": "first value limit converted to type step amount added after pass 1 when omitted may negative single double fractional item without name is not yet becomes new which exists only inside source any rank literal such 2 3 list class integer count default property compile error wb2115 wb1015 differs from wb2129 gets walk wb1027 starts line if option checked overflows its raises runtime 6 overflow are evaluated changing used in does change tested 0 more while at most least whose already past zero times ends on own holds failed test exit keeps current whatever so assigning body changes passes follow never moves forever unless leaves innermost continue goes walks arrays storage order row by reads qbasic s j i closes two loops wasbas needs one per visual basic net can 10 dim accept chapter 7 repeating things do"
+    },
+    {
+      "id": "ref-freefile",
+      "chapter": "reference-f",
+      "kind": "ref",
+      "title": "FreeFile",
+      "text": "Function In QB mode, gives the lowest file number from 1 to 255 that no open file uses. Pass it to Open when the program does not know which numbers are taken. A whole number from 1 to 255. Runtime error 67 (Too many files) when all 255 numbers are open. See rt67. Open · Close",
+      "words": ""
     },
     {
       "id": "ref-freeimage",
@@ -7439,7 +7479,7 @@
       "kind": "ref",
       "title": "Input",
       "text": "Statement Reads one line of text from the console and stores its fields in the variables. The line is echoed on the console after the prompt, as it is when you type. prompt — a string literal shown before the answer. A ; after the prompt adds a question mark, and a , does not. variable — a variable…",
-      "words": "an array element or field class that receives are separated by commas spaces around unquoted removed double quotes runs to closing quote so may contain up next comma ignored missing empty numeric number at start val with no gives 0 without shows has more lines run stops this stop reason input_exhausted runtime error lineinput whole into all use for described compile wb2014 target print"
+      "words": "an array element or field class that receives are separated by commas spaces around unquoted removed double quotes runs to closing quote so may contain up next comma ignored missing empty numeric number at start val with no gives 0 without shows has more lines run stops this stop reason input_exhausted runtime error lineinput whole into all use for qb mode n b$ items file opened see open while waits graphics screen ide picture comes back enter described compile wb2014 target print"
     },
     {
       "id": "ref-instr",
@@ -7525,8 +7565,8 @@
       "id": "reference-k",
       "chapter": "reference-k",
       "kind": "chapter",
-      "title": "Key to KeyHit",
-      "text": "The QB statement Key and the keyboard builtins KeyDown and KeyHit, with their forms, key codes, rules and examples.",
+      "title": "Key to Kill",
+      "text": "The QB statements Key and Kill and the keyboard builtins KeyDown and KeyHit, with their forms, key codes, rules and examples.",
       "words": ""
     },
     {
@@ -7552,6 +7592,14 @@
       "title": "KeyHit",
       "text": "Returns True once for each press of a key. A call that returns True clears the presses of that key, so the next call returns True only after a new press. key — the code of the key, such as KEY_SPACE or KEY_ESCAPE. The codes are listed in keys-colors. A Boolean: True when the key was pressed since t…",
       "words": "last false otherwise none is not one gives has its own count reading key_a does change held down counts holding it give more program wants second must release first counted on frame where starts kept until reads function actions happen per firing shot opening menu hold attribute n 0 effect before flip keydown reports while and choose matches action inkey mousehit joydown"
+    },
+    {
+      "id": "ref-kill",
+      "chapter": "reference-k",
+      "kind": "ref",
+      "title": "Kill",
+      "text": "Statement In QB mode, deletes the file name from the program's store. name — the file name, with the rules of Open. Runtime error 53 (File not found) when there is no such file. See rt53. Runtime error 55 (File already open) when the file is open. See rt55. Runtime error 64 (Bad file name) for a na…",
+      "words": "that breaks rt64 compile wb4102 quotes contains as drive qbasic takes wildcards txt wasbas does because allowed close deletedata"
     },
     {
       "id": "reference-l",
@@ -7615,7 +7663,7 @@
       "kind": "ref",
       "title": "Line",
       "text": "Draws a straight line from one point to another, in the colour given. The line has the width that LineWidth sets. x1, y1 — the start point, in pixels, as Double values. x2, y2 — the end point, in pixels, as Double values. color — the colour, in the form &HRRGGBB that RGB returns. None. Like the oth…",
-      "words": "other drawing commands opens graphics screen when it is first command draw and 640 by 360 unless set size statement no parentheses 10 300 160 255 0 input different reads text see lineinput are described pset rect circle"
+      "words": "other drawing commands opens graphics screen when it is first command draw and 640 by 360 unless set size statement no parentheses 10 300 160 255 0 input different reads text see lineinput are described qb file on of palette b outline box with two points corners bf fills style 16 bit mask for dashed lines pixel k drawn 15 mod without starts at last step counts second example uses each pset rect circle"
     },
     {
       "id": "ref-lineinput",
@@ -7623,7 +7671,7 @@
       "kind": "ref",
       "title": "LineInput",
       "text": "Statement Reads one whole line of text from the console into a String variable. The line may contain commas, quotes and leading spaces, and none of them is special. prompt — a string literal shown before the answer. The prompt is printed exactly as written, so no question mark is added. variable —…",
-      "words": "an array element or field two spellings input are same echoed on after it when you type feed that ends not stored has more lines run stops at this with stop reason input_exhausted splits fields its converts numbers use for described in compile error wb2104 target wb2014 numeric mistake compiler reports print"
+      "words": "an array element or field two spellings input are same echoed on after it when you type feed that ends not stored has more lines run stops at this with stop reason input_exhausted splits fields its converts numbers use for in qb mode n s$ next file opened number see open cr end dropped past raises rt62 described compile error wb2104 target wb2014 numeric mistake compiler reports print"
     },
     {
       "id": "ref-linewidth",
@@ -7746,6 +7794,14 @@
       "words": "arrays are described sort"
     },
     {
+      "id": "ref-loaddata",
+      "chapter": "reference-l",
+      "kind": "ref",
+      "title": "LoadData",
+      "text": "Gives the value that SaveData stored under key, or an empty String when there is none. key — the name of the value. A String. None. In the IDE, the store is saved with the project, so a value is still there in the next run. A headless run, such as the agent's run, starts with an empty store. SaveDa…",
+      "words": "describes and its limit deletedata val"
+    },
+    {
       "id": "ref-loadimage",
       "chapter": "reference-l",
       "kind": "ref",
@@ -7768,6 +7824,14 @@
       "title": "Locate",
       "text": "Moves the text cursor to a row and a column of the text screen. The next Print starts at that position. row — the row, counted from 1 at the top. The value -1 keeps the current row. col — the column, counted from 1 at the left. The value -1 keeps the current column. Runtime error 5 (Illegal functio…",
       "words": "function call when or is outside does not move has 80 columns 25 rows by default width changes its size both arguments are optional 10 matters on but writes output same wherever described in raises color"
+    },
+    {
+      "id": "ref-lof",
+      "chapter": "reference-l",
+      "kind": "ref",
+      "title": "Lof",
+      "text": "Function In QB mode, gives the length of the open file number n in characters (UTF-16 units). For a file open for writing, the length includes the text written so far. n — the file number of Open. A whole number. Runtime error 52 (Bad file name or number) when n is not an open file. See rt52. PRINT…",
+      "words": "ends line with one character lf qbasic writes cr and its lengths are larger by per eof"
     },
     {
       "id": "ref-log",
@@ -8042,6 +8106,14 @@
       "words": "number picks 1 first 2 second so it is rounded to whole or jump call must be same procedure as statement compile wb4004 not feature name message reads available put 5 illegal function when below above 255 count labels no program goes next block there end default dialect use select case several actions takes clearer read choice try catch take place describes subroutine calls err gives erl resume ends raises purpose skips every fails inside passes caller s stops return control flow"
     },
     {
+      "id": "ref-open",
+      "chapter": "reference-o",
+      "kind": "ref",
+      "title": "Open",
+      "text": "Statement In QB mode, opens the text file name in the program's store under the number n: INPUT reads an existing file from its start; OUTPUT creates the file or empties it; APPEND adds to its end, and creates it when it is missing. name — the file name: 1 to 64 characters from A–Z, a–z, 0–9, _, -…",
+      "words": "not starting with spaces around are dropped upper lower case same there no folders 255 freefile gives free one runtime error 52 bad outside see rt52 53 found for of rt53 55 already use also raised that writing at all rt55 61 disk full would grow past 048 576 rt61 breaks rules rt64 compile wb4102 random binary access shared lock len old form o quotes contains files live next values savedata ide saved project headless run starts empty reading print write line read comma after required eof lof tell where stands close ends work lines lf alone accepts cr writes count what counts closed folder kill differences"
+    },
+    {
       "id": "ref-operator",
       "chapter": "reference-o",
       "kind": "ref",
@@ -8085,9 +8157,33 @@
       "id": "reference-p",
       "chapter": "reference-p",
       "kind": "chapter",
-      "title": "PlaySound to PSet",
-      "text": "The entries from PlaySound to PSet, covering sound, array resizing, the Print statement, class properties and the pixel command.",
+      "title": "Paint to PSet",
+      "text": "The entries from Paint to PSet, covering the QB graphics and music statements, sound, array resizing, the Print statement, class properties and the pixel command.",
       "words": ""
+    },
+    {
+      "id": "ref-paint",
+      "chapter": "reference-p",
+      "kind": "ref",
+      "title": "Paint",
+      "text": "Statement In QB mode, fills the area around the point x, y with color. The fill spreads to the four neighbours of each pixel and stops at pixels of the colour border. x, y — the start point. With STEP they count from the last point. color — the palette index of the fill. The default is the foregrou…",
+      "words": "foreground that bounds runtime error 5 illegal function call screen 0 or for a outside see rt5 compile wb4105 tile pattern string as background argument after already has also when lies off nothing happens shape must be closed leaks out rest draw"
+    },
+    {
+      "id": "ref-palette",
+      "chapter": "reference-p",
+      "kind": "ref",
+      "title": "Palette",
+      "text": "Statement In QB mode, sets the colour that the palette index attribute shows. PALETTE without arguments restores the colours of the mode. attribute — the palette index, from 0 to the number of colours of the mode minus 1. rgb — the colour as 65536 * blue + 256 * green + red, each part from 0 to 63.…",
+      "words": "runtime error 5 illegal function call screen for an outside and a negative or above see rt5 compile wb4105 using pixels already drawn change too on vga card changing frame animates still picture is widened 255 display paint differences"
+    },
+    {
+      "id": "ref-play",
+      "chapter": "reference-p",
+      "kind": "ref",
+      "title": "Play",
+      "text": "Statement In QB mode, plays the notes in the string music, written in QBasic's music macro language. music — a string of commands. Letters may be upper or lower case, and spaces are skipped. Command Effect A to G A note; # or + after it raises it, - lowers it; a number after it is its length (C8) N…",
+      "words": "1 84 n0 pause p o octave 0 6 default 4 one down up o3 c middle l 64 where quarter t tempo 32 255 per minute 120 5 times as long again for each dot mn ml ms sound 7 8 their all 3 mf mb wait them background runtime error illegal function call x an unknown letter missing out range longer than hour queued before still see rt5 compile wb4104 on off stop wb4001 lasts 240000 milliseconds n46 440 hz with waits only own returns at once so game loop keeps running wasbas has no limit waiting settings stay whole run they apply too that handler traps reported line prelude qbsound bas timer differences"
     },
     {
       "id": "ref-playsound",
@@ -8098,6 +8194,14 @@
       "words": "left right 25 runtime error 5 illegal function call when not live for example freed freesound or never starts returns at once several sounds can play together each own settings stopsound stops every voice of makes invalid raises used again audio described errors"
     },
     {
+      "id": "ref-point",
+      "chapter": "reference-p",
+      "kind": "ref",
+      "title": "Point",
+      "text": "Function In QB mode, gives the palette index of the pixel at x, y on the graphics screen, or -1 when the point lies off the screen. x, y — the position, rounded like CINT. A whole number. Runtime error 5 (Illegal function call) in SCREEN 0. See rt5. Compile error WB4105 for the form POINT(n) with o…",
+      "words": "one argument which reads cursor qbasic preset"
+    },
+    {
       "id": "ref-preserve",
       "chapter": "reference-p",
       "kind": "ref",
@@ -8106,12 +8210,20 @@
       "words": "old value check is made for every dimension so two dimensional elements inside on axes outside dropped set default type which 0 number empty string lower bound can change matched by after 2 4 gives examples use declared dim integer erase empties arrays describes forms ubound"
     },
     {
+      "id": "ref-preset",
+      "chapter": "reference-p",
+      "kind": "ref",
+      "title": "PReset",
+      "text": "Statement In QB mode, PSET sets the pixel at x, y to color. PRESET does the same, with the background colour as its default. Both move the last point to x, y. x, y — the point, rounded like CINT. With STEP they count from the last point. A point off the screen is skipped. color — a palette index of…",
+      "words": "uses foreground by and runtime error 5 illegal function call 0 or for outside see rt5 dialect takes an rgb release build all 64000 pixels 13 few milliseconds so effect can redraw whole every frame demos examples gallery do that"
+    },
+    {
       "id": "ref-print",
       "chapter": "reference-p",
       "kind": "ref",
       "title": "Print",
       "text": "Statement Writes its items to the console, one after another. A ; between items joins them with no space. A , moves to the next print zone. A line ends with a newline, unless the statement ends with ; or ,. ? is an alias of Print. item — any expression of a type that can be written as text: a Strin…",
-      "words": "string number boolean value such class object compile error wb2101 separator described under remarks are nothing added not negative has leading so 1 2 3 shows and move cursor zones 14 columns wide start at 15 29 43 57 71 on from rest spaces past end screen starts new 80 comma column goes because 85 edge trailing keeps same continues it pads empty two commas more only following way build in parts strings they feed inside lf b numbers their shortest form reads back when str digits without operator uses rule n 5 gives integers longs all 2147483647 2147483648 doubles fixed decimal exponent 1e15 1000000000000000 outside range use e notation sign 1e 16 6 5e 20 values 0 show needed 30000000000000004 singles 7 for read single 33333334 special inf nan minus zero booleans true false truefalse hello longer than wraps onto row but printed stream qb mode qbasic double before point 6666667 using works through fields format digit groups thousands place $$ floats dollar fills stars $ does both takes first character field whole _ other characters copied rules too full there again beginning wrong kind raises runtime rt13 24 places rt5 input lineinput write"
+      "words": "string number boolean value such class object compile error wb2101 separator described under remarks are nothing added not negative has leading so 1 2 3 shows and move cursor zones 14 columns wide start at 15 29 43 57 71 on from rest spaces past end screen starts new 80 comma column goes because 85 edge trailing keeps same continues it pads empty two commas more only following way build in parts strings they feed inside lf b numbers their shortest form reads back when str digits without operator uses rule n 5 gives integers longs all 2147483647 2147483648 doubles fixed decimal exponent 1e15 1000000000000000 outside range use e notation sign 1e 16 6 5e 20 values 0 show needed 30000000000000004 singles 7 for read single 33333334 special inf nan minus zero booleans true false truefalse hello longer than wraps onto row but printed stream qb mode qbasic double before point 6666667 using works through fields format digit groups thousands place $$ floats dollar fills stars $ does both takes first character field whole _ other characters copied rules too full there again beginning wrong kind raises runtime rt13 24 places rt5 file opened see open graphics draws 8 by font input lineinput write"
     },
     {
       "id": "ref-property",
@@ -8127,7 +8239,7 @@
       "kind": "ref",
       "title": "PSet",
       "text": "Sets the pixel at x, y to color. x, y — the position of the pixel in screen pixels, counted from the top left corner. They are Double values, so a whole number is accepted. color — the colour, an Integer such as the one that RGB returns. None. The statement raises no error at run time. The colour i…",
-      "words": "with red green and blue parts 255 0 draws for shape line rect draw call describes coordinate system flip"
+      "words": "with red green and blue parts 255 0 draws for shape line rect draw call describes coordinate system qb mode c takes palette index see preset flip"
     },
     {
       "id": "reference-q",
@@ -8311,7 +8423,7 @@
       "kind": "cls",
       "title": "RuntimeError",
       "text": "Class The exception class for the runtime errors of WasBas. A runtime error that a Try catches arrives as a RuntimeError, with its number and a message. The class inherits from Exception, so a Catch for Exception also catches it. The message is the text for the number, such as Out of DATA for 4 or…",
-      "words": "subscript range 9 has no own gives followed by have are 3 5 6 7 11 13 20 28 52 53 54 55 61 62 64 67 91 1000 come return resume in qb mode statement this version raises they there file statements later line tell where was raised program can raise throw new exceptions describes other classes"
+      "words": "subscript range 9 has no own gives followed by have are 3 5 6 7 11 13 20 28 52 53 54 55 61 62 64 67 91 1000 come return resume in qb mode to file statements savedata asset loaders line tell where was raised program can raise throw new exceptions describes statement other classes"
     },
     {
       "id": "cls-runtimeerror-new",
@@ -8349,9 +8461,17 @@
       "id": "reference-s",
       "chapter": "reference-s",
       "kind": "chapter",
-      "title": "SByte to System",
-      "text": "The keywords, builtins, types and prelude classes from SByte to System, with their forms, rules and examples.",
+      "title": "SaveData to System",
+      "text": "The keywords, builtins, types and prelude classes from SaveData to System, with their forms, rules and examples.",
       "words": ""
+    },
+    {
+      "id": "ref-savedata",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "SaveData",
+      "text": "Stores the text value under the name key in the program's store. A value stored earlier under the same key is replaced. key — the name, 1 to 64 characters. value — the text to store. Store a number with Str, and read it back with Val. Runtime error 5 (Illegal function call) when key is empty or lon…",
+      "words": "longer than see rt5 61 disk full would hold more 048 576 all rt61 one per project holds these values files of open qb mode limit counts keys file names texts together saving ide while runs ends runner sends aurago keeps wasbas save json inside folder next run starts on only desktop not saved that keep nothing headless an example preview agent start both dialects loaddata deletedata work"
     },
     {
       "id": "ref-sbyte",
@@ -8367,7 +8487,7 @@
       "kind": "ref",
       "title": "Screen",
       "text": "Opens the graphics screen at w by h pixels and clears it. From then on, drawing commands paint on this screen, and the text console gives way to it. Print output still reaches the console panel. w — the width in pixels, from 16 to 2048. h — the height in pixels, from 16 to 2048. Runtime error 5 (Il…",
-      "words": "illegal function call when or is outside cleared but keeps size had before see rt5 a program that never calls gets of 640 360 first draws screenwidth screenheight report until changes second resizes again pixel coordinates count 0 top left corner paints frame nobody sees yet show each an animation flip once per picture shows without one cls colour changing its limits stops there qbasic s takes mode number such as 12 wasbas instead has no modes"
+      "words": "illegal function call when or is outside cleared but keeps size had before see rt5 a program that never calls gets of 640 360 first draws screenwidth screenheight report until changes second resizes again pixel coordinates count 0 top left corner paints frame nobody sees yet show each an animation flip once per picture shows without one cls colour changing its limits stops there qb file mode qbasic s modes statements take palette indexes not rgb colours rows columns 25 80 1 320 200 4 40 2 7 9 350 12 480 30 13 256 fresh start every with starts all are default cursor row column last point middle errors another number raises argument pages wb4105 so do view window pcopy get put preset pset line circle draw wait color locate 8 font have taller cells input while they display ide stretches 3 box as monitor time did"
     },
     {
       "id": "ref-screenheight",
@@ -8551,7 +8671,7 @@
       "kind": "ref",
       "title": "Sound",
       "text": "Queues a tone of freq hertz that plays for ms milliseconds with the wave shape wave. Tones play one after another. Sound returns at once, so the program does not wait for the tone to end. freq — the frequency in hertz, a Double. Zero is a rest, which is silence for ms milliseconds. Any other value…",
-      "words": "must be from 20 20000 length an integer 1 10000 optional 0 3 default square triangle 2 sine and sawtooth none runtime error 5 illegal function call when neither nor outside or queued see rt5 handle it needs no loadsound freesound beep 800 250 run without display arguments are checked playsound effect project instead its own volume pan pitch qbasic s takes clock ticks has argument wasbas"
+      "words": "must be from 20 20000 length an integer 1 10000 optional 0 3 default square triangle 2 sine and sawtooth none runtime error 5 illegal function call when neither nor outside or queued see rt5 handle it needs no loadsound freesound beep 800 250 run without display arguments are checked playsound effect project instead its own volume pan pitch qb file takes clock ticks as qbasic tick 18 seconds 440 sounds second 37 hz higher lower raises 65535 else int 5000 91 nothing waits unless switched background mb shares settings there argument"
     },
     {
       "id": "ref-space",
@@ -9029,9 +9149,17 @@
       "id": "reference-w",
       "chapter": "reference-w",
       "kind": "chapter",
-      "title": "Wend to Write",
-      "text": "The While loop, its closing keyword Wend, the Width statement and the QB statement Write, with their forms, rules and examples.",
+      "title": "Wait to Write",
+      "text": "The QB frame sync Wait, the While loop, its closing keyword Wend, the Width statement and the QB statement Write, with their forms, rules and examples.",
       "words": ""
+    },
+    {
+      "id": "ref-wait",
+      "chapter": "reference-w",
+      "kind": "ref",
+      "title": "Wait",
+      "text": "Statement In QB mode, WAIT &H3DA, 8 is the frame sync of QBasic demos. It shows the frame drawn so far and waits for the next frame of the display, like Flip. Put one at the end of each frame of an animation. x — optional. When bit 3 of x is set, as in WAIT &H3DA, 8, 8, the statement returns at onc…",
+      "words": "once programs pair that line with a plain compile error wb4101 every other form which reads hardware port must be written or 986 mask counts headless run limit stops after many also works screen 0 where only"
     },
     {
       "id": "ref-wend",
@@ -9062,8 +9190,8 @@
       "chapter": "reference-w",
       "kind": "ref",
       "title": "Write",
-      "text": "Statement In QB mode, writes its items on one line, separated by commas. Strings are written in double quotes, and numbers without the spaces that Print adds. WRITE with no item writes an empty line. item — a number or a string. Compile error WB4001 for WRITE #, which writes to a file. This version…",
-      "words": "has statements use text 7 digits single 16 0 before point qbasic wrote data files read them back input screen shows same str"
+      "text": "Statement In QB mode, writes its items on one line, separated by commas. Strings are written in double quotes, and numbers without the spaces that Print adds. WRITE with no item writes an empty line. item — a number or a string. Compile error WB1010 when WRITE #n has no comma after the number. Numb…",
+      "words": "use text 7 digits for single 16 0 before point same to file opened as input reads back see open alone str"
     },
     {
       "id": "reference-x",
@@ -10063,7 +10191,7 @@
       "kind": "wb",
       "title": "WB4001",
       "text": "The program uses a feature that this version of WasBas does not support. The placeholder {feature} names the feature. The parser reports the unsupported statements and declarations, such as AddressOf, Handles, With, Structure, Module, Namespace, Event and WithEvents. The checker reports other featu…",
-      "words": "features an assignment to whole fixed size array type suffix on use name in qb mode qbasic graphics sound file provide yet give well compiler then skips rest statement forms work gosub goto wb4004 files instead next assigns write form language supports for copy elements loop appendix differences lists their replacements"
+      "words": "features an assignment to whole fixed size array type suffix on use name in qb mode function play n which counts notes qbasic s music buffer gives well compiler then skips rest statement forms work gosub goto give wb4004 files instead next assigns write form language supports for copy elements loop appendix differences lists their replacements"
     },
     {
       "id": "wb-4002",
@@ -10095,7 +10223,15 @@
       "kind": "wb",
       "title": "WB4101",
       "text": "A QB file uses a QBasic feature that reads or writes the memory or the hardware ports of a DOS computer. The features are PEEK, POKE, INP, OUT, WAIT, DEF SEG, BLOAD, BSAVE, VARPTR, VARPTR$, VARSEG, SADD, SETMEM, INTERRUPT, INTERRUPTX, CALL ABSOLUTE, CALL INTERRUPT and CALL INTERRUPTX. A WasBas prog…",
-      "words": "program has no such names keep values in variables arrays"
+      "words": "program has no such names one form is allowed h3da 8 frame sync demos waits for next see keep values in variables arrays"
+    },
+    {
+      "id": "wb-4102",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB4102",
+      "text": "A QB file uses a file feature of QBasic that WasBas does not have. WasBas keeps text files in the program's store and reads and writes them line by line or item by item. {feature} names the feature: OPEN with FOR RANDOM or FOR BINARY, ACCESS, SHARED, LOCK or LEN =, and the old form OPEN \"O\", #1, na…",
+      "words": "name record byte statements get put field lset rset seek unlock functions loc mki$ mkl$ mks$ mkd$ cvi cvl cvs cvd quotes contains such as drive device kill write values read back input keep single savedata"
     },
     {
       "id": "wb-4103",
@@ -10112,6 +10248,14 @@
       "title": "WB4104",
       "text": "A QB file uses event trapping. The forms are: ON KEY, ON TIMER, ON PLAY, ON STRIG, ON COM, ON PEN and ON UEVENT; the switches TIMER ON, PLAY ON and STRIG ON, and their OFF and STOP forms; KEY(n), COM(n) and STRIG(n). Event trapping runs a subroutine between two statements when the event happens, an…",
       "words": "wasbas has no such mechanism feature names form check for yourself in loop inkey$ tells you whether is waiting sleep measure time this prints tick each second"
+    },
+    {
+      "id": "wb-4105",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB4105",
+      "text": "A QB file uses a graphics feature of QBasic that WasBas does not have. WasBas draws on one visible screen with plain pixel coordinates. {feature} names the feature: SCREEN with a second argument, which chooses screen pages, and PCOPY, which copies pages; VIEW and WINDOW, which set a viewport and wo…",
+      "words": "world function pmap forms get put copy blocks pixels paint tile pattern palette using point n print gives wb4103 compute position yourself for picture changes redraw it end each frame wait instead copying"
     },
     {
       "id": "wb-4106",
@@ -10279,7 +10423,7 @@
       "kind": "section",
       "title": "Stopping and catching",
       "text": "A runtime error stops the program at the statement that raised it. No later statement runs. A Try block can catch most runtime errors, as chapter errors describes, and then the program goes on in the Catch clause. Two numbers cannot be caught: 7 (Out of memory) and 28 (Out of stack space), when the…",
-      "words": "raises them directly those stop even inside qb mode an goto handler traps well entries resume describe trap either some ends run are not they have number this appendix console reports reason instead meaning input_exhausted asked for input after given to had see rt62 memory_limit used more than limit allows its heap is limited 256 mb rt7 time_limit ran longer time allowed table below lists order entry 62 by explains version 54 55 61 64 or 67 belong file statements qbasic which wasbas adds message catchable rt3 return without gosub yes rt4 data rt5 illegal function call rt6 overflow rt9 subscript range rt11 division zero rt13 type mismatch rt20 rt28 rt52 bad name rt53 found rt54 rt55 already open rt61 disk full past end rt64 rt67 too many files rt91 object variable set rt1000 unhandled exception"
+      "words": "raises them directly those stop even inside qb mode an goto handler traps well entries resume describe trap either some ends run are not they have number this appendix console reports reason instead meaning input_exhausted asked for input after given to had see rt62 memory_limit used more than limit allows its heap is limited 256 mb rt7 time_limit ran longer time allowed table below lists order 52 67 come from file statements store builtins savedata deletedata 53 also asset loaders message catchable rt3 return without gosub yes rt4 data rt5 illegal function call rt6 overflow rt9 subscript range rt11 division by zero rt13 type mismatch rt20 rt28 rt52 bad name or rt53 found rt54 rt55 already open rt61 disk full past end rt64 rt67 too many files rt91 object variable set rt1000 unhandled exception"
     },
     {
       "id": "rt-3",
@@ -10367,7 +10511,7 @@
       "kind": "rt",
       "title": "52 · Bad file name or number",
       "text": "The name of an asset is not allowed. Assets are the images and sounds of the project, and an asset name must begin with assets/, followed by a relative path inside that folder. A name without that prefix, such as ship.png, raises 52. So does a name with a drive letter or a leading slash, and a name…",
-      "words": "uses to leave statements builtins raise it loadimage loadsound both check before they look for put in give its example needs run checker"
+      "words": "uses to leave statements builtins raise it loadimage loadsound both check before they look for in qb mode outside 1 255 no open first use its freefile gives free one put give example needs run checker"
     },
     {
       "id": "rt-53",
@@ -10375,55 +10519,55 @@
       "kind": "rt",
       "title": "53 · File not found",
       "text": "The asset name has the assets/ prefix, but no file is found under it, or the file cannot be decoded as an image or a sound. The builtins LoadImage and LoadSound raise this error. In the headless runner there are no asset files, so every name with the assets/ prefix raises 53 there. Check the spelli…",
-      "words": "spelling of folder project use that exists example needs run by checker"
+      "words": "spelling of folder project qb mode open for input kill when program s store that write before reads its use exists example needs run by checker"
     },
     {
       "id": "rt-54",
       "chapter": "runtime-errors",
       "kind": "rt",
       "title": "54 · Bad file mode",
-      "text": "No statement of this version raises this error. It belongs to the file statements of QBasic, which a later version of WasBas adds. In QBasic, a file statement raises it when the statement does not fit the mode that the file was opened in, such as PRINT # on a file opened FOR INPUT. A program can ra…",
-      "words": "raise number itself with qb or throw new runtimeerror and message is then"
+      "text": "A file statement does not fit the mode of its file in QB mode. PRINT # or WRITE # was used on a file opened FOR INPUT, or INPUT #, LINE INPUT # or Eof on a file opened FOR OUTPUT or APPEND. Close the file and open it again in the mode you need: OUTPUT or APPEND to write, INPUT to read.",
+      "words": ""
     },
     {
       "id": "rt-55",
       "chapter": "runtime-errors",
       "kind": "rt",
       "title": "55 · File already open",
-      "text": "No statement of this version raises this error. It belongs to the file statements of QBasic, which a later version of WasBas adds. In QBasic, OPEN raises it for a file number that is already in use, and KILL or NAME for a file that is open. A program can raise the number itself, with ERROR 55 in QB…",
-      "words": "mode throw new runtimeerror message then"
+      "text": "In QB mode, Open raises it in three cases: the file number is already in use; the file is opened FOR INPUT while it is open for writing; the file is opened FOR OUTPUT or APPEND while it is open at all. Kill raises it for a file that is open. Close the first file before its number is used again, or…",
+      "words": "take another from freefile"
     },
     {
       "id": "rt-61",
       "chapter": "runtime-errors",
       "kind": "rt",
       "title": "61 · Disk full",
-      "text": "No statement of this version raises this error. It belongs to the file statements of QBasic, which a later version of WasBas adds. In QBasic, a statement that writes to a file raises it when the disk has no room left. A program can raise the number itself, with ERROR 61 in QB mode or Throw New Runt…",
-      "words": "runtimeerror and message is then"
+      "text": "The program's store would grow past its limit of 1,048,576 characters. The limit counts every key and value of SaveData and every file name and file text. SaveData and the statements that write to a file raise it, and nothing changes. Store less. Remove the values the program no longer needs with D…",
+      "words": "deletedata files kill"
     },
     {
       "id": "rt-62",
       "chapter": "runtime-errors",
       "kind": "rt",
       "title": "62 · Input past end of file",
-      "text": "A program cannot raise this error. When the program asks for input and the input supplied to it has run out, the run stops with the stop reason input_exhausted, and the console reports that the input was used up. The number 62 is in the list of runtime errors so that the message has a name. A Try b…",
-      "words": "block does not catch because continue after how ide shows running see"
+      "text": "In QB mode, INPUT # or LINE INPUT # reads past the end of a file. The console is different. When the program asks for console input and the input supplied to it has run out, the run stops with the stop reason input_exhausted, which no Try block and no ON ERROR handler sees. For how the IDE shows th…",
+      "words": "running see check eof before each read as do while not 1"
     },
     {
       "id": "rt-64",
       "chapter": "runtime-errors",
       "kind": "rt",
       "title": "64 · Bad file name",
-      "text": "No statement of this version raises this error. It belongs to the file statements of QBasic, which a later version of WasBas adds. In QBasic, OPEN, KILL and NAME raise it for a file name that DOS does not accept. A program can raise the number itself, with ERROR 64 in QB mode or Throw New RuntimeEr…",
-      "words": "runtimeerror message is then"
+      "text": "In QB mode, Open or Kill gets a file name that breaks the rules of the store. A name has 1 to 64 characters from A–Z, a–z, 0–9, _, - and ., and it does not start with .. A folder, a drive or a space inside the name is not allowed. A name in quotes that contains : is already compile error WB4102. Us…",
+      "words": "use plain such as notes txt"
     },
     {
       "id": "rt-67",
       "chapter": "runtime-errors",
       "kind": "rt",
       "title": "67 · Too many files",
-      "text": "No statement of this version raises this error. It belongs to the file statements of QBasic, which a later version of WasBas adds. In QBasic, OPEN raises it when too many files are open at once, or when the directory has no room for another file. A program can raise the number itself, with ERROR 67…",
-      "words": "qb mode throw new runtimeerror and message is then"
+      "text": "In QB mode, all 255 file numbers are open, and FreeFile has no free number left to give. Close the files that the program no longer needs with Close.",
+      "words": ""
     },
     {
       "id": "rt-91",
@@ -10606,8 +10750,8 @@
       "chapter": "differences",
       "kind": "section",
       "title": "Screen, sound and time",
-      "text": "QBasic chooses a screen mode with a number, as in SCREEN 12. WasBas has no numbered modes. Screen takes a size in pixels, as in Screen 320, 180, and screen describes the sizes that are allowed. QBasic chooses a screen mode with a number, as in SCREEN 12. WasBas has no numbered modes. Screen takes a…",
-      "words": "screenwidth screenheight describe graphics width statement is different it sets of columns text console 40 or 80 flip smooth animation there needs second page pcopy shows frame been drawn drawing games usually check timer draw on uses fixedstep for same purpose s sleep counts seconds not milliseconds 1 waits one millisecond qb section how its length clock ticks wave argument an optional freq duration beep two ideas but tone queued program goes at once loadsound playsound have counterpart"
+      "text": "QBasic chooses a screen mode with a number, as in SCREEN 12. The default dialect has no numbered modes. Screen takes a size in pixels, as in Screen 320, 180, and screen describes the sizes that are allowed. QB mode has QBasic's modes, as the section QB mode describes. QBasic chooses a screen mode w…",
+      "words": "screenwidth screenheight describe graphics width statement is different it sets of columns text console 40 or 80 flip smooth animation there needs second page pcopy wasbas shows frame been drawn drawing games usually check timer draw on uses fixedstep for same purpose sleep counts seconds not milliseconds 1 waits one millisecond how its length clock ticks wave argument an optional freq duration beep two ideas but tone queued program goes at once loadsound playsound have counterpart play plays music strings"
     },
     {
       "id": "differences--keyboard",
@@ -10647,7 +10791,7 @@
       "kind": "section",
       "title": "Numbers",
       "text": "In QB mode, INTEGER is the 16-bit type Short, and LONG is the 32-bit type Integer. Messages use these WasBas names, so a QB INTEGER variable appears as Short in a compile error. A program that contains a QB file runs with Option Checked On, unless its entry file says Option Checked Off. An INTEGER…",
-      "words": "result outside 32768 to 32767 then raises rt6 qbasic print str$ put space front of number not negative adds after each write neither single shows up 7 significant digits double between 1 has no 0 before point very large small e form or d for one rounding case differs rounds shortest decimal text half away from zero binary value when 8th digit 5 follows it 7th can differ by"
+      "words": "result outside 32768 to 32767 then raises rt6 qbasic print str$ put space front of number not negative adds after each write neither single shows up 7 significant digits double between 1 has no 0 before point very large small e form or d for one rounding case differs rounds shortest decimal text half away from zero binary value when 8th digit 5 follows it 7th can differ by two more cases division gives infinity where 11 still rt11 read into puts data item numeric rt13 may report syntax 2 instead"
     },
     {
       "id": "differences--print-using",
@@ -10663,23 +10807,47 @@
       "kind": "section",
       "title": "Waiting, keys and errors",
       "text": "SLEEP with a number above 0 waits that many seconds. In QBasic, a key press ends the wait early. In WasBas it does not. SLEEP without a number, and SLEEP 0, wait for a key and take it, so a later INKEY$ does not return that key. In QBasic, the key stays in the keyboard buffer. KEY ON and KEY OFF do…",
-      "words": "nothing because has no function line other statements give wb4103 or wb4104 common shared share variables within file as dim chain gives use chr$ string$ asc code page 437 character set of raise rt5 outside to 255 some functions are written basic prelude qb bas among them cls color input$ when one raises runtime error handler traps 3 99 console reports your under arrives at statement erl resume next work"
+      "words": "nothing because has no function line other statements give wb4103 or wb4104 common shared share variables within file as dim chain gives use chr$ string$ asc code page 437 character set of raise rt5 outside to 255 some functions are written basic prelude qb bas among them cls color input$ when one raises runtime error handler traps 3 99 console reports your under arrives at statement erl resume next work raised by test end loop such an overflow counter condition until those runtimeerror name names right array used seven subscripts would need more than 19 million elements rt7 while input graphics mode ide shows text answer picture comes back after enter draws question screen"
+    },
+    {
+      "id": "differences--graphics",
+      "chapter": "differences",
+      "kind": "section",
+      "title": "Graphics",
+      "text": "Modes. SCREEN takes the modes 0, 1, 2, 7, 9, 12 and 13. There are no screen pages, so SCREEN takes only the mode. Rejected forms. These give WB4105: PCOPY, VIEW, WINDOW and PMAP; the graphics GET and PUT; PAINT with a tile pattern, PALETTE USING and POINT(n). Frame sync. WAIT &H3DA, 8 shows the pic…",
+      "words": "picture waits for next of display qbasic demos run at rate each one counts as like flip ide every in 4 3 box text uses an by font drawn wasbas not vga card letters look different character code below 32 other than line feed carriage return tab draws hollow color indexes has blinking colours 16 to 31 255 come from s own default grey ramp blocks hues close but same set exact draw turns move 90 ta degrees scales it then rounds whole pixels long path small moves can end pixel away c stay until"
+    },
+    {
+      "id": "differences--sound",
+      "chapter": "differences",
+      "kind": "section",
+      "title": "Sound",
+      "text": "SOUND. SOUND counts its length in clock ticks of 1/18.2 seconds, as in QBasic. A frequency above 20000 Hz plays silence. QBasic raises error 5 above 32767. SOUND f, 0 plays nothing and does not stop a tone that is playing. Waiting. In MF mode, PLAY and SOUND wait only for their own notes, not for n…",
+      "words": "queued before mb has no buffer 32 so it never waits note or pause longer than one hour rt5 do x because wasbas varptr$ rejected forms gives wb4001 on off give wb4104 lines handler traps names line prelude qbsound bas under erl resume see your"
+    },
+    {
+      "id": "differences--files-and-saved-data",
+      "chapter": "differences",
+      "kind": "section",
+      "title": "Files and saved data",
+      "text": "The store. Files live in the program's store, not on a disk. Each project has one store of at most 1,048,576 characters, shared with SaveData. The IDE saves it in .wasbas/save/store.json in the project folder. A headless run, an example preview and the agent's run start with an empty store and keep…",
+      "words": "nothing file names name to 64 from z 0 9 _ does ignores case there are no folders drives or devices quotes gives wb4102 computed raises rt64 text only random binary get put field lset rset seek lock unlock loc mkx$ cvx functions give line ends lengths print lf alone input drops cr before lof counts utf 16 units bytes closing eof close number that is open opened for writing rt54 comma after n required write without wb1010 when writes count written closed saving runner sends aurago twice second end so up half changes lost cut off by window damaged makes runs console shows hint until fixed deleted read desktop"
     },
     {
       "id": "differences--qbasic-features-that-qb-mode-rejects",
       "chapter": "differences",
       "kind": "section",
       "title": "QBasic features that QB mode rejects",
-      "text": "QB mode reports these QBasic features with the codes below. The program does not run until you remove them. The features that give WB4001 come with a later version of WasBas. Feature Diagnostic Use instead PEEK, POKE, INP, OUT, WAIT, DEF SEG, BLOAD, BSAVE, VARPTR, VARSEG, SADD, SETMEM WB4101 Variab…",
-      "words": "variables and arrays call absolute interrupt interruptx sub or function in basic shell chain environ files chdir mkdir rmdir name wb4103 modules project as describes clear tron troff ioctl view print $include statement put shared code module key n text list date$ time$ pen strig stick inkey$ for keys rest environ$ command$ fre erdev erdev$ ioctl$ csrlin pos variable your own on timer play com uevent wb4104 loop checks other event switches multi line fn exit end wb4107 single lprint using width lpos wb4108 screen pset preset circle paint draw palette window pcopy point pmap default dialect drawing sound beep open close get field lset rset seek lock unlock kill write data read fixed eof lof loc freefile mki$ mkl$ mks$ mkd$ cvi cvl cvs cvd section compile errors has an entry each"
+      "text": "QB mode reports these QBasic features with the codes below. The program does not run until you remove them. Feature Diagnostic Use instead PEEK, POKE, INP, OUT, WAIT (except WAIT &H3DA, 8), DEF SEG, BLOAD, BSAVE, VARPTR, VARSEG, SADD, SETMEM WB4101 Variables and arrays of the program CALL ABSOLUTE,…",
+      "words": "interrupt interruptx a sub or function in basic shell chain environ files chdir mkdir rmdir name wb4103 modules project as describes clear tron troff ioctl view print $include statement put shared code module key n text list date$ time$ pen strig stick inkey$ for keys rest environ$ command$ fre erdev erdev$ ioctl$ csrlin pos variable your own on timer play com uevent wb4104 loop checks other event switches multi line fn exit end wb4107 single lprint using width lpos wb4108 screen pages pcopy window pmap graphics get paint tiles palette point wb4105 one pixel coordinates each frame open random binary access lock len form o 1 quotes wb4102 input output append field lset rset seek unlock loc mki$ mkl$ mks$ mkd$ cvi cvl cvs cvd write savedata wb4001 time music section compile errors has an entry"
     },
     {
       "id": "differences--not-supported-in-this-version",
       "chapter": "differences",
       "kind": "section",
       "title": "Not supported in this version",
-      "text": "These features are read by the checker and reported with WB4001 or WB4004. The program stops at the compile error and does not run. Remove the feature or write its replacement from the list. The features reported with WB4004 work in QB mode, so '$DIALECT: QB on line 1 is the other way out for them.…",
-      "words": "diagnostic use instead gosub return to a sub function goto select case an if block resume try catch type suffix declared name such as dim total option base arrays that start index 0 of except $ string builtin variable s assigning whole array another assignment loop copies elements initial value fixed size initializer assign after addressof handles event raiseevent withevents word procedures class members using synclock plain statements object module namespace structure top level declarations friend shadows overloads notoverridable writeonly default access section errors describes"
+      "text": "These features are read by the checker and reported with WB1010, WB4001 or WB4004. The program stops at the compile error and does not run. Remove the feature or write its replacement from the list. The features reported with WB4004 work in QB mode, so '$DIALECT: QB on line 1 is the other way out f…",
+      "words": "for them diagnostic use instead gosub return to a sub function goto select case an if block resume try catch type suffix declared name such as dim total option base arrays that start index 0 of except $ string builtin variable s assigning whole array another assignment loop copies elements initial value fixed size initializer assign after addressof handles event raiseevent withevents word procedures class members using synclock plain statements object module namespace structure top level declarations friend shadows overloads notoverridable writeonly default access statement whose first argument begins parenthesis locate y x put row apply point parentheses pset preset circle paint which part those section errors describes"
     },
     {
       "id": "glossary",

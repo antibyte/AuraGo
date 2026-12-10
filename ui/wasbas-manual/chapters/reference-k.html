@@ -1,6 +1,6 @@
 <article class="wbm-chapter" data-chapter="reference-k" data-part="reference">
-<header class="wbm-chapter-head"><p class="wbm-chapter-label">Reference K</p><h1 id="reference-k">Key to KeyHit</h1><p class="wbm-chapter-summary">The QB statement Key and the keyboard builtins KeyDown and KeyHit, with their forms, key codes, rules and examples.</p></header>
-<p>This part of the reference covers the QB statement <code>Key</code> and the two keyboard builtins whose name starts with K. The
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Reference K</p><h1 id="reference-k">Key to Kill</h1><p class="wbm-chapter-summary">The QB statements Key and Kill and the keyboard builtins KeyDown and KeyHit, with their forms, key codes, rules and examples.</p></header>
+<p>This part of the reference covers the QB statements <code>Key</code> and <code>Kill</code> and the two keyboard builtins whose name starts with K. The
 builtins take a key code, and the codes are named with constants that start with <code>KEY_</code>. The complete list of key
 codes is in <a class="wbm-xref" href="#keys-colors" data-anchor="keys-colors">keys-colors</a>. Each entry gives the form, the rules and an example.</p>
 <section class="wbm-entry" data-anchor="ref-key">
@@ -149,5 +149,39 @@ A hit: False</pre>
 </figure>
 <h4 id="ref-keyhit--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-keydown" data-anchor="ref-keydown">KeyDown</a> · <a class="wbm-xref" href="#ref-inkey" data-anchor="ref-inkey">InKey</a> · <a class="wbm-xref" href="#ref-mousehit" data-anchor="ref-mousehit">MouseHit</a> · <a class="wbm-xref" href="#ref-joydown" data-anchor="ref-joydown">JoyDown</a> · <a class="wbm-xref" href="#keys-colors" data-anchor="keys-colors">keys-colors</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-kill">
+<h2 id="ref-kill">Kill</h2>
+<p><em>Statement</em></p>
+<pre class="wbm-syntax">Kill <var>name</var></pre>
+<p>In QB mode, deletes the file <em>name</em> from the program's store.</p>
+<h4 id="ref-kill--parameters">Parameters</h4>
+<ul>
+<li><em>name</em> — the file name, with the rules of <a class="wbm-xref" href="#ref-open" data-anchor="ref-open">Open</a>.</li>
+</ul>
+<h4 id="ref-kill--errors">Errors</h4>
+<ul>
+<li>Runtime error 53 (File not found) when there is no such file. See <a class="wbm-xref" href="#rt-53" data-anchor="rt-53">rt53</a>.</li>
+<li>Runtime error 55 (File already open) when the file is open. See <a class="wbm-xref" href="#rt-55" data-anchor="rt-55">rt55</a>.</li>
+<li>Runtime error 64 (Bad file name) for a name that breaks the rules of <a class="wbm-xref" href="#ref-open" data-anchor="ref-open">Open</a>. See <a class="wbm-xref" href="#rt-64" data-anchor="rt-64">rt64</a>.</li>
+<li>Compile error <a class="wbm-xref" href="#wb-4102" data-anchor="wb-4102">WB4102</a> for a name in quotes that contains <code>:</code>, such as a drive.</li>
+</ul>
+<h4 id="ref-kill--remarks">Remarks</h4>
+<ul>
+<li>QBasic's <code>KILL</code> takes wildcards such as <code>*.TXT</code>. WasBas's does not, because <code>*</code> is not allowed in a name.</li>
+</ul>
+<h4 id="ref-kill--example">Example</h4>
+<figure class="wbm-example" data-example="reference-k-6" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example K.6</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
+<span class="hl-com">' After KILL the file is gone, so opening it for INPUT fails</span>
+OPEN <span class="hl-str">&quot;old.txt&quot;</span> <span class="hl-kw">FOR</span> OUTPUT <span class="hl-kw">AS</span> #<span class="hl-num">1</span>
+CLOSE #<span class="hl-num">1</span>
+KILL <span class="hl-str">&quot;old.txt&quot;</span>
+OPEN <span class="hl-str">&quot;old.txt&quot;</span> <span class="hl-kw">FOR</span> <span class="hl-kw">INPUT</span> <span class="hl-kw">AS</span> #<span class="hl-num">1</span></code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-53" data-anchor="rt-53">Error 53</a>: File not found.</p>
+</figure>
+<h4 id="ref-kill--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-open" data-anchor="ref-open">Open</a> · <a class="wbm-xref" href="#ref-close" data-anchor="ref-close">Close</a> · <a class="wbm-xref" href="#ref-deletedata" data-anchor="ref-deletedata">DeleteData</a></p>
 </section>
 </article>

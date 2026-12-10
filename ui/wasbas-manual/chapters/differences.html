@@ -132,11 +132,12 @@ statement, as in QBasic.</p>
 <p>The <code>STATIC</code> statement in QBasic takes no initial value. In WasBas, a <code>Static</code> variable takes a constant as its initial
 value.</p>
 <h3 id="differences--screen-sound-and-time">Screen, sound and time</h3>
-<p>QBasic chooses a screen mode with a number, as in <code>SCREEN 12</code>. WasBas has no numbered modes. <code>Screen</code> takes a size in pixels,
-as in <code>Screen 320, 180</code>, and <a class="wbm-xref" href="#screen" data-anchor="screen">screen</a> describes the sizes that are allowed.</p>
+<p>QBasic chooses a screen mode with a number, as in <code>SCREEN 12</code>. The default dialect has no numbered modes. <code>Screen</code> takes
+a size in pixels, as in <code>Screen 320, 180</code>, and <a class="wbm-xref" href="#screen" data-anchor="screen">screen</a> describes the sizes that are allowed. QB mode has QBasic's
+modes, as the section <em>QB mode</em> describes.</p>
 <aside class="wbm-callout wbm-callout-qbasic">
 <p class="wbm-callout-title">QBasic and VB</p>
-<p>QBasic chooses a screen mode with a number, as in <code>SCREEN 12</code>. WasBas has no numbered modes. <code>Screen</code> takes a size in pixels,
+<p>QBasic chooses a screen mode with a number, as in <code>SCREEN 12</code>. The default dialect has no numbered modes. <code>Screen</code> takes a size in pixels,
 and <code>ScreenWidth</code> and <code>ScreenHeight</code> describe the graphics screen. The <code>Width</code> statement is different: it sets the number of
 columns of the text console, 40 or 80.</p>
 </aside>
@@ -147,7 +148,8 @@ page. WasBas uses <code>FixedStep</code> and <code>Flip</code> for the same purp
 In QB mode, <code>SLEEP</code> counts seconds, as in QBasic. The section <em>QB mode</em> describes how it waits there.</p>
 <p>QBasic's <code>SOUND</code> takes its length in clock ticks, not milliseconds, and it has no wave argument. WasBas's <code>Sound</code> takes
 milliseconds and an optional wave. QBasic has <code>SOUND freq, duration</code> and <code>BEEP</code>. WasBas has the same two ideas as <code>Sound</code>
-and <code>Beep</code>, but a tone is queued, and the program goes on at once. <code>LoadSound</code> and <code>PlaySound</code> have no QBasic counterpart.</p>
+and <code>Beep</code>, but a tone is queued, and the program goes on at once. <code>LoadSound</code> and <code>PlaySound</code> have no QBasic counterpart.
+In QB mode, <code>SOUND</code> counts clock ticks and <code>PLAY</code> plays music strings, as in QBasic.</p>
 <h3 id="differences--keyboard">Keyboard</h3>
 <p>QBasic reads the keyboard with <code>INKEY$</code>, which returns the character or the two-character code of an extended key. WasBas
 has <code>InKey</code> for this, and its codes match the QBasic codes of the arrow and function keys. QBasic has no <code>KeyDown</code>; WasBas
@@ -202,6 +204,11 @@ has no 0 before the point. Very large and very small numbers use the <code>E</co
 <p>One rounding case differs. WasBas rounds the shortest decimal text of a <code>SINGLE</code> to 7 digits, half away from zero.
 QBasic rounds the binary value. When the 8th significant digit of that text is a 5 and no digit follows it, the 7th
 digit can differ by one from QBasic.</p>
+<p>Two more number cases differ:</p>
+<ul>
+<li><strong>Division by zero.</strong> <code>1 / 0</code> gives an infinity, where QBasic raises error 11 (Division by zero). <code>\</code> by zero still raises <a class="wbm-xref" href="#rt-11" data-anchor="rt-11">rt11</a>.</li>
+<li><strong><code>READ</code> of text into a number.</strong> When <code>READ</code> puts a <code>DATA</code> item that is not a number into a numeric variable, it raises <a class="wbm-xref" href="#rt-13" data-anchor="rt-13">rt13</a>. QBasic may report a syntax error (2) instead.</li>
+</ul>
 <h3 id="differences--print-using">PRINT USING</h3>
 <p><code>PRINT USING</code> takes QBasic's format strings. A number that does not fit its field prints with <code>%</code> in front of it, as
 in QBasic. A numeric field with more than 24 digit places raises <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a>, and so does a format string without any
@@ -231,10 +238,88 @@ for a code outside 0 to 255.</li>
 <code>CLS</code>, <code>COLOR</code>, <code>STRING$</code> and <code>INPUT$</code>. When one of them raises a runtime error and no handler traps it, as
 <code>CLS 3</code> or <code>COLOR 99</code> does, the console reports the line in <code>@prelude/qb.bas</code>, not your line. Under <code>ON ERROR</code>,
 the error arrives at your statement, so <code>ERL</code>, <code>RESUME</code> and <code>RESUME NEXT</code> work on your line.</li>
+<li>Some errors are raised by the test at the end of a loop, such as an overflow of the counter at <code>NEXT</code> or an error in
+the condition of <code>LOOP UNTIL</code>. For those, the console and <code>RuntimeError.Line</code> name the line of the <code>DO</code> or the
+<code>FOR</code>. <code>ERL</code> names the right line.</li>
+<li>An array used without <code>DIM</code> with seven subscripts would need more than 19 million elements. It raises <a class="wbm-xref" href="#rt-7" data-anchor="rt-7">rt7</a>, and
+the error names line 0.</li>
+<li>While <code>INPUT</code> or <code>LINE INPUT</code> waits in a graphics mode, the IDE shows the text console with the answer line, and the
+picture comes back after Enter. QBasic draws the question on the graphics screen.</li>
+</ul>
+<h3 id="differences--graphics">Graphics</h3>
+<ul>
+<li><strong>Modes.</strong> <code>SCREEN</code> takes the modes 0, 1, 2, 7, 9, 12 and 13. There are no screen pages, so <code>SCREEN</code> takes only the
+mode.</li>
+<li><strong>Rejected forms.</strong> These give <a class="wbm-xref" href="#wb-4105" data-anchor="wb-4105">WB4105</a>:
+<ul>
+<li><code>PCOPY</code>, <code>VIEW</code>, <code>WINDOW</code> and <code>PMAP</code>;</li>
+<li>the graphics <code>GET</code> and <code>PUT</code>;</li>
+<li><code>PAINT</code> with a tile pattern, <code>PALETTE USING</code> and <code>POINT(n)</code>.</li>
+</ul>
+</li>
+<li><strong>Frame sync.</strong> <code>WAIT &amp;H3DA, 8</code> shows the picture and waits for the next frame of the display, so QBasic demos run at
+the display rate. Each one counts as a frame, like <code>Flip</code>.</li>
+<li><strong>Display.</strong> The IDE shows every mode in a 4:3 box.</li>
+<li><strong>Text.</strong> Text in graphics modes uses an 8 by 8 font drawn for WasBas, not the font of the VGA card, so letters look
+different.
+<ul>
+<li>A character code below 32, other than line feed, carriage return and tab, draws a hollow box.</li>
+<li><code>COLOR</code> takes palette indexes and has no blinking colours 16 to 31.</li>
+</ul>
+</li>
+<li><strong>SCREEN 13 colours.</strong> Colours 16 to 255 come from WasBas's own default palette: a grey ramp and blocks of hues, close
+to the VGA default but not the same. Set exact colours with <a class="wbm-xref" href="#ref-palette" data-anchor="ref-palette">Palette</a>.</li>
+<li><strong>DRAW.</strong> <a class="wbm-xref" href="#ref-draw" data-anchor="ref-draw">Draw</a> turns each move by A·90 + TA degrees and scales it by S/4. It then rounds the move to whole pixels,
+so a long path of small moves can end a pixel away from QBasic's. <code>C</code>, <code>S</code>, <code>A</code> and <code>TA</code> stay set until the next
+<code>SCREEN</code>.</li>
+</ul>
+<h3 id="differences--sound">Sound</h3>
+<ul>
+<li><strong>SOUND.</strong> <code>SOUND</code> counts its length in clock ticks of 1/18.2 seconds, as in QBasic.
+<ul>
+<li>A frequency above 20000 Hz plays silence. QBasic raises error 5 above 32767.</li>
+<li><code>SOUND f, 0</code> plays nothing and does not stop a tone that is playing.</li>
+</ul>
+</li>
+<li><strong>Waiting.</strong> In <code>MF</code> mode, <code>PLAY</code> and <code>SOUND</code> wait only for their own notes, not for notes queued before in <code>MB</code> mode.
+<code>MB</code> has no buffer of 32 notes, so it never waits.</li>
+<li><strong>Error 5.</strong> A note or pause longer than one hour raises <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a>. So do <code>X</code> and <code>=</code>, because WasBas has no <code>VARPTR$</code>.</li>
+<li><strong>Rejected forms.</strong> <code>PLAY(n)</code> gives <a class="wbm-xref" href="#wb-4001" data-anchor="wb-4001">WB4001</a>. <code>ON PLAY</code>, <code>PLAY ON</code>, <code>PLAY OFF</code> and <code>PLAY STOP</code> give <a class="wbm-xref" href="#wb-4104" data-anchor="wb-4104">WB4104</a>.</li>
+<li><strong>Error lines.</strong> A sound error that no <code>ON ERROR</code> handler traps names a line of <code>@prelude/qbsound.bas</code>. Under
+<code>ON ERROR</code>, <code>ERL</code> and <code>RESUME</code> see your line.</li>
+</ul>
+<h3 id="differences--files-and-saved-data">Files and saved data</h3>
+<ul>
+<li><strong>The store.</strong> Files live in the program's store, not on a disk.
+<ul>
+<li>Each project has one store of at most 1,048,576 characters, shared with <a class="wbm-xref" href="#ref-savedata" data-anchor="ref-savedata">SaveData</a>.</li>
+<li>The IDE saves it in <code>.wasbas/save/store.json</code> in the project folder.</li>
+<li>A headless run, an example preview and the agent's <code>run</code> start with an empty store and keep nothing.</li>
+</ul>
+</li>
+<li><strong>File names.</strong> A file name has 1 to 64 characters from <code>A</code>–<code>Z</code>, <code>a</code>–<code>z</code>, <code>0</code>–<code>9</code>, <code>_</code>, <code>-</code> and <code>.</code>, does not start
+with <code>.</code>, and ignores case. There are no folders, drives or devices: a name in quotes with <code>:</code> gives <a class="wbm-xref" href="#wb-4102" data-anchor="wb-4102">WB4102</a>,
+and a computed one raises <a class="wbm-xref" href="#rt-64" data-anchor="rt-64">rt64</a>.</li>
+<li><strong>Text files only.</strong> <code>RANDOM</code>, <code>BINARY</code>, <code>GET #</code>, <code>PUT #</code>, <code>FIELD</code>, <code>LSET</code>, <code>RSET</code>, <code>SEEK</code>, <code>LOCK</code>, <code>UNLOCK</code>, <code>LOC</code>
+and the <code>MKx$</code> and <code>CVx</code> functions give <a class="wbm-xref" href="#wb-4102" data-anchor="wb-4102">WB4102</a>.</li>
+<li><strong>Line ends and lengths.</strong> <code>PRINT #</code> ends a line with LF alone, and <code>LINE INPUT #</code> drops a CR before the LF. <a class="wbm-xref" href="#ref-lof" data-anchor="ref-lof">Lof</a>
+counts characters (UTF-16 units), not bytes.</li>
+<li><strong>Closing and EOF.</strong> <code>CLOSE</code> of a number that is not open does nothing. <a class="wbm-xref" href="#ref-eof" data-anchor="ref-eof">Eof</a> of a file opened for writing raises
+<a class="wbm-xref" href="#rt-54" data-anchor="rt-54">rt54</a>.</li>
+<li><strong>The comma.</strong> The comma after <code>#n</code> is required in <code>PRINT #</code>, <code>WRITE #</code>, <code>INPUT #</code> and <code>LINE INPUT #</code>. Without it,
+the line is <a class="wbm-xref" href="#wb-1010" data-anchor="wb-1010">WB1010</a>.</li>
+<li><strong>When writes count.</strong> Text written to a file counts in the store when the file is closed or the program ends.</li>
+<li><strong>Saving in the IDE.</strong>
+<ul>
+<li>The runner sends the store to AuraGo at most twice a second and at the end of the run. So up to half a second of
+changes is lost when a run is cut off, for example by closing the window.</li>
+<li>A damaged <code>store.json</code> makes runs start empty, and the console shows a hint until the file is fixed or deleted.</li>
+<li>On a read-only desktop, the store is not saved.</li>
+</ul>
+</li>
 </ul>
 <h3 id="differences--qbasic-features-that-qb-mode-rejects">QBasic features that QB mode rejects</h3>
-<p>QB mode reports these QBasic features with the codes below. The program does not run until you remove them. The
-features that give WB4001 come with a later version of WasBas.</p>
+<p>QB mode reports these QBasic features with the codes below. The program does not run until you remove them.</p>
 <div class="wbm-table-wrap"><table class="wbm-table">
 <thead>
 <tr>
@@ -245,7 +330,7 @@ features that give WB4001 come with a later version of WasBas.</p>
 </thead>
 <tbody>
 <tr>
-<td><code>PEEK</code>, <code>POKE</code>, <code>INP</code>, <code>OUT</code>, <code>WAIT</code>, <code>DEF SEG</code>, <code>BLOAD</code>, <code>BSAVE</code>, <code>VARPTR</code>, <code>VARSEG</code>, <code>SADD</code>, <code>SETMEM</code></td>
+<td><code>PEEK</code>, <code>POKE</code>, <code>INP</code>, <code>OUT</code>, <code>WAIT</code> (except <code>WAIT &amp;H3DA, 8</code>), <code>DEF SEG</code>, <code>BLOAD</code>, <code>BSAVE</code>, <code>VARPTR</code>, <code>VARSEG</code>, <code>SADD</code>, <code>SETMEM</code></td>
 <td>WB4101</td>
 <td>Variables and arrays of the program</td>
 </tr>
@@ -280,7 +365,7 @@ features that give WB4001 come with a later version of WasBas.</p>
 <td>A loop that checks <code>INKEY$</code> or <code>TIMER</code></td>
 </tr>
 <tr>
-<td><code>TIMER ON</code>, <code>KEY(n) ON</code>, <code>COM(n)</code>, <code>STRIG(n)</code> and the other event switches</td>
+<td><code>TIMER ON</code>, <code>PLAY ON</code>, <code>KEY(n) ON</code>, <code>COM(n)</code>, <code>STRIG(n)</code> and the other event switches</td>
 <td>WB4104</td>
 <td>A loop that checks <code>INKEY$</code> or <code>TIMER</code></td>
 </tr>
@@ -295,30 +380,30 @@ features that give WB4001 come with a later version of WasBas.</p>
 <td><code>PRINT</code> and <code>PRINT USING</code></td>
 </tr>
 <tr>
-<td><code>SCREEN</code>, <code>PSET</code>, <code>PRESET</code>, <code>CIRCLE</code>, <code>PAINT</code>, <code>DRAW</code>, <code>PALETTE</code>, <code>VIEW</code>, <code>WINDOW</code>, <code>PCOPY</code>, <code>POINT</code>, <code>PMAP</code></td>
-<td>WB4001</td>
-<td>The default dialect, as <a class="wbm-xref" href="#drawing" data-anchor="drawing">drawing</a> describes</td>
+<td><code>SCREEN</code> pages, <code>PCOPY</code>, <code>VIEW</code>, <code>WINDOW</code>, <code>PMAP</code>, the graphics <code>GET</code> and <code>PUT</code>, <code>PAINT</code> tiles, <code>PALETTE USING</code>, <code>POINT(n)</code></td>
+<td>WB4105</td>
+<td>One screen with pixel coordinates, and <a class="wbm-xref" href="#ref-wait" data-anchor="ref-wait">Wait</a> for each frame</td>
 </tr>
 <tr>
-<td><code>SOUND</code>, <code>PLAY</code></td>
-<td>WB4001</td>
-<td><code>Sound</code> and <code>Beep</code> in the default dialect</td>
+<td><code>OPEN</code> with <code>RANDOM</code>, <code>BINARY</code>, <code>ACCESS</code>, <code>LOCK</code> or <code>LEN =</code>, the form <code>OPEN &quot;O&quot;, #1, name</code>, a name in quotes with <code>:</code></td>
+<td>WB4102</td>
+<td>Text files <code>FOR INPUT</code>, <code>OUTPUT</code> or <code>APPEND</code></td>
 </tr>
 <tr>
-<td><code>OPEN</code>, <code>CLOSE</code>, <code>GET</code>, <code>PUT</code>, <code>FIELD</code>, <code>LSET</code>, <code>RSET</code>, <code>SEEK</code>, <code>LOCK</code>, <code>UNLOCK</code>, <code>KILL</code>, <code>WRITE #</code></td>
-<td>WB4001</td>
-<td><code>DATA</code> and <code>READ</code> for fixed data</td>
+<td><code>GET #</code>, <code>PUT #</code>, <code>FIELD</code>, <code>LSET</code>, <code>RSET</code>, <code>SEEK</code>, <code>LOCK</code>, <code>UNLOCK</code>, <code>LOC</code>, <code>MKI$</code>, <code>MKL$</code>, <code>MKS$</code>, <code>MKD$</code>, <code>CVI</code>, <code>CVL</code>, <code>CVS</code>, <code>CVD</code></td>
+<td>WB4102</td>
+<td><code>WRITE #</code> and <code>INPUT #</code>, or <a class="wbm-xref" href="#ref-savedata" data-anchor="ref-savedata">SaveData</a></td>
 </tr>
 <tr>
-<td><code>EOF</code>, <code>LOF</code>, <code>LOC</code>, <code>FREEFILE</code>, <code>MKI$</code>, <code>MKL$</code>, <code>MKS$</code>, <code>MKD$</code>, <code>CVI</code>, <code>CVL</code>, <code>CVS</code>, <code>CVD</code></td>
+<td>The function <code>PLAY(n)</code></td>
 <td>WB4001</td>
-<td>A later version of WasBas</td>
+<td>Time the music with <code>TIMER</code></td>
 </tr>
 </tbody>
 </table></div>
 <p>Section <a class="wbm-xref" href="#compile-errors" data-anchor="compile-errors">compile-errors</a> has an entry for each of these codes.</p>
 <h2 id="differences--not-supported-in-this-version">Not supported in this version</h2>
-<p>These features are read by the checker and reported with WB4001 or WB4004. The program stops at the compile error and
+<p>These features are read by the checker and reported with WB1010, WB4001 or WB4004. The program stops at the compile error and
 does not run. Remove the feature or write its replacement from the list. The features reported with WB4004 work in QB
 mode, so <code>'$DIALECT: QB</code> on line 1 is the other way out for them.</p>
 <div class="wbm-table-wrap"><table class="wbm-table">
@@ -390,7 +475,14 @@ mode, so <code>'$DIALECT: QB</code> on line 1 is the other way out for them.</p>
 <td>WB4001, the word</td>
 <td>The default access, or remove the word</td>
 </tr>
+<tr>
+<td>A statement whose first argument begins with a parenthesis, such as <code>LOCATE (y) + 1, x</code></td>
+<td>WB1010</td>
+<td>Put the value in a variable first, or write <code>LOCATE y + 1, x</code></td>
+</tr>
 </tbody>
 </table></div>
+<p>The WB1010 row does not apply to the point in parentheses of <code>PSET</code>, <code>PRESET</code>, <code>LINE</code>, <code>CIRCLE</code> and <code>PAINT</code>, which is
+part of those statements.</p>
 <p>Section <a class="wbm-xref" href="#compile-errors" data-anchor="compile-errors">compile-errors</a> describes WB4001 and the other compile errors.</p>
 </article>

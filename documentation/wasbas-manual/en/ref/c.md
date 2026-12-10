@@ -519,6 +519,16 @@ Circle 240, 90, 25, RGB(200, 60, 200)
 Flip
 ```
 
+#### QB mode
+```syntax
+Circle [Step] (*x*, *y*), *radius* [, [*color*] [, [*start*] [, [*end*] [, *aspect*]]]]
+```
+In a QB file, `CIRCLE` draws an outline on the screen of [[Screen]] in a palette colour.
+- *start* and *end* are angles in radians, counter-clockwise from the right. A negative angle also draws a line from
+  the centre to the arc.
+- *aspect* is the height divided by the width. The default makes a round circle on a 4:3 screen, 5/6 in SCREEN 13.
+- A negative radius or aspect raises [[rt5]]. The example of [[Screen]] draws a circle and an arc.
+
 #### See also
 [[Ellipse]] · [[Rect]] · [[Triangle]] · [[RGB]] · [[drawing-commands]]
 
@@ -654,6 +664,48 @@ population / 2 = 1500000000
 
 #### See also
 [[CInt]] · [[CDbl]] · [[Long]] · [[Int]] · [[CType]]
+
+## Close {#ref-close}
+
+*Statement*
+
+```syntax
+Close
+Close [#]*n* [, [#]*n*]...
+```
+
+In QB mode, closes the files that [[Open]] opened under the numbers *n*. `CLOSE` with no number, or `CLOSE 0`, closes
+every open file.
+
+#### Parameters
+- *n* — a file number from 1 to 255. The `#` is optional.
+
+#### Errors
+- None. A number that is not open, or that lies outside 1 to 255, is ignored.
+
+#### Remarks
+- What the program wrote to a file counts in the store when the file is closed. The end of the program closes every
+  file.
+- After `CLOSE`, the number is free again for [[Open]] and [[FreeFile]].
+
+#### Example
+```basic
+'$DIALECT: QB
+' CLOSE frees number 1, so OPEN can use it again
+OPEN "a.txt" FOR OUTPUT AS #1
+PRINT #1, "one"
+CLOSE #1
+OPEN "a.txt" FOR INPUT AS #1
+LINE INPUT #1, s$
+CLOSE
+PRINT s$
+```
+```output
+one
+```
+
+#### See also
+[[Open]] · [[FreeFile]] · [[Kill]] · [[differences]]
 
 ## Cls {#ref-cls}
 

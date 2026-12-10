@@ -1,8 +1,44 @@
 <article class="wbm-chapter" data-chapter="reference-w" data-part="reference">
-<header class="wbm-chapter-head"><p class="wbm-chapter-label">Reference W</p><h1 id="reference-w">Wend to Write</h1><p class="wbm-chapter-summary">The While loop, its closing keyword Wend, the Width statement and the QB statement Write, with their forms, rules and examples.</p></header>
-<p>This part of the reference covers the <code>While … Wend</code> loop with its closing keyword <code>Wend</code>, the <code>Width</code> statement that
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Reference W</p><h1 id="reference-w">Wait to Write</h1><p class="wbm-chapter-summary">The QB frame sync Wait, the While loop, its closing keyword Wend, the Width statement and the QB statement Write, with their forms, rules and examples.</p></header>
+<p>This part of the reference covers the frame sync <code>Wait</code> of QB mode, the <code>While … Wend</code> loop with its closing keyword <code>Wend</code>, the <code>Width</code> statement that
 sets the size of the text screen, and the <code>Write</code> statement of QB mode. Each entry gives the form, the rules and an
 example.</p>
+<section class="wbm-entry" data-anchor="ref-wait">
+<h2 id="ref-wait">Wait</h2>
+<p><em>Statement</em></p>
+<pre class="wbm-syntax">Wait &amp;H3DA, 8 <span class="wbm-opt">[, <var>x</var>]</span></pre>
+<p>In QB mode, <code>WAIT &amp;H3DA, 8</code> is the frame sync of QBasic demos. It shows the frame drawn so far and waits for the next
+frame of the display, like <a class="wbm-xref" href="#ref-flip" data-anchor="ref-flip">Flip</a>. Put one at the end of each frame of an animation.</p>
+<h4 id="ref-wait--parameters">Parameters</h4>
+<ul>
+<li><em>x</em> — optional. When bit 3 of <em>x</em> is set, as in <code>WAIT &amp;H3DA, 8, 8</code>, the statement returns at once. QBasic programs
+pair that line with a plain <code>WAIT &amp;H3DA, 8</code>, so the pair waits for one frame.</li>
+</ul>
+<h4 id="ref-wait--errors">Errors</h4>
+<ul>
+<li>Compile error <a class="wbm-xref" href="#wb-4101" data-anchor="wb-4101">WB4101</a> for every other form of <code>WAIT</code>, which reads a hardware port in QBasic. The port must be
+written as <code>&amp;H3DA</code> or <code>986</code>, and the mask as <code>8</code>.</li>
+</ul>
+<h4 id="ref-wait--remarks">Remarks</h4>
+<ul>
+<li>Each <code>WAIT &amp;H3DA, 8</code> counts as a frame, like <code>Flip</code>, so a headless run with a frame limit stops after that many.</li>
+<li>It also works in SCREEN 0, where it only waits.</li>
+</ul>
+<h4 id="ref-wait--example">Example</h4>
+<figure class="wbm-example" data-example="reference-w-1" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A bar that grows in each frame</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
+<span class="hl-com">' Thirty frames: each one adds a piece to the bar, shows it and waits for the next frame</span>
+<span class="hl-fn">SCREEN</span> <span class="hl-num">13</span>
+<span class="hl-kw">FOR</span> f% <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">TO</span> <span class="hl-num">30</span>
+    <span class="hl-kw">LINE</span> (f% <span class="hl-op">*</span> <span class="hl-num">10</span>, <span class="hl-num">90</span>)<span class="hl-op">-</span>(f% <span class="hl-op">*</span> <span class="hl-num">10</span> <span class="hl-op">+</span> <span class="hl-num">9</span>, <span class="hl-num">110</span>), <span class="hl-num">10</span>, BF
+    WAIT <span class="hl-num">&amp;H3DA</span>, <span class="hl-num">8</span>
+<span class="hl-kw">NEXT</span> f%</code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-d21b7e9933e9dbca.png" alt="Screenshot of A bar that grows in each frame" width="320" height="200">
+</figure>
+<h4 id="ref-wait--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-flip" data-anchor="ref-flip">Flip</a> · <a class="wbm-xref" href="#ref-screen" data-anchor="ref-screen">Screen</a> · <a class="wbm-xref" href="#wb-4101" data-anchor="wb-4101">WB4101</a></p>
+</section>
 <section class="wbm-entry" data-anchor="ref-wend">
 <h2 id="ref-wend">Wend</h2>
 <p><em>Keyword</em></p>
@@ -19,8 +55,8 @@ Wend</pre>
 <li>The <code>Do While … Loop</code> form in <a class="wbm-xref" href="#ref-do" data-anchor="ref-do">Do</a> does the same work, and closes with <code>Loop</code>.</li>
 </ul>
 <h4 id="ref-wend--example">Example</h4>
-<figure class="wbm-example" data-example="reference-w-1" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.1</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-w-2" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.2</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Wend closes the loop; the program goes on after it</span>
 <span class="hl-kw">Dim</span> seconds <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">3</span>
 <span class="hl-kw">While</span> seconds <span class="hl-op">&gt;</span> <span class="hl-num">0</span>
@@ -71,8 +107,8 @@ all when the condition is false from the start.</p>
 <code>End While</code> instead of <code>Wend</code>.</p>
 </aside>
 <h4 id="ref-while--example">Example</h4>
-<figure class="wbm-example" data-example="reference-w-2" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.2</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-w-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.3</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Halve a value until the loop has halved it three times; Exit While stops it early</span>
 <span class="hl-kw">Dim</span> value <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">100</span>
 <span class="hl-kw">Dim</span> halvings <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
@@ -119,8 +155,8 @@ the last column of the screen starts a new line instead. With 40 columns the zon
 <p>QBasic's <code>WIDTH</code> also sets the columns and the lines of the text screen, with the same kind of values.</p>
 </aside>
 <h4 id="ref-width--example">Example</h4>
-<figure class="wbm-example" data-example="reference-w-3" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.3</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-w-4" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.4</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Width 40 gives a narrower text screen; a comma starts a new line after the third zone</span>
 <span class="hl-fn">Width</span> <span class="hl-num">40</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;a&quot;</span>, <span class="hl-str">&quot;b&quot;</span>, <span class="hl-str">&quot;c&quot;</span>, <span class="hl-str">&quot;d&quot;</span>
@@ -129,8 +165,8 @@ the last column of the screen starts a new line instead. With 40 columns the zon
 d
 ready</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-w-4" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.4</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-w-5" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.5</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Only 40 and 80 columns exist, so 60 stops the program</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;before&quot;</span>
 <span class="hl-fn">Width</span> <span class="hl-num">60</span>
@@ -153,16 +189,17 @@ without the spaces that <a class="wbm-xref" href="#ref-print" data-anchor="ref-p
 </ul>
 <h4 id="ref-write--errors">Errors</h4>
 <ul>
-<li>Compile error <a class="wbm-xref" href="#wb-4001" data-anchor="wb-4001">WB4001</a> for <code>WRITE #</code>, which writes to a file. This version has no file statements.</li>
+<li>Compile error <a class="wbm-xref" href="#wb-1010" data-anchor="wb-1010">WB1010</a> when <code>WRITE #n</code> has no comma after the number.</li>
 </ul>
 <h4 id="ref-write--remarks">Remarks</h4>
 <ul>
 <li>Numbers use the QB number text: 7 digits for a <code>SINGLE</code>, 16 for a <code>DOUBLE</code>, and no 0 before the point.</li>
-<li>QBasic wrote data files with <code>WRITE #</code> and read them back with <code>INPUT #</code>. On the screen, <code>WRITE</code> shows the same line.</li>
+<li><code>WRITE #n, ...</code> writes the same line to the file opened as number <em>n</em>, and <code>INPUT #n</code> reads the items back (see
+<a class="wbm-xref" href="#ref-open" data-anchor="ref-open">Open</a>). <code>WRITE #n,</code> alone writes an empty line.</li>
 </ul>
 <h4 id="ref-write--example">Example</h4>
-<figure class="wbm-example" data-example="reference-w-5" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.5</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-w-6" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.6</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
 <span class="hl-com">' WRITE separates items with commas, quotes strings and adds no spaces</span>
 a% <span class="hl-op">=</span> <span class="hl-num">5</span>: b <span class="hl-op">=</span> <span class="hl-op">-</span><span class="hl-num">2.5</span>: c$ <span class="hl-op">=</span> <span class="hl-str">&quot;hi&quot;</span>
@@ -172,6 +209,6 @@ WRITE <span class="hl-str">&quot;x&quot;</span>, <span class="hl-num">1</span> <
 &quot;x&quot;,.25</pre>
 </figure>
 <h4 id="ref-write--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-print" data-anchor="ref-print">Print</a> · <a class="wbm-xref" href="#ref-str" data-anchor="ref-str">Str</a></p>
+<p><a class="wbm-xref" href="#ref-print" data-anchor="ref-print">Print</a> · <a class="wbm-xref" href="#ref-str" data-anchor="ref-str">Str</a> · <a class="wbm-xref" href="#ref-open" data-anchor="ref-open">Open</a></p>
 </section>
 </article>

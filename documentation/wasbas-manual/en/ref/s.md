@@ -1,10 +1,50 @@
 ---
 id: reference-s
-title: SByte to System
-summary: The keywords, builtins, types and prelude classes from SByte to System, with their forms, rules and examples.
+title: SaveData to System
+summary: The keywords, builtins, types and prelude classes from SaveData to System, with their forms, rules and examples.
 ---
 
 This part of the reference covers every keyword, builtin and prelude class whose name starts with S. Each entry gives the form, the rules and an example.
+
+## SaveData {#ref-savedata}
+
+{{signatures SaveData}}
+
+Stores the text *value* under the name *key* in the program's store. A value stored earlier under the same key is
+replaced.
+
+#### Parameters
+- *key* — the name, 1 to 64 characters.
+- *value* — the text to store. Store a number with [[Str]], and read it back with [[Val]].
+
+#### Errors
+- Runtime error 5 (Illegal function call) when *key* is empty or longer than 64 characters. See [[rt5]].
+- Runtime error 61 (Disk full) when the store would hold more than 1,048,576 characters in all. See [[rt61]].
+
+#### Remarks
+- **One store per project.** It holds these values and the files of [[Open]] in QB mode. The limit counts keys, values, file
+  names and file texts together.
+- **Saving in the IDE.** While the program runs and when it ends, the runner sends the store to AuraGo. AuraGo keeps it in
+  `.wasbas/save/store.json` inside the project folder, and the next run starts with it. On a read-only desktop, the store is not saved.
+- **Runs that keep nothing.** A headless run, an example preview and the agent's `run` start with an empty store and keep nothing.
+- **Both dialects.** `SaveData`, [[LoadData]] and [[DeleteData]] work in both dialects.
+
+#### Example
+```basic
+' A high score that survives the end of the program
+Dim best As Integer = CInt(Val(LoadData("best")))
+Dim score As Integer = 420
+If score > best Then
+    SaveData "best", Str(score)
+    Print "new best: " & score
+End If
+```
+```output
+new best: 420
+```
+
+#### See also
+[[LoadData]] · [[DeleteData]] · [[Open]] · [[rt61]]
 
 ## SByte {#ref-sbyte}
 
@@ -73,8 +113,47 @@ A size outside the limits is a runtime error, and the program stops there.
 Screen 8, 200
 ```
 
-> [!QBASIC]
-> QBasic's `SCREEN` takes a mode number, such as `SCREEN 12`. WasBas's `Screen` takes a size in pixels instead, and it has no modes.
+#### QB mode
+In a QB file, `SCREEN` *mode* opens one of QBasic's graphics modes. The drawing statements then take palette indexes,
+not [[RGB]] colours.
+
+| Mode | Size | Colours | Text rows × columns |
+|---|---|---|---|
+| 0 | the text console | 16 | 25 × 80 |
+| 1 | 320 × 200 | 4 | 25 × 40 |
+| 2 | 640 × 200 | 2 | 25 × 80 |
+| 7 | 320 × 200 | 16 | 25 × 40 |
+| 9 | 640 × 350 | 16 | 25 × 80 |
+| 12 | 640 × 480 | 16 | 30 × 80 |
+| 13 | 320 × 200 | 256 | 25 × 40 |
+
+- **A fresh start.** Every `SCREEN` with a graphics mode starts fresh:
+  - all pixels are 0;
+  - the palette is the default;
+  - the text cursor is at row 1, column 1;
+  - the last point is in the middle.
+
+  `SCREEN 0` shows the text console again.
+- **Errors.**
+  - Another mode number raises [[rt5]].
+  - A second argument (screen pages) gives [[WB4105]], and so do `VIEW`, `WINDOW`, `PCOPY` and the graphics `GET` and `PUT`.
+- **The statements:** [[PReset]] (with `PSET`), [[Line]], [[Circle]], [[Paint]], [[Draw]], [[Palette]], [[Wait]] and the function [[Point]].
+- **Text.** `PRINT`, `CLS`, `COLOR` and `LOCATE` draw text on the graphics screen with an 8 by 8 font. Modes 9 and 12 have taller cells. `INPUT` and `LINE INPUT` show the text console while they wait.
+- **Display.** The IDE stretches every mode to a 4:3 box, as a monitor of the time did.
+
+```basic graphics frames=1 title="QB drawing statements in SCREEN 13"
+'$DIALECT: QB
+' A box, a filled box, a dashed line, a circle, an arc with radius lines, and text
+SCREEN 13
+LINE (20, 20)-(140, 90), 14, B
+LINE (30, 30)-(130, 80), 1, BF
+LINE (20, 110)-(300, 110), 15, , &HF0F0
+CIRCLE (230, 55), 40, 12
+CIRCLE (230, 150), 35, 10, -0.5, -2.5
+COLOR 11
+LOCATE 23, 3
+PRINT "SCREEN 13: 320 x 200, 256 colours"
+```
 
 #### See also
 [[ScreenWidth]] · [[ScreenHeight]] · [[Cls]] · [[Flip]] · [[drawing-commands]] · [[screen]]
@@ -1117,8 +1196,29 @@ Print "queued"
 queued
 ```
 
-> [!QBASIC]
-> QBasic's `SOUND` takes its length in clock ticks, not milliseconds, and it has no wave argument. WasBas's `Sound` takes milliseconds and the optional wave.
+#### QB mode
+In a QB file, `SOUND` takes its length in clock ticks, as in QBasic. A tick is 1/18.2 seconds, so `SOUND 440, 18.2`
+sounds for one second.
+
+```syntax
+Sound *frequency*, *ticks*
+```
+
+- *frequency* — 37 to 20000 Hz. A higher value plays silence for the length, and a lower one raises [[rt5]].
+- *ticks* — 0 to 65535, else [[rt5]]. The length is `INT(ticks * 5000 / 91 + .5)` milliseconds, and 0 plays nothing.
+- `SOUND` waits for its tone, unless [[Play]] switched to the background with `MB`. It shares the settings of `PLAY`.
+- There is no wave argument.
+
+```basic
+'$DIALECT: QB
+' 18.2 ticks make one second
+t0 = TIMER
+SOUND 440, 18.2
+PRINT "waited" + STR$(CLNG((TIMER - t0) * 1000)) + " ms"
+```
+```output
+waited 1000 ms
+```
 
 #### See also
 [[Beep]] · [[PlaySound]] · [[LoadSound]] · [[sound]]

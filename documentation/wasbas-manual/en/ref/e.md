@@ -255,6 +255,48 @@ unset is 0
 #### See also
 [[Else]] · [[Integer]] · [[CInt]] · [[enums-operators]]
 
+## Eof {#ref-eof}
+
+*Function*
+
+```syntax
+Eof(*n*)
+```
+
+In QB mode, gives -1 (true) when the file opened `FOR INPUT` as number *n* has no more text to read, and 0 otherwise.
+
+#### Parameters
+- *n* — the file number of [[Open]].
+
+#### Returns
+-1 or 0.
+
+#### Errors
+- Runtime error 52 (Bad file name or number) when *n* is not an open file. See [[rt52]].
+- Runtime error 54 (Bad file mode) when the file is open for `OUTPUT` or `APPEND`. See [[rt54]].
+
+#### Example
+```basic
+'$DIALECT: QB
+' Read lines until EOF says the file is used up
+OPEN "list.txt" FOR OUTPUT AS #1
+PRINT #1, "red": PRINT #1, "green"
+CLOSE #1
+OPEN "list.txt" FOR INPUT AS #1
+DO WHILE NOT EOF(1)
+    LINE INPUT #1, c$
+    PRINT c$
+LOOP
+CLOSE #1
+```
+```output
+red
+green
+```
+
+#### See also
+[[Open]] · [[Lof]] · [[LineInput]] · [[rt62]]
+
 ## Eqv {#ref-eqv}
 
 *Operator*

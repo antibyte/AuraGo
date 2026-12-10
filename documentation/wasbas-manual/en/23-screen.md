@@ -44,8 +44,9 @@ error 5 ([[rt5|Illegal function call]]). The screen still opens in that case, at
 `Screen` line. [[Screen]] lists the rule in the reference.
 
 > [!QBASIC]
-> QBasic chooses a screen mode with a number, as in `SCREEN 12`. WasBas has no numbered modes. `Screen` takes a size in pixels,
-> and every color is a 24-bit value that `RGB` builds from three components.
+> QBasic chooses a screen mode with a number, as in `SCREEN 12`. The default dialect has no numbered modes. `Screen` takes a
+> size in pixels, and every color is a 24-bit value that `RGB` builds from three components. In QB mode, `SCREEN 12` and the
+> other QBasic modes work with palette colours, as [[Screen]] describes.
 
 > [!NOTE]
 > `ScreenWidth` and `ScreenHeight` describe the graphics screen. The `Width` statement is different: it sets the number of

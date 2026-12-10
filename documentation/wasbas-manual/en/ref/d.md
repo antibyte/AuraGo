@@ -203,6 +203,35 @@ x is 2.75, i is 3
 #### See also
 [[Dim]] · [[Short]] · [[Single]] · [[types]]
 
+## DeleteData {#ref-deletedata}
+
+{{signatures DeleteData}}
+
+Removes *key* and its value from the program's store. A key that is not there is no error.
+
+#### Parameters
+- *key* — the name of the value, 1 to 64 characters.
+
+#### Errors
+- Runtime error 5 (Illegal function call) when *key* is empty or longer than 64 characters. See [[rt5]].
+
+#### Remarks
+- [[SaveData]] stores a value and [[LoadData]] reads it. All three work in both dialects.
+
+#### Example
+```basic
+' After DeleteData, LoadData gives an empty String
+SaveData "name", "Ada"
+DeleteData "name"
+Print "[" & LoadData("name") & "]"
+```
+```output
+[]
+```
+
+#### See also
+[[SaveData]] · [[LoadData]]
+
 ## DeltaTime {#ref-deltatime}
 
 {{signatures DeltaTime}}
@@ -526,6 +555,55 @@ price: 2.5
 
 #### See also
 [[Single]] · [[Integer]] · [[CDbl]] · [[CInt]] · [[types]]
+
+## Draw {#ref-draw}
+
+*Statement*
+
+```syntax
+Draw *commands*
+```
+
+In QB mode, draws lines with the pen commands in the string *commands*. The pen starts at the last point of the
+graphics screen.
+
+#### Parameters
+- *commands* — a string of commands. Letters may be upper or lower case. Spaces and `;` between commands are skipped.
+
+| Command | Effect |
+|---|---|
+| `U` *n*, `D` *n*, `L` *n*, `R` *n* | Move up, down, left or right by *n* units (default 1) |
+| `E` *n*, `F` *n*, `G` *n*, `H` *n* | Move diagonally: up-right, down-right, down-left, up-left |
+| `M` *x*,*y* | Move to the point *x*, *y*; with a sign on *x*, as in `M+5,-3`, move by that much |
+| `B` | Prefix: the next move does not draw |
+| `N` | Prefix: the next move draws, and the pen returns |
+| `C` *n* | Draw the next lines in colour *n* |
+| `S` *n* | Scale: a unit is *n*/4 pixels, 1 to 255 (default 4) |
+| `A` *n* | Turn the moves by *n* × 90 degrees, 0 to 3 |
+| `TA` *n* | Turn the moves by *n* degrees, -360 to 360 |
+| `P` *c*,*b* | Paint from the pen with colour *c* up to the border colour *b* |
+
+#### Errors
+- Runtime error 5 (Illegal function call) in SCREEN 0, for `X`, `=` or an unknown letter, and for a missing or
+  out-of-range number. See [[rt5]].
+
+#### Remarks
+- Each relative move is turned counter-clockwise by A·90 + TA degrees and scaled by S/4. It is then rounded to whole
+  pixels, so a long path of small moves can end a pixel away from QBasic's.
+- `C`, `S`, `A` and `TA` keep their values for later `DRAW` statements until the next [[Screen]].
+
+#### Example
+```basic graphics frames=1 title="A house drawn with DRAW"
+'$DIALECT: QB
+' Walls and roof with pen moves, a red fill with P, then a yellow door
+SCREEN 13
+DRAW "BM140,150 C15 U40 E20 F20 D40 L40"
+DRAW "BM160,130 P4,15"
+DRAW "BM150,150 C14 U15 R10 D15"
+```
+
+#### See also
+[[Paint]] · [[Screen]] · [[PReset]] · [[differences]]
 
 ## DrawImage {#ref-drawimage}
 

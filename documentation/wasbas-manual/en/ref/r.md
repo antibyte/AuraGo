@@ -554,8 +554,8 @@ with its number and a message. The class inherits from `Exception`, so a `Catch`
 - The message is the text for the number, such as `Out of DATA` for 4 or `Subscript out of range` for 9. A number that has
   no text of its own gives `Runtime error` followed by the number.
 - The runtime errors that have text are 3, 4, 5, 6, 7, 9, 11, 13, 20, 28, 52, 53, 54, 55, 61, 62, 64, 67, 91 and 1000.
-  Errors 3 and 20 come from `Return` and `Resume` in QB mode. No statement of this version raises 54, 55, 61, 64 or 67;
-  they are there for the file statements of a later version.
+  Errors 3 and 20 come from `Return` and `Resume` in QB mode. Errors 52 to 67 come from the file statements of QB mode,
+  from [[SaveData]], and (52 and 53) from the asset loaders.
 - [[RuntimeError.Line]] and [[RuntimeError.File]] tell where the error was raised.
 - A program can raise its own runtime error with `Throw New RuntimeError(number)`.
 - [[exceptions]] describes the `Try` statement and the other exception classes.

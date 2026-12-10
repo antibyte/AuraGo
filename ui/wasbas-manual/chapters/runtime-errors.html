@@ -39,9 +39,8 @@ reason instead:</p>
 </tr>
 </tbody>
 </table></div>
-<p>The table below lists the runtime error numbers in order. Entry 62 cannot be raised by a program, as its entry
-explains. No statement of this version raises 54, 55, 61, 64 or 67. Those numbers belong to the file statements of
-QBasic, which a later version of WasBas adds.</p>
+<p>The table below lists the runtime error numbers in order. The numbers 52 to 67 come from the file statements of QB
+mode and from the store builtins <a class="wbm-xref" href="#ref-savedata" data-anchor="ref-savedata">SaveData</a> and <a class="wbm-xref" href="#ref-deletedata" data-anchor="ref-deletedata">DeleteData</a>; 52 and 53 also come from the asset loaders.</p>
 <div class="wbm-table-wrap"><table class="wbm-table">
 <thead>
 <tr>
@@ -129,7 +128,7 @@ QBasic, which a later version of WasBas adds.</p>
 <tr>
 <td><a class="wbm-xref" href="#rt-62" data-anchor="rt-62">rt62</a></td>
 <td>Input past end of file</td>
-<td>Not raised by a program</td>
+<td>Yes</td>
 </tr>
 <tr>
 <td><a class="wbm-xref" href="#rt-64" data-anchor="rt-64">rt64</a></td>
@@ -514,11 +513,21 @@ pic <span class="hl-op">=</span> <span class="hl-fn">LoadImage</span>(<span clas
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;loaded&quot;</span></code></pre>
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-52" data-anchor="rt-52">Error 52</a>: Bad file name or number.</p>
 </figure>
-<h4 id="rt-52--fix">Fix</h4>
-<p>Put the file in the assets folder of the project, and give its name with the <code>assets/</code> prefix. The example needs that
-file, so it is not run by the checker.</p>
-<figure class="wbm-example" data-example="runtime-errors-20" data-mode="no-run">
+<p>In QB mode, the file statements raise 52 for a file number outside 1 to 255, and for a number that no <code>OPEN</code> uses:</p>
+<figure class="wbm-example" data-example="runtime-errors-20" data-mode="runtime-error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.20</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
+<span class="hl-com">' Number 2 was never opened</span>
+OPEN <span class="hl-str">&quot;a.txt&quot;</span> <span class="hl-kw">FOR</span> OUTPUT <span class="hl-kw">AS</span> #<span class="hl-num">1</span>
+<span class="hl-kw">PRINT</span> #<span class="hl-num">2</span>, <span class="hl-str">&quot;hello&quot;</span></code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-52" data-anchor="rt-52">Error 52</a>: Bad file name or number.</p>
+</figure>
+<h4 id="rt-52--fix">Fix</h4>
+<p>For a file number, open the file first and use the number of its <code>OPEN</code>; <a class="wbm-xref" href="#ref-freefile" data-anchor="ref-freefile">FreeFile</a> gives a free one. For an asset,
+put the file in the assets folder of the project, and give its name with the <code>assets/</code> prefix. The example needs that
+file, so it is not run by the checker.</p>
+<figure class="wbm-example" data-example="runtime-errors-21" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.21</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> pic <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 pic <span class="hl-op">=</span> <span class="hl-fn">LoadImage</span>(<span class="hl-str">&quot;assets/ship.png&quot;</span>)
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;loaded&quot;</span></code></pre>
@@ -534,17 +543,26 @@ pic <span class="hl-op">=</span> <span class="hl-fn">LoadImage</span>(<span clas
 <p>The asset name has the <code>assets/</code> prefix, but no file is found under it, or the file cannot be decoded as an image or a
 sound. The builtins <code>LoadImage</code> and <code>LoadSound</code> raise this error. In the headless runner there are no asset files, so
 every name with the <code>assets/</code> prefix raises 53 there. Check the spelling of the name and the folder of the project.</p>
-<figure class="wbm-example" data-example="runtime-errors-21" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.21</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="runtime-errors-22" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.22</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> pic <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 pic <span class="hl-op">=</span> <span class="hl-fn">LoadImage</span>(<span class="hl-str">&quot;assets/missing.png&quot;</span>)
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;loaded&quot;</span></code></pre>
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-53" data-anchor="rt-53">Error 53</a>: File not found.</p>
 </figure>
+<p>In QB mode, <code>OPEN … FOR INPUT</code> and <code>KILL</code> raise 53 when the program's store has no file of that name:</p>
+<figure class="wbm-example" data-example="runtime-errors-23" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.23</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
+<span class="hl-com">' The store of a new run is empty, so there is nothing to read</span>
+OPEN <span class="hl-str">&quot;missing.txt&quot;</span> <span class="hl-kw">FOR</span> <span class="hl-kw">INPUT</span> <span class="hl-kw">AS</span> #<span class="hl-num">1</span></code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-53" data-anchor="rt-53">Error 53</a>: File not found.</p>
+</figure>
 <h4 id="rt-53--fix">Fix</h4>
-<p>Use the name of a file that exists in the assets folder. The example needs that file, so it is not run by the checker.</p>
-<figure class="wbm-example" data-example="runtime-errors-22" data-mode="no-run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.22</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<p>Write the file before the program reads it, or check the spelling of its name. For an asset, use the name of a file
+that exists in the assets folder. The example needs that file, so it is not run by the checker.</p>
+<figure class="wbm-example" data-example="runtime-errors-24" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.24</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> pic <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 pic <span class="hl-op">=</span> <span class="hl-fn">LoadImage</span>(<span class="hl-str">&quot;assets/ship.png&quot;</span>)
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;loaded&quot;</span></code></pre>
@@ -557,10 +575,20 @@ pic <span class="hl-op">=</span> <span class="hl-fn">LoadImage</span>(<span clas
 <p class="wbm-template">Bad file mode</p>
 </div>
 <h4 id="rt-54--cause">Cause</h4>
-<p>No statement of this version raises this error. It belongs to the file statements of QBasic, which a later version of
-WasBas adds. In QBasic, a file statement raises it when the statement does not fit the mode that the file was opened
-in, such as <code>PRINT #</code> on a file opened <code>FOR INPUT</code>. A program can raise the number itself, with <code>ERROR 54</code> in QB mode
-or <code>Throw New RuntimeError(54)</code>, and the message is then <code>Bad file mode</code>.</p>
+<p>A file statement does not fit the mode of its file in QB mode. <code>PRINT #</code> or <code>WRITE #</code> was used on a file opened
+<code>FOR INPUT</code>, or <code>INPUT #</code>, <code>LINE INPUT #</code> or <a class="wbm-xref" href="#ref-eof" data-anchor="ref-eof">Eof</a> on a file opened <code>FOR OUTPUT</code> or <code>APPEND</code>.</p>
+<figure class="wbm-example" data-example="runtime-errors-25" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.25</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
+<span class="hl-com">' A file opened FOR INPUT cannot be written</span>
+OPEN <span class="hl-str">&quot;log.txt&quot;</span> <span class="hl-kw">FOR</span> OUTPUT <span class="hl-kw">AS</span> #<span class="hl-num">1</span>
+CLOSE #<span class="hl-num">1</span>
+OPEN <span class="hl-str">&quot;log.txt&quot;</span> <span class="hl-kw">FOR</span> <span class="hl-kw">INPUT</span> <span class="hl-kw">AS</span> #<span class="hl-num">1</span>
+<span class="hl-kw">PRINT</span> #<span class="hl-num">1</span>, <span class="hl-str">&quot;more&quot;</span></code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-54" data-anchor="rt-54">Error 54</a>: Bad file mode.</p>
+</figure>
+<h4 id="rt-54--fix">Fix</h4>
+<p>Close the file and open it again in the mode you need: <code>OUTPUT</code> or <code>APPEND</code> to write, <code>INPUT</code> to read.</p>
 </section>
 <section class="wbm-entry" data-anchor="rt-55">
 <h2 id="rt-55">55 · File already open</h2>
@@ -569,10 +597,23 @@ or <code>Throw New RuntimeError(54)</code>, and the message is then <code>Bad fi
 <p class="wbm-template">File already open</p>
 </div>
 <h4 id="rt-55--cause">Cause</h4>
-<p>No statement of this version raises this error. It belongs to the file statements of QBasic, which a later version of
-WasBas adds. In QBasic, <code>OPEN</code> raises it for a file number that is already in use, and <code>KILL</code> or <code>NAME</code> for a file
-that is open. A program can raise the number itself, with <code>ERROR 55</code> in QB mode or <code>Throw New RuntimeError(55)</code>, and
-the message is then <code>File already open</code>.</p>
+<p>In QB mode, <a class="wbm-xref" href="#ref-open" data-anchor="ref-open">Open</a> raises it in three cases:</p>
+<ul>
+<li>the file number is already in use;</li>
+<li>the file is opened <code>FOR INPUT</code> while it is open for writing;</li>
+<li>the file is opened <code>FOR OUTPUT</code> or <code>APPEND</code> while it is open at all.</li>
+</ul>
+<p><a class="wbm-xref" href="#ref-kill" data-anchor="ref-kill">Kill</a> raises it for a file that is open.</p>
+<figure class="wbm-example" data-example="runtime-errors-26" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.26</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
+<span class="hl-com">' Number 1 is still open</span>
+OPEN <span class="hl-str">&quot;a.txt&quot;</span> <span class="hl-kw">FOR</span> OUTPUT <span class="hl-kw">AS</span> #<span class="hl-num">1</span>
+OPEN <span class="hl-str">&quot;b.txt&quot;</span> <span class="hl-kw">FOR</span> OUTPUT <span class="hl-kw">AS</span> #<span class="hl-num">1</span></code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-55" data-anchor="rt-55">Error 55</a>: File already open.</p>
+</figure>
+<h4 id="rt-55--fix">Fix</h4>
+<p>Close the first file before its number is used again, or take another number from <a class="wbm-xref" href="#ref-freefile" data-anchor="ref-freefile">FreeFile</a>.</p>
 </section>
 <section class="wbm-entry" data-anchor="rt-61">
 <h2 id="rt-61">61 · Disk full</h2>
@@ -581,10 +622,17 @@ the message is then <code>File already open</code>.</p>
 <p class="wbm-template">Disk full</p>
 </div>
 <h4 id="rt-61--cause">Cause</h4>
-<p>No statement of this version raises this error. It belongs to the file statements of QBasic, which a later version of
-WasBas adds. In QBasic, a statement that writes to a file raises it when the disk has no room left. A program can
-raise the number itself, with <code>ERROR 61</code> in QB mode or <code>Throw New RuntimeError(61)</code>, and the message is then
-<code>Disk full</code>.</p>
+<p>The program's store would grow past its limit of 1,048,576 characters. The limit counts every key and value of
+<a class="wbm-xref" href="#ref-savedata" data-anchor="ref-savedata">SaveData</a> and every file name and file text. <code>SaveData</code> and the statements that write to a file raise it, and
+nothing changes.</p>
+<figure class="wbm-example" data-example="runtime-errors-27" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.27</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' One value cannot be larger than the store</span>
+<span class="hl-fn">SaveData</span> <span class="hl-str">&quot;big&quot;</span>, <span class="hl-fn">Space</span>(<span class="hl-num">1048576</span>)</code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-61" data-anchor="rt-61">Error 61</a>: Disk full.</p>
+</figure>
+<h4 id="rt-61--fix">Fix</h4>
+<p>Store less. Remove the values the program no longer needs with <a class="wbm-xref" href="#ref-deletedata" data-anchor="ref-deletedata">DeleteData</a>, and the files with <a class="wbm-xref" href="#ref-kill" data-anchor="ref-kill">Kill</a>.</p>
 </section>
 <section class="wbm-entry" data-anchor="rt-62">
 <h2 id="rt-62">62 · Input past end of file</h2>
@@ -593,11 +641,24 @@ raise the number itself, with <code>ERROR 61</code> in QB mode or <code>Throw Ne
 <p class="wbm-template">Input past end of file</p>
 </div>
 <h4 id="rt-62--cause">Cause</h4>
-<p>A program cannot raise this error. When the program asks for input and the input supplied to it has run out, the run
-stops with the stop reason <code>input_exhausted</code>, and the console reports that the input was used up. The number 62 is in
-the list of runtime errors so that the message has a name. A <code>Try</code> block does not catch it, because the program does not
-continue after the stop.</p>
-<p>For how the IDE shows the input of a running program, see <a class="wbm-xref" href="#ide" data-anchor="ide">ide</a>.</p>
+<p>In QB mode, <code>INPUT #</code> or <code>LINE INPUT #</code> reads past the end of a file.</p>
+<figure class="wbm-example" data-example="runtime-errors-28" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.28</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
+<span class="hl-com">' The file has one line, so the second LINE INPUT # finds nothing</span>
+OPEN <span class="hl-str">&quot;one.txt&quot;</span> <span class="hl-kw">FOR</span> OUTPUT <span class="hl-kw">AS</span> #<span class="hl-num">1</span>
+<span class="hl-kw">PRINT</span> #<span class="hl-num">1</span>, <span class="hl-str">&quot;only line&quot;</span>
+CLOSE #<span class="hl-num">1</span>
+OPEN <span class="hl-str">&quot;one.txt&quot;</span> <span class="hl-kw">FOR</span> <span class="hl-kw">INPUT</span> <span class="hl-kw">AS</span> #<span class="hl-num">1</span>
+<span class="hl-kw">LINE</span> <span class="hl-kw">INPUT</span> #<span class="hl-num">1</span>, a$
+<span class="hl-kw">LINE</span> <span class="hl-kw">INPUT</span> #<span class="hl-num">1</span>, b$</code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-62" data-anchor="rt-62">Error 62</a>: Input past end of file.</p>
+</figure>
+<p>The console is different. When the program asks for console input and the input supplied to it has run out, the run
+stops with the stop reason <code>input_exhausted</code>, which no <code>Try</code> block and no <code>ON ERROR</code> handler sees. For how the IDE
+shows the input of a running program, see <a class="wbm-xref" href="#ide" data-anchor="ide">ide</a>.</p>
+<h4 id="rt-62--fix">Fix</h4>
+<p>Check <a class="wbm-xref" href="#ref-eof" data-anchor="ref-eof">Eof</a> before each read, as in <code>DO WHILE NOT EOF(1)</code>.</p>
 </section>
 <section class="wbm-entry" data-anchor="rt-64">
 <h2 id="rt-64">64 · Bad file name</h2>
@@ -606,10 +667,18 @@ continue after the stop.</p>
 <p class="wbm-template">Bad file name</p>
 </div>
 <h4 id="rt-64--cause">Cause</h4>
-<p>No statement of this version raises this error. It belongs to the file statements of QBasic, which a later version of
-WasBas adds. In QBasic, <code>OPEN</code>, <code>KILL</code> and <code>NAME</code> raise it for a file name that DOS does not accept. A program can
-raise the number itself, with <code>ERROR 64</code> in QB mode or <code>Throw New RuntimeError(64)</code>, and the message is then
-<code>Bad file name</code>.</p>
+<p>In QB mode, <a class="wbm-xref" href="#ref-open" data-anchor="ref-open">Open</a> or <a class="wbm-xref" href="#ref-kill" data-anchor="ref-kill">Kill</a> gets a file name that breaks the rules of the store. A name has 1 to 64 characters
+from <code>A</code>–<code>Z</code>, <code>a</code>–<code>z</code>, <code>0</code>–<code>9</code>, <code>_</code>, <code>-</code> and <code>.</code>, and it does not start with <code>.</code>. A folder, a drive or a space inside
+the name is not allowed. A name in quotes that contains <code>:</code> is already compile error <a class="wbm-xref" href="#wb-4102" data-anchor="wb-4102">WB4102</a>.</p>
+<figure class="wbm-example" data-example="runtime-errors-29" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.29</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
+<span class="hl-com">' Files in the store have no folders</span>
+OPEN <span class="hl-str">&quot;notes/a.txt&quot;</span> <span class="hl-kw">FOR</span> OUTPUT <span class="hl-kw">AS</span> #<span class="hl-num">1</span></code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-64" data-anchor="rt-64">Error 64</a>: Bad file name.</p>
+</figure>
+<h4 id="rt-64--fix">Fix</h4>
+<p>Use a plain name such as <code>notes-a.txt</code>.</p>
 </section>
 <section class="wbm-entry" data-anchor="rt-67">
 <h2 id="rt-67">67 · Too many files</h2>
@@ -618,10 +687,19 @@ raise the number itself, with <code>ERROR 64</code> in QB mode or <code>Throw Ne
 <p class="wbm-template">Too many files</p>
 </div>
 <h4 id="rt-67--cause">Cause</h4>
-<p>No statement of this version raises this error. It belongs to the file statements of QBasic, which a later version of
-WasBas adds. In QBasic, <code>OPEN</code> raises it when too many files are open at once, or when the directory has no room for
-another file. A program can raise the number itself, with <code>ERROR 67</code> in QB mode or <code>Throw New RuntimeError(67)</code>, and
-the message is then <code>Too many files</code>.</p>
+<p>In QB mode, all 255 file numbers are open, and <a class="wbm-xref" href="#ref-freefile" data-anchor="ref-freefile">FreeFile</a> has no free number left to give.</p>
+<figure class="wbm-example" data-example="runtime-errors-30" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.30</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
+<span class="hl-com">' Open 255 files, then ask for one more number</span>
+<span class="hl-kw">FOR</span> n% <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">TO</span> <span class="hl-num">255</span>
+    OPEN <span class="hl-str">&quot;f&quot;</span> <span class="hl-op">+</span> <span class="hl-fn">LTRIM$</span>(<span class="hl-fn">STR$</span>(n%)) <span class="hl-op">+</span> <span class="hl-str">&quot;.txt&quot;</span> <span class="hl-kw">FOR</span> OUTPUT <span class="hl-kw">AS</span> #n%
+<span class="hl-kw">NEXT</span> n%
+f% <span class="hl-op">=</span> <span class="hl-fn">FREEFILE</span></code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-67" data-anchor="rt-67">Error 67</a>: Too many files.</p>
+</figure>
+<h4 id="rt-67--fix">Fix</h4>
+<p>Close the files that the program no longer needs with <a class="wbm-xref" href="#ref-close" data-anchor="ref-close">Close</a>.</p>
 </section>
 <section class="wbm-entry" data-anchor="rt-91">
 <h2 id="rt-91">91 · Object variable not set</h2>
@@ -633,8 +711,8 @@ the message is then <code>Too many files</code>.</p>
 <p>A member is used through a variable that holds <code>Nothing</code>. A variable of a class type holds no object until an object is
 created for it, as chapter <a class="wbm-xref" href="#classes" data-anchor="classes">classes</a> describes. The error happens when the program uses a member, such as a field, a
 property or a method, of such a variable. It also happens when <code>Throw</code> is used with <code>Nothing</code>.</p>
-<figure class="wbm-example" data-example="runtime-errors-23" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.23</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="runtime-errors-31" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.31</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Class</span> Counter
     Public Count <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 <span class="hl-kw">End</span> <span class="hl-kw">Class</span>
@@ -645,8 +723,8 @@ property or a method, of such a variable. It also happens when <code>Throw</code
 </figure>
 <h4 id="rt-91--fix">Fix</h4>
 <p>Create the object before using it. <code>Dim c As New Counter</code> creates the object in the same statement:</p>
-<figure class="wbm-example" data-example="runtime-errors-24" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.24</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="runtime-errors-32" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.32</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Class</span> Counter
     Public Count <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 <span class="hl-kw">End</span> <span class="hl-kw">Class</span>
@@ -667,15 +745,15 @@ property or a method, of such a variable. It also happens when <code>Throw</code
 <code>Exception</code>. The console reports the number 1000 with this message, and the text that the exception was created with is
 kept in its <code>Message</code> member. A <code>Catch</code> clause, bare or with a type, catches the exception. Inside a <code>Catch</code> clause,
 <code>Err.Number</code> gives 1000 for an exception of this kind, and <code>Err.Description</code> gives the message. See <a class="wbm-xref" href="#errors" data-anchor="errors">errors</a>.</p>
-<figure class="wbm-example" data-example="runtime-errors-25" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.25</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="runtime-errors-33" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.33</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Throw</span> <span class="hl-kw">New</span> Exception(<span class="hl-str">&quot;bad input&quot;</span>)</code></pre>
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-1000" data-anchor="rt-1000">Error 1000</a>: Unhandled exception.</p>
 </figure>
 <h4 id="rt-1000--fix">Fix</h4>
 <p>Catch the exception and handle it in the <code>Catch</code> clause:</p>
-<figure class="wbm-example" data-example="runtime-errors-26" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.26</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="runtime-errors-34" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.34</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Try</span>
     <span class="hl-kw">Throw</span> <span class="hl-kw">New</span> Exception(<span class="hl-str">&quot;bad input&quot;</span>)
 <span class="hl-kw">Catch</span> ex <span class="hl-kw">As</span> Exception

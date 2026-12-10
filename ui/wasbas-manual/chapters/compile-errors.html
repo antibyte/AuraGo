@@ -4005,7 +4005,7 @@ total <span class="hl-op">=</span> Plus(<span class="hl-num">10</span>)
 The parser reports the unsupported statements and declarations, such as <code>AddressOf</code>, <code>Handles</code>, <code>With</code>, <code>Structure</code>,
 <code>Module</code>, <code>Namespace</code>, <code>Event</code> and <code>WithEvents</code>. The checker reports other features, such as an assignment to a whole
 fixed-size array (<code>Array assignment</code>) and a type suffix on the use of a name (<code>Type suffix '%'</code>). In QB mode, the
-QBasic graphics, sound and file statements that this version does not provide yet give WB4001 as well. The compiler
+function <code>PLAY(n)</code>, which counts the notes in QBasic's music buffer, gives WB4001 as well. The compiler
 then skips the rest of the statement. The QBasic forms that work in QB mode, such as <code>GoSub</code> and <code>On … GoTo</code>, give
 <a class="wbm-xref" href="#wb-4004" data-anchor="wb-4004">WB4004</a> in other files instead.</p>
 <p>The next program assigns a whole fixed-size array:</p>
@@ -4180,7 +4180,8 @@ lists each form with its replacement.</p>
 <p>A QB file uses a QBasic feature that reads or writes the memory or the hardware ports of a DOS computer. The features
 are <code>PEEK</code>, <code>POKE</code>, <code>INP</code>, <code>OUT</code>, <code>WAIT</code>, <code>DEF SEG</code>, <code>BLOAD</code>, <code>BSAVE</code>, <code>VARPTR</code>, <code>VARPTR$</code>, <code>VARSEG</code>, <code>SADD</code>,
 <code>SETMEM</code>, <code>INTERRUPT</code>, <code>INTERRUPTX</code>, <code>CALL ABSOLUTE</code>, <code>CALL INTERRUPT</code> and <code>CALL INTERRUPTX</code>. A WasBas program has no
-such memory and no ports. <code>{feature}</code> names the feature.</p>
+such memory and no ports. <code>{feature}</code> names the feature. One form of <code>WAIT</code> is allowed: <code>WAIT &amp;H3DA, 8</code>, the frame
+sync of QBasic demos, waits for the next frame (see <a class="wbm-xref" href="#ref-wait" data-anchor="ref-wait">Wait</a>).</p>
 <figure class="wbm-example" data-example="compile-errors-243" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.243</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
@@ -4200,6 +4201,44 @@ cells(<span class="hl-num">100</span>) <span class="hl-op">=</span> <span class=
 <pre class="wbm-output">stored 1</pre>
 </figure>
 </section>
+<section class="wbm-entry" data-anchor="wb-4102">
+<h2 id="wb-4102">WB4102</h2>
+<div class="wbm-diag">
+<p><code class="wbm-code-badge">WB4102</code> <span class="wbm-severity">Error</span></p>
+<p class="wbm-template">'<var>feature</var>' is not supported in QB mode; open text files FOR INPUT, OUTPUT or APPEND</p>
+</div>
+<h4 id="wb-4102--cause">Cause</h4>
+<p>A QB file uses a file feature of QBasic that WasBas does not have. WasBas keeps text files in the program's store and
+reads and writes them line by line or item by item. <code>{feature}</code> names the feature:</p>
+<ul>
+<li><code>OPEN</code> with <code>FOR RANDOM</code> or <code>FOR BINARY</code>, <code>ACCESS</code>, <code>SHARED</code>, <code>LOCK</code> or <code>LEN =</code>, and the old form <code>OPEN &quot;O&quot;, #1, name</code>;</li>
+<li>the record and byte statements <code>GET #</code>, <code>PUT #</code>, <code>FIELD</code>, <code>LSET</code>, <code>RSET</code>, <code>SEEK</code>, <code>LOCK</code> and <code>UNLOCK</code>;</li>
+<li>the functions <code>LOC</code>, <code>MKI$</code>, <code>MKL$</code>, <code>MKS$</code>, <code>MKD$</code>, <code>CVI</code>, <code>CVL</code>, <code>CVS</code> and <code>CVD</code>;</li>
+<li>a file name in quotes that contains <code>:</code>, such as a drive or a device, in <code>OPEN</code> and <code>KILL</code>.</li>
+</ul>
+<figure class="wbm-example" data-example="compile-errors-245" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.245</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
+<span class="hl-com">' A file of fixed-length records</span>
+OPEN <span class="hl-str">&quot;data.bin&quot;</span> <span class="hl-kw">FOR</span> RANDOM <span class="hl-kw">AS</span> #<span class="hl-num">1</span> <span class="hl-fn">LEN</span> <span class="hl-op">=</span> <span class="hl-num">16</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-4102" data-anchor="wb-4102">WB4102</a>.</p>
+</figure>
+<h4 id="wb-4102--fix">Fix</h4>
+<p>Write the values as text with <code>WRITE #</code> and read them back with <code>INPUT #</code>, or keep single values with <a class="wbm-xref" href="#ref-savedata" data-anchor="ref-savedata">SaveData</a>:</p>
+<figure class="wbm-example" data-example="compile-errors-246" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.246</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
+<span class="hl-com">' A record as a line of text</span>
+OPEN <span class="hl-str">&quot;data.txt&quot;</span> <span class="hl-kw">FOR</span> OUTPUT <span class="hl-kw">AS</span> #<span class="hl-num">1</span>
+WRITE #<span class="hl-num">1</span>, <span class="hl-str">&quot;Ada&quot;</span>, <span class="hl-num">36</span>
+CLOSE #<span class="hl-num">1</span>
+OPEN <span class="hl-str">&quot;data.txt&quot;</span> <span class="hl-kw">FOR</span> <span class="hl-kw">INPUT</span> <span class="hl-kw">AS</span> #<span class="hl-num">1</span>
+<span class="hl-kw">INPUT</span> #<span class="hl-num">1</span>, n$, age%
+CLOSE #<span class="hl-num">1</span>
+<span class="hl-kw">PRINT</span> n$ <span class="hl-op">+</span> <span class="hl-str">&quot; is&quot;</span> <span class="hl-op">+</span> <span class="hl-fn">STR$</span>(age%)</code></pre>
+<pre class="wbm-output">Ada is 36</pre>
+</figure>
+</section>
 <section class="wbm-entry" data-anchor="wb-4103">
 <h2 id="wb-4103">WB4103</h2>
 <div class="wbm-diag">
@@ -4217,8 +4256,8 @@ features are:</p>
 <li>the functions <code>ENVIRON$</code>, <code>COMMAND$</code>, <code>FRE</code>, <code>ERDEV</code>, <code>ERDEV$</code>, <code>IOCTL$</code>, <code>CSRLIN</code> and <code>POS</code>.</li>
 </ul>
 <p><code>KEY ON</code> and <code>KEY OFF</code> are allowed and do nothing. <code>KEY(n)</code> gives <a class="wbm-xref" href="#wb-4104" data-anchor="wb-4104">WB4104</a>.</p>
-<figure class="wbm-example" data-example="compile-errors-245" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.245</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="compile-errors-247" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.247</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
 <span class="hl-com">' KEY 1 would put a text on the F1 key</span>
 KEY <span class="hl-num">1</span>, <span class="hl-str">&quot;HELP&quot;</span>
@@ -4227,8 +4266,8 @@ KEY <span class="hl-num">1</span>, <span class="hl-str">&quot;HELP&quot;</span>
 </figure>
 <h4 id="wb-4103--fix">Fix</h4>
 <p>Remove the statement. To react to a key, read it with <code>INKEY$</code>, which returns an empty text when no key is waiting:</p>
-<figure class="wbm-example" data-example="compile-errors-246" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.246</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="compile-errors-248" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.248</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
 <span class="hl-com">' INKEY$ reads a key without waiting</span>
 k$ <span class="hl-op">=</span> <span class="hl-fn">INKEY$</span>
@@ -4251,8 +4290,8 @@ k$ <span class="hl-op">=</span> <span class="hl-fn">INKEY$</span>
 </ul>
 <p>Event trapping runs a subroutine between two statements when the event happens, and WasBas has no such mechanism.
 <code>{feature}</code> names the form.</p>
-<figure class="wbm-example" data-example="compile-errors-247" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.247</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="compile-errors-249" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.249</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
 <span class="hl-com">' ON TIMER would run Tick every second</span>
 <span class="hl-kw">ON</span> <span class="hl-fn">TIMER</span>(<span class="hl-num">1</span>) <span class="hl-kw">GOSUB</span> Tick
@@ -4266,8 +4305,8 @@ Tick:
 <h4 id="wb-4104--fix">Fix</h4>
 <p>Check for the event yourself, in a loop. <code>INKEY$</code> tells you whether a key is waiting, and <code>SLEEP</code> and <code>TIMER</code> measure
 the time. This loop prints a tick each second:</p>
-<figure class="wbm-example" data-example="compile-errors-248" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.248</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="compile-errors-250" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.250</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
 <span class="hl-com">' SLEEP 1 waits one second in QB mode</span>
 <span class="hl-kw">FOR</span> n% <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">TO</span> <span class="hl-num">3</span>
@@ -4277,6 +4316,47 @@ the time. This loop prints a tick each second:</p>
 <pre class="wbm-output">tick 1
 tick 2
 tick 3</pre>
+</figure>
+</section>
+<section class="wbm-entry" data-anchor="wb-4105">
+<h2 id="wb-4105">WB4105</h2>
+<div class="wbm-diag">
+<p><code class="wbm-code-badge">WB4105</code> <span class="wbm-severity">Error</span></p>
+<p class="wbm-template">'<var>feature</var>' is not supported in QB mode; draw on the visible screen with plain coordinates</p>
+</div>
+<h4 id="wb-4105--cause">Cause</h4>
+<p>A QB file uses a graphics feature of QBasic that WasBas does not have. WasBas draws on one visible screen with plain
+pixel coordinates. <code>{feature}</code> names the feature:</p>
+<ul>
+<li><code>SCREEN</code> with a second argument, which chooses screen pages, and <code>PCOPY</code>, which copies pages;</li>
+<li><code>VIEW</code> and <code>WINDOW</code>, which set a viewport and world coordinates, and the function <code>PMAP</code>;</li>
+<li>the graphics forms of <code>GET</code> and <code>PUT</code>, which copy blocks of pixels;</li>
+<li><code>PAINT</code> with a tile pattern, <code>PALETTE USING</code>, and <code>POINT(n)</code> with one argument.</li>
+</ul>
+<p><code>VIEW PRINT</code> gives <a class="wbm-xref" href="#wb-4103" data-anchor="wb-4103">WB4103</a>.</p>
+<figure class="wbm-example" data-example="compile-errors-251" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.251</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
+<span class="hl-com">' WINDOW would turn on world coordinates</span>
+<span class="hl-fn">SCREEN</span> <span class="hl-num">13</span>
+WINDOW (<span class="hl-op">-</span><span class="hl-num">1</span>, <span class="hl-op">-</span><span class="hl-num">1</span>)<span class="hl-op">-</span>(<span class="hl-num">1</span>, <span class="hl-num">1</span>)
+<span class="hl-fn">PSET</span> (<span class="hl-num">0</span>, <span class="hl-num">0</span>), <span class="hl-num">15</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-4105" data-anchor="wb-4105">WB4105</a>.</p>
+</figure>
+<h4 id="wb-4105--fix">Fix</h4>
+<p>Compute the pixel position yourself. For a picture that changes, redraw it and end each frame with <a class="wbm-xref" href="#ref-wait" data-anchor="ref-wait">Wait</a> instead
+of copying pages:</p>
+<figure class="wbm-example" data-example="compile-errors-252" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">World coordinates computed by hand</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
+<span class="hl-com">' Map x and y from -1 to 1 onto the 320 by 200 screen</span>
+<span class="hl-fn">SCREEN</span> <span class="hl-num">13</span>
+<span class="hl-kw">FOR</span> i% <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">TO</span> <span class="hl-num">200</span>
+    x <span class="hl-op">=</span> <span class="hl-op">-</span><span class="hl-num">1</span> <span class="hl-op">+</span> i% <span class="hl-op">/</span> <span class="hl-num">100</span>
+    y <span class="hl-op">=</span> x <span class="hl-op">*</span> x <span class="hl-op">*</span> x
+    <span class="hl-fn">PSET</span> (<span class="hl-num">160</span> <span class="hl-op">+</span> x <span class="hl-op">*</span> <span class="hl-num">150</span>, <span class="hl-num">100</span> <span class="hl-op">-</span> y <span class="hl-op">*</span> <span class="hl-num">90</span>), <span class="hl-num">14</span>
+<span class="hl-kw">NEXT</span> i%</code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-896a92d538c56286.png" alt="Screenshot of World coordinates computed by hand" width="320" height="200">
 </figure>
 </section>
 <section class="wbm-entry" data-anchor="wb-4106">
@@ -4289,8 +4369,8 @@ tick 3</pre>
 <p>In a QB file, a name is used as an array, as in <code>x(2)</code>, and also as a plain variable. In QBasic, the variable <code>x</code> and
 the array <code>x()</code> are two different things. QB mode gives each name one meaning, and it reports the use that does not
 fit. <code>{name}</code> is the name.</p>
-<figure class="wbm-example" data-example="compile-errors-249" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.249</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="compile-errors-253" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.253</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
 <span class="hl-com">' x is a variable, and x(2) uses it as an array</span>
 x <span class="hl-op">=</span> <span class="hl-num">1</span>
@@ -4299,8 +4379,8 @@ x <span class="hl-op">=</span> <span class="hl-num">1</span>
 </figure>
 <h4 id="wb-4106--fix">Fix</h4>
 <p>Give the array a name of its own:</p>
-<figure class="wbm-example" data-example="compile-errors-250" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.250</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="compile-errors-254" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.254</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
 <span class="hl-com">' The array xs has its own name</span>
 x <span class="hl-op">=</span> <span class="hl-num">1</span>
@@ -4320,8 +4400,8 @@ xs(<span class="hl-num">2</span>) <span class="hl-op">=</span> <span class="hl-n
 <p>A <code>DEF FN</code> function in a QB file has a body of several lines that ends with <code>END DEF</code>. QB mode supports only the
 single-line form, <code>DEF FNname(parameters) = expression</code>. The checker reports the <code>DEF FN</code> line and skips the lines up
 to <code>END DEF</code>. An <code>EXIT DEF</code> or an <code>END DEF</code> outside such a body gives WB4107 as well.</p>
-<figure class="wbm-example" data-example="compile-errors-251" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.251</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="compile-errors-255" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.255</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
 <span class="hl-com">' A DEF FN with a body of several lines</span>
 DEF FNtwice(n)
@@ -4332,8 +4412,8 @@ DEF FNtwice(n)
 </figure>
 <h4 id="wb-4107--fix">Fix</h4>
 <p>Write the function in one line. A function that needs several statements becomes a <code>FUNCTION</code>:</p>
-<figure class="wbm-example" data-example="compile-errors-252" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.252</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="compile-errors-256" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.256</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
 <span class="hl-com">' A single-line DEF FN</span>
 DEF FNtwice(n) <span class="hl-op">=</span> n <span class="hl-op">*</span> <span class="hl-num">2</span>
@@ -4350,8 +4430,8 @@ DEF FNtwice(n) <span class="hl-op">=</span> n <span class="hl-op">*</span> <span
 <h4 id="wb-4108--cause">Cause</h4>
 <p>A QB file prints to a printer with <code>LPRINT</code>, <code>LPRINT USING</code> or <code>WIDTH LPRINT</code>, or asks for the position of the print
 head with <code>LPOS</code>. WasBas has no printer. <code>{feature}</code> names the word.</p>
-<figure class="wbm-example" data-example="compile-errors-253" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.253</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="compile-errors-257" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.257</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
 <span class="hl-com">' LPRINT sends the text to a printer</span>
 LPRINT <span class="hl-str">&quot;report&quot;</span></code></pre>
@@ -4359,8 +4439,8 @@ LPRINT <span class="hl-str">&quot;report&quot;</span></code></pre>
 </figure>
 <h4 id="wb-4108--fix">Fix</h4>
 <p>Print to the screen with <code>PRINT</code> or <code>PRINT USING</code>:</p>
-<figure class="wbm-example" data-example="compile-errors-254" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.254</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="compile-errors-258" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.258</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
 <span class="hl-com">' PRINT shows the text on the screen</span>
 <span class="hl-kw">PRINT</span> <span class="hl-str">&quot;report&quot;</span></code></pre>
@@ -4499,8 +4579,8 @@ placeholder <code>{limit}</code> is the limit, 16.</p>
 <p>The usual cause is a generic class that creates an instance of itself with a bigger type argument each time, such as
 <code>Nest(Of Box(Of T))</code> inside <code>Nest(Of T)</code>. Each new instance then needs another one, and the chain never ends. The next
 program does that:</p>
-<figure class="wbm-example" data-example="compile-errors-255" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.255</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="compile-errors-259" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.259</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Class</span> Box(Of T)
     Public Content <span class="hl-kw">As</span> T
 <span class="hl-kw">End</span> <span class="hl-kw">Class</span>
@@ -4519,8 +4599,8 @@ start.Deeper()</code></pre>
 <h4 id="wb-5009--fix">Fix</h4>
 <p>Give the class a type argument that stays the same in its own body. Here the class creates a <code>Box</code> of the same type
 as its own parameter:</p>
-<figure class="wbm-example" data-example="compile-errors-256" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.256</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="compile-errors-260" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.260</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Class</span> Box(Of T)
     Public Content <span class="hl-kw">As</span> T
 <span class="hl-kw">End</span> <span class="hl-kw">Class</span>
@@ -4613,8 +4693,8 @@ project with two or more <code>.bas</code> files and no <code>main.bas</code> ha
 IDE always creates one. The error appears in a project that a user builds by hand, without <code>main.bas</code>.</p>
 <h4 id="wb-6004--fix">Fix</h4>
 <p>Add a <code>main.bas</code> file. It starts the program, and it imports the other modules:</p>
-<figure class="wbm-example" data-example="compile-errors-257" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.257</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="compile-errors-261" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.261</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <p class="wbm-file-name">main.bas</p>
 <pre class="wbm-code" data-file="main.bas"><code><span class="hl-kw">Import</span> Helper
 <span class="hl-kw">Print</span> Helper.Twice(<span class="hl-num">4</span>)</code></pre>
@@ -4636,7 +4716,7 @@ IDE always creates one. The error appears in a project that a user builds by han
 <code>missing.bas</code> in the same project. The placeholder <code>{name}</code> is the name in the <code>Import</code> statement, and <code>{path}</code> is the
 file that the compiler looked for. The compiler reports WB6005 at the <code>Import</code> statement.</p>
 <p>The next program imports a module that the project does not have:</p>
-<figure class="wbm-example" data-example="compile-errors-258" data-mode="error">
+<figure class="wbm-example" data-example="compile-errors-262" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A module that does not exist</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Mistake: there is no file missing.bas in the project</span>
 <span class="hl-kw">Import</span> Missing
@@ -4646,8 +4726,8 @@ file that the compiler looked for. The compiler reports WB6005 at the <code>Impo
 <h4 id="wb-6005--fix">Fix</h4>
 <p>Create the file with the name of the module, and put the module's declarations in it. The next project has the file
 <code>helper.bas</code>, and the <code>Import</code> statement finds it:</p>
-<figure class="wbm-example" data-example="compile-errors-259" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.259</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="compile-errors-263" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.263</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <p class="wbm-file-name">main.bas</p>
 <pre class="wbm-code" data-file="main.bas"><code><span class="hl-kw">Import</span> Helper
 <span class="hl-kw">Print</span> Helper.Twice(<span class="hl-num">4</span>)</code></pre>

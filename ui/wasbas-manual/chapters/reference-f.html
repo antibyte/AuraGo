@@ -321,6 +321,33 @@ with <code>Dim</code> first. <code>For Each</code> does accept <code>As</code>.<
 <h4 id="ref-for--see-also">See also</h4>
 <p><a class="wbm-xref" href="#loops" data-anchor="loops">Chapter 7: Repeating things</a> · <a class="wbm-xref" href="#ref-do" data-anchor="ref-do">Do</a> · <a class="wbm-xref" href="#ref-while" data-anchor="ref-while">While</a> · <a class="wbm-xref" href="#ref-exit" data-anchor="ref-exit">Exit</a> · <a class="wbm-xref" href="#ref-continue" data-anchor="ref-continue">Continue</a></p>
 </section>
+<section class="wbm-entry" data-anchor="ref-freefile">
+<h2 id="ref-freefile">FreeFile</h2>
+<p><em>Function</em></p>
+<pre class="wbm-syntax">FreeFile</pre>
+<p>In QB mode, gives the lowest file number from 1 to 255 that no open file uses. Pass it to <a class="wbm-xref" href="#ref-open" data-anchor="ref-open">Open</a> when the program
+does not know which numbers are taken.</p>
+<h4 id="ref-freefile--returns">Returns</h4>
+<p>A whole number from 1 to 255.</p>
+<h4 id="ref-freefile--errors">Errors</h4>
+<ul>
+<li>Runtime error 67 (Too many files) when all 255 numbers are open. See <a class="wbm-xref" href="#rt-67" data-anchor="rt-67">rt67</a>.</li>
+</ul>
+<h4 id="ref-freefile--example">Example</h4>
+<figure class="wbm-example" data-example="reference-f-7" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example F.7</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
+<span class="hl-com">' FREEFILE skips the numbers that are in use</span>
+OPEN <span class="hl-str">&quot;a.txt&quot;</span> <span class="hl-kw">FOR</span> OUTPUT <span class="hl-kw">AS</span> #<span class="hl-num">1</span>
+f% <span class="hl-op">=</span> <span class="hl-fn">FREEFILE</span>
+OPEN <span class="hl-str">&quot;b.txt&quot;</span> <span class="hl-kw">FOR</span> OUTPUT <span class="hl-kw">AS</span> #f%
+<span class="hl-kw">PRINT</span> <span class="hl-str">&quot;first free&quot;</span> <span class="hl-op">+</span> <span class="hl-fn">STR$</span>(f%) <span class="hl-op">+</span> <span class="hl-str">&quot;, next free&quot;</span> <span class="hl-op">+</span> <span class="hl-fn">STR$</span>(<span class="hl-fn">FREEFILE</span>)
+CLOSE</code></pre>
+<pre class="wbm-output">first free 2, next free 3</pre>
+</figure>
+<h4 id="ref-freefile--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-open" data-anchor="ref-open">Open</a> · <a class="wbm-xref" href="#ref-close" data-anchor="ref-close">Close</a></p>
+</section>
 <section class="wbm-entry" data-anchor="ref-freeimage">
 <h2 id="ref-freeimage">FreeImage</h2>
 <div class="wbm-sig">
@@ -348,8 +375,8 @@ Free the images you no longer need, for example the images of a finished level.<
 <li>All images are freed when the program ends.</li>
 </ul>
 <h4 id="ref-freeimage--example">Example</h4>
-<figure class="wbm-example" data-example="reference-f-7" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example F.7</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-f-8" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example F.8</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Each pass makes a scratch image, measures it and frees it again</span>
 <span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 <span class="hl-kw">Dim</span> img <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
@@ -391,8 +418,8 @@ returned, or a sound that is already freed.</p>
 <li>Free the sound effects that the program no longer needs, for example when a level with its own sounds ends.</li>
 </ul>
 <h4 id="ref-freesound--example">Example</h4>
-<figure class="wbm-example" data-example="reference-f-8" data-mode="no-run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example F.8</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-f-9" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example F.9</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Play an effect, give it a second to sound, then free it</span>
 <span class="hl-kw">Dim</span> splash <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">LoadSound</span>(<span class="hl-str">&quot;assets/splash.wav&quot;</span>)
 <span class="hl-fn">PlaySound</span> splash
@@ -444,8 +471,8 @@ the call.</li>
 <li><code>Function(x) x * 2</code>, with no name, is a lambda: a function written inside an expression.</li>
 </ul>
 <h4 id="ref-function--example">Example</h4>
-<figure class="wbm-example" data-example="reference-f-9" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example F.9</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-f-10" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example F.10</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Two functions: one returns with Return, one assigns to its name</span>
 <span class="hl-kw">Function</span> Square(n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
     <span class="hl-kw">Return</span> n <span class="hl-op">*</span> n

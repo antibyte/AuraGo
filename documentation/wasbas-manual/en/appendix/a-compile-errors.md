@@ -3966,7 +3966,7 @@ The program uses a feature that this version of WasBas does not support. The pla
 The parser reports the unsupported statements and declarations, such as `AddressOf`, `Handles`, `With`, `Structure`,
 `Module`, `Namespace`, `Event` and `WithEvents`. The checker reports other features, such as an assignment to a whole
 fixed-size array (`Array assignment`) and a type suffix on the use of a name (`Type suffix '%'`). In QB mode, the
-QBasic graphics, sound and file statements that this version does not provide yet give WB4001 as well. The compiler
+function `PLAY(n)`, which counts the notes in QBasic's music buffer, gives WB4001 as well. The compiler
 then skips the rest of the statement. The QBasic forms that work in QB mode, such as `GoSub` and `On … GoTo`, give
 [[WB4004]] in other files instead.
 
@@ -4150,7 +4150,8 @@ lists each form with its replacement.
 A QB file uses a QBasic feature that reads or writes the memory or the hardware ports of a DOS computer. The features
 are `PEEK`, `POKE`, `INP`, `OUT`, `WAIT`, `DEF SEG`, `BLOAD`, `BSAVE`, `VARPTR`, `VARPTR$`, `VARSEG`, `SADD`,
 `SETMEM`, `INTERRUPT`, `INTERRUPTX`, `CALL ABSOLUTE`, `CALL INTERRUPT` and `CALL INTERRUPTX`. A WasBas program has no
-such memory and no ports. `{feature}` names the feature.
+such memory and no ports. `{feature}` names the feature. One form of `WAIT` is allowed: `WAIT &H3DA, 8`, the frame
+sync of QBasic demos, waits for the next frame (see [[Wait]]).
 
 ```basic error=WB4101
 '$DIALECT: QB
@@ -4170,6 +4171,43 @@ PRINT "stored " + LTRIM$(STR$(cells(100)))
 ```
 ```output
 stored 1
+```
+
+## WB4102 {#wb-4102}
+
+{{diagnostic WB4102}}
+
+#### Cause
+A QB file uses a file feature of QBasic that WasBas does not have. WasBas keeps text files in the program's store and
+reads and writes them line by line or item by item. `{feature}` names the feature:
+
+- `OPEN` with `FOR RANDOM` or `FOR BINARY`, `ACCESS`, `SHARED`, `LOCK` or `LEN =`, and the old form `OPEN "O", #1, name`;
+- the record and byte statements `GET #`, `PUT #`, `FIELD`, `LSET`, `RSET`, `SEEK`, `LOCK` and `UNLOCK`;
+- the functions `LOC`, `MKI$`, `MKL$`, `MKS$`, `MKD$`, `CVI`, `CVL`, `CVS` and `CVD`;
+- a file name in quotes that contains `:`, such as a drive or a device, in `OPEN` and `KILL`.
+
+```basic error=WB4102
+'$DIALECT: QB
+' A file of fixed-length records
+OPEN "data.bin" FOR RANDOM AS #1 LEN = 16
+```
+
+#### Fix
+Write the values as text with `WRITE #` and read them back with `INPUT #`, or keep single values with [[SaveData]]:
+
+```basic
+'$DIALECT: QB
+' A record as a line of text
+OPEN "data.txt" FOR OUTPUT AS #1
+WRITE #1, "Ada", 36
+CLOSE #1
+OPEN "data.txt" FOR INPUT AS #1
+INPUT #1, n$, age%
+CLOSE #1
+PRINT n$ + " is" + STR$(age%)
+```
+```output
+Ada is 36
 ```
 
 ## WB4103 {#wb-4103}
@@ -4249,6 +4287,44 @@ NEXT
 tick 1
 tick 2
 tick 3
+```
+
+## WB4105 {#wb-4105}
+
+{{diagnostic WB4105}}
+
+#### Cause
+A QB file uses a graphics feature of QBasic that WasBas does not have. WasBas draws on one visible screen with plain
+pixel coordinates. `{feature}` names the feature:
+
+- `SCREEN` with a second argument, which chooses screen pages, and `PCOPY`, which copies pages;
+- `VIEW` and `WINDOW`, which set a viewport and world coordinates, and the function `PMAP`;
+- the graphics forms of `GET` and `PUT`, which copy blocks of pixels;
+- `PAINT` with a tile pattern, `PALETTE USING`, and `POINT(n)` with one argument.
+
+`VIEW PRINT` gives [[WB4103]].
+
+```basic error=WB4105
+'$DIALECT: QB
+' WINDOW would turn on world coordinates
+SCREEN 13
+WINDOW (-1, -1)-(1, 1)
+PSET (0, 0), 15
+```
+
+#### Fix
+Compute the pixel position yourself. For a picture that changes, redraw it and end each frame with [[Wait]] instead
+of copying pages:
+
+```basic graphics frames=1 title="World coordinates computed by hand"
+'$DIALECT: QB
+' Map x and y from -1 to 1 onto the 320 by 200 screen
+SCREEN 13
+FOR i% = 0 TO 200
+    x = -1 + i% / 100
+    y = x * x * x
+    PSET (160 + x * 150, 100 - y * 90), 14
+NEXT i%
 ```
 
 ## WB4106 {#wb-4106}

@@ -33,9 +33,8 @@ reason instead:
 | `memory_limit` | The program used more memory than the limit allows. Its heap is limited to 256 MB. See [[rt7]]. |
 | `time_limit` | The program ran longer than the time it is allowed. |
 
-The table below lists the runtime error numbers in order. Entry 62 cannot be raised by a program, as its entry
-explains. No statement of this version raises 54, 55, 61, 64 or 67. Those numbers belong to the file statements of
-QBasic, which a later version of WasBas adds.
+The table below lists the runtime error numbers in order. The numbers 52 to 67 come from the file statements of QB
+mode and from the store builtins [[SaveData]] and [[DeleteData]]; 52 and 53 also come from the asset loaders.
 
 | Number | Message | Catchable |
 |---|---|---|
@@ -54,7 +53,7 @@ QBasic, which a later version of WasBas adds.
 | [[rt54]] | Bad file mode | Yes |
 | [[rt55]] | File already open | Yes |
 | [[rt61]] | Disk full | Yes |
-| [[rt62]] | Input past end of file | Not raised by a program |
+| [[rt62]] | Input past end of file | Yes |
 | [[rt64]] | Bad file name | Yes |
 | [[rt67]] | Too many files | Yes |
 | [[rt91]] | Object variable not set | Yes |
@@ -425,8 +424,18 @@ pic = LoadImage("ship.png")
 Print "loaded"
 ```
 
+In QB mode, the file statements raise 52 for a file number outside 1 to 255, and for a number that no `OPEN` uses:
+
+```basic runtime-error=52
+'$DIALECT: QB
+' Number 2 was never opened
+OPEN "a.txt" FOR OUTPUT AS #1
+PRINT #2, "hello"
+```
+
 #### Fix
-Put the file in the assets folder of the project, and give its name with the `assets/` prefix. The example needs that
+For a file number, open the file first and use the number of its `OPEN`; [[FreeFile]] gives a free one. For an asset,
+put the file in the assets folder of the project, and give its name with the `assets/` prefix. The example needs that
 file, so it is not run by the checker.
 
 ```basic no-run
@@ -450,8 +459,17 @@ pic = LoadImage("assets/missing.png")
 Print "loaded"
 ```
 
+In QB mode, `OPEN … FOR INPUT` and `KILL` raise 53 when the program's store has no file of that name:
+
+```basic runtime-error=53
+'$DIALECT: QB
+' The store of a new run is empty, so there is nothing to read
+OPEN "missing.txt" FOR INPUT AS #1
+```
+
 #### Fix
-Use the name of a file that exists in the assets folder. The example needs that file, so it is not run by the checker.
+Write the file before the program reads it, or check the spelling of its name. For an asset, use the name of a file
+that exists in the assets folder. The example needs that file, so it is not run by the checker.
 
 ```basic no-run
 Dim pic As Integer
@@ -464,62 +482,121 @@ Print "loaded"
 {{runtime 54}}
 
 #### Cause
-No statement of this version raises this error. It belongs to the file statements of QBasic, which a later version of
-WasBas adds. In QBasic, a file statement raises it when the statement does not fit the mode that the file was opened
-in, such as `PRINT #` on a file opened `FOR INPUT`. A program can raise the number itself, with `ERROR 54` in QB mode
-or `Throw New RuntimeError(54)`, and the message is then `Bad file mode`.
+A file statement does not fit the mode of its file in QB mode. `PRINT #` or `WRITE #` was used on a file opened
+`FOR INPUT`, or `INPUT #`, `LINE INPUT #` or [[Eof]] on a file opened `FOR OUTPUT` or `APPEND`.
+
+```basic runtime-error=54
+'$DIALECT: QB
+' A file opened FOR INPUT cannot be written
+OPEN "log.txt" FOR OUTPUT AS #1
+CLOSE #1
+OPEN "log.txt" FOR INPUT AS #1
+PRINT #1, "more"
+```
+
+#### Fix
+Close the file and open it again in the mode you need: `OUTPUT` or `APPEND` to write, `INPUT` to read.
 
 ## 55 · File already open {#rt-55}
 
 {{runtime 55}}
 
 #### Cause
-No statement of this version raises this error. It belongs to the file statements of QBasic, which a later version of
-WasBas adds. In QBasic, `OPEN` raises it for a file number that is already in use, and `KILL` or `NAME` for a file
-that is open. A program can raise the number itself, with `ERROR 55` in QB mode or `Throw New RuntimeError(55)`, and
-the message is then `File already open`.
+In QB mode, [[Open]] raises it in three cases:
+- the file number is already in use;
+- the file is opened `FOR INPUT` while it is open for writing;
+- the file is opened `FOR OUTPUT` or `APPEND` while it is open at all.
+
+[[Kill]] raises it for a file that is open.
+
+```basic runtime-error=55
+'$DIALECT: QB
+' Number 1 is still open
+OPEN "a.txt" FOR OUTPUT AS #1
+OPEN "b.txt" FOR OUTPUT AS #1
+```
+
+#### Fix
+Close the first file before its number is used again, or take another number from [[FreeFile]].
 
 ## 61 · Disk full {#rt-61}
 
 {{runtime 61}}
 
 #### Cause
-No statement of this version raises this error. It belongs to the file statements of QBasic, which a later version of
-WasBas adds. In QBasic, a statement that writes to a file raises it when the disk has no room left. A program can
-raise the number itself, with `ERROR 61` in QB mode or `Throw New RuntimeError(61)`, and the message is then
-`Disk full`.
+The program's store would grow past its limit of 1,048,576 characters. The limit counts every key and value of
+[[SaveData]] and every file name and file text. `SaveData` and the statements that write to a file raise it, and
+nothing changes.
+
+```basic runtime-error=61
+' One value cannot be larger than the store
+SaveData "big", Space(1048576)
+```
+
+#### Fix
+Store less. Remove the values the program no longer needs with [[DeleteData]], and the files with [[Kill]].
 
 ## 62 · Input past end of file {#rt-62}
 
 {{runtime 62}}
 
 #### Cause
-A program cannot raise this error. When the program asks for input and the input supplied to it has run out, the run
-stops with the stop reason `input_exhausted`, and the console reports that the input was used up. The number 62 is in
-the list of runtime errors so that the message has a name. A `Try` block does not catch it, because the program does not
-continue after the stop.
+In QB mode, `INPUT #` or `LINE INPUT #` reads past the end of a file.
 
-For how the IDE shows the input of a running program, see [[ide]].
+```basic runtime-error=62
+'$DIALECT: QB
+' The file has one line, so the second LINE INPUT # finds nothing
+OPEN "one.txt" FOR OUTPUT AS #1
+PRINT #1, "only line"
+CLOSE #1
+OPEN "one.txt" FOR INPUT AS #1
+LINE INPUT #1, a$
+LINE INPUT #1, b$
+```
+
+The console is different. When the program asks for console input and the input supplied to it has run out, the run
+stops with the stop reason `input_exhausted`, which no `Try` block and no `ON ERROR` handler sees. For how the IDE
+shows the input of a running program, see [[ide]].
+
+#### Fix
+Check [[Eof]] before each read, as in `DO WHILE NOT EOF(1)`.
 
 ## 64 · Bad file name {#rt-64}
 
 {{runtime 64}}
 
 #### Cause
-No statement of this version raises this error. It belongs to the file statements of QBasic, which a later version of
-WasBas adds. In QBasic, `OPEN`, `KILL` and `NAME` raise it for a file name that DOS does not accept. A program can
-raise the number itself, with `ERROR 64` in QB mode or `Throw New RuntimeError(64)`, and the message is then
-`Bad file name`.
+In QB mode, [[Open]] or [[Kill]] gets a file name that breaks the rules of the store. A name has 1 to 64 characters
+from `A`–`Z`, `a`–`z`, `0`–`9`, `_`, `-` and `.`, and it does not start with `.`. A folder, a drive or a space inside
+the name is not allowed. A name in quotes that contains `:` is already compile error [[WB4102]].
+
+```basic runtime-error=64
+'$DIALECT: QB
+' Files in the store have no folders
+OPEN "notes/a.txt" FOR OUTPUT AS #1
+```
+
+#### Fix
+Use a plain name such as `notes-a.txt`.
 
 ## 67 · Too many files {#rt-67}
 
 {{runtime 67}}
 
 #### Cause
-No statement of this version raises this error. It belongs to the file statements of QBasic, which a later version of
-WasBas adds. In QBasic, `OPEN` raises it when too many files are open at once, or when the directory has no room for
-another file. A program can raise the number itself, with `ERROR 67` in QB mode or `Throw New RuntimeError(67)`, and
-the message is then `Too many files`.
+In QB mode, all 255 file numbers are open, and [[FreeFile]] has no free number left to give.
+
+```basic runtime-error=67
+'$DIALECT: QB
+' Open 255 files, then ask for one more number
+FOR n% = 1 TO 255
+    OPEN "f" + LTRIM$(STR$(n%)) + ".txt" FOR OUTPUT AS #n%
+NEXT n%
+f% = FREEFILE
+```
+
+#### Fix
+Close the files that the program no longer needs with [[Close]].
 
 ## 91 · Object variable not set {#rt-91}
 

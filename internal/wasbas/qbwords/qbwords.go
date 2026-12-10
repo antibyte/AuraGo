@@ -107,6 +107,7 @@ func Statements() []string {
 		"common", "swap", "mid$", "write", "system", "key"}
 	out = append(out, "sound", "play")
 	out = append(out, "screen", "pset", "preset", "circle", "paint", "draw", "palette") // P4c F2
+	out = append(out, "wait")
 	out = append(out, "open", "close", "kill")
 	return out
 }

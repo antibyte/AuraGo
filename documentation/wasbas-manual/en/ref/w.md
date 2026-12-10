@@ -1,12 +1,49 @@
 ---
 id: reference-w
-title: Wend to Write
-summary: The While loop, its closing keyword Wend, the Width statement and the QB statement Write, with their forms, rules and examples.
+title: Wait to Write
+summary: The QB frame sync Wait, the While loop, its closing keyword Wend, the Width statement and the QB statement Write, with their forms, rules and examples.
 ---
 
-This part of the reference covers the `While … Wend` loop with its closing keyword `Wend`, the `Width` statement that
+This part of the reference covers the frame sync `Wait` of QB mode, the `While … Wend` loop with its closing keyword `Wend`, the `Width` statement that
 sets the size of the text screen, and the `Write` statement of QB mode. Each entry gives the form, the rules and an
 example.
+
+## Wait {#ref-wait}
+
+*Statement*
+
+```syntax
+Wait &H3DA, 8 [, *x*]
+```
+
+In QB mode, `WAIT &H3DA, 8` is the frame sync of QBasic demos. It shows the frame drawn so far and waits for the next
+frame of the display, like [[Flip]]. Put one at the end of each frame of an animation.
+
+#### Parameters
+- *x* — optional. When bit 3 of *x* is set, as in `WAIT &H3DA, 8, 8`, the statement returns at once. QBasic programs
+  pair that line with a plain `WAIT &H3DA, 8`, so the pair waits for one frame.
+
+#### Errors
+- Compile error [[WB4101]] for every other form of `WAIT`, which reads a hardware port in QBasic. The port must be
+  written as `&H3DA` or `986`, and the mask as `8`.
+
+#### Remarks
+- Each `WAIT &H3DA, 8` counts as a frame, like `Flip`, so a headless run with a frame limit stops after that many.
+- It also works in SCREEN 0, where it only waits.
+
+#### Example
+```basic graphics frames=30 title="A bar that grows in each frame"
+'$DIALECT: QB
+' Thirty frames: each one adds a piece to the bar, shows it and waits for the next frame
+SCREEN 13
+FOR f% = 1 TO 30
+    LINE (f% * 10, 90)-(f% * 10 + 9, 110), 10, BF
+    WAIT &H3DA, 8
+NEXT f%
+```
+
+#### See also
+[[Flip]] · [[Screen]] · [[WB4101]]
 
 ## Wend {#ref-wend}
 
@@ -165,11 +202,12 @@ without the spaces that [[Print]] adds. `WRITE` with no item writes an empty lin
 - *item* — a number or a string.
 
 #### Errors
-- Compile error [[WB4001]] for `WRITE #`, which writes to a file. This version has no file statements.
+- Compile error [[WB1010]] when `WRITE #n` has no comma after the number.
 
 #### Remarks
 - Numbers use the QB number text: 7 digits for a `SINGLE`, 16 for a `DOUBLE`, and no 0 before the point.
-- QBasic wrote data files with `WRITE #` and read them back with `INPUT #`. On the screen, `WRITE` shows the same line.
+- `WRITE #n, ...` writes the same line to the file opened as number *n*, and `INPUT #n` reads the items back (see
+  [[Open]]). `WRITE #n,` alone writes an empty line.
 
 #### Example
 ```basic
@@ -185,4 +223,4 @@ WRITE "x", 1 / 4
 ```
 
 #### See also
-[[Print]] · [[Str]]
+[[Print]] · [[Str]] · [[Open]]
