@@ -601,6 +601,35 @@ check('createRunner answers asset requests from the project the run started with
   }
 });
 
+check('createRunner keeps the project a run started in when it changes during the build', async () => {
+  const dom = useFakeDom();
+  let root = 'WasBas/a';
+  const urls = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    urls.push(url);
+    return { status: 200, arrayBuffer: async () => new ArrayBuffer(2) };
+  };
+  try {
+    const api = async () => {
+      root = 'WasBas/b'; // the user opens project B while A builds
+      return BUILD_OK;
+    };
+    const runner = dom.IDE.createRunner({ host: dom.host, api, t: echoT, onStdout() {}, onStatus() {}, onExit() {}, assetRoot: () => root });
+    const frame = dom.frames[0];
+    dom.send(frame, { type: 'wb:ready' });
+    await runner.run({ files: [{ path: 'src/main.bas', text: 'Print 1\n' }], entry: '', profile: 'ide' });
+    const runId = lastSent(frame, 'wb:run').msg.runId;
+    dom.send(frame, { type: 'wb:asset-request', runId, reqId: 1, path: 'assets/dot.png' });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    assert.equal(urls.length, 1);
+    assert.ok(urls[0].includes('WasBas%2Fa%2Fassets%2Fdot.png'), urls[0]);
+    runner.dispose();
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
 check('createRunner reports build failures, server and network errors, and stop() cancels a build', async () => {
   const dom = useFakeDom();
   const statuses = [];

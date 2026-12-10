@@ -371,6 +371,7 @@
                 profile: PROFILES.indexOf(r.profile) >= 0 ? r.profile : 'ide',
             };
             lastRequest = req;
+            const root = assetRootNow(); // the project this run starts in, kept across the build
             if (running) await stop();
             if (disposed) return;
             const mine = ++seq;
@@ -408,7 +409,6 @@
                 endRun({ status: 'trap', detail: message, message: message });
                 return;
             }
-            const root = assetRootNow();
             const loaded = await loadStore(root);
             if (mine !== seq || disposed) return;
             building = false;
