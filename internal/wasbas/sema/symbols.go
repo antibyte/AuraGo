@@ -86,6 +86,9 @@ func (c *checker) declareVar(id *ast.Ident, t types.Type, storage Storage, dynam
 
 // declSuffix reports WB4001 for a type suffix on a declared name (P0-11).
 func (c *checker) declSuffix(id *ast.Ident) {
+	if c.qbAt(id.S) {
+		return // QB: the suffix is part of the name (P4b-6)
+	}
 	if id.Suffix != 0 {
 		c.report("WB4001", id.S, "feature", "Type suffix '"+string(id.Suffix)+"'")
 	}
@@ -93,6 +96,9 @@ func (c *checker) declSuffix(id *ast.Ident) {
 
 // useSuffix reports WB4001 unless the suffix is '$' on a builtin string function.
 func (c *checker) useSuffix(id *ast.Ident) {
+	if c.qbAt(id.S) {
+		return // QB: the suffix is part of the name (P4b-6)
+	}
 	if id.Suffix != 0 && !dollarBuiltin(id) {
 		c.report("WB4001", id.S, "feature", "Type suffix '"+string(id.Suffix)+"'")
 	}
@@ -151,6 +157,9 @@ func (c *checker) builtinSymbol(b *builtins.Builtin) *Symbol {
 // lookupIdent resolves id without diagnostics: a '$' alias always names the
 // builtin; other names go through lookup.
 func (c *checker) lookupIdent(id *ast.Ident) *Symbol {
+	if c.qbAt(id.S) {
+		return c.qbLookup(id)
+	}
 	if dollarBuiltin(id) {
 		return c.builtinSymbol(builtins.Lookup(id.Name + "$"))
 	}
@@ -192,6 +201,11 @@ func (c *checker) resultOf(sym *Symbol) *Symbol {
 func (c *checker) resolve(id *ast.Ident) *Symbol {
 	c.useSuffix(id)
 	sym := c.resultOf(c.lookupIdent(id))
+	if sym == nil && c.qbAt(id.S) {
+		if sym = c.qbMissing(id, 0); sym == nil {
+			return nil
+		}
+	}
 	if sym == nil {
 		if c.opts.Explicit {
 			c.report("WB2001", id.S, "name", id.Name)
@@ -244,7 +258,10 @@ func (c *checker) resolveType(tr *ast.TypeRef) types.Type {
 	if tr == nil {
 		return nil
 	}
-	t, handled := c.specialType(tr)
+	t, handled := c.fixedType(tr)
+	if !handled {
+		t, handled = c.specialType(tr)
+	}
 	if !handled {
 		if tr.Name == nil {
 			return nil
@@ -284,6 +301,9 @@ func (c *checker) specialType(tr *ast.TypeRef) (types.Type, bool) {
 // namedType resolves the name of a TypeRef: a primitive, or a type declared in
 // the current or an imported module (the use is recorded).
 func (c *checker) namedType(tr *ast.TypeRef) types.Type {
+	if t := c.qbPrimitive(tr); t != nil {
+		return t
+	}
 	if t := types.Primitive(tr.Name.Name); t != nil {
 		return t
 	}

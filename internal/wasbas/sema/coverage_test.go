@@ -25,13 +25,10 @@ func needsExpect(code diag.Code) bool {
 }
 
 // pending lists the P4b codes whose sema expectations arrive with later tasks
-// (P4b Part 0 section 10.1). B2 removes its own codes and those of Part A
-// except WB4004, B3 removes WB2135 and WB2405, and A5 removes WB4004 and
-// deletes the set.
+// (P4b Part 0 section 10.1): B3 removes WB2135 and WB2405, and A5 removes
+// WB4004 and deletes the set.
 var pending = map[diag.Code]bool{
-	"WB1033": true, "WB1034": true, "WB2017": true, "WB2018": true, "WB2133": true,
-	"WB2134": true, "WB2135": true, "WB2405": true, "WB4004": true, "WB4101": true,
-	"WB4103": true, "WB4104": true, "WB4106": true, "WB4107": true, "WB4108": true,
+	"WB2135": true, "WB2405": true, "WB4004": true,
 }
 
 // TestCoverage requires every WB1-WB4 catalog code to appear in an expectation

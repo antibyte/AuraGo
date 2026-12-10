@@ -534,7 +534,7 @@ func TestCheckProjectErrors(t *testing.T) {
 	}{
 		{"invalid json", []project.File{{Path: "wasbas.json", Text: "{"}, entry}, "WB6002@0:0"},
 		{"oversized manifest", []project.File{{Path: "wasbas.json", Text: `{"dialect": "default"}` + strings.Repeat(" ", project.MaxManifestBytes)}, entry}, "WB6002@0:0"},
-		{"qb dialect", []project.File{{Path: "wasbas.json", Text: `{"dialect": "qb"}`}, entry}, "WB4001@0:0"},
+		{"qb dialect", []project.File{{Path: "wasbas.json", Text: `{"dialect": "qb"}`}, entry}, ""},
 		{"missing entry", []project.File{{Path: "wasbas.json", Text: `{"entry": "nope.bas"}`}, entry}, "WB6004@0:0"},
 		{"no files", nil, "WB6004@0:0"},
 		{"long line", []project.File{{Path: "main.bas", Text: "Print 1\n" + strings.Repeat("x", 10001) + "\n"}}, "WB5004@2:1"},
@@ -552,5 +552,28 @@ func TestCheckProjectErrors(t *testing.T) {
 	}
 	if res := CheckProject(nil); res == nil || res.Program == nil || !res.HasErrors() {
 		t.Fatal("CheckProject(nil) must return a result with WB6004")
+	}
+}
+
+// TestCheckProjectQBModule checks the dialect records of a modern entry that
+// imports a module the manifest makes QB (CR-B3, P4b-4, P4b-9).
+func TestCheckProjectQBModule(t *testing.T) {
+	res := CheckProject(project.FromFiles([]project.File{
+		{Path: "wasbas.json", Text: `{"dialect": "qb"}`},
+		{Path: "main.bas", Text: "'$DIALECT: MODERN\nImport Util\nHello\n"},
+		{Path: "util.bas", Text: "SUB Hello\n    PRINT 1\nEND SUB\n"},
+	}))
+	if res.HasErrors() {
+		t.Fatalf("diagnostics:\n%s", messages(res.Diags))
+	}
+	got := map[string]string{}
+	for _, m := range res.Program.Modules {
+		got[m.Name] = fmt.Sprintf("%s qb=%v explicit=%v", m.Dialect, res.Program.QBFiles[m.File.Source.ID], m.Explicit)
+	}
+	if got["main"] != "modern qb=false explicit=true" || got["util"] != "qb qb=true explicit=false" || len(res.Program.QBFiles) != 1 {
+		t.Errorf("modules = %v, QBFiles = %v", got, res.Program.QBFiles)
+	}
+	if !res.Program.Options.Checked {
+		t.Error("a program with a QB file runs checked (P4b-9)")
 	}
 }

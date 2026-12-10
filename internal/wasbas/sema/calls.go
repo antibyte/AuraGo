@@ -120,6 +120,9 @@ func (c *checker) exprs(list []ast.Expr) {
 func (c *checker) callExpr(e *ast.CallExpr) types.Type {
 	id, isIdent := e.Fun.(*ast.Ident)
 	if isIdent {
+		if t, handled := c.qbCallExpr(e, id); handled {
+			return t
+		}
 		sym := c.lookupIdent(id)
 		if sym == nil {
 			c.useSuffix(id)

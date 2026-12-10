@@ -23,6 +23,11 @@ type Module struct {
 	File    *ast.File
 	Entry   bool
 	Imports []*Module // direct imports in source order, without duplicates
+	// Dialect is the file's dialect; Explicit is a QB file's own Option
+	// Explicit (modern files: the program's); OptionBase is 0 or 1 (P4b).
+	Dialect    source.Dialect
+	Explicit   bool
+	OptionBase int
 
 	global *scope
 	types  map[string]*Symbol
@@ -91,7 +96,7 @@ func loadImports(fs *source.FileSet, p *project.Project, files []*ast.File, ds [
 				continue
 			}
 			loaded[key] = true
-			sf := fs.Add(pf.Path, pf.Text)
+			sf := fs.AddWithDialect(pf.Path, pf.Text, manifestDialect(p))
 			if d, long := longLine(sf); long {
 				ds = append(ds, d)
 				continue
@@ -201,15 +206,20 @@ func setPrefixes(mods []*Module, root string) {
 }
 
 // moduleBody collects the top-level statements of m that run at start-up. The
-// entry module keeps everything except procedures, TYPEs, interfaces, enums and
-// imports; any other module may only declare (WB4003). Class declarations stay:
-// their Shared initializers run there.
+// entry module keeps everything except procedures, TYPEs, interfaces, enums,
+// imports, DEF and DECLARE statements and the OPTION statements of a QB file
+// (CR-B8); any other module may only declare (WB4003). Class declarations
+// stay: their Shared initializers run there.
 func (c *checker) moduleBody(m *Module) []ast.Stmt {
 	var body []ast.Stmt
 	for _, s := range m.File.Body {
 		switch s.(type) {
-		case *ast.ProcDecl, *ast.TypeDecl, *ast.InterfaceDecl, *ast.EnumDecl, *ast.ImportStmt:
+		case *ast.ProcDecl, *ast.TypeDecl, *ast.InterfaceDecl, *ast.EnumDecl, *ast.ImportStmt, *ast.DefTypeStmt, *ast.DeclareStmt:
 			continue
+		case *ast.OptionStmt:
+			if m.File.Dialect == source.DialectQB {
+				continue
+			}
 		}
 		if !m.Entry {
 			switch s.(type) {

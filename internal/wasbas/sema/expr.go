@@ -51,11 +51,17 @@ func (c *checker) expr(e ast.Expr) types.Type {
 	return c.record(e, t)
 }
 
+// record stores the natural type of e. A fixed string (CR-B7) is recorded as
+// its FixedStringType with Convert String, and reads as String.
 func (c *checker) record(e ast.Expr, t types.Type) types.Type {
 	if bad(t) {
 		return nil
 	}
 	c.info.Types[e] = t
+	if t.Kind() == types.FixedString {
+		c.info.Convert[e] = types.TString
+		return types.TString
+	}
 	return t
 }
 
@@ -100,6 +106,9 @@ func (c *checker) ident(id *ast.Ident) types.Type {
 // magnitudes 2^31 (with %) and 2^63 are valid only directly after a unary minus
 // (see unary); anywhere else they are WB2113.
 func (c *checker) intLit(e *ast.IntLit) types.Type {
+	if c.qbAt(e.S) {
+		return c.qbIntLit(e)
+	}
 	switch e.Suffix {
 	case '!':
 		return c.constant(e, types.NewFloat(types.TSingle, float64(float32(e.Value))))
@@ -123,6 +132,9 @@ func (c *checker) intLit(e *ast.IntLit) types.Type {
 }
 
 func (c *checker) floatLit(e *ast.FloatLit) types.Type {
+	if c.qbAt(e.S) {
+		return c.qbFloatLit(e)
+	}
 	if e.Suffix == '!' {
 		return c.constant(e, types.NewFloat(types.TSingle, e.Value))
 	}
@@ -157,7 +169,7 @@ func intOf(t types.Type) types.Type {
 
 func (c *checker) unary(e *ast.UnaryExpr) types.Type {
 	if lit, ok := e.X.(*ast.IntLit); ok && e.Op == ast.UnaryNeg {
-		if t, v, isMin := minLiteral(lit); isMin {
+		if t, v, isMin := c.minLit(lit); isMin {
 			c.info.Types[lit] = t
 			return c.constant(e, v)
 		}
@@ -280,6 +292,10 @@ func (c *checker) binary(e *ast.BinaryExpr) types.Type {
 		return res.Result
 	}
 	opType, result, ok := binaryTypes(e.Op, lt, rt)
+	qb := c.qbAt(e.OpSpan)
+	if qb {
+		opType, result, ok = qbBinaryTypes(e.Op, lt, rt)
+	}
 	if !ok {
 		c.report("WB2102", e.OpSpan, "op", e.Op.Symbol(), "left", lt.String(), "right", rt.String())
 		return nil
@@ -289,6 +305,9 @@ func (c *checker) binary(e *ast.BinaryExpr) types.Type {
 		c.convertOperand(e.Y, rt, opType)
 	}
 	c.fold(e, opType, result)
+	if qb {
+		c.qbFoldCompare(e)
+	}
 	return result
 }
 

@@ -50,6 +50,8 @@ type Info struct {
 	// ErrUses marks every checked Err.Number (true) and Err.Description
 	// (false) selector (Part E, P4a-13).
 	ErrUses map[*ast.SelectorExpr]bool
+	// ArrayArgs maps a QB "a()" that names a whole array to the array (P4b).
+	ArrayArgs map[*ast.CallExpr]*Symbol
 }
 
 func newInfo() *Info {
@@ -72,6 +74,7 @@ func newInfo() *Info {
 		ForEach:   map[*ast.ForEachStmt]*ForEachInfo{},
 		Lambdas:   map[*ast.LambdaExpr]*Proc{},
 		ErrUses:   map[*ast.SelectorExpr]bool{},
+		ArrayArgs: map[*ast.CallExpr]*Symbol{},
 	}
 }
 
@@ -112,6 +115,7 @@ type Call struct {
 	Static     bool          // no Me: Shared methods and operators; a Recv is evaluated and dropped
 	Pack       bool          // the last (ParamArray) parameter receives a new array of Packed
 	Packed     []ast.Expr    // the packed ParamArray elements, each converted to the element type
+	Extra      []ast.Expr    // BindPrelude: QB arguments beyond the procedure's parameters; evaluated and dropped
 }
 
 // IndexInfo describes an array element access; every subscript carries Convert
@@ -188,6 +192,9 @@ type Symbol struct {
 	Owner      *Symbol       // SymMember: the SymType symbol of the owner
 	Overloads  []*Proc       // the first SymProc of an overloaded module procedure: every overload in order
 	Captured   bool          // used by a lambda (Part C)
+	Base       int           // QB: OPTION BASE of the declaring file, the lower bound where a Bound has none (P4b-12)
+	Implicit   bool          // QB: created by its first use, not declared (P4b-6)
+	SharedDecl bool          // QB: module-level DIM SHARED or COMMON, visible in every procedure
 }
 
 // Program is what lowering consumes. Symbols[i].ID == i; Globals and Statics
@@ -225,6 +232,11 @@ type Program struct {
 	// Catchable is set when the program needs the exception runtime (P4a-10,
 	// Part E).
 	Catchable bool
+	// QBFiles holds the file IDs of the QB files; it is never nil (P4b).
+	QBFiles map[int]bool
+	// Erl is set when a QB program reads ERL (B3); StmtLines is set by Part D.
+	Erl       bool
+	StmtLines bool
 }
 
 // ProcRole says what kind of body a Proc is: a module procedure (and Main), a
@@ -275,6 +287,15 @@ type Proc struct {
 	Parent   *Proc         // lambdas: the enclosing procedure (Part C)
 	Captures []*Symbol     // lambdas: the captured symbols (Part C)
 	UsesMe   bool          // lambdas: the body uses Me (Part C)
+	// QB records (P4b): QB marks a procedure of a QB file, StaticAll a
+	// "SUB ... STATIC", GoSubs a body with GOSUB or ON ... GOSUB, OnError a
+	// body with ON ERROR or RESUME; ErrLabels lists the ON ERROR GOTO targets
+	// (handler index = position + 1).
+	QB        bool
+	StaticAll bool
+	GoSubs    bool
+	OnError   bool
+	ErrLabels []*ast.LabelStmt
 }
 
 // IRName is the IR function name of p: "<prefix>.<name>" for a procedure of an
@@ -388,4 +409,7 @@ type DataItem struct {
 	String bool
 	Text   string
 	Num    float64
+	// Raw marks an unquoted QB item: Text is the trimmed text as written and
+	// Num is 0 (B3 fills it).
+	Raw bool
 }

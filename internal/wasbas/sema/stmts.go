@@ -165,12 +165,16 @@ func (c *checker) targetName(id *ast.Ident) (types.Type, *Symbol) {
 	if sym.Type == nil {
 		return nil, nil
 	}
-	if _, isArray := sym.Type.(*types.ArrayType); isArray && !wholeArrayTarget(sym) {
+	_, isArray := sym.Type.(*types.ArrayType)
+	switch {
+	case isArray && c.qbAt(id.S):
+		c.report("WB4106", id.S, "name", id.Name)
+		return nil, nil
+	case isArray && !wholeArrayTarget(sym):
 		c.report("WB4001", id.S, "feature", "Array assignment")
 		return nil, nil
 	}
-	c.record(id, sym.Type)
-	return sym.Type, sym
+	return c.record(id, sym.Type), sym
 }
 
 // printStmt checks the Print items: numbers, Booleans and strings print; any

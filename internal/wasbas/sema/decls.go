@@ -139,7 +139,7 @@ func (c *checker) declareTypes(body []ast.Stmt) {
 			st.Module = c.cur.Prefix
 		}
 		sym := c.newSymbol(SymType, d.Name.Name, st)
-		sym.Public = d.Public
+		sym.Public = d.Public || c.qbExported(d.S)
 		sym.Decl = d.Name.S
 		sym.Scope = c.global.span
 		c.typeSyms[key] = sym
@@ -176,11 +176,14 @@ func (c *checker) resolveFields() {
 				continue
 			}
 			names[key] = true
+			c.qbFixedOK = true
 			t := c.resolveType(fd.Type)
+			c.qbFixedOK = false
 			if t == nil {
 				t = types.TInvalid
 			}
 			f := &types.Field{Name: fd.Name.Name, Type: t, Index: len(td.st.Fields), Decl: fd.Name.S, ReadOnly: fd.Mods.ReadOnly}
+			f.Base = c.optionBase()
 			if len(fd.Dims) > 0 {
 				f.Dims = c.fieldDims(fd)
 				f.Type = types.NewArray(t, len(fd.Dims))
@@ -194,7 +197,7 @@ func (c *checker) resolveFields() {
 func (c *checker) fieldDims(fd *ast.FieldDecl) []types.Dim {
 	dims := make([]types.Dim, len(fd.Dims))
 	for i, b := range fd.Dims {
-		lo, okLo := int64(0), true
+		lo, okLo := int64(c.optionBase()), true
 		if b.Lower != nil {
 			lo, okLo = c.constInt(b.Lower)
 		}
@@ -276,6 +279,7 @@ func (c *checker) declareProcs(body []ast.Stmt) {
 		sym.Public = d.Public
 		sym.Proc = p
 		p.Sym = sym
+		c.qbProc(p)
 		first := c.overloadOf(d.Name)
 		if first == nil {
 			c.declare(d.Name, sym)
@@ -315,6 +319,7 @@ func (c *checker) signature(p *Proc) *types.Signature {
 		ps.Proc = p
 		ps.Param = tp
 		ps.ParamIndex = len(sig.Params)
+		c.qbParamKey(ps, prm)
 		c.info.Defs[prm.Name] = ps
 		key := fold(prm.Name.Name)
 		if names[key] {
@@ -327,7 +332,9 @@ func (c *checker) signature(p *Proc) *types.Signature {
 	c.paramArrayLast(p, sig)
 	if d.Function {
 		var rt types.Type = types.TInvalid
-		if d.Result == nil {
+		if d.Result == nil && c.qbAt(d.Name.S) {
+			rt = c.qbResultType(d)
+		} else if d.Result == nil {
 			c.report("WB2009", d.Name.S, "name", d.Name.Name)
 		} else if t := c.resolveType(d.Result); t != nil {
 			rt = t
@@ -349,7 +356,9 @@ func (c *checker) signature(p *Proc) *types.Signature {
 // passed by reference and have ByRef false. Arrays of arrays are WB4001.
 func (c *checker) param(prm *ast.Param, seenOptional *bool) *types.Param {
 	tp := &types.Param{Name: prm.Name.Name, Type: types.TInvalid, Optional: prm.Optional, ParamArray: prm.ParamArray}
-	if prm.Type == nil {
+	if prm.Type == nil && c.qbAt(prm.Name.S) {
+		tp.Type = c.qbParamType(prm)
+	} else if prm.Type == nil {
 		c.report("WB2009", prm.Name.S, "name", prm.Name.Name)
 	} else if t := c.resolveType(prm.Type); t != nil {
 		tp.Type = t
@@ -362,7 +371,7 @@ func (c *checker) param(prm *ast.Param, seenOptional *bool) *types.Param {
 	}
 	_, isArray := tp.Type.(*types.ArrayType)
 	tp.Array = prm.Array || isArray
-	tp.ByRef = prm.Mode == ast.ModeByRef && !tp.Array
+	tp.ByRef = (prm.Mode == ast.ModeByRef || (prm.Mode == ast.ModeDefault && c.qbAt(prm.S))) && !tp.Array
 	switch {
 	case prm.Optional:
 		*seenOptional = true
@@ -401,6 +410,10 @@ func (c *checker) paramDefault(prm *ast.Param, t types.Type) *types.ConstValue {
 }
 
 func (c *checker) dimStmt(s *ast.DimStmt) {
+	if c.qbAt(s.S) {
+		c.qbDimStmt(s)
+		return
+	}
 	main := c.proc == c.prog.Main
 	if s.Static && main {
 		c.report("WB2016", s.S)
@@ -499,13 +512,17 @@ func (c *checker) constStmt(s *ast.ConstStmt) {
 		if it.Type != nil {
 			t = c.resolveType(it.Type)
 		}
+		typed := it.Type != nil
+		if !typed && it.Name.Suffix != 0 && c.qbAt(it.Name.S) {
+			t, typed = suffixType(it.Name.Suffix), true
+		}
 		var val *types.ConstValue
 		if vt := c.expr(it.Value); vt != nil {
 			v, ok := c.info.Consts[it.Value]
 			switch {
 			case !ok:
 				c.requireConst(it.Value)
-			case it.Type == nil:
+			case !typed:
 				t, val = vt, &v
 			case t != nil && c.coerce(it.Value, vt, t, ctxAssign):
 				if nv, err := types.Convert(v, t); err == nil {
@@ -537,6 +554,7 @@ func (c *checker) reDim(s *ast.ReDimStmt) {
 			c.bound(b.Lower, false)
 			c.bound(b.Upper, false)
 		}
+		c.qbReDim(it)
 		sym, at := c.arrayVar(it.Name)
 		if sym == nil {
 			continue

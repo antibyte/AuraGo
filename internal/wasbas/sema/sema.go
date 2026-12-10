@@ -113,11 +113,14 @@ type checker struct {
 
 	// Part E state: the Catch bodies being checked (exceptions.go).
 	excState
+
+	// P4b Part B state: DEF tables, QB parameter keys (qb_names.go).
+	qbState
 }
 
 func newChecker(opts Options) *checker {
 	c := &checker{opts: opts, info: newInfo(), seen: map[diagKey]bool{}}
-	c.prog = &Program{DataLabels: map[*ast.LabelStmt]int{}, Options: opts}
+	c.prog = &Program{DataLabels: map[*ast.LabelStmt]int{}, Options: opts, QBFiles: map[int]bool{}}
 	c.prog.Main = &Proc{Sig: &types.Signature{Result: types.TVoid}, Labels: map[string]*ast.LabelStmt{}}
 	c.global = newScope(nil, source.Span{})
 	c.scope = c.global
@@ -146,7 +149,7 @@ func CheckSource(path, text string, opts Options) *Result {
 }
 
 // CheckProject checks the project limits (WB5003-WB5005) and wasbas.json
-// (WB6002-WB6004, WB4001 for the QB dialect), then parses the entry file and
+// (WB6002-WB6004), then parses the entry file and
 // checks it with the manifest options. Limit errors stop before parsing. The
 // result is never nil, and its Diags include the parse diagnostics.
 func CheckProject(p *project.Project) *Result {
@@ -210,8 +213,8 @@ func projectLimits(p *project.Project) []diag.Diagnostic {
 }
 
 // manifestOptions validates wasbas.json and returns the options it selects:
-// WB6002 for invalid JSON or an unknown dialect, WB6003 for unknown fields and
-// WB4001 for the QB dialect.
+// WB6002 for invalid JSON or an unknown dialect, WB6003 for unknown fields. The
+// dialects are "qb", "modern" and its alias "default" (manifestDialect, CR-B3).
 func manifestOptions(text string) (Options, []diag.Diagnostic) {
 	opts := DefaultOptions()
 	if len(text) > project.MaxManifestBytes {
@@ -227,9 +230,7 @@ func manifestOptions(text string) (Options, []diag.Diagnostic) {
 		ds = append(ds, diag.New("WB6003", source.Span{}, "field", field))
 	}
 	switch strings.ToLower(m.Dialect) {
-	case "", "default":
-	case "qb":
-		ds = append(ds, diag.New("WB4001", source.Span{}, "feature", "QB dialect"))
+	case "", "default", "modern", "qb":
 	default:
 		ds = append(ds, diag.New("WB6002", source.Span{}, "detail", "unknown dialect '"+m.Dialect+"'"))
 	}
@@ -278,7 +279,7 @@ func parseEntry(fs *source.FileSet, p *project.Project, ds []diag.Diagnostic) ([
 		if p.Entry == "" || pf.Path != p.Entry {
 			continue
 		}
-		f := fs.Add(pf.Path, pf.Text)
+		f := fs.AddWithDialect(pf.Path, pf.Text, manifestDialect(p))
 		if d, long := longLine(f); long {
 			return nil, append(ds, d)
 		}
@@ -366,6 +367,7 @@ func (c *checker) checkModules(files []*ast.File) {
 	entry := mods[len(mods)-1]
 	f := entry.File
 	c.applyOptions(f.Body)
+	c.qbModules(mods)
 	main := c.prog.Main
 	c.prog.Modules = mods
 	for _, m := range mods {
@@ -454,7 +456,7 @@ func (c *checker) checkProc(p *Proc) {
 	c.procScope = newScope(c.global, p.Decl.S)
 	c.scope = c.procScope
 	for _, ps := range p.Params {
-		key := fold(ps.Name)
+		key := c.paramKey(ps)
 		if c.scope.syms[key] == nil {
 			c.scope.syms[key] = ps
 		}
