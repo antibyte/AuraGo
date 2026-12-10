@@ -381,12 +381,14 @@
             window.SynthStudioControls?.sync?.(root);
         }
 
-        // Audio clips (RB-338 and Tracker): cached & rendered asynchronously via each kind's host module.
+        // Audio clips (RB-338, Tracker and SID): cached & rendered asynchronously via each kind's host module.
         const rbHost = () => window.SynthStudioRB338Host?.clips ? window.SynthStudioRB338Host : null;
         const tkHost = () => window.SynthStudioTrackerHost?.clips ? window.SynthStudioTrackerHost : null;
+        const sdHost = () => window.SynthStudioSidHost?.clips ? window.SynthStudioSidHost : null;
         const CLIP_KINDS = {
             rb338: { host: rbHost, track: 'RB-338', failed: 'rb_clip_failed', confirm: 'rb_send_arrange', tempo: 'rb_tempo_match', sent: 'rb_sent', limit: 512 * 1024 },
-            tracker: { host: tkHost, track: 'Tracker', failed: 'tk_arr_failed', confirm: 'tk_arr_send', tempo: 'tk_arr_tempo_match', sent: 'tk_arr_sent', limit: 1024 * 1024 }
+            tracker: { host: tkHost, track: 'Tracker', failed: 'tk_arr_failed', confirm: 'tk_arr_send', tempo: 'tk_arr_tempo_match', sent: 'tk_arr_sent', tooLarge: 'tk_arr_too_large', limit: 1024 * 1024 },
+            sid: { host: sdHost, track: 'SID', failed: 'sd_arr_failed', sent: 'sd_arr_sent', tooLarge: 'sd_arr_too_large', limit: 128 * 1024 }
         };
         const clipKind = kind => CLIP_KINDS[kind] || null;
         let rbRelease = null, tkRelease = null, sdRelease = null;
@@ -395,7 +397,7 @@
             if (clipRetained.has(kind)) return;
             const release = clipKind(kind)?.host()?.clips?.retain?.(id) || null;
             clipRetained.add(kind);
-            if (kind === 'tracker') tkRelease = release; else rbRelease = release;
+            if (kind === 'tracker') tkRelease = release; else if (kind === 'sid') sdRelease = release; else rbRelease = release;
         }
         function clipBuffer(clip) { return clipKind(clip?.audio?.kind)?.host()?.clips.buffer(clip) || null; }
         // Renders missing clips of `p` and tells each host which clips this window uses, so the hosts
@@ -415,29 +417,41 @@
         }
         function bytesOfBase64(b64) { const s = atob(String(b64 || '')), out = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i); return out; }
         function base64OfBytes(bytes) { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s); }
+        // m:ss of a sid clip span (ms); the SID model's formatMs when it is loaded.
+        function sdTime(ms) {
+            const f = window.SynthStudioSidModel?.formatMs;
+            if (typeof f === 'function') return f(ms);
+            const s = Math.max(0, Math.round(Number(ms) / 1000) || 0);
+            return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+        }
 
         async function sendToArrange(payload) {
             if (readonly()) { notice(tr('readonly')); return false; }
             if (blocked()) return false;
-            const kind = payload?.kind === 'tracker' ? 'tracker' : 'rb338', k = CLIP_KINDS[kind], H = k.host();
+            const kind = payload?.kind === 'tracker' || payload?.kind === 'sid' ? payload.kind : 'rb338', k = CLIP_KINDS[kind], H = k.host();
             if (!H || !payload?.buffer || !payload.song) { notice(tr(k.failed)); return false; }
-            if (kind === 'tracker' && payload.song.length > k.limit) { notice(tr('tk_arr_too_large')); return false; }
+            if (k.tooLarge && payload.song.length > k.limit) { notice(tr(k.tooLarge)); return false; }
             retainClips(kind);
             const existing = project().tracks.find(t => t.instrument === 'audio' && t.name === k.track);
             if (!existing && project().tracks.length >= 16) { fail('E_PROJECT_LIMIT'); return false; }
             let tempo = project().tempo; const want = Math.round(Number(payload.tempo));
-            if (Number.isFinite(want) && want >= 40 && want <= 240 && want !== tempo && ctx.confirmDialog) {
+            if (k.tempo && Number.isFinite(want) && want >= 40 && want <= 240 && want !== tempo && ctx.confirmDialog) {
                 const yes = await ctx.confirmDialog(tr(k.confirm), tr(k.tempo, { tempo: want }));
                 if (disposed || blocked()) return false;
                 if (yes) tempo = want;
             }
             const start = Math.floor(cursor / BAR) * BAR, length = Math.max(1, Math.round(payload.frames / 44100 * tempo / 60 * PPQ));
+            const song = base64OfBytes(payload.song);
+            // SID clips carry a subtune and no mode (plan 0, g); RB-338 and Tracker clips carry a mode.
+            const audio = kind === 'sid'
+                ? { kind, song, subtune: payload.subtune, start: payload.start, end: payload.end, frames: payload.frames }
+                : { kind, song, mode: payload.mode, start: payload.start, end: payload.end, frames: payload.frames };
             let trackId = '', clipId = '';
             const ok = mutate(p => {
                 if (tempo !== p.tempo) p.tempo = tempo;
                 let t = p.tracks.find(x => x.instrument === 'audio' && x.name === k.track);
                 if (!t) { t = M.addTrack(p, 'audio'); t.name = k.track; }
-                const c = { id: M.newID('clip'), name: payload.name || k.track, start, length, notes: [], controllers: [], audio: { kind, song: base64OfBytes(payload.song), mode: payload.mode, start: payload.start, end: payload.end, frames: payload.frames } };
+                const c = { id: M.newID('clip'), name: payload.name || k.track, start, length, notes: [], controllers: [], audio: { ...audio } };
                 t.clips.push(c); trackId = t.id; clipId = c.id;
             });
             if (!ok) return false;
@@ -451,17 +465,21 @@
 
         function renderAudioClip(info) {
             const h = info.host, a = info.clip.audio; if (!h || !a) return;
-            const tracker = a.kind === 'tracker', k = CLIP_KINDS[tracker ? 'tracker' : 'rb338'], H = k.host();
+            const kind = a.kind === 'tracker' || a.kind === 'sid' ? a.kind : 'rb338', k = CLIP_KINDS[kind], H = k.host();
             const state = !H ? 'failed' : H.clips.failed(info.clip) ? 'failed' : H.clips.buffer(info.clip) ? 'ready' : 'rendering';
-            const label = tracker
-                ? 'Tracker · ' + tr(a.mode === 'song' ? 'tk_arr_mode_song' : 'tk_arr_mode_pattern') + ' · ' + (a.mode === 'song' ? a.end : String(a.start).padStart(2, '0'))
-                : 'RB-338 · ' + tr(a.mode === 'song' ? 'rb_song_mode' : 'rb_pattern_mode') + ' · ' + Math.max(1, Math.round((a.end - a.start) / 768));
-            const pending = tr(state === 'failed' ? k.failed : tracker ? 'tk_arr_rendering' : 'rb_clip_rendering');
-            const panel = tracker ? window.SynthStudioTracker : window.SynthStudioRB338;
-            h.innerHTML = '<strong>' + esc(info.clip.name) + '</strong><span>' + esc(label) + '</span>' + (state === 'ready' ? '' : '<em class="ss-audio-state" data-state="' + state + '" role="status">' + esc(pending) + '</em>') + '<button type="button" data-audio-edit' + (!panel ? ' disabled' : '') + '>' + esc(tr(tracker ? 'tk_arr_edit' : 'rb_clip_edit')) + '</button>';
+            const label = kind === 'sid'
+                ? 'SID · ' + tr('sd_arr_subtune', { n: a.subtune + 1 }) + ' · ' + sdTime(a.end - a.start)
+                : kind === 'tracker'
+                    ? 'Tracker · ' + tr(a.mode === 'song' ? 'tk_arr_mode_song' : 'tk_arr_mode_pattern') + ' · ' + (a.mode === 'song' ? a.end : String(a.start).padStart(2, '0'))
+                    : 'RB-338 · ' + tr(a.mode === 'song' ? 'rb_song_mode' : 'rb_pattern_mode') + ' · ' + Math.max(1, Math.round((a.end - a.start) / 768));
+            const pending = tr(state === 'failed' ? k.failed : kind === 'sid' ? 'sd_arr_rendering' : kind === 'tracker' ? 'tk_arr_rendering' : 'rb_clip_rendering');
+            const panel = kind === 'sid' ? window.SynthStudioSid : kind === 'tracker' ? window.SynthStudioTracker : window.SynthStudioRB338;
+            const edit = kind === 'sid' ? 'sd_arr_edit' : kind === 'tracker' ? 'tk_arr_edit' : 'rb_clip_edit';
+            h.innerHTML = '<strong>' + esc(info.clip.name) + '</strong><span>' + esc(label) + '</span>' + (state === 'ready' ? '' : '<em class="ss-audio-state" data-state="' + state + '" role="status">' + esc(pending) + '</em>') + '<button type="button" data-audio-edit' + (!panel ? ' disabled' : '') + '>' + esc(tr(edit)) + '</button>';
             h.querySelector('[data-audio-edit]')?.addEventListener('click', () => {
                 let bytes; try { bytes = bytesOfBase64(a.song); } catch (_) { notice(tr(k.failed)); return; }
-                if (tracker) { root.querySelector('[data-work-tab="tracker"]')?.click(); ensureTracker()?.openBytes(bytes, info.clip.name, { view: 'editor' }); return; }
+                if (kind === 'sid') { root.querySelector('[data-work-tab="sid"]')?.click(); ensureSid()?.openBytes(bytes, info.clip.name, { view: 'player', subtune: a.subtune }); return; }
+                if (kind === 'tracker') { root.querySelector('[data-work-tab="tracker"]')?.click(); ensureTracker()?.openBytes(bytes, info.clip.name, { view: 'editor' }); return; }
                 root.querySelector('[data-work-tab="rb338"]')?.click();
                 ensureRb338()?.openSong(bytes, info.clip.name);
             }, { signal });

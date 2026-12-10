@@ -2588,9 +2588,32 @@ async function p6Host() {
   p6assert.ok(loud, 'the demo clip is not silent');
 }
 
+// Plan 6: synth-studio.js dispatches sid clips through CLIP_KINDS (static; the browser test covers the flow).
+function p6AppClips() {
+  const app = p6Text('ui/js/desktop/apps/synth-studio.js');
+  p6assert.ok(app.includes('const sdHost = () => window.SynthStudioSidHost?.clips ? window.SynthStudioSidHost : null;'), 'sdHost is declared');
+  p6assert.ok(app.includes("sid: { host: sdHost, track: 'SID', failed: 'sd_arr_failed', sent: 'sd_arr_sent', tooLarge: 'sd_arr_too_large', limit: 128 * 1024 }"), 'CLIP_KINDS.sid per plan 0');
+  p6assert.ok(app.includes("tooLarge: 'tk_arr_too_large'"), 'the tracker kind names its size message');
+  p6assert.equal((app.match(/\blet\b[^;\n]*\bsdRelease\b/g) || []).length, 1, 'sdRelease is declared once');
+  p6assert.ok(app.includes('let rbRelease = null, tkRelease = null, sdRelease = null;'), 'the release handles share one declaration');
+  p6assert.ok(app.includes("else if (kind === 'sid') sdRelease = release;"), 'retainClips keeps the SID release');
+  p6assert.ok(app.includes('sdRelease?.(); sdRelease = null;'), 'dispose releases the SID clips');
+  const send = app.slice(app.indexOf('async function sendToArrange(payload)'), app.indexOf('function renderAudioClip(info)'));
+  p6assert.ok(send.includes("payload?.kind === 'tracker' || payload?.kind === 'sid' ? payload.kind : 'rb338'"), 'sendToArrange knows the sid kind');
+  p6assert.ok(send.includes('if (k.tooLarge && payload.song.length > k.limit)'), 'the size check is per kind');
+  p6assert.ok(send.includes('if (k.tempo && Number.isFinite(want)'), 'SID clips skip the tempo question');
+  p6assert.ok(send.includes('subtune: payload.subtune'), 'sid audio carries the subtune');
+  const render = app.slice(app.indexOf('function renderAudioClip(info)'), app.indexOf('function loadProject(p)'));
+  p6assert.ok(render.includes("'SID · ' + tr('sd_arr_subtune', { n: a.subtune + 1 }) + ' · ' + sdTime(a.end - a.start)"), 'the sid clip label');
+  p6assert.ok(render.includes("'sd_arr_rendering'") && render.includes("'sd_arr_edit'"), 'sid pending and edit strings');
+  p6assert.ok(render.includes('[data-work-tab="sid"]'), 'Edit opens the SID tab');
+  p6assert.ok(render.includes("ensureSid()?.openBytes(bytes, info.clip.name, { view: 'player', subtune: a.subtune })"), 'Edit opens the file in the Player');
+}
+
 async function p6Arrange() {
   p6Keys();
   await p6Host();
+  p6AppClips();
 }
 
 async function main() {
