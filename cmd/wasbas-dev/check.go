@@ -19,7 +19,7 @@ import (
 func init() {
 	register("check", "[--json] PATH", cmdCheck)
 	register("dump", "[--tokens | --ast] PATH", cmdDump)
-	register("ir", "[--level 0|1|2] [--profile debug|ide|release] [--func NAME] PATH", cmdIR)
+	register("ir", "[--level 0|1|2] [--profile debug|ide|release] [--passes LIST] [--func NAME] PATH", cmdIR)
 }
 
 // checkJSON is the `check --json` document.
@@ -119,6 +119,7 @@ func cmdIR(args []string, stdout, stderr io.Writer) int {
 	level := fl.Int("level", 1, "IR level 0, 1 or 2")
 	profileName := fl.String("profile", "ide", "profile for level 2: debug, ide or release")
 	funcName := fl.String("func", "", "print only this function")
+	passList := fl.String("passes", "", "optimizer pass list (see wasbas-dev passes)")
 	path, code := onePath(fl, args, stderr)
 	if code != exitOK {
 		return code
@@ -127,11 +128,16 @@ func cmdIR(args []string, stdout, stderr io.Writer) int {
 	if !ok {
 		return exitUsage
 	}
+	copts, err := passFlag(*passList, lvl, prof)
+	if err != nil {
+		fmt.Fprintf(stderr, "ir: %v\n", err)
+		return exitUsage
+	}
 	p, ok := loadProject(path, stderr)
 	if !ok {
 		return exitUsage
 	}
-	res := compiler.IR(context.Background(), p, lvl, prof)
+	res := compiler.IRWith(context.Background(), p, lvl, prof, copts)
 	printDiags(stderr, res.FileSet, res.Diagnostics)
 	if res.Module == nil {
 		return moduleExit(res.Diagnostics)

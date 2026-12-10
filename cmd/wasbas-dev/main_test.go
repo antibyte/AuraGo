@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"image/png"
 	"os"
 	"path/filepath"
@@ -10,6 +11,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"aurago/internal/wasbas/opt"
 )
 
 type jsonDiag struct {
@@ -424,5 +427,34 @@ func TestManualDataCommands(t *testing.T) {
 	}
 	if code, _, _ := runCLI(t, "diagnostics", "extra"); code != 2 {
 		t.Fatalf("diagnostics with an argument: exit %d, want 2", code)
+	}
+}
+
+// TestPassesCommandAndFlag pins the passes table, the --passes error text, and that an empty
+// pass list at L1 prints like L0 except the level (P5 Part 0 §8).
+func TestPassesCommandAndFlag(t *testing.T) {
+	row := func(a, b, c string) string { return fmt.Sprintf("%-12s %-12s %s\n", a, b, c) }
+	want := row("PASS", "PROFILES", "DESCRIPTION")
+	for _, p := range opt.Passes {
+		want += row(p.Name, "ide,release", p.Desc)
+	}
+	want += row("fuelthin", "debug,ide", "no fuel check in short counted loops; the enclosing check pays their trips")
+	code, stdout, stderr := runCLI(t, "passes")
+	if code != 0 || stderr != "" || stdout != want || strings.Count(stdout, "\n") != 14 {
+		t.Fatalf("passes: exit %d, stderr %q, stdout:\n%s", code, stderr, stdout)
+	}
+	if code, _, stderr := runCLI(t, "passes", "x"); code != 2 || stderr != "passes: takes no arguments\n" {
+		t.Fatalf("passes x: exit %d, stderr %q", code, stderr)
+	}
+	path := program(t, "Print 1 + 2\n")
+	out := filepath.Join(t.TempDir(), "out.wasm")
+	code, _, stderr = runCLI(t, "build", "--profile", "ide", "-o", out, "--passes", "bogus", path)
+	if want := "build: --passes: unknown pass \"bogus\" (valid: constfold, copyprop, dce, simplifycfg, promote, sccp, gvn, licm, range, strbuild, inline, unroll, fuelthin, default, none, all)\n"; code != 2 || stderr != want {
+		t.Fatalf("build --passes bogus: exit %d, stderr %q", code, stderr)
+	}
+	_, l0, _ := runCLI(t, "ir", "--level", "0", path)
+	code, none, stderr := runCLI(t, "ir", "--passes", "none", path)
+	if code != 0 || none != strings.Replace(l0, "level=L0", "level=L1", 1) {
+		t.Fatalf("ir --passes none: exit %d, stderr %q, stdout:\n%s", code, stderr, none)
 	}
 }

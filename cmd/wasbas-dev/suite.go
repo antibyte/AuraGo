@@ -21,7 +21,7 @@ import (
 const suiteFuel = 10000
 
 func init() {
-	register("build-suite", "--out DIR [--suite DIR] [--profiles debug,ide,release] [--filter REGEX]", cmdBuildSuite)
+	register("build-suite", "--out DIR [--suite DIR] [--profiles debug,ide,release] [--filter REGEX] [--passes LIST]", cmdBuildSuite)
 }
 
 // suiteManifest is DIR/manifest.json (Part 0 §9.1).
@@ -75,6 +75,7 @@ func cmdBuildSuite(args []string, stdout, stderr io.Writer) int {
 	suiteDir := fl.String("suite", "", "conformance directory (default: internal/wasbas/testdata/conformance)")
 	profileList := fl.String("profiles", "debug,ide,release", "comma-separated build profiles")
 	filter := fl.String("filter", "", "only cases whose name matches this regular expression")
+	passList := fl.String("passes", "", "optimizer pass list for the L1 reference and every build (see wasbas-dev passes)")
 	pos, err := parseFlags(fl, args)
 	if err != nil {
 		return exitUsage
@@ -85,6 +86,10 @@ func cmdBuildSuite(args []string, stdout, stderr io.Writer) int {
 	}
 	profiles, err := parseProfiles(*profileList)
 	if err != nil {
+		fmt.Fprintf(stderr, "build-suite: %v\n", err)
+		return exitUsage
+	}
+	if _, err := passFlag(*passList, ir.L1, ir.ProfileNone); err != nil {
 		fmt.Fprintf(stderr, "build-suite: %v\n", err)
 		return exitUsage
 	}
@@ -114,7 +119,7 @@ func cmdBuildSuite(args []string, stdout, stderr io.Writer) int {
 		if re != nil && !re.MatchString(c.Name) {
 			continue
 		}
-		sc, ok, err := buildCase(c, *outDir, profiles, stderr)
+		sc, ok, err := buildCase(c, *outDir, profiles, *passList, stderr)
 		if err != nil {
 			fmt.Fprintf(stderr, "build-suite: %v\n", err)
 			return exitUsage
@@ -159,9 +164,10 @@ func parseProfiles(list string) ([]ir.Profile, error) {
 	return out, nil
 }
 
-// buildCase runs the L1 interpreter reference (non-endless cases) and builds every profile.
+// buildCase runs the L1 interpreter reference (non-endless cases) and builds every profile,
+// both with the --passes list passList, which cmdBuildSuite has already checked.
 // ok is false when a stage failed; err is an I/O error that aborts the whole suite.
-func buildCase(c *conformance.Case, outDir string, profiles []ir.Profile, stderr io.Writer) (suiteCase, bool, error) {
+func buildCase(c *conformance.Case, outDir string, profiles []ir.Profile, passList string, stderr io.Writer) (suiteCase, bool, error) {
 	ctx := context.Background()
 	p := project.Single(filepath.Base(c.Path), c.Source)
 	sc := suiteCase{Name: c.Name, Source: repoRelative(c.Path), Stdin: nonNilStrings(c.Stdin), Keys: c.Keys, Endless: c.Endless, MaxSteps: c.MaxSteps}
@@ -172,7 +178,11 @@ func buildCase(c *conformance.Case, outDir string, profiles []ir.Profile, stderr
 	sc.Builds = map[string]suiteBuild{}
 	ok := true
 	if !c.Endless {
-		res := compiler.IR(ctx, p, ir.L1, ir.ProfileNone)
+		l1, err := passFlag(passList, ir.L1, ir.ProfileNone)
+		if err != nil {
+			return sc, false, err
+		}
+		res := compiler.IRWith(ctx, p, ir.L1, ir.ProfileNone, l1)
 		if res.Module == nil {
 			fmt.Fprintf(stderr, "%s: L1 failed\n", c.Name)
 			printDiags(stderr, res.FileSet, res.Diagnostics)
@@ -190,7 +200,11 @@ func buildCase(c *conformance.Case, outDir string, profiles []ir.Profile, stderr
 		if c.Endless && prof == ir.ProfileRelease {
 			continue
 		}
-		b := compiler.Build(ctx, p, prof)
+		bo, err := passFlag(passList, ir.L2, prof)
+		if err != nil {
+			return sc, false, err
+		}
+		b := compiler.BuildWith(ctx, p, prof, bo)
 		if b.Wasm == nil {
 			fmt.Fprintf(stderr, "%s (%s): build failed\n", c.Name, prof)
 			printDiags(stderr, b.FileSet, b.Diagnostics)

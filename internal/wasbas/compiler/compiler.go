@@ -123,13 +123,26 @@ type IRResult struct {
 	Diagnostics []diag.Diagnostic
 }
 
+// Options override the profile defaults of IR and Build. The zero value keeps them.
+type Options struct {
+	Passes   *opt.Options // optimizer pass set; ignored for the Debug profile at L2, which never optimizes
+	FuelThin *bool        // fuel-check thinning for Debug and IDE-Run; nil = on
+}
+
 // IR: L0 = lower; L1 = lower+opt; L2 = lower(+opt unless profile == ProfileDebug)+resume(profile).
 // profile is ignored below L2; ProfileNone at L2 means ProfileIDERun.
 // Verifier errors → WB9002; panics → WB9001; deadline → WB5006.
 func IR(ctx context.Context, p *project.Project, level ir.Level, profile ir.Profile) *IRResult {
+	return IRWith(ctx, p, level, profile, Options{})
+}
+
+// IRWith is IR with options. Without o.Passes, the pass set is chosen by P5-6. At L1 it is the
+// Release set for Release and the IDE-Run set for every other profile. At L2 it is the set of
+// the profile.
+func IRWith(ctx context.Context, p *project.Project, level ir.Level, profile ir.Profile, o Options) *IRResult {
 	ctx, cancel := context.WithTimeout(ctx, deadline)
 	defer cancel()
-	st, ds := guarded(ctx, func() *stages { return runStages(ctx, p, level, profile) })
+	st, ds := guarded(ctx, func() *stages { return runStages(ctx, p, level, profile, o) })
 	out := &IRResult{FileSet: source.NewFileSet(), Diagnostics: ds}
 	if st == nil {
 		return out
@@ -157,12 +170,17 @@ type BuildResult struct {
 // Build = IR(L2, profile) → codegen.Emit → wasm.Validate (failure → WB9003) → size check (WB5007).
 // ProfileNone means ProfileIDERun. The name section is emitted for Debug and IDE-Run only.
 func Build(ctx context.Context, p *project.Project, profile ir.Profile) *BuildResult {
+	return BuildWith(ctx, p, profile, Options{})
+}
+
+// BuildWith is Build with options (pass set and fuel-check thinning).
+func BuildWith(ctx context.Context, p *project.Project, profile ir.Profile, o Options) *BuildResult {
 	if profile == ir.ProfileNone {
 		profile = ir.ProfileIDERun
 	}
 	ctx, cancel := context.WithTimeout(ctx, deadline)
 	defer cancel()
-	b, ds := guarded(ctx, func() *BuildResult { return runBuild(ctx, p, profile) })
+	b, ds := guarded(ctx, func() *BuildResult { return runBuild(ctx, p, profile, o) })
 	if b == nil {
 		return &BuildResult{FileSet: source.NewFileSet(), Profile: profile, Diagnostics: ds}
 	}
@@ -184,7 +202,7 @@ func (s *stages) fail(d diag.Diagnostic) *stages {
 }
 
 // runStages runs the IR stages in order and stops at the first stage that fails.
-func runStages(ctx context.Context, p *project.Project, level ir.Level, profile ir.Profile) *stages {
+func runStages(ctx context.Context, p *project.Project, level ir.Level, profile ir.Profile, o Options) *stages {
 	res := sema.CheckProjectContext(ctx, p)
 	if stopped(res.Diags) {
 		return &stages{fs: res.FileSet, diags: []diag.Diagnostic{deadlineDiag()}}
@@ -224,7 +242,7 @@ func runStages(ctx context.Context, p *project.Project, level ir.Level, profile 
 		if ctx.Err() != nil {
 			return st.fail(deadlineDiag())
 		}
-		if err := opt.RunContext(ctx, m, opt.DefaultOptions()); err != nil {
+		if err := opt.RunContext(ctx, m, passSet(level, profile, o)); err != nil {
 			if isContextErr(err) {
 				return st.fail(deadlineDiag())
 			}
@@ -242,7 +260,7 @@ func runStages(ctx context.Context, p *project.Project, level ir.Level, profile 
 	if ctx.Err() != nil {
 		return st.fail(deadlineDiag())
 	}
-	if err := resume.LowerContext(ctx, m, resume.Options{Profile: profile}); err != nil {
+	if err := resume.LowerContext(ctx, m, resume.Options{Profile: profile, Thin: o.FuelThin == nil || *o.FuelThin}); err != nil {
 		if isContextErr(err) {
 			return st.fail(deadlineDiag())
 		}
@@ -255,9 +273,22 @@ func runStages(ctx context.Context, p *project.Project, level ir.Level, profile 
 	return st
 }
 
+// passSet is the optimizer pass set of runStages (P5-6). It is o.Passes when that is set. At L1
+// it is the Release set for Release and the IDE-Run set otherwise. At L2 it is the set of the
+// profile, which runStages has already mapped from ProfileNone to IDE-Run.
+func passSet(level ir.Level, profile ir.Profile, o Options) opt.Options {
+	if o.Passes != nil {
+		return *o.Passes
+	}
+	if level == ir.L1 && profile != ir.ProfileRelease {
+		return opt.ForProfile(ir.ProfileIDERun)
+	}
+	return opt.ForProfile(profile)
+}
+
 // runBuild runs the L2 pipeline, then emits, validates and size-checks the module.
-func runBuild(ctx context.Context, p *project.Project, profile ir.Profile) *BuildResult {
-	st := runStages(ctx, p, ir.L2, profile)
+func runBuild(ctx context.Context, p *project.Project, profile ir.Profile, o Options) *BuildResult {
+	st := runStages(ctx, p, ir.L2, profile, o)
 	out := &BuildResult{FileSet: st.fs, Profile: profile, Diagnostics: st.diags}
 	if out.FileSet == nil {
 		out.FileSet = source.NewFileSet()

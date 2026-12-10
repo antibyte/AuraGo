@@ -15,7 +15,7 @@ import (
 )
 
 // Prefixes are the area prefixes; every case name starts with one of them.
-var Prefixes = []string{"fmt_", "num_", "str_", "ctl_", "proc_", "arr_", "type_", "io_", "data_", "rnd_", "math_", "err_", "yield_", "cls_", "fn_", "gen_", "exc_", "qb_", "qbc_"}
+var Prefixes = []string{"fmt_", "num_", "str_", "ctl_", "proc_", "arr_", "type_", "io_", "data_", "rnd_", "math_", "err_", "yield_", "cls_", "fn_", "gen_", "exc_", "qb_", "qbc_", "opt_"}
 
 var (
 	nameRE      = regexp.MustCompile(`^[a-z][a-z0-9_]{2,47}$`)

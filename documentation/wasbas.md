@@ -26,11 +26,12 @@ Run `go run ./cmd/wasbas-dev <command>`. `PATH` is a `.bas` file or a project di
 | Command | Purpose |
 |---|---|
 | `check [--json] PATH` | Diagnostics; `--json` adds the symbol index |
-| `build --profile P -o OUT.wasm [--map OUT.map.json] PATH` | Writes the module and its debug map |
-| `run [--level 0\|1\|2] [--profile P] [--stdin FILE] [--keys TEXT] [--chaos SEED] [--fuel N] [--max-steps N] [--timeout-ms N] [--json] PATH` | Runs the interpreter at the given IR level |
-| `ir [--level 0\|1\|2] [--profile P] [--func NAME] PATH` | Prints the IR text |
+| `build --profile P -o OUT.wasm [--map OUT.map.json] [--passes LIST] PATH` | Writes the module and its debug map |
+| `run [--level 0\|1\|2] [--profile P] [--passes LIST] [--stdin FILE] [--keys TEXT] [--chaos SEED] [--fuel N] [--max-steps N] [--timeout-ms N] [--json] PATH` | Runs the interpreter at the given IR level |
+| `ir [--level 0\|1\|2] [--profile P] [--passes LIST] [--func NAME] PATH` | Prints the IR text |
 | `dump [--tokens \| --ast] PATH` | Prints the tokens or the syntax tree |
-| `build-suite --out DIR [--suite DIR] [--profiles LIST] [--filter REGEX]` | Builds the conformance corpus and the interpreter reference for the Node harness |
+| `build-suite --out DIR [--suite DIR] [--profiles LIST] [--filter REGEX] [--passes LIST]` | Builds the conformance corpus and the interpreter reference for the Node harness |
+| `passes` | Lists the optimizer passes, their profiles and what they do |
 | `numcorpus --out FILE [--seed N]` | Writes the number formatting corpus |
 
 Exit codes:
@@ -40,6 +41,15 @@ Exit codes:
 - 3: internal compiler error.
 - 4: runtime error (`run` only).
 - 5: any other stop (`run` only).
+
+**Pass lists.** `--passes LIST` changes the optimizer passes of one command. LIST is a comma list. Its items apply from left to right, starting from the pass set of the level and profile:
+- `default` restores that set, `none` turns every pass off and `all` turns every pass on.
+- A name that `wasbas-dev passes` lists turns that pass on; `-name` turns it off.
+- `fuelthin` is fuel-check thinning in Debug and IDE-Run builds, not an optimizer pass. It is on unless the list turns it off with `-fuelthin` or `none`. `fuelthin`, `all` and `default` turn it on again.
+
+Debug at level 2 never optimizes, so only `fuelthin` matters there. Level 0 ignores the list. An unknown item is a usage error (exit code 2). Two examples:
+- `--passes default,-inline` keeps the profile's set without inlining.
+- `--passes none,promote` runs only `promote`.
 
 ### Profiles
 

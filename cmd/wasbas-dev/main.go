@@ -1,11 +1,12 @@
 // Command wasbas-dev is the WasBas developer CLI (Part 0 §9):
 //
 //	wasbas-dev check [--json] PATH
-//	wasbas-dev build --profile debug|ide|release -o OUT.wasm [--map OUT.map.json] PATH
-//	wasbas-dev run [--level 0|1|2] [--profile debug|ide|release] [--stdin FILE] [--keys TEXT] [--chaos SEED] [--fuel N] [--max-steps N] [--timeout-ms N] [--json] PATH
-//	wasbas-dev ir [--level 0|1|2] [--profile debug|ide|release] [--func NAME] PATH
+//	wasbas-dev build --profile debug|ide|release -o OUT.wasm [--map OUT.map.json] [--passes LIST] PATH
+//	wasbas-dev run [--level 0|1|2] [--profile debug|ide|release] [--passes LIST] [--stdin FILE] [--keys TEXT] [--chaos SEED] [--fuel N] [--max-steps N] [--timeout-ms N] [--json] PATH
+//	wasbas-dev ir [--level 0|1|2] [--profile debug|ide|release] [--passes LIST] [--func NAME] PATH
 //	wasbas-dev dump [--tokens | --ast] PATH
-//	wasbas-dev build-suite --out DIR [--suite DIR] [--profiles debug,ide,release] [--filter REGEX]
+//	wasbas-dev build-suite --out DIR [--suite DIR] [--profiles debug,ide,release] [--filter REGEX] [--passes LIST]
+//	wasbas-dev passes
 //	wasbas-dev numcorpus --out FILE [--seed N]
 //	wasbas-dev qbshot [--scale N] [--frames N] [--steps N] PATH OUT.png
 //	wasbas-dev reference

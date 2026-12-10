@@ -8,7 +8,12 @@ import (
 )
 
 // Options selects the profile: Debug and IDE-Run insert fuel checks, Release does not.
-type Options struct{ Profile ir.Profile }
+// Thin turns on the fuel-check thinning of P5 Part 0 §6.2 (wired by D2); the zero value keeps a
+// check on every back edge.
+type Options struct {
+	Profile ir.Profile
+	Thin    bool
+}
 
 // Lower turns L1 (or L0 for ProfileDebug) into verified L2 in place:
 // m.Level = L2, m.Profile = o.Profile. $main is resumable whenever any function is.

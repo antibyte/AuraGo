@@ -67,15 +67,18 @@ func TestBuildStopsAtDeadline(t *testing.T) {
 	// Baseline: the same build without the short deadline. The drain bound below scales with it, so the
 	// test holds on a loaded machine (parsing is not cancellable), while an implementation that ignores
 	// the context would still need nearly the whole baseline after Build returns.
+	old := deadline
+	t.Cleanup(func() { deadline = old })
+	// The baseline must not hit the real compile deadline: under the full parallel test run
+	// (TestPassDifferential and the other wasbas packages) it can take longer than 5 s.
+	deadline = time.Minute
 	base := time.Now()
 	if res := Build(context.Background(), busyProgram(), ir.ProfileIDERun); res.Wasm == nil {
 		t.Fatalf("baseline build failed: %v", res.Diagnostics)
 	}
 	full := time.Since(base)
 	waitInFlight(t, 0, time.Second)
-	old := deadline
 	deadline = 50 * time.Millisecond
-	t.Cleanup(func() { deadline = old })
 	p := busyProgram()
 	start := time.Now()
 	res := Build(context.Background(), p, ir.ProfileIDERun)

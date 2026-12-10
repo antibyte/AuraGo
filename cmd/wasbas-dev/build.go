@@ -16,8 +16,8 @@ import (
 )
 
 func init() {
-	register("build", "--profile debug|ide|release -o OUT.wasm [--map OUT.map.json] PATH", cmdBuild)
-	register("run", "[--level 0|1|2] [--profile debug|ide|release] [--stdin FILE] [--keys TEXT] [--chaos SEED] [--fuel N] [--max-steps N] [--timeout-ms N] [--json] PATH", cmdRun)
+	register("build", "--profile debug|ide|release -o OUT.wasm [--map OUT.map.json] [--passes LIST] PATH", cmdBuild)
+	register("run", "[--level 0|1|2] [--profile debug|ide|release] [--passes LIST] [--stdin FILE] [--keys TEXT] [--chaos SEED] [--fuel N] [--max-steps N] [--timeout-ms N] [--json] PATH", cmdRun)
 }
 
 func cmdBuild(args []string, stdout, stderr io.Writer) int {
@@ -25,6 +25,7 @@ func cmdBuild(args []string, stdout, stderr io.Writer) int {
 	profileName := fl.String("profile", "", "build profile: debug, ide or release (required)")
 	outPath := fl.String("o", "", "output .wasm file (required)")
 	mapPath := fl.String("map", "", "debug map output file")
+	passList := fl.String("passes", "", "optimizer pass list (see wasbas-dev passes)")
 	path, code := onePath(fl, args, stderr)
 	if code != exitOK {
 		return code
@@ -38,11 +39,16 @@ func cmdBuild(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "build: %v\n", err)
 		return exitUsage
 	}
+	opts, err := passFlag(*passList, ir.L2, prof)
+	if err != nil {
+		fmt.Fprintf(stderr, "build: %v\n", err)
+		return exitUsage
+	}
 	p, ok := loadProject(path, stderr)
 	if !ok {
 		return exitUsage
 	}
-	res := compiler.Build(context.Background(), p, prof)
+	res := compiler.BuildWith(context.Background(), p, prof, opts)
 	printDiags(stderr, res.FileSet, res.Diagnostics)
 	if res.Wasm == nil {
 		return moduleExit(res.Diagnostics)
@@ -81,6 +87,7 @@ func cmdRun(args []string, stdout, stderr io.Writer) int {
 	maxSteps := fl.Int64("max-steps", 0, "step limit (0 = interpreter default)")
 	timeoutMs := fl.Int64("timeout-ms", 0, "wall-clock limit in ms (0 = interpreter default)")
 	asJSON := fl.Bool("json", false, "print the result as JSON")
+	passList := fl.String("passes", "", "optimizer pass list (see wasbas-dev passes)")
 	path, code := onePath(fl, args, stderr)
 	if code != exitOK {
 		return code
@@ -91,6 +98,11 @@ func cmdRun(args []string, stdout, stderr io.Writer) int {
 	}
 	if chaos && lvl != ir.L2 {
 		fmt.Fprintln(stderr, "run: --chaos needs --level 2")
+		return exitUsage
+	}
+	copts, err := passFlag(*passList, lvl, prof)
+	if err != nil {
+		fmt.Fprintf(stderr, "run: %v\n", err)
 		return exitUsage
 	}
 	if *fuel <= 0 || *fuel > math.MaxInt32 || *maxSteps < 0 || *timeoutMs < 0 {
@@ -110,7 +122,7 @@ func cmdRun(args []string, stdout, stderr io.Writer) int {
 	if !ok {
 		return exitUsage
 	}
-	res := compiler.IR(context.Background(), p, lvl, prof)
+	res := compiler.IRWith(context.Background(), p, lvl, prof, copts)
 	printDiags(stderr, res.FileSet, res.Diagnostics)
 	if res.Module == nil {
 		return moduleExit(res.Diagnostics)

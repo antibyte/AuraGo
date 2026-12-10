@@ -12,6 +12,7 @@ import (
 	"aurago/internal/wasbas/compiler"
 	"aurago/internal/wasbas/interp"
 	"aurago/internal/wasbas/ir"
+	"aurago/internal/wasbas/opt"
 	"aurago/internal/wasbas/project"
 	"aurago/internal/wasbas/wasm"
 )
@@ -84,12 +85,49 @@ func TestConformance(t *testing.T) {
 	t.Logf("%d cases in %v (budget 25 s, Part 0 section 11)", len(cases), time.Since(start).Round(time.Millisecond))
 }
 
+// TestPassDifferential (P5-8) compiles every finite case at L1 with the four P1 passes plus
+// one new pass, once per new pass, and checks the expectations. Then it runs the case once at
+// L2 IDE-Run with fuel-check thinning on and chaos seed 1. TestConformance keeps covering all
+// passes together.
+func TestPassDifferential(t *testing.T) {
+	if testing.Short() {
+		t.Skip("the per-pass differential does not run under -short")
+	}
+	cases, err := Load(DefaultDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Run("cases", func(t *testing.T) {
+		for _, c := range cases {
+			if c.Endless {
+				continue
+			}
+			t.Run(c.Name, func(t *testing.T) {
+				t.Parallel()
+				for _, p := range opt.Passes[4:] {
+					o := opt.BaseOptions()
+					*p.Field(&o) = true
+					runCaseWith(t, c, runSpec{label: "pass-" + p.Name, level: ir.L1, profile: ir.ProfileNone}, c.MaxSteps, compiler.Options{Passes: &o})
+				}
+				base, on := opt.BaseOptions(), true
+				runCaseWith(t, c, runSpec{label: "pass-fuelthin", level: ir.L2, profile: ir.ProfileIDERun, chaos: true, seed: 1}, c.MaxSteps, compiler.Options{Passes: &base, FuelThin: &on})
+			})
+		}
+	})
+}
+
 // runCase lowers the case to spec.level, runs it in the interpreter and
 // compares the outcome with the expectations.
 func runCase(t *testing.T, c *Case, spec runSpec, maxSteps int64) {
 	t.Helper()
+	runCaseWith(t, c, spec, maxSteps, compiler.Options{})
+}
+
+// runCaseWith is runCase with compiler options: a pass set and fuel-check thinning.
+func runCaseWith(t *testing.T, c *Case, spec runSpec, maxSteps int64, co compiler.Options) {
+	t.Helper()
 	ctx := context.Background()
-	res := compiler.IR(ctx, project.Single(c.Name+".bas", c.Source), spec.level, spec.profile)
+	res := compiler.IRWith(ctx, project.Single(c.Name+".bas", c.Source), spec.level, spec.profile, co)
 	var errs []string
 	for _, d := range res.Diagnostics {
 		if d.Severity.String() == "error" {
