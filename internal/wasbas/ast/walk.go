@@ -31,6 +31,7 @@ func Inspect(n Node, f func(Node) bool) {
 		Inspect(n.Name, f)
 		each(n.Args, f)
 		Inspect(n.Func, f)
+		Inspect(n.Fixed, f)
 	case *ImportStmt:
 		each(n.Path, f)
 	case *Bound:
@@ -91,13 +92,17 @@ func inspectStmt(n Node, f func(Node) bool) {
 		Inspect(n.Name, f)
 		each(n.Args, f)
 	case *PrintStmt:
+		Inspect(n.File, f)
+		Inspect(n.Using, f)
 		each(n.Items, f)
 	case *PrintItem:
 		Inspect(n.Value, f)
 	case *InputStmt:
+		Inspect(n.File, f)
 		Inspect(n.Prompt, f)
 		each(n.Targets, f)
 	case *LineInputStmt:
+		Inspect(n.File, f)
 		Inspect(n.Prompt, f)
 		Inspect(n.Target, f)
 	case *IfStmt:
@@ -227,6 +232,8 @@ func inspectP4a(n Node, f func(Node) bool) {
 	case *NamedArg:
 		Inspect(n.Name, f)
 		Inspect(n.Value, f)
+	default:
+		inspectQB(n, f)
 	}
 }
 

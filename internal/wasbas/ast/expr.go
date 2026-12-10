@@ -2,7 +2,9 @@ package ast
 
 import "aurago/internal/wasbas/source"
 
-// Ident is a name as written, without its suffix. Suffix is 0 or '$' (P1).
+// Ident is a name as written, without its suffix. Suffix is 0 or the type
+// suffix as written: '$', '%', '!' or '#', and in QB files also '&'. Modern
+// files accept only '$' on builtins (P1); sema reports the others.
 type Ident struct {
 	Base
 	Name   string

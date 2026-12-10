@@ -6,11 +6,12 @@ import "aurago/internal/wasbas/source"
 // function type (Func set, Name nil), and with Rank an array type "T()".
 type TypeRef struct {
 	Base
-	Qual *Ident       // module of Mod.Name
-	Name *Ident       // nil for a function type
-	Args []*TypeRef   // (Of A, B)
-	Rank int          // trailing "()" = 1, "(,)" = 2 ...; 0 = not an array type
-	Func *FuncTypeRef // Function(...) As R / Sub(...)
+	Qual  *Ident       // module of Mod.Name
+	Name  *Ident       // nil for a function type
+	Args  []*TypeRef   // (Of A, B)
+	Rank  int          // trailing "()" = 1, "(,)" = 2 ...; 0 = not an array type
+	Func  *FuncTypeRef // Function(...) As R / Sub(...)
+	Fixed Expr         // QB "STRING * n": the length n (Name is String); nil otherwise
 }
 
 // FuncTypeRef is "Function(T1, ...) As R" or "Sub(T1, ...)".
@@ -48,8 +49,10 @@ type DimStmt struct {
 //   - "a(10)" / "m(1 To 3, 4)": Dims set, Rank = len(Dims).
 //   - "a()" / "m(,)": Dims nil, Dynamic true, Rank = commas+1.
 //
-// The parser copies a later "As T" to preceding vars that have neither As nor
-// Init (FreeBASIC rule); the TypeRef pointer is shared. Type nil = infer from Init.
+// In modern files the parser copies a later "As T" to preceding vars that have
+// neither As nor Init (FreeBASIC rule); the TypeRef pointer is shared. QB files
+// do not copy (P4b CR-A4). Type nil = infer from Init, or in QB files from the
+// suffix or the DEF table.
 type DimVar struct {
 	Base
 	Name    *Ident
@@ -97,7 +100,8 @@ type EraseStmt struct {
 	Names []*Ident
 }
 
-// OptionStmt is Option Explicit|Checked [On|Off]; Name is "explicit" or "checked".
+// OptionStmt is Option Explicit|Checked [On|Off]; Name is "explicit" or
+// "checked". QB OPTION BASE n has Name "Base" and On = (n == 1).
 type OptionStmt struct {
 	Base
 	Name string
@@ -143,6 +147,8 @@ type ProcDecl struct {
 	TypeParams []*Ident
 	Operator   string // canonical spelling ("+", "Mod", "Not", ...); Name holds the same text
 	Abstract   bool   // no body: interface member or MustOverride
+	Static     bool   // QB: SUB or FUNCTION ... STATIC
+	DefFn      bool   // QB: a single-line DEF FN; Body is one ReturnStmt
 }
 
 // Param is one procedure or lambda parameter; Array marks "a()" / "m(,)" with
@@ -177,9 +183,13 @@ type CallStmt struct {
 	Explicit bool
 }
 
-// PrintStmt is Print (alias "?").
+// PrintStmt is Print (alias "?"). In QB files Using is the format of PRINT
+// USING (nil for a plain Print) and File the file number of PRINT # (P4c; nil
+// prints to the console).
 type PrintStmt struct {
 	Base
+	File  Expr
+	Using Expr
 	Items []*PrintItem
 }
 
@@ -192,16 +202,20 @@ type PrintItem struct {
 }
 
 // InputStmt is Input [prompt (;|,)] targets. PromptSep is 0 when Prompt is nil.
+// File is the file number of QB INPUT # (P4c); nil reads the keyboard.
 type InputStmt struct {
 	Base
+	File      Expr
 	Prompt    Expr
 	PromptSep byte
 	Targets   []Expr
 }
 
-// LineInputStmt is Line Input [prompt (;|,)] target.
+// LineInputStmt is Line Input [prompt (;|,)] target. File is the file number
+// of QB LINE INPUT # (P4c); nil reads the keyboard.
 type LineInputStmt struct {
 	Base
+	File      Expr
 	Prompt    Expr
 	PromptSep byte
 	Target    Expr
@@ -321,9 +335,11 @@ type DataStmt struct {
 }
 
 // DataItem is one Data item; Text is the decoded string or the number's source text including its sign.
+// Raw marks an unquoted QB item (P4b-15); Text is then the trimmed text as written.
 type DataItem struct {
 	Base
 	String bool
+	Raw    bool
 	Text   string
 }
 

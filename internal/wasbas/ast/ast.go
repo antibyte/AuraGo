@@ -30,11 +30,14 @@ type Base struct{ S source.Span }
 func (b *Base) Span() source.Span { return b.S }
 
 // File is one parsed file. Body holds the top level in source order, including
-// *ProcDecl and *TypeDecl.
+// *ProcDecl and *TypeDecl. Dialect is copied from Source by the parser (P4b-3);
+// QBNeeds holds the QBNeed bits of a QB file (P4c).
 type File struct {
 	Base
-	Source *source.File
-	Body   []Stmt
+	Source  *source.File
+	Dialect source.Dialect
+	QBNeeds uint32
+	Body    []Stmt
 }
 
 // UnaryOp is a unary operator.

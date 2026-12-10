@@ -18,7 +18,8 @@ import (
 //   - a child field is a line "<FieldName>:" with its children at depth+1. Nil
 //     children and empty lists are omitted; a nil entry inside a list prints "nil";
 //   - a Mods field is one scalar mods="Public Shared" (Mods.String, quoted with
-//     %q), omitted when no modifier is set;
+//     %q), omitted when no modifier is set; the letter ranges of a QB DEF type
+//     statement are one scalar ranges="a-z,i";
 //   - extra span fields (OpSpan, HeaderSpan, EndSpan, FinallySpan) and File.Source
 //     are not printed.
 func Fprint(w io.Writer, f *File) error {
@@ -29,10 +30,11 @@ func Fprint(w io.Writer, f *File) error {
 }
 
 var (
-	baseType = reflect.TypeOf(Base{})
-	spanType = reflect.TypeOf(source.Span{})
-	fileType = reflect.TypeOf((*source.File)(nil))
-	modsType = reflect.TypeOf(Mods{})
+	baseType   = reflect.TypeOf(Base{})
+	spanType   = reflect.TypeOf(source.Span{})
+	fileType   = reflect.TypeOf((*source.File)(nil))
+	modsType   = reflect.TypeOf(Mods{})
+	rangesType = reflect.TypeOf([]LetterRange(nil))
 )
 
 type printer struct{ b strings.Builder }
@@ -102,6 +104,9 @@ func (p *printer) node(v reflect.Value, depth int) {
 
 // scalarText formats a scalar field; ok is false for child fields.
 func scalarText(v reflect.Value) (string, bool) {
+	if v.Type() == rangesType {
+		return strconv.Quote(letterRangesText(v.Interface().([]LetterRange))), true
+	}
 	if v.Kind() == reflect.Uint8 && v.Type().Name() != "uint8" {
 		return v.Interface().(fmt.Stringer).String(), true
 	}
@@ -114,6 +119,8 @@ func scalarText(v reflect.Value) (string, bool) {
 		return string(rune(v.Uint())), true
 	case reflect.Int:
 		return strconv.FormatInt(v.Int(), 10), true
+	case reflect.Uint32:
+		return strconv.FormatUint(v.Uint(), 10), true
 	case reflect.Uint64:
 		return strconv.FormatUint(v.Uint(), 10), true
 	case reflect.Float64:

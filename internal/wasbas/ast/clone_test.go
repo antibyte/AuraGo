@@ -4,6 +4,8 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+
+	"aurago/internal/wasbas/source"
 )
 
 // p4aFile builds a file with every P4a node: a class with a field, a constant,
@@ -112,6 +114,76 @@ func TestInspectP4a(t *testing.T) {
 	want := "Shape T Base IShape items List ListArg Limit Run rest FnArg FnResult handler lamParam baseCall elem " +
 		"Oops code codeValue e Exception isLeft castTarget castValue CastType item ItemType source flag probe ProbeType itemNext " +
 		"Item index ItemType2 Pick PickArg value IShape2 Area Double Kind Circle CircleValue Vec X Double2 fieldInit + U"
+	if got := strings.Join(names, " "); got != want {
+		t.Errorf("Inspect names =\n%s\nwant\n%s", got, want)
+	}
+}
+
+// qbFile builds a QB file with every QB node and every field that P4b adds,
+// one node per line.
+func qbFile() *File {
+	line := 0
+	next := func() Base {
+		line++
+		return b(line, 1, line, 9)
+	}
+	id := func(name string) *Ident { return &Ident{Base: next(), Name: name} }
+	deftype := &DefTypeStmt{Base: next(), Type: '%', Ranges: []LetterRange{{From: 'a', To: 'z'}, {From: 'i', To: 'i'}}}
+	gosub := &GoSubStmt{Base: next(), Label: id("sub1")}
+	ret := &GoSubReturnStmt{Base: next(), Label: id("back")}
+	on := &OnGoToStmt{Base: next(), Index: id("pick"), GoSub: true, Labels: []*Ident{id("l1"), id("l2")}}
+	onErr := &OnErrorStmt{Base: next(), Label: id("handler")}
+	resume := &ResumeStmt{Base: next(), Label: id("again")}
+	errStmt := &ErrorStmt{Base: next(), Number: id("code")}
+	decl := &DeclareStmt{Base: next(), Function: true, Name: id("Twice"), Params: []*Param{{Base: next(), Name: id("n")}}, HasParams: true}
+	swap := &SwapStmt{Base: next(), A: id("left"), B: id("right")}
+	mid := &MidAssignStmt{Base: next(), Target: id("text"), Start: id("start"), Length: id("length"), Value: id("value")}
+	write := &WriteStmt{Base: next(), File: id("wfile"), Items: []Expr{id("item")}}
+	qcall := &QBCallStmt{Base: next(), Word: "PSET", Module: "qbscreen", Proc: "__QbPSet", Args: []Expr{id("px")}}
+	print := &PrintStmt{Base: next(), File: id("pfile"), Using: id("format"), Items: []*PrintItem{{Base: next(), Value: id("amount")}}}
+	input := &InputStmt{Base: next(), File: id("ifile"), Targets: []Expr{id("target")}}
+	lineIn := &LineInputStmt{Base: next(), File: id("lfile"), Target: id("lineTarget")}
+	data := &DataStmt{Base: next(), Items: []*DataItem{{Base: next(), Raw: true, Text: "raw text"}}}
+	fixed := &TypeRef{Base: next(), Name: id("String"), Fixed: id("width")}
+	shared := &SharedStmt{Base: next(), Vars: []*DimVar{{Base: next(), Name: id("total"), Type: fixed}}}
+	fn := &ProcDecl{Base: next(), Function: true, Static: true, DefFn: true, Name: &Ident{Base: next(), Name: "FNsq", Suffix: '#'},
+		Body: []Stmt{&ReturnStmt{Base: next(), Value: id("sq")}}}
+	body := []Stmt{deftype, gosub, ret, on, onErr, resume, errStmt, decl, swap, mid, write, qcall, print, input, lineIn, data, shared, fn}
+	return &File{Base: next(), Dialect: source.DialectQB, QBNeeds: QBNeedScreen | QBNeedSound, Body: body}
+}
+
+// TestCloneQB checks Clone and Fprint on the QB nodes: the copy prints the
+// same, the new scalars print, and the letter ranges are copied, not shared.
+func TestCloneQB(t *testing.T) {
+	orig := qbFile()
+	want := printFile(t, orig)
+	dup := Clone(orig).(*File)
+	if got := printFile(t, dup); got != want {
+		t.Fatalf("clone prints differently:\n--- clone\n%s--- original\n%s", got, want)
+	}
+	for _, s := range []string{"dialect=qb", "qBNeeds=3", `ranges="a-z,i"`, "type=%", "raw=true", "defFn=true", "static=true", `word="PSET"`} {
+		if !strings.Contains(want, s) {
+			t.Errorf("Fprint lost %s:\n%s", s, want)
+		}
+	}
+	dup.Body[0].(*DefTypeStmt).Ranges[0].From = 'b'
+	if got := printFile(t, orig); got != want {
+		t.Error("changing the clone's letter ranges changed the original")
+	}
+}
+
+// TestInspectQB checks that Inspect reaches a name inside every QB container
+// and every new field, in source order.
+func TestInspectQB(t *testing.T) {
+	var names []string
+	Inspect(qbFile(), func(n Node) bool {
+		if id, ok := n.(*Ident); ok {
+			names = append(names, id.Name)
+		}
+		return true
+	})
+	want := "sub1 back pick l1 l2 handler again code Twice n left right text start length value wfile item px " +
+		"pfile format amount ifile target lfile lineTarget total String width FNsq sq"
 	if got := strings.Join(names, " "); got != want {
 		t.Errorf("Inspect names =\n%s\nwant\n%s", got, want)
 	}

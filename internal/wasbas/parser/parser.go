@@ -52,7 +52,7 @@ func ParseFile(f *source.File) (*ast.File, []diag.Diagnostic) {
 	toks, lexDiags := lexer.Tokenize(f)
 	p := &parser{f: f, toks: toks, errAt: map[int]bool{}}
 	p.diags = append(p.diags, lexDiags...)
-	file := &ast.File{Source: f}
+	file := &ast.File{Source: f, Dialect: f.Dialect}
 	file.Body = p.parseBlock()
 	file.S = f.SpanAt(0, len(f.Text))
 	diag.Sort(p.diags)
