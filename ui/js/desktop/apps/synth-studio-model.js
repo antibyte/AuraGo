@@ -300,32 +300,43 @@
         return !!preset && preset.category === 'drums';
     }
 
-    // Per-kind limits of the module a v4 audio clip carries (base64-decoded bytes) and of its span.
+    // Per-kind limits of the file a v4 audio clip carries (base64-decoded bytes) and of its span.
+    // rb338 spans ticks, tracker spans order positions, sid spans milliseconds of one subtune.
     const AUDIO_CLIP_KINDS = Object.freeze({
         rb338: Object.freeze({ bytes: 512 * 1024, label: '512 KiB', maxEnd: MAX_TICK }),
-        tracker: Object.freeze({ bytes: 1024 * 1024, label: '1 MiB', maxEnd: 128 })
+        tracker: Object.freeze({ bytes: 1024 * 1024, label: '1 MiB', maxEnd: 128 }),
+        sid: Object.freeze({ bytes: 128 * 1024, label: '128 KiB', maxEnd: 900000 })
     });
 
-    // A v4 audio clip carries the RB-338 song or the Tracker module that renders its PCM at runtime.
+    // A v4 audio clip carries the RB-338 song, the Tracker module or the PSID/RSID file that renders its
+    // PCM at runtime. SID clips carry a subtune (0..255) and no mode; the other kinds carry a mode and no subtune.
     function normalizedAudio(source) {
-        const audio = plainObject(source, 'clip.audio', ['kind', 'song', 'mode', 'start', 'end', 'frames']);
+        const audio = plainObject(source, 'clip.audio', ['kind', 'song', 'mode', 'subtune', 'start', 'end', 'frames']);
         const kind = required(audio, 'kind', 'clip.audio');
         const limits = typeof kind === 'string' && Object.prototype.hasOwnProperty.call(AUDIO_CLIP_KINDS, kind) ? AUDIO_CLIP_KINDS[kind] : null;
-        if (!limits) throw error('E_PROJECT_TYPE', 'clip.audio.kind must be rb338 or tracker.');
+        if (!limits) throw error('E_PROJECT_TYPE', 'clip.audio.kind must be rb338, tracker or sid.');
         const song = required(audio, 'song', 'clip.audio');
         if (typeof song !== 'string' || song.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(song)) {
             throw error('E_PROJECT_TYPE', 'clip.audio.song must be base64.');
         }
         const padding = song.endsWith('==') ? 2 : song.endsWith('=') ? 1 : 0;
         if (song.length / 4 * 3 - padding > limits.bytes) throw error('E_PROJECT_SIZE', `clip.audio.song exceeds ${limits.label}.`);
-        const mode = required(audio, 'mode', 'clip.audio');
-        if (mode !== 'song' && mode !== 'pattern') throw error('E_PROJECT_TYPE', 'clip.audio.mode must be song or pattern.');
+        let mode = null;
+        let subtune = null;
+        if (kind === 'sid') {
+            if (Object.prototype.hasOwnProperty.call(audio, 'mode')) throw error('E_PROJECT_FIELD_UNKNOWN', 'clip.audio contains unsupported field mode.');
+            subtune = number(required(audio, 'subtune', 'clip.audio'), 'clip.audio.subtune', 0, 255, true);
+        } else {
+            if (Object.prototype.hasOwnProperty.call(audio, 'subtune')) throw error('E_PROJECT_FIELD_UNKNOWN', 'clip.audio contains unsupported field subtune.');
+            mode = required(audio, 'mode', 'clip.audio');
+            if (mode !== 'song' && mode !== 'pattern') throw error('E_PROJECT_TYPE', 'clip.audio.mode must be song or pattern.');
+        }
         const start = number(required(audio, 'start', 'clip.audio'), 'clip.audio.start', 0, MAX_TICK, true);
         const end = number(required(audio, 'end', 'clip.audio'), 'clip.audio.end', 0, MAX_TICK, true);
         if (end <= start) throw error('E_PROJECT_TICK', 'clip.audio.end must be after clip.audio.start.');
         if (end > limits.maxEnd) throw error('E_PROJECT_TICK', `clip.audio.end of a ${kind} clip must be at most ${limits.maxEnd}.`);
         const frames = number(required(audio, 'frames', 'clip.audio'), 'clip.audio.frames', 1, 2147483647, true);
-        return { kind, song, mode, start, end, frames };
+        return kind === 'sid' ? { kind, song, subtune, start, end, frames } : { kind, song, mode, start, end, frames };
     }
 
     function normalizedClip(source, ids, totals, allowAudio = true) {

@@ -73,8 +73,40 @@ far.tracks[0].clips[0].audio.end = 129;
 assert.throws(() => Model.validate(far), /128/, 'a tracker clip ends at order position 128 at most');
 
 const unknown = structuredClone(project);
-unknown.tracks[0].clips[0].audio.kind = 'sid';
+unknown.tracks[0].clips[0].audio.kind = 'uade';
 assert.throws(() => Model.validate(unknown), /kind/, 'an unknown clip kind is still rejected');
+}
+{
+// SID clips (plan 6): a subtune instead of a mode, a 128 KiB file limit, milliseconds up to 15 minutes.
+const { project } = audioProject();
+const sd = { kind: 'sid', song: Buffer.from('PSID clip bytes').toString('base64'), subtune: 2, start: 0, end: 61000, frames: 2690100 };
+project.tracks[0].clips.push(clip({ audio: { ...sd } }));
+assert.deepEqual({ ...Model.validate(project).tracks[0].clips[0].audio }, sd, 'a sid clip validates and keeps its fields');
+assert.deepEqual({ ...Model.clone(project).tracks[0].clips[0].audio }, sd, 'clone keeps a sid clip');
+
+const big = structuredClone(project);
+big.tracks[0].clips[0].audio.song = Buffer.alloc(128 * 1024 + 1).toString('base64');
+assert.throws(() => Model.validate(big), /128 KiB/, 'a SID file is limited to 128 KiB');
+
+const long = structuredClone(project);
+long.tracks[0].clips[0].audio.end = 900001;
+assert.throws(() => Model.validate(long), /900000/, 'a sid clip ends at 15 minutes at most');
+
+const noSub = structuredClone(project);
+delete noSub.tracks[0].clips[0].audio.subtune;
+assert.throws(() => Model.validate(noSub), /subtune is required/, 'a sid clip needs its subtune');
+
+const badSub = structuredClone(project);
+badSub.tracks[0].clips[0].audio.subtune = 256;
+assert.throws(() => Model.validate(badSub), /subtune/, 'the subtune is 0..255');
+
+const withMode = structuredClone(project);
+withMode.tracks[0].clips[0].audio.mode = 'song';
+assert.throws(() => Model.validate(withMode), /unsupported field mode/, 'a sid clip has no mode');
+
+const tk = audioProject().project;
+tk.tracks[0].clips.push(clip({ audio: { kind: 'tracker', song: sd.song, mode: 'song', subtune: 0, start: 0, end: 4, frames: 10 } }));
+assert.throws(() => Model.validate(tk), /unsupported field subtune/, 'only sid clips carry a subtune');
 }
 {
   const v3 = Model.create('V3');
