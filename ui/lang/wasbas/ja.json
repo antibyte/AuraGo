@@ -88,6 +88,7 @@
   "wasbas.run.network_error": "The server could not be reached",
   "wasbas.run.loading": "Loading assets…",
   "wasbas.run.audio_blocked": "Click the program to turn on sound",
+  "wasbas.run.store_failed": "The program's saved data could not be loaded or saved",
   "wasbas.editor.checking": "Checking…",
   "wasbas.editor.problems": "{count} problems",
   "wasbas.editor.no_definition": "No definition found",

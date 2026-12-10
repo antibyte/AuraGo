@@ -415,7 +415,7 @@ func TestWasBasAppRootContract(t *testing.T) {
 		"ctx.openApp('wasbas-manual', anchor ? { anchor } : {});",
 		"loadProject({ root: null, single: false, preview: true, entry: '', title }, files);",
 		"IDE.createExamples(nodes['examples-host'], {",
-		"IDE.createRunner({ host: nodes.runner, api, t, onStdout, onStatus, onExit, onShortcut, onBuild, assetRoot, onAudioBlocked })",
+		"IDE.createRunner({ host: nodes.runner, api, t, onStdout, onStatus, onExit, onShortcut, onBuild, assetRoot, onAudioBlocked, onStoreError })",
 		"IDE.createEditor(host, {",
 		"getFiles: projectFiles,",
 		"return { files: state.buffers.map(buf => ({ path: buf.path, text: buf.text })), entry: '' };",

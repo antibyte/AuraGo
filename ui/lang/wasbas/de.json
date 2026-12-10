@@ -88,6 +88,7 @@
   "wasbas.run.network_error": "Der Server ist nicht erreichbar",
   "wasbas.run.loading": "Lade Dateien…",
   "wasbas.run.audio_blocked": "Programm anklicken, um den Ton einzuschalten",
+  "wasbas.run.store_failed": "Die gespeicherten Daten des Programms konnten nicht geladen oder gespeichert werden",
   "wasbas.editor.checking": "Prüfe…",
   "wasbas.editor.problems": "{count} Probleme",
   "wasbas.editor.no_definition": "Keine Definition gefunden",

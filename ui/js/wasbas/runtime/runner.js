@@ -30,6 +30,8 @@
   const ASSET_REQ_MAX = 2147483647;
   const ASSET_MAX_BYTES = 16 * 1024 * 1024;
   const ASSET_ERRORS = ['not_found', 'too_large', 'bad_path', 'no_project', 'network'];
+  // STORE_POST_MS is the shortest time between two wb:store posts at yields (P4c Part K, J.10).
+  const STORE_POST_MS = 500;
 
   // STREAM_KEEP bounds the stdout a run holds between flushes. A Release run has no fuel checks, so a loop that never
   // yields is never flushed (P2-16); past 2 × STREAM_KEEP code units the stream keeps only the last STREAM_KEEP, the
@@ -77,7 +79,8 @@
 
   // checkRunnerMessage returns a cleaned copy of an IDE message (wb:run, wb:stop, wb:focus; Part 0 §6.2;
   // wb:asset, P3 Part 0 §6.1) or null. wb:run needs a non-empty ArrayBuffer; profile, fuel and debugMap fall
-  // back to safe defaults.
+  // back to safe defaults. store (P4c Part K) is the IDE's {version: 1, data, files} or null; storage.js drops
+  // every entry that breaks the store rules.
   function checkRunnerMessage(msg) {
     if (!isPlainObject(msg) || typeof msg.type !== 'string') return null;
     if (typeof msg.runId !== 'string' || msg.runId.length === 0 || msg.runId.length > RUN_ID_MAX) return null;
@@ -92,6 +95,7 @@
       debugMap: isPlainObject(msg.debugMap) ? msg.debugMap : {},
       profile: PROFILES.indexOf(msg.profile) >= 0 ? msg.profile : 'ide',
       fuel: Number.isInteger(msg.fuel) && msg.fuel >= 1 && msg.fuel <= FUEL_MAX ? msg.fuel : R.DEFAULT_FUEL,
+      store: isPlainObject(msg.store) && msg.store.version === 1 ? msg.store : null,
     };
   }
 
@@ -258,6 +262,18 @@
       post({ type: 'wb:audio-blocked', runId: r.id });
     }
 
+    // postStore posts wb:store with a snapshot of the committed store (P4c Part K, J.10) when it changed since the
+    // last post: at a yield at most every STORE_POST_MS, at exit (force) always. The IDE saves it.
+    function postStore(r, force) {
+      const storage = r.host ? r.host.storage : null;
+      if (!storage || storage.changes === r.storeChanges) return;
+      const now = env.now();
+      if (!force && now - r.storeAt < STORE_POST_MS) return;
+      r.storeChanges = storage.changes;
+      r.storeAt = now;
+      post({ type: 'wb:store', runId: r.id, store: storage.snapshot() });
+    }
+
     // finish ends a run with wb:exit. Any end except done also silences the run's sounds and queued tones.
     function finish(r, info) {
       if (r.ended) return;
@@ -268,6 +284,9 @@
       flushStdout(r);
       checkAudio(r);
       if (info.status !== 'done' && env.audioDevice) env.audioDevice.reset();
+      // Every end commits open files (CLOSE 0, P4b-30) and sends a changed store before wb:exit (CR-J8).
+      if (r.host && r.host.storage) r.host.storage.closeAll();
+      postStore(r, true);
       post({ type: 'wb:exit', runId: r.id, status: info.status, exitCode: info.exitCode | 0, error: info.error || null, detail: info.detail || '' });
     }
 
@@ -310,6 +329,7 @@
       requestFrame();
       if (env.now() - r.lastFlush >= STDOUT_FLUSH_MS) flushStdout(r);
       checkAudio(r);
+      postStore(r, false);
       if (request.kind === 'flip' || request.kind === 'asset') {
         // The runner performs these itself (P3 Part 0 §7.10), so host.perform() in resume finds nothing to do.
         r.host.pending = null;
@@ -451,6 +471,7 @@
       const r = {
         id: msg.runId, host: null, debugMap: msg.debugMap, state: 'running', ended: false, cancel: null, waitingKey: false, input: null, lastYield: now, lastFlush: now,
         flipping: false, flipped: false, lastPresent: null, canvasShown: false, asset: null, assetSeq: 0, audioPosted: false,
+        storeChanges: 0, storeAt: now - STORE_POST_MS,
       };
       if (env.showCanvas) env.showCanvas(false);
       if (env.audioDevice) env.audioDevice.reset();
@@ -463,6 +484,7 @@
         gfxDevice: env.gfxDevice || null,
         audioDevice: env.audioDevice || null,
         gamepads: env.gamepads || null,
+        store: msg.store,
       });
       boundStream(host.console);
       host.wb.timer = function () {

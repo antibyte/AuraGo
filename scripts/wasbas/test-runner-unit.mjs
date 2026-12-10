@@ -239,7 +239,7 @@ check('checkRunnerMessage accepts the three IDE messages and cleans wb:run', () 
   assert.equal(C({ type: 'wb:run', runId: 'a', wasm: new Uint8Array(4) }), null);
   assert.equal(C({ type: 'wb:run', runId: 'a', wasm: new ArrayBuffer(0) }), null);
   const wasm = new ArrayBuffer(4);
-  assert.deepEqual(C({ type: 'wb:run', runId: 'a', wasm, fuel: 0.5, profile: 'fast', debugMap: [] }), { type: 'wb:run', runId: 'a', wasm, debugMap: {}, profile: 'ide', fuel: 1000000 });
+  assert.deepEqual(C({ type: 'wb:run', runId: 'a', wasm, fuel: 0.5, profile: 'fast', debugMap: [] }), { type: 'wb:run', runId: 'a', wasm, debugMap: {}, profile: 'ide', fuel: 1000000, store: null });
   const kept = C({ type: 'wb:run', runId: 'a', wasm, fuel: 500, profile: 'release', debugMap: TEST_MAP });
   assert.deepEqual([kept.fuel, kept.profile, kept.debugMap], [500, 'release', TEST_MAP]);
 });
@@ -819,6 +819,102 @@ check('a sound call with a suspended audio context posts wb:audio-blocked once p
   assert.equal(env.posted[1].runId, 's1');
   env.waits[0].fn();
   assert.deepEqual(types(env), ['wb:started', 'wb:audio-blocked', 'wb:exit']);
+});
+
+// --- P4c Part K: the program store (wb:run store in, wb:store out) ---
+
+check('a run starts from the wb:run store and posts wb:store at most every 500 ms at yields and after CLOSE 0 at exit', async () => {
+  assert.equal(R.checkRunnerMessage(Object.assign(runMsg('k0'), { store: { version: 2, data: {}, files: {} } })).store, null);
+  let n = 0;
+  const env = fakeEnv({
+    instantiate: fakeInstantiate((wb, io, imports) => {
+      const save = (text) => imports.wb_io.save_data(4096, io.put(text), 4096, text.length, 1);
+      return {
+        main() {
+          save('a');
+          return wb.sleep(1);
+        },
+        resume() {
+          n++;
+          save('b' + n);
+          return n < 3 ? wb.sleep(1) : 0;
+        },
+      };
+    }),
+  });
+  const session = R.createRunnerSession(env);
+  await session.handle(Object.assign(runMsg('k1'), { store: { version: 1, data: { x: '1' }, files: {} } }));
+  env.waits[0].fn();
+  env.clock = 600;
+  env.waits[1].fn();
+  env.waits[2].fn();
+  assert.deepEqual(types(env), ['wb:started', 'wb:store', 'wb:store', 'wb:store', 'wb:exit']);
+  const stores = env.posted.filter((m) => m.type === 'wb:store');
+  assert.deepEqual(stores[0], { type: 'wb:store', runId: 'k1', store: { version: 1, data: { x: '1', a: 'a' }, files: {} } });
+  assert.deepEqual(Object.keys(stores[1].store.data), ['x', 'a', 'b1', 'b2'], 'b1 waited for the 500 ms');
+  assert.deepEqual(Object.keys(stores[2].store.data), ['x', 'a', 'b1', 'b2', 'b3'], 'the exit sends the last change');
+  // An open writer is committed at the end (here a Stop) and only then sent.
+  const env2 = fakeEnv({
+    instantiate: fakeInstantiate((wb, io, imports) => ({
+      main() {
+        imports.wb_io.open(4096, io.put('log.txt'), 2, 1, 1);
+        imports.wb_io.write(1, 4096, io.put('hi'), 1);
+        return wb.sleep(100);
+      },
+      resume() {
+        return 0;
+      },
+    })),
+  });
+  const session2 = R.createRunnerSession(env2);
+  await session2.handle(runMsg('k2'));
+  assert.deepEqual(types(env2), ['wb:started']);
+  session2.handle({ type: 'wb:stop', runId: 'k2' });
+  assert.deepEqual(types(env2), ['wb:started', 'wb:store', 'wb:exit']);
+  assert.deepEqual(env2.posted[1].store, { version: 1, data: {}, files: { 'log.txt': 'hi' } });
+  assert.equal(env2.posted[2].status, 'stopped');
+});
+
+check('createRunner loads the store before wb:run, PUTs wb:store one at a time (the latest wins) and keeps a refused copy', async () => {
+  const dom = useFakeDom();
+  const calls = [];
+  const puts = [];
+  const errors = [];
+  const saved = { version: 1, data: { hi: '1' }, files: {} };
+  const api = async (url, opts) => {
+    calls.push(((opts && opts.method) || 'GET') + ' ' + url);
+    return opts && opts.method === 'POST' ? BUILD_OK : saved;
+  };
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (url, opts) => new Promise((resolve) => puts.push({ url, method: opts.method, hi: JSON.parse(opts.body).data.hi, resolve }));
+  try {
+    const runner = dom.IDE.createRunner({ host: dom.host, api, t: echoT, onStdout() {}, onStatus() {}, onExit() {}, assetRoot: () => 'WasBas/p', onStoreError: () => errors.push('store') });
+    const frame = dom.frames[0];
+    const settle = () => new Promise((resolve) => setImmediate(resolve));
+    const store = (hi) => ({ version: 1, data: { hi }, files: {} });
+    dom.send(frame, { type: 'wb:ready' });
+    await runner.run({ files: [], entry: '', profile: 'ide' });
+    assert.deepEqual(calls, ['POST /api/wasbas/build', 'GET /api/wasbas/save?root=WasBas%2Fp']);
+    const runId = lastSent(frame, 'wb:run').msg.runId;
+    assert.deepEqual(lastSent(frame, 'wb:run').msg.store, saved);
+    for (const hi of ['2', '3', '4']) dom.send(frame, { type: 'wb:store', runId, store: store(hi) });
+    dom.send(frame, { type: 'wb:store', runId: 'stale', store: store('x') });
+    dom.send(frame, { type: 'wb:store', runId, store: { version: 2, data: {}, files: {} } });
+    assert.deepEqual(puts.map((p) => [p.method, p.url, p.hi]), [['PUT', '/api/wasbas/save?root=WasBas%2Fp', '2']], 'one PUT at a time');
+    puts[0].resolve({ status: 204 });
+    await settle();
+    assert.deepEqual(puts.map((p) => p.hi), ['2', '4'], 'the latest store wins');
+    puts[1].resolve({ status: 413 });
+    await settle();
+    assert.deepEqual(errors, ['store']);
+    dom.send(frame, { type: 'wb:exit', runId, status: 'done', exitCode: 0, error: null, detail: '' });
+    await runner.run({ files: [], entry: '', profile: 'ide' });
+    assert.deepEqual(lastSent(frame, 'wb:run').msg.store, store('4'), 'the next run starts from the refused copy');
+    assert.equal(calls.filter((c) => c.startsWith('GET ')).length, 1);
+    runner.dispose();
+  } finally {
+    globalThis.fetch = realFetch;
+  }
 });
 
 check('browser runtime files and this script stay below the line budget', () => {

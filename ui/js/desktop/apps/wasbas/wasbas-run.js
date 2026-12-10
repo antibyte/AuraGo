@@ -4,7 +4,8 @@
 // origin is opaque) and accepts a message only when event.source is the frame's own window and the message fits
 // a fixed schema; except wb:ready and wb:key-shortcut it must also carry the current runId. Stop waits 500 ms
 // for wb:exit and otherwise replaces the iframe, because a Release build has no fuel checks and never yields.
-// Classic script; publishes WasBasIDE.createRunner.
+// P4c Part K: run() loads the project's store (GET /api/wasbas/save) into wb:run and saves each wb:store of the
+// run with PUT, one request at a time. Classic script; publishes WasBasIDE.createRunner.
 (function () {
     'use strict';
 
@@ -28,6 +29,8 @@
     const ASSET_ERRORS = { 400: 'bad_path', 404: 'not_found', 413: 'too_large' };
     const EXIT_STATUSES = ['done', 'error', 'stopped', 'trap'];
     const SHORTCUTS = ['F5', 'Shift+F5'];
+    // The program store (P4c Part K): GET loads it before a run, PUT saves each wb:store of the run.
+    const SAVE_URL = '/api/wasbas/save?root=';
 
     // fill replaces {name} placeholders (the ECalc pattern) in case ctx.t leaves them in place.
     function fill(text, vars) {
@@ -46,6 +49,12 @@
 
     function clip(value, max) {
         return typeof value === 'string' ? value.slice(0, max) : '';
+    }
+
+    // isStore accepts the JSON form of a program store, {version: 1, data: {...}, files: {...}} (P4c Part K). The
+    // runner and the save route check every entry; this only keeps other shapes out of wb:run and PUT.
+    function isStore(value) {
+        return isObject(value) && value.version === 1 && isObject(value.data) && isObject(value.files);
     }
 
     // base64Buffer decodes BuildResponse.wasm_b64 into a fresh ArrayBuffer, which is transferred to the runner.
@@ -94,6 +103,8 @@
                 return Object.assign(base, { reqId: msg.reqId, path: msg.path.slice(0, ASSET_PATH_MAX + 1) });
             case 'wb:audio-blocked':
                 return base;
+            case 'wb:store':
+                return isStore(msg.store) ? Object.assign(base, { store: msg.store }) : null;
             default:
                 return null;
         }
@@ -117,11 +128,12 @@
         };
     }
 
-    // createRunner({host, api, t, onStdout, onStatus, onExit, onShortcut?, onBuild?, assetRoot?, onAudioBlocked?}) →
-    // {run, stop, restart, focus, fullscreen, isRunning, dispose} (Part 0 §6.4). The iframe is created at once, so it
-    // loads while the user edits; run() waits at most READY_TIMEOUT_MS for its wb:ready. assetRoot() names the project
-    // folder (WasBas/<name>) that asset requests read from, or null. onAudioBlocked() fires once per run when the
-    // runner reports blocked sound (P3 Part 0 §6.2).
+    // createRunner({host, api, t, onStdout, onStatus, onExit, onShortcut?, onBuild?, assetRoot?, onAudioBlocked?,
+    // onStoreError?}) → {run, stop, restart, focus, fullscreen, isRunning, dispose} (Part 0 §6.4). The iframe is
+    // created at once, so it loads while the user edits; run() waits at most READY_TIMEOUT_MS for its wb:ready.
+    // assetRoot() names the project folder (WasBas/<name>) that asset requests read from and whose store a run loads
+    // and saves (P4c Part K), or null. onAudioBlocked() fires once per run when the runner reports blocked sound
+    // (P3 Part 0 §6.2); onStoreError() once per run when the store could not be loaded or saved.
     function createRunner(options) {
         const o = options || {};
         const host = o.host;
@@ -141,6 +153,10 @@
         let lastRequest = null;
         let stopping = null;
         let audioBlockedRunId = '';
+        let runStoreRoot = null; // project folder whose store the current run mirrors, or null (no project, or the load failed)
+        let kept = null; // {root, runId, store, saved}: the newest store a run posted, kept for the next run of that project
+        let saving = false; // a PUT is in flight
+        let storeErrorRunId = '';
 
         function emit(name, value) {
             const fn = o[name];
@@ -242,7 +258,7 @@
             else if (msg.type === 'wb:audio-blocked' && audioBlockedRunId !== msg.runId) {
                 audioBlockedRunId = msg.runId;
                 emit('onAudioBlocked');
-            }
+            } else if (msg.type === 'wb:store') keepStore(msg.runId, msg.store);
         }
 
         // assetRootNow asks the app for the project folder of asset requests. A missing or failing option means none.
@@ -253,6 +269,66 @@
                 return typeof root === 'string' && root ? root : null;
             } catch (err) {
                 return null;
+            }
+        }
+
+        // reportStoreError tells the app once per run that the store could not be loaded or saved.
+        function reportStoreError(runId) {
+            if (storeErrorRunId === runId) return;
+            storeErrorRunId = runId;
+            emit('onStoreError');
+        }
+
+        // loadStore returns what a new run of the project folder root starts with: {store, mirror, failed} (P4c Part
+        // K). A copy that a run posted but the server has not taken (a PUT in flight or refused) is newer than the
+        // saved file and wins; otherwise GET /api/wasbas/save answers. Without a project there is no saved store. A
+        // failed load starts the run with an empty store that is not saved (mirror false), so a run never overwrites
+        // a store it could not read.
+        async function loadStore(root) {
+            if (!root) return { store: null, mirror: false, failed: false };
+            if (kept && kept.root === root && !kept.saved) return { store: kept.store, mirror: true, failed: false };
+            try {
+                const body = await api(SAVE_URL + encodeURIComponent(root));
+                if (isStore(body)) return { store: body, mirror: true, failed: false };
+            } catch (err) {
+                // Reported once the run has its id.
+            }
+            return { store: null, mirror: false, failed: true };
+        }
+
+        // keepStore takes a wb:store of the current run: the newest copy replaces one that is not sent yet, and
+        // saveStores sends one at a time, so the latest store wins (J.10).
+        function keepStore(runId, store) {
+            if (!runStoreRoot) return;
+            kept = { root: runStoreRoot, runId: runId, store: store, saved: false };
+            if (!saving) saveStores();
+        }
+
+        // saveStores PUTs kept until the newest copy is saved. It uses fetch, not api(): a 204 has no body, and api()
+        // parses JSON for every URL that contains ".json", which a project name may. A refused PUT (413 for a store
+        // whose JSON passes 8 MiB, 403 on a read-only desktop, 404 without the project folder) or a network error is
+        // reported once per run; the copy stays unsaved, so the next run of the project starts from it and its next
+        // wb:store tries again.
+        async function saveStores() {
+            saving = true;
+            try {
+                while (kept && !kept.saved) {
+                    const item = kept;
+                    let ok = false;
+                    try {
+                        const res = await fetch(SAVE_URL + encodeURIComponent(item.root), { method: 'PUT', credentials: 'same-origin', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(item.store) });
+                        ok = res.status === 204;
+                    } catch (err) {
+                        // A network error, or a store that JSON cannot encode: reported below.
+                    }
+                    if (!ok) reportStoreError(item.runId);
+                    if (kept === item) {
+                        item.saved = ok;
+                        if (!ok) break;
+                    }
+                }
+            } finally {
+                saving = false;
             }
         }
 
@@ -332,15 +408,20 @@
                 endRun({ status: 'trap', detail: message, message: message });
                 return;
             }
+            const root = assetRootNow();
+            const loaded = await loadStore(root);
+            if (mine !== seq || disposed) return;
             building = false;
             runCount++;
             currentRunId = 'run-' + runCount + '-' + Math.random().toString(36).slice(2, 10);
-            runAssetRoot = assetRootNow();
+            runAssetRoot = root;
+            runStoreRoot = loaded.mirror ? root : null;
             lastRunId = currentRunId;
             running = true;
             const debugMap = isObject(resp.debug_map) ? resp.debug_map : {};
             const profile = PROFILES.indexOf(resp.profile) >= 0 ? resp.profile : req.profile;
-            post({ type: 'wb:run', runId: currentRunId, wasm: wasm, debugMap: debugMap, profile: profile, fuel: RUN_FUEL }, [wasm]);
+            post({ type: 'wb:run', runId: currentRunId, wasm: wasm, debugMap: debugMap, profile: profile, fuel: RUN_FUEL, store: loaded.store }, [wasm]);
+            if (loaded.failed) reportStoreError(currentRunId);
             focus();
         }
 

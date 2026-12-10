@@ -176,7 +176,7 @@
             api, t, lang, readonly,
             onOpen: detail => act(() => openExample(detail))
         });
-        const runner = IDE.createRunner({ host: nodes.runner, api, t, onStdout, onStatus, onExit, onShortcut, onBuild, assetRoot, onAudioBlocked });
+        const runner = IDE.createRunner({ host: nodes.runner, api, t, onStdout, onStatus, onExit, onShortcut, onBuild, assetRoot, onAudioBlocked, onStoreError });
 
         // ---- Markup ----
 
@@ -394,6 +394,14 @@
         function onAudioBlocked() {
             if (state.disposed) return;
             consolePanel.appendStdout((state.stdoutOpen ? '\n' : '') + t('wasbas.run.audio_blocked') + '\n');
+            state.stdoutOpen = false;
+        }
+
+        // onStoreError prints the save hint as a line of its own (P4c Part K): the program's saved data could not be
+        // loaded or saved. The runner reports it at most once per run.
+        function onStoreError() {
+            if (state.disposed) return;
+            consolePanel.appendStdout((state.stdoutOpen ? '\n' : '') + t('wasbas.run.store_failed') + '\n');
             state.stdoutOpen = false;
         }
 
