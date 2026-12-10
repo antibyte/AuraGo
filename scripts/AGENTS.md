@@ -120,6 +120,11 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
 - `build-tracker-samples.mjs [--check]` owns the ST-01..ST-10 pack.
 - `build-tracker-demos.mjs` builds the five demo MODs from `tracker-demos/<id>.mjs` with `tracker-demos/lib.mjs` (notation, synthesized kit, BS.1770-4 meter, Worker-equivalent render). `--pick` re-chooses the ST drum samples into `tracker-demos/picks.json`; run it after the ST pack changes. `--check` rebuilds in memory and compares the MOD bytes and `demos.json` (loudness and `sha256Render`). `--wav <dir>` writes the renders.
 - Tests live in `test-synth-studio-tracker.mjs`, one `p<plan>` section per area, and run with `npm run test:synth-studio`.
+- Synth Studio SID Studio:
+- `build-sid-vendor.mjs` owns `ui/js/vendor/sid/` (three engines, manifest, licences, `sources.zip`): `--check` is fast, `--rebuild-check` does a full emsdk rebuild, `--verify-sources` checks the corresponding sources. It runs emcc for the three SID engines.
+- `build-sid-content.mjs [--check]` owns the C64 ROMs and the 50 HVSC tunes with `hvsc/index.json`.
+- `build-sid-demos.mjs [--check]` builds the five demo songs from `sid-demos/<id>.mjs` with `sid-demos/lib.mjs` (`.sng`, goatexport `.sid`, length, loudness gate, `sha256Render`).
+- Tests live in `test-synth-studio-sid.mjs`, one `p<plan>` section per plan, and run with `npm run test:synth-studio`.
 - System World: `node scripts/build-system-world.js --check` verifies the pinned
   Three.js 0.186.1 renderer bundle; `node scripts/build-system-world-spot.mjs --check`
   reproduces the meshopt companion from its hash-pinned BSD-3-Clause source;

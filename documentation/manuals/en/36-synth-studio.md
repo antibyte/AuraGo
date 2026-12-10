@@ -10,16 +10,17 @@ guide](../../synth-studio.md).
 
 ## Table of Contents
 1. [Opening Synth Studio](#opening-synth-studio)
-2. [The Seven Workspace Modes](#the-seven-workspace-modes)
+2. [The Eight Workspace Modes](#the-eight-workspace-modes)
 3. [The Library Drawer](#the-library-drawer)
 4. [Knobs, Faders and Curves](#knobs-faders-and-curves)
 5. [The Master Strip](#the-master-strip)
 6. [Strudel Live Coding](#strudel-live-coding)
 7. [The Tracker](#the-tracker)
-8. [Musical Tools](#musical-tools)
-9. [MIDI Keyboard and Files](#midi-keyboard-and-files)
-10. [Saving and Exporting](#saving-and-exporting)
-11. [When No Sound Comes Out](#when-no-sound-comes-out)
+8. [SID Studio](#sid-studio)
+9. [Musical Tools](#musical-tools)
+10. [MIDI Keyboard and Files](#midi-keyboard-and-files)
+11. [Saving and Exporting](#saving-and-exporting)
+12. [When No Sound Comes Out](#when-no-sound-comes-out)
 
 ---
 
@@ -28,21 +29,21 @@ guide](../../synth-studio.md).
 Open **Synth Studio** from the start menu, in the category **Creative**. The window opens maximized.
 
 A compact two-bar shell keeps core controls continuously in view: the top header embeds the project title, mode tabs
-(**Arrange**, **Sound design**, **Perform**, **Mixer**, **Strudel**, **RB-338**, **Tracker**, switchable via `Alt+1`–`Alt+7`), the
+(**Arrange**, **Sound design**, **Perform**, **Mixer**, **Strudel**, **RB-338**, **Tracker**, **SID**, switchable via `Alt+1`–`Alt+8`), the
 **Library** drawer and floating **MIDI** popover toggles, and file/export actions. Directly below sits the transport bar
 with play, pause, stop and record, LCD readout, tempo, metronome, loop range, a global **Active track** switcher with M/S
-toggles, undo/redo, analyser and **Master**. **Strudel**, **RB-338** and **Tracker** hide the global arrangement transport so their
+toggles, undo/redo, analyser and **Master**. **Strudel**, **RB-338**, **Tracker** and **SID** hide the global arrangement transport so their
 specialized surfaces fill the viewport. Space plays and pauses, `Alt+L` toggles the library, Ctrl/Cmd+S saves, Ctrl/Cmd+Z
 undoes, and `Esc` dismisses open overlays.
 
-A project uses 4/4 and a constant 40–240 BPM tempo with up to sixteen tracks (including percussion or rendered RB-338 or Tracker clips).
+A project uses 4/4 and a constant 40–240 BPM tempo with up to sixteen tracks (including percussion or rendered RB-338, Tracker or SID clips).
 The **demo** button loads "Neon Sketch", a synthwave song in A minor at 112 BPM over 32 bars; the Electronic, Chill and
 Retro templates are sixteen-bar compositions that start paused. Hiding the browser tab pauses playback; minimizing only the
 Desktop window keeps it running.
 
-## The Seven Workspace Modes
+## The Eight Workspace Modes
 
-Switch between seven focused, viewport-locked workbenches from the header mode bar:
+Switch between eight focused, viewport-locked workbenches from the header mode bar:
 
 | Mode | What it is for |
 |------|----------------|
@@ -53,6 +54,7 @@ Switch between seven focused, viewport-locked workbenches from the header mode b
 | **Strudel** | Full-height live-coding editor with a collapsible clickable **Reference** snippet sidebar. |
 | **RB-338** | Dual-303/808/909 rack opening in a single-screen **Focus View** (focused machine + 4-channel live mixer strip + Master & tabbed FX) with a persisted 1-click toggle to **Full Rack**. |
 | **Tracker** | ProTracker MOD editor (4, 6 or 8 channels) and a player for Amiga and PC module formats, with Demos and Send to Arrange; see [The Tracker](#the-tracker). |
+| **SID** | GoatTracker 2 editor for the sound chip of the Commodore 64 and a SID player with 50 classic tunes, with Demos and Send to Arrange; see [SID Studio](#sid-studio). |
 
 Double-click an empty track lane to create a clip, and select a clip to edit notes in the piano roll or percussion grid;
 enable **Scale only** in melodic clips to fold non-scale rows away.
@@ -223,6 +225,51 @@ formats and MODs with more than eight channels open in the Player.
 extension.
 - An unsaved module stays as a draft in this browser and is offered when the window opens again.
 
+## SID Studio
+
+The **SID** mode (`Alt+8`) writes and plays music for the sound chip of the Commodore 64, the SID. A switch
+selects **Editor** or **Player**. Like the Tracker, the tab hides the global arrangement transport, and starting it
+stops playback in the other modes. The engines are the original GoatTracker 2 and libsidplayfp code compiled to
+WebAssembly; they run in your browser. If an engine cannot load, the tab shows a notice and the rest of Synth Studio
+keeps working. If autoplay is blocked, click the sound notice in the tab.
+
+**Editor.** The editor works on GoatTracker 2 songs (`.sng`):
+- three voices, each with its own order list, and up to 32 subtunes;
+- up to 208 patterns of 1 to 128 rows; each row holds a note, an instrument and a command with its value;
+- 63 instruments and four tables (wave, pulse, filter and speed);
+- the drawer shows the tables, the SID registers and a command reference.
+
+You enter notes with the computer keyboard, laid out like a piano over two rows as in GoatTracker, or with a MIDI
+keyboard. The transport strip plays the song, the pattern or from the cursor, and offers stop, record, octave, step
+and follow. The chip model (6581 or 8580), PAL or NTSC and the other player settings belong to the editor and the
+draft; the `.sng` file does not store them. Instruments load and save as `.ins` files.
+
+**Export.** **Export SID** and **Export PRG** create a file that runs on a real C64 or in an emulator. **Export WAV**
+renders the current subtune.
+
+**Player.** The Player plays `.sid` files (PSID and RSID) and the other formats libsidplayfp reads. It shows title,
+author, release, chip model, clock, subtunes, duration and STIL notes. It has subtune select, model and clock
+override, filter curves, digi boost, loop, the playing time, voice mutes, a register view and WAV export (at most
+15 minutes). Its lists hold 50 classic tunes from the High Voltage SID Collection, the demos, a Desktop folder and
+your recent files. The C64 ROMs that RSID and BASIC tunes need ship with AuraGo.
+
+**Demos.** **Demos** loads one of five original songs into the editor: a title theme, a demo intro, a chip ballad, a
+filter groove and a jingle. They are all mastered to the same loudness.
+
+**Send to Arrange.** Renders a clip on an audio track named "SID".
+- From the editor, the song is exported to a `.sid` file first. If its length cannot be measured, for example
+  because it loops forever, the clip is three minutes long.
+- From the Player, the open file is sent with its known length.
+- Only PSID and RSID files of at most 128 KiB can be sent. The clip keeps the file and renders again when the
+  project opens; WAV and stem export include it.
+- **Open in SID Studio** on the clip opens the file in the Player.
+
+**Files.**
+- Open and save use the Desktop file dialogs (folder `Documents/Synth Studio`); upload, download and drag-and-drop
+  work as well.
+- A `.sid` file opened in the Tracker Player is offered to the SID Studio Player.
+- An unsaved song stays as a draft in this browser and is offered when the window opens again.
+
 ## Musical Tools
 
 The Perform mode provides eight diatonic chord pads, scale assistance across nine scales and modes (major,
@@ -315,6 +362,9 @@ The export menu offers WAV, MIDI and stems.
 | The Tracker shows an engine notice | The WebAssembly engine could not be loaded. Reload the page; the rest of Synth Studio keeps working. |
 | A module opens in the Player instead of the Editor | The Editor takes ProTracker MODs with 4, 6 or 8 channels; other formats and MODs with more channels are play-only. |
 | Send to Arrange refuses the module | A Tracker clip stores the module, which may be at most 1 MiB. |
+| SID Studio shows an engine notice | The WebAssembly engine could not be loaded. Reload the page; the rest of Synth Studio keeps working. |
+| An RSID or BASIC tune stays silent | These tunes need the C64 ROMs that ship with AuraGo. If the Player reports them missing, reload the page. |
+| Send to Arrange refuses a SID file | A SID clip stores the file, which must be a PSID or RSID file of at most 128 KiB. |
 
 ---
 

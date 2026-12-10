@@ -9,16 +9,17 @@ Strudel und mischst das Ergebnis. Der vollständige Vertrag steht im [Synth-Stud
 
 ## Inhaltsverzeichnis
 1. [Synth Studio öffnen](#synth-studio-öffnen)
-2. [Die sieben Arbeitsmodi](#die-sieben-arbeitsmodi)
+2. [Die acht Arbeitsmodi](#die-acht-arbeitsmodi)
 3. [Die Bibliothek](#die-bibliothek)
 4. [Regler, Fader und Kurven](#regler-fader-und-kurven)
 5. [Der Master-Streifen](#der-master-streifen)
 6. [Strudel-Livecoding](#strudel-livecoding)
 7. [Der Tracker](#der-tracker)
-8. [Musikalische Werkzeuge](#musikalische-werkzeuge)
-9. [MIDI-Tastatur und Dateien](#midi-tastatur-und-dateien)
-10. [Speichern und Exportieren](#speichern-und-exportieren)
-11. [Wenn kein Ton kommt](#wenn-kein-ton-kommt)
+8. [SID Studio](#sid-studio)
+9. [Musikalische Werkzeuge](#musikalische-werkzeuge)
+10. [MIDI-Tastatur und Dateien](#midi-tastatur-und-dateien)
+11. [Speichern und Exportieren](#speichern-und-exportieren)
+12. [Wenn kein Ton kommt](#wenn-kein-ton-kommt)
 
 ---
 
@@ -27,23 +28,23 @@ Strudel und mischst das Ergebnis. Der vollständige Vertrag steht im [Synth-Stud
 Öffne **Synth Studio** aus dem Startmenü, in der Kategorie **Kreativ**. Das Fenster öffnet sich maximiert.
 
 Die zweizeilige Steuerleiste hält alles Wesentliche kompakt im Blick: Oben sitzen neben dem Projekttitel die Modus-Tabs
-(**Arrangieren**, **Sound-Design**, **Spielen**, **Mixer**, **Strudel**, **RB-338**, **Tracker**; per `Alt+1` bis `Alt+7` erreichbar),
+(**Arrangieren**, **Sound-Design**, **Spielen**, **Mixer**, **Strudel**, **RB-338**, **Tracker**, **SID**; per `Alt+1` bis `Alt+8` erreichbar),
 der Bibliotheks- und der schwebende **MIDI**-Schalter mit Status-LED sowie die Datei- und Export-Aktionen. Darunter sitzt
 die globale Transportleiste mit Abspielen, Pause, Stopp, Aufnahme, Positions-LCD, Tempo, Metronom, Loop-Bereich, dem
 globalen **Aktiven Track**-Wechsler samt `M`/`S`-Tasten, Rückgängig/Wiederherstellen, Analyser und **Master**. In
-**Strudel**, **RB-338** und **Tracker** blendet die globale Transportleiste sich automatisch aus, damit die Editoren den vollen Platz
+**Strudel**, **RB-338**, **Tracker** und **SID** blendet die globale Transportleiste sich automatisch aus, damit die Editoren den vollen Platz
 nutzen. Die Leertaste spielt und pausiert, `Alt+L` schaltet die Bibliothek um, `Strg/Cmd+S` speichert, `Strg/Cmd+Z` macht
 rückgängig und `Esc` schließt offene Overlays.
 
 Ein Projekt nutzt 4/4 und ein konstantes Tempo von 40–240 BPM, mit höchstens sechzehn Spuren (bis zu fünfzehn melodischen
-Spuren plus Drum- oder gerenderten RB-338- oder Tracker-Audio-Clips). Die Schaltfläche **Demosong** lädt „Neon Sketch“, einen
+Spuren plus Drum- oder gerenderten RB-338-, Tracker- oder SID-Audio-Clips). Die Schaltfläche **Demosong** lädt „Neon Sketch“, einen
 Synthwave-Song in a-Moll mit 112 BPM über 32 Takte; die Vorlagen Electronic, Chill und Retro sind Sechzehntakt-Sätze, die
 pausiert starten. Ein verborgenes Browser-Tab pausiert die Wiedergabe; wenn du nur das Desktop-Fenster minimierst, läuft sie
 weiter.
 
-## Die sieben Arbeitsmodi
+## Die acht Arbeitsmodi
 
-Über die Modus-Tabs im Kopf wechselst du ohne langes Scrollen zwischen den sieben fokussierten Arbeitsbereichen:
+Über die Modus-Tabs im Kopf wechselst du ohne langes Scrollen zwischen den acht fokussierten Arbeitsbereichen:
 
 | Modus | Wofür er da ist |
 |-------|-----------------|
@@ -54,6 +55,7 @@ weiter.
 | **Strudel** | Livecoding-Editor über volle Höhe mit einblendbarer **Referenz**-Seitenleiste zum direkten Einfügen von Drum-, Synth- und Effekt-Snippets. |
 | **RB-338** | Doppel-303/808/909-Rack standardmäßig in der scrollfreien **Fokus-Ansicht** (aktives Gerät + 4-Kanal-Live-Mixer + Master & getabbte Effekte) mit Umschalter auf das klassische **Voll-Rack**. |
 | **Tracker** | ProTracker-MOD-Editor (4, 6 oder 8 Kanäle) und ein Player für Amiga- und PC-Modulformate, mit Demos und „An Arrange senden“; siehe [Der Tracker](#der-tracker). |
+| **SID** | GoatTracker-2-Editor für den Soundchip des Commodore 64 und ein SID-Player mit 50 klassischen Stücken, mit Demos und „An Arrange senden“; siehe [SID Studio](#sid-studio). |
 
 Doppelklicke eine freie Spur, um einen Clip anzulegen, und wähle einen Clip aus, um die Noten im Piano-Roll oder im
 Schlagraster zu bearbeiten. Mit **Skalen-Falt** im Piano-Roll blendest du nicht zur gewählten Tonleiter passende Tasten aus.
@@ -226,6 +228,53 @@ Formate und MODs mit mehr als acht Kanälen öffnen im Player.
 - Ein ungespeichertes Modul bleibt als Entwurf in diesem Browser und wird beim nächsten Öffnen des
 Fensters angeboten.
 
+## SID Studio
+
+Der Modus **SID** (`Alt+8`) schreibt und spielt Musik für den Soundchip des Commodore 64, den SID. Ein
+Umschalter wählt **Editor** oder **Player**. Wie der Tracker blendet der Tab die globale Transportleiste aus, und
+sein Start stoppt die Wiedergabe in den anderen Modi. Die Engines sind der Originalcode von GoatTracker 2 und
+libsidplayfp, nach WebAssembly übersetzt; sie laufen in deinem Browser. Lässt sich eine Engine nicht laden, zeigt der
+Tab einen Hinweis, und der Rest von Synth Studio arbeitet weiter. Blockiert der Browser Autoplay, klicke auf den
+Ton-Hinweis im Tab.
+
+**Editor.** Der Editor arbeitet mit GoatTracker-2-Songs (`.sng`):
+- drei Stimmen mit je einer eigenen Order-Liste und bis zu 32 Subtunes;
+- bis zu 208 Patterns mit 1 bis 128 Zeilen; jede Zeile enthält Note, Instrument und Befehl mit Wert;
+- 63 Instrumente und vier Tabellen (Wave, Pulse, Filter und Speed);
+- die Schublade zeigt die Tabellen, die SID-Register und eine Befehlsreferenz.
+
+Noten gibst du über die Computertastatur ein, wie bei GoatTracker als Klaviatur über zwei Reihen, oder über eine
+MIDI-Tastatur. Die Transportleiste spielt den Song, das Pattern oder ab dem Cursor und bietet Stopp, Aufnahme, Oktave,
+Schrittweite und Mitlaufen. Chipmodell (6581 oder 8580), PAL oder NTSC und die übrigen Player-Einstellungen gehören zum
+Editor und zum Entwurf; die `.sng`-Datei speichert sie nicht. Instrumente lädst und speicherst du als `.ins`-Dateien.
+
+**Export.** **SID exportieren** und **PRG exportieren** erzeugen eine Datei, die auf einem echten C64 oder in einem
+Emulator läuft. **WAV exportieren** berechnet den aktuellen Subtune.
+
+**Player.** Der Player spielt `.sid`-Dateien (PSID und RSID) und die übrigen Formate, die libsidplayfp liest. Er zeigt
+Titel, Autor, Erscheinungsjahr, Chipmodell, Takt, Subtunes, Dauer und STIL-Hinweise. Er bietet Subtune-Auswahl,
+Modell- und Takt-Vorgabe, Filterkurven, Digi-Boost, Schleife, die Spieldauer, Stimmen-Stummschaltung, eine
+Registeransicht und WAV-Export (höchstens 15 Minuten). Seine Listen enthalten 50 klassische Stücke aus der High
+Voltage SID Collection, die Demos, einen Desktop-Ordner und deine zuletzt geöffneten Dateien. Die C64-ROMs, die RSID-
+und BASIC-Stücke brauchen, liefert AuraGo mit.
+
+**Demos.** **Demos** lädt einen von fünf eigenen Songs in den Editor: ein Titelthema, ein Demo-Intro, eine
+Chip-Ballade, einen Filter-Groove und einen Jingle. Alle sind auf dieselbe Lautheit gemastert.
+
+**An Arrange senden.** Berechnet einen Clip auf einer Audiospur namens „SID“.
+- Aus dem Editor wird der Song zuerst als `.sid`-Datei exportiert. Lässt sich seine Länge nicht messen, etwa weil er
+  endlos läuft, ist der Clip drei Minuten lang.
+- Aus dem Player wird die geöffnete Datei mit ihrer bekannten Länge gesendet.
+- Nur PSID- und RSID-Dateien bis 128 KiB lassen sich senden. Der Clip behält die Datei und wird beim Öffnen des
+  Projekts neu berechnet; WAV- und Spur-Export enthalten ihn.
+- **In SID Studio öffnen** am Clip öffnet die Datei im Player.
+
+**Dateien.**
+- Öffnen und Speichern laufen über die Desktop-Dateidialoge (Ordner `Documents/Synth Studio`); Hochladen,
+  Herunterladen und Ziehen und Ablegen funktionieren ebenso.
+- Eine `.sid`-Datei, die du im Tracker-Player öffnest, wird dem Player von SID Studio angeboten.
+- Ein ungespeicherter Song bleibt als Entwurf in diesem Browser und wird beim nächsten Öffnen des Fensters angeboten.
+
 ## Musikalische Werkzeuge
 
 Der Modus Spielen bietet acht diatonische Akkordpads, Tonleitenhilfe für neun Tonleitern und Modi (Dur, Natürliches Moll,
@@ -317,6 +366,9 @@ Das Export-Menü bietet WAV, MIDI und Spuren.
 | Der Tracker zeigt einen Engine-Hinweis | Die WebAssembly-Engine konnte nicht geladen werden. Lade die Seite neu; der Rest von Synth Studio arbeitet weiter. |
 | Ein Modul öffnet im Player statt im Editor | Der Editor nimmt ProTracker-MODs mit 4, 6 oder 8 Kanälen; andere Formate und MODs mit mehr Kanälen sind nur abspielbar. |
 | „An Arrange senden“ lehnt das Modul ab | Ein Tracker-Clip speichert das Modul, und das darf höchstens 1 MiB groß sein. |
+| SID Studio zeigt einen Engine-Hinweis | Die WebAssembly-Engine konnte nicht geladen werden. Lade die Seite neu; der Rest von Synth Studio arbeitet weiter. |
+| Ein RSID- oder BASIC-Stück bleibt stumm | Diese Stücke brauchen die C64-ROMs, die AuraGo mitliefert. Meldet der Player sie als fehlend, lade die Seite neu. |
+| „An Arrange senden“ lehnt eine SID-Datei ab | Ein SID-Clip speichert die Datei; sie muss eine PSID- oder RSID-Datei von höchstens 128 KiB sein. |
 
 ---
 

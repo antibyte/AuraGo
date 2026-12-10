@@ -12,11 +12,11 @@ audio/project core.
 ## Workspace Cockpit & Navigation
 
 - **Compact 2-bar header and transport.** Mode tabs (**Arrange**, **Sound design**,
-  **Perform**, **Mixer**, **Strudel**, **RB-338**, **Tracker**) live directly in the header
+  **Perform**, **Mixer**, **Strudel**, **RB-338**, **Tracker**, **SID**) live directly in the header
   alongside the dirty indicator, the **Library** drawer toggle, the **MIDI** popover toggle
   (with activity LED) and file/export actions. The transport bar adds a global **Active track**
-  selector with direct M/S buttons, while **Strudel**, **RB-338** and **Tracker** hide the global
-  arrangement transport so their own editors fill the workspace (`Alt+1`–`Alt+7` switches
+  selector with direct M/S buttons, while **Strudel**, **RB-338**, **Tracker** and **SID** hide
+  the global arrangement transport so their own editors fill the workspace (`Alt+1`–`Alt+8` switches
   modes, `Alt+L` toggles the library, `Esc` closes popovers/drawers).
 - **Arrange & Quick Sound Strip.** Compact tracks (`60 px`) show an inline **FX** count
   pill jumping straight to **Sound design**. Melodic piano rolls offer **Scale only**
@@ -43,6 +43,9 @@ audio/project core.
 - **Tracker.** A ProTracker MOD editor (order list, pattern grid, sample list and inspector,
   drawer with sample editor, ST sample browser and effect reference) and a multi-format module
   player behind an **Editor | Player** switch; see "Tracker (Amiga modules)".
+- **SID Studio.** A GoatTracker 2 editor for the Commodore 64 SID chip (three voices, order lists,
+  instruments, wave/pulse/filter/speed tables, SID registers) and a SID player with 50 HVSC classics
+  behind an **Editor | Player** switch; see "SID Studio (Commodore 64)".
 
 ## Strudel live coding
 
@@ -194,6 +197,82 @@ Maintenance:
 and the render hashes.
 - `npm run test:synth-studio` runs the Node tests, and `TestDesktopSynthStudioBrowser` covers the
 tab in a real browser.
+
+## SID Studio (Commodore 64)
+
+The **SID** mode (`Alt+8`) holds a GoatTracker 2 editor and a player for Commodore 64 SID
+music. The original code runs as WebAssembly in the browser:
+- `goat.wasm`: the GoatTracker 2.77 song model and playroutine with libresidfp 1.3.0, for editing,
+  playback and length measurement (GPL-2.0-or-later);
+- `sidplay.wasm`: libsidplayfp 3.1.2 with reSIDfp, for the Player and for Arrange clips
+  (GPL-2.0-or-later);
+- `goatexport.wasm`: GoatTracker's relocator and the Exomizer 2 assembler, for `.sid` and `.prg`
+  export only (GPL-2.0-or-later; the `src/asm/` part carries Magnus Lind's non-commercial licence and is
+  linked into this engine alone).
+
+Corresponding sources are in `ui/js/vendor/sid/sources.zip`; notices are in `ui/js/vendor/sid/` and
+`licences/THIRD_PARTY_NOTICES.md`. A segmented switch selects **Editor** or **Player**. Like the
+Tracker, the tab hides the global arrangement transport. SID Studio, Tracker, Arrange, Strudel and
+RB-338 playback are mutually exclusive: starting one stops the others. An engine loads only when the
+tab needs it; if it cannot load, the tab shows a notice and the rest of Synth Studio keeps working.
+If autoplay is blocked, click the sound notice in the tab.
+
+**Editor.** The editor works on GoatTracker 2 songs (`.sng`). It reads GTS2 to GTS5 and `GTS!` and
+saves GTS5; a GTS5 file round-trips byte-identical. Limits:
+- three voices with one order list each (up to 254 entries) and up to 32 subtunes;
+- 208 patterns of 1 to 128 rows (note, instrument, command, data);
+- 63 instruments and four tables (wave, pulse, filter, speed) of 255 rows each;
+- commands `0`–`F` as in GoatTracker.
+
+The transport strip offers play song, play pattern, play from the cursor, stop, record, octave,
+step, follow and MIDI input. The drawer holds the tables, the SID registers and the command
+reference. The editor settings (multiplier, ADSR parameter, SID model, PAL/NTSC, fine vibrato, pulse
+and realtime optimisation, filter curves, player address, zero page and player options) are kept
+with the draft and the editor preferences, not in the `.sng` file. Instruments load as GTI2 to GTI5
+and save as GTI5 (`.ins`).
+
+**Export.** **Export SID** and **Export PRG** pack the song with GoatTracker's relocator in
+`goatexport.wasm`; **Export WAV** renders the current subtune.
+
+**Player.** The Player opens `.sid` (PSID and RSID), `.psid`, `.rsid`, `.mus`, `.str`, `.prg` and
+`.p00` through libsidplayfp. It shows title, author, release, format, addresses, chip model, clock,
+SID count, subtunes, duration and STIL notes. It offers subtune select, model and clock override,
+filter curves, digi boost, loop, the playing time, voice mutes, a register view and WAV export of the
+current subtune (at most 15 minutes). Lists: 50 classics from HVSC #85, the demos, a Desktop folder
+and recent files (paths only, 20 entries). The C64 KERNAL (901227-03) and BASIC (901226-01) ROMs ship
+for RSID and BASIC tunes. **Open in Editor** appears for the shipped demo `.sid` files.
+
+**Files.** Open and save use the Desktop file dialogs (default folder `Documents/Synth Studio`).
+Upload, download and drag-and-drop work too. The editor song is kept as a draft in this browser (at
+most 1 MiB) and offered for restore when the window reopens.
+
+**Demos.** **Demos** loads one of five original songs made for AuraGo into the editor: a title theme,
+a demo intro, a chip ballad, a filter groove and a jingle. Each is mastered to within 1 LU of
+-16 LUFS integrated, with a true peak at or below -1 dBTP.
+
+**Send to Arrange.** Renders a clip at the arrangement cursor, on an audio track named "SID".
+- From the editor, the song is first exported to a `.sid` file in `goatexport.wasm`, then its length
+  is measured. A song that does not end within 15 minutes gets the Player's default length of three
+  minutes.
+- From the Player, the open file is rendered with its known length.
+- The clip stores the file itself: `clip.audio.kind` `sid`, the base64 `.sid`, the subtune, the
+  rendered span in milliseconds (0 ≤ start < end ≤ 900000) and the frame count, in project format v4.
+  There is no tempo question and no `mode`.
+- Only PSID and RSID files can be sent, at most 128 KiB. The clip re-renders deterministically with
+  sidplay's engine defaults when the project opens again, and WAV and stem export include it.
+- **Open in SID Studio** on the clip opens the file in the Player.
+
+**Tracker hand-off.** A PSID or RSID file opened in the Tracker Player is offered to the SID Studio
+Player instead of failing.
+
+Maintenance:
+- `node scripts/build-sid-vendor.mjs --check` verifies the engines; `--verify-sources` checks the
+  corresponding sources in `sources.zip`.
+- `node scripts/build-sid-content.mjs --check` verifies the ROMs and the HVSC selection.
+- `node scripts/build-sid-demos.mjs --check` verifies the demos, including the loudness gate and the
+  render hashes.
+- `npm run test:synth-studio` runs the Node tests, and `TestDesktopSynthStudioBrowser` covers the tab
+  in a real browser.
 
 ## Compose
 
@@ -473,10 +552,11 @@ a new filename in the regular picker.
 Autosave stays suspended until that copy succeeds, protecting the original file.
 Draft recovery and conditional writes continue to apply.
 
-RB-338 songs and Tracker modules are kept as drafts in this browser for each window
-and come back after a page reload. Closing a window with unsaved RB-338 or Tracker
-edits asks first; confirming discards those edits and their draft. WAV and stems
-exports wait until every RB-338 and Tracker clip of the arrangement has rendered.
+RB-338 songs, Tracker modules and SID Studio songs are kept as drafts in this browser
+for each window and come back after a page reload. Closing a window with unsaved
+RB-338, Tracker or SID Studio edits asks first; confirming discards those edits and
+their draft. WAV and stems exports wait until every RB-338, Tracker and SID clip of
+the arrangement has rendered.
 
 The export menu offers WAV, MIDI and stems. Stems render one post-fader,
 pre-master WAV per track with notes, then package them as a store-only ZIP with
