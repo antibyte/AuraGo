@@ -9,8 +9,6 @@ import (
 	"aurago/internal/virtualcomputers"
 )
 
-const virtualComputersRepairProbeTTL = 30 * time.Second
-
 // virtualComputersSetupInstall runs the install. Tests replace it so no host is touched.
 var virtualComputersSetupInstall = func(ctx context.Context, m virtualcomputers.SetupManager) (virtualcomputers.SetupStatus, error) {
 	return m.Install(ctx)
@@ -25,13 +23,6 @@ var virtualComputersSetupRun struct {
 	finishedAt  time.Time
 	lastState   string
 	lastMessage string
-}
-
-var virtualComputersRepairProbe struct {
-	sync.Mutex
-	at       time.Time
-	url      string
-	required bool
 }
 
 type virtualComputersSetupRunInfo struct {
@@ -50,7 +41,6 @@ func virtualComputersBeginSetupRun(action string) {
 	virtualComputersSetupRun.startedAt = time.Now().UTC()
 	virtualComputersSetupRun.finishedAt = time.Time{}
 	virtualComputersSetupRun.Unlock()
-	resetVirtualComputersRepairProbe()
 }
 
 func virtualComputersEndSetupRun(state, message string) {
@@ -60,7 +50,6 @@ func virtualComputersEndSetupRun(state, message string) {
 	virtualComputersSetupRun.lastState = state
 	virtualComputersSetupRun.lastMessage = security.Scrub(message)
 	virtualComputersSetupRun.Unlock()
-	resetVirtualComputersRepairProbe()
 }
 
 func virtualComputersSetupRunning() bool {
@@ -85,52 +74,4 @@ func virtualComputersSetupRunSnapshot() virtualComputersSetupRunInfo {
 		info.FinishedAt = virtualComputersSetupRun.finishedAt.Format(time.RFC3339)
 	}
 	return info
-}
-
-func resetVirtualComputersRepairProbe() {
-	virtualComputersRepairProbe.Lock()
-	virtualComputersRepairProbe.at = time.Time{}
-	virtualComputersRepairProbe.Unlock()
-}
-
-// virtualComputersRepairRequired reports a healthy control plane whose workspace protocol or asset
-// fingerprint does not match this AuraGo build. The probe is cached and skipped during a setup run.
-func virtualComputersRepairRequired(s *Server, cfg virtualcomputers.ToolConfig, controlPlaneHealthy bool) bool {
-	if !controlPlaneHealthy || !cfg.AgentControl.Enabled || virtualComputersSetupRunning() {
-		return false
-	}
-	virtualComputersRepairProbe.Lock()
-	if virtualComputersRepairProbe.url == cfg.BoringdURL && !virtualComputersRepairProbe.at.IsZero() &&
-		time.Since(virtualComputersRepairProbe.at) < virtualComputersRepairProbeTTL {
-		required := virtualComputersRepairProbe.required
-		virtualComputersRepairProbe.Unlock()
-		return required
-	}
-	virtualComputersRepairProbe.Unlock()
-
-	required := false
-	probed := false
-	if client, err := virtualComputersClient(s); err == nil {
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		status, probeErr := client.WorkspaceCapabilities(ctx)
-		cancel()
-		if probeErr == nil {
-			probed = true
-			required = status.ProtocolVersion != virtualcomputers.WorkspaceProtocolVersion ||
-				status.AssetFingerprint != virtualcomputers.WorkspaceAssetFingerprint()
-		}
-	}
-	if !probed {
-		return false
-	}
-	// A run that started during the probe makes the result stale.
-	if virtualComputersSetupRunning() {
-		return false
-	}
-	virtualComputersRepairProbe.Lock()
-	virtualComputersRepairProbe.at = time.Now()
-	virtualComputersRepairProbe.url = cfg.BoringdURL
-	virtualComputersRepairProbe.required = required
-	virtualComputersRepairProbe.Unlock()
-	return required
 }

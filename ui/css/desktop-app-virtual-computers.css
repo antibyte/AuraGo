@@ -133,6 +133,7 @@
     font-size: 12px;
 }
 .vc-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.vc-banner[data-role="repair-banner"] > span:first-child { min-width: 0; overflow-wrap: anywhere; }
 .vc-banner-actions { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; }
 .vc-banner.is-error, .vc-inline-error { border-color: color-mix(in srgb, var(--vc-danger) 30%, var(--vc-line)); background: color-mix(in srgb, var(--vc-danger) 9%, var(--vc-card)); }
 
@@ -348,6 +349,7 @@
 }
 
 @media (max-width: 760px) {
+    .vc-banner[data-role="repair-banner"] { flex-wrap: wrap; }
     .vc-layout { grid-template-columns: 1fr; grid-template-rows: minmax(112px, 38%) minmax(0, 1fr); }
     .vc-list { max-height: none; }
 }

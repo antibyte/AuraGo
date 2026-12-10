@@ -1496,7 +1496,7 @@ func requireWorkspaceControlPlane(ctx context.Context, client *Client) error {
 		return WorkspaceRPCError{Code: "workspace_agent_upgrade_required", Message: "workspace control plane is unavailable"}
 	}
 	status, err := client.WorkspaceCapabilities(ctx)
-	if err != nil || status.ProtocolVersion != WorkspaceProtocolVersion || !compatibleWorkspaceAssetFingerprint(WorkspaceAssetFingerprint(), status.AssetFingerprint) {
+	if err != nil || !status.Compatible() {
 		return WorkspaceRPCError{Code: "workspace_agent_upgrade_required", Message: "boringd, rootfs, and guest workspace assets must be upgraded together"}
 	}
 	return nil

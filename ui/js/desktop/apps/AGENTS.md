@@ -3228,6 +3228,11 @@ buttons and menu popovers remain excluded from those gestures.
   `desktop.virtual_computers_expiry_days`. Volume TTL options use
   `formatDuration` for 1/7/30 days. Do not hardcode `s`/`min`/`h`/`d`
   there. Leave `tx` as a key-only helper.
+- Virtual Computers setup timers render whole seconds below a minute. Only the
+  `installed` result can announce completion. Render the sanitized reason from
+  `setup.last_message` for failed or unhealthy runs, including after reopening.
+  Verify `TestVirtualComputersRunningSetupBannerBrowser` and
+  `TestVirtualComputersRepairFailureStaysVisibleBrowser`.
 - Workspace refreshes retain the agent-request textarea node, focus and selection
   while rebuilding workspace choices, including an unavailable selected workspace.
 - Virtual Computers volume sizes use `desktop.bytes`, `desktop.kib`,

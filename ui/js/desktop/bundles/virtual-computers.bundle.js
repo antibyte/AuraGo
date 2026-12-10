@@ -199,7 +199,7 @@
     }
 
     function formatDuration(seconds, context) {
-        const value = Math.max(0, Number(seconds) || 0);
+        const value = Math.max(0, Math.floor(Number(seconds) || 0));
         const label = (key, count) => (
             context && typeof context.t === 'function' ? context.t(key, { count }) : String(count)
         );
@@ -526,9 +526,13 @@
             const message = esc(txv(c, 'desktop.virtual_computers_setup_running', { elapsed: '@@elapsed@@' })).replace('@@elapsed@@', elapsed);
             return `<div class="vc-banner is-info" role="status" data-role="setup-banner"><span>${message}</span><button type="button" class="vc-text-button" data-action="config">${esc(tx(c, 'desktop.virtual_computers_open_config'))}</button></div>`;
         }
-        if (repairRequired(state)) {
+        const setup = state.status.setup;
+        const setupFailed = setup?.last_state === 'failed' || setup?.last_state === 'unhealthy';
+        if (setupFailed || repairRequired(state)) {
             const runButton = isMutable(state) ? `<button type="button" class="vc-btn vc-btn-sm danger" data-action="run-setup">${esc(tx(c, 'desktop.virtual_computers_repair_run'))}</button>` : '';
-            return `<div class="vc-banner is-warning" role="alert" data-role="repair-banner"><span>${esc(tx(c, 'desktop.virtual_computers_repair_required'))}</span><span class="vc-banner-actions">${runButton}<button type="button" class="vc-text-button" data-action="config">${esc(tx(c, 'desktop.virtual_computers_open_config'))}</button></span></div>`;
+            const label = tx(c, K + (setupFailed ? 'toast_setup_failed' : 'repair_required'));
+            const detail = setupFailed ? String(setup.last_message || '').trim().split(/\r?\n/).slice(-3).join(' ').slice(-480) : '';
+            return `<div class="vc-banner ${setupFailed ? 'is-error' : 'is-warning'}" role="alert" data-role="repair-banner"><span>${esc(label)}${detail ? ` ${esc(detail)}` : ''}</span><span class="vc-banner-actions">${runButton}<button type="button" class="vc-text-button" data-action="config">${esc(tx(c, 'desktop.virtual_computers_open_config'))}</button></span></div>`;
         }
         if (!isHealthy(state)) {
             return `<div class="vc-banner is-warning" role="status"><span>${esc(tx(c, 'desktop.virtual_computers_health_degraded'))}</span><button type="button" class="vc-text-button" data-action="config">${esc(tx(c, 'desktop.virtual_computers_open_config'))}</button></div>`;
@@ -2027,7 +2031,11 @@
     async function startSetupInstall(state) {
         const pending = request('/api/virtual-computers/setup/install', jsonRequest('POST', {}));
         let failure = null;
-        const settled = pending.then(() => { failure = null; }, error => { failure = error; });
+        const settled = pending.then(result => {
+            if (result?.status !== 'installed') {
+                failure = new Error(result?.setup?.message || result?.message || tx(state.context, K + 'toast_setup_failed'));
+            }
+        }, error => { failure = error; });
         const wait = new Promise(resolve => {
             state.setupAcceptTimer = setTimeout(() => {
                 state.setupAcceptTimer = null;
@@ -2040,7 +2048,10 @@
             state.setupAcceptTimer = null;
         }
         if (state.disposed) return null;
-        if (failure) throw failure;
+        if (failure) {
+            void refresh(state);
+            throw failure;
+        }
         state.status = Object.assign({}, state.status, {
             repair_required: false,
             setup: { running: true, action: 'install', started_at: new Date().toISOString(), finished_at: '', last_state: '', last_message: '' }
@@ -2050,7 +2061,9 @@
         settled.then(() => {
             if (state.disposed) return;
             const ok = !failure;
-            notify(state, tx(state.context, K + (ok ? 'toast_setup_done' : 'toast_setup_failed')) + (ok ? '' : ' ' + errorText(state, failure)), ok ? 'success' : 'error');
+            const label = tx(state.context, K + (ok ? 'toast_setup_done' : 'toast_setup_failed'));
+            const detail = errorText(state, failure);
+            notify(state, label + (detail && detail !== label ? ' ' + detail : ''), ok ? 'success' : 'error');
             refresh(state);
         });
         return null;

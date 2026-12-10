@@ -25,7 +25,6 @@ func isolateVirtualComputersSetupRun(t *testing.T) {
 	virtualComputersSetupRun.running, virtualComputersSetupRun.lastState, virtualComputersSetupRun.lastMessage = false, "", ""
 	virtualComputersSetupRun.startedAt, virtualComputersSetupRun.finishedAt = time.Time{}, time.Time{}
 	virtualComputersSetupRun.Unlock()
-	resetVirtualComputersRepairProbe()
 	t.Cleanup(func() {
 		virtualComputersLoadSetupState, virtualComputersSaveSetupState, virtualComputersSetupInstall = oldLoad, oldSave, oldInstall
 		virtualComputersSetupStatePath = oldPath
@@ -33,7 +32,6 @@ func isolateVirtualComputersSetupRun(t *testing.T) {
 		virtualComputersSetupRun.Lock()
 		virtualComputersSetupRun.running, virtualComputersSetupRun.lastState, virtualComputersSetupRun.lastMessage = false, "", ""
 		virtualComputersSetupRun.Unlock()
-		resetVirtualComputersRepairProbe()
 	})
 }
 
@@ -134,11 +132,22 @@ func TestVirtualComputersSetupInstallSurvivesClientDisconnect(t *testing.T) {
 
 func TestVirtualComputersSetupStatusReportsRepairRequired(t *testing.T) {
 	isolateVirtualComputersSetupRun(t)
+	fingerprint := virtualcomputers.WorkspaceAssetFingerprint()
+	virtualComputersLoadSetupState = func() (virtualComputersSetupState, error) {
+		return virtualComputersSetupState{WorkspaceAssetFingerprint: fingerprint, WorkspaceVerifiedAt: time.Now()}, nil
+	}
+	var current atomic.Bool
+	var probes atomic.Int32
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		if r.URL.Path == "/v1/workspace/capabilities" {
+			probes.Add(1)
+			reported := "stale-fingerprint"
+			if current.Load() {
+				reported = fingerprint
+			}
 			_ = json.NewEncoder(w).Encode(virtualcomputers.WorkspaceControlPlaneStatus{
-				ProtocolVersion: virtualcomputers.WorkspaceProtocolVersion, AssetFingerprint: "stale-fingerprint",
+				ProtocolVersion: virtualcomputers.WorkspaceProtocolVersion, AssetFingerprint: reported,
 			})
 			return
 		}
@@ -151,6 +160,9 @@ func TestVirtualComputersSetupStatusReportsRepairRequired(t *testing.T) {
 	if payload := setupStatusPayload(t, s); payload["repair_required"] != true {
 		t.Fatalf("repair_required = %v, want true for a stale control plane", payload["repair_required"])
 	}
+	if got := probes.Load(); got != 1 {
+		t.Fatalf("workspace capability probes = %d, want one", got)
+	}
 	virtualComputersBeginSetupRun("install")
 	if payload := setupStatusPayload(t, s); payload["repair_required"] != false {
 		t.Fatalf("repair_required while running = %v, want false", payload["repair_required"])
@@ -160,6 +172,33 @@ func TestVirtualComputersSetupStatusReportsRepairRequired(t *testing.T) {
 	setup := payload["setup"].(map[string]interface{})
 	if payload["repair_required"] != true || setup["last_state"] != "failed" || setup["last_message"] != "boom" {
 		t.Fatalf("after run: repair_required=%v setup=%v", payload["repair_required"], setup)
+	}
+	current.Store(true)
+	if payload := setupStatusPayload(t, s); payload["repair_required"] != false || payload["workspace_ready"] != true {
+		t.Fatalf("repair_required=%v workspace_ready=%v for a compatible control plane", payload["repair_required"], payload["workspace_ready"])
+	}
+}
+
+func TestVirtualComputersSetupReportsFailedVerification(t *testing.T) {
+	isolateVirtualComputersSetupRun(t)
+	_, upstream := newFakeMachinesBoringd(t)
+	s, _, mux := newMachineTestServer(t, upstream.URL)
+	s.Cfg.VirtualComputers.AutoSetup = true
+	s.Cfg.VirtualComputers.AllowVolumes = false
+	s.Cfg.VirtualComputers.ControlPlane.Mode = virtualcomputers.ControlPlaneLocalHost
+	const detail = "running boringd still reports an incompatible workspace protocol or asset fingerprint"
+	virtualComputersSetupInstall = func(context.Context, virtualcomputers.SetupManager) (virtualcomputers.SetupStatus, error) {
+		return virtualcomputers.SetupStatus{Configured: true, Message: detail}, nil
+	}
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/virtual-computers/setup/repair", strings.NewReader(`{}`)))
+	if payload := decodeVolumeTestBody(t, rec); rec.Code != http.StatusOK || payload["status"] != "unhealthy" || payload["message"] != detail {
+		t.Fatalf("status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	status := setupStatusPayload(t, s)
+	setup := status["setup"].(map[string]interface{})
+	if setup["last_state"] != "unhealthy" || setup["last_message"] != detail || status["workspace_install_verified"] != false {
+		t.Fatalf("after repair: setup=%v workspace_install_verified=%v", setup, status["workspace_install_verified"])
 	}
 }
 

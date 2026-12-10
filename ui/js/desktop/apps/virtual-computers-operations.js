@@ -473,7 +473,11 @@
     async function startSetupInstall(state) {
         const pending = request('/api/virtual-computers/setup/install', jsonRequest('POST', {}));
         let failure = null;
-        const settled = pending.then(() => { failure = null; }, error => { failure = error; });
+        const settled = pending.then(result => {
+            if (result?.status !== 'installed') {
+                failure = new Error(result?.setup?.message || result?.message || tx(state.context, K + 'toast_setup_failed'));
+            }
+        }, error => { failure = error; });
         const wait = new Promise(resolve => {
             state.setupAcceptTimer = setTimeout(() => {
                 state.setupAcceptTimer = null;
@@ -486,7 +490,10 @@
             state.setupAcceptTimer = null;
         }
         if (state.disposed) return null;
-        if (failure) throw failure;
+        if (failure) {
+            void refresh(state);
+            throw failure;
+        }
         state.status = Object.assign({}, state.status, {
             repair_required: false,
             setup: { running: true, action: 'install', started_at: new Date().toISOString(), finished_at: '', last_state: '', last_message: '' }
@@ -496,7 +503,9 @@
         settled.then(() => {
             if (state.disposed) return;
             const ok = !failure;
-            notify(state, tx(state.context, K + (ok ? 'toast_setup_done' : 'toast_setup_failed')) + (ok ? '' : ' ' + errorText(state, failure)), ok ? 'success' : 'error');
+            const label = tx(state.context, K + (ok ? 'toast_setup_done' : 'toast_setup_failed'));
+            const detail = errorText(state, failure);
+            notify(state, label + (detail && detail !== label ? ' ' + detail : ''), ok ? 'success' : 'error');
             refresh(state);
         });
         return null;

@@ -38,6 +38,11 @@ func WorkspaceAssetFingerprint() string {
 	return workspaceRuntimeAssetFingerprint(workspaceAssets)
 }
 
+// Compatible reports whether boringd serves the workspace runtime supported by this AuraGo build.
+func (status WorkspaceControlPlaneStatus) Compatible() bool {
+	return status.ProtocolVersion == WorkspaceProtocolVersion && compatibleWorkspaceAssetFingerprint(WorkspaceAssetFingerprint(), status.AssetFingerprint)
+}
+
 func workspaceRuntimeAssetFingerprint(assets fs.FS) string {
 	hash := sha256.New()
 	_, _ = hash.Write([]byte(PinnedUpstreamRevision + "\n" + workspacePatchVersion + "\n" + workspaceRootfsLayoutVersion + "\n" + WorkspaceProtocolVersion + "\n"))

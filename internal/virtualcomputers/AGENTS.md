@@ -20,7 +20,7 @@ Workspace leases, managed Garage storage, desktop images and shared browser/nati
 ### Managed host networking
 
 - Install/Repair must install and enable `boring-net.service` without suppressing errors. The managed `boringd.service.d/aurago-network.conf` drop-in requires and orders `boring-net.service` before boringd so the `boring0` bridge, DHCP/DNS, NAT and firewall exist before guests can boot.
-- After stopping boringd, restart the network service before starting the daemon, including when the oneshot service already reports active. A failed network setup aborts repair before daemon startup. Verify `TestSetupInstallRequiresGuestNetworking` and `TestSetupInstallScriptParsesAsBash`.
+- After stopping boringd, restart the network service before starting the daemon, including when the oneshot service already reports active. A failed daemon stop or network restart aborts setup before daemon startup. Verify `TestSetupInstallRequiresGuestNetworking` and `TestSetupInstallScriptParsesAsBash`.
 
 ### Manual machine networking
 - `virtual_computers.allow_internet` is the parent gate for manual machine launches. The New computer dialog offers Internet and Offline only when the gate is enabled, defaults to Internet in that case, and sends the explicit per-machine `allow_internet` choice. The server rejects a direct internet-enabled launch while the gate is off; existing offline machines are not silently reconfigured.
@@ -64,6 +64,7 @@ Workspace leases, managed Garage storage, desktop images and shared browser/nati
 ### Setup single-flight
 
 - Manual Install/Repair holds `virtualComputersManualSetup`; a manual request answers 409 `setup_in_progress` while auto-setup runs (`virtualComputersAutoSetupRunning`), and the auto trigger backs off while the manual mutex is held. Verify `TestVirtualComputersSetupSingleFlightBothWays`.
+- Setup verifies the running boringd protocol and asset fingerprint before booting verification guests or recording success. Setup status uses one live capability response for readiness and the repair prompt. Startup, Config and workspace operations use the same compatibility check. Verify `TestSetupInstallRejectsIncompatibleRunningWorkspace`, `TestVirtualComputersSetupStatusReportsRepairRequired` and `TestVirtualComputersSetupReportsFailedVerification`.
 
 ### Adopted workspaces
 

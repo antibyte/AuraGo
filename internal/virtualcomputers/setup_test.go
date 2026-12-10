@@ -2,7 +2,10 @@ package virtualcomputers
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"reflect"
@@ -134,6 +137,26 @@ func TestSetupInstallRunsScriptAndHealthCheck(t *testing.T) {
 	}
 }
 
+func TestSetupInstallRejectsIncompatibleRunningWorkspace(t *testing.T) {
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet || r.URL.Path != "/v1/workspace/capabilities" {
+			t.Errorf("unexpected verification request: %s %s", r.Method, r.URL.Path)
+			http.NotFound(w, r)
+			return
+		}
+		_ = json.NewEncoder(w).Encode(WorkspaceControlPlaneStatus{ProtocolVersion: WorkspaceProtocolVersion, AssetFingerprint: "previous-build"})
+	}))
+	t.Cleanup(upstream.Close)
+	manager := SetupManager{
+		Executor:       &fakeSSHExecutor{output: "ARCH=x86_64\nHAS_KVM=1\nOS_ID=ubuntu\n"},
+		InstallOptions: SetupInstallOptions{BoringdURL: upstream.URL, VerifyWorkspace: true},
+	}
+	status, err := manager.Install(context.Background())
+	if err != nil || status.Healthy || status.WorkspaceAgent.Healthy || !strings.Contains(status.Message, "incompatible workspace protocol or asset fingerprint") {
+		t.Fatalf("install status = %+v, error = %v", status, err)
+	}
+}
+
 func TestSetupInstallAlignsRateLimitsWithManagedCapacity(t *testing.T) {
 	manager := SetupManager{InstallOptions: SetupInstallOptions{MaxRunningMachines: 20}}
 	script := manager.installScript()
@@ -173,38 +196,38 @@ func TestSetupInstallRequiresGuestNetworking(t *testing.T) {
 			t.Fatalf("managed service must require guest networking: missing %q", required)
 		}
 	}
-	start := strings.Index(script, `log "starting guest networking"`)
+	start := strings.Index(script, `log "stopping any previous boringd instance"`)
 	end := strings.Index(script, `log "waiting for boringd health"`)
 	if start < 0 || end <= start {
-		t.Fatal("guest networking must be started before boringd health verification")
+		t.Fatal("the daemon must be restarted before boringd health verification")
 	}
+	restart := strings.Replace(script[start:end], `BORING_CG="/sys/fs/cgroup/system.slice/boringd.service"`, `BORING_CG=""`, 1)
 
 	bash, err := exec.LookPath("bash")
 	if err != nil {
 		t.Skip("bash is unavailable")
 	}
 	for _, tc := range []struct {
-		name       string
-		networkErr string
-		wantOutput string
+		name          string
+		failingAction string
+		wantOutput    string
 	}{
-		{"ready", "0", "restart boring-net.service\nstart boringd\n"},
-		{"failed", "1", "restart boring-net.service\n"},
+		{"ready", "", "stop boringd\nrestart boring-net.service\nstart boringd\n"},
+		{"stop failed", "stop boringd", "stop boringd\n"},
+		{"network failed", "restart boring-net.service", "stop boringd\nrestart boring-net.service\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			command := exec.Command(bash, "-s", "--", tc.networkErr)
+			command := exec.Command(bash, "-s", "--", tc.failingAction)
 			command.Stdin = strings.NewReader(`set -euo pipefail
-network_fail="$1"
+failing_action="$1"
 log() { :; }
 systemctl() {
   printf '%s\n' "$*"
-  if [ "$*" = "restart boring-net.service" ] && [ "$network_fail" = "1" ]; then
-    return 1
-  fi
+  [ "$*" != "$failing_action" ]
 }
-` + script[start:end])
+` + restart)
 			output, err := command.CombinedOutput()
-			if (err != nil) != (tc.networkErr == "1") {
+			if (err != nil) != (tc.failingAction != "") {
 				t.Fatalf("unexpected setup result: %v\n%s", err, output)
 			}
 			if string(output) != tc.wantOutput {

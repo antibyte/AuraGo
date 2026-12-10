@@ -92,6 +92,8 @@ func TestVirtualComputersRepairUXStaticContract(t *testing.T) {
 const virtualComputersRepairFixture = `() => {
  window.fixtureStatus.capabilities.agent_control = true;
  window.fixtureMachines = [{id:'vm-1', name:'box', template:'python', status:'running', display:false}];
+ window.repairNotices = [];
+ window.repairContext = {t: (...args) => window.repairDict(...args), notify: notice => window.repairNotices.push(notice)};
  window.repairDict = (key, vars) => {
    if (key === 'desktop.virtual_computers_duration_minutes') return vars.count + ' min';
    if (key === 'desktop.virtual_computers_duration_seconds') return vars.count + ' sec';
@@ -109,7 +111,7 @@ func loadRepairUXApp(t *testing.T, windowID string, status string) *rod.Page {
 	page.MustEval(`s => { Object.assign(window.fixtureStatus, JSON.parse(s)); }`, status)
 	page.MustEval(`source => { (0,eval)(source); }`, string(mustReadUIFile(t, "js/desktop/apps/virtual-computers-workspaces.js")))
 	page.MustEval(`source => { (0,eval)(source); }`, string(mustReadUIFile(t, "js/desktop/bundles/virtual-computers.bundle.js")))
-	page.MustEval(`id => window.VirtualComputersApp.render(document.querySelector('#app'), id, {t: window.repairDict})`, windowID)
+	page.MustEval(`id => window.VirtualComputersApp.render(document.querySelector('#app'), id, window.repairContext)`, windowID)
 	return page
 }
 
@@ -130,6 +132,12 @@ func TestVirtualComputersRunningSetupBannerBrowser(t *testing.T) {
 		t.Fatal("the repair banner must not show while Install / Repair runs")
 	}
 	// The elapsed time moves on with the one-second countdown tick.
+	page.MustEval(`() => {
+ const now = Date.now();
+ Date.now = () => now;
+ document.querySelector('[data-setup-elapsed]').dataset.setupElapsed = String(now - 54951);
+ }`)
+	page.MustWait(`() => document.querySelector('[data-setup-elapsed]').textContent === '54 sec'`)
 	page.MustEval(`() => { const node = document.querySelector('[data-setup-elapsed]'); node.dataset.setupElapsed = String(Date.now() - 305000); }`)
 	page.MustWait(`() => document.querySelector('[data-setup-elapsed]').textContent === '5 min'`)
 	// The status is re-read while the run is active, and the end of the run clears the banner.
@@ -179,6 +187,40 @@ func TestVirtualComputersRepairRequiredBannerStartsSetupBrowser(t *testing.T) {
 	page.MustWait(`() => !document.querySelector('[data-role="setup-banner"]') && !document.querySelector('[data-role="repair-banner"]')`)
 	page.MustWait(`() => !document.querySelector('[data-action="assign-agent"][disabled]')`)
 	page.MustEval(`() => window.VirtualComputersApp.dispose('repair-required')`)
+}
+
+func TestVirtualComputersRepairFailureStaysVisibleBrowser(t *testing.T) {
+	requirePrecisionBrowserSmoke(t)
+	page := loadRepairUXApp(t, "repair-failed", `{"repair_required":true,"setup":{"running":false}}`)
+	const detail = `Incompatible workspace assets <img id="unexpected">`
+	page.MustEval(`detail => {
+ const inner = window.fetch;
+ window.fetch = (path, options = {}) => {
+   if ((options.method || 'GET') === 'POST' && path === '/api/virtual-computers/setup/install') {
+     return new Promise(resolve => { window.finishSetup = () => {
+       window.fixtureStatus.setup = {running:false, last_state:'unhealthy', last_message:detail};
+       resolve(new Response(JSON.stringify({status:'unhealthy', setup:{message:detail}}), {status:200, headers:{'Content-Type':'application/json'}}));
+     }; });
+   }
+   return inner(path, options);
+ };
+ }`, detail)
+	page.MustElement(`[data-role="repair-banner"] [data-action="run-setup"]`).MustClick()
+	page.MustElement(`[data-role="modal-submit"]`).MustClick()
+	page.MustElement(`[data-role="setup-banner"]`)
+	page.MustEval(`() => window.finishSetup()`)
+	banner := page.MustElement(`[data-role="repair-banner"].is-error`)
+	if text := banner.MustText(); !strings.Contains(text, detail) || strings.Contains(text, "desktop.virtual_computers_repair_required") {
+		t.Fatalf("failed repair banner = %q", text)
+	}
+	if page.MustEval(`() => !!document.querySelector('#unexpected') || window.repairNotices.some(notice => notice.message === 'desktop.virtual_computers_toast_setup_done')`).Bool() {
+		t.Fatal("an unhealthy repair rendered markup or announced success")
+	}
+	page.MustEval(`() => window.VirtualComputersApp.render(document.querySelector('#app'), 'repair-failed', window.repairContext)`)
+	if text := page.MustElement(`[data-role="repair-banner"].is-error`).MustText(); !strings.Contains(text, detail) {
+		t.Fatalf("reopened repair banner = %q", text)
+	}
+	page.MustEval(`() => window.VirtualComputersApp.dispose('repair-failed')`)
 }
 
 func TestVirtualComputersOlderBackendShowsNoBannerBrowser(t *testing.T) {

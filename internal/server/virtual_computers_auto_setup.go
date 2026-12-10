@@ -243,8 +243,7 @@ func virtualComputersWorkspaceAssetsCurrent(cfg virtualcomputers.ToolConfig) boo
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	status, err := client.WorkspaceCapabilities(ctx)
-	return err == nil && status.ProtocolVersion == virtualcomputers.WorkspaceProtocolVersion &&
-		status.AssetFingerprint == virtualcomputers.WorkspaceAssetFingerprint()
+	return err == nil && status.Compatible()
 }
 
 func virtualComputersManagementRevisionMatches(baseURL string) bool {

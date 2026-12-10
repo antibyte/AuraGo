@@ -221,12 +221,21 @@ func handleVirtualComputersSetupStatus(s *Server) http.HandlerFunc {
 		workspaceInstallVerified := virtualComputersWorkspaceSetupVerified()
 		workspaceUpgradeRequired := cfg.AgentControl.Enabled
 		workspaceMessage := "agent control is disabled"
-		if controlPlaneHealthy {
+		workspaceIncompatible := false
+		setupAtProbe := virtualComputersSetupRunSnapshot()
+		if setupAtProbe.Running {
+			workspaceMessage = "workspace verification waits for Install / Repair to finish"
+		} else if cfg.AgentControl.Enabled {
+			workspaceMessage = "workspace agent upgrade or repair required"
+		}
+		if controlPlaneHealthy && !setupAtProbe.Running {
 			if client, clientErr := virtualComputersClient(s); clientErr == nil {
 				probeCtx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
 				workspaceStatus, probeErr := client.WorkspaceCapabilities(probeCtx)
 				cancel()
-				if probeErr == nil && workspaceInstallVerified && workspaceStatus.ProtocolVersion == virtualcomputers.WorkspaceProtocolVersion && workspaceStatus.AssetFingerprint == virtualcomputers.WorkspaceAssetFingerprint() {
+				compatible := probeErr == nil && workspaceStatus.Compatible()
+				workspaceIncompatible = probeErr == nil && !compatible
+				if compatible && workspaceInstallVerified {
 					workspaceReady = true
 					workspaceUpgradeRequired = false
 					workspaceMessage = "workspace control plane, rootfs templates, guest agent, and asset fingerprint verified"
@@ -242,6 +251,7 @@ func handleVirtualComputersSetupStatus(s *Server) http.HandlerFunc {
 				volumeRetention = virtualComputersVolumeRetention(r.Context(), client)
 			}
 		}
+		setup := virtualComputersSetupRunSnapshot()
 		payload := map[string]interface{}{
 			"status":               "ok",
 			"enabled":              cfg.Enabled,
@@ -268,8 +278,8 @@ func handleVirtualComputersSetupStatus(s *Server) http.HandlerFunc {
 			"workspace_install_verified":       workspaceInstallVerified,
 			"workspace_agent_upgrade_required": workspaceUpgradeRequired,
 			"workspace_message":                workspaceMessage,
-			"setup":                            virtualComputersSetupRunSnapshot(),
-			"repair_required":                  virtualComputersRepairRequired(s, cfg, controlPlaneHealthy),
+			"setup":                            setup,
+			"repair_required":                  cfg.AgentControl.Enabled && !setup.Running && setup == setupAtProbe && workspaceIncompatible,
 		}
 		for key, value := range virtualComputersSetupMetadata(s, cfg, nil) {
 			payload[key] = value
@@ -436,7 +446,7 @@ func virtualComputersRunManualInstall(ctx context.Context, s *Server, r *http.Re
 		if message == "" {
 			message = "Install / Repair failed"
 		}
-		return virtualComputersInstallResult{status: http.StatusBadGateway, errMsg: status.Message}, "failed", message
+		return virtualComputersInstallResult{status: http.StatusBadGateway, errMsg: message}, "failed", message
 	}
 	virtualcomputers.ResetVolumeRetentionCache()
 	state := "installed"
@@ -452,7 +462,12 @@ func virtualComputersRunManualInstall(ctx context.Context, s *Server, r *http.Re
 	}
 	virtualComputersRecordSetupState(s, r, "install", state)
 	virtualComputersRecordAction(s, r, "install", "setup", "", map[string]interface{}{"healthy": status.Healthy, "token_generated": generatedToken})
-	message := virtualComputersInstalledMessage(cfg)
+	message := status.Message
+	if state == "installed" {
+		message = virtualComputersInstalledMessage(cfg)
+	} else if message == "" {
+		message = "Install / Repair verification failed"
+	}
 	payload := map[string]interface{}{
 		"status":           state,
 		"setup":            status,
@@ -463,9 +478,6 @@ func virtualComputersRunManualInstall(ctx context.Context, s *Server, r *http.Re
 	}
 	for key, value := range virtualComputersSetupMetadata(s, cfg, status.Preflight.Checks) {
 		payload[key] = value
-	}
-	if state == "unhealthy" && status.Message != "" {
-		message = status.Message
 	}
 	return virtualComputersInstallResult{status: http.StatusOK, payload: payload}, state, message
 }

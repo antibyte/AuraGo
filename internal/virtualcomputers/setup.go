@@ -188,6 +188,15 @@ func (m SetupManager) verifyWorkspaceAgent(ctx context.Context) ComponentStatus 
 	if err != nil {
 		return ComponentStatus{Configured: true, Healthy: false, Message: "workspace client configuration failed"}
 	}
+	probeCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	status, err := client.WorkspaceCapabilities(probeCtx)
+	cancel()
+	if err != nil {
+		return ComponentStatus{Configured: true, Message: "workspace capability probe failed after Install / Repair: " + m.RedactInstallLog(err.Error())}
+	}
+	if !status.Compatible() {
+		return ComponentStatus{Configured: true, Message: "running boringd still reports an incompatible workspace protocol or asset fingerprint after Install / Repair"}
+	}
 	templates := []string{"python"}
 	if !m.InstallOptions.SkipDesktop {
 		templates = append(templates, "desktop")
@@ -638,7 +647,7 @@ systemctl enable boringd
 # leftover jailer child cgroups from previous runs would otherwise accumulate
 # across restarts and eventually exhaust the global cgroup limit.
 log "stopping any previous boringd instance"
-systemctl stop boringd || true
+systemctl stop boringd
 BORING_CG="/sys/fs/cgroup/system.slice/boringd.service"
 if [ -d "${BORING_CG}" ]; then
 	for _ in $(seq 1 30); do

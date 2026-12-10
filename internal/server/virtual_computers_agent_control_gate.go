@@ -50,7 +50,7 @@ func virtualComputersEnforceAgentControlGate(s *Server, oldCfg, newCfg config.Co
 	if err != nil {
 		return fmt.Errorf("workspace capability probe failed: %w", err)
 	}
-	if status.ProtocolVersion != virtualcomputers.WorkspaceProtocolVersion || status.AssetFingerprint != virtualcomputers.WorkspaceAssetFingerprint() {
+	if !status.Compatible() {
 		return fmt.Errorf("workspace protocol or asset fingerprint does not match this AuraGo build")
 	}
 	return nil
