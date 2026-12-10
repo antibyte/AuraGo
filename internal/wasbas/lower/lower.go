@@ -324,6 +324,7 @@ func (l *lowerer) lowerProc(p *sema.Proc, f *ir.Func) {
 	fs.exit = f.NewBlock()
 	fs.excBegin()
 	fs.memberPrologue()
+	fs.qbPrologue()
 	if p.Role == sema.RoleLambda {
 		fs.lambdaBody()
 	} else {
@@ -363,7 +364,7 @@ func (fs *fnState) mainPrologue() {
 		case s.Storage == sema.StorageStatic && s.Const != nil:
 			v = fs.convert(fs.constVal(*s.Const), s.Const.Type, s.Type)
 		case g.Type.Kind == ir.KRef:
-			v = fs.zero(s.Type)
+			v = fs.initialValue(s)
 		default:
 			continue
 		}

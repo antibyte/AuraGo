@@ -11,8 +11,9 @@ import (
 // that is an lvalue is resolved to its location before the call, read for the copy-in and
 // written back from the extra results afterwards (copy-in/copy-out, P0-10).
 func (fs *fnState) userCall(c *sema.Call) (*ir.Value, types.Type) {
-	f := fs.target(c)
+	f := fs.preludeTarget(c)
 	args, outs := fs.callArgs(c, len(c.Proc.Params))
+	fs.dropExtra(c)
 	return fs.finishCall(c, f, nil, args, outs)
 }
 

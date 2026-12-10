@@ -325,6 +325,9 @@ func (fs *fnState) dimCell(sym *sema.Symbol) {
 // keyIR is the IR type of SSA variable key: Ref(Cell_...) for a cell, else the IR form of its
 // BASIC type.
 func (fs *fnState) keyIR(key any) ir.Type {
+	if v, ok := key.(*irVar); ok {
+		return v.t
+	}
 	if c, ok := key.(cellKey); ok {
 		return ir.Ref(fs.l.cellHeap(c.sym.Type))
 	}
@@ -335,6 +338,9 @@ func (fs *fnState) keyIR(key any) ir.Type {
 // entry, or for a cell a new cell at entry holding the default value. That cell is the
 // variable's cell while no Dim of it has run.
 func (fs *fnState) keyZero(key any) *ir.Value {
+	if v, ok := key.(*irVar); ok {
+		return fs.atEntry(func() *ir.Value { return fs.zeroOf(v.t) })
+	}
 	if c, ok := key.(cellKey); ok {
 		t := c.sym.Type
 		return fs.atEntry(func() *ir.Value { return fs.newCell(t, fs.zero(t)) })

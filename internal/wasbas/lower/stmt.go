@@ -85,7 +85,7 @@ func (fs *fnState) statement(s ast.Stmt) {
 	case *ast.ThrowStmt:
 		fs.throwStmt(s)
 	default:
-		panic(internalf("statement %T is not lowered", s))
+		fs.qbStmt(s)
 	}
 }
 
@@ -160,6 +160,9 @@ func (fs *fnState) dim(s *ast.DimStmt) {
 			panic(internalf("Dim %s has no symbol", dv.Name.Name))
 		}
 		if sym.Storage == sema.StorageStatic {
+			if dv.Dims != nil && fs.l.qbAt(dv) {
+				fs.staticArray(sym, dv) // QB: allocated on the first run only
+			}
 			continue
 		}
 		fs.dimCell(sym)
@@ -219,6 +222,12 @@ func (fs *fnState) callStmt(s *ast.CallStmt) {
 
 // print lowers PRINT (Part 0 §6.4): ';' writes nothing, ',' advances a zone, no trailing separator writes "\n".
 func (fs *fnState) print(s *ast.PrintStmt) {
+	if s.Using != nil {
+		panic(internalf("PRINT USING is not lowered"))
+	}
+	if s.File != nil {
+		panic(internalf("file output is not lowered"))
+	}
 	newline := true
 	for _, item := range s.Items {
 		if item.Value != nil {
@@ -228,14 +237,14 @@ func (fs *fnState) print(s *ast.PrintStmt) {
 		case ';':
 			newline = false
 		case ',':
-			fs.host("wb.print_zone")
+			fs.printZone(s)
 			newline = false
 		default:
 			newline = true
 		}
 	}
 	if newline {
-		fs.host("wb.print_str", fs.strConst("\n"))
+		fs.printStr(s, fs.strConst("\n"))
 	}
 }
 
@@ -250,10 +259,10 @@ func (fs *fnState) printValue(e ast.Expr) {
 	default:
 		v = fs.toStr(v, t)
 	}
-	fs.host("wb.print_str", v)
+	fs.printStr(e, v)
 	if qbNum {
 		// QBasic prints a space after every number (CR-C8).
-		fs.host("wb.print_str", fs.strConst(" "))
+		fs.printStr(e, fs.strConst(" "))
 	}
 }
 

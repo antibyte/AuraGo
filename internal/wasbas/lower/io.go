@@ -77,10 +77,11 @@ func (fs *fnState) initData() {
 	sd := fs.dop(ir.OpDataNew, str.Type, sh, n, fs.strConst(""))
 	for i, item := range l.prog.Data {
 		k := fs.i32(int64(i))
-		if item.String {
+		isStr, num := dataKind(item)
+		if isStr {
 			fs.dop(ir.OpDataSet, ir.Void, kh, kd, k, fs.i32(1))
 		} else {
-			fs.dop(ir.OpDataSet, ir.Void, nh, nd, k, fs.f64(item.Num))
+			fs.dop(ir.OpDataSet, ir.Void, nh, nd, k, fs.f64(num))
 		}
 		fs.dop(ir.OpDataSet, ir.Void, sh, sd, k, fs.strConst(item.Text))
 	}

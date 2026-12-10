@@ -46,6 +46,9 @@ func (fs *fnState) natural(e ast.Expr) (*ir.Value, types.Type) {
 		v, t := fs.binary(e.Op, a, at, b, bt)
 		return fs.binaryResult(e, v, t)
 	case *ast.CallExpr:
+		if sym := info.ArrayArgs[e]; sym != nil {
+			return fs.load(sym), sym.Type // QB "a()": the whole array
+		}
 		if _, ok := info.Indexes[e]; ok {
 			lv := fs.elemLval(e)
 			return lv.load(), lv.t
@@ -411,17 +414,19 @@ func (fs *fnState) builtinCall(c *sema.Call) (*ir.Value, types.Type) {
 		if ov.Stmt {
 			args = append(args, fs.stmtVal())
 		}
-		return fs.rt(ov.Target, args...), ov.Result
+		args = fs.fitRt(ov.Target, args) // QB overloads: Single arguments of f64 targets (B.2)
+		return fs.fitResult(fs.rt(ov.Target, args...), ov.Result), ov.Result
 	case builtins.BindHost:
 		if ov.Stmt && !ov.ErrCode {
 			args = append(args, fs.stmtVal()) // P3-12: the host raises the error itself
 		}
+		args = fs.fitHost(ov.Target, args)
 		v := fs.host(ov.Target, args...)
 		if ov.ErrCode {
 			fs.raiseIfNonZero(v)
 			return nil, types.TVoid
 		}
-		return v, ov.Result
+		return fs.fitResult(v, ov.Result), ov.Result
 	}
 	panic(internalf("builtin %s cannot be called here", c.Builtin.Name))
 }

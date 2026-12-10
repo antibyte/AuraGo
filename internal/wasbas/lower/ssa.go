@@ -44,6 +44,9 @@ type fnState struct {
 
 	// Exceptions (E3): the state of catchable mode, nil outside it.
 	exc *excFn
+
+	// QB (P4b C3): the GOSUB return stack of this procedure, nil until first use.
+	qb *qbFn
 }
 
 func newFnState(l *lowerer, p *sema.Proc, f *ir.Func) *fnState {
