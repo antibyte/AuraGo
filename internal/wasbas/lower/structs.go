@@ -1,8 +1,11 @@
 package lower
 
 import (
+	"math"
+
 	"aurago/internal/wasbas/ast"
 	"aurago/internal/wasbas/ir"
+	"aurago/internal/wasbas/rtlib"
 	"aurago/internal/wasbas/types"
 )
 
@@ -70,15 +73,37 @@ func (l *lowerer) copyFunc(st *types.StructType) *ir.Func {
 	})
 }
 
-// fixedArray allocates a fixed array field with constant bounds.
+// fixedArray allocates a fixed array field with constant bounds. Bounds that a Dim would
+// reject raise when the field is allocated: 9 for a bound outside the Integer range or a
+// negative length, 7 for more than rtlib.MaxLen elements. So every array object keeps
+// 0 <= len <= MaxLen and lb + len - 1 inside the Integer range, which the optimizer's range
+// pass relies on (P5a change request C5-3).
 func (fs *fnState) fixedArray(t *types.ArrayType, dims []types.Dim) *ir.Value {
 	var lbs, lens []*ir.Value
-	total := int64(1)
+	total, bad := int64(1), int64(0)
 	for _, d := range dims {
 		n := d.Upper - d.Lower + 1
+		switch {
+		case bad != 0:
+		case d.Lower < math.MinInt32 || d.Upper > math.MaxInt32 || n < 0:
+			bad = 9
+		case n > rtlib.MaxLen || total*n > rtlib.MaxLen:
+			bad = 7
+		default:
+			total *= n
+		}
 		lbs = append(lbs, fs.i32(d.Lower))
 		lens = append(lens, fs.i32(n))
-		total *= n
+	}
+	if bad != 0 {
+		fail, ok := fs.f.NewBlock(), fs.f.NewBlock()
+		fs.cur().SetIf(fs.i32(1), ir.Edge{To: fail}, ir.Edge{To: ok})
+		fs.seal(fail)
+		fs.seal(ok)
+		fs.b = fail
+		fs.raise(fs.i32(bad))
+		fs.b = ok
+		total = 1
 	}
 	return fs.arrayObj(t, fs.newData(t, fs.i32(total)), lbs, lens)
 }

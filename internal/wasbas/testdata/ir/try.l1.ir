@@ -134,7 +134,7 @@ b5():
   v14: i32 = call @@exceptions.__ErrNumber(v6)
   v15: ref $C_@exceptions.Exception = global.get @$wb_exc
   v16: i32 = test.null v15
-  if v16 then b19() else b1()
+  if v16 then b17() else b1()
 b6():
   v17: ref $C_@exceptions.RuntimeError = ref.cast $C_@exceptions.RuntimeError v6
   v18: i32 = test.null v17
@@ -170,54 +170,47 @@ b12():
   call.host wb.print_str(v33)
   v34: ref $str = const.str #2
   call.host wb.print_str(v34)
-  if v18 then b13() else b14()
+  v35: ref $C_@exceptions.Exception = ref.cast $C_@exceptions.Exception v17
+  v36: ref $str = call @@exceptions.Exception.get_Message(v35)
+  v37: ref $C_@exceptions.Exception = global.get @$wb_exc
+  v38: i32 = test.null v37
+  if v38 then b13() else b1()
 b13():
-  v35: i32 = const.i32 91
-  v36: i32 = const.i32 9
-  call @$wb_rterr(v35, v36)
-  jump b1()
-b14():
-  v37: ref $C_@exceptions.Exception = ref.cast $C_@exceptions.Exception v17
-  v38: ref $str = call @@exceptions.Exception.get_Message(v37)
-  v39: ref $C_@exceptions.Exception = global.get @$wb_exc
-  v40: i32 = test.null v39
-  if v40 then b15() else b1()
-b15():
-  call.host wb.print_str(v38)
-  v41: ref $str = const.str #3
-  call.host wb.print_str(v41)
+  call.host wb.print_str(v36)
+  v39: ref $str = const.str #3
+  call.host wb.print_str(v39)
   stmt #10
   stmt #11
-  v42: i32 = const.i32 -1
-  call @Check(v42)
-  v43: ref $C_@exceptions.Exception = global.get @$wb_exc
-  v44: i32 = test.null v43
-  if v44 then b2() else b16()
+  v40: i32 = const.i32 -1
+  call @Check(v40)
+  v41: ref $C_@exceptions.Exception = global.get @$wb_exc
+  v42: i32 = test.null v41
+  if v42 then b2() else b14()
+b14():
+  v43: ref $C_@exceptions.Exception = const.null $C_@exceptions.Exception
+  global.set @$wb_exc, v43
+  v44: i32 = call @@exceptions.__ErrNumber(v41)
+  v45: ref $C_@exceptions.Exception = global.get @$wb_exc
+  v46: i32 = test.null v45
+  if v46 then b15() else b1()
+b15():
+  v47: ref $str = call @@exceptions.__ErrText(v41)
+  v48: ref $C_@exceptions.Exception = global.get @$wb_exc
+  v49: i32 = test.null v48
+  if v49 then b16() else b1()
 b16():
-  v45: ref $C_@exceptions.Exception = const.null $C_@exceptions.Exception
-  global.set @$wb_exc, v45
-  v46: i32 = call @@exceptions.__ErrNumber(v43)
-  v47: ref $C_@exceptions.Exception = global.get @$wb_exc
-  v48: i32 = test.null v47
-  if v48 then b17() else b1()
-b17():
-  v49: ref $str = call @@exceptions.__ErrText(v43)
-  v50: ref $C_@exceptions.Exception = global.get @$wb_exc
-  v51: i32 = test.null v50
-  if v51 then b18() else b1()
-b18():
   stmt #12
-  call.host wb.print_str(v49)
-  v52: ref $str = const.str #3
-  call.host wb.print_str(v52)
+  call.host wb.print_str(v47)
+  v50: ref $str = const.str #3
+  call.host wb.print_str(v50)
   stmt #13
   jump b2()
-b19():
-  v53: ref $str = call @@exceptions.__ErrText(v6)
-  v54: ref $C_@exceptions.Exception = global.get @$wb_exc
-  v55: i32 = test.null v54
-  if v55 then b20() else b1()
-b20():
+b17():
+  v51: ref $str = call @@exceptions.__ErrText(v6)
+  v52: ref $C_@exceptions.Exception = global.get @$wb_exc
+  v53: i32 = test.null v52
+  if v53 then b18() else b1()
+b18():
   stmt #14
   global.set @$wb_exc, v6
   jump b1()
@@ -592,8 +585,6 @@ b1():
   return
 b2():
   call @@exceptions.Exception.New#2(v2, v3)
-  if v5 then b3() else b1()
-b3():
   stmt #20
   struct.set $C_@exceptions.RuntimeError.__num v0, v1
   return

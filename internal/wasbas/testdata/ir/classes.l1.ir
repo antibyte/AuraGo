@@ -64,95 +64,80 @@ b0():
   v10: ref $str = const.str #1
   call.host wb.print_str(v10)
   stmt #7
-  v11: i32 = const.i32 0
-  v12: i32 = test.null v1
-  if v12 then b4(v11) else b3()
+  v11: i32 = struct.get $Object.cid v1
+  v12: i32 = const.i32 1
+  v13: i32 = eq v11, v12
+  v14: i32 = neg v13
+  if v14 then b2() else b1()
 b1():
   stmt #9
-  v13: i32 = const.i32 0
-  if v12 then b8(v13) else b7()
+  v15: i32 = struct.get $Object.cid v1
+  v16: i32 = call @$isa_INamed(v15)
+  v17: i32 = neg v16
+  if v17 then b4() else b3()
 b2():
   stmt #8
-  v14: ref $str = const.str #2
-  call.host wb.print_str(v14)
-  v15: ref $str = const.str #1
-  call.host wb.print_str(v15)
+  v18: ref $str = const.str #2
+  call.host wb.print_str(v18)
+  v19: ref $str = const.str #1
+  call.host wb.print_str(v19)
   jump b1()
 b3():
-  v16: i32 = struct.get $Object.cid v1
-  v17: i32 = const.i32 1
-  v18: i32 = eq v16, v17
-  v19: i32 = neg v18
-  jump b4(v19)
-b4(v20: i32):
-  if v20 then b2() else b1()
-b5():
   stmt #11
-  v21: ref $C_Cat = const.null $C_Cat
-  if v12 then b9() else b11()
-b6():
+  v20: ref $C_Cat = const.null $C_Cat
+  v21: i32 = struct.get $Object.cid v1
+  v22: i32 = const.i32 2
+  v23: i32 = eq v21, v22
+  if v23 then b5() else b6(v20)
+b4():
   stmt #10
-  v22: ref $str = const.str #3
-  call.host wb.print_str(v22)
-  v23: ref $str = const.str #1
-  call.host wb.print_str(v23)
-  jump b5()
-b7():
-  v24: i32 = struct.get $Object.cid v1
-  v25: i32 = call @$isa_INamed(v24)
-  v26: i32 = neg v25
-  jump b8(v26)
-b8(v27: i32):
-  if v27 then b6() else b5()
-b9():
-  v28: ref $C_Cat = ref.cast $C_Cat v1
-  jump b10(v28)
-b10(v29: ref $C_Cat):
+  v24: ref $str = const.str #3
+  call.host wb.print_str(v24)
+  v25: ref $str = const.str #1
+  call.host wb.print_str(v25)
+  jump b3()
+b5():
+  v26: ref $C_Cat = ref.cast $C_Cat v1
+  jump b6(v26)
+b6(v27: ref $C_Cat):
   stmt #12
-  v30: ref $str = const.str #4
-  v31: ref $Object = const.null $Object
-  v32: i32 = ref.eq v29, v31
-  v33: i32 = neg v32
-  v34: ref $str = call @$rt_str_bool(v33)
-  v35: ref $str = call @$rt_str_concat(v30, v34)
-  call.host wb.print_str(v35)
-  v36: ref $str = const.str #1
-  call.host wb.print_str(v36)
+  v28: ref $str = const.str #4
+  v29: ref $Object = const.null $Object
+  v30: i32 = ref.eq v27, v29
+  v31: i32 = neg v30
+  v32: ref $str = call @$rt_str_bool(v31)
+  v33: ref $str = call @$rt_str_concat(v28, v32)
+  call.host wb.print_str(v33)
+  v34: ref $str = const.str #1
+  call.host wb.print_str(v34)
   stmt #13
-  if v12 then b12() else b14()
-b11():
-  v37: i32 = struct.get $Object.cid v1
-  v38: i32 = const.i32 2
-  v39: i32 = eq v37, v38
-  if v39 then b9() else b10(v21)
-b12():
-  v40: ref $C_Dog = ref.cast $C_Dog v1
+  v35: i32 = struct.get $Object.cid v1
+  v36: i32 = const.i32 1
+  v37: i32 = eq v35, v36
+  if v37 then b7() else b8()
+b7():
+  v38: ref $C_Dog = ref.cast $C_Dog v1
   stmt #14
-  v41: i32 = const.i32 14
-  check.null v40, v41
-  v42: i32 = const.i32 4
-  struct.set $C_Animal.Legs v40, v42
+  v39: i32 = const.i32 14
+  check.null v38, v39
+  v40: i32 = const.i32 4
+  struct.set $C_Animal.Legs v38, v40
   stmt #15
-  v43: ref $str = call @Dog.Noise(v40)
-  v44: ref $str = const.str #0
-  v45: ref $str = call @$rt_str_concat(v43, v44)
-  v46: i32 = struct.get $C_Animal.Legs v1
-  v47: ref $str = call @$rt_str_i32(v46)
-  v48: ref $str = call @$rt_str_concat(v45, v47)
-  call.host wb.print_str(v48)
-  v49: ref $str = const.str #1
-  call.host wb.print_str(v49)
+  v41: ref $str = call @Dog.Noise(v38)
+  v42: ref $str = const.str #0
+  v43: ref $str = call @$rt_str_concat(v41, v42)
+  v44: i32 = struct.get $C_Animal.Legs v1
+  v45: ref $str = call @$rt_str_i32(v44)
+  v46: ref $str = call @$rt_str_concat(v43, v45)
+  call.host wb.print_str(v46)
+  v47: ref $str = const.str #1
+  call.host wb.print_str(v47)
   return
-b13():
-  v50: i32 = const.i32 13
-  v51: i32 = const.i32 13
-  raise v50, v51
+b8():
+  v48: i32 = const.i32 13
+  v49: i32 = const.i32 13
+  raise v48, v49
   unreachable
-b14():
-  v52: i32 = struct.get $Object.cid v1
-  v53: i32 = const.i32 1
-  v54: i32 = eq v52, v53
-  if v54 then b12() else b13()
 
 func @Animal.Noise(ref $C_Animal) -> (ref $str) kind=user
 b0(v0: ref $C_Animal):
