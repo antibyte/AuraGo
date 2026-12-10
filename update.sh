@@ -3,8 +3,8 @@
 #  AuraGo Update Script (Linux)
 #
 #  Usage:  ./update.sh [--yes] [--no-restart] [--force-reset] [--rebuild]
-#  Diverged local deployment commits are merged automatically. --force-reset
-#  explicitly replaces them with origin/main instead.
+#  Diverged local deployment commits are checked for conflicts before shutdown
+#  and merged automatically. --force-reset explicitly replaces them with origin/main.
 #
 #  What it does:
 #    1. Fetches the latest commit from GitHub (no clobber of user data)
@@ -2156,19 +2156,91 @@ require_clean_source_checkout() {
 GIT_LOCAL_AHEAD=0
 GIT_REMOTE_AHEAD=0
 GIT_INTEGRATION_ERROR=""
+GIT_REVIEWED_HEAD=""
+GIT_REVIEWED_ORIGIN=""
 
 refresh_git_relationship() {
     local counts
-    counts="$(git -C "$DIR" rev-list --left-right --count HEAD...origin/main 2>/dev/null)" || return 1
+    counts="$(git -C "$DIR" rev-list --left-right --count "$1...$2" 2>/dev/null)" || return 1
     read -r GIT_LOCAL_AHEAD GIT_REMOTE_AHEAD <<< "$counts"
     case "$GIT_LOCAL_AHEAD:$GIT_REMOTE_AHEAD" in
         *[!0-9:]*|:*|*:) return 1 ;;
     esac
 }
 
+source_checkout_still_reviewed() {
+    local refs
+    refs="$(git -C "$DIR" rev-parse HEAD refs/remotes/origin/main)" || return 1
+    [ "$refs" = "$GIT_REVIEWED_HEAD"$'\n'"$GIT_REVIEWED_ORIGIN" ] && require_clean_source_checkout
+}
+
+merge_source_commits() {
+    local checkout="$1"
+    shift
+    git -C "$checkout" \
+        -c user.name="AuraGo Updater" \
+        -c user.email="updater@localhost" \
+        -c commit.gpgSign=false \
+        -c merge.gpgSign=false \
+        -c core.hooksPath=/dev/null \
+        merge --no-ff --no-edit --no-verify "$@"
+}
+
+preflight_legacy_source_merge() (
+    # Do not let an inherited GIT_DIR, GIT_INDEX_FILE or similar setting
+    # redirect a command in the scratch clone back to the installation.
+    local preview="$UPDATE_WORK/merge-preview" git_env name unmerged
+    git_env="$(git -C "$DIR" rev-parse --local-env-vars)" || return 2
+    while IFS= read -r name; do unset "$name"; done <<< "$git_env"
+    git -c core.hooksPath=/dev/null clone --shared --no-checkout --quiet -- "$DIR" "$preview" || return 2
+    git -C "$preview" -c core.hooksPath=/dev/null checkout --detach --quiet "$GIT_REVIEWED_HEAD" || return 2
+    if merge_source_commits "$preview" --no-commit "$GIT_REVIEWED_ORIGIN"; then
+        rm -rf -- "$preview" || return 2
+        return 0
+    fi
+    unmerged="$(git -C "$preview" ls-files --unmerged)" || return 2
+    [ -n "$unmerged" ] && return 1
+    return 2
+)
+
+preflight_source_merge() {
+    if [ "$GIT_LOCAL_AHEAD" -eq 0 ] || [ "$GIT_REMOTE_AHEAD" -eq 0 ] || $FORCE_RESET; then
+        return 0
+    fi
+
+    local output rc=0
+    git -C "$DIR" merge-base "$GIT_REVIEWED_HEAD" "$GIT_REVIEWED_ORIGIN" >/dev/null || rc=$?
+    case "$rc" in
+        0) ;;
+        1) die "The local checkout and origin/main have no common ancestor. AuraGo was not stopped." ;;
+        *) die "Could not find a merge base for the source update. AuraGo was not stopped." ;;
+    esac
+    if output="$(git -C "$DIR" merge-tree --write-tree --name-only "$GIT_REVIEWED_HEAD" "$GIT_REVIEWED_ORIGIN" 2>&1)"; then
+        return 0
+    else
+        rc=$?
+    fi
+
+    if [ "$rc" -eq 129 ]; then
+        # Older Git has no --write-tree mode. Keep its merge and index in scratch.
+        if output="$(preflight_legacy_source_merge 2>&1)"; then
+            return 0
+        else
+            rc=$?
+        fi
+    fi
+
+    printf '%s\n' "$output" >&2
+    if [ "$rc" -eq 1 ]; then
+        die "Git merge conflicts require manual resolution before updating. AuraGo was not stopped."
+    fi
+    die "Could not verify the source merge before updating. AuraGo was not stopped."
+}
+
 integrate_origin_main() {
+    local upstream="$1"
     GIT_INTEGRATION_ERROR=""
-    if ! refresh_git_relationship; then
+    if ! refresh_git_relationship HEAD "$upstream"; then
         GIT_INTEGRATION_ERROR="relationship_unavailable"
         return 1
     fi
@@ -2181,7 +2253,7 @@ integrate_origin_main() {
 
     # Normal installations still use a strict fast-forward whenever possible.
     if [ "$GIT_LOCAL_AHEAD" -eq 0 ]; then
-        if git -C "$DIR" merge --ff-only origin/main; then
+        if git -C "$DIR" merge --ff-only "$upstream"; then
             return 0
         fi
         GIT_INTEGRATION_ERROR="fast_forward_failed"
@@ -2190,7 +2262,7 @@ integrate_origin_main() {
 
     if $FORCE_RESET; then
         warn "Branches have diverged. --force-reset was supplied; resetting tracked files to origin/main."
-        if git -C "$DIR" reset --keep origin/main; then
+        if git -C "$DIR" reset --keep "$upstream"; then
             ok "Reset complete."
             return 0
         fi
@@ -2202,22 +2274,15 @@ integrate_origin_main() {
     # next upstream commit. Preserve both histories with an explicit merge.
     # The updater runs from a temporary copy, so an incoming update.sh can be
     # merged safely while this process continues using the reviewed script.
-    if ! git -C "$DIR" merge-base HEAD origin/main >/dev/null 2>&1; then
+    if ! git -C "$DIR" merge-base HEAD "$upstream" >/dev/null 2>&1; then
         GIT_INTEGRATION_ERROR="unrelated_histories"
         return 1
     fi
 
     local remote_short
-    remote_short="$(git -C "$DIR" rev-parse --short origin/main 2>/dev/null || printf 'origin-main')"
+    remote_short="$(git -C "$DIR" rev-parse --short "$upstream" 2>/dev/null || printf 'origin-main')"
     info "Preserving ${GIT_LOCAL_AHEAD} local commit(s) and merging ${GIT_REMOTE_AHEAD} remote commit(s)."
-    if git -C "$DIR" \
-        -c user.name="AuraGo Updater" \
-        -c user.email="updater@localhost" \
-        -c commit.gpgSign=false \
-        -c merge.gpgSign=false \
-        -c core.hooksPath=/dev/null \
-        merge --no-ff --no-edit --no-verify \
-        -m "chore(update): merge origin/main at ${remote_short}" origin/main; then
+    if merge_source_commits "$DIR" -m "chore(update): merge origin/main at ${remote_short}" "$upstream"; then
         ok "Remote changes merged; local commits were preserved."
         return 0
     fi
@@ -2239,7 +2304,7 @@ prepare_untracked_merge_collisions() {
     # This commonly happens when a runtime asset was deployed manually before
     # the same asset was added to the repository. Remove only byte-identical
     # regular files; preserve a copy in the update backup for audit/rollback.
-    local collision_backup="$BACKUP_DIR/untracked_merge_collisions"
+    local upstream="$1" check_only="${2:-false}"
     local rel abs backup_path
     local cleared=0
 
@@ -2253,19 +2318,21 @@ prepare_untracked_merge_collisions() {
             warn "Untracked path would be replaced by the update but is not a regular file: $rel"
             return 1
         fi
-        if ! git -C "$DIR" show "origin/main:$rel" | cmp -s -- "$abs" -; then
+        if ! git -C "$DIR" show "$upstream:$rel" | cmp -s -- "$abs" -; then
             warn "Untracked file differs from the incoming tracked file: $rel"
             warn "Move or rename it, then run the update again; AuraGo will not overwrite it."
             return 1
         fi
 
+        if $check_only; then continue; fi
+        local collision_backup="$BACKUP_DIR/untracked_merge_collisions"
         backup_path="$collision_backup/$rel"
         mkdir -p "$(dirname "$backup_path")"
         cp -p -- "$abs" "$backup_path" || return 1
         rm -f -- "$abs" || return 1
         cleared=$((cleared + 1))
         ok "Prepared byte-identical untracked file for repository update: $rel"
-    done < <(git -C "$DIR" diff --name-only -z --diff-filter=A --no-renames HEAD..origin/main --)
+    done < <(git -C "$DIR" diff --name-only -z --diff-filter=A --no-renames "HEAD..$upstream" --)
 
     if [ "$cleared" -gt 0 ]; then
         info "Saved $cleared replaced untracked file(s) under $collision_backup"
@@ -2520,9 +2587,10 @@ else
         die "Failed to fetch updates from GitHub without interactive authentication. Verify network access and the origin URL, then retry."
     fi
 
-    GIT_UP_TO_DATE=false
-
-    if ! refresh_git_relationship; then
+    reviewed_refs="$(git -C "$DIR" rev-parse HEAD refs/remotes/origin/main)" || die "Could not identify the source revisions."
+    GIT_REVIEWED_HEAD="${reviewed_refs%%$'\n'*}"
+    GIT_REVIEWED_ORIGIN="${reviewed_refs##*$'\n'}"
+    if ! refresh_git_relationship "$GIT_REVIEWED_HEAD" "$GIT_REVIEWED_ORIGIN"; then
         die "Could not compare the local checkout with origin/main."
     fi
 
@@ -2540,8 +2608,8 @@ else
             exit 0
         fi
     else
-        info "Local:  $(git log --format='%h  %s  (%cd)' --date=short -1)"
-        info "Remote: $(git log --format='%h  %s  (%cd)' --date=short -1 origin/main)"
+        info "Local:  $(git log --format='%h  %s  (%cd)' --date=short -1 "$GIT_REVIEWED_HEAD")"
+        info "Remote: $(git log --format='%h  %s  (%cd)' --date=short -1 "$GIT_REVIEWED_ORIGIN")"
         echo ""
         info "$GIT_REMOTE_AHEAD commit(s) available from origin/main."
         if [ "$GIT_LOCAL_AHEAD" -gt 0 ]; then
@@ -2550,7 +2618,7 @@ else
         echo ""
 
         subsection "Changelog"
-        git log HEAD..origin/main --format='%h%x09%s' --no-decorate -n 20 |
+        git log "$GIT_REVIEWED_HEAD..$GIT_REVIEWED_ORIGIN" --format='%h%x09%s' --no-decorate -n 20 |
             while IFS=$'\t' read -r _cl_hash _cl_subject; do
                 printf '  %s%s%s  %s\n' "$DIM" "$_cl_hash" "$NC" "$_cl_subject"
             done
@@ -2558,6 +2626,10 @@ else
     fi
 
     require_clean_source_checkout || die "Source update requires a clean tracked checkout. Commit or save local changes and retry."
+    if ! $GIT_UP_TO_DATE; then
+        preflight_source_merge
+        prepare_untracked_merge_collisions "$GIT_REVIEWED_ORIGIN" true || die "An untracked file conflicts with the incoming update. AuraGo was not stopped."
+    fi
     confirm "Proceed with update?" || { info "Update cancelled."; exit 0; }
 fi
 
@@ -2692,10 +2764,6 @@ if $BINARY_ONLY; then
     done
 fi
 update_space_check "$((_backup_kib + 8388608))" || die "Free-space preflight failed before shutdown."
-# This must happen early so the binary file is not locked and lock files
-# are cleaned up before git-pull/build overwrites anything.
-section "Stopping running instances"
-
 _find_install_pids() {
     local patterns=("$@")
     local pids=""
@@ -2841,8 +2909,10 @@ abort_before_file_changes() {
 }
 
 if ! $BINARY_ONLY; then
-    require_clean_source_checkout || die "The checkout changed during update preparation. AuraGo was not stopped."
+    source_checkout_still_reviewed || die "The checkout or origin/main changed during update preparation. AuraGo was not stopped."
 fi
+
+section "Stopping running instances"
 
 # From here on AuraGo may be down: an INT/TERM or unexpected failure must
 # restore service (see update_recover_interrupted).
@@ -3396,17 +3466,17 @@ if $BINARY_ONLY; then
 else
     # Git-based update.
     if ! $GIT_UP_TO_DATE; then
-        if ! require_clean_source_checkout; then
+        if ! source_checkout_still_reviewed; then
             abort_before_file_changes "The checkout changed after shutdown."
         fi
-        PRE_UPDATE_REF="$(git -C "$DIR" rev-parse HEAD)" || abort_update "Could not identify the pre-update Git revision."
-        if ! prepare_untracked_merge_collisions; then
+        PRE_UPDATE_REF="$GIT_REVIEWED_HEAD"
+        if ! prepare_untracked_merge_collisions "$GIT_REVIEWED_ORIGIN"; then
             abort_update "Update aborted because an untracked file conflicts with incoming repository content."
         fi
         # Integrate the origin/main state already fetched and shown in the
         # changelog. Refetching after shutdown can fail independently and
         # must not leave a reviewed update dependent on a second network call.
-        if ! integrate_origin_main; then
+        if ! integrate_origin_main "$GIT_REVIEWED_ORIGIN"; then
             case "$GIT_INTEGRATION_ERROR" in
                 merge_conflict)
                     warn "Automatic merge found real file conflicts; the pre-update checkout was restored."

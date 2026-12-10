@@ -74,9 +74,16 @@ The updater owns transaction manifests; this package verifies them before collec
   `AURAGO_ALLOW_UNSIGNED_RELEASES=1` only controls explicit legacy publication.
   See `internal/releaseverify/AGENTS.md` and `documentation/release-signatures.md`.
 - A local `.git` directory or worktree file selects source mode. Any staged or
-  unstaged tracked change blocks a source update before shutdown. Recheck before
-  integration and use non-destructive Git rollback. An incomplete rollback
-  remains unresolved and must leave the service stopped.
+  unstaged tracked change blocks a source update before shutdown. Preview a
+  diverged merge between the fetched and local commits before stopping AuraGo.
+  Use `git merge-tree --write-tree` or an isolated scratch clone on older Git.
+  Report conflicts and stop the update while the service is still running.
+  Keep the existing fast-forward and explicit `--force-reset` paths. Check
+  incoming untracked-file collisions before shutdown and back up byte-identical
+  files only during integration. Recheck both Git revisions and the tracked
+  checkout before shutdown and integration. Keep non-destructive rollback for
+  late failures. An incomplete rollback remains unresolved and must leave the
+  service stopped.
 - Updates retain the current master-key storage, including legacy `.env` files.
   A key migration is a separate operator action.
 - Updater self-refresh downloads into a private same-filesystem temporary file,
@@ -133,9 +140,12 @@ target and passes a flat asset list plus a BOM-free notes file.
 
 ## Verification
 
-Run `go test ./internal/updater ./internal/upkeep ./internal/releaseverify`,
+Run `go test ./internal/updater ./internal/upkeep ./internal/releaseverify` and
 `go test ./internal/audit -run 'Update|ReleaseSignature|ReleaseBootstrap|ReleaseVerifier'`
-and `bash -n update.sh install.sh repair-update.sh` after relevant changes.
+after relevant changes. Run `bash -n` on each of `update.sh`, `install.sh`, and
+`repair-update.sh`.
+`TestUpdaterGitPreflightBeforeShutdown` covers real Git conflicts and a mocked
+shutdown boundary, including the fallback used by older Git.
 Run the updater's shell quotation and launch tests on Linux with Bash; Windows
 does not exercise those platform-specific tests. The same applies to
 `TestUpdateConfigFallbackOnlyTrustedTransactionBackups`: Git Bash's `noacl` mounts

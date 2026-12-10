@@ -407,7 +407,7 @@ func TestUpdaterPreparesOnlyIdenticalUntrackedMergeCollisions(t *testing.T) {
 			harness := "#!/usr/bin/env bash\nset -euo pipefail\n" +
 				"DIR=\"$AURAGO_TEST_ROOT\"\nBACKUP_DIR=\"$AURAGO_TEST_BACKUP\"\n" +
 				"info() { :; }\nok() { :; }\nwarn() { :; }\n" + function +
-				"\nprepare_untracked_merge_collisions\n"
+				"\nprepare_untracked_merge_collisions origin/main\n"
 			harnessPath := filepath.Join(root, "harness.sh")
 			if err := os.WriteFile(harnessPath, []byte(harness), 0o700); err != nil {
 				t.Fatal(err)
@@ -549,7 +549,7 @@ info() { :; }
 warn() { :; }
 ok() { :; }
 ` + functions + `
-if integrate_origin_main; then
+if integrate_origin_main origin/main; then
     printf 'ok:%s\n' "$GIT_INTEGRATION_ERROR" > "$AURAGO_TEST_RESULT"
 else
     rc=$?
