@@ -129,7 +129,7 @@ Binding for plans 1–6. Wins over the spec where more specific.
 | 1 | `plan-1-engines.md` | — | <ul><li>Task 1: AL2 spike in the repo build (section 7.1)</li><li>`tools/speech-wasm/` (adapted cores, shim, ABI, resampler, `PROVENANCE.md`, `emsdk-version.txt`)</li><li>`scripts/build-speech-vendor.mjs` (`--check`, `--verify`)</li><li>`speech.wasm`, `manifest.json`</li><li>`scripts/build-speech-content.mjs` and `tools/speech-content/sources.json`, ROM group only (P9)</li><li>`roms/sc01a.bin`, `roms/sp0256a-al2.bin`, `roms/NOTICE.txt`, `NOTICE.txt` (engine and ROM parts)</li><li>ABI module and Worker</li><li>`measurements.json` (leads, sc01 lag, gain tables, native durations), `goldens.json`</li><li>Node section `p1Engine`</li><li>`package.json`, `.gitattributes`, `.gitignore`</li><li>`THIRD_PARTY_NOTICES` entries for the engines and ROMs</li></ul> | <ul><li>`npm run test:synth-studio`</li><li>`node scripts/build-speech-vendor.mjs --check`</li><li>`node scripts/build-speech-vendor.mjs --verify`</li><li>`node scripts/build-speech-content.mjs --check`</li></ul> |
 | 2 | `plan-2-text.md` | 1 (starts once Task 1 is GO; the content-script tasks need plan 1 finished) | <ul><li>Content script text groups: `cmudict.bin`, `de-rules.json`, `tools/speech-content/de-patches.json`, NRL provenance pin, Epitran `rules.py`/`simple.py` verification pins</li><li>`synth-studio-speech-lexicon.js`, `synth-studio-speech-text.js`</li><li>`NOTICE.txt` text sections, `THIRD_PARTY_NOTICES` text-data entry</li><li>Node section `p2Text`</li></ul> | <ul><li>`npm run test:synth-studio`</li><li>`node scripts/build-speech-content.mjs --check`</li></ul> |
 | 3 | `plan-3-score.md` | 1, 2 | <ul><li>Task 1: TI-99 listening spike (section 7.2)</li><li>`synth-studio-speech-chips.js` (tables, durations, leads, gains)</li><li>`synth-studio-speech-ti99.js`, `ti99-phones.json`</li><li>`scripts/build-speech-ti99.mjs` (`--check`, `--audition`), `ti99-golden.json`</li><li>`synth-studio-speech-pitch.js`, `synth-studio-speech-score.js`</li><li>`NOTICE.txt` line for the TI-99 data</li><li>Node section `p3Score`</li></ul> | <ul><li>`npm run test:synth-studio`</li><li>`node scripts/build-speech-ti99.mjs --check`</li></ul> |
-| 4 | `plan-4-arrange.md` | 3 | <ul><li>Model v5</li><li>`synth-studio-speech-host.js` (assets, renderer, clips, dictionary)</li><li>audio engine `speechBuffer`, export, editor clip bar and label</li><li>`synth-studio.js` Arrange wiring: library, insert, inspector tag, prepare, clip bar</li><li>MIDI GM 54</li><li>`desktop-app-synth-studio-speech.css` (Arrange part)</li><li>module-loader scripts and CSS, registration test</li><li>browser-test `SPEECH` block (Arrange part)</li><li>plan 4 i18n keys</li><li>Node section `p4Arrange`</li></ul> | <ul><li>`npm run test:synth-studio`</li><li>`node scripts/test-synth-studio-registration.mjs`</li><li>browser test (controller)</li></ul> |
+| 4 | `plan-4-arrange.md` | 3 | <ul><li>Task 0: demo songs split out of the model into `synth-studio-demo-songs.js` (the model keeps `demo()`, `template()` and `demoSongs()` as thin calls)</li><li>Model v5</li><li>`synth-studio-speech-host.js` (assets, renderer, clips, dictionary)</li><li>audio engine `speechBuffer`, export, editor clip bar and label</li><li>`synth-studio.js` Arrange wiring: library, insert, inspector tag, prepare, clip bar</li><li>MIDI GM 54</li><li>`desktop-app-synth-studio-speech.css` (Arrange part)</li><li>module-loader scripts and CSS, registration test</li><li>browser-test `SPEECH` block (Arrange part)</li><li>plan 4 i18n keys</li><li>Node section `p4Arrange`</li></ul> | <ul><li>`npm run test:synth-studio`</li><li>`node scripts/test-synth-studio-registration.mjs`</li><li>browser test (controller)</li></ul> |
 | 5 | `plan-5-speech-tab.md` | 4 | <ul><li>Workspace mode `speech`</li><li>panel and bundle parts, bundle, `ensureSpeech()`, the 6 mutual-exclusion places, Alt+9, keyboard ownership</li><li>host `live()`, `speak()`, `encodeWavMono()`; audio `playBuffer()`</li><li>live routing in `noteOn`/`audition`</li><li>"Open in Speech tab" in the clip bar</li><li>tab CSS and mode rules</li><li>plan 5 i18n keys and Alt+1–9</li><li>`build-ui-bundles.js`, module-loader bundle entry, registration test</li><li>browser-test extension</li><li>Node section `p5Panel`</li></ul> | <ul><li>`npm run test:synth-studio`</li><li>`node scripts/test-synth-studio-registration.mjs`</li><li>`npm run build:ui`</li><li>`npm run check:ui`</li><li>browser test (controller)</li></ul> |
 | 6 | `plan-6-demo-docs.md` | 5 | <ul><li>`synth-studio-speech-demo.js` and the "Load demo song" button</li><li>the 7 remaining presets</li><li>docs: `documentation/synth-studio.md`, manuals en/de, `ui/js/desktop/apps/AGENTS.md`, `scripts/AGENTS.md`</li><li>plan 6 i18n keys and the i18n audit</li><li>final browser-test extension</li><li>acceptance (section 8)</li><li>Node section `p6Acceptance`</li></ul> | <ul><li>everything in section 8</li></ul> |
 
@@ -188,6 +188,7 @@ Binding for plans 1–6. Wins over the spec where more specific.
 | `ui/js/desktop/apps/synth-studio-speech-pitch.js` | `SynthStudioSpeechPitch` (4g) | 3 | — |
 | `ui/js/desktop/apps/synth-studio-speech-score.js` | `SynthStudioSpeechScore` (4g) | 3 | — |
 | `ui/js/desktop/apps/synth-studio-speech-host.js` | `SynthStudioSpeechHost` (4h) | 4 | 5 |
+| `ui/js/desktop/apps/synth-studio-demo-songs.js` | UMD `SynthStudioDemoSongs`: the demo songs and templates moved out of the model (plan 4 Task 0) | 4 | — |
 | `ui/css/desktop-app-synth-studio-speech.css` | Clip bar, tag, lane clip (plan 4); tab and mode rules (plan 5); demo button (plan 6) | 4 | 5, 6 |
 | `ui/js/desktop/apps/synth-studio-speech-voice.js` | Bundle part `SynthStudioSpeechVoice`: chip cards and knobs | 5 | — |
 | `ui/js/desktop/apps/synth-studio-speech-strip.js` | Bundle part `SynthStudioSpeechStrip`: phoneme and syllable strip | 5 | — |
@@ -204,7 +205,7 @@ Binding for plans 1–6. Wins over the spec where more specific.
 | `.gitattributes` (after :80) | Speech lines (4m) | 1 |
 | `.gitignore` (after :125) | Re-include `ui/js/vendor/speech/**/*.bin` | 1 |
 | `licences/THIRD_PARTY_NOTICES.md` (between :247 and :248) | Engines and ROMs (plan 1); text data (plan 2) | 1, 2 |
-| `ui/js/desktop/apps/synth-studio-model.js` | Model v5 (4i) | 4 |
+| `ui/js/desktop/apps/synth-studio-model.js` | Model v5 (4i); demo songs moved out to `synth-studio-demo-songs.js` (plan 4 Task 0) | 4 |
 | `ui/js/desktop/apps/synth-studio-audio.js` | `speechBuffer` (plan 4); `playBuffer` (plan 5) (4j) | 4, 5 |
 | `ui/js/desktop/apps/synth-studio-export.js` (:146) | Passes `speechBuffer` | 4 |
 | `ui/js/desktop/apps/synth-studio-editor.js` | `isSpeechTrack`, clip label, clip bar host, `onSpeechClip` | 4 |
@@ -273,7 +274,7 @@ extern "C" {
 
 /* event kinds */
 #define RS_EV_PHONE       1   /* code = phone 0..63.
-                                 sc01: written at time; a write during a phone cuts it (as on the chip).
+                                 sc01: written at time; a write during a phone cuts it (as on the chip). A PHONE also drops phones still waiting from PHONE_WAIT.
                                  al2 : without RS_PHONE_CUT in p[0]: queued, latched as soon as LRQ is high at or after time;
                                        with RS_PHONE_CUT: at time the sequencer is reset and code is latched at once. */
 #define RS_EV_PHONE_WAIT  2   /* code = phone. sc01: written at or after time once A/R is high. al2: as RS_EV_PHONE without cut */
@@ -635,7 +636,8 @@ The wrapper matches `synth-studio-sid-host.js:6–10`, with `root.SynthStudioSpe
   - The cursor moves one syllable per note-on. Notes within `chordMs` share a syllable.
   - The cursor resets after 2 s without notes, or when `(text, lang)` changes.
   - At most 4 sounding notes; a 5th stops the oldest with a 10 ms fade.
-  - `release()` renders the tail, starts it with a 10 ms fade-in and stops the head with a 10 ms fade-out.
+  - The tail is pre-rendered at note-on, not at `release()` (plan 5 deviation 2). It is trimmed by the lead like a clip (P16).
+  - `release()` starts the pre-rendered tail with a 10 ms fade-in and stops the head with a 10 ms fade-out.
 - `allOff()`: hard stop, no tails.
 - `reset()`.
 - `cursor()` → `{ index, count }`.
@@ -711,7 +713,7 @@ Speech tracks count toward the 15 melodic tracks (:574 is unchanged). A version 
 - The track is resolved with `resolveTrack`.
 - `track === null` uses a preview track: `{ id: "speech-preview", name: "Speech", instrument: "speech", volume: 0.8, pan: 0, mute: false, solo: false, params: { ...DEFAULT_PARAMS }, fx: { inserts: [] }, clips: [], automation: [] }`.
 - The source runs through a gain node into `busFor(track).input`, so the master meter sees it.
-- `stop()` and `panic()` of the engine do not touch these sources; the caller owns them. `dispose()` ends them with the context.
+- `playBuffer` uses its own bus map, `bufferBuses`, separate from the track buses. So the engine's `stop()` and `panic()` leave Speak and live buffers alone (plan 5 deviation 1). The caller owns these sources; `stop()` and `panic()` of the engine do not touch them. `dispose()` ends them with the context.
 
 ### 4k. Panel, ViewContext and wiring
 
@@ -965,7 +967,7 @@ The replacement is a regex on the value only: `/(Alt\s*\+\s*1\s*[–-]\s*)8/`. E
 **Plan 6's i18n audit** is modelled on SID plan 6 Task 9. It checks:
 - every `rs_*` key used in the speech UI code and `synth-studio.js` exists and is non-empty in all 16 languages;
 - placeholders survive;
-- non-English values are not copies of the English, except `rs_chip_ti99`, `rs_chip_sc01`, `rs_chip_al2`, `rs_preset_computer_de` and `rs_demo_name`;
+- non-English values are not copies of the English. The copy check runs only on English values with two or more words of three or more letters (the SID rule). It skips five keys: `rs_chip_ti99`, `rs_chip_sc01`, `rs_chip_al2`, `rs_preset_computer_de` and `rs_demo_name`;
 - no `synthStudio.*` value still names Alt+1–8;
 - the 4b `EXPORT_NAMES` are excluded.
 
@@ -1060,12 +1062,15 @@ The build fills in `bytes`, `sha256`, `sourceTreeSha256` and the two flag arrays
 { "schema": 1, "engineVersion": 1,
   "leadSamples": { "ti99": n, "sc01": n, "al2": n }, "leadSpreadSamples": { "ti99": n, "sc01": n, "al2": n },
   "lagSamples": { "sc01": n },
+  "leadByClock": { "ti99": { "-12": n, "12": n }, "sc01": { "-12": n, "12": n }, "al2": { "-12": n, "12": n } },
   "gain": { "f0": [40, 56.5685, 80, 113.137, 160, 226.274, 320, 452.548, 640, 905.097, 1000],
             "ti99": [dB x11], "sc01": [dB x11], "al2": [dB x11] },
   "durMs": { "al2": [64 numbers], "sc01": [64 numbers] },
   "native": { "al2Hz": 108.70, "ti99Idx40Hz": 98.77, "sc01Formula": true },
   "vowel": { "al2": <code of AA>, "sc01": <code of AH1>, "ti99": [energy, 0, pitchIdx, k1..k10] } }
 ```
+
+`leadByClock` holds one lead per chip for each clock step from −12 to 12, keyed by the step as a string (the schema shows the two end points). Plan 1 measures every step. Plan 3 uses it only in its clock test (P29).
 
 **Measurement definitions:**
 - **Lead:**

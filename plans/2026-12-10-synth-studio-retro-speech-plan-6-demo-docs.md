@@ -112,18 +112,27 @@ function p6Db(v) { return (20 * Math.log10(Math.max(v, 1e-9))).toFixed(1); }
 
 // A browser-like realm: the UMD files see no `module`, so each one attaches its global to the realm, as in
 // the page. Typed arrays and WebAssembly come from this Node realm, so instanceof checks hold both ways.
+// The Worker file keeps its ABI in an IIFE-scoped variable that only `handlers.init` sets (plan 1), so a realm
+// that holds the Worker file runs `init` once after loading. `importScripts` is a no-op (the ABI file is
+// already in the realm) and `postMessage` records the replies in `sb.posted`.
 function p6Realm(files) {
+  const posted = [];
   const sb = {
     console, TextEncoder, TextDecoder, crypto: globalThis.crypto, setTimeout, clearTimeout, queueMicrotask,
     WebAssembly, ArrayBuffer, DataView, Uint8Array, Int8Array, Uint16Array, Int16Array, Uint32Array, Int32Array,
-    Float32Array, Float64Array,
-    addEventListener() {}, removeEventListener() {}, postMessage() {}, importScripts() {}, close() {}
+    Float32Array, Float64Array, posted,
+    addEventListener() {}, removeEventListener() {}, postMessage(m) { posted.push(m); }, importScripts() {}, close() {}
   };
   sb.window = sb;
   sb.self = sb;
   sb.globalThis = sb;
   p6vm.createContext(sb);
   for (const rel of files) p6vm.runInContext(p6Text(rel), sb, { filename: rel });
+  if (sb.SynthStudioSpeechWorker) {
+    sb.SynthStudioSpeechWorker.handlers.init({ type: 'init', abiUrl: '' });
+    const reply = posted[posted.length - 1];
+    p6assert.ok(reply && reply.type === 'ready', 'the Worker init in the realm replies ready (got ' + JSON.stringify(reply) + ')');
+  }
   return sb;
 }
 
@@ -132,7 +141,10 @@ let p6SpeechPromise = null;
 function p6Speech() {
   if (!p6SpeechPromise) {
     p6SpeechPromise = (async () => {
-      const realm = p6Realm(['synth-studio-presets.js', 'synth-studio-model.js', 'synth-studio-speech-abi.js',
+      // `synth-studio-demo-songs.js` (plan 4 Task 0) follows the model: `SynthStudioModel.demo()` and
+      // `template()` look it up at call time, so any code in this realm that calls them needs it.
+      const realm = p6Realm(['synth-studio-presets.js', 'synth-studio-model.js', 'synth-studio-demo-songs.js',
+        'synth-studio-speech-abi.js',
         'synth-studio-speech-lexicon.js', 'synth-studio-speech-text.js', 'synth-studio-speech-chips.js',
         'synth-studio-speech-ti99.js', 'synth-studio-speech-pitch.js', 'synth-studio-speech-score.js',
         'synth-studio-speech-worker.js'].map((f) => P6_APPS + f));
@@ -538,13 +550,14 @@ async function p6Acceptance() {
 Run: `Set-Location C:\Users\Andi\Documents\repo\AuraGo; node scripts/test-synth-studio-speech.mjs`
 Expected: exit code 1 with `AssertionError [ERR_ASSERTION]: preset ids and order`. The actual list is `[ 'greeting' ]`.
 
-There are two other failures:
+There is one other failure:
 - If the run fails earlier with a `ReferenceError` while loading `synth-studio-speech.js`, for example `document is not defined`, plan 5 broke plan 0's "every part is UMD, so Node can load it". Stop and report.
-- If it fails with `window.SynthStudioSpeech.PRESETS is exported`, add `PRESETS` to the panel's exported object in Step 3. This is one property in the object assigned to `window.SynthStudioSpeech`.
+
+Plan 5 already exports `PRESETS` on `window.SynthStudioSpeech` (plan 5, `PRESETS` export), so the export needs no edit here.
 
 - [ ] **Step 3: Implement** (maker-agent)
 
-`PRESETS` is a constant, not a function, so no impact step is needed. If you added `PRESETS` to the exported object, that object is not a function either.
+`PRESETS` is a constant, not a function, so no impact step is needed.
 
 Open `ui/js/desktop/apps/synth-studio-speech.js` and find `PRESETS`. Plan 5 ships it with the single `greeting` entry. Directly after the `greeting` entry, insert these seven entries in this order:
 
@@ -599,9 +612,9 @@ The song is an own composition. It is in A minor at 100 BPM over 16 bars (38.4 s
 | 8–11 | drums, bass, chords | Votrax SC-01A: "Hal-lo Welt, ich bin ein Ro-bo-ter. Ich sin-ge mit Strom und Licht." (de) |
 | 12–15 | drums, bass, chords | all three: "sing with me, sing a-long, good-bye" (en), in three-part harmony; the AL2's last syllable is a C major chord (64, 67, 72) |
 
-The tracks are, in order:
+The tracks are, in order. The order is a convention, not a constraint: no check after the SPEECH block reads tracks by index.
 - `[0]` Drums (`drums-kit`);
-- `[1]` Bass (`bass-sub`; the browser test's Perform checks use `tracks[1]`, so it must stay a synth track with clips);
+- `[1]` Bass (`bass-sub`);
 - `[2]` Chords (`pad-analog`);
 - `[3]` TI-99 (speech, `ti99`);
 - `[4]` Votrax (speech, `sc01`);
@@ -641,7 +654,7 @@ async function p6Demo() {
   const speech = p.tracks.filter((t) => M.isSpeechTrack(t));
   p6assert.deepEqual(speech.map((t) => t.speech.chip), ['ti99', 'sc01', 'al2'], 'one speech track per chip, in UI order');
   p6assert.equal(speech.flatMap((t) => t.clips).length, 6, 'six speech clips');
-  p6assert.ok(!M.isSpeechTrack(p.tracks[1]) && p.tracks[1].clips.length > 0, 'track 2 is a synth track with clips (the browser test uses it)');
+  p6assert.ok(!M.isSpeechTrack(p.tracks[1]) && p.tracks[1].clips.length > 0, 'track 2 is a synth track with clips (the layout convention)');
   p6assert.deepEqual([...new Set(speech.flatMap((t) => t.clips.map((c) => c.speech.lang)))].sort(), ['de', 'en'], 'lyrics in English and German');
 
   const A = s.realm.SynthStudioSpeechAbi;
@@ -659,7 +672,7 @@ async function p6Demo() {
       const starts = new Set(c.notes.map((n) => n.start)).size;
       const sung = parsed.syllables.map((x) => (x.melisma ? '~' : x.onset.join('') + x.nucleus + x.coda.join(''))).join(' ');
       p6assert.equal(parsed.syllables.length, starts, label + ': one syllable per note start (' + sung + ')');
-      const plan = Score.sing({ chip: t.speech.chip, syllables: parsed.syllables, notes: c.notes, controllers: c.controllers,
+      const plan = Score.sing({ chip: t.speech.chip, syllables: parsed.syllables, units: parsed.units, notes: c.notes, controllers: c.controllers,
         voice: t.speech, timing: { tempo: p.tempo, ppq: p.ppq }, length: c.length, ti99: t.speech.chip === 'ti99' ? ti99 : null });
       const voices = plan.voices.map((v) => { const b = A.packEvents(v); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); });
       let r = W.renderRequest(engine, roms, { chip: plan.chip, clock: plan.clock, voices, frames: plan.frames, trim: plan.trim, limit: true });
@@ -1056,6 +1069,12 @@ GitNexus impact for the panel factory: `Set-Location C:\Users\Andi\Documents\rep
 `Set-Location C:\Users\Andi\Documents\repo\AuraGo; Select-String -Path ui/js/desktop/apps/*.js -Pattern 'SynthStudioSpeech\.create\('`
 Expected: the single caller in `synth-studio.js`, inside `ensureSpeech()`. Report the callers and the risk, and warn if the risk is HIGH or CRITICAL.
 
+The edit below also changes `refresh()` and `dispose()` inside the same file. Both names are generic, so run the impact for each and confirm the real callers by text search:
+`Set-Location C:\Users\Andi\Documents\repo\AuraGo; node C:\Users\Andi\.gitnexus\maintenance\AuraGo\graph\run.cjs impact "refresh" --direction upstream --repo .`
+`Set-Location C:\Users\Andi\Documents\repo\AuraGo; node C:\Users\Andi\.gitnexus\maintenance\AuraGo\graph\run.cjs impact "dispose" --direction upstream --repo .`
+`Set-Location C:\Users\Andi\Documents\repo\AuraGo; Select-String -Path ui/js/desktop/apps/synth-studio-speech.js -Pattern '\brefresh\b|\bdispose\b'`
+Expected: the graph may resolve the names to other files. The text search shows the two definitions in the object `create` returns, and their callers are the host's `refresh`/`dispose` calls in `synth-studio.js`. Report the callers and the risk for each, and warn if the risk is HIGH or CRITICAL. Treat `UNKNOWN` as unresolved: confirm by the text search before going on.
+
 **a) Panel (`ui/js/desktop/apps/synth-studio-speech.js`)**, three edits inside `create(section, o)`. `o` is the ViewContext; plan 0 names it `o`, so use plan 5's name if it differs. The file must stay under about 800 lines; these edits add five.
 
 1. **Button markup.** Find the `data-rs-export` button inside `.ss-rs-transport`. Directly after that button, add the demo button. Build it by copying the export button's opening tag:
@@ -1065,11 +1084,11 @@ Expected: the single caller in `synth-studio.js`, inside `ensureSpeech()`. Repor
 
    With plan 0's template markup, the result looks like this. Here `ss-rs-btn` stands for whatever class the export button carries:
    ```js
-   <button type="button" class="ss-rs-btn" data-rs-demo>${o.esc(o.tr('rs_demo'))}</button>
+   <button type="button" class="ss-rs-btn" data-rs-demo>${esc(tr('rs_demo'))}</button>
    ```
    If plan 5 builds the transport with `document.createElement`, clone the statements that create the export button into a new `demoButton`:
    - set `demoButton.dataset.rsDemo = ''` instead of the export data attribute;
-   - set `demoButton.textContent = o.tr('rs_demo')`;
+   - set `demoButton.textContent = tr('rs_demo')` (plan 5's local `tr` helper);
    - append it directly after the export button.
 2. **Attach.** Directly after the statement that creates or finds the panel root element (the element with class `ss-rs`), add:
    ```js
@@ -1172,7 +1191,7 @@ The block:
 - checks that the presets menu lists all eight presets;
 - speaks the German preset `computer-de` and checks the peak.
 
-The demo keeps `tracks[1]` (Bass) a synth track with clips. The Perform checks after `// ---- SPEECH end ----` select `tracks[1].clips[0]`, so they keep working.
+The Perform check at browser test line 395 runs before the demo is loaded; no check after the SPEECH block reads tracks by index.
 
 The block declares its own `rsWait` in a nested scope. If plans 4/5 already declared an `rsWait` in the enclosing scope, this one shadows it, which Go allows. `fmt` is already imported.
 
@@ -1203,7 +1222,7 @@ Insert directly above `// ---- SPEECH end ----`. This is Go, tab-indented one le
 		page.MustElement("[data-work-tab=speech]").MustClick()
 		rsWait("Speech demo: the tab edits free text after the demo", `!document.querySelector('[data-speech-panel]').hidden&&document.querySelector('.ss-rs').dataset.rsTarget==='free'`, 10)
 		check("Speech demo: the presets menu lists the eight presets in order", `()=>[...document.querySelectorAll('.ss-rs [data-rs-presets] option')].map(o=>o.value).filter(Boolean).join(',')==='greeting,countdown,alphabet,weather,computer-de,robot-de,numbers,goodbye'`)
-		page.MustEval(`()=>{const s=document.querySelector('.ss-rs [data-rs-presets]');s.value='computer-de';s.dispatchEvent(new Event('input',{bubbles:true}));s.dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('.ss-rs').dataset.rsPeak='0'}`)
+		page.MustEval(`()=>{const s=document.querySelector('.ss-rs [data-rs-presets]');s.value='computer-de';s.dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('.ss-rs').dataset.rsPeak='0'}`)
 		rsWait("Speech demo: the German preset fills the text and selects German", `/Computer/.test(document.querySelector('.ss-rs [data-rs-text]').value)&&document.querySelector('.ss-rs [data-rs-lang="de"]').getAttribute('aria-pressed')==='true'`, 10)
 		page.MustElement(".ss-rs [data-rs-speak]").MustClick()
 		rsWait("Speech demo: the German preset is audible", `Number(document.querySelector('.ss-rs').dataset.rsPeak)>0.01`, 30)
@@ -1875,7 +1894,7 @@ Expected: a SHA, then `0`.
 
 - [ ] **Step 1: One combined review** (reader-agent, before the checks)
 
-reader-agent reviews all plan 6 commits once, against plan 0 and this plan. To list them: `Set-Location C:\Users\Andi\Documents\repo\AuraGo; git log --oneline --grep "(speech)" -12`. Findings go to the controller. Fixes, if any, are one maker-agent commit with the same commit protocol. There is no re-review loop (lean workflow).
+reader-agent reviews all plan 6 commits once, against plan 0 and this plan. reader-agent has no Bash, so the controller lists the commits and passes the output in the prompt. The controller runs: `Set-Location C:\Users\Andi\Documents\repo\AuraGo; git log --oneline --grep "(speech)" -12`. Findings go to the controller. Fixes, if any, are one maker-agent commit with the same commit protocol. There is no re-review loop (lean workflow).
 
 - [ ] **Step 2: Node suites, registration, bundles (items 1, 5, 8, 9, 11)** (test-agent)
 
@@ -1962,11 +1981,12 @@ const [repo, out] = process.argv.slice(2);
 if (!repo || !out) { console.error('usage: node render-phrases.mjs <repoRoot> <outDir>'); process.exit(2); }
 const apps = path.join(repo, 'ui/js/desktop/apps');
 const vendor = path.join(repo, 'ui/js/vendor/speech');
+const posted = [];
 const sb = {
   console, TextEncoder, TextDecoder, crypto: globalThis.crypto, setTimeout, clearTimeout, queueMicrotask,
   WebAssembly, ArrayBuffer, DataView, Uint8Array, Int8Array, Uint16Array, Int16Array, Uint32Array, Int32Array,
   Float32Array, Float64Array,
-  addEventListener() {}, removeEventListener() {}, postMessage() {}, importScripts() {}, close() {}
+  addEventListener() {}, removeEventListener() {}, postMessage(m) { posted.push(m); }, importScripts() {}, close() {}
 };
 sb.window = sb;
 sb.self = sb;
@@ -1976,6 +1996,10 @@ for (const f of ['abi', 'lexicon', 'text', 'chips', 'ti99', 'pitch', 'score', 'w
   const file = path.join(apps, 'synth-studio-speech-' + f + '.js');
   vm.runInContext(fs.readFileSync(file, 'utf8'), sb, { filename: file });
 }
+// The Worker's module-level ABI is set only by handlers.init (plan 1); importScripts is a no-op here
+// because the ABI file is already loaded in this realm.
+sb.SynthStudioSpeechWorker.handlers.init({ type: 'init', abiUrl: '' });
+if (!posted.length || posted[posted.length - 1].type !== 'ready') { console.error('Worker init did not reply ready: ' + JSON.stringify(posted)); process.exit(1); }
 const A = sb.SynthStudioSpeechAbi;
 const bytes = (rel) => new Uint8Array(fs.readFileSync(path.join(vendor, rel)));
 const dict = await sb.SynthStudioSpeechLexicon.openDictionary(bytes('cmudict.bin'), { gunzip: (b) => Promise.resolve(new Uint8Array(zlib.gunzipSync(b))) });
@@ -2103,6 +2127,12 @@ Deviations from plan 0 or the spec, with reasons:
 - **`synth-studio.md` "Modes and controls"** said "five modes". Task 6 makes it nine and adds the four missing bullets.
 - **Demo lyrics.** The German verse is on the SC-01A. The finale is English on all three chips in harmony, so the syllable counts are fixed for the render check. The spec's example line "ich bin der Ro-bo-ter" became "ich bin ein Ro-bo-ter": "der" risks a syllabic `RX0` in the German rules, which would add a syllable.
 - **Size gate.** "speech.wasm < 250 KB" is checked as below 256,000 bytes (250 KiB). Task 8 reports the exact size, so the controller can apply plan 1's own reading if it differs.
+- **Review fixes applied (2026-12-10).**
+  - The Worker's IIFE-scoped ABI is set only by `handlers.init`, so `p6Realm` and `render-phrases.mjs` call `handlers.init({ type: 'init', abiUrl: '' })` after loading the files and assert the reply `ready` (precedent: SID plan 6). `postMessage` in the realm records replies.
+  - `Score.sing` gets `units: parsed.units` (plan 3 reads `units` so a `_` unit stays one slot).
+  - `p6Speech` loads `synth-studio-demo-songs.js` (plan 4 Task 0) after the model, because `SynthStudioModel.demo()` and `template()` look it up at call time. Plan 6's own code does not call them today.
+  - No `tracks[1]` constraint exists any more: the Perform check (browser test line 395) runs before the demo loads, and no check after the SPEECH block reads tracks by index.
+  - Task 4 runs GitNexus impact for `refresh` and `dispose` as well as `create`; the button label uses plan 5's local `esc(tr(...))`; the browser test dispatches only `change` on the presets menu.
 - **Browser deadline.** The page has one 300 s deadline for the whole run. Task 5 Step 5 has a defined contingency (420 s, own commit) in case the added speech blocks push the run past it.
 
 Contracts added (new in plan 6):
@@ -2111,7 +2141,7 @@ Contracts added (new in plan 6):
   - `SONG` (`{ name, tempo: 100, bars: 16, master, tracks, clips }`);
   - `build({ name?, model? })` returns a validated v5 project;
   - `attach(panel, o)` returns `{ load(), sync(), pending(), dispose() }`.
-- The demo's track layout `[Drums, Bass, Chords, TI-99, Votrax, AL2]`. The browser test's Perform section depends on `tracks[1]` being a synth track with clips.
+- The demo's track layout `[Drums, Bass, Chords, TI-99, Votrax, AL2]`, kept as a convention. Nothing depends on `tracks[1]`: the Perform check (browser test line 395) runs before the demo is loaded, and no check after the SPEECH block reads tracks by index.
 - The panel variable `rsDemo`; the CSS section `/* ---- plan 6: demo ---- */`.
 - Test names:
   - helpers and constants: `p6Text`, `p6Bytes`, `p6Db`, `p6Realm`, `p6Speech`, `p6DemoApi`, `P6_SAME_OK`, `P6_PRESET_IDS`, `P6_CEILING`, `P6_AUDIBLE`;
@@ -2119,13 +2149,14 @@ Contracts added (new in plan 6):
 - Scratch: `C:\disposable\speech\p6\` (i18n inputs, merge script, `render-phrases.mjs`) and `C:\disposable\speech\acceptance\` (cache and WAVs).
 
 Assumptions about plans 1–5 that I could not verify (their files do not exist yet):
-- `PRESETS` is an array of `{ id, lang, text }` on the exported `window.SynthStudioSpeech`. Task 2 adapts to an object map or extra properties and adds the export if it is missing.
+- `PRESETS` is an array of `{ id, lang, text }`, exported on `window.SynthStudioSpeech` by plan 5. Task 2 adapts to an object map or extra properties; it does not add the export.
 - The panel and its parts load in a DOM-less `vm` realm (plan 0: "Every part is UMD, so Node can load it"). Task 2 stops if not.
 - The panel has a variable holding the `.ss-rs` element, a `data-rs-export` button in `.ss-rs-transport`, and `refresh()`/`dispose()` in its returned object.
+- `Worker.handlers.init({ type: 'init', abiUrl: '' })` replies `{ type: 'ready' }` through `self.postMessage` when `importScripts` is a no-op and the ABI file is already in the realm (plan 1 Worker code).
 - `Worker.renderRequest(engine, roms, req)` accepts ROMs as `Uint8Array` and returns `{ pcm, peak }` with `pcm` `frames` long, synchronously or as a promise (both are handled). `Abi.instantiate` accepts the wasm bytes. `Lexicon.openDictionary` accepts the raw `cmudict.bin` bytes.
 - `Text.parse` gives one syllable per `-`-separated segment, and the German rules count Hallo (2), Roboter (3), singe (2) and ich/bin/ein/Welt/mit/Strom/und/Licht (1) as the probe measured. Task 3 Step 4 holds a text-only contingency.
 - `SynthStudioSpeechHost.clips.state/buffer(track, clip, { tempo, ppq })` work as in plan 0 section 4h. The demo's clips are prepared by `loadProject` through plan 4's `prepareClips`/`prepareSpeech`.
-- Plan 5's panel sets `data-rs-target="free"` when the selection is not a speech clip, applies a preset on `input` or `change` of `[data-rs-presets]` (switching `[data-rs-lang="de"]` to `aria-pressed="true"`), and overwrites `data-rs-peak` after each Speak.
+- Plan 5's panel sets `data-rs-target="free"` when the selection is not a speech clip, applies a preset on `change` of `[data-rs-presets]` (plan 5 :2181-2189) (switching `[data-rs-lang="de"]` to `aria-pressed="true"`), and overwrites `data-rs-peak` after each Speak.
 - The German UI labels in the de manual come from plan 5's `de.json` values. Task 6 reads them in Step 1 and uses them.
 
 Things another plan or session must know:

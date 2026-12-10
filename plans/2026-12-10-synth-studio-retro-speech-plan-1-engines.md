@@ -72,6 +72,12 @@ Scratch (never committed): `C:\disposable\speech\copy-adapted.mjs`, `C:\disposab
 
 - [ ] **Step 1: Write the failing test**
 
+Create the scratch folder first (the scripts below live there and it may not exist yet):
+
+```
+New-Item -ItemType Directory -Force C:\disposable\speech | Out-Null
+```
+
 Write `C:\disposable\speech\al2-spike.mjs` with a file-write tool. It checks the six AL2 criteria of plan 0 section 7.1 against the repo build, through the raw exports.
 
 ```js
@@ -218,7 +224,7 @@ Set-Location C:\Users\Andi\Documents\repo\AuraGo; git diff --quiet -- .gitattrib
 
 Expected: `0`, `0`, `0`. If one prints `1`, another session has changed it: edit anyway, then stage only your hunks with `keep-hunk.mjs` and the marker `speech|Speech` (plan 0 section 5). Write `C:\disposable\speech\keep-hunk.mjs` with the exact content from plan 0 section 5 first if it does not exist.
 
-**3.2 Copy step: the four large adapted MAME files.** Write `C:\disposable\speech\copy-adapted.mjs`. It verifies the MAME originals in `C:\disposable\speech-plan\src\mame\` against the pinned hashes, copies the four adapted files from `C:\disposable\speech-plan\adapted\` with LF line ends, checks an anchor line of the probe adaptation in each, prints the SHA-256 of each copy and writes `tools/speech-wasm/PROVENANCE.md` with them.
+**3.2 Copy step: the four large adapted MAME files.** The scratch folder `C:\disposable\speech` was created in Step 1 (create it again with the same command if it is missing). Write `C:\disposable\speech\copy-adapted.mjs`. It verifies the MAME originals in `C:\disposable\speech-plan\src\mame\` against the pinned hashes, verifies the twelve probe files in `C:\disposable\speech-plan\adapted\` against `PROBE_SHA256` (it fails if a probe file changed), copies the four large adapted files with LF line ends, checks an anchor line of the probe adaptation in each, prints the SHA-256 of each copy and writes `tools/speech-wasm/PROVENANCE.md` with the copy hashes and the twelve probe hashes.
 
 ```js
 // copy-adapted.mjs - Retro Speech plan 1 Task 1: copy the four large adapted MAME files from the feasibility
@@ -248,6 +254,22 @@ const ORIGINALS = {
   'votrax.h': [8154, '01cd952c80ad2bc48291a9e81eefc527fcdbc5a1881c8976dfa18c70c4c0b3ca']
 };
 
+// SHA-256 of the twelve probe files in adapted/ (LF content, computed 2026-12-10). The copy step fails if one changed.
+const PROBE_SHA256 = {
+  'sp0256.cpp': '9827b3428d952c350c20e1d1c3cabd615bb91a98296d29a1529ffcb004e5e41b',
+  'votrax.cpp': '63d712bd4abadbb17ece1a9600e6e4a9aff625557bf3458f0d22d4e93c841058',
+  'tms5220.cpp': '285ad5603164d17fad58e56f95908e4d18c8b2c27da84c5a5cd89e37ad92be5d',
+  'tms5110r.hxx': 'd92977e5c69f88b365909ccc0999b8ed493e2a75e38953f2ce77ef1af5d28301',
+  'sp0256.h': '435b0c1ea10044f5042468fe475ee2639f108c93c2f5410208d8b313467da13d',
+  'votrax.h': 'c3c3282a99192c6c6d9d27efa90ad57f49f7630fdbcc304c2eeda41eec02316d',
+  'tms5220.h': '2c4f6a6800eee2cffd7d6362ca0002699c3acc5b2836980f611badbad8dc0143',
+  'mame_shim.h': '9dcd8bb02d1c3e3b88cbcae12ea89eccca381024d35cf994b4f512a203cdcc74',
+  'rs_abi.h': 'f24a72da0e774365d3bd9b02c806c3abea3e3957f94af1c14e65072f40a6731b',
+  'rs_abi.cpp': 'bf24ae4c9e52280f512848e6ae3ff0309a356151a79fc39090a9baac802340cb',
+  'rs_resample.h': '436cfbd7cd3b568f508659d01c59acef93c58e771b1e00a3cd0febbf2b4d4235',
+  'rs_resample.cpp': 'aa855a14322116acd2984f1809c3bb040730fbec0eadd5ab60bbfb4d0498fa01'
+};
+
 // The adapted files over 400 lines; each must contain its anchor, a line of the probe's adaptation.
 const COPIES = [
   ['sp0256.cpp', 'AuraGo pitch patch: with a target f0 a voiced frame\'s new coefficients are held'],
@@ -263,6 +285,14 @@ for (const [name, [bytes, sum]] of Object.entries(ORIGINALS)) {
   if (b.length !== bytes || sha256(b) !== sum) fail('original ' + name + ' is not the pinned MAME file (' + b.length + ' bytes, ' + sha256(b) + ')');
 }
 console.log('originals ok: ' + Object.keys(ORIGINALS).length + ' MAME files match the pins');
+
+for (const [name, sum] of Object.entries(PROBE_SHA256)) {
+  const f = path.join(PROBE, 'adapted', name);
+  if (!fs.existsSync(f)) fail('missing probe file ' + f);
+  const got = sha256(lfBytes(fs.readFileSync(f)));
+  if (got !== sum) fail('probe file adapted/' + name + ' changed: sha256 ' + got + ', pinned ' + sum);
+}
+console.log('probe ok: ' + Object.keys(PROBE_SHA256).length + ' adapted files match the pins');
 
 fs.mkdirSync(MAME_DIR, { recursive: true });
 const copied = [];
@@ -308,6 +338,12 @@ const md = [
   '| src/mame/tms5220.h | plan 1 text, from probe adapted/tms5220.h | - |',
   '| src/aurago/* | AuraGo (MIT) | - |',
   '',
+  'SHA-256 of the twelve probe files this plan started from (probe `adapted/`, LF content):',
+  '',
+  '| Probe file | SHA-256 |',
+  '|---|---|',
+  ...Object.entries(PROBE_SHA256).map(([name, sum]) => '| adapted/' + name + ' | ' + sum + ' |'),
+  '',
   '## AuraGo changes',
   '',
   '- All cores: the MAME device framework (device_t, sound streams, timers, save states, memory regions,',
@@ -333,7 +369,7 @@ Run it:
 Set-Location C:\Users\Andi\Documents\repo\AuraGo; node C:\disposable\speech\copy-adapted.mjs
 ```
 
-Expected: `originals ok: 7 MAME files match the pins`, four lines `copied sp0256.cpp … sha256 <64 hex>`, `copied votrax.cpp …`, `copied tms5220.cpp …`, `copied tms5110r.hxx …`, then `wrote tools/speech-wasm/PROVENANCE.md`. Exit code 0. Put the four printed SHA-256 values in your task report.
+Expected: `originals ok: 7 MAME files match the pins`, `probe ok: 12 adapted files match the pins`, then four lines `copied sp0256.cpp … sha256 <64 hex>`, `copied votrax.cpp …`, `copied tms5220.cpp …`, `copied tms5110r.hxx …`, then `wrote tools/speech-wasm/PROVENANCE.md`. Exit code 0. The four printed copy hashes (these are the pre-edit copies) must equal the probe table values: sp0256.cpp `9827b342…e41b`, votrax.cpp `63d712bd…1058`, tms5220.cpp `285ad560…be5d`, tms5110r.hxx `d92977e5…8301` (the full values are in `PROBE_SHA256`). If one differs, stop. Put the four printed SHA-256 values in your task report.
 
 **3.3 Edits on the copied files.** Use exact-string edits.
 
@@ -2568,7 +2604,7 @@ if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === imp
 }
 ```
 
-`ui/js/vendor/speech/NOTICE.txt` (heading and sections 1 and 2; plans 2 and 3 append sections 3 to 6 after section 2):
+`ui/js/vendor/speech/NOTICE.txt` (heading and sections 1 and 2; plan 2 adds NOTICE sections 3–5 after section 2; plan 3 adds section 6 after them):
 
 ```
 Synth Studio Retro Speech - third-party notices
@@ -3334,21 +3370,22 @@ export function f0acf(x, a, b, fmin = 25, fmax = 1500, rate = RATE) {
   return { f0: rate / (lag + d), r: y1 };
 }
 
-// The first output sample i >= from whose trailing 2 ms RMS (x[i-87..i], samples before from count as 0) reaches thr.
+// The first output sample i >= from whose centred 2 ms RMS reaches thr. Sample i is the centre of the 88-sample
+// window x[i-44 .. i+43], the same window as plan 3's onsetOf (the earlier trailing window read about 1 ms late).
+// Samples before from are real samples, not zero. Returns -1 if none.
 export function onset(x, from, thr) {
-  const start = Math.max(0, from);
+  const half = ONSET_WINDOW / 2;
   const need = thr * thr * ONSET_WINDOW;
-  let acc = 0;
-  for (let i = start; i < x.length; i++) {
-    acc += x[i] * x[i];
-    if (i - ONSET_WINDOW >= start) acc -= x[i - ONSET_WINDOW] * x[i - ONSET_WINDOW];
-    if (acc >= need) return i;
+  const cum = new Float64Array(x.length + 1);
+  for (let i = 0; i < x.length; i++) cum[i + 1] = cum[i] + x[i] * x[i];
+  for (let i = Math.max(half, from); i < x.length - half; i++) {
+    if (cum[i + half] - cum[i - half] >= need) return i;
   }
   return -1;
 }
 
-// Onset minus event time, in output samples: the onset is where the 2 ms RMS reaches -20 dB of the RMS 200-700 ms
-// after the event.
+// Onset minus event time, in output samples: the onset is where the centred 2 ms RMS reaches -20 dB of the RMS
+// 200-700 ms after the event.
 export function leadAt(eng, roms, chip, events, t, clock = 0) {
   const r = renderVoice(eng, roms, chip, events, at(t, SUSTAIN[1]) + 64, clock);
   const thr = rms(r.x, at(t, SUSTAIN[0]), at(t, SUSTAIN[1])) * Math.pow(10, ONSET_DB / 20);
@@ -4178,7 +4215,8 @@ After this commit the controller dispatches the one combined reader-agent review
 
 **Deviations from plan 0, with reasons:**
 1. **`em++.py` instead of `emcc.py`.** Plan 0 says the build runs `emcc.py` like the SID script. The SID script adds `-sDEFAULT_TO_CXX=1` for C++ engines, which is not in the 4a link flags. `em++.py` is emcc's C++ driver (the probe used it) and links libc++ for `std::vector`/`std::deque` without changing the 4a flag list. The version check and `EM_CONFIG` handling are the same.
-2. **SHA-256 of the copied probe files is not stated in the plan.** The planner had no hashing tool. The copy step (Task 1, 3.2) verifies the seven MAME originals against the pinned hashes, checks an anchor line of the probe adaptation in each copied file, prints the SHA-256 of each copy and records it in `PROVENANCE.md`. The maker reports the four values.
+2. **SHA-256 of the probe files is now stated.** The copy step (Task 1, 3.2) holds `PROBE_SHA256` (12 probe files, LF content) and fails if one differs. It also verifies the seven MAME originals, checks an anchor line in each copied file, prints the SHA-256 of each copy (these four equal the probe table values: they are the pre-edit copies) and records all hashes in `PROVENANCE.md`. The maker reports the four copy values.
+3a. **Onset window is centred** (like plan 3's `onsetOf`): sample i is the centre of x[i-44 .. i+43], so plan 1's lead and plan 3's D4 test use one onset definition. Samples before `from` are real samples, not zero. The measured leads in `measurements.json` come from this rule.
 3. **The three MAME headers are written from the plan text, not copied.** They are under 400 lines, so the plan shows their final content in full (as plan 0 section 5 requires). `PROVENANCE.md` marks them "plan 1 text, from probe adapted/…".
 4. **sc01 `utterance_reset()` also zeroes `m_update_counter` and `m_sample_count`.** Plan 0 names the accumulator, the shadow counter and the pitch counter. The free-running 625/208 Hz update ticks and the chip-update parity also shift the first voice-amplitude commit, up to one native period. Resetting them makes the onset depend only on the event time.
 5. **sc01 `RS_EV_PHONE` drops phones still waiting** (like the al2 cut drops its queue). 4a says the phone is "written at time"; a waiting `PHONE_WAIT` queue in front of it would delay it. The al2 cut also drops the queue.
@@ -4198,7 +4236,8 @@ After this commit the controller dispatches the one combined reader-agent review
 - `utterance_reset()` on `sp0256_device`, `votrax_sc01_device` and `tms5220_device`.
 - Worker helper signatures: `mixVoices(list)` (equal-length Float32Arrays), `tablesRequest(engine)`.
 - `build-speech-content.mjs` exports `GROUPS` (`{ roms: { build, check, pin } }`) plus `download`, `fetchVerified`, `writeAtomic`, `cachePath`, `readSources`, `writeSources`, `sha1`, `sha256`, `fail`. Plan 2 adds its groups to `GROUPS` and its notice checks.
-- Scratch: `C:\disposable\speech\copy-adapted.mjs`, `C:\disposable\speech\al2-spike.mjs`.
+- Scratch: `C:\disposable\speech\copy-adapted.mjs`, `C:\disposable\speech\al2-spike.mjs` (the folder is created in Task 1, Step 1).
+- `onset(x, from, thr)` uses the centred 2 ms window, the same as plan 3's `onsetOf`.
 
 **Facts not verified by the planner:**
 - That `em++.py --version` prints the version after a `)` like `emcc` does (the regex is the SID one).
@@ -4207,6 +4246,6 @@ After this commit the controller dispatches the one combined reader-agent review
 - The sc01 "hello" total of 25310 native samples equals the sum of the six single-phone durations within 20 samples.
 
 **For other plans:**
-- Plan 2 may start after Task 1 prints `AL2 spike: GO` and is committed. Its content-script tasks extend `GROUPS` in `scripts/build-speech-content.mjs` and append `NOTICE.txt` sections 3–5 after section 2.
+- Plan 2 may start after Task 1 prints `AL2 spike: GO` and is committed. Its content-script tasks extend `GROUPS` in `scripts/build-speech-content.mjs` and add `NOTICE.txt` sections 3–5 after section 2; plan 3 adds section 6 after them.
 - Plan 3 reads `leadSamples`, `lagSamples`, `gain`, `durMs` and `vowel` from `measurements.json`; `leadByClock` is extra data it may ignore.
 - `.gitignore` now re-includes `ui/js/vendor/speech/**/*.bin`, so plan 2's `cmudict.bin` needs no `-f`.

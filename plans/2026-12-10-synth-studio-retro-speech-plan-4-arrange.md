@@ -5,6 +5,7 @@
 **Goal:** Speech tracks work in Arrange. Synth Studio loads and saves project version 5 with `track.speech` and `clip.speech`. A speech clip renders in the background through the speech Worker into a cached AudioBuffer. That buffer plays, exports to WAV and stems, and exports to MIDI. The lane and a clip bar let the user edit the clip's text and language.
 
 **Architecture:**
+- Task 0 first moves the demo songs out of `synth-studio-model.js` into `synth-studio-demo-songs.js`. That brings the model under the 1100-line budget and leaves room for Task 2.
 - `synth-studio-model.js` gains v5 validation.
 - `synth-studio-audio.js` treats a speech clip that has notes as one `audio` event. The buffer comes from a new `speechBuffer` resolver.
 - The new `synth-studio-speech-host.js` (`SynthStudioSpeechHost`) owns the assets, the two render Workers, parsing and a keyed clip cache. The cache follows the SID host shape.
@@ -16,7 +17,7 @@
 
 ---
 
-## Prerequisites (check before Task 1)
+## Prerequisites (check before Task 0)
 
 - Plans 1, 2 and 3 are landed. These files exist and are committed:
   - `ui/js/desktop/apps/synth-studio-speech-{abi,lexicon,text,chips,ti99,pitch,score}.js` and `synth-studio-speech-worker.js`;
@@ -51,6 +52,8 @@ Expected: twelve `True` lines, then `1`. If anything is `False` or `0`, stop and
   | `ui/js/desktop/apps/synth-studio.js` (new in plan 4) | `speech\|Speech\|instLabel\|noSynth\|rs-cliptext\|spRelease` |
   | every other file | `speech\|Speech` |
 
+  Task 0 is the exception: it stages every shared file with the marker `demo-songs|DemoSongs|demoSongs|DEMO_SONGS`.
+
 - **`scripts/test-synth-studio-speech.mjs`.** Run `git diff --quiet -- scripts/test-synth-studio-speech.mjs; $LASTEXITCODE` before each edit. If it prints `1`, stop and report.
 - **GitNexus impact.** Before editing an existing function, run `node C:\Users\Andi\.gitnexus\maintenance\AuraGo\graph\run.cjs impact "<symbol>" --direction upstream --repo .`.
   - The index is stale. Generic names can resolve to another file.
@@ -67,23 +70,873 @@ Expected: twelve `True` lines, then `1`. If anything is `False` or `0`, stop and
 
 | File | Action | Task | What |
 |---|---|---|---|
-| `C:\disposable\speech\keep-hunk.mjs` | Create if missing (scratch) | 1 | Plan 0 §5 hunk filter |
+| `C:\disposable\speech\p4\demo-golden.mjs`, `split-demo.mjs`, `apply-demo-edits.mjs`, `demo-free-ids.cjs` | Create (scratch) | 0 | Golden check, block mover, loader and test edits, free-identifier walk |
+| `ui/js/desktop/apps/synth-studio-demo-songs.js` | Create | 0 | `SynthStudioDemoSongs`: the demo songs and templates moved out of the model (350 lines) |
+| `ui/js/desktop/apps/synth-studio-model.js` | Modify | 0 | L751–L1078 become `demoSongs()`, `demo()`, `template()`; 1106 to 793 lines; export line :1105 to :792 |
+| `ui/js/desktop/core/module-loader.js` | Modify | 0 | :437 the demo songs script after the model |
+| `scripts/test-synth-studio-registration.mjs` | Modify | 0 | :38 the same script in the expected list |
+| `scripts/test-synth-studio-model.js` | Modify | 0 | After :33: load the demo songs into the same realm, check `E_DEMO_SONGS` |
+| `ui/desktop_synth_studio_browser_test.go` | Modify | 0 | :23 the same script in the page list |
+| `ui/desktop_synth_studio_audio_browser_test.go` | Modify | 0 | :44 a script tag after the model |
+| `C:\disposable\speech\keep-hunk.mjs` | Create if missing (scratch) | 0, 1 | Plan 0 §5 hunk filter |
 | `C:\disposable\speech\p4\merge-i18n.mjs` | Create (scratch) | 1 | Inserts and stages the 18 `synthStudio.rs_*` keys |
 | `ui/lang/desktop/{cs,da,de,el,en,es,fr,hi,it,ja,nl,no,pl,pt,sv,zh}.json` | Modify | 1 | 18 keys after the last `synthStudio.*` line (en :14667) |
 | `scripts/test-synth-studio-speech.mjs` | Modify | 1–8 | Section `p4Arrange` above `async function main()` |
-| `ui/js/desktop/apps/synth-studio-model.js` | Modify | 2 | v5: `SPEECH_*`, `isSpeechTrack`, `track.speech`, `clip.speech` |
-| `ui/desktop_js_line_budget_test.go` | Modify | 2 | Allow-list the model (already over 1100 lines) |
+| `ui/js/desktop/apps/synth-studio-model.js` | Modify | 2 | v5: `SPEECH_*`, `isSpeechTrack`, `track.speech`, `clip.speech` (about 870 lines afterwards) |
 | `ui/js/desktop/apps/synth-studio-audio.js` | Modify | 3 | Copy the `speech` fields, add the speech audio events and the `speechBuffer` option |
 | `ui/js/desktop/apps/synth-studio-export.js` | Modify | 3 | Stems pass `speechBuffer` |
 | `ui/js/desktop/apps/synth-studio-midi.js` | Modify | 4 | `approximateGM('speech')` is 54 |
 | `ui/js/desktop/apps/synth-studio-speech-host.js` | Create | 5 | `SynthStudioSpeechHost` (plan 0 4h, plan 4 part) |
 | `ui/js/desktop/apps/synth-studio-editor.js` | Modify | 6 | `ss-clip-speech` lane clips, clip bar host, move guard |
 | `ui/css/desktop-app-synth-studio-speech.css` | Create | 7 | Section `/* ---- plan 4: Arrange ---- */` |
-| `ui/js/desktop/core/module-loader.js` | Modify | 7 | :436 stylesheet, :437 the eight speech scripts |
+| `ui/js/desktop/core/module-loader.js` | Modify | 7 | :436 stylesheet, :437 the eight speech scripts (at the end of the line; Task 0 edited its middle) |
 | `scripts/test-synth-studio-registration.mjs` | Modify | 7 | Expect the stylesheet and the eight scripts |
 | `scripts/test-synth-studio-sid.mjs` | Modify | 7 | :1401–1404 loader assertion tolerates the speech scripts |
 | `ui/js/desktop/apps/synth-studio.js` | Modify | 8 | Arrange wiring (clips, clip bar, library, inspector, guards) |
-| `ui/desktop_synth_studio_browser_test.go` | Modify | 9 | :22 CSS, :23 scripts, :80 count 252, `// ---- SPEECH ----` block after :879 |
+| `ui/desktop_synth_studio_browser_test.go` | Modify | 9 | :22 CSS, :23 scripts (end of the list; Task 0 edited its middle), :80 count 252, `// ---- SPEECH ----` block after :879 |
+
+---
+
+### Task 0: Split the demo songs out of the model
+
+**Why.** `synth-studio-model.js` has 1106 lines. That is over the 1100-line budget, so `TestVirtualDesktopFirstPartyJSFilesStayBelowLineBudget` is red, and Task 2 would add about 75 more lines. The demo songs are 328 lines of data (model L751–L1078: `demoPhrases`, `span`, `arrangement`, `demo`, `TEMPLATES`, `template`) and nothing else in the model uses them. This task moves them out without changing behaviour. A golden check proves it: the JSON of `demo()` and of every template, with all `id` keys removed, must be identical before and after.
+
+**Free identifiers.** The moved block uses ten bindings of the model without declaring them: `BAR`, `create`, `addTrack`, `validate`, `cloneClip`, `insertSpec`, `patternById`, `randomId`, `instrumentFor` and `makePattern`. It uses nothing else except the globals `Array` and `Math`. This was found by walking the whole block (Step 3c repeats the walk on the new file). `instrumentFor` and `makePattern` are not exported by the model, so the model passes a bindings object instead of its public API. `randomId` travels under the name `newID`, as in the public API. `presetFor`, `number`, `clone`, `root` and the validators are not used by the block.
+
+**Files:**
+- Create: `ui/js/desktop/apps/synth-studio-demo-songs.js` (350 lines).
+- Create (scratch, `C:\disposable\speech\p4\`): `demo-golden.mjs`, `split-demo.mjs`, `apply-demo-edits.mjs`, `demo-free-ids.cjs`. Also `C:\disposable\speech\keep-hunk.mjs`, only if it is missing.
+- Modify: `ui/js/desktop/apps/synth-studio-model.js`. L751–L1078 (328 lines) become 15 lines, so the file goes from 1106 to 793 lines and the export line moves from :1105 to :792. Every anchor above :751 keeps its number.
+- Modify: `ui/js/desktop/core/module-loader.js` :437 (middle of the line).
+- Modify: `ui/desktop_synth_studio_browser_test.go` :23 and `ui/desktop_synth_studio_audio_browser_test.go` :44.
+- Modify: `scripts/test-synth-studio-registration.mjs` :38 and `scripts/test-synth-studio-model.js` after :33.
+- Test: the golden check, `scripts/test-synth-studio-model.js`, `scripts/test-synth-studio-registration.mjs`, `scripts/test-synth-studio-recording.mjs`, `npm run test:synth-studio` and the line budget test.
+
+**Marker for the shared-file protocol in this task (every shared file):** `demo-songs|DemoSongs|demoSongs|DEMO_SONGS`.
+
+- [ ] **Step 1: Write the failing tests**
+
+1a. Shared-file check. Note which files print `1` for Step 5:
+
+```powershell
+Set-Location C:\Users\Andi\Documents\repo\AuraGo; foreach ($f in 'ui/js/desktop/apps/synth-studio-model.js','ui/js/desktop/core/module-loader.js','scripts/test-synth-studio-model.js','scripts/test-synth-studio-registration.mjs','ui/desktop_synth_studio_browser_test.go','ui/desktop_synth_studio_audio_browser_test.go') { git diff --quiet -- $f; "$f $LASTEXITCODE" }
+```
+
+Expected: six lines. `0` means clean.
+
+1b. Write the four scratch scripts and, if it is missing, the hunk filter. Create the folder first:
+
+```powershell
+New-Item -ItemType Directory -Force C:\disposable\speech\p4 | Out-Null
+```
+
+Write `C:\disposable\speech\p4\demo-golden.mjs` with exactly this content:
+
+```js
+// SPDX-License-Identifier: MIT
+// Golden check for plan 4 Task 0: the demo song and the templates must not change when they move out of the model.
+//   node demo-golden.mjs <out.json> [<expected.json>]
+// Writes the JSON of demo() and of every template with each `id` key removed (ids are random), prints its SHA-256,
+// and, with <expected.json>, fails when the two files differ.
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import crypto from 'node:crypto';
+
+const ROOT = process.env.AURAGO_ROOT || 'C:/Users/Andi/Documents/repo/AuraGo';
+const [out, expected] = process.argv.slice(2);
+if (!out) { console.error('usage: node demo-golden.mjs <out.json> [<expected.json>]'); process.exit(2); }
+
+// The same preset stub as scripts/test-synth-studio-model.js, so named instruments resolve the same way.
+const categories = ['drums', 'bass', 'leads', 'pads', 'keys'];
+const named = { drums: [], bass: ['bass-sub'], leads: ['lead-supersaw'], pads: ['pad-warm'], keys: ['key-electric-piano'] };
+const presets = categories.flatMap((category, index) => [
+  { id: ['drum', 'bass', 'lead', 'pad', 'key'][index] + '-one', category },
+  { id: ['drum', 'bass', 'lead', 'pad', 'key'][index] + '-two', category },
+  ...named[category].map((id) => ({ id, category }))
+]);
+const gm = Array.from({ length: 128 }, (_, program) => ({ id: 'gm-' + program, category: 'gm', program }));
+const byId = new Map([...presets, ...gm, { id: 'drums-kit', category: 'drums' }, { id: 'gm-drums', category: 'gm' }].map((item) => [item.id, item]));
+const runtime = { console, crypto: globalThis.crypto, performance: globalThis.performance };
+runtime.globalThis = runtime;
+runtime.window = runtime;
+runtime.SynthStudioPresets = { presets, gm, get: (id) => byId.get(id) };
+
+function load(rel) {
+  const module = { exports: {} };
+  const file = path.join(ROOT, rel);
+  vm.runInNewContext(fs.readFileSync(file, 'utf8'), { module, exports: module.exports, globalThis: runtime, window: runtime, console }, { filename: file });
+  return module.exports;
+}
+
+const Model = load('ui/js/desktop/apps/synth-studio-model.js');
+const songsFile = 'ui/js/desktop/apps/synth-studio-demo-songs.js';
+const split = fs.existsSync(path.join(ROOT, songsFile));
+if (split) runtime.SynthStudioDemoSongs = load(songsFile);
+
+const stripIds = (v) => Array.isArray(v) ? v.map(stripIds)
+  : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k]) => k !== 'id').map(([k, x]) => [k, stripIds(x)]))
+  : v;
+const golden = { demo: stripIds(Model.demo()) };
+for (const style of ['electronic', 'chill', 'retro', 'no-such-style']) golden['template:' + style] = stripIds(Model.template(style));
+golden['template:named'] = stripIds(Model.template('chill', 'My Song'));
+
+const text = JSON.stringify(golden, null, 1);
+fs.mkdirSync(path.dirname(out), { recursive: true });
+fs.writeFileSync(out, text);
+const sha = crypto.createHash('sha256').update(text).digest('hex');
+const tracks = golden.demo.tracks.map((t) => t.clips.length).join('/');
+console.log((split ? 'split model' : 'single-file model') + ': ' + text.length + ' bytes, sha256 ' + sha + ', demo clips per track ' + tracks);
+if (expected) {
+  const want = fs.readFileSync(expected, 'utf8');
+  if (want !== text) { console.error('GOLDEN MISMATCH against ' + expected); process.exit(1); }
+  console.log('golden match against ' + expected);
+}
+```
+
+Write `C:\disposable\speech\p4\split-demo.mjs` with exactly this content:
+
+```js
+// SPDX-License-Identifier: MIT
+// Plan 4 Task 0: replaces the demo-song block of synth-studio-model.js with the thin demo()/template() calls.
+//   node split-demo.mjs
+// Safety: the block is removed only when it equals, line for line, the code inside createDemoSongs() of
+// synth-studio-demo-songs.js (that file indented by four more spaces). The model's line endings are kept.
+import fs from 'node:fs';
+
+const ROOT = process.env.AURAGO_ROOT || 'C:/Users/Andi/Documents/repo/AuraGo';
+const modelPath = ROOT + '/ui/js/desktop/apps/synth-studio-model.js';
+const songsPath = ROOT + '/ui/js/desktop/apps/synth-studio-demo-songs.js';
+const fail = (message) => { console.error('split-demo: ' + message); process.exit(1); };
+
+const START = '    // Composed showcase phrases: four-bar progressions in A minor at 112 BPM';
+const END = '    function history(initial, limit = 100) {';
+const raw = fs.readFileSync(modelPath, 'utf8');
+const eol = raw.includes('\r\n') ? '\r\n' : '\n';
+const lines = raw.split(eol);
+const a = lines.indexOf(START), b = lines.indexOf(END);
+if (a < 0) fail('start marker not found (already split?)');
+if (b < 0 || b <= a) fail('end marker not found');
+if (lines.indexOf(START, a + 1) >= 0 || lines.indexOf(END, b + 1) >= 0) fail('a marker is not unique');
+if (lines[b - 1] !== '') fail('expected a blank line before history()');
+const block = lines.slice(a, b - 1);
+if (block[block.length - 1] !== '    }') fail('the block does not end with the template() function');
+if (block.some((l) => l.includes(String.fromCharCode(92)))) fail('the block contains a backslash');
+
+const songs = fs.readFileSync(songsPath, 'utf8').split(/\r?\n/);
+const s0 = songs.indexOf('    ' + START);
+const s1 = songs.indexOf('        return { demo, template };');
+if (s0 < 0 || s1 < 0 || s1 <= s0 + 2) fail('the demo songs file has an unexpected shape');
+const moved = songs.slice(s0, s1 - 1).map((l) => (l === '' ? l : l.startsWith('    ') ? l.slice(4) : '<<' + l));
+if (moved.length !== block.length) fail('line count differs: model ' + block.length + ', songs file ' + moved.length);
+for (let i = 0; i < block.length; i++) if (block[i] !== moved[i]) fail('line ' + (a + 1 + i) + ' of the model differs from the songs file');
+
+const replacement = [
+  '    // The showcase song and the three templates live in synth-studio-demo-songs.js, which the loaders list',
+  '    // right after this file. The lookup happens at call time.',
+  '    function demoSongs() {',
+  '        const api = root.SynthStudioDemoSongs;',
+  "        if (!api || typeof api.createDemoSongs !== 'function') throw error('E_DEMO_SONGS', 'The demo songs module (synth-studio-demo-songs.js) is not loaded.');",
+  '        return api.createDemoSongs({ BAR, create, addTrack, validate, cloneClip, insertSpec, patternById, instrumentFor, makePattern, newID: randomId });',
+  '    }',
+  '',
+  '    function demo() {',
+  '        return demoSongs().demo();',
+  '    }',
+  '',
+  '    function template(style, name) {',
+  '        return demoSongs().template(style, name);',
+  '    }'
+];
+const next = lines.slice(0, a).concat(replacement, lines.slice(b - 1));
+fs.writeFileSync(modelPath, next.join(eol));
+console.log('split-demo: moved ' + block.length + ' lines; the model now has ' + next.length + ' lines');
+```
+
+Write `C:\disposable\speech\p4\apply-demo-edits.mjs` with exactly this content. It holds the five loader and test edits; Step 3e lists them again as old and new text:
+
+```js
+// SPDX-License-Identifier: MIT
+// Plan 4 Task 0: the loader and test edits for the demo songs file.
+//   node apply-demo-edits.mjs tests     the two Node tests (Step 1)
+//   node apply-demo-edits.mjs loaders   module-loader.js and the two Go browser tests (Step 3)
+// Every `old` text must occur exactly once. `\n` in a text is the file's own line ending (the Node files use CRLF).
+import fs from 'node:fs';
+
+const ROOT = process.env.AURAGO_ROOT || 'C:/Users/Andi/Documents/repo/AuraGo';
+const group = process.argv[2];
+const MODEL_JS = "'/js/desktop/apps/synth-studio-model.js'";
+const FX_JS = "'/js/desktop/apps/synth-studio-fx.js'";
+const SONGS_JS = "'/js/desktop/apps/synth-studio-demo-songs.js'";
+
+const EDITS = [
+  { group: 'tests', file: 'scripts/test-synth-studio-model.js',
+    old: "const Model = loadClassicModule('ui/js/desktop/apps/synth-studio-model.js');",
+    next: [
+      "const Model = loadClassicModule('ui/js/desktop/apps/synth-studio-model.js');",
+      '// The demo songs live in their own file (plan 4 Task 0). The model looks them up on the same global at call time.',
+      '{',
+      "    const songs = loadClassicModule('ui/js/desktop/apps/synth-studio-demo-songs.js');",
+      "    assert.equal(typeof songs.createDemoSongs, 'function', 'the demo songs module exports createDemoSongs');",
+      "    assert.throws(() => Model.demo(), error => error && error.code === 'E_DEMO_SONGS', 'demo() reports a missing demo songs module');",
+      "    assert.throws(() => Model.template('chill'), error => error && error.code === 'E_DEMO_SONGS', 'template() reports a missing demo songs module');",
+      '    runtime.SynthStudioDemoSongs = songs;',
+      '}'
+    ].join('\n') },
+  { group: 'tests', file: 'scripts/test-synth-studio-registration.mjs',
+    old: MODEL_JS + ', ' + FX_JS,
+    next: MODEL_JS + ', ' + SONGS_JS + ', ' + FX_JS },
+  { group: 'loaders', file: 'ui/js/desktop/core/module-loader.js',
+    old: MODEL_JS + ', ' + FX_JS,
+    next: MODEL_JS + ', ' + SONGS_JS + ', ' + FX_JS },
+  { group: 'loaders', file: 'ui/desktop_synth_studio_browser_test.go',
+    old: '"/js/desktop/apps/synth-studio-model.js", "/js/desktop/apps/synth-studio-fx.js"',
+    next: '"/js/desktop/apps/synth-studio-model.js", "/js/desktop/apps/synth-studio-demo-songs.js", "/js/desktop/apps/synth-studio-fx.js"' },
+  { group: 'loaders', file: 'ui/desktop_synth_studio_audio_browser_test.go',
+    old: '<script src="/js/desktop/apps/synth-studio-model.js"></script>',
+    next: '<script src="/js/desktop/apps/synth-studio-model.js"></script>\n<script src="/js/desktop/apps/synth-studio-demo-songs.js"></script>' }
+];
+
+const todo = EDITS.filter((e) => e.group === group);
+if (!todo.length) { console.error('usage: node apply-demo-edits.mjs tests|loaders'); process.exit(2); }
+// Check everything first, write afterwards, so a failure leaves all files untouched.
+const planned = todo.map((e) => {
+  const raw = fs.readFileSync(ROOT + '/' + e.file, 'utf8');
+  const eol = raw.includes('\r\n') ? '\r\n' : '\n';
+  const old = e.old.split('\n').join(eol), next = e.next.split('\n').join(eol);
+  const count = raw.split(old).length - 1;
+  if (count !== 1) { console.error(e.file + ': the old text occurs ' + count + ' times, expected 1'); process.exit(1); }
+  return { file: e.file, text: raw.replace(old, () => next) };
+});
+for (const p of planned) { fs.writeFileSync(ROOT + '/' + p.file, p.text); console.log('edited ' + p.file); }
+```
+
+Write `C:\disposable\speech\p4\demo-free-ids.cjs` with exactly this content:
+
+```js
+// SPDX-License-Identifier: MIT
+// Plan 4 Task 0: lists the identifiers createDemoSongs() uses without declaring them (it needs acorn from node_modules).
+//   node demo-free-ids.cjs
+// Expected: the globals Array, Math and undefined only. Every model binding must come from the destructuring line.
+const fs = require('fs');
+const acorn = require('C:/Users/Andi/Documents/repo/AuraGo/node_modules/acorn');
+const ROOT = process.env.AURAGO_ROOT || 'C:/Users/Andi/Documents/repo/AuraGo';
+const ast = acorn.parse(fs.readFileSync(ROOT + '/ui/js/desktop/apps/synth-studio-demo-songs.js', 'utf8'), { ecmaVersion: 2022 });
+const used = new Set(), declared = new Set();
+const declare = (p) => {
+  if (!p) return;
+  if (p.type === 'Identifier') declared.add(p.name);
+  else if (p.type === 'ArrayPattern') p.elements.forEach(declare);
+  else if (p.type === 'ObjectPattern') p.properties.forEach((x) => declare(x.value || x.argument));
+  else if (p.type === 'AssignmentPattern') declare(p.left);
+  else if (p.type === 'RestElement') declare(p.argument);
+};
+const walk = (n, parent, key) => {
+  if (!n || typeof n.type !== 'string') return;
+  if (n.type === 'Identifier') {
+    const property = parent && ((parent.type === 'MemberExpression' && key === 'property' && !parent.computed)
+      || (parent.type === 'Property' && key === 'key' && !parent.computed && !parent.shorthand));
+    if (!property) used.add(n.name);
+  }
+  if (n.type === 'FunctionDeclaration' && n.id) declared.add(n.id.name);
+  if (n.type === 'VariableDeclarator') declare(n.id);
+  if (/Function/.test(n.type)) n.params.forEach(declare);
+  for (const k of Object.keys(n)) {
+    const v = n[k];
+    if (Array.isArray(v)) v.forEach((c) => walk(c, n, k)); else if (v && typeof v.type === 'string') walk(v, n, k);
+  }
+};
+walk(ast);
+// The UMD header and the exports are not part of the check.
+for (const name of ['root', 'factory', 'api', 'module', 'globalThis', 'window', 'SynthStudioDemoSongs']) used.delete(name);
+console.log('free: ' + [...used].filter((x) => !declared.has(x)).sort().join(' '));
+```
+
+Step 5 needs `C:\disposable\speech\keep-hunk.mjs` for every file that printed `1` in Step 1a. Check it now:
+
+```powershell
+Test-Path C:\disposable\speech\keep-hunk.mjs
+```
+
+If it prints `False`, write the file with exactly this content (plan 0 section 5; Task 1 Step 3a uses the same file):
+
+```js
+// keep-hunk.mjs <file> <marker-regex> <out.patch>: writes the hunks of `git diff -- <file>` whose changed lines match the marker.
+import { execFileSync } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
+const [file, marker, out] = process.argv.slice(2);
+if (!file || !marker || !out) { console.error('usage: node keep-hunk.mjs <file> <marker-regex> <out.patch>'); process.exit(2); }
+const re = new RegExp(marker);
+const diff = execFileSync('git', ['-c', 'core.quotepath=off', 'diff', '--no-color', '-U3', '--', file], { encoding: 'utf8' });
+const head = [], hunks = [];
+let cur = null;
+for (const line of diff.split('\n')) {
+  if (line.startsWith('@@')) { cur = [line]; hunks.push(cur); }
+  else if (cur) cur.push(line);
+  else head.push(line);
+}
+const changed = (h) => h.slice(1).filter((l) => (l.startsWith('+') || l.startsWith('-')));
+const keep = hunks.filter((h) => changed(h).some((l) => re.test(l)));
+if (!keep.length) { console.error('no hunk matches ' + marker); process.exit(1); }
+const mixed = keep.filter((h) => changed(h).some((l) => !re.test(l))).length;
+writeFileSync(out, head.join('\n') + '\n' + keep.map((h) => h.join('\n').replace(/\n+$/, '')).join('\n') + '\n');
+console.log('kept ' + keep.length + ' of ' + hunks.length + ' hunks; ' + mixed + ' kept hunks also change unmarked lines - read git diff --cached');
+```
+
+1c. Golden baseline. Run it before any product file changes:
+
+```powershell
+Set-Location C:\Users\Andi\Documents\repo\AuraGo; node C:\disposable\speech\p4\demo-golden.mjs C:\disposable\speech\p4\golden-before.json; $LASTEXITCODE
+```
+
+Expected: `single-file model: <bytes> bytes, sha256 <hex>, demo clips per track 8/8/6/8/8`, then `0`. On commit 206a8e90e the line reads `464777 bytes, sha256 b0ad53b33b173bacbffe10b644c0a1055e6826944c4724f3bc3ae6df163f89da`. Step 4 compares against the saved file, not against these numbers.
+
+1d. Baseline of the model test:
+
+```powershell
+Set-Location C:\Users\Andi\Documents\repo\AuraGo; node scripts/test-synth-studio-model.js; $LASTEXITCODE
+```
+
+Expected: `Synth Studio model/MIDI checks passed.`, then `0`. If it fails here, stop and report: the baseline is already red.
+
+1e. Apply the two test edits (the registration test expects the new script, and the model test loads the demo songs file and checks the `E_DEMO_SONGS` error):
+
+```powershell
+Set-Location C:\Users\Andi\Documents\repo\AuraGo; node C:\disposable\speech\p4\apply-demo-edits.mjs tests
+```
+
+Expected: `edited scripts/test-synth-studio-model.js` and `edited scripts/test-synth-studio-registration.mjs`. If a line says `the old text occurs 0 times`, stop and report: another session changed that line.
+
+- [ ] **Step 2: Run them and see them fail**
+
+```powershell
+Set-Location C:\Users\Andi\Documents\repo\AuraGo; node scripts/test-synth-studio-model.js; $LASTEXITCODE; node scripts/test-synth-studio-registration.mjs; $LASTEXITCODE
+```
+
+Expected: the first run prints `ENOENT: no such file or directory, open 'ui/js/desktop/apps/synth-studio-demo-songs.js'` and `1`. The second prints an `AssertionError` about the script list (the loader does not list the demo songs file yet) and `1`.
+
+- [ ] **Step 3: Implement**
+
+3a. Impact (before any edit). `demo` and `template` are generic names:
+
+```powershell
+Set-Location C:\Users\Andi\Documents\repo\AuraGo; foreach ($s in 'demo','template') { node C:\Users\Andi\.gitnexus\maintenance\AuraGo\graph\run.cjs impact $s --direction upstream --repo . }
+```
+
+If a result is UNKNOWN, empty or resolves outside `synth-studio-model.js`, confirm the callers with a text search:
+
+```powershell
+Set-Location C:\Users\Andi\Documents\repo\AuraGo; (Select-String -Path ui\js\desktop\apps\synth-studio*.js -Pattern 'M\.(demo|template)\(' | Measure-Object).Count; (Select-String -Path scripts\test-synth-studio-model.js -Pattern 'Model\.(demo|template)\(' | Measure-Object).Count
+```
+
+Expected: `2` (`synth-studio.js` :1124 the header Demo button and :1292 the template buttons) and `5` (the model test, lines 236, 367, 377, 390, 395). The public API `SynthStudioModel.demo` and `SynthStudioModel.template` keeps its names, arguments and results, so the callers are unaffected. Write the reported risk into the task report and go on.
+
+3b. Create `ui/js/desktop/apps/synth-studio-demo-songs.js` with exactly this content. The code from the comment `// Composed showcase phrases` to the end of `template()` is the model's block, indented by four more spaces. Step 3d checks that claim line by line before it deletes anything:
+
+```js
+// SPDX-License-Identifier: MIT
+// Synth Studio demo songs: the showcase arrangement "Neon Sketch" and the three templates.
+// Moved out of synth-studio-model.js (Retro Speech plan 4, Task 0) so the model stays below the line budget.
+// createDemoSongs(M) receives the model bindings the songs are built from and returns { demo, template }.
+// The model calls it at call time, so this file only has to be loaded before the first demo() or template() call;
+// the loaders list it right after the model.
+(function (root, factory) {
+    const api = factory();
+    if (typeof module === 'object' && module.exports) module.exports = api;
+    else root.SynthStudioDemoSongs = api;
+})(typeof globalThis !== 'undefined' ? globalThis : window, function () {
+    'use strict';
+
+    function createDemoSongs(M) {
+        const { BAR, create, addTrack, validate, cloneClip, insertSpec, patternById, instrumentFor, makePattern, newID: randomId } = M;
+
+        // Composed showcase phrases: four-bar progressions in A minor at 112 BPM
+        // (Am | F | C | G cycles, Dm-Em-F-E build on the dominant, an F-G-Em-Am
+        // break and an F | G | Am | Am ending). Unlike the factory patterns, every
+        // phrase follows the harmony bar by bar, so the demo is a song rather than
+        // a one-bar loop. The phrases stay demo-local: the pattern library keeps
+        // its concise factory vocabulary.
+        function demoPhrases() {
+            const phrase = (id, instrument, notes, barsCount = 4) => makePattern(id, `${id.charAt(0).toUpperCase()}${id.slice(1)}`.split('-').join(' '), 'demo', instrument, notes, BAR * barsCount);
+            const d = 'drums-kit', chord = (base, pitches, velocity) => pitches.map((pitch, i) => [pitch, base, 1800, velocity[i]]);
+            return [
+                phrase('demo-drums-intro', d, [[42, 1440, 60, .2],
+                    [42, 1920, 60, .2], [42, 2160, 60, .26], [42, 2400, 60, .2], [42, 2640, 60, .26], [42, 2880, 60, .2], [42, 3120, 60, .26], [42, 3360, 60, .22], [42, 3600, 60, .3],
+                    [42, 3840, 60, .2], [42, 4080, 60, .26], [42, 4320, 60, .2], [42, 4560, 60, .26], [42, 4800, 60, .22], [42, 5040, 60, .26], [42, 5280, 60, .22], [42, 5520, 60, .3],
+                    [36, 3840, 120, .55], [36, 4800, 120, .5],
+                    [36, 5760, 120, .58], [38, 6240, 120, .4], [36, 6480, 120, .52],
+                    [42, 5760, 60, .2], [42, 6000, 60, .24], [42, 6240, 60, .2], [42, 6480, 60, .24], [42, 6720, 60, .2], [42, 6960, 60, .24], [42, 7200, 60, .2], [46, 7440, 60, .32]]),
+                phrase('demo-drums-verse', d, [
+                    [36, 0, 120, .7], [36, 960, 120, .62], [38, 480, 120, .64], [38, 1440, 120, .66],
+                    [42, 0, 60, .24], [42, 240, 60, .32], [42, 480, 60, .24], [42, 720, 60, .32], [42, 960, 60, .26], [42, 1200, 60, .32], [42, 1440, 60, .24], [42, 1680, 60, .32],
+                    [36, 1920, 120, .7], [36, 2880, 120, .62], [38, 2400, 120, .64], [38, 3360, 120, .66], [38, 2160, 60, .14],
+                    [42, 1920, 60, .24], [42, 2160, 60, .32], [42, 2400, 60, .24], [42, 2640, 60, .32], [42, 2880, 60, .26], [42, 3120, 60, .32], [42, 3360, 60, .24], [42, 3600, 60, .32],
+                    [36, 3840, 120, .7], [36, 4560, 120, .5], [36, 4800, 120, .62], [38, 4320, 120, .64], [38, 5280, 120, .66],
+                    [42, 3840, 60, .24], [42, 4080, 60, .32], [42, 4320, 60, .24], [42, 4560, 60, .32], [42, 4800, 60, .26], [42, 5040, 60, .32], [42, 5280, 60, .24], [42, 5520, 60, .32],
+                    [36, 5760, 120, .72], [36, 6720, 120, .64], [38, 6000, 60, .14], [38, 6240, 120, .64], [38, 7200, 120, .56], [38, 7320, 60, .48], [38, 7440, 60, .54], [38, 7560, 60, .6],
+                    [42, 5760, 60, .24], [42, 6000, 60, .32], [42, 6240, 60, .24], [42, 6480, 60, .32], [42, 6720, 60, .26], [42, 6960, 60, .32]]),
+                phrase('demo-drums-build', d, [
+                    [36, 0, 120, .72], [36, 960, 120, .64], [38, 480, 120, .68], [38, 1440, 120, .7],
+                    [42, 0, 60, .26], [42, 240, 60, .34], [42, 480, 60, .26], [42, 720, 60, .34], [42, 960, 60, .28], [42, 1200, 60, .34], [42, 1440, 60, .26], [42, 1680, 60, .34],
+                    [36, 1920, 120, .66], [36, 2400, 120, .58], [36, 2880, 120, .66], [36, 3360, 120, .6], [38, 2400, 120, .7], [38, 3360, 120, .72],
+                    [42, 1920, 60, .26], [42, 2160, 60, .34], [42, 2400, 60, .26], [42, 2640, 60, .34], [42, 2880, 60, .28], [42, 3120, 60, .34], [42, 3360, 60, .26], [42, 3600, 60, .34],
+                    [36, 3840, 120, .7], [36, 4320, 120, .62], [36, 4800, 120, .7], [36, 5280, 120, .64], [38, 4320, 120, .72], [38, 5280, 120, .74],
+                    [42, 3840, 60, .24], [42, 4320, 60, .24], [42, 4800, 60, .24], [42, 5280, 60, .24],
+                    [46, 4080, 60, .42], [46, 4560, 60, .42], [46, 5040, 60, .42], [46, 5520, 60, .42],
+                    [36, 5760, 120, .72], [36, 6240, 120, .66], [36, 6720, 120, .72], [36, 7200, 120, .68], [38, 6240, 120, .74], [46, 5760, 60, .44],
+                    [38, 6720, 100, .45], [38, 6840, 100, .5], [38, 6960, 100, .55], [38, 7080, 100, .6], [38, 7200, 100, .66], [38, 7320, 100, .72], [40, 7440, 100, .8], [40, 7560, 100, .88]]),
+                phrase('demo-drums-chorus', d, [
+                    [49, 0, 480, .6], [36, 0, 120, .8], [36, 480, 120, .72], [36, 960, 120, .76], [36, 1440, 120, .74], [38, 480, 120, .76], [38, 1440, 120, .78], [39, 480, 60, .32], [39, 1440, 60, .34],
+                    [46, 240, 60, .46], [46, 720, 60, .46], [46, 1200, 60, .46], [46, 1680, 60, .46],
+                    [36, 1920, 120, .76], [36, 2400, 120, .72], [36, 2880, 120, .76], [36, 3360, 120, .72], [38, 2400, 120, .76], [38, 3360, 120, .78], [38, 2160, 60, .16], [39, 2400, 60, .3],
+                    [46, 2160, 60, .44], [46, 2640, 60, .44], [46, 3120, 60, .44], [46, 3600, 60, .44],
+                    [42, 1920, 60, .2], [42, 2400, 60, .2], [42, 2880, 60, .2], [42, 3360, 60, .2],
+                    [36, 3840, 120, .78], [36, 4320, 120, .72], [36, 4800, 120, .78], [36, 5280, 120, .74], [38, 4320, 120, .78], [38, 5280, 120, .8], [39, 5280, 60, .34],
+                    [46, 4080, 60, .48], [46, 4560, 60, .48], [46, 5040, 60, .48],
+                    [36, 5760, 120, .76], [36, 6240, 120, .72], [36, 6720, 120, .76], [36, 7200, 120, .74], [38, 6240, 120, .76], [38, 7200, 120, .7],
+                    [43, 7320, 60, .5], [43, 7440, 60, .56], [38, 7560, 60, .64],
+                    [46, 6000, 60, .46], [46, 6480, 60, .46], [46, 6960, 60, .46]]),
+                phrase('demo-drums-break', d, [
+                    [35, 0, 480, .5], ...Array.from({ length: 16 }, (_, i) => [42, i * 120, 50, i % 2 ? .16 : .12]),
+                    [35, 1920, 480, .5], [38, 2880, 60, .12], ...Array.from({ length: 8 }, (_, i) => [42, 1920 + i * 240, 60, i % 2 ? .16 : .12]),
+                    [36, 3840, 120, .48], [36, 4320, 120, .44], [36, 4800, 120, .48], [36, 5280, 120, .44], [39, 4320, 60, .36], [39, 5280, 60, .38],
+                    ...Array.from({ length: 8 }, (_, i) => [42, 3840 + i * 240, 60, i % 2 ? .18 : .14]),
+                    [36, 5760, 120, .55], [36, 6720, 120, .5],
+                    [38, 6720, 100, .28], [38, 6840, 100, .34], [38, 6960, 100, .4], [38, 7080, 100, .46], [38, 7200, 100, .54], [38, 7320, 100, .62], [40, 7440, 100, .74], [40, 7560, 100, .88]]),
+                phrase('demo-drums-final', d, [
+                    [36, 0, 120, .8], [36, 480, 120, .72], [36, 960, 120, .78], [36, 1440, 120, .76], [38, 480, 120, .78], [38, 1440, 120, .8], [39, 1440, 60, .34],
+                    [46, 240, 60, .48], [46, 720, 60, .48], [46, 1200, 60, .48], [42, 0, 60, .2], [42, 480, 60, .2], [42, 960, 60, .2],
+                    [36, 1920, 120, .8], [36, 2400, 120, .72], [36, 2880, 120, .8], [36, 3360, 120, .76], [38, 2400, 120, .78], [38, 3360, 120, .8], [38, 2160, 60, .18], [39, 3360, 60, .34],
+                    [46, 2160, 60, .48], [46, 2640, 60, .48], [46, 3120, 60, .48], [46, 3600, 60, .48],
+                    [49, 3840, 480, .52], [36, 3840, 120, .8], [36, 4320, 120, .74], [36, 4800, 120, .8], [36, 5280, 120, .76], [38, 4320, 120, .8], [38, 5280, 120, .82], [39, 5280, 60, .36],
+                    [46, 4080, 60, .5], [46, 4560, 60, .5], [46, 5040, 60, .5],
+                    [36, 5760, 120, .8], [49, 5760, 480, .7], [35, 6720, 480, .5], [42, 6720, 60, .14]]),
+                phrase('demo-bass-intro', 'bass-sub', [[45, 0, 1800, .45], [45, 1920, 1800, .48], [45, 3840, 1800, .5], [43, 5760, 1440, .52], [45, 7200, 480, .5]]),
+                phrase('demo-bass-verse', 'bass-sub', [
+                    [45, 0, 360, .68], [45, 720, 240, .52], [57, 1200, 240, .56], [45, 1440, 240, .5], [40, 1680, 240, .46],
+                    [41, 1920, 360, .66], [41, 2640, 240, .52], [53, 3120, 240, .55], [41, 3360, 240, .5], [43, 3600, 240, .48],
+                    [36, 3840, 360, .68], [36, 4560, 240, .52], [48, 5040, 240, .56], [36, 5280, 240, .5], [38, 5520, 240, .46],
+                    [43, 5760, 360, .7], [43, 6480, 240, .52], [55, 6960, 240, .58], [43, 7200, 240, .52], [44, 7440, 240, .48]]),
+                phrase('demo-bass-build', 'bass-sub', [
+                    [38, 0, 220, .56], [38, 240, 220, .44], [38, 480, 220, .56], [50, 720, 220, .6], [38, 960, 220, .58], [38, 1200, 220, .44], [38, 1440, 220, .6], [50, 1680, 220, .62],
+                    [40, 1920, 220, .6], [40, 2160, 220, .48], [40, 2400, 220, .6], [52, 2640, 220, .64], [40, 2880, 220, .62], [40, 3120, 220, .48], [40, 3360, 220, .64], [52, 3600, 220, .66],
+                    [41, 3840, 220, .64], [41, 4080, 220, .52], [41, 4320, 220, .64], [53, 4560, 220, .68], [41, 4800, 220, .66], [41, 5040, 220, .52], [41, 5280, 220, .68], [53, 5520, 220, .7],
+                    [40, 5760, 220, .66], [40, 6000, 220, .52], [52, 6240, 220, .64], [40, 6480, 220, .7], [40, 6720, 220, .54], [40, 6960, 220, .72], [40, 7200, 220, .76], [40, 7440, 120, .74], [44, 7560, 120, .8]]),
+                phrase('demo-bass-chorus', 'bass-sub', [
+                    [45, 0, 220, .72], [45, 240, 220, .5], [57, 480, 220, .64], [45, 720, 220, .5], [45, 960, 220, .68], [45, 1200, 220, .5], [57, 1440, 220, .62], [57, 1680, 220, .55],
+                    [41, 1920, 220, .7], [41, 2160, 220, .5], [53, 2400, 220, .62], [41, 2640, 220, .5], [41, 2880, 220, .68], [41, 3120, 220, .5], [53, 3360, 220, .6], [53, 3600, 220, .54],
+                    [36, 3840, 220, .7], [36, 4080, 220, .5], [48, 4320, 220, .62], [36, 4560, 220, .5], [36, 4800, 220, .66], [36, 5040, 220, .5], [48, 5280, 220, .6], [48, 5520, 220, .55],
+                    [43, 5760, 220, .72], [43, 6000, 220, .5], [55, 6240, 220, .64], [43, 6480, 220, .5], [43, 6720, 220, .68], [43, 6960, 220, .52],
+                    [55, 7200, 120, .58], [44, 7320, 120, .6], [45, 7440, 120, .68]]),
+                phrase('demo-bass-break', 'bass-sub', [
+                    [41, 0, 1800, .42], [43, 1920, 1800, .44],
+                    [40, 3840, 220, .52], [40, 4080, 220, .44], [40, 4320, 220, .56], [40, 4560, 220, .44], [40, 4800, 220, .52], [40, 5040, 220, .44], [52, 5280, 220, .56], [40, 5520, 220, .48],
+                    [45, 5760, 220, .58], [45, 6000, 220, .48], [45, 6240, 220, .6], [45, 6480, 220, .48], [45, 6720, 220, .6], [45, 6960, 220, .52], [45, 7200, 220, .62], [45, 7440, 220, .56]]),
+                phrase('demo-bass-final', 'bass-sub', [
+                    [41, 0, 220, .74], [41, 240, 220, .52], [53, 480, 220, .66], [41, 720, 220, .52], [41, 960, 220, .7], [41, 1200, 220, .52], [53, 1440, 220, .64], [53, 1680, 220, .58],
+                    [43, 1920, 220, .74], [43, 2160, 220, .52], [55, 2400, 220, .66], [43, 2640, 220, .52], [43, 2880, 220, .7], [43, 3120, 220, .52],
+                    [43, 3240, 120, .56], [55, 3360, 120, .58], [55, 3480, 120, .6], [44, 3600, 120, .62], [45, 3720, 120, .68],
+                    [45, 3840, 220, .76], [45, 4080, 220, .54], [57, 4320, 220, .68], [45, 4560, 220, .54], [45, 4800, 220, .72], [45, 5040, 220, .54], [57, 5280, 220, .66], [57, 5520, 220, .6],
+                    [45, 5760, 1900, .74]]),
+                phrase('demo-lead-verse', 'lead-supersaw', [
+                    [76, 0, 240, .55], [74, 240, 240, .46], [72, 480, 480, .56], [69, 1440, 360, .47],
+                    [72, 1920, 240, .5], [74, 2160, 240, .48], [76, 2400, 720, .6],
+                    [79, 3840, 240, .52], [76, 4080, 240, .46], [74, 4320, 480, .56], [72, 4800, 480, .5], [71, 5280, 480, .52],
+                    [71, 5760, 720, .55], [74, 6480, 240, .46], [76, 6720, 720, .58]]),
+                phrase('demo-lead-build', 'lead-supersaw', [
+                    [74, 0, 240, .5], [77, 240, 240, .52], [81, 480, 480, .6], [77, 1200, 240, .5], [74, 1440, 360, .48],
+                    [76, 1920, 240, .52], [79, 2160, 240, .54], [83, 2400, 480, .62], [79, 3120, 240, .52], [76, 3360, 360, .5],
+                    [77, 3840, 240, .55], [81, 4080, 240, .56], [84, 4320, 960, .66],
+                    [80, 5760, 360, .6], [83, 6120, 240, .58], [86, 6480, 720, .68], [76, 7200, 120, .56], [80, 7560, 120, .72]]),
+                phrase('demo-lead-hook', 'lead-supersaw', [
+                    [81, 240, 720, .72], [79, 1200, 240, .55], [76, 1440, 300, .6], [74, 1800, 120, .52],
+                    [77, 2160, 720, .68], [72, 3120, 240, .52], [74, 3360, 300, .56], [76, 3720, 120, .54],
+                    [76, 3840, 240, .62], [79, 4080, 240, .58], [81, 4320, 480, .7], [84, 4800, 240, .66], [81, 5040, 240, .6], [79, 5280, 240, .58], [76, 5520, 240, .6],
+                    [74, 5760, 240, .56], [76, 6000, 240, .54], [79, 6240, 240, .58], [71, 6480, 720, .6], [76, 7200, 120, .56], [80, 7560, 120, .7]]),
+                phrase('demo-lead-breath', 'lead-supersaw', [[76, 960, 720, .44], [74, 1680, 240, .4]], 1),
+                phrase('demo-lead-final', 'lead-supersaw', [
+                    [77, 240, 720, .7], [76, 1200, 240, .54], [74, 1440, 300, .58], [76, 1800, 120, .56],
+                    [79, 2160, 720, .7], [76, 3120, 240, .55], [74, 3360, 300, .58], [76, 3600, 120, .56], [80, 3720, 120, .68],
+                    [81, 4080, 720, .74], [84, 4800, 240, .68], [81, 5040, 240, .62], [79, 5280, 240, .6], [76, 5520, 240, .62],
+                    [84, 5760, 720, .7], [81, 6480, 1200, .78]]),
+                phrase('demo-pads-cycle', 'pad-warm', [
+                    ...chord(0, [57, 60, 64, 71], [.4, .34, .36, .3]), ...chord(1920, [53, 60, 64, 69], [.38, .33, .35, .3]),
+                    ...chord(3840, [55, 60, 64, 69], [.38, .33, .35, .31]), ...chord(5760, [55, 59, 62, 69], [.4, .34, .35, .31])]),
+                phrase('demo-pads-chorus', 'pad-warm', [
+                    ...chord(0, [57, 60, 64, 71], [.46, .4, .42, .36]), ...chord(1920, [53, 60, 64, 69], [.44, .39, .41, .36]),
+                    ...chord(3840, [55, 60, 64, 69], [.44, .39, .41, .37]), ...chord(5760, [55, 59, 62, 69], [.46, .4, .41, .37])]),
+                phrase('demo-pads-build', 'pad-warm', [
+                    ...chord(0, [57, 60, 62, 65], [.4, .35, .36, .34]), ...chord(1920, [55, 59, 62, 64], [.42, .36, .37, .35]),
+                    ...chord(3840, [53, 60, 64, 69], [.44, .38, .4, .38]), ...chord(5760, [56, 59, 64, 68], [.46, .4, .42, .4])]),
+                phrase('demo-pads-break', 'pad-warm', [
+                    ...chord(0, [53, 60, 64, 69], [.38, .34, .36, .34]), ...chord(1920, [55, 59, 62, 69], [.38, .34, .35, .33]),
+                    ...chord(3840, [52, 55, 59, 64], [.38, .34, .36, .34]), ...chord(5760, [57, 60, 64, 71], [.4, .36, .38, .36])]),
+                phrase('demo-pads-final', 'pad-warm', [
+                    ...chord(0, [53, 60, 64, 69], [.46, .4, .42, .4]), ...chord(1920, [55, 59, 62, 69], [.46, .4, .42, .4]),
+                    ...chord(3840, [57, 60, 64, 71], [.48, .42, .44, .42]), ...chord(5760, [60, 64, 69, 71], [.5, .44, .46, .44])]),
+                phrase('demo-keys-intro', 'key-electric-piano', [
+                    [64, 0, 480, .44], [69, 480, 480, .38], [71, 960, 480, .46], [72, 1440, 480, .4],
+                    [65, 1920, 480, .42], [69, 2400, 480, .38], [72, 2880, 480, .44], [76, 3360, 480, .46],
+                    [64, 3840, 480, .42], [67, 4320, 480, .38], [72, 4800, 480, .44], [74, 5280, 480, .42],
+                    [62, 5760, 480, .42], [67, 6240, 480, .38], [71, 6720, 480, .44], [69, 7200, 480, .38]]),
+                phrase('demo-keys-verse', 'key-electric-piano', [
+                    [60, 240, 240, .4], [64, 240, 240, .36], [69, 240, 240, .38], [60, 1200, 240, .42], [64, 1200, 240, .38], [69, 1200, 240, .4],
+                    [60, 2160, 240, .4], [65, 2160, 240, .36], [69, 2160, 240, .38], [60, 3120, 240, .42], [65, 3120, 240, .38], [69, 3120, 240, .4],
+                    [60, 4080, 240, .4], [64, 4080, 240, .36], [67, 4080, 240, .38], [60, 5040, 240, .42], [64, 5040, 240, .38], [67, 5040, 240, .4],
+                    [59, 6000, 240, .4], [62, 6000, 240, .36], [67, 6000, 240, .38], [59, 6960, 240, .42], [62, 6960, 240, .38], [67, 6960, 240, .4]]),
+                phrase('demo-keys-build', 'key-electric-piano', [
+                    [57, 0, 200, .36], [62, 0, 200, .3], [65, 0, 200, .32], [57, 480, 200, .36], [62, 480, 200, .3], [65, 480, 200, .32], [57, 960, 200, .36], [62, 960, 200, .3], [65, 960, 200, .32], [57, 1440, 200, .36], [62, 1440, 200, .3], [65, 1440, 200, .32],
+                    [55, 1920, 200, .4], [59, 1920, 200, .34], [64, 1920, 200, .36], [55, 2400, 200, .4], [59, 2400, 200, .34], [64, 2400, 200, .36], [55, 2880, 200, .4], [59, 2880, 200, .34], [64, 2880, 200, .36], [55, 3360, 200, .4], [59, 3360, 200, .34], [64, 3360, 200, .36],
+                    [57, 3840, 200, .46], [60, 3840, 200, .4], [65, 3840, 200, .42], [57, 4320, 200, .46], [60, 4320, 200, .4], [65, 4320, 200, .42], [57, 4800, 200, .46], [60, 4800, 200, .4], [65, 4800, 200, .42], [57, 5280, 200, .46], [60, 5280, 200, .4], [65, 5280, 200, .42],
+                    [56, 5760, 200, .5], [59, 5760, 200, .44], [64, 5760, 200, .48], [56, 6240, 200, .5], [59, 6240, 200, .44], [64, 6240, 200, .48], [56, 6720, 200, .54], [59, 6720, 200, .46], [64, 6720, 200, .52], [56, 7200, 200, .56], [59, 7200, 200, .48], [64, 7200, 200, .54], [56, 7440, 100, .58], [59, 7440, 100, .5], [64, 7440, 100, .56]]),
+                phrase('demo-keys-chorus', 'key-electric-piano', [
+                    ...[57, 60, 64, 69, 71, 69, 64, 60].map((pitch, i) => [pitch, i * 240, 200, [.4, .3, .32, .36, .44, .36, .32, .3][i]]),
+                    ...[53, 57, 60, 64, 69, 64, 60, 57].map((pitch, i) => [pitch, 1920 + i * 240, 200, [.4, .3, .32, .36, .44, .36, .32, .3][i]]),
+                    ...[55, 60, 64, 67, 71, 67, 64, 60].map((pitch, i) => [pitch, 3840 + i * 240, 200, [.4, .3, .32, .36, .44, .36, .32, .3][i]]),
+                    ...[55, 59, 62, 67, 71, 67, 62, 59].map((pitch, i) => [pitch, 5760 + i * 240, 200, [.4, .3, .32, .36, .44, .36, .32, .3][i]])]),
+                phrase('demo-keys-break', 'key-electric-piano', [
+                    [53, 0, 480, .3], [57, 480, 480, .28], [60, 960, 480, .3], [64, 1440, 480, .3],
+                    [55, 1920, 480, .3], [59, 2400, 480, .28], [62, 2880, 480, .3], [67, 3360, 480, .3],
+                    [52, 3840, 480, .3], [55, 4320, 480, .28], [59, 4800, 480, .3], [64, 5280, 480, .3],
+                    [57, 5760, 480, .32], [60, 6240, 480, .3], [64, 6720, 480, .32], [69, 7200, 480, .32]]),
+                phrase('demo-keys-final', 'key-electric-piano', [
+                    ...[53, 57, 60, 65, 69, 65, 60, 57].map((pitch, i) => [pitch, i * 240, 200, [.42, .32, .34, .38, .46, .38, .34, .32][i]]),
+                    ...[55, 59, 62, 67, 71, 67, 62, 59].map((pitch, i) => [pitch, 1920 + i * 240, 200, [.42, .32, .34, .38, .46, .38, .34, .32][i]]),
+                    ...[57, 60, 64, 69, 72, 69, 64, 60].map((pitch, i) => [pitch, 3840 + i * 240, 200, [.42, .32, .34, .38, .46, .38, .34, .32][i]]),
+                    [57, 5760, 1680, .36], [60, 5820, 1620, .34], [64, 5880, 1560, .32], [71, 5940, 1500, .3]])
+            ];
+        }
+
+        // A bar range, 0-based and exclusive on the right.
+        function span(from, to) {
+            const bars = [];
+            for (let bar = from; bar < to; bar++) bars.push(bar);
+            return bars;
+        }
+
+        // Every arrangement — the showcase demo and the three templates — is built
+        // from the same declarative plan, so the arrangement stays reviewable data
+        // instead of hand-built state.
+        function arrangement(name, tempo, plan) {
+            const project = create(name);
+            project.tempo = tempo;
+            const tracks = plan.tracks.map(entry => {
+                const track = addTrack(project, entry.instrument);
+                track.name = entry.name;
+                track.pan = entry.pan || 0;
+                track.volume = entry.volume === undefined ? 0.8 : entry.volume;
+                track.params = { ...track.params, ...(entry.params || {}) };
+                if (entry.inserts) track.fx = { inserts: entry.inserts.map(spec => insertSpec(spec.type, spec)) };
+                return track;
+            });
+            const lookup = plan.lookup || patternById;
+            plan.sections.forEach(section => {
+                const track = tracks[section.track];
+                const source = lookup(section.pattern);
+                if (!source) return;
+                section.bars.forEach(bar => {
+                    const clip = cloneClip(source.clip, bar * BAR);
+                    if (section.velocity) clip.notes.forEach(note => { note.velocity = Math.min(1, note.velocity * section.velocity); });
+                    track.clips.push(clip);
+                });
+            });
+            project.loop = { enabled: true, start: 0, end: BAR * plan.bars };
+            (plan.scenes || []).forEach(scene => {
+                project.scenes.push({ id: randomId('scene'), name: scene.name, start: scene.start * BAR, end: scene.end * BAR });
+            });
+            (plan.automation || []).forEach(entry => {
+                const track = tracks[entry.track];
+                track.automation = entry.points.map(point => ({ tick: point[0] * BAR, parameter: entry.parameter, value: point[1] }));
+            });
+            if (plan.master) project.master = { ...project.master, ...plan.master };
+            return validate(project);
+        }
+
+        // The showcase arranges composed four-bar phrases into a synthwave song.
+        function demo() {
+            const phrases = demoPhrases();
+            return arrangement('Neon Sketch', 112, {
+                bars: 32,
+                tracks: [
+                    { name: 'Drums', instrument: 'drums-kit', volume: 0.78, pan: 0, params: { tone: 0.78, resonance: 0.1, drive: 0.22, attack: 0.002, release: 0.12, reverb: 0.04, delay: 0 }, inserts: [{ type: 'softclip', mix: 0.35, drive: 0.3 }] },
+                    { name: 'Bass', instrument: instrumentFor('bass-sub','bass',0), volume: 0.5, pan: -0.06, params: { tone: 0.44, resonance: 0.36, drive: 0.28, attack: 0.004, release: 0.14, reverb: 0.03, delay: 0.04 }, inserts: [{ type: 'eq3', mix: 1, low: 2.5, mid: -1.5, high: 0, freq: 900 }] },
+                    { name: 'Lead', instrument: instrumentFor('lead-supersaw','leads',10), volume: 0.55, pan: 0.24, params: { tone: 0.7, resonance: 0.26, drive: 0.22, attack: 0.008, release: 0.2, reverb: 0.2, delay: 0.2 }, inserts: [{ type: 'delay', mix: 0.2, time: 0.402, feedback: 0.3 }] },
+                    { name: 'Pads', instrument: instrumentFor('pad-warm','pads',0), volume: 0.45, pan: 0.2, params: { tone: 0.56, resonance: 0.18, drive: 0.05, attack: 0.3, release: 0.7, reverb: 0.38, delay: 0.12 }, inserts: [{ type: 'chorus', mix: 0.42, rate: 0.6, depth: 0.4 }] },
+                    { name: 'Keys', instrument: instrumentFor('key-electric-piano','keys',0), volume: 0.5, pan: -0.26, params: { tone: 0.72, resonance: 0.12, drive: 0.08, attack: 0.004, release: 0.24, reverb: 0.22, delay: 0.14 }, inserts: [{ type: 'tremolo', mix: 0.18, rate: 5.5, depth: 0.3 }] }
+                ],
+                sections: [
+                    { track: 0, pattern: 'demo-drums-intro', bars: [0] },
+                    { track: 0, pattern: 'demo-drums-verse', bars: [4, 8] },
+                    { track: 0, pattern: 'demo-drums-build', bars: [12] },
+                    { track: 0, pattern: 'demo-drums-chorus', bars: [16, 20] },
+                    { track: 0, pattern: 'demo-drums-break', bars: [24], velocity: 0.55 },
+                    { track: 0, pattern: 'demo-drums-final', bars: [28] },
+                    { track: 1, pattern: 'demo-bass-intro', bars: [0], velocity: 0.9 },
+                    { track: 1, pattern: 'demo-bass-verse', bars: [4, 8], velocity: 0.95 },
+                    { track: 1, pattern: 'demo-bass-build', bars: [12] },
+                    { track: 1, pattern: 'demo-bass-chorus', bars: [16, 20] },
+                    { track: 1, pattern: 'demo-bass-break', bars: [24], velocity: 0.75 },
+                    { track: 1, pattern: 'demo-bass-final', bars: [28] },
+                    { track: 2, pattern: 'demo-lead-verse', bars: [8], velocity: 0.85 },
+                    { track: 2, pattern: 'demo-lead-build', bars: [12] },
+                    { track: 2, pattern: 'demo-lead-hook', bars: [16, 20] },
+                    { track: 2, pattern: 'demo-lead-breath', bars: [27], velocity: 0.55 },
+                    { track: 2, pattern: 'demo-lead-final', bars: [28] },
+                    { track: 3, pattern: 'demo-pads-cycle', bars: [0] },
+                    { track: 3, pattern: 'demo-pads-cycle', bars: [4, 8], velocity: 0.85 },
+                    { track: 3, pattern: 'demo-pads-build', bars: [12] },
+                    { track: 3, pattern: 'demo-pads-chorus', bars: [16, 20] },
+                    { track: 3, pattern: 'demo-pads-break', bars: [24] },
+                    { track: 3, pattern: 'demo-pads-final', bars: [28] },
+                    { track: 4, pattern: 'demo-keys-intro', bars: [0], velocity: 0.9 },
+                    { track: 4, pattern: 'demo-keys-verse', bars: [4, 8], velocity: 0.9 },
+                    { track: 4, pattern: 'demo-keys-build', bars: [12] },
+                    { track: 4, pattern: 'demo-keys-chorus', bars: [16, 20] },
+                    { track: 4, pattern: 'demo-keys-break', bars: [24], velocity: 0.85 },
+                    { track: 4, pattern: 'demo-keys-final', bars: [28] }
+                ],
+                scenes: [
+                    { name: 'Main', start: 0, end: 24 },
+                    { name: 'Break', start: 24, end: 28 }
+                ],
+                automation: [
+                    { track: 2, parameter: 'tone', points: [[0, 0.48], [8, 0.5], [12, 0.52], [14, 0.72], [15.75, 0.9], [16, 0.84], [24, 0.6], [27.9, 0.55], [28, 0.88], [31.5, 0.7]] },
+                    { track: 3, parameter: 'reverb', points: [[0, 0.38], [23.75, 0.38], [24.25, 0.68], [27.75, 0.64], [28.25, 0.44]] }
+                ],
+                master: { volume: 0.5, low: 1, mid: -1, high: 0.5, threshold: -18, ratio: 6, width: 1.06, plateSize: 0.58, plateDecay: 0.7, echoFeedback: 0.26, echoSync: '1/8' },
+                lookup: id => phrases.find(pattern => pattern.id === id) || patternById(id)
+            });
+        }
+
+        const TEMPLATES = {
+            electronic: {
+                tempo: 124,
+                bars: 16,
+                tracks: [
+                    { name: 'Drums', instrument: 'drums-kit', params: { tone: 0.82, resonance: 0.14, drive: 0.3, attack: 0.002, release: 0.1, reverb: 0.03, delay: 0 }, inserts: [{ type: 'softclip', mix: 0.45, drive: 0.4 }] },
+                    { name: 'Bass', instrument: instrumentFor('bass-acid','bass',2), pan: -0.04, params: { tone: 0.34, resonance: 0.62, drive: 0.4, attack: 0.003, release: 0.1, reverb: 0.02, delay: 0.06 }, inserts: [{ type: 'cabinet', mix: 0.5, model: 2 }] },
+                    { name: 'Lead', instrument: instrumentFor('lead-supersaw','leads',10), pan: 0.2, params: { tone: 0.74, resonance: 0.3, drive: 0.26, attack: 0.01, release: 0.22, reverb: 0.22, delay: 0.22 }, inserts: [{ type: 'eq3', mix: 1, low: -1, mid: 1.5, high: 2, freq: 1400 }] },
+                    { name: 'Pads', instrument: instrumentFor('pad-nebula','pads',11), pan: 0.22, params: { tone: 0.6, resonance: 0.22, drive: 0.08, attack: 0.4, release: 0.8, reverb: 0.4, delay: 0.16 }, inserts: [{ type: 'phaser', mix: 0.4, rate: 0.5, depth: 0.6 }] },
+                    { name: 'Keys', instrument: instrumentFor('key-dx7-tines','keys',11), pan: -0.24, params: { tone: 0.8, resonance: 0.1, drive: 0.1, attack: 0.003, release: 0.26, reverb: 0.24, delay: 0.18 }, inserts: [{ type: 'chorus', mix: 0.36, rate: 0.9 }] }
+                ],
+                sections: [
+                    { track: 0, pattern: 'drums-rock', bars: span(0, 8) },
+                    { track: 0, pattern: 'drums-offbeat', bars: span(8, 12) },
+                    { track: 0, pattern: 'drums-rock', bars: span(12, 16) },
+                    { track: 1, pattern: 'bass-pulse', bars: span(0, 16) },
+                    { track: 2, pattern: 'leads-steps', bars: span(8, 12) },
+                    { track: 2, pattern: 'lead-rise', bars: span(12, 16) },
+                    { track: 3, pattern: 'pads-rise', bars: span(0, 8) },
+                    { track: 3, pattern: 'pads-open', bars: span(8, 16) },
+                    { track: 4, pattern: 'keys-arp16', bars: span(0, 16) }
+                ],
+                master: { volume: 0.78, low: 1, mid: -1.5, high: 1.5, threshold: -10, ratio: 10, width: 1.15, echoSync: '1/16' }
+            },
+            chill: {
+                tempo: 84,
+                bars: 16,
+                tracks: [
+                    { name: 'Drums', instrument: 'drums-kit', volume: 0.6, params: { tone: 0.62, resonance: 0.08, drive: 0.12, attack: 0.004, release: 0.2, reverb: 0.12, delay: 0 }, inserts: [{ type: 'softclip', mix: 0.2, drive: 0.18 }] },
+                    { name: 'Bass', instrument: instrumentFor('bass-sub','bass',0), pan: -0.02, params: { tone: 0.4, resonance: 0.2, drive: 0.16, attack: 0.02, release: 0.3, reverb: 0.06, delay: 0 }, inserts: [] },
+                    { name: 'Lead', instrument: instrumentFor('lead-triangle','leads',3), pan: 0.26, params: { tone: 0.7, resonance: 0.14, drive: 0.06, attack: 0.03, release: 0.4, reverb: 0.34, delay: 0.2 }, inserts: [{ type: 'rotary', mix: 0.34, rate: 1.1, depth: 0.5 }] },
+                    { name: 'Pads', instrument: instrumentFor('pad-dream','pads',6), pan: 0.18, params: { tone: 0.54, resonance: 0.14, drive: 0.04, attack: 0.6, release: 1, reverb: 0.5, delay: 0.16 }, inserts: [{ type: 'chorus', mix: 0.45, rate: 0.35, depth: 0.5 }] },
+                    { name: 'Keys', instrument: instrumentFor('key-marimba','keys',5), pan: -0.22, params: { tone: 0.78, resonance: 0.1, drive: 0.04, attack: 0.004, release: 0.32, reverb: 0.26, delay: 0.1 }, inserts: [] }
+                ],
+                sections: [
+                    { track: 0, pattern: 'drums-offbeat', bars: span(0, 16) },
+                    { track: 1, pattern: 'bass-octaves', bars: span(0, 16) },
+                    { track: 2, pattern: 'leads-echo', bars: span(8, 16) },
+                    { track: 3, pattern: 'pads-open', bars: span(0, 16) },
+                    { track: 4, pattern: 'keys-arpeggio', bars: span(0, 8) },
+                    { track: 4, pattern: 'keys-chords', bars: span(8, 16) }
+                ],
+                master: { volume: 0.82, low: 2, mid: -1, high: 0.5, threshold: -14, ratio: 6, width: 1.08, plateSize: 0.66, plateDecay: 0.76, echoFeedback: 0.2, echoSync: '1/8' }
+            },
+            retro: {
+                tempo: 108,
+                bars: 16,
+                tracks: [
+                    { name: 'Drums', instrument: 'drums-kit', params: { tone: 0.74, resonance: 0.2, drive: 0.26, attack: 0.002, release: 0.12, reverb: 0.06, delay: 0 }, inserts: [{ type: 'bitcrush', mix: 0.12, bits: 9 }] },
+                    { name: 'Bass', instrument: instrumentFor('bass-round','bass',1), pan: -0.05, params: { tone: 0.5, resonance: 0.3, drive: 0.24, attack: 0.01, release: 0.16, reverb: 0.05, delay: 0.04 }, inserts: [{ type: 'cabinet', mix: 0.42, model: 3 }] },
+                    { name: 'Lead', instrument: instrumentFor('lead-pwm','leads',11), pan: 0.22, params: { tone: 0.62, resonance: 0.34, drive: 0.24, attack: 0.008, release: 0.18, reverb: 0.2, delay: 0.2 }, inserts: [{ type: 'phaser', mix: 0.3, rate: 0.7, depth: 0.55 }] },
+                    { name: 'Pads', instrument: instrumentFor('pad-analog','pads',7), pan: 0.24, params: { tone: 0.5, resonance: 0.16, drive: 0.1, attack: 0.24, release: 0.6, reverb: 0.32, delay: 0.14 }, inserts: [{ type: 'chorus', mix: 0.52, rate: 0.85, depth: 0.45 }] },
+                    { name: 'Keys', instrument: instrumentFor('key-wurli','keys',10), pan: -0.2, params: { tone: 0.7, resonance: 0.18, drive: 0.2, attack: 0.004, release: 0.28, reverb: 0.2, delay: 0.12 }, inserts: [{ type: 'tremolo', mix: 0.22, rate: 4.2, depth: 0.35 }] }
+                ],
+                sections: [
+                    { track: 0, pattern: 'drums-rock', bars: span(0, 16) },
+                    { track: 1, pattern: 'bass-octaves', bars: span(0, 16) },
+                    { track: 2, pattern: 'leads-steps', bars: span(8, 16) },
+                    { track: 3, pattern: 'pads-rise', bars: span(4, 16) },
+                    { track: 4, pattern: 'keys-chords', bars: span(0, 8) },
+                    { track: 4, pattern: 'keys-arpeggio', bars: span(8, 16) }
+                ],
+                master: { volume: 0.8, low: 1.5, mid: 0.5, high: -1, threshold: -8, ratio: 12, width: 1.04, plateSize: 0.5, plateDecay: 0.68, echoFeedback: 0.24, echoSync: '1/8' }
+            }
+        };
+
+        function template(style, name) {
+            const plan = TEMPLATES[style] || TEMPLATES.electronic;
+            return arrangement(name || style, plan.tempo, plan);
+        }
+
+        return { demo, template };
+    }
+
+    return { createDemoSongs };
+});
+```
+
+3c. Free-identifier check on the new file (it needs `acorn` from `node_modules`; if the output is `Cannot find module`, skip this step, because the golden check in Step 4 fails with a ReferenceError for any missing binding):
+
+```powershell
+Set-Location C:\Users\Andi\Documents\repo\AuraGo; node C:\disposable\speech\p4\demo-free-ids.cjs
+```
+
+Expected: `free: Array Math undefined`. Any other name is a binding that must be added to the destructuring line.
+
+3d. Replace the block in the model. `split-demo.mjs` finds the block by its first and last line, compares it with the code inside `createDemoSongs()` (the new file with four spaces removed) and stops on any difference. It keeps the model's CRLF line endings:
+
+```powershell
+Set-Location C:\Users\Andi\Documents\repo\AuraGo; node C:\disposable\speech\p4\split-demo.mjs; (Get-Content ui\js\desktop\apps\synth-studio-model.js).Count; (Select-String -Path ui\js\desktop\apps\synth-studio-model.js -Pattern '^    return \{ PPQ, BAR' | Select-Object -ExpandProperty LineNumber)
+```
+
+Expected: `split-demo: moved 328 lines; the model now has 794 lines`, then `793` (the script counts the empty piece after the last line break) and `792`.
+
+The block (L751–L1078) is replaced by exactly these 15 lines:
+
+```js
+    // The showcase song and the three templates live in synth-studio-demo-songs.js, which the loaders list
+    // right after this file. The lookup happens at call time.
+    function demoSongs() {
+        const api = root.SynthStudioDemoSongs;
+        if (!api || typeof api.createDemoSongs !== 'function') throw error('E_DEMO_SONGS', 'The demo songs module (synth-studio-demo-songs.js) is not loaded.');
+        return api.createDemoSongs({ BAR, create, addTrack, validate, cloneClip, insertSpec, patternById, instrumentFor, makePattern, newID: randomId });
+    }
+
+    function demo() {
+        return demoSongs().demo();
+    }
+
+    function template(style, name) {
+        return demoSongs().template(style, name);
+    }
+```
+
+The model's export line is not edited: `demo` and `template` stay in it. `demoSongs` is private.
+
+3e. Loader edits (`apply-demo-edits.mjs loaders`). The two test edits were applied in Step 1e. Every `old` text occurs exactly once in its file; the script stops otherwise.
+
+`ui/js/desktop/core/module-loader.js` :437 and `scripts/test-synth-studio-registration.mjs` :38. Replace:
+
+```js
+'/js/desktop/apps/synth-studio-model.js', '/js/desktop/apps/synth-studio-fx.js'
+```
+
+with:
+
+```js
+'/js/desktop/apps/synth-studio-model.js', '/js/desktop/apps/synth-studio-demo-songs.js', '/js/desktop/apps/synth-studio-fx.js'
+```
+
+`ui/desktop_synth_studio_browser_test.go` :23. Replace:
+
+```go
+"/js/desktop/apps/synth-studio-model.js", "/js/desktop/apps/synth-studio-fx.js"
+```
+
+with:
+
+```go
+"/js/desktop/apps/synth-studio-model.js", "/js/desktop/apps/synth-studio-demo-songs.js", "/js/desktop/apps/synth-studio-fx.js"
+```
+
+`ui/desktop_synth_studio_audio_browser_test.go` :44. Replace:
+
+```html
+<script src="/js/desktop/apps/synth-studio-model.js"></script>
+```
+
+with:
+
+```html
+<script src="/js/desktop/apps/synth-studio-model.js"></script>
+<script src="/js/desktop/apps/synth-studio-demo-songs.js"></script>
+```
+
+Run it:
+
+```powershell
+Set-Location C:\Users\Andi\Documents\repo\AuraGo; node C:\disposable\speech\p4\apply-demo-edits.mjs loaders
+```
+
+Expected: three `edited ...` lines for `module-loader.js` and the two Go files.
+
+The Step 1e edit to `scripts/test-synth-studio-model.js` (already applied) is:
+
+```js
+const Model = loadClassicModule('ui/js/desktop/apps/synth-studio-model.js');
+// The demo songs live in their own file (plan 4 Task 0). The model looks them up on the same global at call time.
+{
+    const songs = loadClassicModule('ui/js/desktop/apps/synth-studio-demo-songs.js');
+    assert.equal(typeof songs.createDemoSongs, 'function', 'the demo songs module exports createDemoSongs');
+    assert.throws(() => Model.demo(), error => error && error.code === 'E_DEMO_SONGS', 'demo() reports a missing demo songs module');
+    assert.throws(() => Model.template('chill'), error => error && error.code === 'E_DEMO_SONGS', 'template() reports a missing demo songs module');
+    runtime.SynthStudioDemoSongs = songs;
+}
+```
+
+It follows the one-line `const Model = ...` it extends, so the model and the demo songs share one realm (`runtime`), which `Model.demo()` (:236, :367, :377) and `Model.template` (:390, :395) use afterwards. The other scripts that load the model (`test-synth-studio-audio-clips.mjs`, `-designer.mjs`, `-export.mjs`, `-recording.mjs`, `-storage.mjs`) never call `demo()` or `template()` (checked with a text search), so they need no change.
+
+- [ ] **Step 4: Run them and see them pass**
+
+Golden check. The after-run loads the new file, writes the second JSON and fails on any difference:
+
+```powershell
+Set-Location C:\Users\Andi\Documents\repo\AuraGo; node C:\disposable\speech\p4\demo-golden.mjs C:\disposable\speech\p4\golden-after.json C:\disposable\speech\p4\golden-before.json; $LASTEXITCODE
+```
+
+Expected: `split model: ...` with the same byte count and sha256 as Step 1c, then `golden match against C:\disposable\speech\p4\golden-before.json` and `0`.
+
+```powershell
+Set-Location C:\Users\Andi\Documents\repo\AuraGo; node scripts/test-synth-studio-model.js; $LASTEXITCODE; node scripts/test-synth-studio-registration.mjs; $LASTEXITCODE; node scripts/test-synth-studio-recording.mjs; $LASTEXITCODE; npm run test:synth-studio; $LASTEXITCODE
+```
+
+Expected: `Synth Studio model/MIDI checks passed.` and `0`; the registration script's normal output and `0`; `Synth Studio recording-boundary checks passed.` and `0`; the chain passes and ends with `0`.
+
+Go: the two edited test files compile and the line budget is green:
+
+```powershell
+Set-Location C:\Users\Andi\Documents\repo\AuraGo; gofmt -l ui\desktop_synth_studio_browser_test.go ui\desktop_synth_studio_audio_browser_test.go; $env:GOCACHE='D:\dev-cache\go-build'; $env:GOTMPDIR='D:\tmp\go-build'; go vet ./ui; $LASTEXITCODE; go test ./ui -run '^TestVirtualDesktopFirstPartyJSFilesStayBelowLineBudget$' -count=1 -v | Select-String -Pattern 'synth-studio|^(--- |ok|FAIL)'
+```
+
+Expected: no gofmt output, `0` from `go vet`, then `--- PASS` and `ok`, with no `synth-studio` line. If the budget test fails, it names other files that grew in other sessions. The model and the new file must not be among them. Note those files in the task report and go on.
+
+The browser tests are run by the controller only. This task changes their script lists, so the controller's final browser run (Task 9) is also the check that the page loads the demo songs file.
+
+- [ ] **Step 5: GitNexus + commit**
+
+Stage the files with the shared-file protocol and this task's marker. Use `git add -- <file>` for the files that were clean in Step 1a. The model hunk is "mixed": its 328 removed lines do not match the marker. They are this task's own lines. Then add the new file.
+
+```powershell
+Set-Location C:\Users\Andi\Documents\repo\AuraGo; git add -- ui/js/desktop/apps/synth-studio-demo-songs.js; git diff --cached --name-only; node C:\Users\Andi\.gitnexus\maintenance\AuraGo\graph\run.cjs detect-changes --scope staged --repo .
+```
+
+Expected: exactly seven paths:
+- `ui/js/desktop/apps/synth-studio-demo-songs.js`;
+- `ui/js/desktop/apps/synth-studio-model.js`;
+- `ui/js/desktop/core/module-loader.js`;
+- `scripts/test-synth-studio-model.js`;
+- `scripts/test-synth-studio-registration.mjs`;
+- `ui/desktop_synth_studio_browser_test.go`;
+- `ui/desktop_synth_studio_audio_browser_test.go`.
+
+Then the change report. It should name `demo` and `template` of the model and the Synth Studio flows that call them; a partial result is expected. Read `git diff --cached -- ui/js/desktop/apps/synth-studio-model.js`: the only `+` lines are the 15 replacement lines. Any other staged `+` or `-` line: run `git restore --staged -- <file>`, stop and report.
+
+```powershell
+Set-Location C:\Users\Andi\Documents\repo\AuraGo; git diff --cached --name-only; git commit -m "refactor(synth-studio): move the demo songs out of the model" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"; $sha = git log -1 --format=%H; git merge-base --is-ancestor $sha HEAD; $LASTEXITCODE
+```
+
+Expected: the same seven paths, the commit summary, then `0`.
 
 ---
 
@@ -470,8 +1323,7 @@ Expected: the same 17 paths, the commit summary, then `0`.
   - `validate` :499, :535–537, :561–563 and :573;
   - `createClip` :630–633;
   - `addTrack` :635–661;
-  - the export at :1105.
-- Modify: `ui/desktop_js_line_budget_test.go` :44.
+  - the export at :792 (after Task 0; Task 0 removed 313 lines from :751 on, so the old :1105 is now :792; every other anchor below :751 is unchanged).
 - Test: `scripts/test-synth-studio-speech.mjs` (`p4Model`).
 
 - [ ] **Step 1: Write the failing test**
@@ -602,12 +1454,6 @@ Set-Location C:\Users\Andi\Documents\repo\AuraGo; node scripts/test-synth-studio
 
 Expected: the output contains `AssertionError [ERR_ASSERTION]: the model exports SPEECH_CHIPS`, then `1`.
 
-```powershell
-Set-Location C:\Users\Andi\Documents\repo\AuraGo; $env:GOCACHE='D:\dev-cache\go-build'; $env:GOTMPDIR='D:\tmp\go-build'; go test ./ui -run '^TestVirtualDesktopFirstPartyJSFilesStayBelowLineBudget$' -count=1 -v | Select-String -Pattern 'synth-studio-model|^(--- |ok|FAIL)'
-```
-
-Expected: `js/desktop/apps/synth-studio-model.js has 1106 lines, want < 1100` (the file is already over the budget), `--- FAIL`, `FAIL`. Other files may be listed too. Note them in the report; they are not part of this plan.
-
 - [ ] **Step 3: Implement**
 
 3a. Impact (before any edit):
@@ -624,7 +1470,7 @@ Set-Location C:\Users\Andi\Documents\repo\AuraGo; foreach ($p in 'M\.validate\('
 
 Expected: non-zero counts for each pattern. Expect HIGH risk for `validate` and `addTrack`. Report the risk and continue.
 
-3b. Shared-file check: `git diff --quiet -- ui/js/desktop/apps/synth-studio-model.js; $LASTEXITCODE` and `git diff --quiet -- ui/desktop_js_line_budget_test.go; $LASTEXITCODE`. Note each result for Step 5.
+3b. Shared-file check: `git diff --quiet -- ui/js/desktop/apps/synth-studio-model.js; $LASTEXITCODE`. Note the result for Step 5. Task 0 has already committed the split, so the model is the 793-line file and the line numbers below (:285 to :663 and the export at :792) are the ones to use.
 
 3c. In `synth-studio-model.js`, `assertInstrument` (:285–286). Replace:
 
@@ -835,7 +1681,7 @@ with:
         if (instrument === 'speech') project.version = 5;
 ```
 
-3l. Export (:1105). Replace:
+3l. Export (:792). Replace:
 
 ```js
     return { PPQ, BAR, SCALES, newID: randomId, create, validate, upgrade, addTrack, defaultParamsFor, defaultInsertsFor, createClip, patterns, patternById, demo, template, events, endTick, clone, cloneClip, history, FX_TYPES, MASTER_DEFAULTS, MAX_INSERTS, insertSpec };
@@ -847,26 +1693,13 @@ with:
     return { PPQ, BAR, SCALES, newID: randomId, create, validate, upgrade, addTrack, defaultParamsFor, defaultInsertsFor, createClip, patterns, patternById, demo, template, events, endTick, clone, cloneClip, history, FX_TYPES, MASTER_DEFAULTS, MAX_INSERTS, insertSpec, SPEECH_CHIPS, SPEECH_DEFAULTS, SPEECH_TEXT_MAX, isSpeechTrack };
 ```
 
-3m. In `ui/desktop_js_line_budget_test.go`, replace :44:
-
-```go
-		filepath.ToSlash(filepath.Join("js", "desktop", "apps", "synth-studio-audio.js")):         true,
-```
-
-with these two lines. The key has the same length as the audio key, so gofmt keeps the alignment:
-
-```go
-		filepath.ToSlash(filepath.Join("js", "desktop", "apps", "synth-studio-audio.js")):         true,
-		filepath.ToSlash(filepath.Join("js", "desktop", "apps", "synth-studio-model.js")):         true, // Retro Speech plan 4 (model v5) grew it further; due a split
-```
-
-3n. Check that the existing backslash-u escape at :225 survived. The output must be `1`:
+3m. Check that the existing backslash-u escape at :225 survived. The output must be `1`:
 
 ```powershell
-Set-Location C:\Users\Andi\Documents\repo\AuraGo; $bs=[char]92; (Select-String -Path ui\js\desktop\apps\synth-studio-model.js -SimpleMatch -Pattern ($bs+'u0000-'+$bs+'u001f'+$bs+'u007f')).Count; gofmt -l ui\desktop_js_line_budget_test.go
+Set-Location C:\Users\Andi\Documents\repo\AuraGo; $bs=[char]92; (Select-String -Path ui\js\desktop\apps\synth-studio-model.js -SimpleMatch -Pattern ($bs+'u0000-'+$bs+'u001f'+$bs+'u007f')).Count
 ```
 
-Expected: `1`, and no gofmt output.
+Expected: `1`.
 
 - [ ] **Step 4: Run it and see it pass**
 
@@ -880,23 +1713,23 @@ Expected: every script in the chain passes (including `synth studio audio clips 
 Set-Location C:\Users\Andi\Documents\repo\AuraGo; $env:GOCACHE='D:\dev-cache\go-build'; $env:GOTMPDIR='D:\tmp\go-build'; go test ./ui -run '^TestVirtualDesktopFirstPartyJSFilesStayBelowLineBudget$' -count=1 -v | Select-String -Pattern 'synth-studio-model|^(--- |ok|FAIL)'
 ```
 
-Expected: no `synth-studio-model` line. The result is `--- PASS` and `ok`, unless other files were already listed in Step 2. In that case it fails only on those files: report them and go on.
+Expected: no `synth-studio-model` line, then `--- PASS` and `ok` (the model has about 870 lines; Task 0 already brought it under 1100). If the test lists other files, Task 0 Step 4 reported them: note them and go on.
 
 - [ ] **Step 5: GitNexus + commit**
 
-Stage `ui/js/desktop/apps/synth-studio-model.js` and `ui/desktop_js_line_budget_test.go` with the shared-file protocol (marker `speech|Speech`). If a file was clean in 3b, use `git add -- <file>`. Then `git add -- scripts/test-synth-studio-speech.mjs`.
+Stage `ui/js/desktop/apps/synth-studio-model.js` with the shared-file protocol (marker `speech|Speech`). If it was clean in 3b, use `git add -- <file>`. Then `git add -- scripts/test-synth-studio-speech.mjs`.
 
 ```powershell
 Set-Location C:\Users\Andi\Documents\repo\AuraGo; git diff --cached --name-only; node C:\Users\Andi\.gitnexus\maintenance\AuraGo\graph\run.cjs detect-changes --scope staged --repo .
 ```
 
-Expected: exactly the three paths, then the change report (partial is expected).
+Expected: exactly the two paths, then the change report (partial is expected).
 
 ```powershell
 Set-Location C:\Users\Andi\Documents\repo\AuraGo; git diff --cached --name-only; git commit -m "feat(speech): project model v5 with speech tracks and clips" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"; $sha = git log -1 --format=%H; git merge-base --is-ancestor $sha HEAD; $LASTEXITCODE
 ```
 
-Expected: the three paths, the commit summary, then `0`.
+Expected: the two paths, the commit summary, then `0`.
 
 ---
 
@@ -1349,6 +2182,7 @@ async function p4Host() {
   p4assert.deepEqual({ ...Host.VOICE_DEFAULTS }, { ...M.SPEECH_DEFAULTS }, 'the host and model voice defaults agree');
   p4assert.ok(Host.versioned('/x.js').startsWith('/x.js?v='), 'versioned adds the build version');
   p4assert.equal(Host.VERSION().dict, 'pending', 'the dictionary is pending before it loads');
+  p4assert.deepEqual(Object.keys(Host.VERSION()), ['engine', 'lexicon', 'text', 'chips', 'ti99', 'score', 'dict'], 'the clip key carries every module version, Lexicon.VERSION included');
 
   // P25 keys.
   const timing = { tempo: 120, ppq: 480 };
@@ -1434,6 +2268,20 @@ async function p4Host() {
   p4assert.equal(clips.state(f.t, f.c, timing), 'ready', 'a failed clip is rendered again by the next prepare');
   clips.close();
 
+  // F3.I4: no note starts inside the clip, so Score.sing returns no voices. The clip is 'empty', not 'failed', and nothing is rendered.
+  const late = Host.createClips({ ...deps, prepareInputs: async (x) => ({ ...(await deps.prepareInputs(x)), voices: [] }) });
+  const lateReady = [], rendersBefore = renders, em = mk();
+  em.c.speech.text = 'late notes';
+  await late.prepare(em.p, (c) => lateReady.push(c.id), 'w7');
+  p4assert.equal(late.state(em.t, em.c, timing), 'empty', 'a clip without voices is empty, not failed');
+  p4assert.equal(late.failed(em.t, em.c, timing), false);
+  p4assert.equal(late.buffer(em.t, em.c, timing), null);
+  p4assert.equal(renders, rendersBefore, 'no render is started for a clip without voices');
+  p4assert.deepEqual(lateReady, [em.c.id], 'onReady still fires, so the clip bar shows the empty message');
+  await late.prepare(em.p, null, 'w7');
+  p4assert.equal(renders, rendersBefore, 'an empty clip is not prepared again');
+  late.close();
+
   // Prune and retain: six versions of one clip; the oldest unused render goes, four stay (KEEP_UNUSED).
   const pr = Host.createClips(deps);
   const releaseA = pr.retain('a');
@@ -1467,6 +2315,31 @@ async function p4Host() {
     copyToChannel(src) { this.data.set(src); }
     getChannelData() { return this.data; }
   }
+  // F3.I1 and F4.B1: the default prepare path hands the parsed units to Score.sing, so a `_` unit stays one slot.
+  {
+    let sung = null;
+    const parsed = { syllables: [{ unit: 0 }, { unit: 0 }], units: [{ text: 'good_night' }] };
+    const restoreUnits = p4Swap({ fetch: fakeFetch,
+      SynthStudioSpeechText: { VERSION: 1, parse: () => parsed },
+      SynthStudioSpeechScore: { VERSION: 1, sing: (a) => { sung = a; return { chip: a.chip, clock: 0, voices: [[{ time: 0, kind: Abi.EV.STOP }]], frames: 4410, trim: 0 }; } } });
+    const HostUnits = p4Load('ui/js/desktop/apps/synth-studio-speech-host.js');
+    const du = HostUnits.createClips({ settle: () => Promise.resolve(),
+      render: async (req) => ({ pcm: new Float32Array(4), frames: req.frames, peak: 0.5 }),
+      makeBuffer: (out) => ({ length: out.frames, numberOfChannels: 1, sampleRate: 44100 }) });
+    try {
+      const un = mk();
+      un.c.speech.text = 'good_night';
+      await du.prepare(un.p, null, 'w6');
+      p4assert.equal(du.state(un.t, un.c, timing), 'ready');
+      p4assert.equal(sung.units, parsed.units, 'Score.sing receives the units of the parse');
+      p4assert.deepEqual([sung.units.length, sung.syllables.length], [1, 2], 'two syllables of one `_` unit stay one slot');
+    } finally {
+      du.close();
+      HostUnits.renderer().close();
+      restoreUnits();
+    }
+  }
+
   let workerRenders = 0;
   const engineMessages = [], renderMessages = [];
   class FlakyWorker {
@@ -1891,7 +2764,7 @@ Create `ui/js/desktop/apps/synth-studio-speech-host.js` with exactly this conten
       if (!Score) throw rsError(10, 0, 'score', 'speech score module not loaded');
       const parsed = await parse(r.text, r.lang);
       const t99 = r.voice.chip === 'ti99' ? await ti99() : null;
-      return Score.sing({ chip: r.voice.chip, syllables: parsed.syllables, notes: r.notes, controllers: r.controllers, voice: r.voice,
+      return Score.sing({ chip: r.voice.chip, syllables: parsed.syllables, units: parsed.units, notes: r.notes, controllers: r.controllers, voice: r.voice,
           timing: { tempo: r.tempo, ppq: r.ppq }, length: r.length, ti99: t99 });
   }
 
@@ -1905,7 +2778,7 @@ Create `ui/js/desktop/apps/synth-studio-speech-host.js` with exactly this conten
       const makeBuffer = typeof d.makeBuffer === 'function' ? d.makeBuffer : (out) => audioBufferOf(out.pcm);
       const settle = typeof d.settle === 'function' ? d.settle : () => dictionary();
       const KEEP_UNUSED = 4; // settled renders no owner references, kept for undo; older ones are dropped
-      const cache = new Map(); // key -> AudioBuffer | 'pending' | 'failed' | 'too_long'; Map order = least recently used first
+      const cache = new Map(); // key -> AudioBuffer | 'pending' | 'failed' | 'too_long' | 'empty'; Map order = least recently used first
       const owners = new Map(); // owner (window id) -> Set of keys its last prepare() referenced
       let queue = Promise.resolve();
       let epoch = 0;
@@ -1938,7 +2811,8 @@ Create `ui/js/desktop/apps/synth-studio-speech-host.js` with exactly this conten
               return cache.get(clipKey(track, clip, timing)) === 'failed';
           },
           // Renders the project's speech clips that are not cached. Empty clips are skipped (P11), clips over
-          // 180 s become 'too_long', failed ones are retried. The clips become everything `owner` references.
+          // 180 s become 'too_long', clips whose notes all start after the clip end (no voices) become 'empty',
+          // failed ones are retried. The clips become everything `owner` references.
           async prepare(project, onReady, owner) {
               try { await settle(); } catch (_err) { /* a failed dictionary is part of the key */ }
               const timing = { tempo: project && project.tempo, ppq: project && project.ppq };
@@ -1970,7 +2844,15 @@ Create `ui/js/desktop/apps/synth-studio-speech-host.js` with exactly this conten
                   for (const [k, r, clip] of todo) {
                       if (epoch !== mine) return;
                       try {
-                          const out = await render(await prepareInputs(r));
+                          const req = await prepareInputs(r);
+                          if (!req || !Array.isArray(req.voices) || req.voices.length === 0) {
+                              // Nothing to sing inside the clip: not a failure, and not worth a render call (the render would answer code 31).
+                              if (epoch !== mine) return;
+                              cache.set(k, 'empty');
+                              if (onReady) onReady(clip);
+                              continue;
+                          }
+                          const out = await render(req);
                           const buf = makeBuffer(out);
                           if (epoch !== mine) return;
                           cache.set(k, buf);
@@ -2318,7 +3200,7 @@ Expected: the reports (UNKNOWN is likely for the data object), then `1`: only th
 .ss-app .ss-rs-lib-icon { display: inline-grid; place-items: center; flex: 0 0 27px; width: 27px; color: var(--ss-accent, inherit); font: 15px monospace; }
 ```
 
-3d. `module-loader.js`. At :436, replace:
+3d. `module-loader.js`. Task 0 already inserted the demo songs script in the middle of :437. The :437 replacement below only touches the end of the line, so it still applies. At :436, replace:
 
 ```js
 '/css/desktop-app-synth-studio-tracker.css', '/css/desktop-app-synth-studio-sid.css'),
@@ -2962,7 +3844,7 @@ with:
             if (String(instrument || '').startsWith('speech-') || (!instrument && (isSpeechTrack(track()) || (!track() && String(selectedInstrument).startsWith('speech-'))))) return;
 ```
 
-3s. `noteOn` (:978). This must stay inline, because the recording test extracts `noteOn` without the helpers. Replace:
+3s. `noteOn` (:978). This must stay inline, because the recording test extracts `noteOn` without the helpers (`scripts/test-synth-studio-recording.mjs` :48-54 builds it into a `with (state)` function, and `state` at :86-107 is the only scope). The edit uses only `t` (a local of `noteOn`) and `audio` (already in that `state`), so it adds no free identifier and the recording test needs no new stub. Plan 4 edits no other function in that test's `names` list. Replace:
 
 ```js
                 note.release = audio.noteOn(t, pitch, velocity);
@@ -3112,7 +3994,7 @@ with:
 <link rel="stylesheet" href="/css/desktop-app-synth-studio-sid.css"><link rel="stylesheet" href="/css/desktop-app-synth-studio-speech.css">
 ```
 
-1c. :23. Replace:
+1c. :23. Task 0 already inserted the demo songs script after the model entry; this replacement touches only the end of the list. Replace:
 
 ```go
 "/js/desktop/bundles/synth-studio-sid.bundle.js", "/js/desktop/apps/synth-studio.js"
@@ -3211,7 +4093,7 @@ Set-Location C:\Users\Andi\Documents\repo\AuraGo; $env:GOCACHE='D:\dev-cache\go-
 ```
 
 Expected:
-- five `--- PASS` lines and `ok`. If the line budget test fails only on files that Task 2 Step 2 already reported, note it and go on;
+- five `--- PASS` lines and `ok`. The line budget test must not name `synth-studio-model.js` or `synth-studio-demo-songs.js`. If it fails only on other files that Task 0 Step 4 already reported, note it and go on;
 - `go vet` prints nothing;
 - the assetpack test prints `ok`.
 
@@ -3245,13 +4127,14 @@ Set-Location C:\Users\Andi\Documents\repo\AuraGo; git diff --cached --name-only;
 
 Expected: the one path, the commit summary, `0`.
 
-After this commit, the reader-agent does one combined review of the nine commits against plan 0 (model contract, 4h, 4j, Arrange acceptance 6) and this plan. Fix only what the review marks as wrong, in one follow-up commit (`fix(speech): plan 4 review`). Do not run a second review loop.
+After this commit, the reader-agent does one combined review of the ten commits (Tasks 0 to 9) against plan 0 (model contract, 4h, 4j, Arrange acceptance 6) and this plan. Fix only what the review marks as wrong, in one follow-up commit (`fix(speech): plan 4 review`). Do not run a second review loop.
 
 ---
 
 ## Self-review
 
 **Spec and plan 0 coverage:**
+- Demo songs split (Task 0): `synth-studio-demo-songs.js` exports `createDemoSongs(M)`; the model keeps `demo()`, `template()` and the private `demoSongs()` (call-time lookup, `E_DEMO_SONGS`); golden JSON before and after (ids removed) is identical; all five loader and test lists load the new file; the line budget gate is green without an allow-list entry.
 - Model v5 contract (Task 2):
   - exports `SPEECH_CHIPS`, `SPEECH_DEFAULTS`, `SPEECH_TEXT_MAX` and `isSpeechTrack`;
   - validate accepts versions 1–5; `create()` stays v3;
@@ -3261,7 +4144,7 @@ After this commit, the reader-agent does one combined review of the nine commits
   - speech tracks count toward the 15 melodic tracks.
 - Audio engine 4j (Task 3): `speechBuffer` in `create` and `renderWav`; `normalizeProject` copies the speech fields; one audio event per clip with notes; buffer choice by instrument; `export.js:146`.
 - MIDI: `approximateGM('speech')` is 54 (Task 4).
-- Host 4h (Task 5): `RATE`, `LIMITS`, `ASSETS`, `versioned`, `VERSION`, `status`, `ready`, `dictionary`, `german`, `ti99`, `parse`, `renderer`, `liveRenderer`, `clipKey` (P25), `createClips` (SID shape, `KEEP_UNUSED` 4, `pending`/`failed`/`too_long`, `empty`, `none`, retry, `retain` and `close`), `clips` and `audioBufferOf`.
+- Host 4h (Task 5): `Score.sing` gets `units: parsed.units` (F3.I1), a clip without voices is `empty` (F3.I4), `RATE`, `LIMITS`, `ASSETS`, `versioned`, `VERSION`, `status`, `ready`, `dictionary`, `german`, `ti99`, `parse`, `renderer`, `liveRenderer`, `clipKey` (P25), `createClips` (SID shape, `KEEP_UNUSED` 4, `pending`/`failed`/`too_long`, `empty`, `none`, retry, `retain` and `close`), `clips` and `audioBufferOf`.
 - Worker protocol: the `init`/`engine`/`render`/`tables` messages and the failure codes match plan 0. Code 21 is retried by the next `prepare`.
 - Arrange (Tasks 6 and 8):
   - D13 label;
@@ -3283,12 +4166,14 @@ After this commit, the reader-agent does one combined review of the nine commits
 - `spHost`, `spRelease`, `spPrepareSeq`, `spShown`, `spDraft`, `speechClipBuffer`, `prepareSpeech`, `scheduleSpeechPrepare`, `renderSpeechClip`, `commitSpeechClip`, `cleanSpeechText`, `speechNotice` and `speechNotices` match between Task 8 Step 3 and `p4App`.
 - `clipAudioBuffer` matches in all three audio call sites.
 - `renderInputs`, `VOICE_DEFAULTS` and `createClips(deps)`, with `settle`, `prepareInputs`, `render` and `makeBuffer`, match between the host and `p4Host`.
+- `createDemoSongs`, `SynthStudioDemoSongs`, `demoSongs` and `E_DEMO_SONGS` match between the new file, the model and the model test.
 - The CSS selectors in `p4Registration` exist in Task 7's stylesheet. The classes used in Task 8 (`ss-rs-cliptext`, `ss-rs-lang`, `ss-rs-tag`, `ss-rs-lib-icon`) exist there too.
 
 **Shared-test safety:**
 - RB-338 strings: `clips?.retain?.(id)`, the `H.clips.prepare(...)` string, `const kinds = new Set(clipRetained);` and the `updatedHistory` regex.
 - SID strings: the release declaration, `sdRelease?.(); sdRelease = null;`, one `let` with `sdRelease`, and the `renderAudioClip`→`loadProject` slice, which only gains code.
-- The recording extraction (an inline `noteOn` check).
+- The recording extraction (an inline `noteOn` check that adds no free identifier; Task 8 Step 3s).
+- The other scripts that load the model never call `demo()` or `template()`, so only the model test and the loader lists needed the new file (Task 0).
 - All stay true. The one assertion that pinned adjacency (SID :1402/:1404) is updated in Task 7.
 
 **No backslash-u:** the document contains none. The p4Editor check builds the escape with `String.fromCharCode(92)`, and the PowerShell checks build it with `[char]92`.
@@ -3297,7 +4182,11 @@ After this commit, the reader-agent does one combined review of the nine commits
 
 **New in plan 4 (not named in plan 0):**
 - Host:
-  - `deps.settle` in `createClips` (default `dictionary()`). Keys are computed after the dictionary settles, so `VERSION().dict` does not flip between prepare and play.
+  - `deps.settle` in `createClips` (default `dictionary()`). Every `cache.set` happens inside `prepare`, and every key it stores is computed after `await settle()`, so `VERSION().dict` does not flip between prepare and play. `buffer`, `state` and `failed` only read: a lookup before the dictionary settles uses `'pending'` and finds nothing, which is correct. A failed dictionary keeps the distinct `'none'`, because the NRL fallback renders differently (F2.I2).
+  - The clip key carries `VERSION().lexicon` (`Lexicon.VERSION`) but no hash of the German rules, so a change to the output of `de-rules.json` must bump `Lexicon.VERSION` (a plan 2 rule; `p4Host` pins the key list).
+  - The clip key reads the voice from the normalized `renderInputs().voice` (canonical key order, defaults filled in). For every validated project that equals plan 0 P25's `track.speech` (F4.M3).
+  - A clip whose `prepareInputs` result has no voices (all notes start after the clip end, plan 3) becomes `'empty'` and is not rendered, instead of failing with code 31 (F3.I4). `onReady` still fires for it.
+  - `defaultPrepareInputs` passes `units: parsed.units` to `Score.sing` (F3.I1), so a `_` unit stays one slot. Plan 6 passes it too; plan 5 uses `liveHead`, `liveTail` and `speak` only.
   - The `status()` fields `dict` and `german`.
   - `VERSION().dict` is `'pending'` before the dictionary loads.
   - `renderer().warm()`.
@@ -3321,14 +4210,16 @@ After this commit, the reader-agent does one combined review of the nine commits
 
 **Behaviour changes in existing tests and UI:**
 - The browser library count goes from 249 to 252.
+- Every loader list of the Synth Studio scripts (module-loader, the registration test, both browser tests) gains `synth-studio-demo-songs.js` right after the model, and the model test loads it into the model's realm (Task 0).
 - The SID loader assertion (:1402/:1404) is rewritten to tolerate the speech scripts.
 - The registration test expects the eight scripts and the stylesheet. Plan 5 must add its bundle there.
 - The global track select (:342) now shows 'RB-338' for audio tracks instead of the raw 'audio', the same as the rail and the mixer.
 
-**User decision:**
-- `synth-studio-model.js` was already 1106 lines (the line-budget test was red before this plan) and grows to about 1150.
-- Task 2 adds it to `knownOversizedContinuations` with a "due a split" comment. This is a guard change; confirm it with the user, or plan a model split.
-- `synth-studio.js` (about 1560 lines, already listed) and the model both stay far above the 800-line target.
+**Model split (decided by the controller):**
+- Task 0 moves the demo songs out, so the model drops from 1106 to 793 lines and to about 870 after Task 2. No allow-list entry is added to `ui/desktop_js_line_budget_test.go`.
+- `synth-studio.js` (about 1560 lines, already listed) stays far above the 800-line target. The new `synth-studio-demo-songs.js` has 350 lines.
+- Task 0 changes no behaviour. If the golden check differs, the move is wrong: do not change the golden check.
+- Plan 6 loads `synth-studio-demo-songs.js` in its realm and page lists (it is already written that way).
 
 **Unverified (check when executing):**
 - The plan 1–3 module APIs as used by the host: `Abi.packEvents`, `Abi.EV.STOP`, `Abi.ROM_BYTES`, `Lexicon.openDictionary(bytes, {})`, `Lexicon.createGerman` (awaited, so sync or async both work), `Text.parse`, `Ti99.validate`/`prepare` and `Score.sing`.

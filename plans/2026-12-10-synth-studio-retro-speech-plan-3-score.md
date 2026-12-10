@@ -870,7 +870,13 @@ async function p3ChipsCheck() {
     A.equal(Chips.foldF0('ti99', 39.9), 79.8); A.equal(Chips.foldF0('al2', 1000.1), 500.05);
     A.equal(Chips.foldF0('sc01', 50), 50); A.equal(Chips.foldF0('sc01', 49), 98);
     // P29 lead scaling, D6 gain interpolation and clamping
-    A.equal(Chips.lead('sc01', 12), Math.round(meas.leadSamples.sc01 / 2));
+    // P29: lead(chip, clock) stays within 88 samples (2 ms) of the lead measured at that clock (leadByClock keys are String(clock), every step).
+    for (const chip of Chips.IDS) {
+        for (let c = -12; c <= 12; c++) {
+            const got = Chips.lead(chip, c), want = meas.leadByClock[chip][String(c)];
+            A.ok(Math.abs(got - want) <= 88, 'lead ' + chip + ' clock ' + c + ': ' + got + ' vs measured ' + want);
+        }
+    }
     A.equal(Chips.lag('al2', 0), 0); A.equal(Chips.lag('sc01', 0), meas.lagSamples.sc01);
     A.equal(Chips.gainDb('al2', 20), meas.gain.al2[0]); A.equal(Chips.gainDb('al2', 5000), meas.gain.al2[10]);
     A.ok(Math.abs(Chips.gainDb('sc01', Math.sqrt(40 * 56.5685)) - (meas.gain.sc01[0] + meas.gain.sc01[1]) / 2) < 1e-6);
@@ -879,7 +885,7 @@ async function p3ChipsCheck() {
         const sylls = p3Word(spec);
         return sylls.map((s, i) => {
             const m = Chips.map(chip, s, ctxOf(sylls, i));
-            return [...m.onset, ...m.nucleus.filter((g) => !g.opt), ...m.offglide, ...m.coda].map((g) => g.name).join(' ');
+            return [...m.onset, ...m.nucleus.filter((g) => !g.opt), ...m.offglide, ...m.coda].map((g) => g.name || g.phone).join(' ');
         }).join(' ');
     };
     // Every phone maps on every chip (onset and coda for consonants; RX only as a coda glide).
@@ -921,6 +927,37 @@ async function p3ChipsCheck() {
     A.equal(spell('sc01', 'AA1 RX').split(' ').pop(), 'UH3'); A.equal(spell('sc01', 'DH AA1').split(' ')[0], 'THV');
     // ti99: stops become closure + burst, diphthongs split
     A.equal(spell('ti99', 'T AY1'), 'SIL T AY IH');
+    // Plan 2 collapses several vowels into one syllable (beau-tiful, hello_world): vowel symbols sit in the onset. No chip throws;
+    // each onset vowel becomes one vowel segment at native length (no glide, no offglide), in the right place.
+    const COLLAPSED = [
+        { onset: ['T', 'AH', 'F'], nucleus: 'AH', coda: ['L'], stress: 0, unit: 0, melisma: false, wordStart: false, wordEnd: true, mark: null },
+        { onset: ['HH', 'AH', 'L', 'OW', 'W'], nucleus: 'ER', coda: ['L', 'D'], stress: 1, unit: 0, melisma: false, wordStart: true, wordEnd: true, mark: null },
+        { onset: ['AH', 'L', 'OW'], nucleus: 'ER', coda: ['L', 'D'], stress: 1, unit: 0, melisma: false, wordStart: true, wordEnd: true, mark: null },
+    ];
+    for (const chip of Chips.IDS) {
+        const lone = (nucleus) => Chips.map(chip, { onset: [], nucleus, coda: [], stress: 0, unit: 0, melisma: false, wordStart: false, wordEnd: false, mark: null },
+            { stress: 0, wordStart: false, wordEnd: false, ti99: model }).nucleus[0];
+        for (const syl of COLLAPSED) {
+            const m = Chips.map(chip, syl, ctxOf([syl], 0));
+            A.ok(m.onset.length >= syl.onset.length, chip + ' onset keeps every symbol');
+            syl.onset.forEach((p) => {
+                if (!P3_VOWELS.has(p)) return;
+                const at = m.onset.findIndex((g) => (chip === 'ti99' ? g.phone === p : g.code === lone(p).code) && g.kind === 'phone');
+                A.ok(at >= 0, chip + ' onset vowel ' + p + ' present');
+                const g = m.onset[at];
+                A.ok(g.ms > 0 && g.voiced !== false, chip + ' onset vowel ' + p + ' is a voiced segment of native length');
+                if (chip === 'ti99') A.equal(g.ms, model.phones[p].ms, 'ti99 onset vowel ' + p + ' keeps its table ms (no glide split)');
+            });
+        }
+        // {onset:[AH, L, OW]}: vowel, then the L segment, then a vowel
+        const hl = Chips.map(chip, COLLAPSED[2], ctxOf([COLLAPSED[2]], 0)).onset;
+        const lName = chip === 'ti99' ? 'L' : chip === 'sc01' ? 'L' : 'LL';
+        const key = (g) => (chip === 'ti99' ? g.phone : g.name);
+        A.equal(key(hl[1]), lName, chip + ' L segment sits after the first onset vowel');
+        A.equal(hl.length, 3, chip + ' AH L OW: three onset segments');
+        A.equal(hl[0].code === undefined ? hl[0].phone : hl[0].code, chip === 'ti99' ? 'AH' : lone('AH').code, chip + ' first onset segment is the AH vowel');
+        A.equal(hl[2].code === undefined ? hl[2].phone : hl[2].code, chip === 'ti99' ? 'OW' : lone('OW').code, chip + ' third onset segment is the OW vowel');
+    }
 }
 ```
 
@@ -1109,6 +1146,12 @@ Create `ui/js/desktop/apps/synth-studio-speech-chips.js`:
         if (STOP_VOICED.includes(p)) return where === 'coda' ? 'PA1' : 'PA2';
         return null;
     }
+    // A vowel symbol outside the nucleus: the first element of the vowel's AL2 allophone (no offglide, never doubled), fallback AX.
+    function al2PlainVowel(p, s) {
+        const seg = Object.assign({}, al2Nucleus(AL2_VOWEL[p] || 'AX', Object.assign({}, s, { nucleus: p, stress: 0, wordStart: false, wordEnd: false })).nucleus[0]);
+        delete seg.opt;
+        return seg;
+    }
     function mapAl2(syl, ctx) {
         const s = norm(syl, ctx);
         const prev = ctx && ctx.prev && !ctx.prev.melisma ? norm(ctx.prev) : null;
@@ -1120,6 +1163,8 @@ Create `ui/js/desktop/apps/synth-studio-speech-chips.js`:
         const out = { onset: [], nucleus: vn.nucleus, offglide: vn.offglide.concat(glide ? [al2Seg('AX')] : []), coda: [] };
         const sc = Object.assign({}, s, { coda });
         const put = (list, where, dest) => list.forEach((p, i) => {
+            // Plan 2 collapses several vowels into one syllable, so a vowel symbol can sit in an onset: native length, no offglide.
+            if (AL2_VOWEL[p]) { dest.push(al2PlainVowel(p, sc)); return; }
             const cl = al2Closure(p, where);
             if (cl && closureBefore(sc, where, i, prev)) dest.push(al2Seg(cl, 'closure'));
             for (const n of al2Consonant(p, where, i, list, sc, v.name)) dest.push(al2Seg(n));
@@ -1164,6 +1209,8 @@ Create `ui/js/desktop/apps/synth-studio-speech-chips.js`:
         if (glide) out.offglide.push(scSeg('UH3'));
         const sc = Object.assign({}, s, { coda });
         const put = (list, where, dest) => list.forEach((p, i) => {
+            // A vowel symbol outside the nucleus (plan 2 collapse, RX included): the short variant, native length, no glide.
+            if (SC01_VOWEL[p]) { dest.push(scSeg(scVariant(SC01_VOWEL[p], 0))); return; }
             if ((STOP_UNVOICED.includes(p) || STOP_VOICED.includes(p)) && closureBefore(sc, where, i, prev)) dest.push(scSeg('PA0', 'closure'));
             if (!SC01_CONS[p]) throw new Error('speech chips: no SC-01 mapping for ' + p);
             dest.push(scSeg(SC01_CONS[p]));
@@ -1534,10 +1581,16 @@ async function p3LayoutCheck() {
     v = lay(parsed.syllables, [[0, 480, 60], [480, 480, 62]], { units: parsed.units }).voices[0];
     A.deepEqual(v.map((n) => n.syl), plain);
     // '_' joins a unit onto one note (units[].text holds '_')
+    // The trailing syllable has its own unit, so slotsOf cannot merge it into the joined slot.
     const G1 = syl(['G'], 'UH', ['D'], { wordEnd: true }), N1 = syl(['N'], 'AY', ['T'], { wordStart: true });
-    v = lay([G1, N1, A1], [[0, 960, 60], [960, 480, 62]], { units: [{ text: 'good_night' }] }).voices[0];
+    const A2 = syl(['B'], 'AA', [], { unit: 1 });
+    v = lay([G1, N1, A2], [[0, 960, 60], [960, 480, 62]], { units: [{ text: 'good_night' }, { text: 'ah' }] }).voices[0];
     A.equal(v.length, 3, 'two sub-notes on the joined note, then the next syllable');
-    A.equal(v[0].syl, G1); A.equal(v[1].syl, N1); A.equal(v[0].t1, v[1].t0); A.equal(v[1].t1, Math.round(960 * 45.9375)); A.equal(v[2].syl, A1);
+    A.equal(v[0].syl, G1); A.equal(v[1].syl, N1); A.equal(v[0].t1, v[1].t0); A.equal(v[1].t1, Math.round(960 * 45.9375)); A.equal(v[2].syl, A2);
+    // Plan 2's real shape: one collapsed syllable per '_' unit (earlier vowels sit in the onset). It sings on one note, and the next unit gets the next note.
+    const GN = syl(['G', 'UH', 'D', 'N'], 'AY', ['T']), B2 = syl(['D'], 'IY', [], { unit: 1 });
+    v = lay([GN, B2], [[0, 960, 60], [960, 480, 62]], { units: [{ text: 'good_night' }, { text: 'dee' }] }).voices[0];
+    A.equal(v.length, 2, 'a collapsed joined unit is one note'); A.equal(v[0].syl, GN); A.equal(v[1].syl, B2);
     // chords: up to 4 voices, the highest kept, one syllable for the chord
     const ch = lay([A1, B1], [[0, 480, 60], [0, 480, 64], [0, 480, 67], [0, 480, 72], [0, 480, 76], [480, 480, 60]]);
     A.equal(ch.voices.length, 4); A.equal(ch.voices[0][0].pitch, 76); A.equal(ch.voices[3][0].pitch, 64);
@@ -1603,6 +1656,14 @@ async function p3EngineCheck() {
                 A.ok(Math.abs(on - t0) <= 220.5, chip + ' ' + hz + ' Hz: onset ' + on + ' vs ' + t0);
             }
         }
+        // P29: the clock scales the lead; the trim equals Chips.lead(chip, clock) and the utterance start stays within +-5 ms at every clock step
+        for (let c = -12; c <= 12; c++) {
+            const outc = Score.sing({ chip, syllables: [], notes: [{ start: 0, duration: 1440, pitch: p3Pitch(110), velocity: 1 }], controllers: [],
+                voice: Object.assign(p3Voice(chip), { clock: c }), timing: P3_TIMING, length: 1440, ti99: model });
+            A.equal(outc.trim, Math.max(0, Chips.lead(chip, c)), chip + ' trim at clock ' + c);
+            const onc = onsetOf(render(outc), 0, 0);
+            A.ok(Math.abs(onc) <= 220.5, chip + ' clock ' + c + ': onset ' + onc);
+        }
         // in-utterance onset after a 100 ms gap: al2 +-5 ms (cut), sc01 +-20 ms (commit grain), ti99 +-17.5 ms (frame grain)
         const tol = { al2: 220.5, sc01: 882, ti99: 771.75 }[chip];
         const out = sing(chip, [[192, 480, 110], [768, 960, 110]], 1920);
@@ -1622,7 +1683,7 @@ async function p3EngineCheck() {
         }
         // F0 events after the first of each note sit on the 5 ms grid
         ev.filter((e) => e.kind === Abi.EV.F0).forEach((e, i, all) => {
-            if (i > 0 && all[i - 1].time !== e.time) A.ok(Math.abs(e.time / Pitch.STEP - Math.round(e.time / Pitch.STEP)) < 0.01 || all.some((x) => x.kind !== Abi.EV.F0 && x.time === e.time), 'F0 grid');
+            if (i > 0 && all[i - 1].time !== e.time) A.ok(Math.abs(e.time / Pitch.STEP - Math.round(e.time / Pitch.STEP)) < 0.01 || ev.some((x) => x.kind !== Abi.EV.F0 && x.time === e.time), 'F0 grid');
         });
         // D6: a sustained "ah" stays within +-3 dB of its 110 Hz level across the range
         const level = (hz) => {
@@ -2193,6 +2254,7 @@ After this, one combined reader-agent review covers Tasks 1–5.
 - Plan 0 P27: Task 2 (generator plus equality test).
 - Plan 0 4e/4f/4g exports: Tasks 1, 2, 4 and 5.
 - `p3Score` section: all tasks.
+- Review fixes applied: onset vowels on all chips (`al2PlainVowel`, `mapSc01` vowel branch, tested with both plan 2 shapes), `spell` reads `name || phone`, clock scaling tested against `leadByClock` and through the engine at clock -12..12, `_` test uses a separate trailing unit plus plan 2's collapsed shape, F0 grid check searches `ev`.
 
 **Placeholder scan.** Done.
 - No TBD or TODO, and no "similar to".
@@ -2247,6 +2309,12 @@ New names are listed in the notes.
 - **The sustain controller is ignored.** The spec names only bend and modulation.
 - **Velocity defaults to 0.8 when missing.** Speak uses velocity 1, with no vibrato and no glide.
 - **Speak** has no pauses between words; only marks add pauses (spec 5.3).
+- **Onset vowels (plan 2 collapse).** A vowel symbol in an onset or coda is sung at native length with no offglide and no extra hold.
+  - al2: the first element of the vowel's allophone (AY and AW start with AA, EY with EH, OW and OY with AO, UE with IY); fallback AX.
+  - sc01: the shortest variant of the vowel's set; RX gives UH3; fallback AH.
+  - ti99: already handled by `phoneSegments` (the vowel's own table segment and `ms`, no GLIDE); only the test is new.
+- **D4 tolerances.** The ±5 ms bound applies to utterance starts. In-utterance sc01 and ti99 onsets land on the commit or frame grain, so the wider bounds in the in-utterance test are used there. The start tolerance is not widened.
+- **M1: `emitPitch` writes F0 at every note, including unvoiced ones** (plan 0 P0 line 587 says "while voiced"). This is harmless: the engines ignore F0 for unvoiced phones.
 
 **Contracts added (new in plan 3)**
 - `SynthStudioSpeechTi99.PHONES`, `GLIDES`, `LEVEL`, `phoneSegments(model, phone)` and `syllableSegments(model, syl)`. The ti99 segments carry `kind`.
@@ -2254,7 +2322,7 @@ New names are listed in the notes.
 - Segment fields `name` (al2/sc01) and `opt` (al2 diphthong nucleus parts that are skipped when the vowel gets no extra hold, so Speak matches the datasheet spellings).
 - `Chips.AL2_RULES` (exported for review).
 - `Score.layout(input)`, `Score.EV`, `Score.RATE` and `Score.PHONE_CUT`.
-- `input.units` (optional) in `sing`. A run of syllables whose `units[unit].text` contains `_` is sung on one note. **Plans 4 and 5 must pass `units: parsed.units`.** Without it, `_` falls back to one syllable per note.
+- `input.units` (optional) in `sing`. A run of syllables whose `units[unit].text` contains `_` is sung on one note. **Plans 4 and 6 must pass `units: parsed.units`; plan 5 uses `liveHead`, `liveTail` and `speak` only.** Without it, `_` falls back to one syllable per note.
 - `scripts/build-speech-ti99.mjs --pin` and its exports `check()`, `load()`, `syllables()`, `segmentsOf()`, `goldenFrames()`, `renderWord()`, `GOLDEN` and `AUDITION`.
 - Fallback only: `scripts/derive-speech-ti99.mjs` and `"derived": true` with per-phone `frames` in `ti99-phones.json`.
 
@@ -2263,14 +2331,15 @@ New names are listed in the notes.
 - Queued al2 phones are handed over up to 320 ms early (`AL2_LOOKAHEAD_MS`). The host must accept a few pending phones.
 - With no GAIN event, the gain is 1 (used by `--audition`).
 - A ti99 STOP while idle is never sent: the score emits STOP only after frames.
-- The onset window: plan 3's tests use a centred 2 ms RMS window. If plan 1 measured the lead with a trailing window, expect a constant offset of about 1 ms, which is inside ±5 ms.
-- `measurements.json` keys are exactly as in plan 0 section 4m. `lagSamples` holds only `sc01`.
+- The onset window: plan 3's tests and plan 1's `leadAt` both use the same centred 2 ms RMS window: samples i-44 .. i+43 (`rms(i-44, i+44)` with an exclusive end, the first candidate `max(44, from)`), at -20 dB of the 200-700 ms RMS.
+- `measurements.json` keys are exactly as in plan 0 section 4m. `lagSamples` holds only `sc01`. Plan 3 ignores `leadByClock` except in the clock test (`p3ChipsCheck` and `p3EngineCheck`, P29); its keys are `String(clock)` for every step from -12 to 12.
 - `engine.tables().energy[1..14]` are the TMS energy multipliers, and `k` is in /512 units.
 
 **Assumptions about plan 2**
 - `Text.parse('hel-lo', 'en', { dict: null, german: null })` gives 2 syllables.
 - `parse('')` gives the AA syllable.
-- A `_`-joined unit's `text` contains `_` and both syllables share that `unit` index. If plan 2 represents joins differently, adapt `slotsOf`.
+- A `_`-joined unit's `text` contains `_`. Plan 2 collapses it into one syllable (earlier vowels sit in the onset, P2 collapse rule), so it sings on one note. `slotsOf` also merges several syllables that share a joined unit index, as a safeguard (tested with its own unit for the trailing syllable).
+- Collapsed syllables put vowel symbols into `onset` (beau-tiful, hello_world). `Chips.map` handles them on all three chips (tested with both real plan 2 shapes). Plan 2's `collapse` must keep this shape.
 - Loading `-text.js` after `-lexicon.js` through `new Function` works in Node, as in `p2Text`.
 
 **Timing tolerances, as stated in the tests**

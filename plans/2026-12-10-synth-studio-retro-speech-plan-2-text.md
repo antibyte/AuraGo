@@ -16,9 +16,9 @@
 
 | Path | Action | Responsibility |
 |---|---|---|
-| `scripts/build-speech-content-text.mjs` | Create (new in plan 2) | The text groups of the content script: CMUD v1 packer, Epitran rule compiler, patches, NOTICE sections 3–5, `buildText`, `checkText`, `pinText` |
+| `scripts/build-speech-content-text.mjs` | Create (new in plan 2) | The text groups of the content script: CMUD v1 packer, Epitran rule compiler, patches, NOTICE sections 3–5; registers the `cmudict`, `epitran` and `nrl` groups (each with `build`, `check`, `pin`) in plan 1's `GROUPS` |
 | `tools/speech-content/de-patches.json` | Create | Patches P1–P11 as exact-once line substitutions, plus the prefix split |
-| `scripts/build-speech-content.mjs` | Modify (plan 1's file) | One import and three calls into the text module |
+| `scripts/build-speech-content.mjs` | Modify (plan 1's file) | One line in `main()`: a dynamic import of the text module, which registers its groups in `GROUPS` |
 | `tools/speech-content/sources.json` | Modify (plan 1's file) | The `cmudict`, `epitran` and `nrl` groups (plan 0 section 4m) |
 | `ui/js/vendor/speech/cmudict.bin` | Create (generated) | CMUD v1, gzip |
 | `ui/js/vendor/speech/de-rules.json` | Create (generated) | Compiled German rules |
@@ -59,12 +59,12 @@ Set-Location C:\Users\Andi\Documents\repo\AuraGo; New-Item -ItemType Directory -
 ```
 Expected: `v18` or later.
 
-- [ ] **Check the probe prototypes this plan adapts.** The code in this plan is the final, adapted form. These hashes only confirm the source the adaptation was made from. The probe report lists only 12-hex prefixes for most files.
+- [ ] **Check the probe prototypes this plan adapts.** The code in this plan is the final, adapted form. These hashes confirm the source the adaptation was made from. They are full SHA-256 values.
 
 ```
-Set-Location C:\Users\Andi\Documents\repo\AuraGo; $p = 'C:\disposable\speech-plan\text'; @(@('cmudict-pack.mjs','8e3922556a39'),@('cmudict-unpack.mjs','f36966677a0e'),@('nrl.mjs','8deadcee92b5102be5dc28210463b6100cc6e54c62ce8b475a61101213a2303d'),@('de-g2p.mjs','a482300e4da7'),@('numbers.mjs','9c26a7fbe2d5'),@('syllables.mjs','39c6a00c7cb7')) | ForEach-Object { $_[0] + ' ' + (Get-FileHash (Join-Path $p $_[0]) -Algorithm SHA256).Hash.ToLower().StartsWith($_[1]) }
+Set-Location C:\Users\Andi\Documents\repo\AuraGo; $p = 'C:\disposable\speech-plan\text'; @(@('cmudict-pack.mjs','8e3922556a397c551efbbf423dfce85408d7688bffbcee27f3b3347a9f241a09'),@('cmudict-unpack.mjs','f36966677a0e24ef480a49bbaf95078648e0e6db1a94a1d689d60fc295e4f803'),@('nrl.mjs','8deadcee92b5102be5dc28210463b6100cc6e54c62ce8b475a61101213a2303d'),@('de-g2p.mjs','a482300e4da7b07f284cf2052cb21ae94da132d155717166460e72bd7b0e4c16'),@('numbers.mjs','9c26a7fbe2d50bba97faaa482b1cc0aa24a811253ec95b26132496d516d603e8'),@('syllables.mjs','39c6a00c7cb7be4957c1a3801d204a51c88782334627a8c2ae4403c148fe5002')) | ForEach-Object { $_[0] + ' ' + ((Get-FileHash (Join-Path $p $_[0]) -Algorithm SHA256).Hash.ToLower() -eq $_[1]) }
 ```
-Expected: six lines, each ending in `True`. If one is `False`, report it to the controller and continue with this plan's code.
+Expected: six lines, each ending in `True`. If one is `False`, STOP and report it to the controller: the code in this plan was adapted from a different file than the one on disk. Do not continue.
 
 **Roles:** maker-agent writes the code and commits; test-agent runs the test commands (it cannot edit files); reader-agent does the one combined review in Task 8. The browser test is not needed for plan 2 (no UI).
 
@@ -224,28 +224,28 @@ Create `scripts/build-speech-content-text.mjs` with exactly this content:
 #!/usr/bin/env node
 // SPDX-License-Identifier: MIT
 // Synth Studio Retro Speech, plan 2: the text groups of the content script (plan 0 section 4m).
-// scripts/build-speech-content.mjs calls three entry points with the parsed sources.json:
-//   buildText(src)                  download (cached), verify every pin, write cmudict.bin,
-//                                   de-rules.json and NOTICE.txt sections 3-5
-//   checkText(src, problems, opts)  offline: check the committed files against the pins
-//   pinText(src)                    re-pin epitran.outSha256 from the committed de-rules.json
+// Importing this file registers the groups "cmudict", "epitran" and "nrl" in plan 1's GROUPS
+// (scripts/build-speech-content.mjs), each with build(group), check(group, problems) and pin(group).
+// Plan 1's main() imports this file dynamically before it reads GROUPS, so there is no import cycle:
+// this file imports plan 1's helpers, plan 1 does not import this file at load time.
+//   build  cmudict: download (cached), verify, write cmudict.bin
+//          epitran: download (cached), verify, write de-rules.json, splice NOTICE.txt sections 3-5
+//          nrl:     download (cached) and verify the provenance page
+//   check  offline: the committed files against the pins
+//   pin    epitran only: re-pin epitran.outSha256 from the committed de-rules.json
 // The Epitran compiler follows epitran/rules.py at the pinned commit: one regex per rule,
 // (?<X>X)(?<a>a)(?<Y>Y), '#' becomes ^ in X and $ in Y, '0' is empty, symbols are pasted as text.
-// Cache: AURAGO_SPEECH_CACHE (default ~/.cache/aurago-speech), files under text/.
+// Cache: plan 1's CACHE (AURAGO_SPEECH_CACHE, default ~/.cache/aurago-speech), files under text/<group>/
+// (plan 1's dl/ folder keys files by base name, and the Epitran files share base names).
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
-import { createHash } from 'node:crypto';
 import { gzipSync, gunzipSync } from 'node:zlib';
-import { fileURLToPath } from 'node:url';
+import {
+  GROUPS, ROOT, VENDOR, CACHE, sha256, fail, readSources, fetchVerified, writeAtomic,
+} from './build-speech-content.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const SOURCES = path.join(ROOT, 'tools', 'speech-content', 'sources.json');
-const VENDOR = path.join(ROOT, 'ui', 'js', 'vendor', 'speech');
 const NOTICE = path.join(VENDOR, 'NOTICE.txt');
-const CACHE = path.join(process.env.AURAGO_SPEECH_CACHE || path.join(os.homedir(), '.cache', 'aurago-speech'), 'text');
-const USER_AGENT = 'AuraGo-build-speech-content';
-const DOWNLOAD_GAP_MS = 250;
+const TEXT_CACHE = path.join(CACHE, 'text');
 const EPI_MAP = 'epitran/data/map/deu-Latn.csv';
 const EPI_PRE = 'epitran/data/pre/deu-Latn.txt';
 const EPI_POST = 'epitran/data/post/deu-Latn.txt';
@@ -258,11 +258,8 @@ const WASSER = [
 ];
 export const TEXT_GROUPS = Object.freeze(['cmudict', 'epitran', 'nrl']);
 
-const sha256 = (b) => createHash('sha256').update(b).digest('hex');
 const rel = (p) => path.relative(ROOT, p).split(path.sep).join('/');
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const readIf = (file) => (fs.existsSync(file) ? fs.readFileSync(file) : null);
-function fail(message) { throw new Error(message); }
 
 // ---- CMUD v1 (adapted from the probe's cmudict-pack.mjs) --------------------------------------
 const BASE_PHONES = ['AA', 'AE', 'AH', 'AO', 'AW', 'AY', 'B', 'CH', 'D', 'DH', 'EH', 'ER', 'EY', 'F', 'G', 'HH', 'IH',
@@ -516,19 +513,7 @@ export function noticeProblems(notice, src) {
   return [];
 }
 
-// ---- sources.json: the text groups are the last keys; rewrite only that tail ------------------------
-const groupText = (name, obj) => '  ' + JSON.stringify(name) + ': ' + JSON.stringify(obj, null, 2).replace(/\n/g, '\n  ');
-export const textGroupsText = (src) => TEXT_GROUPS.map((g) => groupText(g, src[g])).join(',\n');
-export function writeTextGroups(src) {
-  const text = fs.readFileSync(SOURCES, 'utf8').replace(/\r\n/g, '\n');
-  const at = text.indexOf('\n  "cmudict": {');
-  const head = at >= 0 ? text.slice(0, at).replace(/,$/, '') : text.replace(/\s*}\s*$/, '');
-  if (head === text) fail('sources.json: cannot find the end of the top-level object');
-  const out = head + ',\n' + textGroupsText(src) + '\n}\n';
-  JSON.parse(out);
-  fs.writeFileSync(SOURCES, out);
-}
-
+// ---- sources.json: plan 1's readSources/writeSources own the file; this code only validates ----------
 function textGroups(src) {
   for (const g of TEXT_GROUPS) if (!src || !src[g]) fail('sources.json: group ' + g + ' is missing');
   const { cmudict: c, epitran: e, nrl: n } = src;
@@ -545,53 +530,14 @@ function readPatches(e) {
   return JSON.parse(fs.readFileSync(path.join(ROOT, ...segs), 'utf8'));
 }
 
-// ---- downloads (same rules as build-sid-content.mjs) --------------------------------------------------
-let lastDownload = 0;
-async function download(url, cap) {
-  const wait = lastDownload + DOWNLOAD_GAP_MS - Date.now();
-  if (wait > 0) await sleep(wait);
-  lastDownload = Date.now();
-  const res = await fetch(url, { headers: { 'User-Agent': USER_AGENT }, redirect: 'manual' });
-  if (res.type === 'opaqueredirect' || (res.status >= 300 && res.status < 400)) fail('download refused: redirect (HTTP ' + res.status + ') ' + url);
-  if (!res.ok) fail('download failed: HTTP ' + res.status + ' ' + url);
-  const declared = Number(res.headers.get('content-length'));
-  if (declared > cap) { await res.body?.cancel(); fail(url + ': content-length ' + declared + ' is over the ' + cap + ' byte cap'); }
-  const chunks = [];
-  let total = 0;
-  if (res.body) {
-    for await (const chunk of res.body) {
-      total += chunk.length;
-      if (total > cap) { await res.body.cancel().catch(() => {}); fail(url + ': body is over the ' + cap + ' byte cap'); }
-      chunks.push(chunk);
-    }
-  }
-  return Buffer.concat(chunks);
-}
-
-function writeAtomic(file, bytes) {
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file + '.part', bytes);
-  fs.renameSync(file + '.part', file);
-}
-
+// ---- cache (downloads, redirect refusal, size caps and verified fetch come from plan 1) -----------------
 function cachePath(group, p) {
   const segs = String(p).split('/');
   if (segs.some((s) => s === '' || s === '.' || s === '..')) fail('bad cache path ' + p);
-  return path.join(CACHE, group, ...segs);
+  return path.join(TEXT_CACHE, group, ...segs);
 }
 
 const readCached = (file, sha) => { const b = readIf(file); return b && sha256(b) === sha ? b : null; };
-
-// A cached file with the right hash is used as is; otherwise it is fetched and must match the pin.
-async function fetchVerified(url, sha, bytes, dest) {
-  const have = readCached(dest, sha);
-  if (have) return have;
-  const got = await download(url, bytes);
-  if (got.length !== bytes) fail(url + ': ' + got.length + ' bytes, pinned ' + bytes);
-  if (sha256(got) !== sha) fail(url + ': sha256 ' + sha256(got) + ', pinned ' + sha);
-  writeAtomic(dest, got);
-  return got;
-}
 
 const epitranTexts = (got) => ({
   mapCsv: got.get(EPI_MAP).toString('utf8'),
@@ -599,12 +545,17 @@ const epitranTexts = (got) => ({
   postTxt: got.get(EPI_POST).toString('utf8'),
 });
 
-// ---- entry points ---------------------------------------------------------------------------------
-export async function buildText(src) {
-  const { cmudict: c, epitran: e, nrl: n } = textGroups(src);
-  const patchDoc = readPatches(e);
+// ---- group entry points -------------------------------------------------------------------------------
+// The sources.json of plan 1 holds every group; a group handed in by GROUPS is checked together with the others.
+function withGroup(name, group) {
+  const src = { ...readSources(), [name]: group };
+  return textGroups(src);
+}
+
+async function buildCmudict(c) {
+  withGroup('cmudict', c);
   const dict = await fetchVerified(c.url, c.sha256, c.bytes, cachePath('cmudict', 'cmudict.dict'));
-  const cmuLicence = await fetchVerified(c.license.url, c.license.sha256, c.license.bytes, cachePath('cmudict', 'LICENSE'));
+  await fetchVerified(c.license.url, c.license.sha256, c.license.bytes, cachePath('cmudict', 'LICENSE'));
   const parsed = parseCmudict(dict.toString('utf8'));
   const raw = packCmud(parsed.entries);
   if (raw.length !== c.payloadBytes || sha256(raw) !== c.payloadSha256) {
@@ -619,6 +570,14 @@ export async function buildText(src) {
     writeAtomic(binFile, gz);
     console.log('cmudict: wrote ' + rel(binFile) + ', ' + gz.length + ' bytes (' + parsed.entries.length + ' headwords, payload ' + raw.length + ' bytes)');
   }
+}
+
+// The epitran build also writes NOTICE.txt sections 3-5, which cover all three text groups.
+async function buildEpitran(e) {
+  const src = withGroup('epitran', e);
+  const { cmudict: c, nrl: n } = src;
+  const patchDoc = readPatches(e);
+  const cmuLicence = await fetchVerified(c.license.url, c.license.sha256, c.license.bytes, cachePath('cmudict', 'LICENSE'));
   const got = new Map();
   for (const f of e.files) got.set(f.path, await fetchVerified(e.raw + f.path, f.sha256, f.bytes, cachePath('epitran', f.path)));
   for (const f of e.verify) await fetchVerified(e.raw + f.path, f.sha256, f.bytes, cachePath('epitran', f.path));
@@ -631,8 +590,6 @@ export async function buildText(src) {
   const deSha = sha256(Buffer.from(text, 'utf8'));
   console.log('epitran: ' + rel(deFile) + ' sha256 ' + deSha + ' (' + rules.map.length + ' map keys, ' + rules.pre.length + ' pre rules, ' + rules.post.length + ' post rules)');
   if (deSha !== e.outSha256) console.log('epitran: ' + e.out + ' is not the pinned ' + e.outSha256 + '; run node scripts/build-speech-content.mjs --pin');
-  await fetchVerified(n.url, n.sha256, n.bytes, cachePath('nrl', '004962.html'));
-  console.log('nrl: provenance page ok (' + n.bytes + ' bytes)');
   if (!fs.existsSync(NOTICE)) fail(rel(NOTICE) + ' is missing; plan 1 writes its heading and sections 1-2');
   const cur = fs.readFileSync(NOTICE, 'utf8').replace(/\r\n/g, '\n');
   const next = spliceNotice(cur, textNotice(src, { cmudict: cmuLicence.toString('utf8'), epitran: got.get(EPI_LICENCE).toString('utf8') }));
@@ -640,11 +597,21 @@ export async function buildText(src) {
   else { writeAtomic(NOTICE, Buffer.from(next, 'utf8')); console.log('NOTICE.txt: sections 3-5 written'); }
 }
 
-export function checkText(src, problems = [], opts = {}) {
-  const start = problems.length;
-  try { textGroups(src); } catch (err) { problems.push(err.message); return problems; }
-  const { cmudict: c, epitran: e } = src;
+async function buildNrl(n) {
+  withGroup('nrl', n);
+  await fetchVerified(n.url, n.sha256, n.bytes, cachePath('nrl', '004962.html'));
+  console.log('nrl: provenance page ok (' + n.bytes + ' bytes)');
+}
+
+function checkCmudict(c, problems) {
+  try { withGroup('cmudict', c); } catch (err) { problems.push(err.message); return; }
   problems.push(...cmudictProblems(readIf(path.join(VENDOR, c.out)), c));
+}
+
+function checkEpitran(e, problems) {
+  let src;
+  try { src = withGroup('epitran', e); } catch (err) { problems.push(err.message); return; }
+  const start = problems.length;
   let patchDoc = null;
   try { patchDoc = readPatches(e); } catch (err) { problems.push('epitran: de-patches.json: ' + err.message); }
   const de = readIf(path.join(VENDOR, e.out));
@@ -666,21 +633,31 @@ export function checkText(src, problems = [], opts = {}) {
   }
   if (!fs.existsSync(NOTICE)) problems.push(rel(NOTICE) + ' is missing');
   else problems.push(...noticeProblems(fs.readFileSync(NOTICE, 'utf8'), src));
-  if (problems.length === start && !opts.quiet) {
-    console.log('text: cmudict.bin, de-rules.json and NOTICE.txt sections 3-5 ok ('
+  if (problems.length === start) {
+    console.log('text: de-rules.json and NOTICE.txt sections 3-5 ok ('
       + (rederived ? 'de-rules.json re-derived from the cache' : 'Epitran files not cached; de-rules.json hash only') + ')');
   }
-  return problems;
 }
 
-export function pinText(src) {
-  const { epitran: e } = textGroups(src);
+function checkNrl(n, problems) {
+  try { withGroup('nrl', n); } catch (err) { problems.push(err.message); return; }
+  const file = cachePath('nrl', '004962.html');
+  if (fs.existsSync(file) && sha256(fs.readFileSync(file)) !== n.sha256) problems.push('nrl: cached provenance page does not match its pin');
+}
+
+// Plan 1 writes sources.json (writeSources) after every pin call; only epitran.outSha256 is re-pinned here.
+// The cmudict payload pins and all download pins stay fixed: a drift there is a failure, not a re-pin.
+function pinEpitran(e) {
   const de = readIf(path.join(VENDOR, e.out));
   if (!de) fail('pin: ' + e.out + ' is missing; run node scripts/build-speech-content.mjs first');
   e.outSha256 = sha256(de);
-  writeTextGroups(src);
   console.log('text: pinned epitran.outSha256 ' + e.outSha256);
 }
+
+// ---- registration in plan 1's GROUPS (plan 1's main() reads GROUPS after importing this file) -------------
+GROUPS.cmudict = { build: buildCmudict, check: checkCmudict, pin: () => {} };
+GROUPS.epitran = { build: buildEpitran, check: checkEpitran, pin: pinEpitran };
+GROUPS.nrl = { build: buildNrl, check: checkNrl, pin: () => {} };
 ```
 
 - [ ] **Step 4: Run it and see it pass**
@@ -706,7 +683,7 @@ Expected: the name list shows exactly the three paths (use `keep-hunk.mjs` for t
 ### Task 2: Content-script text groups, generated data and NOTICE sections
 
 **Files:**
-- Modify: `scripts/build-speech-content.mjs` (plan 1's file; anchors by role: the import block, the default build path, the `--check` path, the `--pin` path)
+- Modify: `scripts/build-speech-content.mjs` (plan 1's file; one added line in `main()`, anchored by the text of the `unknown argument` line)
 - Modify: `tools/speech-content/sources.json` (the text groups are appended as the last keys)
 - Create: `ui/js/vendor/speech/cmudict.bin`, `ui/js/vendor/speech/de-rules.json` (generated)
 - Modify: `ui/js/vendor/speech/NOTICE.txt` (sections 3–5, generated)
@@ -718,20 +695,33 @@ Insert directly above `async function p2Text() {`:
 
 ```js
 async function p2Content() {
-    const B = await p2Build();
+    await p2Build();   // importing the text module registers its groups in plan 1's GROUPS
+    const S = await import(p2pathToFileURL(p2path.join(P2_ROOT, 'scripts', 'build-speech-content.mjs')).href);
     const src = JSON.parse(p2read('tools/speech-content/sources.json'));
-    for (const g of ['cmudict', 'epitran', 'nrl']) p2assert.ok(src[g], 'sources.json has the ' + g + ' group');
+    for (const g of ['cmudict', 'epitran', 'nrl']) {
+        p2assert.ok(src[g], 'sources.json has the ' + g + ' group');
+        for (const fn of ['build', 'check', 'pin']) p2assert.equal(typeof S.GROUPS[g][fn], 'function', g + '.' + fn);
+    }
+    p2assert.deepEqual(Object.keys(S.GROUPS), ['roms', 'cmudict', 'epitran', 'nrl']);
     p2assert.deepEqual(src.epitran.verify.map((f) => f.path), ['epitran/rules.py', 'epitran/simple.py', 'epitran/stripdiacritics.py']);
-    p2assert.deepEqual(B.checkText(src, [], { quiet: true }), []);
+    const runChecks = (s) => {
+        const found = [];
+        const log = console.log;
+        console.log = () => {};
+        try { for (const g of ['cmudict', 'epitran', 'nrl']) S.GROUPS[g].check(s[g], found); } finally { console.log = log; }
+        return found;
+    };
+    p2assert.deepEqual(runChecks(src), []);
     const bad = JSON.parse(JSON.stringify(src));
     bad.epitran.outSha256 = '0'.repeat(64);
     bad.cmudict.payloadSha256 = '0'.repeat(64);
-    const problems = B.checkText(bad, [], { quiet: true });
+    const problems = runChecks(bad);
     p2assert.ok(problems.some((p) => /de-rules\.json sha256/.test(p)), problems.join('\n'));
     p2assert.ok(problems.some((p) => /^cmudict: .*payload/.test(p)), problems.join('\n'));
     const r = p2spawnSync(process.execPath, ['scripts/build-speech-content.mjs', '--check'], { cwd: P2_ROOT, encoding: 'utf8' });
     p2assert.equal(r.status, 0, r.stdout + r.stderr);
-    p2assert.match(r.stdout, /text: cmudict\.bin, de-rules\.json and NOTICE\.txt sections 3-5 ok/);
+    p2assert.match(r.stdout, /text: de-rules\.json and NOTICE\.txt sections 3-5 ok/);
+    p2assert.match(r.stdout, /speech content check ok: roms, cmudict, epitran, nrl/);
     const notice = p2read('ui/js/vendor/speech/NOTICE.txt');
     p2assert.match(notice, /^3\. cmudict\.bin - CMU Pronouncing Dictionary$/m);
     p2assert.match(notice, /^4\. de-rules\.json - German rules adapted from Epitran$/m);
@@ -759,61 +749,29 @@ Expected: `AssertionError` with the message `sources.json has the cmudict group`
 
 ```
 Set-Location C:\Users\Andi\Documents\repo\AuraGo; git diff --quiet -- scripts/build-speech-content.mjs tools/speech-content/sources.json ui/js/vendor/speech/NOTICE.txt; $LASTEXITCODE
-Set-Location C:\Users\Andi\Documents\repo\AuraGo; Select-String -Path scripts/build-speech-content.mjs -Pattern '^import ','^(export )?(async )?function ','--check','--pin','problems'
+Set-Location C:\Users\Andi\Documents\repo\AuraGo; Select-String -Path scripts/build-speech-content.mjs -Pattern '^export const GROUPS','^async function main','readSources\(\)','--check','--pin','^export (async )?function (download|fetchVerified|writeAtomic|writeSources|readSources|fail)','^export const (ROOT|VENDOR|CACHE|sha256)'
 Set-Location C:\Users\Andi\Documents\repo\AuraGo; node C:\Users\Andi\.gitnexus\maintenance\AuraGo\graph\run.cjs impact "main" --direction upstream --repo .
 ```
-Expected: `0` (all three files clean; if not, stop and report). The `Select-String` output shows the imports, the functions for the build, `--check` and `--pin` paths, and the name of the variable that holds the parsed `sources.json` (below: `src`). Run the impact command for each plan 1 function you edit (by its real name), and confirm each by text search in `scripts/build-speech-content.mjs`; a script entry point has no callers outside the file, so report LOW.
+Expected: `0` (all three files clean; if not, stop and report). The `Select-String` output shows plan 1's `export const GROUPS = { roms: ...`, `async function main()`, the line `const src = readSources();` inside it, and all of the exports this plan imports: `ROOT`, `VENDOR`, `CACHE`, `sha256`, `fail`, `readSources`, `writeSources`, `download`, `writeAtomic`, `fetchVerified`. If one export is missing, stop and report. `main` is a script entry point with no callers outside the file: report LOW.
 
-**3b. Edit plan 1's script.** Make these four edits and nothing else. Where plan 1 uses another variable name than `src` or `problems`, use plan 1's name.
-
-1. After the last `import` line:
+**3b. Edit plan 1's script.** One edit and nothing else. Plan 1's `main()` already loops over `GROUPS` for build, `--check` (`g.check(group, problems)`) and `--pin` (`g.pin(group)`, then one `writeSources(src)`), and its comment says "Plan 2 adds its groups here". The text module registers its groups itself (`GROUPS.cmudict`, `GROUPS.epitran`, `GROUPS.nrl`). Plan 1 must load it before it reads `GROUPS`, and it must do so dynamically: a static import would be a cycle (the text module imports plan 1's helpers) and would run the text module before plan 1's constants exist. In `main()`, directly after the line `for (const a of args) if (a !== '--check' && a !== '--pin') fail('unknown argument: ' + a);` and before `const src = readSources();`, add:
 
 ```js
-import { buildText, checkText, pinText } from './build-speech-content-text.mjs';
+  await import('./build-speech-content-text.mjs'); // plan 2: registers cmudict, epitran and nrl in GROUPS
 ```
 
-2. In the default build path, after the ROM build and before its final success log:
+Plan 1's `--check` compares only the NOTICE heading (`checkNotices`), so it stays valid with sections 3-5 present. The ROM notice is a separate file (`roms/NOTICE.txt`). If plan 1's code differs from this description in any way, stop and report.
+
+**3c. Add the text groups to `sources.json`.** Write `C:\disposable\speech\p2-add-text-groups.mjs` with the file-write tool, exactly. It uses plan 1's `readSources` and `writeSources`, so the file keeps plan 1's formatting:
 
 ```js
-  await buildText(src);
-```
+// Plan 2 Task 2: add the text groups to tools/speech-content/sources.json (plan 0 section 4m).
+import { readSources, writeSources } from 'file:///C:/Users/Andi/Documents/repo/AuraGo/scripts/build-speech-content.mjs';
 
-3. In the `--check` path, right before the collected problems are reported:
-
-```js
-  checkText(src, problems);
-```
-
-   If plan 1's check has no problems array, put this before its success log instead:
-
-```js
-  const textProblems = checkText(src);
-  if (textProblems.length) {
-    for (const p of textProblems) console.error('FAIL ' + p);
-    process.exit(1);
-  }
-```
-
-4. In the `--pin` path, as its last statement (after plan 1 has written `sources.json`):
-
-```js
-  pinText(src);
-```
-
-If plan 1's `--check` compares the whole `NOTICE.txt` with a generated text, limit that comparison to the part before `\n3. cmudict.bin - ` and report this in the commit message body.
-
-**3c. Add the text groups to `sources.json`.** Write `C:\disposable\speech\p2-add-text-groups.mjs` with the file-write tool, exactly:
-
-```js
-// Plan 2 Task 2: append the text groups to tools/speech-content/sources.json (plan 0 section 4m).
-import fs from 'node:fs';
-import { writeTextGroups } from 'file:///C:/Users/Andi/Documents/repo/AuraGo/scripts/build-speech-content-text.mjs';
-
-const SOURCES = 'C:/Users/Andi/Documents/repo/AuraGo/tools/speech-content/sources.json';
-const src = JSON.parse(fs.readFileSync(SOURCES, 'utf8'));
+const src = readSources();
 if (src.cmudict || src.epitran || src.nrl) throw new Error('sources.json already has text groups');
 const raw = 'https://raw.githubusercontent.com/dmort27/epitran/d917be7eebbc40a113a55c927103650a8e3f2e2d/';
-writeTextGroups({
+Object.assign(src, {
   cmudict: {
     url: 'https://raw.githubusercontent.com/cmusphinx/cmudict/74790861f652b15e4ac49015a90074ad62a27690/cmudict.dict',
     bytes: 3618488,
@@ -854,27 +812,29 @@ writeTextGroups({
     use: 'provenance',
   },
 });
+writeSources(src);
 console.log('text groups added');
 ```
 
 ```
 Set-Location C:\Users\Andi\Documents\repo\AuraGo; node C:\disposable\speech\p2-add-text-groups.mjs
+Set-Location C:\Users\Andi\Documents\repo\AuraGo; git diff --stat -- tools/speech-content/sources.json
 ```
-Expected: `text groups added`. `git diff -- tools/speech-content/sources.json` shows plan 1's last group gaining a trailing comma and the three groups appended, fully expanded (`JSON.stringify(group, null, 2)`, indented by two spaces).
+Expected: `text groups added`. The diff is additions only (the three groups after `roms`, plus the comma after plan 1's last group). If it also shows removed or reformatted plan 1 lines, stop and report: plan 1's file does not round-trip through `writeSources`.
 
 **3d. Build.** This downloads about 3.7 MB from `raw.githubusercontent.com` and one page from `www.tuhs.org`.
 
 ```
 Set-Location C:\Users\Andi\Documents\repo\AuraGo; node scripts/build-speech-content.mjs; $LASTEXITCODE
 ```
-Expected, besides plan 1's ROM lines:
+Expected, besides plan 1's ROM lines (the groups run in the order `roms`, `cmudict`, `epitran`, `nrl`, each after plan 1's line `build <group>`):
 - `cmudict: wrote ui/js/vendor/speech/cmudict.bin, <n> bytes (126052 headwords, payload 1225124 bytes)`, where `<n>` is about 663,660 and must be ≤ 1,048,576;
 - `epitran: verify-only pins ok (epitran/rules.py, epitran/simple.py, epitran/stripdiacritics.py)`;
 - `epitran: ui/js/vendor/speech/de-rules.json sha256 <hex> (102 map keys, 0 pre rules, 74 post rules)`;
 - `epitran: de-rules.json is not the pinned f58c9c25…; run node scripts/build-speech-content.mjs --pin` (expected: the shipped form stores rules NFC, wraps `a` in `(?<a>…)` and has one entry per line, so the bytes differ from the probe's file);
+- `NOTICE.txt: sections 3-5 written` (printed by the epitran build, before the nrl group);
 - `nrl: provenance page ok (39798 bytes)`;
-- `NOTICE.txt: sections 3-5 written`;
-- then `0`.
+- plan 1's line `speech content written to ui/js/vendor/speech`, then `0`.
 
 A hash or byte mismatch on any download stops the build with a message naming the URL. Stop and report; do not re-pin a download.
 
@@ -887,7 +847,7 @@ Set-Location C:\Users\Andi\Documents\repo\AuraGo; git diff --no-index --stat C:\
 Set-Location C:\Users\Andi\Documents\repo\AuraGo; git diff --no-index C:\disposable\speech\sources-before-pin.json tools/speech-content/sources.json
 Set-Location C:\Users\Andi\Documents\repo\AuraGo; node scripts/build-speech-content.mjs --check; $LASTEXITCODE
 ```
-Expected: `--pin` prints `text: pinned epitran.outSha256 <hex>` (the same hex as 3d) and `0`. The no-index diff changes exactly one line, `"outSha256"`. If plan 1's pin also changed ROM pins, stop and report. `--check` prints `text: cmudict.bin, de-rules.json and NOTICE.txt sections 3-5 ok (de-rules.json re-derived from the cache)`, plan 1's success line and `0`.
+Expected: `--pin` prints `pin cmudict`, `pin epitran`, `text: pinned epitran.outSha256 <hex>` (the same hex as 3d), `pin nrl`, plan 1's line `speech content pins written to tools/speech-content/sources.json`, and `0`. The no-index diff changes exactly one line, `"outSha256"`. If plan 1's pin also changed ROM pins or any other line, stop and report. `--check` prints `text: de-rules.json and NOTICE.txt sections 3-5 ok (de-rules.json re-derived from the cache)` and plan 1's line `speech content check ok: roms, cmudict, epitran, nrl`, then `0`.
 
 Record the new `outSha256` for the closing notes.
 
@@ -1020,6 +980,8 @@ Create `ui/js/desktop/apps/synth-studio-speech-lexicon.js` with exactly this con
 })(typeof globalThis !== 'undefined' ? globalThis : self, function (root) {
     'use strict';
 
+    // Bump VERSION whenever the output of de-rules.json or of the German/NRL engines changes: plan 4's clip key
+    // carries this number but no German-rules hash, so a rules change without a bump would serve stale clips.
     const VERSION = 1;
     const DICT_ID = 'cmud1-48cb718a';
 
@@ -2733,22 +2695,25 @@ Expected: only the fixed paths; detect-changes partial; `0`.
 - Spec 14 ("dictionary fails to load" → NRL) → Task 6 (`dict: null` case).
 - Spec 15 text tests and plan 0 `p2Text` list → Tasks 1–7.
 
-**Placeholder scan:** done. Every code step shows complete code. The only conditional text is in Task 2 Step 3b, where plan 1's variable names are not yet known; the code to insert is given in full for both shapes of plan 1's check.
+**Placeholder scan:** done. Every code step shows complete code. Task 2 Step 3b is written against plan 1's real `build-speech-content.mjs` code (exports, `GROUPS`, `main()` loop, `check`/`pin`/`build` signatures); Step 3a stops if plan 1 differs.
 
 **Name consistency:** export names match plan 0 4d (`VERSION`, `CMUD.decode/index`, `openDictionary`, `DICT_ID`, `nrlWord`, `NRL_RULE_COUNT`, `createGerman`, `IPA_TABLE`, `ipaToPhones`, `unstressedPrefix`, `addStress`; `VERSION`, `PHONES`, `VOWELS`, `isPhone`, `ONSETS_EN`, `ONSETS_DE_EXTRA`, `makeOnsets`, `syllabify`, `enNumber`, `deNumber`, `isEnYear`, `isDeYear`, `LETTERS_EN`, `LETTERS_DE`, `tokenize`, `parse`). Globals `SynthStudioSpeechLexicon`, `SynthStudioSpeechText`; `USER_AGENT = 'AuraGo-build-speech-content'`; cache env `AURAGO_SPEECH_CACHE`; test section `p2Text`; NOTICE headings as in plan 0 4m.
 
 ## Notes for the controller
 
 **Deviations and decisions**
-- **New helper module (new in plan 2):** `scripts/build-speech-content-text.mjs` holds all text-group code. Plan 1's `build-speech-content.mjs` only gains one import and three calls (`buildText`, `checkText`, `pinText`). This keeps plan 2 independent of plan 1's internals, which were not written when this plan was made.
-- **Plan 1 internals unknown:** Task 2 Step 3b anchors by role, not by line. If plan 1's `--check` compares the whole `NOTICE.txt` with a template, the maker limits it to the part before section 3 and says so in the commit body.
+- **New helper module (new in plan 2):** `scripts/build-speech-content-text.mjs` holds all text-group code. It imports plan 1's exported helpers (`ROOT`, `VENDOR`, `CACHE`, `sha256`, `fail`, `readSources`, `fetchVerified`, `writeAtomic`) instead of re-implementing downloads, and registers the `cmudict`, `epitran` and `nrl` groups in plan 1's `GROUPS`, each with `build(group)`, `check(group, problems)` and `pin(group)`. Plan 1's `main()` gains one line, a dynamic `await import('./build-speech-content-text.mjs')` before it reads `GROUPS`. A static import would be a cycle that runs the text module before plan 1's constants exist. Plan 1's `writeSources` writes `sources.json` in every mode, so plan 2 has no `sources.json` writer of its own.
+- **Plan 1 contract fixed:** Task 2 Step 3a checks that plan 1 exports what plan 2 imports and stops otherwise. Plan 1's `--check` compares only the NOTICE heading, so sections 3-5 do not clash with it.
+- **NOTICE splice sits in the epitran build.** Sections 3-5 cover all three groups, so `buildEpitran` reads the other groups with plan 1's `readSources()` (merged with the group it was given) and fetches the cmudict licence from the cache. `GROUPS` order (`roms`, `cmudict`, `epitran`, `nrl`) makes that licence already cached.
+- **Cache:** text files live under plan 1's `CACHE/text/<group>/`, not in plan 1's `dl/` folder, which keys files by base name (the Epitran files share base names, for example `deu-Latn.txt`).
+- **`de-rules.json` and the clip key (F2.I2):** plan 4's clip key carries `Lexicon.VERSION` but no German-rules hash. Any change to the `de-rules.json` output (new patch, new Epitran pin, compiler change) must bump `VERSION` in `synth-studio-speech-lexicon.js` in the same commit. A comment at the constant says so.
 - **`de-rules.json` re-pinned:** the build will not reproduce the probe hash `f58c9c25…`. The shipped form stores the rules NFC (plan 0 4d), wraps `a` in `(?<a>…)` as `rules.py` does, fixes the stale "P1-P7" source text and writes one entry per line. No `a` field in deu-Latn contains `|`, so the wrapping changes no output; the 30-word list must give the probe's phones. Task 2 runs `--pin`; the new `outSha256` is recorded in the Task 2 commit.
 - **`--check` and the verify-only pins:** `--check` stays offline (plan 0 4m). The default build downloads and checks `rules.py`, `simple.py`, `stripdiacritics.py` and the NRL page. `--check` re-checks them only when they are in the cache. It also re-derives `de-rules.json` from the cached Epitran files when they are present. refs.md says "checked by `--check`"; plan 0's "offline" wins.
 - **`epitran.verify` has three entries** (`rules.py`, `simple.py`, `stripdiacritics.py`) with the values from refs.md section 3, written directly; plan 0 4m listed two and expected `--pin` to fill them.
-- **`--pin` for text** only re-pins `epitran.outSha256`. The cmudict payload pins stay fixed (a drift there is a failure, not a re-pin). `writeTextGroups` rewrites only the text-group tail of `sources.json`, so the text groups must stay the last keys; a later plan that appends groups must adapt `writeTextGroups`.
+- **`--pin` for text** only re-pins `epitran.outSha256` (`pinEpitran`; the `cmudict` and `nrl` pin functions do nothing). The cmudict payload pins stay fixed (a drift there is a failure, not a re-pin). Plan 1 writes `sources.json` after the pin calls, so group order in the file no longer matters.
 - **German loanword stress (probe-text.md section 7 item 3): no suffix list.** Words like Musik, Maschine and Computer keep first-syllable stress; users fix single words with inline phonemes (spec 4.3 "Inline phonemes fix single words"). A suffix list is not in the spec and would add guesswork.
 - **`addStress(phones, prefixLen)`** follows plan 0's signature; `prefixLen` is the number of unstressed prefix syllables (0 or 1), not a character count.
-- **`unit: -1` (new in plan 2)** marks the fallback syllable `AA1` of an empty or all-error text; `units` is then empty. The spec says "one unit [AA1]"; plan 0 4d only fixes `syllables`, and a synthetic unit would have no text offsets for plan 5's strip.
+- **`unit: -1` (new in plan 2)** marks the fallback syllable `AA1` of a text without any syllable. `units` is empty only for an empty text. An all-error text keeps its error units, plus the fallback syllable with `unit: -1`. The spec says "one unit [AA1]"; plan 0 4d only fixes `syllables`, and a synthetic unit would have no text offsets for plan 5's strip.
 - **Collapsed syllables (for plan 3):** `_` joins and `-` segments with several vowels give one syllable whose `onset` may hold vowel symbols without digits (the held nucleus is the last vowel). Plan 3's `map(chip, syllable)` must accept vowels in the onset and speak them at native length.
 - **`-` override:** consonants at each break are placed by the letters of the segments (trailing consonant letters stay left, at least one consonant goes right when the next segment starts with a consonant). With fewer automatic syllables than segments the breaks are ignored.
 - **Vowelless words** (`hmm`, `shh`) keep their phones in `units[i].phones` but produce no syllables and no error.
@@ -2759,7 +2724,7 @@ Expected: only the fixed paths; detect-changes partial; `0`.
 - **`joined unit` write-back (for plan 5):** a `_`-joined unit's `text`, `start` and `end` span all joined parts, including the `_`.
 
 **Facts not verified at plan time**
-- The probe report lists full SHA-256 values only for `nrl.mjs` and `de-rules.json`; the other prototype checks use the 12-hex prefixes from probe-text.md section 8.
+- The prototype checks use full SHA-256 values (from the review inputs) and stop on a mismatch. Only the six files this plan adapts are checked.
 - The gzip size of `cmudict.bin` (about 663,660 bytes with Node's zlib) depends on the zlib version; only the decompressed payload is pinned.
 - The tuhs.org page must still serve the pinned 39,798 bytes; if it changed, the build stops on the provenance pin and the controller must decide.
 - The CMUD header P = 235 was computed from the symbol table (45 vowel symbols of 3 characters, 24 consonants with 32 characters, 68 spaces) and is checked against the built file in Task 3.

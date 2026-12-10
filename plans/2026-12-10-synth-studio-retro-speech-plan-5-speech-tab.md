@@ -119,7 +119,9 @@ for (const s of [
   '        function loadProject(p) {',
   '            strudel?.stop(); rb338?.stop?.(); tracker?.stop?.(); sid?.stop?.();\n            if (disposed || busy) return;',
   '            strudel?.stop(); tracker?.stop?.(); sid?.stop?.(); generation++;',
-  '        async function audition(pitch = 60, instrument) {',
+  '        async function audition(pitch = 60, instrument) {\n            if (stage?.active()) return;\n',
+  "            if (String(instrument || '').startsWith('speech-') || (!instrument && (isSpeechTrack(track()) || (!track() && String(selectedInstrument).startsWith('speech-'))))) return;\n",
+  "note.release = t.instrument === 'speech' ? null : audio.noteOn(t, pitch, velocity);",
   '        function recordTick(time) {',
   "'7': 'tracker', '8': 'sid' };",
   '            if (workspace.isSid?.()) return;',
@@ -129,7 +131,10 @@ for (const s of [
   'function renderSpeechClip('
 ]) once(app, s, 'synth-studio.js');
 once(app, 'note.release = ', 'synth-studio.js');
-for (const s of ['function ensureSpeech(', 'speechNoteOn', 'spLive']) none(app, s, 'synth-studio.js');
+for (const s of ['function ensureSpeech(', 'speechNoteOn', 'speechAudition', 'spLive']) none(app, s, 'synth-studio.js');
+const rec = read('scripts/test-synth-studio-recording.mjs');
+for (const s of ["const names = ['utf8ByteLength', 'position', 'stop', 'panic', 'recordTick', 'stopForRecordingLimit', 'eventBytes', 'noteOn', 'noteOff', 'controller', 'startRecording', 'finishRecording'];", 'return { startRecording, noteOn, controller, finishRecording }; }', '            noteOn: () => () => {},', "composer: null, stage: null, notice(){}, storageState: {}, live: new Map(), errors: [], playCalls: 0,", "console.log('Synth Studio recording-boundary checks passed.');"]) once(rec, s, 'recording test');
+none(rec, 'speechNoteOn', 'recording test');
 console.log('noteOn release line: ' + (app.split('\n').find(l => l.includes('note.release = ')) || '(missing)').trim());
 console.log('audition now:');
 console.log(app.slice(app.indexOf('        async function audition('), app.indexOf('        function recordTick(time) {')).trimEnd());
@@ -184,12 +189,12 @@ Set-Location C:\Users\Andi\Documents\repo\AuraGo; node C:\disposable\speech\p5-p
 Expected:
 - a line `host liveRenderer: absent` (or `present`; note which, Task 2 needs it);
 - the last 16 lines of the host, ending with the factory's public `return { ... };` and the UMD close;
-- `noteOn release line: note.release = ...` (plan 4's silent speech guard on that line);
+- `noteOn release line: note.release = t.instrument === 'speech' ? null : audio.noteOn(t, pitch, velocity);` (plan 4's silent speech guard, inline because the recording test extracts `noteOn`);
 - the current `audition` function;
 - `preflight: ok`;
 - `exit 0`.
 
-Read the printed `audition`. If plan 4 changed anything in it other than a speech guard, stop and report. If the script prints `preflight: PROBLEMS`, stop and report the list.
+Read the printed `audition`. It must hold plan 4's single silent speech guard line (the pre-flight list checks its exact text) and nothing else new. If plan 4 changed anything else in it, stop and report. If the script prints `preflight: PROBLEMS`, stop and report the list.
 
 - [ ] **Step 4: Note which shared files carry other sessions' changes**
 
@@ -521,6 +526,12 @@ Set-Location C:\Users\Andi\Documents\repo\AuraGo; node scripts/test-synth-studio
 ```
 
 Expected: its usual pass line, then `exit 0`.
+
+```
+Set-Location C:\Users\Andi\Documents\repo\AuraGo; node scripts/test-synth-studio-recording.mjs; "exit $LASTEXITCODE"
+```
+
+Expected: `Synth Studio recording-boundary checks passed.`, then `exit 0`. This test extracts production functions from `synth-studio.js`. It has no plan-5 change yet in this task. The run proves plan 4's edits to `noteOn`/`audition` left it green.
 
 - [ ] **Step 5: GitNexus + commit**
 
@@ -2379,7 +2390,8 @@ Expected: a partial detect-changes result, the commit, the sha, then `0`.
 - Modify: `ui/js/desktop/apps/synth-studio-workspace.js:3`, `:4`, `:134` (after `let sdActive = false;`), `:218` (after the SID toggle), `:346`, `:350`
 - Modify: `ui/js/desktop/apps/synth-studio.js` (current lines, before plan 4 moved them): `:54`, `:56`, `:159` (plan 4's `onSpeechClip`), `:166–167`, `:192`, `:198`, `:209`, `:221`, `:233`, after `:239`, `:384–385`, above `:495` (`function loadProject`), `:907`, `:925`, `:937–950` (`audition`), `:978` (`noteOn`), `:1404`, `:1417`, `:1469`, `:1475`. Anchor on the quoted text.
 - Modify: `scripts/test-synth-studio-speech.mjs` (`p5Wiring`; new `p5Panel` body)
-- Test: `scripts/test-synth-studio-speech.mjs`
+- Modify: `scripts/test-synth-studio-recording.mjs` (stubs for the new free identifiers of `noteOn`/`stop`; two new checks)
+- Test: `scripts/test-synth-studio-speech.mjs`, `scripts/test-synth-studio-recording.mjs`
 
 - [ ] **Step 1: Write the failing test**
 
@@ -2388,9 +2400,86 @@ Shared-file checks:
 ```
 Set-Location C:\Users\Andi\Documents\repo\AuraGo; git diff --quiet -- scripts/test-synth-studio-speech.mjs; $LASTEXITCODE
 Set-Location C:\Users\Andi\Documents\repo\AuraGo; git diff --quiet -- ui/js/desktop/apps/synth-studio.js; $LASTEXITCODE
+Set-Location C:\Users\Andi\Documents\repo\AuraGo; git diff --quiet -- scripts/test-synth-studio-recording.mjs; $LASTEXITCODE
 ```
 
-Expected: `0` and `0`. Note any `1`: that file is staged with the keep-hunk protocol in Step 5.
+Expected: `0`, `0` and `0`. Note any `1`: that file is staged with the keep-hunk protocol in Step 5.
+
+**Recording test (`scripts/test-synth-studio-recording.mjs`).** This test pulls `noteOn` and `stop` out of `synth-studio.js` and runs them inside `with (state)`. The new `noteOn` line calls `speechNoteOn`, and the new `stop` line uses `spLive`, `sessionKey()`, `speech`, `tracker` and `sid`. None of them is defined in the test, so each needs a stub on `state`. Six edits:
+
+R1. Replace
+```js
+    return new Function('state', `with (state) { ${eventCount}\n${functions}\nreturn { startRecording, noteOn, controller, finishRecording }; }`)(state);
+```
+with
+```js
+    return new Function('state', `with (state) { ${eventCount}\n${functions}\nreturn { startRecording, noteOn, controller, finishRecording, stop }; }`)(state);
+```
+
+R2. Insert directly above `function harness(initial) {`:
+```js
+function projectWithSpeechTrack() {
+    const project = M.create('Speech recording');
+    M.addTrack(project, 'speech');
+    return M.validate(project);
+}
+
+```
+
+R3. Replace
+```js
+        composer: null, stage: null, notice(){}, storageState: {}, live: new Map(), errors: [], playCalls: 0,
+```
+with
+```js
+        composer: null, stage: null, notice(){}, storageState: {}, live: new Map(), errors: [], playCalls: 0,
+        tracker: null, sid: null, speech: null, spLive: null, ctx: { sessionKey: 'sk-test' }, audioNotes: 0, speechCalls: [],
+        sessionKey() { return this.ctx.sessionKey; },
+        speechNoteOn(t, pitch, velocity, key) { state.speechCalls.push({ instrument: t.instrument, pitch, velocity, key }); return () => {}; },
+```
+
+R4. Replace
+```js
+            noteOn: () => () => {},
+```
+with
+```js
+            noteOn: () => { state.audioNotes++; return () => {}; },
+```
+
+R5. Insert directly above the line `console.log('Synth Studio recording-boundary checks passed.');`:
+```js
+// Plan 5: a speech track's live note goes through speechNoteOn (key channel:pitch), a synth track's through audio.noteOn.
+{
+    const speech = harness(projectWithSpeechTrack());
+    await speech.api.noteOn(60, 0.8, globalThis.performance.now(), 1);
+    assert.deepEqual(speech.state.errors, []);
+    assert.deepEqual(speech.state.speechCalls, [{ instrument: 'speech', pitch: 60, velocity: 0.8, key: '1:60' }]);
+    assert.equal(speech.state.audioNotes, 0);
+    assert.equal(typeof speech.state.live.get('1:60')?.release, 'function');
+    const synth = harness(projectWithClipCount(0));
+    await synth.api.noteOn(60, 0.8, globalThis.performance.now(), 1);
+    assert.equal(synth.state.audioNotes, 1);
+    assert.deepEqual(synth.state.speechCalls, []);
+}
+
+// Plan 5: stop() releases every live speech note of this window by the session-key prefix, panel voices included.
+{
+    const { state, api } = harness(projectWithSpeechTrack());
+    const prefixes = [];
+    state.ctx = { sessionKey: 'sk-7' };
+    state.spLive = { allOff: prefix => prefixes.push(prefix) };
+    api.stop();
+    assert.deepEqual(prefixes, ['sk-7|']);
+    for (const key of ['sk-7|1:60', 'sk-7|audition:64', 'sk-7|panel:C4']) assert.ok(key.startsWith(prefixes[0]), key + ' is released by the prefix');
+    assert.ok(!'sk-70|1:60'.startsWith(prefixes[0]), 'another window with a longer key is not released');
+}
+
+```
+
+R6. Nothing else. The check in R5 fails before Step 3 because plan 4's `noteOn` line returns `null` for a speech track (no `speechCalls`), and `stop()` has no `allOff` call.
+
+If `api.stop()` throws a `ReferenceError` for another free identifier, add that name to the stub line of R3 (value `null`) and run again.
 
 Insert directly above `async function p5Panel() {`:
 
@@ -2410,7 +2499,9 @@ async function p5Wiring(d) {
     "'9': 'speech' }",
     'if (workspace.isSpeech?.()) return;',
     'speech?.dispose?.();',
-    "spLive?.allOff(id + '|')",
+    "spLive?.allOff(sessionKey() + '|')",
+    'function speechAudition(',
+    'await speechAudition(pitch, instrument); return;',
     'speech: () => speech',
     'function speechNoteOn(',
     'function newSpeechTrack(',
@@ -2418,8 +2509,11 @@ async function p5Wiring(d) {
     'data-rs-clip-open',
     'speechClipOpen(info)',
     'playBuffer: (t, b, opts) => audio.playBuffer(t, b, opts)',
-    'isSpeechTrack(t) ? speechNoteOn(t, pitch, velocity, key) : audio.noteOn(t, pitch, velocity)'
+    "t.instrument === 'speech' ? speechNoteOn(t, pitch, velocity, key) : audio.noteOn(t, pitch, velocity)",
+    "key: sessionKey() + '|' + key"
   ]) assert.ok(app.includes(s), 'synth-studio.js has ' + s);
+  assert.ok(!app.includes("id + '|'"), 'live speech keys never use the bare window id');
+  assert.equal(app.split("spLive?.allOff(sessionKey() + '|')").length - 1, 2, 'stop() and dispose() release by the session-key prefix');
   assert.equal(app.split('speech?.stop?.()').length - 1, 6, 'speech stops in the 4 other beforePlay hooks, in play() and in stop()');
   assert.ok(app.split('speech?.refresh?.()').length - 1 >= 2, 'refresh() and onSelect refresh the Speech tab');
   const audio = read('ui/js/desktop/apps/synth-studio-audio.js');
@@ -2452,6 +2546,12 @@ Set-Location C:\Users\Andi\Documents\repo\AuraGo; node scripts/test-synth-studio
 ```
 
 Expected: `    p5PanelModule ok`, then `AssertionError [ERR_ASSERTION]: workspace MODES ends with speech`, then `exit 1`.
+
+```
+Set-Location C:\Users\Andi\Documents\repo\AuraGo; node scripts/test-synth-studio-recording.mjs; "exit $LASTEXITCODE"
+```
+
+Expected: an `AssertionError` from the new speech `noteOn` check (`speechCalls` is `[]`, one call expected), then `exit 1`.
 
 - [ ] **Step 3: Implement**
 
@@ -2670,14 +2770,14 @@ E12. Insert directly above the line `        function loadProject(p) {`:
         }
 
         // Plan 5: live speech notes (computer keyboard, MIDI, auditions) sing through SynthStudioSpeechHost.live().
-        // Keys carry this window's id, so stop() and dispose() only silence this window's notes.
+        // Keys start with this window's sessionKey() and '|' (the Speech tab's panel keys do too), so stop() and dispose() silence exactly this window's notes.
         function speechNoteOn(t, pitch, velocity, key, voice = t?.speech) {
             const H = window.SynthStudioSpeechHost;
             if (!H?.live || !voice) return null;
             spLive = spLive || H.live();
             const src = speech?.liveSource?.() || selectedClipText(t);
             const target = isSpeechTrack(t) ? t : null;
-            return spLive.noteOn({ key: id + '|' + key, voice, pitch, velocity, text: src.text, lang: src.lang, play: (b, opts) => audio.playBuffer(target, b, opts) });
+            return spLive.noteOn({ key: sessionKey() + '|' + key, voice, pitch, velocity, text: src.text, lang: src.lang, play: (b, opts) => audio.playBuffer(target, b, opts) });
         }
 
         // Plan 5 (P13): "New speech track" adds a speech track and a 4-bar clip holding the text,
@@ -2735,44 +2835,58 @@ E14 (stop, :925). Replace
 with
 
 ```js
-            strudel?.stop(); tracker?.stop?.(); sid?.stop?.(); speech?.stop?.(); spLive?.allOff(id + '|'); generation++;
+            strudel?.stop(); tracker?.stop?.(); sid?.stop?.(); speech?.stop?.(); spLive?.allOff(sessionKey() + '|'); generation++;
 ```
 
-E15 (audition). Replace the whole function, from the line `        async function audition(pitch = 60, instrument) {` to its closing `        }` (the line before `        function recordTick(time) {`), with:
+E15 (audition). Targeted edit against plan 4's post-edit text. Do not replace the function: plan 4's guard line stays, with the same condition. Two steps.
+
+E15a. Insert directly above the line `        async function audition(pitch = 60, instrument) {`:
 
 ```js
-        async function audition(pitch = 60, instrument) {
-            if (stage?.active()) return;
+        // Plan 5: a speech track, or a speech-* library id, sings one live syllable instead of a synth note.
+        async function speechAudition(pitch, instrument) {
             const epoch = generation;
             try {
                 await audio.unlock();
                 if (disposed || epoch !== generation) return;
-                // Plan 5: a speech track, or a speech-* library id, sings one live syllable instead of a synth note.
                 const sel = track(), name = String(instrument || (sel ? '' : selectedInstrument) || ''), chip = name.startsWith('speech-') ? name.slice(7) : '';
-                if ((!instrument && isSpeechTrack(sel)) || chip) {
-                    const own = !instrument && isSpeechTrack(sel);
-                    const voice = own ? sel.speech : M.SPEECH_CHIPS?.includes(chip) ? { ...M.SPEECH_DEFAULTS, chip } : null;
-                    const release = voice ? speechNoteOn(own ? sel : null, pitch, 0.7, 'audition:' + pitch, voice) : null;
-                    later(() => release?.(), 300);
-                    return;
-                }
-                const targetInst = instrument || selectedInstrument;
-                const presetParams = M.defaultParamsFor?.(targetInst) || { tone: 0.5, resonance: 0, drive: 0, attack: 0.01, release: 0.3, reverb: 0.1, delay: 0 };
-                const presetInserts = M.defaultInsertsFor?.(targetInst) || [];
-                const t = track() || { id: 'audition', instrument: targetInst, volume: 0.65, pan: 0, params: presetParams, fx: { inserts: presetInserts } };
-                const release = audio.noteOn(instrument ? { ...t, id: 'audition-' + instrument, instrument, params: presetParams, fx: { inserts: presetInserts } } : t, pitch, 0.7);
+                const own = !instrument && isSpeechTrack(sel);
+                const voice = own ? sel.speech : M.SPEECH_CHIPS?.includes(chip) ? { ...M.SPEECH_DEFAULTS, chip } : null;
+                const release = voice ? speechNoteOn(own ? sel : null, pitch, 0.7, 'audition:' + pitch, voice) : null;
                 later(() => release?.(), 300);
             } catch (error) { fail(error); }
         }
 ```
 
-This replaces plan 4's speech guard in `audition` (if any) with the live route.
-
-E16 (noteOn, :978). Replace the single line in `noteOn` that starts with `note.release = ` (pre-flight printed it; plan 4 made speech silent there) with:
+E15b. In `audition`, replace plan 4's two lines (a comment and the guard):
 
 ```js
-                note.release = isSpeechTrack(t) ? speechNoteOn(t, pitch, velocity, key) : audio.noteOn(t, pitch, velocity);
+            // Retro Speech has no synth voice to audition until plan 5 routes it through the live renderer.
+            if (String(instrument || '').startsWith('speech-') || (!instrument && (isSpeechTrack(track()) || (!track() && String(selectedInstrument).startsWith('speech-'))))) return;
 ```
+
+with:
+
+```js
+            // Plan 5: the same guard as plan 4 (a speech-* id, or a speech track or speech default selected), now routed to the live renderer.
+            if (String(instrument || '').startsWith('speech-') || (!instrument && (isSpeechTrack(track()) || (!track() && String(selectedInstrument).startsWith('speech-'))))) { await speechAudition(pitch, instrument); return; }
+```
+
+The condition is character-for-character plan 4's. The rest of `audition` (the `stage?.active()` line, `epoch`, the synth path) is untouched. Pre-flight checked that the guard line exists exactly once.
+
+E16 (noteOn, :978). Replace the single line below (plan 4 made it silent for speech; the line stays inline and uses `t.instrument` because `scripts/test-synth-studio-recording.mjs` extracts `noteOn` without helpers such as `isSpeechTrack`):
+
+```js
+                note.release = t.instrument === 'speech' ? null : audio.noteOn(t, pitch, velocity);
+```
+
+with:
+
+```js
+                note.release = t.instrument === 'speech' ? speechNoteOn(t, pitch, velocity, key) : audio.noteOn(t, pitch, velocity);
+```
+
+`speechNoteOn` is the only new free identifier in `noteOn`. The recording test gets a stub for it in Step 1 (R3).
 
 E17 (:1404). Replace `'7': 'tracker', '8': 'sid' };` with `'7': 'tracker', '8': 'sid', '9': 'speech' };`.
 
@@ -2790,7 +2904,7 @@ with
             if (workspace.isSpeech?.()) return;
 ```
 
-E19 (:1469). Replace `sid?.dispose?.(); sdRelease?.(); sdRelease = null;` with `sid?.dispose?.(); sdRelease?.(); sdRelease = null; speech?.dispose?.(); spLive?.allOff(id + '|'); spLive = null;`.
+E19 (:1469). Replace `sid?.dispose?.(); sdRelease?.(); sdRelease = null;` with `sid?.dispose?.(); sdRelease?.(); sdRelease = null; speech?.dispose?.(); spLive?.allOff(sessionKey() + '|'); spLive = null;`.
 
 E20 (:1475). Replace
 
@@ -2823,15 +2937,23 @@ Set-Location C:\Users\Andi\Documents\repo\AuraGo; node --check ui/js/desktop/app
 
 Expected: no output except `exit 0`.
 
+The recording test runs the new `noteOn` line and the new `stop` line in a sandbox:
+
+```
+Set-Location C:\Users\Andi\Documents\repo\AuraGo; node scripts/test-synth-studio-recording.mjs; "exit $LASTEXITCODE"
+```
+
+Expected: `Synth Studio recording-boundary checks passed.`, then `exit 0`.
+
 - [ ] **Step 5: GitNexus + commit**
 
 Stage. `synth-studio-workspace.js` is not shared. `synth-studio.js` is shared: use `git add` if Step 1 printed `0`. Otherwise use the keep-hunk protocol with marker `speech|Speech` (every plan-5 hunk in that file names speech).
 
 ```
-Set-Location C:\Users\Andi\Documents\repo\AuraGo; git add -- ui/js/desktop/apps/synth-studio-workspace.js ui/js/desktop/apps/synth-studio.js scripts/test-synth-studio-speech.mjs
+Set-Location C:\Users\Andi\Documents\repo\AuraGo; git add -- ui/js/desktop/apps/synth-studio-workspace.js ui/js/desktop/apps/synth-studio.js scripts/test-synth-studio-speech.mjs scripts/test-synth-studio-recording.mjs
 ```
 
-Dirty `synth-studio.js` only, instead of adding it above:
+Dirty `synth-studio.js` only, instead of adding it above (a dirty `scripts/test-synth-studio-recording.mjs` is handled the same way, with marker `speech|Speech|sessionKey|audioNotes`):
 
 ```
 Set-Location C:\Users\Andi\Documents\repo\AuraGo; node C:\disposable\speech\keep-hunk.mjs ui/js/desktop/apps/synth-studio.js "speech|Speech" C:\disposable\speech\own.patch
@@ -2845,7 +2967,7 @@ Read the cached diff. It must show only plan-5 lines. If not, run `git restore -
 Set-Location C:\Users\Andi\Documents\repo\AuraGo; git diff --cached --name-only
 ```
 
-Expected: exactly the three paths.
+Expected: exactly the four paths (`synth-studio-workspace.js`, `synth-studio.js`, `test-synth-studio-speech.mjs`, `test-synth-studio-recording.mjs`).
 
 ```
 Set-Location C:\Users\Andi\Documents\repo\AuraGo; node C:\Users\Andi\.gitnexus\maintenance\AuraGo\graph\run.cjs detect-changes --scope staged --repo .
@@ -3004,13 +3126,20 @@ with
 '/js/desktop/apps/synth-studio-speech-host.js', '/js/desktop/bundles/synth-studio-speech.bundle.js', '/js/desktop/apps/synth-studio.js'
 ```
 
-Build the bundles:
+`npm run build:ui` regenerates every bundle, including bundles that another session has changed (for example the dirty `desktop-theme-fx.bundle.js`). Record the bundle state first:
+
+```
+Set-Location C:\Users\Andi\Documents\repo\AuraGo; git status --short -- ui/js/desktop/bundles
+```
+
+Note the printed lines (probably ` M ui/js/desktop/bundles/desktop-theme-fx.bundle.js`, or nothing). Build the bundles:
 
 ```
 Set-Location C:\Users\Andi\Documents\repo\AuraGo; npm run build:ui
+Set-Location C:\Users\Andi\Documents\repo\AuraGo; git status --short -- ui/js/desktop/bundles
 ```
 
-Expected: a list of `Built …` lines, including `Built ui/js/desktop/bundles/synth-studio-speech.bundle.js (4 parts)`.
+Expected: a list of `Built …` lines, including `Built ui/js/desktop/bundles/synth-studio-speech.bundle.js (4 parts)`. The second status shows `?? ui/js/desktop/bundles/synth-studio-speech.bundle.js` plus the lines noted before. Any other bundle that is new in that list was rewritten by the build, not by this plan: leave it unstaged and mention it in the report. Do not restore or stage it.
 
 - [ ] **Step 4: Run it and see it pass**
 
@@ -3058,7 +3187,13 @@ Expected: exactly these five paths:
 - `ui/js/desktop/bundles/synth-studio-speech.bundle.js`;
 - `ui/js/desktop/core/module-loader.js`.
 
-Other bundles rewritten by `npm run build:ui` stay unstaged.
+Stage only the named paths above, never `git add -A`, `git add .` or `git add ui/js/desktop/bundles`. Prove that no other bundle is staged:
+
+```
+Set-Location C:\Users\Andi\Documents\repo\AuraGo; git diff --cached --name-only | Select-String 'bundles/'
+```
+
+Expected: exactly one line, `ui/js/desktop/bundles/synth-studio-speech.bundle.js`. If any other `bundles/` path shows (for example `desktop-theme-fx.bundle.js`), run `git restore --staged -- <that path>`, run the check again, and report it. The same rule holds for `scripts/build-ui-bundles.js`: only the speech hunk is staged (the cached diff above), not another session's hunk. Other bundles rewritten by `npm run build:ui` stay unstaged and uncommitted: they belong to the other session.
 
 ```
 Set-Location C:\Users\Andi\Documents\repo\AuraGo; node C:\Users\Andi\.gitnexus\maintenance\AuraGo\graph\run.cjs detect-changes --scope staged --repo .
@@ -3862,7 +3997,7 @@ Expected: `Synth Studio registration: lazy assets, dependency order, i18n sectio
 Set-Location C:\Users\Andi\Documents\repo\AuraGo; npm run build:ui; git status --short -- ui/js/desktop/bundles/synth-studio-speech.bundle.js
 ```
 
-Expected: `Built ui/js/desktop/bundles/synth-studio-speech.bundle.js (4 parts)` among the build lines, and no status line for the speech bundle (it is up to date).
+Expected: `Built ui/js/desktop/bundles/synth-studio-speech.bundle.js (4 parts)` among the build lines, and no status line for the speech bundle (it is up to date). The build may rewrite other bundles; they stay unstaged (see Task 6, Step 5).
 
 ```
 Set-Location C:\Users\Andi\Documents\repo\AuraGo; npm run check:ui
@@ -3954,6 +4089,12 @@ After Task 8: one combined reader-agent review of the eight commits. No re-revie
   - live cursor, chords and reset → Task 2 (`p5Live`);
   - `encodeWavMono` header → Task 2 (`p5Wav`).
 
+**Review fixes applied:**
+- The `noteOn` edit (E16) anchors on plan 4's post-edit line and keeps the inline `t.instrument === 'speech'` test. `scripts/test-synth-studio-recording.mjs` gets stubs for `speechNoteOn`, `sessionKey`, `spLive`, `speech`, `tracker`, `sid`, `ctx`, plus two checks. It runs in Task 1 Step 4 and Task 5.
+- `audition` (E15) is a targeted edit: plan 4's guard condition stays and calls the new `speechAudition`.
+- All live keys use `sessionKey() + '|'`; a test checks `stop()` releases them.
+- Task 6 stages only the speech bundle and its own `build-ui-bundles.js` hunk, and checks that no other bundle is staged.
+
 **Placeholder scan:** done. Every code step shows the full code. The only variable parts are on purpose and are resolved by pre-flight Step 3:
 - `<sha>` in the merge-base command comes from the `git rev-parse` line just before it;
 - `N` in the keep-hunk output is the other session's hunk count;
@@ -3975,7 +4116,7 @@ After Task 8: one combined reader-agent review of the eight commits. No re-revie
 2. **The live tail is pre-rendered at note-on.** Plan 0 says `release()` renders the tail. With pre-rendering, release only starts it, which saves one Worker round trip at release.
    - The crossfade waits until the head has played `LIVE_MIN_HEAD_MS = 120` ms (new in plan 5), so a quick tap keeps its consonant.
    - Melisma entries are skipped by the live cursor.
-3. **`allOff(prefix)`** takes an optional key prefix (new in plan 5). `stop()` and `dispose()` in `synth-studio.js` use `id + '|'`; the panel uses `windowId + '|panel:'`. One window's stop then does not silence another window. `allOff()` with no argument still stops everything, as plan 0 says.
+3. **`allOff(prefix)`** takes an optional key prefix (new in plan 5). every live key starts with `sessionKey() + '|'`: `speechNoteOn` builds `sessionKey() + '|' + key`, and the panel's `windowId` is the same `sessionKey()`, so its keys (`windowId + '|panel:'`) share the prefix. `stop()` and `dispose()` in `synth-studio.js` call `allOff(sessionKey() + '|')`, which therefore also releases the panel's voices. One window's stop then does not silence another window. `allOff()` with no argument still stops everything, as plan 0 says.
 4. **`speechNoteOn`** passes the track to `playBuffer` only for speech tracks. A `speech-*` audition without a speech track plays on the preview track. Plan 0's sketch passed `t` always.
 5. **Esc** first closes an open phonemes editor; the next Esc stops. The spec says "Esc stops Speak".
 6. **Strip buttons:** `aria-label` = the word (spec 10), `title` = `rs_strip_edit` or `rs_phone_error`.
@@ -3983,6 +4124,9 @@ After Task 8: one combined reader-agent review of the eight commits. No re-revie
 8. **One preset** (`greeting`) ships in plan 5, as plan 0 4l assigns. Plan 6 extends `PRESETS` in `synth-studio-speech.js`.
 9. The comment at `synth-studio.js:1418` ("The three modes above…") is left unchanged; the speech return now sits above it too.
 10. The panel stores the free voice while a knob is dragged (on `input`) but writes `localStorage` and the project only on `change` (plan 0: "Knobs commit on change").
+
+11. **`scripts/test-synth-studio-recording.mjs` is edited** (Task 5, Step 1, R1-R5). It extracts `noteOn` and `stop` from `synth-studio.js`, so every free identifier those functions gain needs a stub on its `state`. Plan 4's own `noteOn` edit adds none (it stays inline), so plan 4 needs no stub.
+12. **`speechAudition`** is a new helper above `audition`. Plan 4's silent guard stays in `audition` with the same condition and now awaits the helper.
 
 **Contracts added (new in plan 5)**
 - Host:
@@ -3993,7 +4137,7 @@ After Task 8: one combined reader-agent review of the eight commits. No re-revie
 - `SynthStudioSpeechVoice`: `{ CHIPS, DEFAULTS, KNOBS, normalizeVoice, format, chipCards, knobsMarkup }`.
 - `SynthStudioSpeechStrip`: `{ TEXT_MAX, syllableText, phonesText, markup, unitAt, validatePhones, replaceUnit }`.
 - `SynthStudioSpeechKeys`: `{ BASE, FIRST, LAST, CODES, KEY_CODES, noteForCode, isBlack, noteName, labelFor, typing, keyboardMarkup }`.
-- `synth-studio.js`: `spLive`, `speechNoteOn`, `selectedClipText`, `newSpeechTrack` (returns a Promise), `speechClipOpen`, and `speech()` on the instance.
+- `synth-studio.js`: `spLive`, `speechNoteOn`, `speechAudition`, `selectedClipText`, `newSpeechTrack` (returns a Promise), `speechClipOpen`, and `speech()` on the instance.
 - DOM additions:
   - attributes `data-rs-status`, `data-rs-chips`, `data-rs-phones-label`, `data-rs-phones-error`, `data-rs-knob-value`;
   - classes `ss-rs-status`, `ss-rs-label`, `ss-rs-target-text`, `ss-rs-text-side`, `ss-rs-strip-wrap`, `ss-rs-word`, `ss-rs-syls`, `ss-rs-knob`, `ss-rs-knob-label`, `ss-rs-knob-value`, `ss-rs-chip-art`, `ss-rs-chip-name`, `ss-rs-phones-error`, `ss-rs-keys-wrap`, `ss-rs-key`, `ss-rs-btn`;
@@ -4006,9 +4150,9 @@ After Task 8: one combined reader-agent review of the eight commits. No re-revie
 - If plan 4 already ships `liveRenderer()`, Task 2 leaves out its own copy. Pre-flight prints `present` or `absent`.
 - In `synth-studio.js`:
   - plan 4 adds `onSpeechClip: renderSpeechClip,`, `isSpeechTrack`, `renderSpeechClip`;
-  - it has exactly one `note.release = ` line in `noteOn`;
-  - `audition` holds at most a speech guard, which Task 5 replaces.
-- Plan 4 ends the speech scripts with `…speech-host.js` followed by `…synth-studio.js` in `module-loader.js`, the registration test and the browser test. It creates `desktop-app-synth-studio-speech.css` and links it in the browser test.
+  - `noteOn` has exactly one `note.release = ` line, and it reads `t.instrument === 'speech' ? null : audio.noteOn(t, pitch, velocity)` (inline on purpose: the recording test extracts `noteOn` without helpers);
+  - `audition` holds one silent speech-guard line (the exact text is in Task 5, E15b). Task 5 keeps its condition and routes it to the new `speechAudition`; it does not replace `audition`.
+- Plan 4 ends the speech scripts with `…speech-host.js` followed by `…synth-studio.js` in `module-loader.js`, the registration test and the browser test. (Plan 4 Task 0 also inserts `synth-studio-demo-songs.js` after the model in the same three lists. Every plan-5 anchor there is the host/app pair, which that entry does not touch.) It creates `desktop-app-synth-studio-speech.css` and links it in the browser test.
 
 **Facts I could not verify (plans 1–4 were not written yet)**
 - `p5Strip`'s real-parse half assumes three things about plan 2's text module:
@@ -4031,4 +4175,4 @@ After Task 8: one combined reader-agent review of the eight commits. No re-revie
 **Workflow notes**
 - The GitNexus index is stale. All plan-5 symbols are new to it, so expect UNKNOWN results and confirm them by text search, as the steps do.
 - `scripts/build-ui-bundles.js` carries another session's uncommitted line. Task 6 stages only the speech hunk.
-- `npm run build:ui` may also rewrite other bundles (for example the dirty `desktop-theme-fx.bundle.js`). They stay unstaged.
+- `npm run build:ui` rewrites every bundle, including another session's dirty `desktop-theme-fx.bundle.js`. Task 6 (and any later task that builds) stages only `synth-studio-speech.bundle.js` and its own hunk of `scripts/build-ui-bundles.js`, and checks with `git diff --cached --name-only | Select-String 'bundles/'` that no other bundle is staged.
