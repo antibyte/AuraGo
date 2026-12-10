@@ -820,6 +820,62 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 		sdPlWait("the editor view is back", `document.querySelector('.ss-sd').dataset.sdView==='editor'`)
 		check("the player check leaves no browser errors", `()=>fixtureErrors.length===0`)
 	}
+	// Plan 6: a demo from the Demos menu plays and goes to Arrange as a sid clip, a shipped HVSC tune
+	// plays in the Player and goes to Arrange, and the Tracker Player hands a .sid file to SID Studio.
+	{
+		p6Wait := func(name, cond string, seconds int) {
+			t.Helper()
+			check(name, `async()=>{const ok=()=>{try{return !!(`+cond+`)}catch(e){return false}};const end=Date.now()+`+fmt.Sprint(seconds*1000)+`;while(Date.now()<end){if(ok())return true;await new Promise(r=>setTimeout(r,100))}return ok()}`)
+		}
+		sdDemo := page.MustEval(`async()=>{
+			const l=await (await fetch('/js/desktop/apps/sid-demos/demos.json')).json();
+			if(!Array.isArray(l)||l.length!==5)return '';
+			const d=l.slice().sort((a,b)=>a.lengthMs-b.lengthMs)[0];
+			const sng=new Uint8Array(await (await fetch('/js/desktop/apps/sid-demos/'+d.sng)).arrayBuffer());
+			const idx=await (await fetch('/js/vendor/sid/hvsc/index.json')).json();
+			const len=x=>Number((x.lengths||[])[x.startSubtune||0])||1e9;
+			const pool=idx.tunes.filter(x=>x.format==='PSID'&&x.sids===1&&!x.basic).sort((a,b)=>len(a)-len(b));
+			const tune=pool[0],other=pool.find(x=>x.title!==(tune&&tune.title));
+			if(!tune||!other)return '';
+			const get=async x=>new Uint8Array(await (await fetch('/js/vendor/sid/hvsc/'+x.file)).arrayBuffer());
+			const b64=b=>{let s='';for(let i=0;i<b.length;i+=4096)s+=String.fromCharCode.apply(null,b.subarray(i,i+4096));return btoa(s)};
+			const tuneBytes=await get(tune),otherBytes=await get(other);
+			window.__p6={sng,tuneBytes,otherBytes,tuneB64:b64(tuneBytes),tuneTitle:SynthStudioSidModel.parseSidHeader(tuneBytes).title,otherTitle:SynthStudioSidModel.parseSidHeader(otherBytes).title};
+			return d.id;
+		}`).Str()
+		if sdDemo == "" {
+			t.Fatal("SID: sid-demos/demos.json must list five demos and hvsc/index.json two single-SID PSID tunes")
+		}
+		page.MustElement("[data-work-tab=sid]").MustClick()
+		p6Wait("SID: the panel is ready", `!!document.querySelector('.ss-sd[data-sd-ready]')`, 30)
+		page.MustEval(`()=>{const r=document.querySelector('.ss-sd');if(r.dataset.sdView!=='editor')r.querySelector('[data-sd-action="view-editor"]').click()}`)
+		p6Wait("SID: the editor view is shown", `document.querySelector('.ss-sd').dataset.sdView==='editor'`, 10)
+		page.MustElement(`.ss-sd [data-sd-action="demos"]`).MustClick()
+		page.MustElement(`.ss-sd [data-sd-demomenu] [data-sd-demo="` + sdDemo + `"]`).MustClick()
+		p6Wait("SID: the demo from the Demos menu is loaded", `(()=>{const s=synthInstance().sid().song(),r=window.__p6.sng;if(!s)return false;const b=SynthStudioSidModel.serialize(s);return b.length===r.length&&b.every((v,i)=>v===r[i])})()`, 30)
+		page.MustElement(`.ss-sd [data-sd-action="play-song"]`).MustClick()
+		p6Wait("SID: the demo is audible", `document.querySelector('.ss-sd').dataset.sdPeak==='1'`, 30)
+		check("SID: the demo plays without browser errors", `()=>fixtureErrors.length===0&&synthInstance().sid().isPlaying()`)
+		page.MustElement(`.ss-sd [data-sd-action="stop"]`).MustClick()
+		page.MustElement(`.ss-sd [data-sd-action="send-arrange"]`).MustClick()
+		p6Wait("SID: the editor clip is rendered", `(()=>{const p=synthInstance().project(),t=p.tracks.find(x=>x.instrument==='audio'&&x.name==='SID'),c=t&&t.clips.find(x=>x.audio&&x.audio.kind==='sid');const b=c&&SynthStudioSidHost.clips.buffer(c);if(!b)return fixtureErrors.length>0;let m=0;for(let k=0;k<b.numberOfChannels;k++){const d=b.getChannelData(k);for(let i=0;i<d.length;i+=7)m=Math.max(m,Math.abs(d[i]))}window.__p6.editorPeak=m;return true})()`, 60)
+		check("SID: Send to Arrange adds a rendered sid clip from the editor", `()=>{const t=synthInstance().project().tracks.find(x=>x.instrument==='audio'&&x.name==='SID'),c=t&&t.clips[t.clips.length-1],a=c&&c.audio;return fixtureErrors.length===0&&!!a&&a.kind==='sid'&&a.subtune===0&&a.start===0&&a.end>0&&a.end<=900000&&a.frames>0&&!('mode' in a)&&window.__p6.editorPeak>0}`)
+		page.MustElement("[data-work-tab=sid]").MustClick()
+		p6Wait("SID: the panel is shown again", `!document.querySelector('[data-sid-panel]').hidden`, 10)
+		page.MustEval(`async()=>{await synthInstance().sid().openBytes(window.__p6.tuneBytes,'p6-tune.sid',{view:'player'})}`)
+		p6Wait("SID: the Player shows the HVSC tune", `document.querySelector('.ss-sd').dataset.sdView==='player'&&document.querySelector('.ss-sd-player [data-sd-pl-info=title]').textContent.trim()===window.__p6.tuneTitle&&!['loading','error'].includes(document.querySelector('.ss-sd-player').dataset.sdPlState)`, 30)
+		page.MustElement(`.ss-sd [data-sd-action="pl-play"]`).MustClick()
+		p6Wait("SID: the HVSC tune is audible in the Player", `document.querySelector('.ss-sd-player').dataset.sdPeak==='1'&&document.querySelector('.ss-sd-player').dataset.sdPlState==='playing'`, 30)
+		page.MustElement(`.ss-sd [data-sd-action="pl-stop"]`).MustClick()
+		page.MustElement(`.ss-sd [data-sd-action="pl-send-arrange"]`).MustClick()
+		p6Wait("SID: the Player clip is rendered", `(()=>{const p=synthInstance().project(),t=p.tracks.find(x=>x.instrument==='audio'&&x.name==='SID'),c=t&&t.clips.find(x=>x.audio&&x.audio.kind==='sid'&&x.audio.song===window.__p6.tuneB64);const b=c&&SynthStudioSidHost.clips.buffer(c);if(!b)return fixtureErrors.length>0;let m=0;for(let k=0;k<b.numberOfChannels;k++){const d=b.getChannelData(k);for(let i=0;i<d.length;i+=7)m=Math.max(m,Math.abs(d[i]))}window.__p6.playerPeak=m;return true})()`, 90)
+		check("SID: Send to Arrange adds a rendered sid clip from the Player", `()=>{const t=synthInstance().project().tracks.find(x=>x.instrument==='audio'&&x.name==='SID');return fixtureErrors.length===0&&!!t&&t.clips.filter(x=>x.audio&&x.audio.kind==='sid').length===2&&window.__p6.playerPeak>0}`)
+		page.MustElement("[data-work-tab=tracker]").MustClick()
+		p6Wait("SID: the Tracker panel is shown for the hand-off", `!document.querySelector('[data-tracker-panel]').hidden`, 10)
+		page.MustEval(`async()=>{await synthInstance().tracker().openBytes(window.__p6.otherBytes,'p6-handoff.sid',{view:'player'})}`)
+		p6Wait("SID: the Tracker Player hands the .sid file to the SID Player", `!document.querySelector('[data-sid-panel]').hidden&&document.querySelector('.ss-sd').dataset.sdView==='player'&&document.querySelector('.ss-sd-player [data-sd-pl-info=title]').textContent.trim()===window.__p6.otherTitle`, 30)
+		check("SID: the hand-off leaves no Tracker error and no browser errors", `()=>document.querySelector('.ss-tk-player').dataset.tkPlState!=='error'&&fixtureErrors.length===0`)
+	}
 	// ---- SID end ----
 	page.MustElement("[data-work-tab=notes]").MustClick()
 	page.MustEval(`()=>{const w=document.querySelector('[data-app-id="synth-studio"]');w.classList.remove('maximized');w.style.width='420px';w.style.height='800px';w.style.left='8px';w.style.top='8px';}`)
