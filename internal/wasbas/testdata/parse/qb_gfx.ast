@@ -1,0 +1,157 @@
+File @1:1-26:1 dialect=qb qBNeeds=1
+  Body:
+    QBCallStmt @3:1-3:10 word="SCREEN" module="qbscreen" proc="__QbScreen"
+      Args:
+        IntLit @3:8-3:10 value=13 text="13"
+    QBCallStmt @4:1-4:17 word="PSET" module="qbscreen" proc="__QbPSet"
+      Args:
+        IntLit @4:7-4:9 value=10 text="10"
+        IntLit @4:11-4:13 value=20 text="20"
+        IntLit @4:16-4:17 value=4 text="4"
+        IntLit @4:1-4:5 text="0"
+    QBCallStmt @5:1-5:17 word="PSET" module="qbscreen" proc="__QbPSet"
+      Args:
+        IntLit @5:11-5:12 value=1 text="1"
+        UnaryExpr @5:14-5:16 op=neg
+          X:
+            IntLit @5:15-5:16 value=1 text="1"
+        UnaryExpr @5:1-5:5 op=neg
+          X:
+            IntLit @5:1-5:5 value=1 text="1"
+        IntLit @5:1-5:5 value=1 text="1"
+    QBCallStmt @6:1-6:14 word="PRESET" module="qbscreen" proc="__QbPSet"
+      Args:
+        IntLit @6:9-6:10 value=3 text="3"
+        IntLit @6:12-6:13 value=4 text="4"
+        UnaryExpr @6:1-6:7 op=neg
+          X:
+            IntLit @6:1-6:7 value=1 text="1"
+        IntLit @6:1-6:7 value=2 text="2"
+    QBCallStmt @7:1-7:27 word="LINE" module="qbscreen" proc="__QbLine"
+      Args:
+        IntLit @7:7-7:8 text="0"
+        IntLit @7:10-7:11 text="0"
+        IntLit @7:14-7:17 value=319 text="319"
+        IntLit @7:19-7:22 value=199 text="199"
+        IntLit @7:25-7:27 value=15 text="15"
+        IntLit @7:1-7:5 text="0"
+        UnaryExpr @7:1-7:5 op=neg
+          X:
+            IntLit @7:1-7:5 value=1 text="1"
+        IntLit @7:1-7:5 text="0"
+    QBCallStmt @8:1-8:13 word="LINE" module="qbscreen" proc="__QbLine"
+      Args:
+        IntLit @8:1-8:5 text="0"
+        IntLit @8:1-8:5 text="0"
+        IntLit @8:8-8:9 value=5 text="5"
+        IntLit @8:11-8:12 value=6 text="6"
+        UnaryExpr @8:1-8:5 op=neg
+          X:
+            IntLit @8:1-8:5 value=1 text="1"
+        IntLit @8:1-8:5 text="0"
+        UnaryExpr @8:1-8:5 op=neg
+          X:
+            IntLit @8:1-8:5 value=1 text="1"
+        IntLit @8:1-8:5 value=1 text="1"
+    QBCallStmt @9:1-9:33 word="LINE" module="qbscreen" proc="__QbLine"
+      Args:
+        IntLit @9:11-9:12 value=1 text="1"
+        IntLit @9:14-9:15 value=1 text="1"
+        IntLit @9:22-9:23 value=2 text="2"
+        IntLit @9:25-9:26 value=2 text="2"
+        UnaryExpr @9:1-9:5 op=neg
+          X:
+            IntLit @9:1-9:5 value=1 text="1"
+        IntLit @9:1-9:5 value=2 text="2"
+        UnaryExpr @9:1-9:5 op=neg
+          X:
+            IntLit @9:1-9:5 value=1 text="1"
+        IntLit @9:1-9:5 value=6 text="6"
+    QBCallStmt @10:1-10:33 word="LINE" module="qbscreen" proc="__QbLine"
+      Args:
+        IntLit @10:7-10:8 text="0"
+        IntLit @10:10-10:11 text="0"
+        IntLit @10:14-10:15 value=9 text="9"
+        IntLit @10:17-10:18 value=9 text="9"
+        IntLit @10:21-10:22 value=2 text="2"
+        IntLit @10:1-10:5 value=1 text="1"
+        IntLit @10:27-10:33 value=61680 text="&HF0F0"
+        IntLit @10:1-10:5 text="0"
+    QBCallStmt @11:1-11:22 word="CIRCLE" module="qbscreen" proc="__QbCircle"
+      Args:
+        IntLit @11:9-11:12 value=160 text="160"
+        IntLit @11:14-11:17 value=100 text="100"
+        IntLit @11:20-11:22 value=50 text="50"
+        UnaryExpr @11:1-11:7 op=neg
+          X:
+            IntLit @11:1-11:7 value=1 text="1"
+        IntLit @11:1-11:7 text="0"
+        IntLit @11:1-11:7 text="0"
+        IntLit @11:1-11:7 text="0"
+        IntLit @11:1-11:7 text="0"
+    QBCallStmt @12:1-12:38 word="CIRCLE" module="qbscreen" proc="__QbCircle"
+      Args:
+        IntLit @12:13-12:14 text="0"
+        IntLit @12:16-12:17 text="0"
+        IntLit @12:20-12:22 value=20 text="20"
+        IntLit @12:24-12:25 value=3 text="3"
+        IntLit @12:1-12:7 text="0"
+        FloatLit @12:29-12:33 value=3.14 text="3.14"
+        FloatLit @12:35-12:38 value=0.5 text="0.5"
+        IntLit @12:1-12:7 value=13 text="13"
+    QBCallStmt @13:1-13:20 word="PAINT" module="qbscreen" proc="__QbPaint"
+      Args:
+        IntLit @13:8-13:9 value=5 text="5"
+        IntLit @13:11-13:12 value=5 text="5"
+        IntLit @13:15-13:16 value=2 text="2"
+        IntLit @13:18-13:20 value=15 text="15"
+        IntLit @13:1-13:6 text="0"
+    QBCallStmt @14:1-14:17 word="PAINT" module="qbscreen" proc="__QbPaint"
+      Args:
+        IntLit @14:12-14:13 value=1 text="1"
+        IntLit @14:15-14:16 value=1 text="1"
+        UnaryExpr @14:1-14:6 op=neg
+          X:
+            IntLit @14:1-14:6 value=1 text="1"
+        UnaryExpr @14:1-14:6 op=neg
+          X:
+            IntLit @14:1-14:6 value=1 text="1"
+        IntLit @14:1-14:6 value=1 text="1"
+    QBCallStmt @15:1-15:15 word="DRAW" module="qbscreen" proc="__QbDraw"
+      Args:
+        StringLit @15:6-15:15 value="U10 R10"
+    QBCallStmt @16:1-16:14 word="PALETTE" module="qbscreen" proc="__QbPalette"
+      Args:
+        IntLit @16:9-16:10 value=1 text="1"
+        IntLit @16:12-16:14 value=63 text="63"
+        IntLit @16:1-16:8 text="0"
+    QBCallStmt @17:1-17:8 word="PALETTE" module="qbscreen" proc="__QbPalette"
+      Args:
+        IntLit @17:1-17:8 text="0"
+        IntLit @17:1-17:8 text="0"
+        IntLit @17:1-17:8 value=1 text="1"
+    AssignStmt @18:1-18:16 op=assign
+      Target:
+        Ident @18:1-18:2 name="c"
+      Value:
+        CallExpr @18:5-18:16
+          Fun:
+            Ident @18:5-18:10 name="POINT"
+          Args:
+            IntLit @18:11-18:12 value=1 text="1"
+            IntLit @18:14-18:15 value=2 text="2"
+    BadStmt @19:1-19:13
+    BadStmt @20:1-20:24
+    BadStmt @21:1-21:18
+    BadStmt @22:1-22:25
+    BadStmt @23:1-23:19
+    BadStmt @24:1-24:23
+    BadStmt @25:1-25:25
+Diagnostics:
+  WB4105 @19:1 'SCREEN pages' is not supported in QB mode; draw on the visible screen with plain coordinates
+  WB4105 @20:1 'PAINT tiles' is not supported in QB mode; draw on the visible screen with plain coordinates
+  WB4105 @21:1 'PALETTE USING' is not supported in QB mode; draw on the visible screen with plain coordinates
+  WB4105 @22:1 'VIEW' is not supported in QB mode; draw on the visible screen with plain coordinates
+  WB4103 @23:1 'VIEW PRINT' is not supported in QB mode
+  WB4105 @24:1 'GET (graphics)' is not supported in QB mode; draw on the visible screen with plain coordinates
+  WB1010 @25:24 Expected 'B' or 'BF', found 'X'

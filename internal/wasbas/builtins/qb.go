@@ -25,6 +25,11 @@ func qbBuiltins() []*Builtin {
 		b.Phase = 4
 		return b
 	}
+	// Point goes before Erl, which reference_test pins as the last builtin (CR-F9).
+	point := fn("Point", "graphics", "Returns the palette index of the pixel at x, y on the QB screen, or -1 outside it.", nil,
+		ov(BindPrelude, "qbscreen.__QbPoint", tI, arg("x", tS), arg("y", tS)))
+	point.Phase = 4
+	point.QBOnly = true
 	erl := special("Erl", "control", "Returns the number of the last numbered line at or before the statement that raised the error, or 0.", nil)
 	erl.Phase = 4
 	erl.QBOnly = true
@@ -33,6 +38,7 @@ func qbBuiltins() []*Builtin {
 		conv("CSByte", types.TSByte, "Converts x to SByte (-128 to 127), rounding half to even; out of range raises error 6."),
 		conv("CShort", types.TShort, "Converts x to Short (-32768 to 32767), rounding half to even; out of range raises error 6."),
 		conv("CUShort", types.TUShort, "Converts x to UShort (0 to 65535), rounding half to even; out of range raises error 6."),
+		point,
 		erl,
 	}
 }

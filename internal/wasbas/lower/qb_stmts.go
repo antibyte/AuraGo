@@ -12,6 +12,8 @@ import (
 // (Part D) and the P4c call statements are not lowered yet.
 func (fs *fnState) qbStmt(s ast.Stmt) {
 	switch s := s.(type) {
+	case *ast.QBCallStmt: // the P4c graphics and sound statements (F.3)
+		fs.qbCallStmt(s)
 	case *ast.GoSubStmt:
 		fs.gosubStmt(s)
 	case *ast.GoSubReturnStmt:

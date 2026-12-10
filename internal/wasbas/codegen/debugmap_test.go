@@ -187,8 +187,15 @@ func checkOutput(t *testing.T, name string, p ir.Profile, m *ir.Module, out *Out
 			hasErr = true
 		}
 	}
-	if !hasErr || len(out.Modules) == 0 || out.Modules[0] != "core" || len(out.Exports) != 8 {
+	exports := 8
+	if m.QBFlush != nil {
+		exports = 9 // wb_qb_flush (P4c F.5)
+	}
+	if !hasErr || len(out.Modules) == 0 || out.Modules[0] != "core" || len(out.Exports) != exports || (m.QBFlush != nil && out.Exports[8] != "wb_qb_flush") {
 		t.Errorf("%s %s: imports %v modules %v exports %v", name, p, out.Imports, out.Modules, out.Exports)
+	}
+	if name == "qb_flush" && m.QBFlush == nil {
+		t.Errorf("%s %s: the module has no QB flush", name, p)
 	}
 	mod, err := wasm.Decode(out.Wasm)
 	if err != nil {

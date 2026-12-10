@@ -17,11 +17,11 @@ any other variable. The following program declares a point with two <code>Intege
 <figure class="wbm-example" data-example="user-types-1" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A point with two fields</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A Point groups two numbers under one name</span>
-<span class="hl-kw">Type</span> Point
+<span class="hl-kw">Type</span> <span class="hl-fn">Point</span>
     x <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
     y <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 <span class="hl-kw">End</span> <span class="hl-kw">Type</span>
-<span class="hl-kw">Dim</span> p <span class="hl-kw">As</span> Point
+<span class="hl-kw">Dim</span> p <span class="hl-kw">As</span> <span class="hl-fn">Point</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;start: &quot;</span> <span class="hl-op">&amp;</span> p.x <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> p.y
 p.x <span class="hl-op">=</span> <span class="hl-num">3</span>
 p.y <span class="hl-op">=</span> <span class="hl-op">-</span><span class="hl-num">4</span>
@@ -73,13 +73,13 @@ each level of the nesting:</p>
 <figure class="wbm-example" data-example="user-types-3" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A rectangle made of two points</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A Rect contains two Point values; each level of nesting adds one dot</span>
-<span class="hl-kw">Type</span> Point
+<span class="hl-kw">Type</span> <span class="hl-fn">Point</span>
     x <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
     y <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 <span class="hl-kw">End</span> <span class="hl-kw">Type</span>
 <span class="hl-kw">Type</span> <span class="hl-fn">Rect</span>
-    topLeft <span class="hl-kw">As</span> Point
-    bottomRight <span class="hl-kw">As</span> Point
+    topLeft <span class="hl-kw">As</span> <span class="hl-fn">Point</span>
+    bottomRight <span class="hl-kw">As</span> <span class="hl-fn">Point</span>
     name <span class="hl-kw">As</span> <span class="hl-type">String</span>
 <span class="hl-kw">End</span> <span class="hl-kw">Type</span>
 <span class="hl-kw">Dim</span> box <span class="hl-kw">As</span> <span class="hl-fn">Rect</span>
@@ -101,11 +101,11 @@ numbered 0 to 3, and each one starts with its fields at their defaults:</p>
 <figure class="wbm-example" data-example="user-types-4" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">An array of points</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Each element of the array is its own Point</span>
-<span class="hl-kw">Type</span> Point
+<span class="hl-kw">Type</span> <span class="hl-fn">Point</span>
     x <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
     y <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 <span class="hl-kw">End</span> <span class="hl-kw">Type</span>
-<span class="hl-kw">Dim</span> pts(<span class="hl-num">3</span>) <span class="hl-kw">As</span> Point
+<span class="hl-kw">Dim</span> pts(<span class="hl-num">3</span>) <span class="hl-kw">As</span> <span class="hl-fn">Point</span>
 <span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 <span class="hl-kw">Dim</span> total <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 <span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">3</span>
@@ -164,12 +164,12 @@ includes every nested type and every array field. After <code>b = a</code>, a ch
 <figure class="wbm-example" data-example="user-types-6" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Assignment copies the whole value</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' After b = a, the two variables are independent copies</span>
-<span class="hl-kw">Type</span> Point
+<span class="hl-kw">Type</span> <span class="hl-fn">Point</span>
     x <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
     y <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 <span class="hl-kw">End</span> <span class="hl-kw">Type</span>
-<span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> Point
-<span class="hl-kw">Dim</span> b <span class="hl-kw">As</span> Point
+<span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> <span class="hl-fn">Point</span>
+<span class="hl-kw">Dim</span> b <span class="hl-kw">As</span> <span class="hl-fn">Point</span>
 a.x <span class="hl-op">=</span> <span class="hl-num">1</span>
 a.y <span class="hl-op">=</span> <span class="hl-num">2</span>
 b <span class="hl-op">=</span> a
@@ -217,21 +217,21 @@ any other value. The next program computes the midpoint of two points and return
 <figure class="wbm-example" data-example="user-types-8" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A function that returns a type</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A Function can return a whole TYPE value</span>
-<span class="hl-kw">Type</span> Point
+<span class="hl-kw">Type</span> <span class="hl-fn">Point</span>
     x <span class="hl-kw">As</span> <span class="hl-type">Double</span>
     y <span class="hl-kw">As</span> <span class="hl-type">Double</span>
 <span class="hl-kw">End</span> <span class="hl-kw">Type</span>
-<span class="hl-kw">Function</span> Midpoint(a <span class="hl-kw">As</span> Point, b <span class="hl-kw">As</span> Point) <span class="hl-kw">As</span> Point
-    <span class="hl-kw">Dim</span> result <span class="hl-kw">As</span> Point
+<span class="hl-kw">Function</span> Midpoint(a <span class="hl-kw">As</span> <span class="hl-fn">Point</span>, b <span class="hl-kw">As</span> <span class="hl-fn">Point</span>) <span class="hl-kw">As</span> <span class="hl-fn">Point</span>
+    <span class="hl-kw">Dim</span> result <span class="hl-kw">As</span> <span class="hl-fn">Point</span>
     result.x <span class="hl-op">=</span> (a.x <span class="hl-op">+</span> b.x) <span class="hl-op">/</span> <span class="hl-num">2</span>
     result.y <span class="hl-op">=</span> (a.y <span class="hl-op">+</span> b.y) <span class="hl-op">/</span> <span class="hl-num">2</span>
     <span class="hl-kw">Return</span> result
 <span class="hl-kw">End</span> <span class="hl-kw">Function</span>
-<span class="hl-kw">Dim</span> origin <span class="hl-kw">As</span> Point
-<span class="hl-kw">Dim</span> target <span class="hl-kw">As</span> Point
+<span class="hl-kw">Dim</span> origin <span class="hl-kw">As</span> <span class="hl-fn">Point</span>
+<span class="hl-kw">Dim</span> target <span class="hl-kw">As</span> <span class="hl-fn">Point</span>
 target.x <span class="hl-op">=</span> <span class="hl-num">3</span>
 target.y <span class="hl-op">=</span> <span class="hl-num">5</span>
-<span class="hl-kw">Dim</span> middle <span class="hl-kw">As</span> Point
+<span class="hl-kw">Dim</span> middle <span class="hl-kw">As</span> <span class="hl-fn">Point</span>
 middle <span class="hl-op">=</span> Midpoint(origin, target)
 <span class="hl-kw">Print</span> middle.x; middle.y</code></pre>
 <pre class="wbm-output"> 1.5 2.5</pre>
@@ -289,11 +289,11 @@ with that name:</p>
 <figure class="wbm-example" data-example="user-types-11" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A misspelled field</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Mistake: the field is named y, not Y, and the type has no field z</span>
-<span class="hl-kw">Type</span> Point
+<span class="hl-kw">Type</span> <span class="hl-fn">Point</span>
     x <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
     y <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 <span class="hl-kw">End</span> <span class="hl-kw">Type</span>
-<span class="hl-kw">Dim</span> p <span class="hl-kw">As</span> Point
+<span class="hl-kw">Dim</span> p <span class="hl-kw">As</span> <span class="hl-fn">Point</span>
 p.z <span class="hl-op">=</span> <span class="hl-num">3</span></code></pre>
 <p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2110" data-anchor="wb-2110">WB2110</a>.</p>
 </figure>
@@ -405,14 +405,14 @@ Pythagorean theorem, with <a class="wbm-xref" href="#ref-sqr" data-anchor="ref-s
 <figure class="wbm-example" data-example="user-types-16" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 4: the sides of a triangle</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A triangle made of three points; print two side lengths</span>
-<span class="hl-kw">Type</span> Point
+<span class="hl-kw">Type</span> <span class="hl-fn">Point</span>
     x <span class="hl-kw">As</span> <span class="hl-type">Double</span>
     y <span class="hl-kw">As</span> <span class="hl-type">Double</span>
 <span class="hl-kw">End</span> <span class="hl-kw">Type</span>
 <span class="hl-kw">Type</span> <span class="hl-fn">Triangle</span>
-    a <span class="hl-kw">As</span> Point
-    b <span class="hl-kw">As</span> Point
-    c <span class="hl-kw">As</span> Point
+    a <span class="hl-kw">As</span> <span class="hl-fn">Point</span>
+    b <span class="hl-kw">As</span> <span class="hl-fn">Point</span>
+    c <span class="hl-kw">As</span> <span class="hl-fn">Point</span>
 <span class="hl-kw">End</span> <span class="hl-kw">Type</span>
 <span class="hl-kw">Dim</span> t <span class="hl-kw">As</span> <span class="hl-fn">Triangle</span>
 t.a.x <span class="hl-op">=</span> <span class="hl-num">0</span>
@@ -435,20 +435,20 @@ a to c: 3</pre>
 <figure class="wbm-example" data-example="user-types-17" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 5: a scaled copy</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Return a point with both coordinates multiplied, and leave the original alone</span>
-<span class="hl-kw">Type</span> Point
+<span class="hl-kw">Type</span> <span class="hl-fn">Point</span>
     x <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
     y <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 <span class="hl-kw">End</span> <span class="hl-kw">Type</span>
-<span class="hl-kw">Function</span> Scaled(p <span class="hl-kw">As</span> Point, factor <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> Point
-    <span class="hl-kw">Dim</span> result <span class="hl-kw">As</span> Point
+<span class="hl-kw">Function</span> Scaled(p <span class="hl-kw">As</span> <span class="hl-fn">Point</span>, factor <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-fn">Point</span>
+    <span class="hl-kw">Dim</span> result <span class="hl-kw">As</span> <span class="hl-fn">Point</span>
     result.x <span class="hl-op">=</span> p.x <span class="hl-op">*</span> factor
     result.y <span class="hl-op">=</span> p.y <span class="hl-op">*</span> factor
     <span class="hl-kw">Return</span> result
 <span class="hl-kw">End</span> <span class="hl-kw">Function</span>
-<span class="hl-kw">Dim</span> original <span class="hl-kw">As</span> Point
+<span class="hl-kw">Dim</span> original <span class="hl-kw">As</span> <span class="hl-fn">Point</span>
 original.x <span class="hl-op">=</span> <span class="hl-num">2</span>
 original.y <span class="hl-op">=</span> <span class="hl-op">-</span><span class="hl-num">3</span>
-<span class="hl-kw">Dim</span> bigger <span class="hl-kw">As</span> Point
+<span class="hl-kw">Dim</span> bigger <span class="hl-kw">As</span> <span class="hl-fn">Point</span>
 bigger <span class="hl-op">=</span> Scaled(original, <span class="hl-num">10</span>)
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;bigger: &quot;</span> <span class="hl-op">&amp;</span> bigger.x <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> bigger.y
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;original: &quot;</span> <span class="hl-op">&amp;</span> original.x <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> original.y</code></pre>

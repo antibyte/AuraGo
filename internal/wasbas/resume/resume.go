@@ -53,6 +53,9 @@ func LowerContext(ctx context.Context, m *ir.Module, o Options) error {
 		}
 	}
 	ms := maySuspend(m, g)
+	if m.QBFlush != nil && ms[m.QBFlush.Index] {
+		return fmt.Errorf("resume: %s may suspend; the QB flush must not", m.QBFlush.Name)
+	}
 	for _, f := range m.Funcs {
 		if !ms[f.Index] {
 			continue

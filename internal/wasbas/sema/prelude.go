@@ -37,12 +37,13 @@ func (m *Module) isPrelude() bool { return m != nil && strings.HasPrefix(m.Key, 
 
 // preludeModules scans the user files and returns the prelude modules they
 // need, parsed, in prelude.Modules order. A needed prelude module that
-// mentions another one pulls it in too, and a QB user file needs the qb
-// module (P4b-20). Names that start with "__" are reserved for the prelude:
-// WB2001 in user code.
+// mentions another one pulls it in too. A QB user file needs every module
+// with AnyQB (qb, P4b-20), and a module with Need bits is needed when some
+// user file's QBNeeds has one of them (qbscreen, P4c). Names that start with
+// "__" are reserved for the prelude: WB2001 in user code.
 func (c *checker) preludeModules(files []*ast.File) []*Module {
 	idents, exc := c.scanIdents(files, true)
-	qb := hasQBFile(files)
+	qb, needs := hasQBFile(files), qbNeeds(files)
 	if c.fs == nil {
 		return nil
 	}
@@ -51,7 +52,7 @@ func (c *checker) preludeModules(files []*ast.File) []*Module {
 	for changed := true; changed; {
 		changed = false
 		for i, pm := range all {
-			need := mentions(pm, idents, exc) || (qb && pm.Name == "qb")
+			need := mentions(pm, idents, exc) || (qb && pm.AnyQB) || needs&pm.Need != 0
 			if parsed[i] != nil || !need {
 				continue
 			}
@@ -229,11 +230,16 @@ var intrinsics = map[string]struct {
 	params int
 	result types.Type
 }{
-	"__equals":  {2, types.TBoolean},
-	"__errfile": {1, types.TString},
-	"__errline": {1, types.TInteger},
-	"__hash":    {1, types.TInteger},
-	"__raise":   {1, types.TVoid},
+	"__equals":     {2, types.TBoolean},
+	"__errfile":    {1, types.TString},
+	"__errline":    {1, types.TInteger},
+	"__hash":       {1, types.TInteger},
+	"__pixfill":    {4, types.TVoid},
+	"__pixget":     {2, types.TInteger},
+	"__pixnew":     {1, types.TString},
+	"__pixpresent": {4, types.TVoid},
+	"__pixset":     {3, types.TVoid},
+	"__raise":      {1, types.TVoid},
 }
 
 // intrinsicExpr checks "__Name(args)" in an expression of a prelude file. Like
@@ -297,6 +303,8 @@ func (c *checker) intrinsic(node ast.Node, id *ast.Ident, args []ast.Expr, inExp
 		} else {
 			ok = false
 		}
+	case "__pixnew", "__pixget", "__pixset", "__pixfill", "__pixpresent":
+		ok = c.pixArgs(fold(id.Name), args, t) && ok
 	default:
 		ok = c.coerce(args[0], t, types.TInteger, ctxConvert)
 	}

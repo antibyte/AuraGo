@@ -25,8 +25,8 @@ func renumber(m *ir.Module) {
 	}
 }
 
-// pruneUnreachable removes every function that m.Entry cannot reach through
-// direct calls and renumbers the rest.
+// pruneUnreachable removes every function that m.Entry and m.QBFlush cannot
+// reach through direct calls and renumbers the rest.
 func pruneUnreachable(m *ir.Module) {
 	renumber(m)
 	reach := make([]bool, len(m.Funcs))
@@ -38,6 +38,7 @@ func pruneUnreachable(m *ir.Module) {
 		}
 	}
 	mark(m.Entry)
+	mark(m.QBFlush) // the wb_qb_flush export is a root too (P4c)
 	for len(work) > 0 {
 		f := work[len(work)-1]
 		work = work[:len(work)-1]

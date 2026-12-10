@@ -46,6 +46,7 @@ type parser struct {
 	container  string // WB1031 container text of the member list being parsed; "" outside
 	qb         bool   // a QB file (P4b-3): qb_stmt.go and qb_decl.go apply
 	optionBase int    // the first OPTION BASE value plus one; 0 before it (A4)
+	qbNeeds    uint32 // the QBNeed bits the QB statements of this file set (P4c)
 }
 
 // ParseFile parses one file. It always returns a non-nil *ast.File (with BadStmt/BadExpr
@@ -60,6 +61,7 @@ func ParseFile(f *source.File) (*ast.File, []diag.Diagnostic) {
 	p.diags = append(p.diags, lexDiags...)
 	file := &ast.File{Source: f, Dialect: f.Dialect}
 	file.Body = p.parseBlock()
+	file.QBNeeds = p.qbFinish()
 	file.S = f.SpanAt(0, len(f.Text))
 	diag.Sort(p.diags)
 	return file, p.diags

@@ -415,10 +415,9 @@ func (p *parser) fileStmt(t lexer.Token, feature string) ast.Stmt {
 	return p.skipBad(t)
 }
 
-// lineGraphics rejects QB LINE graphics until P4c (§4.8). t is LINE.
+// lineGraphics parses QB LINE graphics (§4.8, P4c F2). t is LINE.
 func (p *parser) lineGraphics(t lexer.Token) ast.Stmt {
-	p.errorAt(t.Span, "WB4001", "feature", "LINE")
-	return p.skipBad(t)
+	return p.qbLine(t)
 }
 
 // defEnd rejects EXIT DEF and END DEF (WB4107, CR-A7). t is EXIT or END; the

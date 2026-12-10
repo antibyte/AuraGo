@@ -51,6 +51,7 @@ func ProgramContext(ctx context.Context, res *sema.Result) (m *ir.Module, ds []d
 	if l.stopped {
 		return nil, []diag.Diagnostic{diag.New("WB5006", (&ast.BadExpr{}).Span(), "limit", strconv.FormatInt(time.Since(start).Milliseconds(), 10))}
 	}
+	l.m.QBFlush = l.qbFlushFunc()
 	if err := ir.Verify(l.m); err != nil {
 		return nil, []diag.Diagnostic{wb9001("IR verification failed: " + err.Error())}
 	}

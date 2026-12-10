@@ -45,6 +45,10 @@ var uses = map[string]string{
 		"SLEEP 1\n" +
 		"RANDOMIZE 3\n" +
 		"PRINT STRING$(2, 219); STRING$(2, \"ab\"); INPUT$(1); CHR$(200); ASC(\"x\"); RND; RND(0)\n",
+	"qbscreen": "'$DIALECT: QB\n" +
+		"SCREEN 13\n" +
+		"PSET (1, 2), 3\n" +
+		"PRINT POINT(1, 2)\n",
 	"vec": "Dim a As Vec2 = Vec2(3, 4)\n" +
 		"Dim b As Vec2 = -a + a * 2.0 - 2.0 * a / 2.0\n" +
 		"Print a.Length(); a.Normalized().X; a.Dot(b); a = b; a <> b\n" +

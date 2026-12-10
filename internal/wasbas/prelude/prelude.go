@@ -3,7 +3,11 @@
 // their Public names (P4a-8).
 package prelude
 
-import _ "embed"
+import (
+	_ "embed"
+
+	"aurago/internal/wasbas/ast"
+)
 
 // Module is one prelude source file: Name ("collections", "vec",
 // "exceptions"), Path ("@prelude/<name>.bas"), Text (the BASIC source) and
@@ -13,6 +17,8 @@ type Module struct {
 	Path  string
 	Text  string
 	Names []string
+	AnyQB bool   // include the module whenever a user file is QB (P4b-20)
+	Need  uint32 // include the module when some user file's QBNeeds has one of these ast.QBNeed bits (P4c)
 }
 
 //go:embed exceptions.bas
@@ -27,6 +33,9 @@ var vecText string
 //go:embed qb.bas
 var qbText string
 
+//go:embed qbscreen.bas
+var qbscreenText string
+
 // Modules returns the prelude modules in their fixed order (exceptions,
 // collections, vec, qb). Every call returns a fresh slice. The qb module has
 // no Public names: sema includes it whenever a user file is QB (P4b-20).
@@ -35,6 +44,7 @@ func Modules() []Module {
 		{Name: "exceptions", Path: "@prelude/exceptions.bas", Text: exceptionsText, Names: []string{"Exception", "RuntimeError"}},
 		{Name: "collections", Path: "@prelude/collections.bas", Text: collectionsText, Names: []string{"List", "Map", "Set", "Queue", "Stack"}},
 		{Name: "vec", Path: "@prelude/vec.bas", Text: vecText, Names: []string{"Vec2", "Vec3"}},
-		{Name: "qb", Path: "@prelude/qb.bas", Text: qbText},
+		{Name: "qb", Path: "@prelude/qb.bas", Text: qbText, AnyQB: true},
+		{Name: "qbscreen", Path: "@prelude/qbscreen.bas", Text: qbscreenText, Need: ast.QBNeedScreen},
 	}
 }

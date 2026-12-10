@@ -39,7 +39,10 @@ func Run(ctx context.Context, m *ir.Module, opts Options) (res Result) {
 	return it.result(it.protect(func() { it.callFunc(m.Entry, nil) }), mc)
 }
 
+// result runs the QB flush (qbFlush, P4c Part 0 section 8.3) and then fills
+// the Result of a run that ended with sig.
 func (it *interp) result(sig *stopSignal, mc *host.Machine) Result {
+	sig = it.qbFlush(sig, mc)
 	res := Result{Stop: StopDone, Stdout: mc.Stdout(), Screen: mc.Screen.Render(), ScreenTouched: mc.Touched, Steps: it.steps, VirtualMs: mc.ClockMs, Commands: it.commands, Frames: mc.Media.Frames(), Log: mc.Media.Log(), AssetsMissing: mc.Media.AssetsMissing()}
 	res.PixelHash, res.QBFrame = mc.Media.PixelHash(), mc.Media.QBFrame()
 	if sig != nil {

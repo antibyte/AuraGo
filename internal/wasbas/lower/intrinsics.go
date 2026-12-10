@@ -106,6 +106,8 @@ func (fs *fnState) preludeIntrinsic(c *sema.Call) (*ir.Value, types.Type) {
 	case "__errline", "__errfile":
 		intrinsicArgs(c, name, 1)
 		return fs.errLineFile(c.Args[0], name == "__errline")
+	case "__pixnew", "__pixget", "__pixset", "__pixfill", "__pixpresent":
+		return fs.pixIntrinsic(c, name)
 	default:
 		panic(internalf("unknown prelude intrinsic %q", name))
 	}

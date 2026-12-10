@@ -44,7 +44,7 @@ const p3Input = "KeyDown KeyHit MouseX MouseY MouseZ MouseDown MouseHit JoyCount
 const p3Sound = "LoadSound PlaySound StopSound FreeSound Sound Beep"
 
 // p4bOrder is the P4b part of the table order (Phase 4, builtins/qb.go).
-const p4bOrder = "CByte CSByte CShort CUShort Erl"
+const p4bOrder = "CByte CSByte CShort CUShort Point Erl"
 
 // p3Order is the P3 part of the table order: graphics, input with one KEY_
 // constant per host.Keys row, then sound.
@@ -128,8 +128,9 @@ func TestRegistryInvariants(t *testing.T) {
 					t.Errorf("%s: unknown intrinsic %q", b.Name, o.Target)
 				}
 			case BindPrelude:
-				if !strings.HasPrefix(o.Target, "qb.__Qb") {
-					t.Errorf("%s: prelude target %q is not a qb.__Qb procedure", b.Name, o.Target)
+				module, proc, _ := strings.Cut(o.Target, ".")
+				if !strings.HasPrefix(module, "qb") || !strings.HasPrefix(proc, "__Qb") {
+					t.Errorf("%s: prelude target %q is not a qb*.__Qb procedure", b.Name, o.Target)
 				}
 			}
 			if b.Kind == FuncKind && o.Result == types.TVoid || b.Kind == SubKind && o.Result != types.TVoid {

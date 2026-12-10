@@ -67,6 +67,7 @@ type Module struct {
 	Stmts   []StmtInfo
 	Files   []string
 	Entry   *Func
+	QBFlush *Func // qbscreen.__QbFlush when the program includes qbscreen, else nil; exported as wb_qb_flush (P4c)
 
 	strIndex   map[string]int
 	strIndexed int
