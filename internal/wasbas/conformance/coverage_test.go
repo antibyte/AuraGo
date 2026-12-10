@@ -443,8 +443,8 @@ func TestCorpusCounts(t *testing.T) {
 	if gotos < 2 {
 		t.Errorf("ctl_goto_*: %d cases, need >= 2 (irreducible control flow)", gotos)
 	}
-	if len(cases) < 300 {
-		t.Errorf("corpus has %d cases, need >= 300", len(cases))
+	if n := len(cases) - count["qbc_"]; n < 300 {
+		t.Errorf("corpus has %d cases outside qbc_, need >= 300", n)
 	}
 }
 

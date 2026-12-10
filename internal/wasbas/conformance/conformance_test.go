@@ -83,6 +83,25 @@ func TestLoadAcceptsP4aPrefixes(t *testing.T) {
 	}
 }
 
+// TestLoadAcceptsQBPrefixes loads one qb_ and one qbc_ case (P4b-24) and pins
+// the lint's line limits: 200 for qbc_, 80 for every other prefix.
+func TestLoadAcceptsQBPrefixes(t *testing.T) {
+	var pairs []string
+	for _, p := range []string{"qb_", "qbc_"} {
+		pairs = append(pairs, p+"probe.bas", "'$DIALECT: QB\n' "+p+"probe: prefix check\nPRINT 1\n", p+"probe.out", " 1\n")
+	}
+	cases, err := Load(writeCaseFiles(t, pairs...))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(cases) != 2 || Prefix(cases[0].Name) != "qb_" || Prefix(cases[1].Name) != "qbc_" {
+		t.Fatalf("loaded %d cases with the wrong prefixes", len(cases))
+	}
+	if lineLimit("qbc_probe") != 200 || lineLimit("qb_probe") != 80 || lineLimit("fmt_probe") != 80 {
+		t.Error("the lint allows 200 lines for qbc_ and 80 for every other prefix")
+	}
+}
+
 func TestLoadRejectsBadCorpus(t *testing.T) {
 	tests := []struct {
 		name  string
@@ -192,6 +211,15 @@ func TestCheckComparesOutcome(t *testing.T) {
 	}
 }
 
+// lineLimit is the lint's line limit for a case: 200 for the QB corpus (qbc_),
+// 80 for every other prefix (P4b-24).
+func lineLimit(name string) int {
+	if strings.HasPrefix(name, "qbc_") {
+		return 200
+	}
+	return 80
+}
+
 // TestCorpusLint checks the real corpus: names, directives and files (through
 // Load) plus the statically checkable corpus rules of Part 0 section 8.1.
 func TestCorpusLint(t *testing.T) {
@@ -206,8 +234,8 @@ func TestCorpusLint(t *testing.T) {
 		if !strings.HasPrefix(lines[0], "'") {
 			t.Errorf("%s.bas: line 1 must be a comment saying what the program checks", c.Name)
 		}
-		if len(lines) > 80 {
-			t.Errorf("%s.bas: %d lines; keep conformance programs short (<= 80)", c.Name, len(lines))
+		if limit := lineLimit(c.Name); len(lines) > limit {
+			t.Errorf("%s.bas: %d lines; keep conformance programs short (<= %d)", c.Name, len(lines), limit)
 		}
 		if strings.Contains(c.Source, "\r") {
 			t.Errorf("%s.bas: contains a lone CR", c.Name)
