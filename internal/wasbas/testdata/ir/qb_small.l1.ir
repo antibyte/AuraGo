@@ -1,6 +1,8 @@
 module main.bas level=L1 profile=none
 
 type $str = string
+type $Object = class { cid: i32 }
+type $C_@qb.__QbUsing = class extends $Object { cid: i32, Fmt: ref $str, At: i32, Ready: i32, Lit: ref $str, Kind: i32, EndAt: i32, Size: i32, Plus: i32, Trail: i32, Star: i32, Dollar: i32, Comma: i32, Before: i32, After: i32, HasPoint: i32, Carets: i32 }
 
 import 0 wb.print_str(ref $str) -> ()
 import 1 wb.sleep(i32) -> () suspends
@@ -8,6 +10,8 @@ import 2 wb.inkey() -> (ref $str)
 import 3 wb.cls() -> ()
 import 4 wb.color(i32, i32) -> (i32) errcode
 import 5 wb.locate(i32, i32) -> (i32) errcode
+import 6 wb.fmt_f64(f64) -> (ref $str)
+import 7 wb.parse_f64(ref $str) -> (f64)
 
 global @g_s: ref $str
 global @g_i: i32
@@ -28,6 +32,31 @@ string #11 = "2568256425652559255825522553256B256A2518250C25882584258C25902580"
 string #12 = "03B100DF039303C003A303C300B503C403A6039803A903B4221E03C603B52229"
 string #13 = "226100B1226522642320232100F7224800B0221900B7221A207F00B225A000A0"
 string #14 = "0123456789ABCDEF"
+string #15 = "E"
+string #16 = "."
+string #17 = "0"
+string #18 = "9"
+string #19 = "1"
+string #20 = "N"
+string #21 = "I"
+string #22 = "D"
+string #23 = "-"
+string #24 = "+"
+string #25 = "!"
+string #26 = "&"
+string #27 = "\\"
+string #28 = "**$"
+string #29 = "**"
+string #30 = "$$"
+string #31 = "#"
+string #32 = ".#"
+string #33 = ","
+string #34 = "^^^^^"
+string #35 = "^^^^"
+string #36 = "_"
+string #37 = "%"
+string #38 = "$"
+string #39 = "*"
 
 stmt #0 = main.bas:2:1-2:11
 stmt #1 = main.bas:3:1-3:20
@@ -35,54 +64,337 @@ stmt #2 = main.bas:4:1-6:5
 stmt #3 = main.bas:5:5-5:20
 stmt #4 = main.bas:7:1-7:8
 stmt #5 = main.bas:8:1-8:23
-stmt #6 = @prelude/qb.bas:8:5-15:11
-stmt #7 = @prelude/qb.bas:9:9-9:57
-stmt #8 = @prelude/qb.bas:10:9-10:17
-stmt #9 = @prelude/qb.bas:12:9-14:13
-stmt #10 = @prelude/qb.bas:13:13-13:21
-stmt #11 = @prelude/qb.bas:20:5-20:54
-stmt #12 = @prelude/qb.bas:20:44-20:54
-stmt #13 = @prelude/qb.bas:21:5-21:25
-stmt #14 = @prelude/qb.bas:22:5-22:20
-stmt #15 = @prelude/qb.bas:23:5-30:9
-stmt #16 = @prelude/qb.bas:24:9-24:20
-stmt #17 = @prelude/qb.bas:25:9-29:15
-stmt #18 = @prelude/qb.bas:26:13-26:21
-stmt #19 = @prelude/qb.bas:28:13-28:22
-stmt #20 = @prelude/qb.bas:31:5-31:13
-stmt #21 = @prelude/qb.bas:36:5-36:49
-stmt #22 = @prelude/qb.bas:36:39-36:49
-stmt #23 = @prelude/qb.bas:37:5-37:8
-stmt #24 = @prelude/qb.bas:42:5-42:28
-stmt #25 = @prelude/qb.bas:43:5-43:47
-stmt #26 = @prelude/qb.bas:43:37-43:47
-stmt #27 = @prelude/qb.bas:44:5-44:18
-stmt #28 = @prelude/qb.bas:50:5-50:27
-stmt #29 = @prelude/qb.bas:51:5-51:27
-stmt #30 = @prelude/qb.bas:52:5-52:25
-stmt #31 = @prelude/qb.bas:52:19-52:25
-stmt #32 = @prelude/qb.bas:53:5-53:25
-stmt #33 = @prelude/qb.bas:53:19-53:25
-stmt #34 = @prelude/qb.bas:54:5-54:16
-stmt #35 = @prelude/qb.bas:59:5-59:50
-stmt #36 = @prelude/qb.bas:59:40-59:50
-stmt #37 = @prelude/qb.bas:60:5-60:39
-stmt #38 = @prelude/qb.bas:65:5-65:28
-stmt #39 = @prelude/qb.bas:72:5-72:40
-stmt #40 = @prelude/qb.bas:72:24-72:40
-stmt #41 = @prelude/qb.bas:73:5-73:89
-stmt #42 = @prelude/qb.bas:74:5-74:79
-stmt #43 = @prelude/qb.bas:75:5-75:79
-stmt #44 = @prelude/qb.bas:76:5-76:79
-stmt #45 = @prelude/qb.bas:77:5-77:79
-stmt #46 = @prelude/qb.bas:78:5-78:79
-stmt #47 = @prelude/qb.bas:79:5-79:79
-stmt #48 = @prelude/qb.bas:80:5-80:79
-stmt #49 = @prelude/qb.bas:81:5-81:25
-stmt #50 = @prelude/qb.bas:82:5-82:21
-stmt #51 = @prelude/qb.bas:83:5-85:9
-stmt #52 = @prelude/qb.bas:84:9-84:84
-stmt #53 = @prelude/qb.bas:86:5-86:18
+stmt #6 = @prelude/qb.bas:10:5-17:11
+stmt #7 = @prelude/qb.bas:11:9-11:57
+stmt #8 = @prelude/qb.bas:12:9-12:17
+stmt #9 = @prelude/qb.bas:14:9-16:13
+stmt #10 = @prelude/qb.bas:15:13-15:21
+stmt #11 = @prelude/qb.bas:22:5-22:54
+stmt #12 = @prelude/qb.bas:22:44-22:54
+stmt #13 = @prelude/qb.bas:23:5-23:25
+stmt #14 = @prelude/qb.bas:24:5-24:20
+stmt #15 = @prelude/qb.bas:25:5-32:9
+stmt #16 = @prelude/qb.bas:26:9-26:20
+stmt #17 = @prelude/qb.bas:27:9-31:15
+stmt #18 = @prelude/qb.bas:28:13-28:21
+stmt #19 = @prelude/qb.bas:30:13-30:22
+stmt #20 = @prelude/qb.bas:33:5-33:13
+stmt #21 = @prelude/qb.bas:38:5-38:49
+stmt #22 = @prelude/qb.bas:38:39-38:49
+stmt #23 = @prelude/qb.bas:39:5-39:8
+stmt #24 = @prelude/qb.bas:44:5-44:28
+stmt #25 = @prelude/qb.bas:45:5-45:47
+stmt #26 = @prelude/qb.bas:45:37-45:47
+stmt #27 = @prelude/qb.bas:46:5-46:18
+stmt #28 = @prelude/qb.bas:52:5-52:27
+stmt #29 = @prelude/qb.bas:53:5-53:27
+stmt #30 = @prelude/qb.bas:54:5-54:25
+stmt #31 = @prelude/qb.bas:54:19-54:25
+stmt #32 = @prelude/qb.bas:55:5-55:25
+stmt #33 = @prelude/qb.bas:55:19-55:25
+stmt #34 = @prelude/qb.bas:56:5-56:16
+stmt #35 = @prelude/qb.bas:61:5-61:50
+stmt #36 = @prelude/qb.bas:61:40-61:50
+stmt #37 = @prelude/qb.bas:62:5-62:39
+stmt #38 = @prelude/qb.bas:67:5-67:28
+stmt #39 = @prelude/qb.bas:74:5-74:40
+stmt #40 = @prelude/qb.bas:74:24-74:40
+stmt #41 = @prelude/qb.bas:75:5-75:89
+stmt #42 = @prelude/qb.bas:76:5-76:79
+stmt #43 = @prelude/qb.bas:77:5-77:79
+stmt #44 = @prelude/qb.bas:78:5-78:79
+stmt #45 = @prelude/qb.bas:79:5-79:79
+stmt #46 = @prelude/qb.bas:80:5-80:79
+stmt #47 = @prelude/qb.bas:81:5-81:79
+stmt #48 = @prelude/qb.bas:82:5-82:79
+stmt #49 = @prelude/qb.bas:83:5-83:25
+stmt #50 = @prelude/qb.bas:84:5-84:21
+stmt #51 = @prelude/qb.bas:85:5-87:9
+stmt #52 = @prelude/qb.bas:86:9-86:84
+stmt #53 = @prelude/qb.bas:88:5-88:18
+stmt #54 = @prelude/qb.bas:96:5-96:34
+stmt #55 = @prelude/qb.bas:97:5-97:26
+stmt #56 = @prelude/qb.bas:98:5-98:37
+stmt #57 = @prelude/qb.bas:99:5-99:26
+stmt #58 = @prelude/qb.bas:100:5-100:28
+stmt #59 = @prelude/qb.bas:101:5-101:21
+stmt #60 = @prelude/qb.bas:102:5-105:11
+stmt #61 = @prelude/qb.bas:103:9-103:38
+stmt #62 = @prelude/qb.bas:104:9-104:27
+stmt #63 = @prelude/qb.bas:106:5-106:31
+stmt #64 = @prelude/qb.bas:107:5-111:11
+stmt #65 = @prelude/qb.bas:108:9-108:24
+stmt #66 = @prelude/qb.bas:110:9-110:49
+stmt #67 = @prelude/qb.bas:112:5-114:9
+stmt #68 = @prelude/qb.bas:113:9-113:24
+stmt #69 = @prelude/qb.bas:115:5-115:25
+stmt #70 = @prelude/qb.bas:116:5-116:31
+stmt #71 = @prelude/qb.bas:117:5-132:11
+stmt #72 = @prelude/qb.bas:118:9-131:15
+stmt #73 = @prelude/qb.bas:119:13-119:23
+stmt #74 = @prelude/qb.bas:120:13-122:17
+stmt #75 = @prelude/qb.bas:121:17-121:26
+stmt #76 = @prelude/qb.bas:123:13-128:19
+stmt #77 = @prelude/qb.bas:124:17-124:24
+stmt #78 = @prelude/qb.bas:125:17-125:26
+stmt #79 = @prelude/qb.bas:127:17-127:64
+stmt #80 = @prelude/qb.bas:130:13-130:32
+stmt #81 = @prelude/qb.bas:133:5-133:15
+stmt #82 = @prelude/qb.bas:134:5-136:9
+stmt #83 = @prelude/qb.bas:135:9-135:18
+stmt #84 = @prelude/qb.bas:137:5-137:22
+stmt #85 = @prelude/qb.bas:145:5-145:29
+stmt #86 = @prelude/qb.bas:146:5-146:25
+stmt #87 = @prelude/qb.bas:147:5-147:20
+stmt #88 = @prelude/qb.bas:148:5-148:21
+stmt #89 = @prelude/qb.bas:149:5-149:20
+stmt #90 = @prelude/qb.bas:150:5-150:77
+stmt #91 = @prelude/qb.bas:150:69-150:77
+stmt #92 = @prelude/qb.bas:151:5-151:30
+stmt #93 = @prelude/qb.bas:152:5-152:15
+stmt #94 = @prelude/qb.bas:153:5-177:11
+stmt #95 = @prelude/qb.bas:154:9-158:15
+stmt #96 = @prelude/qb.bas:155:13-155:53
+stmt #97 = @prelude/qb.bas:157:13-157:43
+stmt #98 = @prelude/qb.bas:160:9-160:42
+stmt #99 = @prelude/qb.bas:162:9-162:23
+stmt #100 = @prelude/qb.bas:163:9-163:46
+stmt #101 = @prelude/qb.bas:163:23-163:46
+stmt #102 = @prelude/qb.bas:164:9-168:15
+stmt #103 = @prelude/qb.bas:165:13-165:24
+stmt #104 = @prelude/qb.bas:167:13-167:24
+stmt #105 = @prelude/qb.bas:169:9-173:15
+stmt #106 = @prelude/qb.bas:170:13-170:24
+stmt #107 = @prelude/qb.bas:172:13-172:24
+stmt #108 = @prelude/qb.bas:174:9-174:24
+stmt #109 = @prelude/qb.bas:175:9-175:39
+stmt #110 = @prelude/qb.bas:175:28-175:39
+stmt #111 = @prelude/qb.bas:176:9-176:18
+stmt #112 = @prelude/qb.bas:178:5-178:30
+stmt #113 = @prelude/qb.bas:178:19-178:30
+stmt #114 = @prelude/qb.bas:179:5-179:13
+stmt #115 = @prelude/qb.bas:184:5-184:25
+stmt #116 = @prelude/qb.bas:185:5-185:20
+stmt #117 = @prelude/qb.bas:186:5-186:29
+stmt #118 = @prelude/qb.bas:186:19-186:29
+stmt #119 = @prelude/qb.bas:187:5-187:26
+stmt #120 = @prelude/qb.bas:188:5-188:43
+stmt #121 = @prelude/qb.bas:215:5-215:41
+stmt #122 = @prelude/qb.bas:216:5-216:16
+stmt #123 = @prelude/qb.bas:217:5-217:13
+stmt #124 = @prelude/qb.bas:218:5-218:15
+stmt #125 = @prelude/qb.bas:219:5-219:13
+stmt #126 = @prelude/qb.bas:230:5-230:28
+stmt #127 = @prelude/qb.bas:231:5-231:35
+stmt #128 = @prelude/qb.bas:232:5-232:25
+stmt #129 = @prelude/qb.bas:233:5-233:21
+stmt #130 = @prelude/qb.bas:234:5-234:15
+stmt #131 = @prelude/qb.bas:235:5-241:11
+stmt #132 = @prelude/qb.bas:236:9-236:19
+stmt #133 = @prelude/qb.bas:237:9-237:19
+stmt #134 = @prelude/qb.bas:238:9-238:36
+stmt #135 = @prelude/qb.bas:238:25-238:36
+stmt #136 = @prelude/qb.bas:239:9-239:24
+stmt #137 = @prelude/qb.bas:240:9-240:20
+stmt #138 = @prelude/qb.bas:242:5-252:11
+stmt #139 = @prelude/qb.bas:243:9-243:18
+stmt #140 = @prelude/qb.bas:244:9-246:13
+stmt #141 = @prelude/qb.bas:245:13-245:22
+stmt #142 = @prelude/qb.bas:247:9-247:49
+stmt #143 = @prelude/qb.bas:247:37-247:49
+stmt #144 = @prelude/qb.bas:248:9-248:19
+stmt #145 = @prelude/qb.bas:249:9-249:27
+stmt #146 = @prelude/qb.bas:250:9-250:24
+stmt #147 = @prelude/qb.bas:251:9-251:20
+stmt #148 = @prelude/qb.bas:253:5-253:23
+stmt #149 = @prelude/qb.bas:254:5-254:29
+stmt #150 = @prelude/qb.bas:254:20-254:29
+stmt #151 = @prelude/qb.bas:255:5-255:19
+stmt #152 = @prelude/qb.bas:256:5-256:21
+stmt #153 = @prelude/qb.bas:257:5-257:17
+stmt #154 = @prelude/qb.bas:258:5-270:11
+stmt #155 = @prelude/qb.bas:259:9-259:22
+stmt #156 = @prelude/qb.bas:260:9-260:24
+stmt #157 = @prelude/qb.bas:261:9-261:21
+stmt #158 = @prelude/qb.bas:263:9-263:22
+stmt #159 = @prelude/qb.bas:264:9-264:21
+stmt #160 = @prelude/qb.bas:266:9-266:24
+stmt #161 = @prelude/qb.bas:267:9-267:21
+stmt #162 = @prelude/qb.bas:269:9-269:21
+stmt #163 = @prelude/qb.bas:271:5-271:21
+stmt #164 = @prelude/qb.bas:272:5-272:16
+stmt #165 = @prelude/qb.bas:273:5-273:23
+stmt #166 = @prelude/qb.bas:274:5-274:20
+stmt #167 = @prelude/qb.bas:275:5-275:21
+stmt #168 = @prelude/qb.bas:276:5-292:9
+stmt #169 = @prelude/qb.bas:277:9-277:30
+stmt #170 = @prelude/qb.bas:278:9-289:15
+stmt #171 = @prelude/qb.bas:279:13-279:39
+stmt #172 = @prelude/qb.bas:279:32-279:39
+stmt #173 = @prelude/qb.bas:280:13-280:30
+stmt #174 = @prelude/qb.bas:282:13-282:94
+stmt #175 = @prelude/qb.bas:282:87-282:94
+stmt #176 = @prelude/qb.bas:283:13-283:27
+stmt #177 = @prelude/qb.bas:284:13-284:36
+stmt #178 = @prelude/qb.bas:286:13-286:34
+stmt #179 = @prelude/qb.bas:288:13-288:36
+stmt #180 = @prelude/qb.bas:290:9-290:18
+stmt #181 = @prelude/qb.bas:291:9-291:25
+stmt #182 = @prelude/qb.bas:293:5-293:17
+stmt #183 = @prelude/qb.bas:294:5-298:11
+stmt #184 = @prelude/qb.bas:295:9-295:21
+stmt #185 = @prelude/qb.bas:297:9-297:21
+stmt #186 = @prelude/qb.bas:299:5-299:21
+stmt #187 = @prelude/qb.bas:300:5-300:21
+stmt #188 = @prelude/qb.bas:301:5-301:16
+stmt #189 = @prelude/qb.bas:302:5-306:11
+stmt #190 = @prelude/qb.bas:303:9-303:20
+stmt #191 = @prelude/qb.bas:305:9-305:20
+stmt #192 = @prelude/qb.bas:307:5-307:34
+stmt #193 = @prelude/qb.bas:307:25-307:34
+stmt #194 = @prelude/qb.bas:308:5-308:15
+stmt #195 = @prelude/qb.bas:309:5-309:16
+stmt #196 = @prelude/qb.bas:310:5-310:16
+stmt #197 = @prelude/qb.bas:318:5-318:28
+stmt #198 = @prelude/qb.bas:319:5-319:20
+stmt #199 = @prelude/qb.bas:320:5-320:35
+stmt #200 = @prelude/qb.bas:321:5-321:15
+stmt #201 = @prelude/qb.bas:322:5-322:15
+stmt #202 = @prelude/qb.bas:323:5-323:19
+stmt #203 = @prelude/qb.bas:324:5-338:9
+stmt #204 = @prelude/qb.bas:325:9-337:15
+stmt #205 = @prelude/qb.bas:326:13-326:53
+stmt #206 = @prelude/qb.bas:326:45-326:53
+stmt #207 = @prelude/qb.bas:327:13-327:27
+stmt #208 = @prelude/qb.bas:328:13-328:18
+stmt #209 = @prelude/qb.bas:330:13-330:33
+stmt #210 = @prelude/qb.bas:331:13-334:19
+stmt #211 = @prelude/qb.bas:332:17-332:26
+stmt #212 = @prelude/qb.bas:333:17-333:37
+stmt #213 = @prelude/qb.bas:335:13-335:30
+stmt #214 = @prelude/qb.bas:336:13-336:22
+stmt #215 = @prelude/qb.bas:346:5-346:46
+stmt #216 = @prelude/qb.bas:346:25-346:46
+stmt #217 = @prelude/qb.bas:347:5-347:32
+stmt #218 = @prelude/qb.bas:347:24-347:32
+stmt #219 = @prelude/qb.bas:348:5-348:37
+stmt #220 = @prelude/qb.bas:348:28-348:37
+stmt #221 = @prelude/qb.bas:349:5-349:62
+stmt #222 = @prelude/qb.bas:349:54-349:62
+stmt #223 = @prelude/qb.bas:350:5-350:13
+stmt #224 = @prelude/qb.bas:356:5-356:46
+stmt #225 = @prelude/qb.bas:356:25-356:46
+stmt #226 = @prelude/qb.bas:357:5-357:20
+stmt #227 = @prelude/qb.bas:358:5-358:19
+stmt #228 = @prelude/qb.bas:359:5-359:41
+stmt #229 = @prelude/qb.bas:365:5-365:46
+stmt #230 = @prelude/qb.bas:365:25-365:46
+stmt #231 = @prelude/qb.bas:366:5-366:20
+stmt #232 = @prelude/qb.bas:367:5-367:19
+stmt #233 = @prelude/qb.bas:368:5-368:40
+stmt #234 = @prelude/qb.bas:368:24-368:40
+stmt #235 = @prelude/qb.bas:369:5-369:51
+stmt #236 = @prelude/qb.bas:375:5-375:27
+stmt #237 = @prelude/qb.bas:376:5-376:17
+stmt #238 = @prelude/qb.bas:385:5-385:31
+stmt #239 = @prelude/qb.bas:386:5-386:29
+stmt #240 = @prelude/qb.bas:387:5-387:32
+stmt #241 = @prelude/qb.bas:388:5-388:26
+stmt #242 = @prelude/qb.bas:389:5-389:28
+stmt #243 = @prelude/qb.bas:390:5-390:28
+stmt #244 = @prelude/qb.bas:391:5-391:20
+stmt #245 = @prelude/qb.bas:392:5-392:20
+stmt #246 = @prelude/qb.bas:393:5-393:21
+stmt #247 = @prelude/qb.bas:394:5-394:21
+stmt #248 = @prelude/qb.bas:395:5-395:26
+stmt #249 = @prelude/qb.bas:396:5-396:31
+stmt #250 = @prelude/qb.bas:397:5-397:23
+stmt #251 = @prelude/qb.bas:398:5-398:26
+stmt #252 = @prelude/qb.bas:399:5-399:21
+stmt #253 = @prelude/qb.bas:400:5-400:43
+stmt #254 = @prelude/qb.bas:400:24-400:43
+stmt #255 = @prelude/qb.bas:401:5-401:29
+stmt #256 = @prelude/qb.bas:401:20-401:29
+stmt #257 = @prelude/qb.bas:402:5-413:11
+stmt #258 = @prelude/qb.bas:403:9-403:19
+stmt #259 = @prelude/qb.bas:404:9-404:31
+stmt #260 = @prelude/qb.bas:404:21-404:31
+stmt #261 = @prelude/qb.bas:406:9-406:19
+stmt #262 = @prelude/qb.bas:407:9-407:31
+stmt #263 = @prelude/qb.bas:407:21-407:31
+stmt #264 = @prelude/qb.bas:409:9-409:17
+stmt #265 = @prelude/qb.bas:410:9-410:29
+stmt #266 = @prelude/qb.bas:410:21-410:29
+stmt #267 = @prelude/qb.bas:412:9-412:17
+stmt #268 = @prelude/qb.bas:414:5-414:64
+stmt #269 = @prelude/qb.bas:414:26-414:64
+stmt #270 = @prelude/qb.bas:415:5-417:9
+stmt #271 = @prelude/qb.bas:416:9-416:27
+stmt #272 = @prelude/qb.bas:418:5-418:18
+stmt #273 = @prelude/qb.bas:419:5-419:43
+stmt #274 = @prelude/qb.bas:419:24-419:43
+stmt #275 = @prelude/qb.bas:420:5-420:15
+stmt #276 = @prelude/qb.bas:421:5-421:35
+stmt #277 = @prelude/qb.bas:421:26-421:35
+stmt #278 = @prelude/qb.bas:422:5-422:22
+stmt #279 = @prelude/qb.bas:423:5-429:11
+stmt #280 = @prelude/qb.bas:424:9-424:80
+stmt #281 = @prelude/qb.bas:424:36-424:80
+stmt #282 = @prelude/qb.bas:425:9-425:41
+stmt #283 = @prelude/qb.bas:426:9-426:32
+stmt #284 = @prelude/qb.bas:428:9-428:16
+stmt #285 = @prelude/qb.bas:430:5-430:32
+stmt #286 = @prelude/qb.bas:430:24-430:32
+stmt #287 = @prelude/qb.bas:431:5-431:29
+stmt #288 = @prelude/qb.bas:431:22-431:29
+stmt #289 = @prelude/qb.bas:432:5-439:11
+stmt #290 = @prelude/qb.bas:433:9-433:20
+stmt #291 = @prelude/qb.bas:434:9-437:13
+stmt #292 = @prelude/qb.bas:435:13-435:56
+stmt #293 = @prelude/qb.bas:436:13-436:22
+stmt #294 = @prelude/qb.bas:438:9-438:35
+stmt #295 = @prelude/qb.bas:440:5-440:14
+stmt #296 = @prelude/qb.bas:441:5-441:39
+stmt #297 = @prelude/qb.bas:441:22-441:39
+stmt #298 = @prelude/qb.bas:442:5-442:51
+stmt #299 = @prelude/qb.bas:442:43-442:51
+stmt #300 = @prelude/qb.bas:443:5-443:21
+stmt #301 = @prelude/qb.bas:444:5-444:61
+stmt #302 = @prelude/qb.bas:444:27-444:61
+stmt #303 = @prelude/qb.bas:445:5-449:11
+stmt #304 = @prelude/qb.bas:446:9-446:49
+stmt #305 = @prelude/qb.bas:448:9-448:43
+stmt #306 = @prelude/qb.bas:450:5-450:33
+stmt #307 = @prelude/qb.bas:458:5-458:32
+stmt #308 = @prelude/qb.bas:459:5-459:23
+stmt #309 = @prelude/qb.bas:460:5-460:25
+stmt #310 = @prelude/qb.bas:461:5-461:26
+stmt #311 = @prelude/qb.bas:462:5-462:23
+stmt #312 = @prelude/qb.bas:463:5-463:21
+stmt #313 = @prelude/qb.bas:464:5-464:67
+stmt #314 = @prelude/qb.bas:464:58-464:67
+stmt #315 = @prelude/qb.bas:465:5-465:22
+stmt #316 = @prelude/qb.bas:466:5-466:28
+stmt #317 = @prelude/qb.bas:466:21-466:28
+stmt #318 = @prelude/qb.bas:467:5-470:11
+stmt #319 = @prelude/qb.bas:468:9-468:31
+stmt #320 = @prelude/qb.bas:469:9-469:22
+stmt #321 = @prelude/qb.bas:471:5-471:40
+stmt #322 = @prelude/qb.bas:472:5-472:27
+stmt #323 = @prelude/qb.bas:473:5-473:61
+stmt #324 = @prelude/qb.bas:473:27-473:61
+stmt #325 = @prelude/qb.bas:474:5-474:41
+stmt #326 = @prelude/qb.bas:474:24-474:41
+stmt #327 = @prelude/qb.bas:475:5-475:47
+stmt #328 = @prelude/qb.bas:476:5-480:11
+stmt #329 = @prelude/qb.bas:477:9-477:26
+stmt #330 = @prelude/qb.bas:479:9-479:26
+stmt #331 = @prelude/qb.bas:481:5-481:21
+stmt #332 = @prelude/qb.bas:482:5-482:81
+stmt #333 = @prelude/qb.bas:482:36-482:81
+stmt #334 = @prelude/qb.bas:483:5-483:88
+stmt #335 = @prelude/qb.bas:483:59-483:88
+stmt #336 = @prelude/qb.bas:484:5-484:28
 
 func @$main() -> () kind=main
 b0():
@@ -461,6 +773,2062 @@ b6():
   v53: ref $str = call @$rt_str_chr(v27, v52)
   jump b1(v53)
 
+func @@qb.__QbSci(f64, i32, i32) -> (ref $str, i32) kind=user
+b0(v0: f64, v1: i32, v2: i32):
+  stmt #54
+  v3: f64 = abs v0
+  v4: ref $str = call.host wb.fmt_f64(v3)
+  stmt #55
+  v5: i32 = const.i32 0
+  stmt #56
+  v6: ref $str = const.str #15
+  v7: i32 = call @$rt_str_instr2(v4, v6)
+  stmt #57
+  stmt #58
+  v8: i32 = const.i32 0
+  stmt #59
+  stmt #60
+  v9: i32 = const.i32 0
+  v10: i32 = gt v7, v9
+  v11: i32 = neg v10
+  if v11 then b2() else b1(v4, v5)
+b1(v12: ref $str, v13: i32):
+  stmt #63
+  v14: ref $str = const.str #16
+  v15: i32 = call @$rt_str_instr2(v12, v14)
+  v16: i32 = const.i32 1
+  v17: i32 = const.i32 63
+  check.overflow.sub v15, v16, v17
+  v18: i32 = sub v15, v16
+  stmt #64
+  v19: i32 = const.i32 0
+  v20: i32 = lt v18, v19
+  v21: i32 = neg v20
+  if v21 then b4() else b5()
+b2():
+  stmt #61
+  v22: i32 = const.i32 1
+  v23: i32 = const.i32 61
+  check.overflow.add v7, v22, v23
+  v24: i32 = add v7, v22
+  v25: i32 = const.i32 61
+  v26: ref $str = call @$rt_str_mid2(v4, v24, v25)
+  v27: f64 = call.host wb.parse_f64(v26)
+  v28: i32 = const.i32 61
+  check.f2i.i32 v27, v28
+  v29: i32 = f2i v27
+  stmt #62
+  v30: i32 = const.i32 1
+  v31: i32 = const.i32 62
+  check.overflow.sub v7, v30, v31
+  v32: i32 = sub v7, v30
+  v33: i32 = const.i32 62
+  v34: ref $str = call @$rt_str_left(v4, v32, v33)
+  jump b1(v34, v29)
+b3(v35: ref $str, v36: i32):
+  stmt #67
+  jump b6(v8)
+b4():
+  stmt #65
+  v37: i32 = data.len $str v12
+  jump b3(v12, v37)
+b5():
+  stmt #66
+  v38: i32 = const.i32 66
+  v39: ref $str = call @$rt_str_left(v12, v18, v38)
+  v40: i32 = const.i32 2
+  v41: i32 = const.i32 66
+  check.overflow.add v18, v40, v41
+  v42: i32 = add v18, v40
+  v43: i32 = const.i32 66
+  v44: ref $str = call @$rt_str_mid2(v12, v42, v43)
+  v45: ref $str = call @$rt_str_concat(v39, v44)
+  jump b3(v45, v18)
+b6(v46: i32):
+  v47: i32 = data.len $str v35
+  v48: i32 = const.i32 1
+  v49: i32 = const.i32 67
+  check.overflow.sub v47, v48, v49
+  v50: i32 = sub v47, v48
+  v51: i32 = lt v46, v50
+  v52: i32 = neg v51
+  v53: i32 = const.i32 0
+  if v52 then b9() else b10(v53)
+b7():
+  stmt #68
+  v54: i32 = const.i32 1
+  v55: i32 = const.i32 68
+  check.overflow.add v46, v54, v55
+  v56: i32 = add v46, v54
+  jump b6(v56)
+b8():
+  stmt #69
+  v57: i32 = const.i32 1
+  v58: i32 = const.i32 69
+  check.overflow.add v46, v57, v58
+  v59: i32 = add v46, v57
+  v60: i32 = const.i32 69
+  v61: ref $str = call @$rt_str_mid2(v35, v59, v60)
+  stmt #70
+  v62: i32 = const.i32 70
+  check.overflow.sub v36, v46, v62
+  v63: i32 = sub v36, v46
+  v64: i32 = const.i32 1
+  v65: i32 = const.i32 70
+  check.overflow.sub v63, v64, v65
+  v66: i32 = sub v63, v64
+  v67: i32 = const.i32 70
+  check.overflow.add v66, v13, v67
+  v68: i32 = add v66, v13
+  stmt #71
+  v69: i32 = data.len $str v61
+  v70: i32 = gt v69, v1
+  v71: i32 = neg v70
+  if v71 then b12() else b11(v61, v68)
+b9():
+  v72: i32 = const.i32 1
+  v73: i32 = const.i32 67
+  check.overflow.add v46, v72, v73
+  v74: i32 = add v46, v72
+  v75: i32 = const.i32 1
+  v76: i32 = const.i32 67
+  v77: ref $str = call @$rt_str_mid3(v35, v74, v75, v76)
+  v78: ref $str = const.str #17
+  v79: i32 = call @$rt_str_cmp(v77, v78)
+  v80: i32 = const.i32 0
+  v81: i32 = eq v79, v80
+  v82: i32 = neg v81
+  jump b10(v82)
+b10(v83: i32):
+  if v83 then b7() else b8()
+b11(v84: ref $str, v85: i32):
+  stmt #81
+  v86: i32 = data.len $str v84
+  stmt #82
+  jump b24(v86)
+b12():
+  stmt #72
+  v87: i32 = const.i32 1
+  v88: i32 = const.i32 72
+  check.overflow.add v1, v87, v88
+  v89: i32 = add v1, v87
+  v90: i32 = const.i32 1
+  v91: i32 = const.i32 72
+  v92: ref $str = call @$rt_str_mid3(v61, v89, v90, v91)
+  v93: i32 = const.i32 72
+  v94: i32 = call @$rt_str_asc(v92, v93)
+  v95: i32 = const.i32 53
+  v96: i32 = ge v94, v95
+  v97: i32 = neg v96
+  if v97 then b14() else b15()
+b13(v98: ref $str, v99: i32):
+  jump b11(v98, v99)
+b14():
+  stmt #73
+  stmt #74
+  jump b16(v1)
+b15():
+  stmt #80
+  v100: i32 = const.i32 80
+  v101: ref $str = call @$rt_str_left(v61, v1, v100)
+  jump b13(v101, v68)
+b16(v102: i32):
+  v103: i32 = const.i32 0
+  v104: i32 = gt v102, v103
+  v105: i32 = neg v104
+  v106: i32 = const.i32 0
+  if v105 then b19() else b20(v106)
+b17():
+  stmt #75
+  v107: i32 = const.i32 1
+  v108: i32 = const.i32 75
+  check.overflow.sub v102, v107, v108
+  v109: i32 = sub v102, v107
+  jump b16(v109)
+b18():
+  stmt #76
+  v110: i32 = const.i32 0
+  v111: i32 = eq v102, v110
+  v112: i32 = neg v111
+  if v112 then b22() else b23()
+b19():
+  v113: i32 = const.i32 1
+  v114: i32 = const.i32 74
+  v115: ref $str = call @$rt_str_mid3(v61, v102, v113, v114)
+  v116: ref $str = const.str #18
+  v117: i32 = call @$rt_str_cmp(v115, v116)
+  v118: i32 = const.i32 0
+  v119: i32 = eq v117, v118
+  v120: i32 = neg v119
+  jump b20(v120)
+b20(v121: i32):
+  if v121 then b17() else b18()
+b21(v122: ref $str, v123: i32):
+  jump b13(v122, v123)
+b22():
+  stmt #77
+  v124: ref $str = const.str #19
+  stmt #78
+  v125: i32 = const.i32 1
+  v126: i32 = const.i32 78
+  check.overflow.add v68, v125, v126
+  v127: i32 = add v68, v125
+  jump b21(v124, v127)
+b23():
+  stmt #79
+  v128: i32 = const.i32 1
+  v129: i32 = const.i32 79
+  check.overflow.sub v102, v128, v129
+  v130: i32 = sub v102, v128
+  v131: i32 = const.i32 79
+  v132: ref $str = call @$rt_str_left(v61, v130, v131)
+  v133: i32 = const.i32 1
+  v134: i32 = const.i32 79
+  v135: ref $str = call @$rt_str_mid3(v61, v102, v133, v134)
+  v136: i32 = const.i32 79
+  v137: i32 = call @$rt_str_asc(v135, v136)
+  v138: i32 = const.i32 1
+  v139: i32 = const.i32 79
+  check.overflow.add v137, v138, v139
+  v140: i32 = add v137, v138
+  v141: i32 = const.i32 79
+  v142: ref $str = call @$rt_str_chr(v140, v141)
+  v143: ref $str = call @$rt_str_concat(v132, v142)
+  jump b21(v143, v68)
+b24(v144: i32):
+  v145: i32 = const.i32 1
+  v146: i32 = gt v144, v145
+  v147: i32 = neg v146
+  v148: i32 = const.i32 0
+  if v147 then b27() else b28(v148)
+b25():
+  stmt #83
+  v149: i32 = const.i32 1
+  v150: i32 = const.i32 83
+  check.overflow.sub v144, v149, v150
+  v151: i32 = sub v144, v149
+  jump b24(v151)
+b26():
+  stmt #84
+  v152: i32 = const.i32 84
+  v153: ref $str = call @$rt_str_left(v84, v144, v152)
+  return v153, v85
+b27():
+  v154: i32 = const.i32 1
+  v155: i32 = const.i32 82
+  v156: ref $str = call @$rt_str_mid3(v84, v144, v154, v155)
+  v157: ref $str = const.str #17
+  v158: i32 = call @$rt_str_cmp(v156, v157)
+  v159: i32 = const.i32 0
+  v160: i32 = eq v158, v159
+  v161: i32 = neg v160
+  jump b28(v161)
+b28(v162: i32):
+  if v162 then b25() else b26()
+
+func @@qb.__QbNum(f64, i32) -> (ref $str) kind=user
+b0(v0: f64, v1: i32):
+  stmt #85
+  v2: ref $str = call.host wb.fmt_f64(v0)
+  stmt #86
+  v3: i32 = const.i32 0
+  stmt #87
+  stmt #88
+  stmt #89
+  stmt #90
+  v4: f64 = const.f64 0
+  v5: i32 = eq v0, v4
+  v6: i32 = neg v5
+  v7: i32 = const.i32 -1
+  if v6 then b5(v7) else b4()
+b1(v8: ref $str):
+  return v8
+b2():
+  stmt #92
+  v9: (ref $str, i32) = call @@qb.__QbSci(v0, v1, v3)
+  v10: ref $str = extract v9, 0
+  v11: i32 = extract v9, 1
+  stmt #93
+  v12: i32 = data.len $str v10
+  stmt #94
+  v13: i32 = const.i32 0
+  v14: i32 = ge v11, v13
+  v15: i32 = neg v14
+  v16: i32 = const.i32 0
+  if v15 then b11() else b12(v16)
+b3():
+  stmt #91
+  jump b1(v2)
+b4():
+  v17: ref $str = const.str #20
+  v18: i32 = call @$rt_str_instr2(v2, v17)
+  v19: i32 = const.i32 0
+  v20: i32 = gt v18, v19
+  v21: i32 = neg v20
+  jump b5(v21)
+b5(v22: i32):
+  v23: i32 = const.i32 -1
+  if v22 then b7(v23) else b6()
+b6():
+  v24: ref $str = const.str #21
+  v25: i32 = call @$rt_str_instr2(v2, v24)
+  v26: i32 = const.i32 0
+  v27: i32 = gt v25, v26
+  v28: i32 = neg v27
+  jump b7(v28)
+b7(v29: i32):
+  if v29 then b3() else b2()
+b8(v30: ref $str):
+  stmt #112
+  v31: f64 = const.f64 0
+  v32: i32 = lt v0, v31
+  v33: i32 = neg v32
+  if v33 then b31() else b30(v30)
+b9():
+  stmt #95
+  v34: i32 = const.i32 1
+  v35: i32 = const.i32 95
+  check.overflow.add v11, v34, v35
+  v36: i32 = add v11, v34
+  v37: i32 = gt v12, v36
+  v38: i32 = neg v37
+  if v38 then b14() else b15()
+b10():
+  v39: i32 = const.i32 0
+  v40: i32 = lt v11, v39
+  v41: i32 = neg v40
+  v42: i32 = const.i32 0
+  if v41 then b18() else b19(v42)
+b11():
+  v43: i32 = lt v11, v1
+  v44: i32 = neg v43
+  jump b12(v44)
+b12(v45: i32):
+  if v45 then b9() else b10()
+b13(v46: ref $str):
+  jump b8(v46)
+b14():
+  stmt #96
+  v47: i32 = const.i32 1
+  v48: i32 = const.i32 96
+  check.overflow.add v11, v47, v48
+  v49: i32 = add v11, v47
+  v50: i32 = const.i32 96
+  v51: ref $str = call @$rt_str_left(v10, v49, v50)
+  v52: ref $str = const.str #16
+  v53: ref $str = call @$rt_str_concat(v51, v52)
+  v54: i32 = const.i32 2
+  v55: i32 = const.i32 96
+  check.overflow.add v11, v54, v55
+  v56: i32 = add v11, v54
+  v57: i32 = const.i32 96
+  v58: ref $str = call @$rt_str_mid2(v10, v56, v57)
+  v59: ref $str = call @$rt_str_concat(v53, v58)
+  jump b13(v59)
+b15():
+  stmt #97
+  v60: i32 = const.i32 1
+  v61: i32 = const.i32 97
+  check.overflow.add v11, v60, v61
+  v62: i32 = add v11, v60
+  v63: i32 = const.i32 97
+  check.overflow.sub v62, v12, v63
+  v64: i32 = sub v62, v12
+  v65: ref $str = const.str #17
+  v66: i32 = const.i32 97
+  v67: ref $str = call @$rt_str_string_s(v64, v65, v66)
+  v68: ref $str = call @$rt_str_concat(v10, v67)
+  jump b13(v68)
+b16():
+  stmt #98
+  v69: ref $str = const.str #16
+  v70: i32 = const.i32 98
+  check.overflow.neg v11, v70
+  v71: i32 = neg v11
+  v72: i32 = const.i32 1
+  v73: i32 = const.i32 98
+  check.overflow.sub v71, v72, v73
+  v74: i32 = sub v71, v72
+  v75: ref $str = const.str #17
+  v76: i32 = const.i32 98
+  v77: ref $str = call @$rt_str_string_s(v74, v75, v76)
+  v78: ref $str = call @$rt_str_concat(v69, v77)
+  v79: ref $str = call @$rt_str_concat(v78, v10)
+  jump b8(v79)
+b17():
+  stmt #99
+  v80: i32 = const.i32 1
+  v81: i32 = const.i32 99
+  v82: ref $str = call @$rt_str_left(v10, v80, v81)
+  stmt #100
+  v83: i32 = const.i32 1
+  v84: i32 = gt v12, v83
+  v85: i32 = neg v84
+  if v85 then b21() else b20(v82)
+b18():
+  v86: i32 = const.i32 94
+  check.overflow.sub v12, v11, v86
+  v87: i32 = sub v12, v11
+  v88: i32 = const.i32 1
+  v89: i32 = const.i32 94
+  check.overflow.sub v87, v88, v89
+  v90: i32 = sub v87, v88
+  v91: i32 = le v90, v1
+  v92: i32 = neg v91
+  jump b19(v92)
+b19(v93: i32):
+  if v93 then b16() else b17()
+b20(v94: ref $str):
+  stmt #102
+  v95: i32 = const.i32 7
+  v96: i32 = gt v1, v95
+  v97: i32 = neg v96
+  if v97 then b23() else b24()
+b21():
+  stmt #101
+  v98: ref $str = const.str #16
+  v99: ref $str = call @$rt_str_concat(v82, v98)
+  v100: i32 = const.i32 2
+  v101: i32 = const.i32 101
+  v102: ref $str = call @$rt_str_mid2(v10, v100, v101)
+  v103: ref $str = call @$rt_str_concat(v99, v102)
+  jump b20(v103)
+b22(v104: ref $str):
+  stmt #105
+  v105: i32 = const.i32 0
+  v106: i32 = lt v11, v105
+  v107: i32 = neg v106
+  if v107 then b26() else b27()
+b23():
+  stmt #103
+  v108: ref $str = const.str #22
+  v109: ref $str = call @$rt_str_concat(v94, v108)
+  jump b22(v109)
+b24():
+  stmt #104
+  v110: ref $str = const.str #15
+  v111: ref $str = call @$rt_str_concat(v94, v110)
+  jump b22(v111)
+b25(v112: ref $str):
+  stmt #108
+  v113: i32 = const.i32 108
+  check.overflow.abs v11, v113
+  v114: i32 = neg v11
+  v115: i32 = const.i32 0
+  v116: i32 = lt v11, v115
+  v117: i32 = select v116, v114, v11
+  v118: ref $str = call @$rt_str_i32(v117)
+  stmt #109
+  v119: i32 = data.len $str v118
+  v120: i32 = const.i32 2
+  v121: i32 = lt v119, v120
+  v122: i32 = neg v121
+  if v122 then b29() else b28(v118)
+b26():
+  stmt #106
+  v123: ref $str = const.str #23
+  v124: ref $str = call @$rt_str_concat(v104, v123)
+  jump b25(v124)
+b27():
+  stmt #107
+  v125: ref $str = const.str #24
+  v126: ref $str = call @$rt_str_concat(v104, v125)
+  jump b25(v126)
+b28(v127: ref $str):
+  stmt #111
+  v128: ref $str = call @$rt_str_concat(v112, v127)
+  jump b8(v128)
+b29():
+  stmt #110
+  v129: ref $str = const.str #17
+  v130: ref $str = call @$rt_str_concat(v129, v118)
+  jump b28(v130)
+b30(v131: ref $str):
+  stmt #114
+  jump b1(v131)
+b31():
+  stmt #113
+  v132: ref $str = const.str #23
+  v133: ref $str = call @$rt_str_concat(v132, v30)
+  jump b30(v133)
+
+func @@qb.__QbWhole(f64) -> (ref $str) kind=user
+b0(v0: f64):
+  stmt #115
+  v1: i32 = const.i32 0
+  stmt #116
+  stmt #117
+  v2: f64 = const.f64 1
+  v3: i32 = lt v0, v2
+  v4: i32 = neg v3
+  if v4 then b3() else b2()
+b1(v5: ref $str):
+  return v5
+b2():
+  stmt #119
+  v6: i32 = const.i32 17
+  v7: (ref $str, i32) = call @@qb.__QbSci(v0, v6, v1)
+  v8: ref $str = extract v7, 0
+  v9: i32 = extract v7, 1
+  stmt #120
+  v10: i32 = const.i32 1
+  v11: i32 = const.i32 120
+  check.overflow.add v9, v10, v11
+  v12: i32 = add v9, v10
+  v13: i32 = data.len $str v8
+  v14: i32 = const.i32 120
+  check.overflow.sub v12, v13, v14
+  v15: i32 = sub v12, v13
+  v16: ref $str = const.str #17
+  v17: i32 = const.i32 120
+  v18: ref $str = call @$rt_str_string_s(v15, v16, v17)
+  v19: ref $str = call @$rt_str_concat(v8, v18)
+  jump b1(v19)
+b3():
+  stmt #118
+  v20: ref $str = const.str #17
+  jump b1(v20)
+
+func @@qb.__QbUsingStart(ref $str) -> (ref $C_@qb.__QbUsing) kind=user
+b0(v0: ref $str):
+  stmt #121
+  v1: ref $C_@qb.__QbUsing = call @$new_C_@qb.__QbUsing()
+  call @@qb.__QbUsing.New(v1)
+  stmt #122
+  v2: i32 = const.i32 122
+  check.null v1, v2
+  struct.set $C_@qb.__QbUsing.Fmt v1, v0
+  stmt #123
+  v3: i32 = const.i32 123
+  check.null v1, v3
+  v4: i32 = const.i32 1
+  struct.set $C_@qb.__QbUsing.At v1, v4
+  stmt #124
+  v5: i32 = const.i32 124
+  check.null v1, v5
+  v6: ref $str = const.str #5
+  struct.set $C_@qb.__QbUsing.Lit v1, v6
+  stmt #125
+  return v1
+
+func @@qb.__QbUsingField(ref $C_@qb.__QbUsing, i32) -> (i32) kind=user
+b0(v0: ref $C_@qb.__QbUsing, v1: i32):
+  stmt #126
+  v2: i32 = const.i32 126
+  check.null v0, v2
+  v3: ref $str = struct.get $C_@qb.__QbUsing.Fmt v0
+  stmt #127
+  v4: i32 = const.i32 1
+  v5: i32 = const.i32 127
+  v6: ref $str = call @$rt_str_mid3(v3, v1, v4, v5)
+  stmt #128
+  stmt #129
+  stmt #130
+  v7: i32 = const.i32 130
+  check.null v0, v7
+  v8: i32 = const.i32 0
+  struct.set $C_@qb.__QbUsing.Kind v0, v8
+  stmt #131
+  v9: ref $str = const.str #25
+  v10: i32 = call @$rt_str_cmp(v6, v9)
+  v11: i32 = const.i32 0
+  v12: i32 = eq v10, v11
+  v13: i32 = neg v12
+  v14: i32 = const.i32 -1
+  if v13 then b5(v14) else b4()
+b1(v15: i32):
+  return v15
+b2():
+  stmt #138
+  v16: ref $str = const.str #27
+  v17: i32 = call @$rt_str_cmp(v6, v16)
+  v18: i32 = const.i32 0
+  v19: i32 = eq v17, v18
+  v20: i32 = neg v19
+  if v20 then b9() else b8()
+b3():
+  stmt #132
+  v21: i32 = const.i32 132
+  check.null v0, v21
+  v22: i32 = const.i32 2
+  struct.set $C_@qb.__QbUsing.Kind v0, v22
+  stmt #133
+  v23: i32 = const.i32 133
+  check.null v0, v23
+  v24: i32 = const.i32 1
+  struct.set $C_@qb.__QbUsing.Size v0, v24
+  stmt #134
+  v25: ref $str = const.str #26
+  v26: i32 = call @$rt_str_cmp(v6, v25)
+  v27: i32 = const.i32 0
+  v28: i32 = eq v26, v27
+  v29: i32 = neg v28
+  if v29 then b7() else b6()
+b4():
+  v30: ref $str = const.str #26
+  v31: i32 = call @$rt_str_cmp(v6, v30)
+  v32: i32 = const.i32 0
+  v33: i32 = eq v31, v32
+  v34: i32 = neg v33
+  jump b5(v34)
+b5(v35: i32):
+  if v35 then b3() else b2()
+b6():
+  stmt #136
+  v36: i32 = const.i32 136
+  check.null v0, v36
+  v37: i32 = const.i32 1
+  v38: i32 = const.i32 136
+  check.overflow.add v1, v37, v38
+  v39: i32 = add v1, v37
+  struct.set $C_@qb.__QbUsing.EndAt v0, v39
+  stmt #137
+  v40: i32 = const.i32 -1
+  jump b1(v40)
+b7():
+  stmt #135
+  v41: i32 = const.i32 135
+  check.null v0, v41
+  v42: i32 = const.i32 -1
+  struct.set $C_@qb.__QbUsing.Size v0, v42
+  jump b6()
+b8():
+  stmt #148
+  v43: i32 = const.i32 148
+  check.null v0, v43
+  v44: ref $str = const.str #24
+  v45: i32 = call @$rt_str_cmp(v6, v44)
+  v46: i32 = const.i32 0
+  v47: i32 = eq v45, v46
+  v48: i32 = neg v47
+  struct.set $C_@qb.__QbUsing.Plus v0, v48
+  stmt #149
+  v49: i32 = const.i32 149
+  check.null v0, v49
+  v50: i32 = struct.get $C_@qb.__QbUsing.Plus v0
+  if v50 then b16() else b15(v1)
+b9():
+  stmt #139
+  v51: i32 = const.i32 1
+  v52: i32 = const.i32 139
+  check.overflow.add v1, v51, v52
+  v53: i32 = add v1, v51
+  stmt #140
+  jump b10(v53)
+b10(v54: i32):
+  v55: i32 = const.i32 1
+  v56: i32 = const.i32 140
+  v57: ref $str = call @$rt_str_mid3(v3, v54, v55, v56)
+  v58: ref $str = const.str #2
+  v59: i32 = call @$rt_str_cmp(v57, v58)
+  v60: i32 = const.i32 0
+  v61: i32 = eq v59, v60
+  v62: i32 = neg v61
+  if v62 then b11() else b12()
+b11():
+  stmt #141
+  v63: i32 = const.i32 1
+  v64: i32 = const.i32 141
+  check.overflow.add v54, v63, v64
+  v65: i32 = add v54, v63
+  jump b10(v65)
+b12():
+  stmt #142
+  v66: i32 = const.i32 1
+  v67: i32 = const.i32 142
+  v68: ref $str = call @$rt_str_mid3(v3, v54, v66, v67)
+  v69: ref $str = const.str #27
+  v70: i32 = call @$rt_str_cmp(v68, v69)
+  v71: i32 = const.i32 0
+  v72: i32 = ne v70, v71
+  v73: i32 = neg v72
+  if v73 then b14() else b13()
+b13():
+  stmt #144
+  v74: i32 = const.i32 144
+  check.null v0, v74
+  v75: i32 = const.i32 2
+  struct.set $C_@qb.__QbUsing.Kind v0, v75
+  stmt #145
+  v76: i32 = const.i32 145
+  check.null v0, v76
+  v77: i32 = const.i32 145
+  check.overflow.sub v54, v1, v77
+  v78: i32 = sub v54, v1
+  v79: i32 = const.i32 1
+  v80: i32 = const.i32 145
+  check.overflow.add v78, v79, v80
+  v81: i32 = add v78, v79
+  struct.set $C_@qb.__QbUsing.Size v0, v81
+  stmt #146
+  v82: i32 = const.i32 146
+  check.null v0, v82
+  v83: i32 = const.i32 1
+  v84: i32 = const.i32 146
+  check.overflow.add v54, v83, v84
+  v85: i32 = add v54, v83
+  struct.set $C_@qb.__QbUsing.EndAt v0, v85
+  stmt #147
+  v86: i32 = const.i32 -1
+  jump b1(v86)
+b14():
+  stmt #143
+  v87: i32 = const.i32 0
+  jump b1(v87)
+b15(v88: i32):
+  stmt #151
+  v89: i32 = const.i32 151
+  check.null v0, v89
+  v90: i32 = const.i32 0
+  struct.set $C_@qb.__QbUsing.Star v0, v90
+  stmt #152
+  v91: i32 = const.i32 152
+  check.null v0, v91
+  v92: i32 = const.i32 0
+  struct.set $C_@qb.__QbUsing.Dollar v0, v92
+  stmt #153
+  v93: i32 = const.i32 153
+  check.null v0, v93
+  v94: i32 = const.i32 0
+  struct.set $C_@qb.__QbUsing.Before v0, v94
+  stmt #154
+  v95: i32 = const.i32 3
+  v96: i32 = const.i32 154
+  v97: ref $str = call @$rt_str_mid3(v3, v88, v95, v96)
+  v98: ref $str = const.str #28
+  v99: i32 = call @$rt_str_cmp(v97, v98)
+  v100: i32 = const.i32 0
+  v101: i32 = eq v99, v100
+  v102: i32 = neg v101
+  if v102 then b18() else b19()
+b16():
+  stmt #150
+  v103: i32 = const.i32 1
+  v104: i32 = const.i32 150
+  check.overflow.add v1, v103, v104
+  v105: i32 = add v1, v103
+  jump b15(v105)
+b17():
+  stmt #163
+  v106: i32 = const.i32 163
+  check.null v0, v106
+  v107: i32 = struct.get $C_@qb.__QbUsing.Before v0
+  v108: i32 = const.i32 163
+  check.overflow.add v88, v107, v108
+  v109: i32 = add v88, v107
+  stmt #164
+  v110: i32 = const.i32 164
+  check.null v0, v110
+  v111: i32 = const.i32 0
+  struct.set $C_@qb.__QbUsing.After v0, v111
+  stmt #165
+  v112: i32 = const.i32 165
+  check.null v0, v112
+  v113: i32 = const.i32 0
+  struct.set $C_@qb.__QbUsing.HasPoint v0, v113
+  stmt #166
+  v114: i32 = const.i32 166
+  check.null v0, v114
+  v115: i32 = const.i32 0
+  struct.set $C_@qb.__QbUsing.Comma v0, v115
+  stmt #167
+  v116: i32 = const.i32 1
+  v117: i32 = const.i32 167
+  v118: ref $str = call @$rt_str_mid3(v3, v109, v116, v117)
+  stmt #168
+  jump b27(v118, v109)
+b18():
+  stmt #155
+  v119: i32 = const.i32 155
+  check.null v0, v119
+  v120: i32 = const.i32 -1
+  struct.set $C_@qb.__QbUsing.Star v0, v120
+  stmt #156
+  v121: i32 = const.i32 156
+  check.null v0, v121
+  v122: i32 = const.i32 -1
+  struct.set $C_@qb.__QbUsing.Dollar v0, v122
+  stmt #157
+  v123: i32 = const.i32 157
+  check.null v0, v123
+  v124: i32 = const.i32 3
+  struct.set $C_@qb.__QbUsing.Before v0, v124
+  jump b17()
+b19():
+  v125: i32 = const.i32 2
+  v126: i32 = const.i32 154
+  v127: ref $str = call @$rt_str_mid3(v3, v88, v125, v126)
+  v128: ref $str = const.str #29
+  v129: i32 = call @$rt_str_cmp(v127, v128)
+  v130: i32 = const.i32 0
+  v131: i32 = eq v129, v130
+  v132: i32 = neg v131
+  if v132 then b20() else b21()
+b20():
+  stmt #158
+  v133: i32 = const.i32 158
+  check.null v0, v133
+  v134: i32 = const.i32 -1
+  struct.set $C_@qb.__QbUsing.Star v0, v134
+  stmt #159
+  v135: i32 = const.i32 159
+  check.null v0, v135
+  v136: i32 = const.i32 2
+  struct.set $C_@qb.__QbUsing.Before v0, v136
+  jump b17()
+b21():
+  v137: i32 = const.i32 2
+  v138: i32 = const.i32 154
+  v139: ref $str = call @$rt_str_mid3(v3, v88, v137, v138)
+  v140: ref $str = const.str #30
+  v141: i32 = call @$rt_str_cmp(v139, v140)
+  v142: i32 = const.i32 0
+  v143: i32 = eq v141, v142
+  v144: i32 = neg v143
+  if v144 then b22() else b23()
+b22():
+  stmt #160
+  v145: i32 = const.i32 160
+  check.null v0, v145
+  v146: i32 = const.i32 -1
+  struct.set $C_@qb.__QbUsing.Dollar v0, v146
+  stmt #161
+  v147: i32 = const.i32 161
+  check.null v0, v147
+  v148: i32 = const.i32 2
+  struct.set $C_@qb.__QbUsing.Before v0, v148
+  jump b17()
+b23():
+  v149: i32 = const.i32 1
+  v150: i32 = const.i32 154
+  v151: ref $str = call @$rt_str_mid3(v3, v88, v149, v150)
+  v152: ref $str = const.str #31
+  v153: i32 = call @$rt_str_cmp(v151, v152)
+  v154: i32 = const.i32 0
+  v155: i32 = ne v153, v154
+  v156: i32 = neg v155
+  v157: i32 = const.i32 0
+  if v156 then b25() else b26(v157)
+b24():
+  stmt #162
+  v158: i32 = const.i32 0
+  jump b1(v158)
+b25():
+  v159: i32 = const.i32 2
+  v160: i32 = const.i32 154
+  v161: ref $str = call @$rt_str_mid3(v3, v88, v159, v160)
+  v162: ref $str = const.str #32
+  v163: i32 = call @$rt_str_cmp(v161, v162)
+  v164: i32 = const.i32 0
+  v165: i32 = ne v163, v164
+  v166: i32 = neg v165
+  jump b26(v166)
+b26(v167: i32):
+  if v167 then b24() else b17()
+b27(v168: ref $str, v169: i32):
+  v170: ref $str = const.str #31
+  v171: i32 = call @$rt_str_cmp(v168, v170)
+  v172: i32 = const.i32 0
+  v173: i32 = eq v171, v172
+  v174: i32 = neg v173
+  v175: i32 = const.i32 -1
+  if v174 then b31(v175) else b30()
+b28():
+  stmt #169
+  v176: i32 = const.i32 1
+  v177: i32 = const.i32 169
+  check.overflow.add v169, v176, v177
+  v178: i32 = add v169, v176
+  v179: i32 = const.i32 1
+  v180: i32 = const.i32 169
+  v181: ref $str = call @$rt_str_mid3(v3, v178, v179, v180)
+  stmt #170
+  v182: ref $str = const.str #16
+  v183: i32 = call @$rt_str_cmp(v168, v182)
+  v184: i32 = const.i32 0
+  v185: i32 = eq v183, v184
+  v186: i32 = neg v185
+  if v186 then b35() else b36()
+b29():
+  stmt #182
+  v187: i32 = const.i32 182
+  check.null v0, v187
+  v188: i32 = const.i32 0
+  struct.set $C_@qb.__QbUsing.Carets v0, v188
+  stmt #183
+  v189: i32 = const.i32 5
+  v190: i32 = const.i32 183
+  v191: ref $str = call @$rt_str_mid3(v3, v169, v189, v190)
+  v192: ref $str = const.str #34
+  v193: i32 = call @$rt_str_cmp(v191, v192)
+  v194: i32 = const.i32 0
+  v195: i32 = eq v193, v194
+  v196: i32 = neg v195
+  if v196 then b52() else b53()
+b30():
+  v197: ref $str = const.str #16
+  v198: i32 = call @$rt_str_cmp(v168, v197)
+  v199: i32 = const.i32 0
+  v200: i32 = eq v198, v199
+  v201: i32 = neg v200
+  jump b31(v201)
+b31(v202: i32):
+  v203: i32 = const.i32 -1
+  if v202 then b33(v203) else b32()
+b32():
+  v204: ref $str = const.str #33
+  v205: i32 = call @$rt_str_cmp(v168, v204)
+  v206: i32 = const.i32 0
+  v207: i32 = eq v205, v206
+  v208: i32 = neg v207
+  jump b33(v208)
+b33(v209: i32):
+  if v209 then b28() else b29()
+b34():
+  stmt #180
+  v210: i32 = const.i32 1
+  v211: i32 = const.i32 180
+  check.overflow.add v169, v210, v211
+  v212: i32 = add v169, v210
+  stmt #181
+  v213: i32 = const.i32 1
+  v214: i32 = const.i32 181
+  v215: ref $str = call @$rt_str_mid3(v3, v212, v213, v214)
+  jump b27(v215, v212)
+b35():
+  stmt #171
+  v216: i32 = const.i32 171
+  check.null v0, v216
+  v217: i32 = struct.get $C_@qb.__QbUsing.HasPoint v0
+  if v217 then b38() else b37()
+b36():
+  v218: ref $str = const.str #33
+  v219: i32 = call @$rt_str_cmp(v168, v218)
+  v220: i32 = const.i32 0
+  v221: i32 = eq v219, v220
+  v222: i32 = neg v221
+  if v222 then b39() else b40()
+b37():
+  stmt #173
+  v223: i32 = const.i32 173
+  check.null v0, v223
+  v224: i32 = const.i32 -1
+  struct.set $C_@qb.__QbUsing.HasPoint v0, v224
+  jump b34()
+b38():
+  stmt #172
+  jump b29()
+b39():
+  stmt #174
+  v225: i32 = const.i32 174
+  check.null v0, v225
+  v226: i32 = struct.get $C_@qb.__QbUsing.HasPoint v0
+  v227: i32 = const.i32 -1
+  if v226 then b44(v227) else b43()
+b40():
+  v228: i32 = const.i32 170
+  check.null v0, v228
+  v229: i32 = struct.get $C_@qb.__QbUsing.HasPoint v0
+  if v229 then b49() else b50()
+b41():
+  stmt #176
+  v230: i32 = const.i32 176
+  check.null v0, v230
+  v231: i32 = const.i32 -1
+  struct.set $C_@qb.__QbUsing.Comma v0, v231
+  stmt #177
+  v232: i32 = const.i32 177
+  check.null v0, v232
+  v233: i32 = const.i32 177
+  check.null v0, v233
+  v234: i32 = struct.get $C_@qb.__QbUsing.Before v0
+  v235: i32 = const.i32 1
+  v236: i32 = const.i32 177
+  check.overflow.add v234, v235, v236
+  v237: i32 = add v234, v235
+  struct.set $C_@qb.__QbUsing.Before v0, v237
+  jump b34()
+b42():
+  stmt #175
+  jump b29()
+b43():
+  v238: ref $str = const.str #31
+  v239: i32 = call @$rt_str_cmp(v181, v238)
+  v240: i32 = const.i32 0
+  v241: i32 = ne v239, v240
+  v242: i32 = neg v241
+  v243: i32 = const.i32 0
+  if v242 then b45() else b46(v243)
+b44(v244: i32):
+  if v244 then b42() else b41()
+b45():
+  v245: ref $str = const.str #33
+  v246: i32 = call @$rt_str_cmp(v181, v245)
+  v247: i32 = const.i32 0
+  v248: i32 = ne v246, v247
+  v249: i32 = neg v248
+  jump b46(v249)
+b46(v250: i32):
+  v251: i32 = const.i32 0
+  if v250 then b47() else b48(v251)
+b47():
+  v252: ref $str = const.str #16
+  v253: i32 = call @$rt_str_cmp(v181, v252)
+  v254: i32 = const.i32 0
+  v255: i32 = ne v253, v254
+  v256: i32 = neg v255
+  jump b48(v256)
+b48(v257: i32):
+  jump b44(v257)
+b49():
+  stmt #178
+  v258: i32 = const.i32 178
+  check.null v0, v258
+  v259: i32 = const.i32 178
+  check.null v0, v259
+  v260: i32 = struct.get $C_@qb.__QbUsing.After v0
+  v261: i32 = const.i32 1
+  v262: i32 = const.i32 178
+  check.overflow.add v260, v261, v262
+  v263: i32 = add v260, v261
+  struct.set $C_@qb.__QbUsing.After v0, v263
+  jump b34()
+b50():
+  stmt #179
+  v264: i32 = const.i32 179
+  check.null v0, v264
+  v265: i32 = const.i32 179
+  check.null v0, v265
+  v266: i32 = struct.get $C_@qb.__QbUsing.Before v0
+  v267: i32 = const.i32 1
+  v268: i32 = const.i32 179
+  check.overflow.add v266, v267, v268
+  v269: i32 = add v266, v267
+  struct.set $C_@qb.__QbUsing.Before v0, v269
+  jump b34()
+b51():
+  stmt #186
+  v270: i32 = const.i32 186
+  check.null v0, v270
+  v271: i32 = struct.get $C_@qb.__QbUsing.Carets v0
+  v272: i32 = const.i32 186
+  check.overflow.add v169, v271, v272
+  v273: i32 = add v169, v271
+  stmt #187
+  v274: i32 = const.i32 1
+  v275: i32 = const.i32 187
+  v276: ref $str = call @$rt_str_mid3(v3, v273, v274, v275)
+  stmt #188
+  v277: i32 = const.i32 188
+  check.null v0, v277
+  v278: i32 = const.i32 0
+  struct.set $C_@qb.__QbUsing.Trail v0, v278
+  stmt #189
+  v279: ref $str = const.str #23
+  v280: i32 = call @$rt_str_cmp(v276, v279)
+  v281: i32 = const.i32 0
+  v282: i32 = eq v280, v281
+  v283: i32 = neg v282
+  if v283 then b56() else b57()
+b52():
+  stmt #184
+  v284: i32 = const.i32 184
+  check.null v0, v284
+  v285: i32 = const.i32 5
+  struct.set $C_@qb.__QbUsing.Carets v0, v285
+  jump b51()
+b53():
+  v286: i32 = const.i32 4
+  v287: i32 = const.i32 183
+  v288: ref $str = call @$rt_str_mid3(v3, v169, v286, v287)
+  v289: ref $str = const.str #35
+  v290: i32 = call @$rt_str_cmp(v288, v289)
+  v291: i32 = const.i32 0
+  v292: i32 = eq v290, v291
+  v293: i32 = neg v292
+  if v293 then b54() else b51()
+b54():
+  stmt #185
+  v294: i32 = const.i32 185
+  check.null v0, v294
+  v295: i32 = const.i32 4
+  struct.set $C_@qb.__QbUsing.Carets v0, v295
+  jump b51()
+b55():
+  stmt #192
+  v296: i32 = const.i32 192
+  check.null v0, v296
+  v297: i32 = struct.get $C_@qb.__QbUsing.Trail v0
+  v298: i32 = const.i32 0
+  v299: i32 = gt v297, v298
+  v300: i32 = neg v299
+  if v300 then b62() else b61(v273)
+b56():
+  stmt #190
+  v301: i32 = const.i32 190
+  check.null v0, v301
+  v302: i32 = const.i32 2
+  struct.set $C_@qb.__QbUsing.Trail v0, v302
+  jump b55()
+b57():
+  v303: ref $str = const.str #24
+  v304: i32 = call @$rt_str_cmp(v276, v303)
+  v305: i32 = const.i32 0
+  v306: i32 = eq v304, v305
+  v307: i32 = neg v306
+  v308: i32 = const.i32 0
+  if v307 then b59() else b60(v308)
+b58():
+  stmt #191
+  v309: i32 = const.i32 191
+  check.null v0, v309
+  v310: i32 = const.i32 1
+  struct.set $C_@qb.__QbUsing.Trail v0, v310
+  jump b55()
+b59():
+  v311: i32 = const.i32 189
+  check.null v0, v311
+  v312: i32 = struct.get $C_@qb.__QbUsing.Plus v0
+  v313: i32 = not v312
+  jump b60(v313)
+b60(v314: i32):
+  if v314 then b58() else b55()
+b61(v315: i32):
+  stmt #194
+  v316: i32 = const.i32 194
+  check.null v0, v316
+  v317: i32 = const.i32 1
+  struct.set $C_@qb.__QbUsing.Kind v0, v317
+  stmt #195
+  v318: i32 = const.i32 195
+  check.null v0, v318
+  struct.set $C_@qb.__QbUsing.EndAt v0, v315
+  stmt #196
+  v319: i32 = const.i32 -1
+  jump b1(v319)
+b62():
+  stmt #193
+  v320: i32 = const.i32 1
+  v321: i32 = const.i32 193
+  check.overflow.add v273, v320, v321
+  v322: i32 = add v273, v320
+  jump b61(v322)
+
+func @@qb.__QbUsingScan(ref $C_@qb.__QbUsing, i32) -> () kind=user
+b0(v0: ref $C_@qb.__QbUsing, v1: i32):
+  stmt #197
+  v2: i32 = const.i32 197
+  check.null v0, v2
+  v3: i32 = struct.get $C_@qb.__QbUsing.At v0
+  stmt #198
+  stmt #199
+  v4: i32 = const.i32 0
+  stmt #200
+  v5: i32 = const.i32 200
+  check.null v0, v5
+  v6: ref $str = const.str #5
+  struct.set $C_@qb.__QbUsing.Lit v0, v6
+  stmt #201
+  v7: i32 = const.i32 201
+  check.null v0, v7
+  v8: i32 = const.i32 0
+  struct.set $C_@qb.__QbUsing.Kind v0, v8
+  stmt #202
+  v9: i32 = const.i32 202
+  check.null v0, v9
+  v10: i32 = const.i32 -1
+  struct.set $C_@qb.__QbUsing.Ready v0, v10
+  stmt #203
+  jump b2(v3, v4)
+b1():
+  return
+b2(v11: i32, v12: i32):
+  v13: i32 = const.i32 203
+  check.null v0, v13
+  v14: i32 = struct.get $C_@qb.__QbUsing.Kind v0
+  v15: i32 = const.i32 0
+  v16: i32 = eq v14, v15
+  v17: i32 = neg v16
+  if v17 then b3() else b1()
+b3():
+  stmt #204
+  v18: i32 = const.i32 204
+  check.null v0, v18
+  v19: ref $str = struct.get $C_@qb.__QbUsing.Fmt v0
+  v20: i32 = data.len $str v19
+  v21: i32 = gt v11, v20
+  v22: i32 = neg v21
+  if v22 then b5() else b6()
+b4(v23: i32, v24: i32):
+  jump b2(v23, v24)
+b5():
+  stmt #205
+  v25: i32 = not v1
+  v26: i32 = const.i32 -1
+  if v25 then b9(v26) else b9(v12)
+b6():
+  v27: i32 = call @@qb.__QbUsingField(v0, v11)
+  v28: i32 = not v27
+  if v28 then b10() else b4(v11, v12)
+b7():
+  stmt #207
+  v29: i32 = const.i32 -1
+  stmt #208
+  v30: i32 = const.i32 1
+  jump b4(v30, v29)
+b8():
+  stmt #206
+  jump b1()
+b9(v31: i32):
+  if v31 then b8() else b7()
+b10():
+  stmt #209
+  v32: i32 = const.i32 209
+  check.null v0, v32
+  v33: ref $str = struct.get $C_@qb.__QbUsing.Fmt v0
+  v34: i32 = const.i32 1
+  v35: i32 = const.i32 209
+  v36: ref $str = call @$rt_str_mid3(v33, v11, v34, v35)
+  stmt #210
+  v37: ref $str = const.str #36
+  v38: i32 = call @$rt_str_cmp(v36, v37)
+  v39: i32 = const.i32 0
+  v40: i32 = eq v38, v39
+  v41: i32 = neg v40
+  v42: i32 = const.i32 0
+  if v41 then b13() else b14(v42)
+b11(v43: ref $str, v44: i32):
+  stmt #213
+  v45: i32 = const.i32 213
+  check.null v0, v45
+  v46: i32 = const.i32 213
+  check.null v0, v46
+  v47: ref $str = struct.get $C_@qb.__QbUsing.Lit v0
+  v48: ref $str = call @$rt_str_concat(v47, v43)
+  struct.set $C_@qb.__QbUsing.Lit v0, v48
+  stmt #214
+  v49: i32 = const.i32 1
+  v50: i32 = const.i32 214
+  check.overflow.add v44, v49, v50
+  v51: i32 = add v44, v49
+  jump b4(v51, v12)
+b12():
+  stmt #211
+  v52: i32 = const.i32 1
+  v53: i32 = const.i32 211
+  check.overflow.add v11, v52, v53
+  v54: i32 = add v11, v52
+  stmt #212
+  v55: i32 = const.i32 212
+  check.null v0, v55
+  v56: ref $str = struct.get $C_@qb.__QbUsing.Fmt v0
+  v57: i32 = const.i32 1
+  v58: i32 = const.i32 212
+  v59: ref $str = call @$rt_str_mid3(v56, v54, v57, v58)
+  jump b11(v59, v54)
+b13():
+  v60: i32 = const.i32 210
+  check.null v0, v60
+  v61: ref $str = struct.get $C_@qb.__QbUsing.Fmt v0
+  v62: i32 = data.len $str v61
+  v63: i32 = lt v11, v62
+  v64: i32 = neg v63
+  jump b14(v64)
+b14(v65: i32):
+  if v65 then b12() else b11(v36, v11)
+
+func @@qb.__QbUsingErr(ref $C_@qb.__QbUsing, i32) -> (i32) kind=user
+b0(v0: ref $C_@qb.__QbUsing, v1: i32):
+  stmt #215
+  v2: i32 = const.i32 215
+  check.null v0, v2
+  v3: i32 = struct.get $C_@qb.__QbUsing.Ready v0
+  v4: i32 = not v3
+  if v4 then b3() else b2()
+b1(v5: i32):
+  return v5
+b2():
+  stmt #217
+  v6: i32 = const.i32 217
+  check.null v0, v6
+  v7: i32 = struct.get $C_@qb.__QbUsing.Kind v0
+  v8: i32 = const.i32 0
+  v9: i32 = eq v7, v8
+  v10: i32 = neg v9
+  if v10 then b5() else b4()
+b3():
+  stmt #216
+  v11: i32 = const.i32 -1
+  call @@qb.__QbUsingScan(v0, v11)
+  jump b2()
+b4():
+  stmt #219
+  v12: i32 = const.i32 219
+  check.null v0, v12
+  v13: i32 = struct.get $C_@qb.__QbUsing.Kind v0
+  v14: i32 = ne v13, v1
+  v15: i32 = neg v14
+  if v15 then b7() else b6()
+b5():
+  stmt #218
+  v16: i32 = const.i32 5
+  jump b1(v16)
+b6():
+  stmt #221
+  v17: i32 = const.i32 1
+  v18: i32 = eq v1, v17
+  v19: i32 = neg v18
+  v20: i32 = const.i32 0
+  if v19 then b10() else b11(v20)
+b7():
+  stmt #220
+  v21: i32 = const.i32 13
+  jump b1(v21)
+b8():
+  stmt #223
+  v22: i32 = const.i32 0
+  jump b1(v22)
+b9():
+  stmt #222
+  v23: i32 = const.i32 5
+  jump b1(v23)
+b10():
+  v24: i32 = const.i32 221
+  check.null v0, v24
+  v25: i32 = struct.get $C_@qb.__QbUsing.Before v0
+  v26: i32 = const.i32 221
+  check.null v0, v26
+  v27: i32 = struct.get $C_@qb.__QbUsing.After v0
+  v28: i32 = const.i32 221
+  check.overflow.add v25, v27, v28
+  v29: i32 = add v25, v27
+  v30: i32 = const.i32 24
+  v31: i32 = gt v29, v30
+  v32: i32 = neg v31
+  jump b11(v32)
+b11(v33: i32):
+  if v33 then b9() else b8()
+
+func @@qb.__QbUsingNum(ref $C_@qb.__QbUsing, f64) -> (ref $str) kind=user
+b0(v0: ref $C_@qb.__QbUsing, v1: f64):
+  stmt #224
+  v2: i32 = const.i32 224
+  check.null v0, v2
+  v3: i32 = struct.get $C_@qb.__QbUsing.Ready v0
+  v4: i32 = not v3
+  if v4 then b2() else b1()
+b1():
+  stmt #226
+  v5: i32 = const.i32 226
+  check.null v0, v5
+  v6: i32 = const.i32 0
+  struct.set $C_@qb.__QbUsing.Ready v0, v6
+  stmt #227
+  v7: i32 = const.i32 227
+  check.null v0, v7
+  v8: i32 = const.i32 227
+  check.null v0, v8
+  v9: i32 = struct.get $C_@qb.__QbUsing.EndAt v0
+  struct.set $C_@qb.__QbUsing.At v0, v9
+  stmt #228
+  v10: i32 = const.i32 228
+  check.null v0, v10
+  v11: ref $str = struct.get $C_@qb.__QbUsing.Lit v0
+  v12: ref $str = call @@qb.__QbUsingFormat(v0, v1)
+  v13: ref $str = call @$rt_str_concat(v11, v12)
+  return v13
+b2():
+  stmt #225
+  v14: i32 = const.i32 -1
+  call @@qb.__QbUsingScan(v0, v14)
+  jump b1()
+
+func @@qb.__QbUsingStr(ref $C_@qb.__QbUsing, ref $str) -> (ref $str) kind=user
+b0(v0: ref $C_@qb.__QbUsing, v1: ref $str):
+  stmt #229
+  v2: i32 = const.i32 229
+  check.null v0, v2
+  v3: i32 = struct.get $C_@qb.__QbUsing.Ready v0
+  v4: i32 = not v3
+  if v4 then b3() else b2()
+b1(v5: ref $str):
+  return v5
+b2():
+  stmt #231
+  v6: i32 = const.i32 231
+  check.null v0, v6
+  v7: i32 = const.i32 0
+  struct.set $C_@qb.__QbUsing.Ready v0, v7
+  stmt #232
+  v8: i32 = const.i32 232
+  check.null v0, v8
+  v9: i32 = const.i32 232
+  check.null v0, v9
+  v10: i32 = struct.get $C_@qb.__QbUsing.EndAt v0
+  struct.set $C_@qb.__QbUsing.At v0, v10
+  stmt #233
+  v11: i32 = const.i32 233
+  check.null v0, v11
+  v12: i32 = struct.get $C_@qb.__QbUsing.Size v0
+  v13: i32 = const.i32 0
+  v14: i32 = lt v12, v13
+  v15: i32 = neg v14
+  if v15 then b5() else b4()
+b3():
+  stmt #230
+  v16: i32 = const.i32 -1
+  call @@qb.__QbUsingScan(v0, v16)
+  jump b2()
+b4():
+  stmt #235
+  v17: i32 = const.i32 235
+  check.null v0, v17
+  v18: ref $str = struct.get $C_@qb.__QbUsing.Lit v0
+  v19: i32 = const.i32 235
+  check.null v0, v19
+  v20: i32 = struct.get $C_@qb.__QbUsing.Size v0
+  v21: i32 = const.i32 235
+  v22: ref $str = call @$rt_str_space(v20, v21)
+  v23: ref $str = call @$rt_str_concat(v1, v22)
+  v24: i32 = const.i32 235
+  check.null v0, v24
+  v25: i32 = struct.get $C_@qb.__QbUsing.Size v0
+  v26: i32 = const.i32 235
+  v27: ref $str = call @$rt_str_left(v23, v25, v26)
+  v28: ref $str = call @$rt_str_concat(v18, v27)
+  jump b1(v28)
+b5():
+  stmt #234
+  v29: i32 = const.i32 234
+  check.null v0, v29
+  v30: ref $str = struct.get $C_@qb.__QbUsing.Lit v0
+  v31: ref $str = call @$rt_str_concat(v30, v1)
+  jump b1(v31)
+
+func @@qb.__QbUsingEnd(ref $C_@qb.__QbUsing) -> (ref $str) kind=user
+b0(v0: ref $C_@qb.__QbUsing):
+  stmt #236
+  v1: i32 = const.i32 0
+  call @@qb.__QbUsingScan(v0, v1)
+  stmt #237
+  v2: i32 = const.i32 237
+  check.null v0, v2
+  v3: ref $str = struct.get $C_@qb.__QbUsing.Lit v0
+  return v3
+
+func @@qb.__QbUsingFormat(ref $C_@qb.__QbUsing, f64) -> (ref $str) kind=user
+b0(v0: ref $C_@qb.__QbUsing, v1: f64):
+  stmt #238
+  v2: f64 = const.f64 0
+  v3: i32 = lt v1, v2
+  v4: i32 = neg v3
+  stmt #239
+  v5: f64 = abs v1
+  stmt #240
+  v6: i32 = const.i32 240
+  check.null v0, v6
+  v7: i32 = struct.get $C_@qb.__QbUsing.Before v0
+  stmt #241
+  v8: ref $str = const.str #5
+  stmt #242
+  v9: ref $str = const.str #5
+  stmt #243
+  v10: f64 = const.f64 1
+  stmt #244
+  stmt #245
+  stmt #246
+  stmt #247
+  stmt #248
+  v11: ref $str = const.str #5
+  stmt #249
+  v12: ref $str = const.str #5
+  stmt #250
+  stmt #251
+  v13: ref $str = const.str #5
+  stmt #252
+  stmt #253
+  v14: f64 = sub v5, v5
+  v15: f64 = const.f64 0
+  v16: i32 = ne v14, v15
+  v17: i32 = neg v16
+  if v17 then b3() else b2()
+b1(v18: ref $str):
+  return v18
+b2():
+  stmt #255
+  v19: i32 = const.i32 255
+  check.null v0, v19
+  v20: i32 = struct.get $C_@qb.__QbUsing.Plus v0
+  if v20 then b5() else b4(v7)
+b3():
+  stmt #254
+  v21: ref $str = const.str #37
+  v22: ref $str = call.host wb.fmt_f64(v1)
+  v23: ref $str = call @$rt_str_concat(v21, v22)
+  jump b1(v23)
+b4(v24: i32):
+  stmt #257
+  v25: i32 = const.i32 257
+  check.null v0, v25
+  v26: i32 = struct.get $C_@qb.__QbUsing.Trail v0
+  v27: i32 = const.i32 1
+  v28: i32 = eq v26, v27
+  v29: i32 = neg v28
+  if v29 then b7() else b8()
+b5():
+  stmt #256
+  v30: i32 = const.i32 1
+  v31: i32 = const.i32 256
+  check.overflow.add v7, v30, v31
+  v32: i32 = add v7, v30
+  jump b4(v32)
+b6(v33: ref $str, v34: ref $str):
+  stmt #268
+  v35: i32 = const.i32 268
+  check.null v0, v35
+  v36: i32 = struct.get $C_@qb.__QbUsing.Carets v0
+  v37: i32 = const.i32 0
+  v38: i32 = gt v36, v37
+  v39: i32 = neg v38
+  if v39 then b21() else b20()
+b7():
+  stmt #258
+  v40: ref $str = const.str #24
+  stmt #259
+  if v4 then b10() else b9(v40)
+b8():
+  v41: i32 = const.i32 257
+  check.null v0, v41
+  v42: i32 = struct.get $C_@qb.__QbUsing.Trail v0
+  v43: i32 = const.i32 2
+  v44: i32 = eq v42, v43
+  v45: i32 = neg v44
+  if v45 then b11() else b12()
+b9(v46: ref $str):
+  jump b6(v8, v46)
+b10():
+  stmt #260
+  v47: ref $str = const.str #23
+  jump b9(v47)
+b11():
+  stmt #261
+  v48: ref $str = const.str #2
+  stmt #262
+  if v4 then b14() else b13(v48)
+b12():
+  v49: i32 = const.i32 257
+  check.null v0, v49
+  v50: i32 = struct.get $C_@qb.__QbUsing.Plus v0
+  if v50 then b15() else b16()
+b13(v51: ref $str):
+  jump b6(v8, v51)
+b14():
+  stmt #263
+  v52: ref $str = const.str #23
+  jump b13(v52)
+b15():
+  stmt #264
+  v53: ref $str = const.str #24
+  stmt #265
+  if v4 then b18() else b17(v53)
+b16():
+  if v4 then b19() else b6(v8, v9)
+b17(v54: ref $str):
+  jump b6(v54, v9)
+b18():
+  stmt #266
+  v55: ref $str = const.str #23
+  jump b17(v55)
+b19():
+  stmt #267
+  v56: ref $str = const.str #23
+  jump b6(v56, v9)
+b20():
+  stmt #270
+  v57: i32 = const.i32 1
+  v58: i32 = const.i32 270
+  check.null v0, v58
+  v59: i32 = struct.get $C_@qb.__QbUsing.After v0
+  v60: i32 = const.i32 1
+  jump b22(v57, v10)
+b21():
+  stmt #269
+  v61: ref $str = call @@qb.__QbUsingExp(v0, v5, v33, v34, v24)
+  jump b1(v61)
+b22(v62: i32, v63: f64):
+  v64: i32 = gt v62, v59
+  if v64 then b24() else b23()
+b23():
+  stmt #271
+  v65: f64 = const.f64 10
+  v66: f64 = mul v63, v65
+  v67: i32 = const.i32 270
+  check.overflow.add v62, v60, v67
+  v68: i32 = add v62, v60
+  jump b22(v68, v66)
+b24():
+  stmt #272
+  v69: f64 = mul v5, v63
+  stmt #273
+  v70: f64 = sub v69, v69
+  v71: f64 = const.f64 0
+  v72: i32 = ne v70, v71
+  v73: i32 = neg v72
+  if v73 then b26() else b25()
+b25():
+  stmt #275
+  v74: f64 = floor v69
+  stmt #276
+  v75: f64 = sub v69, v74
+  v76: f64 = const.f64 0.5
+  v77: i32 = ge v75, v76
+  v78: i32 = neg v77
+  if v78 then b28() else b27(v74)
+b26():
+  stmt #274
+  v79: ref $str = const.str #37
+  v80: ref $str = call.host wb.fmt_f64(v1)
+  v81: ref $str = call @$rt_str_concat(v79, v80)
+  jump b1(v81)
+b27(v82: f64):
+  stmt #278
+  v83: ref $str = call @@qb.__QbWhole(v82)
+  stmt #279
+  v84: i32 = const.i32 279
+  check.null v0, v84
+  v85: i32 = struct.get $C_@qb.__QbUsing.After v0
+  v86: i32 = const.i32 0
+  v87: i32 = gt v85, v86
+  v88: i32 = neg v87
+  if v88 then b30() else b31()
+b28():
+  stmt #277
+  v89: f64 = const.f64 1
+  v90: f64 = add v74, v89
+  jump b27(v90)
+b29(v91: ref $str, v92: ref $str):
+  stmt #285
+  v93: i32 = const.i32 285
+  check.null v0, v93
+  v94: i32 = struct.get $C_@qb.__QbUsing.HasPoint v0
+  if v94 then b35() else b34(v13)
+b30():
+  stmt #280
+  v95: i32 = data.len $str v83
+  v96: i32 = const.i32 280
+  check.null v0, v96
+  v97: i32 = struct.get $C_@qb.__QbUsing.After v0
+  v98: i32 = le v95, v97
+  v99: i32 = neg v98
+  if v99 then b33() else b32(v83)
+b31():
+  stmt #284
+  jump b29(v83, v11)
+b32(v100: ref $str):
+  stmt #282
+  v101: i32 = data.len $str v100
+  v102: i32 = const.i32 282
+  check.null v0, v102
+  v103: i32 = struct.get $C_@qb.__QbUsing.After v0
+  v104: i32 = const.i32 282
+  check.overflow.sub v101, v103, v104
+  v105: i32 = sub v101, v103
+  v106: i32 = const.i32 282
+  v107: ref $str = call @$rt_str_left(v100, v105, v106)
+  stmt #283
+  v108: i32 = const.i32 283
+  check.null v0, v108
+  v109: i32 = struct.get $C_@qb.__QbUsing.After v0
+  v110: i32 = const.i32 283
+  v111: ref $str = call @$rt_str_right(v100, v109, v110)
+  jump b29(v107, v111)
+b33():
+  stmt #281
+  v112: i32 = const.i32 281
+  check.null v0, v112
+  v113: i32 = struct.get $C_@qb.__QbUsing.After v0
+  v114: i32 = const.i32 1
+  v115: i32 = const.i32 281
+  check.overflow.add v113, v114, v115
+  v116: i32 = add v113, v114
+  v117: i32 = data.len $str v83
+  v118: i32 = const.i32 281
+  check.overflow.sub v116, v117, v118
+  v119: i32 = sub v116, v117
+  v120: ref $str = const.str #17
+  v121: i32 = const.i32 281
+  v122: ref $str = call @$rt_str_string_s(v119, v120, v121)
+  v123: ref $str = call @$rt_str_concat(v122, v83)
+  jump b32(v123)
+b34(v124: ref $str):
+  stmt #287
+  v125: ref $str = const.str #17
+  v126: i32 = call @$rt_str_cmp(v91, v125)
+  v127: i32 = const.i32 0
+  v128: i32 = eq v126, v127
+  v129: i32 = neg v128
+  if v129 then b37() else b36(v91)
+b35():
+  stmt #286
+  v130: ref $str = const.str #16
+  jump b34(v130)
+b36(v131: ref $str):
+  stmt #289
+  v132: i32 = const.i32 289
+  check.null v0, v132
+  v133: i32 = struct.get $C_@qb.__QbUsing.Comma v0
+  if v133 then b39() else b38(v131)
+b37():
+  stmt #288
+  v134: ref $str = const.str #5
+  jump b36(v134)
+b38(v135: ref $str):
+  stmt #295
+  stmt #296
+  v136: i32 = const.i32 296
+  check.null v0, v136
+  v137: i32 = struct.get $C_@qb.__QbUsing.Dollar v0
+  if v137 then b44() else b43(v33)
+b39():
+  stmt #290
+  v138: i32 = data.len $str v131
+  stmt #291
+  jump b40(v138, v12)
+b40(v139: i32, v140: ref $str):
+  v141: i32 = const.i32 3
+  v142: i32 = gt v139, v141
+  v143: i32 = neg v142
+  if v143 then b41() else b42()
+b41():
+  stmt #292
+  v144: ref $str = const.str #33
+  v145: i32 = const.i32 2
+  v146: i32 = const.i32 292
+  check.overflow.sub v139, v145, v146
+  v147: i32 = sub v139, v145
+  v148: i32 = const.i32 3
+  v149: i32 = const.i32 292
+  v150: ref $str = call @$rt_str_mid3(v131, v147, v148, v149)
+  v151: ref $str = call @$rt_str_concat(v144, v150)
+  v152: ref $str = call @$rt_str_concat(v151, v140)
+  stmt #293
+  v153: i32 = const.i32 3
+  v154: i32 = const.i32 293
+  check.overflow.sub v139, v153, v154
+  v155: i32 = sub v139, v153
+  jump b40(v155, v152)
+b42():
+  stmt #294
+  v156: i32 = const.i32 294
+  v157: ref $str = call @$rt_str_left(v131, v139, v156)
+  v158: ref $str = call @$rt_str_concat(v157, v140)
+  jump b38(v158)
+b43(v159: ref $str):
+  stmt #298
+  v160: ref $str = const.str #5
+  v161: i32 = call @$rt_str_cmp(v135, v160)
+  v162: i32 = const.i32 0
+  v163: i32 = eq v161, v162
+  v164: i32 = neg v163
+  v165: i32 = const.i32 0
+  if v164 then b47() else b48(v165)
+b44():
+  stmt #297
+  v166: ref $str = const.str #38
+  v167: ref $str = call @$rt_str_concat(v33, v166)
+  jump b43(v167)
+b45(v168: ref $str):
+  stmt #300
+  v169: ref $str = call @$rt_str_concat(v159, v168)
+  stmt #301
+  v170: i32 = data.len $str v169
+  v171: i32 = gt v170, v24
+  v172: i32 = neg v171
+  if v172 then b50() else b49()
+b46():
+  stmt #299
+  v173: ref $str = const.str #17
+  jump b45(v173)
+b47():
+  v174: i32 = data.len $str v159
+  v175: i32 = lt v174, v24
+  v176: i32 = neg v175
+  jump b48(v176)
+b48(v177: i32):
+  if v177 then b46() else b45(v135)
+b49():
+  stmt #303
+  v178: i32 = const.i32 303
+  check.null v0, v178
+  v179: i32 = struct.get $C_@qb.__QbUsing.Star v0
+  if v179 then b52() else b53()
+b50():
+  stmt #302
+  v180: ref $str = const.str #37
+  v181: ref $str = call @$rt_str_concat(v180, v169)
+  v182: ref $str = call @$rt_str_concat(v181, v124)
+  v183: ref $str = call @$rt_str_concat(v182, v92)
+  v184: ref $str = call @$rt_str_concat(v183, v34)
+  jump b1(v184)
+b51(v185: ref $str):
+  stmt #306
+  v186: ref $str = call @$rt_str_concat(v185, v124)
+  v187: ref $str = call @$rt_str_concat(v186, v92)
+  v188: ref $str = call @$rt_str_concat(v187, v34)
+  jump b1(v188)
+b52():
+  stmt #304
+  v189: i32 = data.len $str v169
+  v190: i32 = const.i32 304
+  check.overflow.sub v24, v189, v190
+  v191: i32 = sub v24, v189
+  v192: ref $str = const.str #39
+  v193: i32 = const.i32 304
+  v194: ref $str = call @$rt_str_string_s(v191, v192, v193)
+  v195: ref $str = call @$rt_str_concat(v194, v169)
+  jump b51(v195)
+b53():
+  stmt #305
+  v196: i32 = data.len $str v169
+  v197: i32 = const.i32 305
+  check.overflow.sub v24, v196, v197
+  v198: i32 = sub v24, v196
+  v199: i32 = const.i32 305
+  v200: ref $str = call @$rt_str_space(v198, v199)
+  v201: ref $str = call @$rt_str_concat(v200, v169)
+  jump b51(v201)
+
+func @@qb.__QbUsingExp(ref $C_@qb.__QbUsing, f64, ref $str, ref $str, i32) -> (ref $str) kind=user
+b0(v0: ref $C_@qb.__QbUsing, v1: f64, v2: ref $str, v3: ref $str, v4: i32):
+  stmt #307
+  v5: i32 = const.i32 307
+  check.null v0, v5
+  v6: i32 = struct.get $C_@qb.__QbUsing.Before v0
+  stmt #308
+  stmt #309
+  v7: i32 = const.i32 0
+  stmt #310
+  v8: ref $str = const.str #17
+  stmt #311
+  stmt #312
+  stmt #313
+  v9: i32 = const.i32 313
+  check.null v0, v9
+  v10: i32 = struct.get $C_@qb.__QbUsing.Plus v0
+  v11: i32 = not v10
+  v12: i32 = const.i32 0
+  if v11 then b4() else b5(v12)
+b1(v13: ref $str):
+  return v13
+b2(v14: i32):
+  stmt #315
+  v15: i32 = const.i32 315
+  check.null v0, v15
+  v16: i32 = struct.get $C_@qb.__QbUsing.After v0
+  v17: i32 = const.i32 315
+  check.overflow.add v14, v16, v17
+  v18: i32 = add v14, v16
+  stmt #316
+  v19: i32 = const.i32 1
+  v20: i32 = lt v18, v19
+  v21: i32 = neg v20
+  if v21 then b9() else b8(v18)
+b3():
+  stmt #314
+  v22: i32 = const.i32 1
+  v23: i32 = const.i32 314
+  check.overflow.sub v6, v22, v23
+  v24: i32 = sub v6, v22
+  jump b2(v24)
+b4():
+  v25: i32 = const.i32 313
+  check.null v0, v25
+  v26: i32 = struct.get $C_@qb.__QbUsing.Trail v0
+  v27: i32 = const.i32 0
+  v28: i32 = eq v26, v27
+  v29: i32 = neg v28
+  jump b5(v29)
+b5(v30: i32):
+  v31: i32 = const.i32 0
+  if v30 then b6() else b7(v31)
+b6():
+  v32: i32 = const.i32 0
+  v33: i32 = gt v6, v32
+  v34: i32 = neg v33
+  jump b7(v34)
+b7(v35: i32):
+  if v35 then b3() else b2(v6)
+b8(v36: i32):
+  stmt #318
+  v37: f64 = const.f64 0
+  v38: i32 = gt v1, v37
+  v39: i32 = neg v38
+  if v39 then b11() else b10(v8, v7)
+b9():
+  stmt #317
+  v40: i32 = const.i32 1
+  jump b8(v40)
+b10(v41: ref $str, v42: i32):
+  stmt #321
+  v43: ref $str = const.str #17
+  v44: i32 = const.i32 321
+  v45: ref $str = call @$rt_str_string_s(v36, v43, v44)
+  v46: ref $str = call @$rt_str_concat(v41, v45)
+  v47: i32 = const.i32 321
+  v48: ref $str = call @$rt_str_left(v46, v36, v47)
+  stmt #322
+  v49: i32 = const.i32 322
+  v50: ref $str = call @$rt_str_left(v48, v14, v49)
+  v51: ref $str = call @$rt_str_concat(v2, v50)
+  stmt #323
+  v52: i32 = data.len $str v51
+  v53: i32 = lt v52, v4
+  v54: i32 = neg v53
+  if v54 then b13() else b12(v51)
+b11():
+  stmt #319
+  v55: (ref $str, i32) = call @@qb.__QbSci(v1, v36, v7)
+  v56: ref $str = extract v55, 0
+  v57: i32 = extract v55, 1
+  stmt #320
+  v58: i32 = const.i32 320
+  check.overflow.sub v57, v14, v58
+  v59: i32 = sub v57, v14
+  v60: i32 = const.i32 1
+  v61: i32 = const.i32 320
+  check.overflow.add v59, v60, v61
+  v62: i32 = add v59, v60
+  jump b10(v56, v62)
+b12(v63: ref $str):
+  stmt #325
+  v64: i32 = const.i32 325
+  check.null v0, v64
+  v65: i32 = struct.get $C_@qb.__QbUsing.HasPoint v0
+  if v65 then b15() else b14(v63)
+b13():
+  stmt #324
+  v66: i32 = data.len $str v51
+  v67: i32 = const.i32 324
+  check.overflow.sub v4, v66, v67
+  v68: i32 = sub v4, v66
+  v69: i32 = const.i32 324
+  v70: ref $str = call @$rt_str_space(v68, v69)
+  v71: ref $str = call @$rt_str_concat(v70, v51)
+  jump b12(v71)
+b14(v72: ref $str):
+  stmt #327
+  v73: i32 = const.i32 1
+  v74: i32 = const.i32 327
+  check.overflow.add v14, v73, v74
+  v75: i32 = add v14, v73
+  v76: i32 = const.i32 327
+  check.null v0, v76
+  v77: i32 = struct.get $C_@qb.__QbUsing.After v0
+  v78: i32 = const.i32 327
+  v79: ref $str = call @$rt_str_mid3(v48, v75, v77, v78)
+  v80: ref $str = call @$rt_str_concat(v72, v79)
+  v81: ref $str = const.str #15
+  v82: ref $str = call @$rt_str_concat(v80, v81)
+  stmt #328
+  v83: i32 = const.i32 0
+  v84: i32 = lt v42, v83
+  v85: i32 = neg v84
+  if v85 then b17() else b18()
+b15():
+  stmt #326
+  v86: ref $str = const.str #16
+  v87: ref $str = call @$rt_str_concat(v63, v86)
+  jump b14(v87)
+b16(v88: ref $str):
+  stmt #331
+  v89: i32 = const.i32 331
+  check.overflow.abs v42, v89
+  v90: i32 = neg v42
+  v91: i32 = const.i32 0
+  v92: i32 = lt v42, v91
+  v93: i32 = select v92, v90, v42
+  v94: ref $str = call @$rt_str_i32(v93)
+  stmt #332
+  v95: i32 = data.len $str v94
+  v96: i32 = const.i32 332
+  check.null v0, v96
+  v97: i32 = struct.get $C_@qb.__QbUsing.Carets v0
+  v98: i32 = const.i32 2
+  v99: i32 = const.i32 332
+  check.overflow.sub v97, v98, v99
+  v100: i32 = sub v97, v98
+  v101: i32 = lt v95, v100
+  v102: i32 = neg v101
+  if v102 then b20() else b19(v94)
+b17():
+  stmt #329
+  v103: ref $str = const.str #23
+  v104: ref $str = call @$rt_str_concat(v82, v103)
+  jump b16(v104)
+b18():
+  stmt #330
+  v105: ref $str = const.str #24
+  v106: ref $str = call @$rt_str_concat(v82, v105)
+  jump b16(v106)
+b19(v107: ref $str):
+  stmt #334
+  v108: i32 = data.len $str v2
+  v109: i32 = const.i32 334
+  check.overflow.add v108, v14, v109
+  v110: i32 = add v108, v14
+  v111: i32 = gt v110, v4
+  v112: i32 = neg v111
+  v113: i32 = const.i32 -1
+  if v112 then b24(v113) else b23()
+b20():
+  stmt #333
+  v114: i32 = const.i32 333
+  check.null v0, v114
+  v115: i32 = struct.get $C_@qb.__QbUsing.Carets v0
+  v116: i32 = const.i32 2
+  v117: i32 = const.i32 333
+  check.overflow.sub v115, v116, v117
+  v118: i32 = sub v115, v116
+  v119: i32 = data.len $str v94
+  v120: i32 = const.i32 333
+  check.overflow.sub v118, v119, v120
+  v121: i32 = sub v118, v119
+  v122: ref $str = const.str #17
+  v123: i32 = const.i32 333
+  v124: ref $str = call @$rt_str_string_s(v121, v122, v123)
+  v125: ref $str = call @$rt_str_concat(v124, v94)
+  jump b19(v125)
+b21():
+  stmt #336
+  v126: ref $str = call @$rt_str_concat(v88, v107)
+  v127: ref $str = call @$rt_str_concat(v126, v3)
+  jump b1(v127)
+b22():
+  stmt #335
+  v128: ref $str = const.str #37
+  v129: ref $str = call @$rt_str_concat(v128, v88)
+  v130: ref $str = call @$rt_str_concat(v129, v107)
+  v131: ref $str = call @$rt_str_concat(v130, v3)
+  jump b1(v131)
+b23():
+  v132: i32 = data.len $str v107
+  v133: i32 = const.i32 334
+  check.null v0, v133
+  v134: i32 = struct.get $C_@qb.__QbUsing.Carets v0
+  v135: i32 = const.i32 2
+  v136: i32 = const.i32 334
+  check.overflow.sub v134, v135, v136
+  v137: i32 = sub v134, v135
+  v138: i32 = gt v132, v137
+  v139: i32 = neg v138
+  jump b24(v139)
+b24(v140: i32):
+  if v140 then b22() else b21()
+
+func @@qb.__QbUsing.New(ref $C_@qb.__QbUsing) -> () kind=user
+b0(v0: ref $C_@qb.__QbUsing):
+  return
+
 func @$rt_str_fix(ref $str, i32) -> (ref $str) kind=rtlib
 b0(v0: ref $str, v1: i32):
   v2: i32 = const.i32 32
@@ -743,3 +3111,133 @@ b9():
   v29: i32 = add v13, v6
   v30: i32 = select v21, v13, v29
   jump b5(v30, v21)
+
+func @$rt_str_mid2(ref $str, i32, i32) -> (ref $str) kind=rtlib
+b0(v0: ref $str, v1: i32, v2: i32):
+  v3: i32 = const.i32 1
+  v4: i32 = lt v1, v3
+  if v4 then b1() else b2()
+b1():
+  v5: i32 = const.i32 5
+  raise v5, v2
+  unreachable
+b2():
+  v6: i32 = data.len $str v0
+  v7: i32 = sub v6, v1
+  v8: i32 = const.i32 1
+  v9: i32 = add v7, v8
+  v10: i32 = lt v6, v9
+  v11: i32 = select v10, v6, v9
+  v12: i32 = const.i32 0
+  v13: i32 = gt v11, v12
+  v14: i32 = select v13, v11, v12
+  v15: i32 = const.i32 0
+  v16: i32 = eq v14, v15
+  v17: i32 = const.i32 0
+  v18: i32 = const.i32 1
+  v19: i32 = sub v1, v18
+  v20: i32 = select v16, v17, v19
+  v21: i32 = const.i32 0
+  v22: ref $str = data.new $str(v14, v21)
+  v23: i32 = const.i32 0
+  data.copy $str v22, v23, v0, v20, v14
+  return v22
+
+func @$rt_str_left(ref $str, i32, i32) -> (ref $str) kind=rtlib
+b0(v0: ref $str, v1: i32, v2: i32):
+  v3: i32 = const.i32 0
+  v4: i32 = lt v1, v3
+  if v4 then b1() else b2()
+b1():
+  v5: i32 = const.i32 5
+  raise v5, v2
+  unreachable
+b2():
+  v6: i32 = data.len $str v0
+  v7: i32 = lt v1, v6
+  v8: i32 = select v7, v1, v6
+  v9: i32 = const.i32 0
+  v10: i32 = const.i32 0
+  v11: ref $str = data.new $str(v8, v10)
+  v12: i32 = const.i32 0
+  data.copy $str v11, v12, v0, v9, v8
+  return v11
+
+func @$rt_str_asc(ref $str, i32) -> (i32) kind=rtlib
+b0(v0: ref $str, v1: i32):
+  v2: i32 = data.len $str v0
+  v3: i32 = const.i32 0
+  v4: i32 = eq v2, v3
+  if v4 then b1() else b2()
+b1():
+  v5: i32 = const.i32 5
+  raise v5, v1
+  unreachable
+b2():
+  v6: i32 = const.i32 0
+  v7: i32 = data.get $str v0, v6
+  return v7
+
+func @$new_C_@qb.__QbUsing() -> (ref $C_@qb.__QbUsing) kind=gen
+b0():
+  v0: i32 = const.i32 0
+  v1: ref $str = const.str #5
+  v2: i32 = const.i32 0
+  v3: i32 = const.i32 0
+  v4: ref $str = const.str #5
+  v5: i32 = const.i32 0
+  v6: i32 = const.i32 0
+  v7: i32 = const.i32 0
+  v8: i32 = const.i32 0
+  v9: i32 = const.i32 0
+  v10: i32 = const.i32 0
+  v11: i32 = const.i32 0
+  v12: i32 = const.i32 0
+  v13: i32 = const.i32 0
+  v14: i32 = const.i32 0
+  v15: i32 = const.i32 0
+  v16: i32 = const.i32 0
+  v17: ref $C_@qb.__QbUsing = struct.new $C_@qb.__QbUsing(v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15, v16)
+  return v17
+
+func @$rt_str_space(i32, i32) -> (ref $str) kind=rtlib
+b0(v0: i32, v1: i32):
+  v2: i32 = const.i32 0
+  v3: i32 = lt v0, v2
+  if v3 then b1() else b2()
+b1():
+  v4: i32 = const.i32 5
+  raise v4, v1
+  unreachable
+b2():
+  v5: i32 = const.i32 16777216
+  v6: i32 = gt v0, v5
+  if v6 then b3() else b4()
+b3():
+  v7: i32 = const.i32 7
+  raise v7, v1
+  unreachable
+b4():
+  v8: i32 = const.i32 32
+  v9: ref $str = data.new $str(v0, v8)
+  return v9
+
+func @$rt_str_right(ref $str, i32, i32) -> (ref $str) kind=rtlib
+b0(v0: ref $str, v1: i32, v2: i32):
+  v3: i32 = const.i32 0
+  v4: i32 = lt v1, v3
+  if v4 then b1() else b2()
+b1():
+  v5: i32 = const.i32 5
+  raise v5, v2
+  unreachable
+b2():
+  v6: i32 = data.len $str v0
+  v7: i32 = lt v1, v6
+  v8: i32 = select v7, v1, v6
+  v9: i32 = sub v6, v8
+  v10: i32 = const.i32 0
+  v11: ref $str = data.new $str(v8, v10)
+  v12: i32 = const.i32 0
+  data.copy $str v11, v12, v0, v9, v8
+  return v11
