@@ -22,14 +22,26 @@ func RuntimeMessage(number int) string {
 		return "Division by zero"
 	case 13:
 		return "Type mismatch"
+	case 20:
+		return "Resume without error"
 	case 28:
 		return "Out of stack space"
 	case 52:
 		return "Bad file name or number"
 	case 53:
 		return "File not found"
+	case 54:
+		return "Bad file mode"
+	case 55:
+		return "File already open"
+	case 61:
+		return "Disk full"
 	case 62:
 		return "Input past end of file"
+	case 64:
+		return "Bad file name"
+	case 67:
+		return "Too many files"
 	case 91:
 		return "Object variable not set"
 	case 1000:

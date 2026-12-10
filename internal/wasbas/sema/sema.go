@@ -332,6 +332,7 @@ func check(ctx context.Context, start time.Time, fs *source.FileSet, files []*as
 	c.fs = fs
 	if !c.cancelled() && len(files) > 0 && files[0] != nil {
 		c.checkModules(files)
+		c.stmtLineFlags()
 	}
 	if c.stopped {
 		c.diags = append(c.diags, cancelDiag(start))

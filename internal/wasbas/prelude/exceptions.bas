@@ -27,6 +27,16 @@ Public Class RuntimeError
             Return __num
         End Get
     End Property
+    ReadOnly Property Line As Integer
+        Get
+            Return __ErrLine(Me)
+        End Get
+    End Property
+    ReadOnly Property File As String
+        Get
+            Return __ErrFile(Me)
+        End Get
+    End Property
 End Class
 
 ' __RuntimeText is diag.RuntimeMessage; TestRuntimeMessages keeps the two equal.
@@ -48,14 +58,26 @@ Private Function __RuntimeText(number As Integer) As String
             Return "Division by zero"
         Case 13
             Return "Type mismatch"
+        Case 20
+            Return "Resume without error"
         Case 28
             Return "Out of stack space"
         Case 52
             Return "Bad file name or number"
         Case 53
             Return "File not found"
+        Case 54
+            Return "Bad file mode"
+        Case 55
+            Return "File already open"
+        Case 61
+            Return "Disk full"
         Case 62
             Return "Input past end of file"
+        Case 64
+            Return "Bad file name"
+        Case 67
+            Return "Too many files"
         Case 91
             Return "Object variable not set"
         Case 1000

@@ -103,6 +103,9 @@ func (fs *fnState) preludeIntrinsic(c *sema.Call) (*ir.Value, types.Type) {
 		n, t := fs.exprT(c.Args[0])
 		fs.raise(fs.convert(n, t, types.TInteger))
 		return nil, types.TVoid
+	case "__errline", "__errfile":
+		intrinsicArgs(c, name, 1)
+		return fs.errLineFile(c.Args[0], name == "__errline")
 	default:
 		panic(internalf("unknown prelude intrinsic %q", name))
 	}

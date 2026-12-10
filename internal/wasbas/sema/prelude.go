@@ -229,9 +229,11 @@ var intrinsics = map[string]struct {
 	params int
 	result types.Type
 }{
-	"__equals": {2, types.TBoolean},
-	"__hash":   {1, types.TInteger},
-	"__raise":  {1, types.TVoid},
+	"__equals":  {2, types.TBoolean},
+	"__errfile": {1, types.TString},
+	"__errline": {1, types.TInteger},
+	"__hash":    {1, types.TInteger},
+	"__raise":   {1, types.TVoid},
 }
 
 // intrinsicExpr checks "__Name(args)" in an expression of a prelude file. Like
@@ -286,6 +288,13 @@ func (c *checker) intrinsic(node ast.Node, id *ast.Ident, args []ast.Expr, inExp
 	case "__hash":
 		if ok && !hashable(t) {
 			c.report("WB2103", args[0].Span(), "op", "__Hash", "type", t.String())
+			ok = false
+		}
+	case "__errline", "__errfile":
+		// __ErrLine(e As Exception) and __ErrFile(e As Exception) (P4b section 6.5).
+		if exc := c.exceptionClass(); exc != nil {
+			ok = c.coerce(args[0], t, exc, ctxConvert) && ok
+		} else {
 			ok = false
 		}
 	default:

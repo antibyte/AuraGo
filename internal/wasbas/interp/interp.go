@@ -49,6 +49,7 @@ type RuntimeError struct {
 	Stmt    int
 	Line    int
 	Col     int
+	File    string // m.Files of the statement's file (P4b section 8.1)
 	Message string
 }
 
@@ -71,7 +72,7 @@ type Result struct {
 	AssetsMissing []string
 }
 
-var runtimeMessages = map[int]string{3: "Return without GoSub", 4: "Out of DATA", 5: "Illegal function call", 6: "Overflow", 7: "Out of memory", 9: "Subscript out of range", 11: "Division by zero", 13: "Type mismatch", 28: "Out of stack space", 52: "Bad file name or number", 53: "File not found", 62: "Input past end of file", 91: "Object variable not set", 1000: "Unhandled exception"}
+var runtimeMessages = map[int]string{3: "Return without GoSub", 4: "Out of DATA", 5: "Illegal function call", 6: "Overflow", 7: "Out of memory", 9: "Subscript out of range", 11: "Division by zero", 13: "Type mismatch", 20: "Resume without error", 28: "Out of stack space", 52: "Bad file name or number", 53: "File not found", 54: "Bad file mode", 55: "File already open", 61: "Disk full", 62: "Input past end of file", 64: "Bad file name", 67: "Too many files", 91: "Object variable not set", 1000: "Unhandled exception"}
 
 // runtimeMessage mirrors diag.RuntimeMessage (interp may not import diag).
 func runtimeMessage(n int) string {
@@ -209,6 +210,9 @@ func (it *interp) rtErr(num, stmt int) *RuntimeError {
 	if stmt >= 0 && stmt < len(it.m.Stmts) {
 		s := it.m.Stmts[stmt]
 		e.Stmt, e.Line, e.Col = stmt, s.Line, s.Col
+		if s.File >= 0 && s.File < len(it.m.Files) {
+			e.File = it.m.Files[s.File]
+		}
 	}
 	return e
 }
