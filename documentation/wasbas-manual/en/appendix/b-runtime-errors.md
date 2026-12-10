@@ -30,12 +30,12 @@ reason instead:
 | `memory_limit` | The program used more memory than the limit allows. Its heap is limited to 256 MB. See [[rt7]]. |
 | `time_limit` | The program ran longer than the time it is allowed. |
 
-The table below lists the runtime error numbers in order. Entries 3 and 62 cannot be raised by a program, as their
-entries explain.
+The table below lists the runtime error numbers in order. Entry 62 cannot be raised by a program, as its entry
+explains.
 
 | Number | Message | Catchable |
 |---|---|---|
-| [[rt3]] | Return without GoSub | Not raised by a program |
+| [[rt3]] | Return without GoSub | Yes |
 | [[rt4]] | Out of DATA | Yes |
 | [[rt5]] | Illegal function call | Yes |
 | [[rt6]] | Overflow | Yes |
@@ -55,10 +55,13 @@ entries explain.
 {{runtime 3}}
 
 #### Cause
-WasBas never raises this error. The `GoSub` statement, which would push a return address, is not supported in this
-version. Writing `GoSub` is the compile error [[WB4001]], so no program reaches a `Return` that could fail for lack of a
-`GoSub`. The number is listed only so that the message has a name. For a subroutine, write a [[Sub]] or a [[Function]]
-and call it by its name.
+A `Return` ran in QB mode, and no `GoSub` was waiting for it. This happens most often when the program runs on into the
+lines of a subroutine instead of jumping there with `GoSub`, for example when an `End` is missing before the first
+subroutine label. Each run of a procedure keeps its own list of open `GoSub` calls, so a `Return` in a `Sub` does not
+go back to a `GoSub` in the code that called the `Sub`.
+
+A file of the default dialect cannot use `GoSub`, which is [[WB4004]] there, so it never raises this error. For a
+subroutine in the default dialect, write a [[Sub]] or a [[Function]] and call it by its name.
 
 ## 4 · Out of DATA {#rt-4}
 

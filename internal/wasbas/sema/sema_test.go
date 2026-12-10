@@ -156,7 +156,7 @@ func TestDeclarationErrors(t *testing.T) {
 		{"Type T\n    a(\"x\") As Integer\nEnd Type\n", "WB2109@2:5"},
 		{"Sub S(Optional a As Integer = 1, b As Integer)\nEnd Sub\n", "WB2012@1:34"},
 		{"Sub S(Optional a As Integer)\nEnd Sub\n", "WB2013@1:16"},
-		{"Dim n% As Integer\n", "WB4001@1:5"},
+		{"Dim n% As Integer\n", "WB4004@1:5"},
 		{"Dim i As Integer = 3000000000\n", "WB2113@1:20"},
 		{"Dim b As Boolean = 1\n", "WB2104@1:20"},
 		{"Dim l As Long = 5\nDim i As Integer = l\n", "WB2105@2:20"},

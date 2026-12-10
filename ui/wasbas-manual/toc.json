@@ -1252,8 +1252,8 @@
               "level": 2
             },
             {
-              "id": "structure--lines-that-are-not-supported",
-              "title": "Lines that are not supported",
+              "id": "structure--lines-that-need-qb-mode",
+              "title": "Lines that need QB mode",
               "level": 2
             },
             {
@@ -1505,7 +1505,7 @@
           "id": "control-flow",
           "label": "14",
           "title": "Making decisions and jumping",
-          "summary": "Every If, Select Case and loop form, Exit and Continue, labels and GoTo, and the forms that this build rejects.",
+          "summary": "Every If, Select Case and loop form, Exit and Continue, labels and GoTo, and the forms that need QB mode.",
           "file": "chapters/control-flow.html",
           "sections": [
             {
@@ -1554,8 +1554,8 @@
               "level": 2
             },
             {
-              "id": "control-flow--forms-that-this-build-rejects",
-              "title": "Forms that this build rejects",
+              "id": "control-flow--forms-that-need-qb-mode",
+              "title": "Forms that need QB mode",
               "level": 2
             },
             {
@@ -5214,7 +5214,7 @@
           "id": "reference-o",
           "label": "Reference O",
           "title": "On to OrElse",
-          "summary": "The keywords and operators from On to OrElse, with their forms, rules and examples. On and GoSub are not supported.",
+          "summary": "The keywords and operators from On to OrElse, with their forms, rules and examples. On works only in QB mode.",
           "file": "chapters/reference-o.html",
           "sections": [
             {

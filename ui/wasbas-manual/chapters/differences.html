@@ -4,9 +4,14 @@
 from those languages run with small changes. This appendix lists the differences by topic. Each difference is marked
 with a QBasic note in the chapter or the reference entry where it is described, and the topics below repeat those
 notes in one place.</p>
+<p>Many QBasic programs run with fewer changes in QB mode. Put <code>'$DIALECT: QB</code> on line 1 of a file, or set
+<code>&quot;dialect&quot;: &quot;qb&quot;</code> in the manifest, as <a class="wbm-xref" href="#structure" data-anchor="structure">structure</a> and <a class="wbm-xref" href="#modules" data-anchor="modules">modules</a> describe. QB mode accepts the QBasic forms that the
+topics below name: type suffixes on names, <code>DEFINT</code> and the other <code>DEF</code> type statements, <code>GoSub</code>, <code>On ... GoTo</code>,
+<code>On Error</code>, <code>Resume</code> and <code>Option Base</code>. The rest of this appendix describes the default dialect.</p>
 <p>Some features of QBasic and Visual Basic are not supported at all. For each of them, the table in the last section
 gives the diagnostic that the checker reports, and what to write in its place. The checker reports these features as
-the compile error WB4001, and the program does not run until they are removed. The error text names the feature.</p>
+the compile error WB4001, or WB4004 for a QBasic form that works only in QB mode, and the program does not run until
+they are removed. The error text names the feature.</p>
 <h2 id="differences--types-and-suffixes">Types and suffixes</h2>
 <p>QBasic gives a variable its type with a suffix on its name, such as <code>%</code> or <code>$</code>. WasBas does not. A variable gets its
 type with <code>As</code>, as in Visual Basic .NET. The suffixes <code>%</code>, <code>&amp;</code>, <code>!</code> and <code>#</code> remain on literals, where they set the type
@@ -17,13 +22,13 @@ of a number, as <a class="wbm-xref" href="#types" data-anchor="types">types</a> 
 and <code>#</code> only to literals. A variable is given its type with <code>As</code>. The string functions also accept a <code>$</code> alias,
 such as <code>Str$</code>, described in the reference entry <a class="wbm-xref" href="#ref-str" data-anchor="ref-str">Str</a>.</p>
 </aside>
-<p>A suffix on a declared name, such as <code>Dim total%</code>, gives WB4001. A suffix on the use of a name also gives WB4001, except
-the <code>$</code> of a string builtin such as <code>Str$</code>.</p>
+<p>In a file of the default dialect, a suffix on a declared name, such as <code>Dim total%</code>, gives WB4004, because suffixes on
+names belong to QB mode. A suffix on the use of a name gives WB4001, except the <code>$</code> of a string builtin such as <code>Str$</code>.</p>
 <figure class="wbm-example" data-example="differences-1" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Example E.1</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> total% <span class="hl-op">=</span> <span class="hl-num">3</span>
 <span class="hl-kw">Print</span> total%</code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-4001" data-anchor="wb-4001">WB4001</a>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB4004</code>.</p>
 </figure>
 <p>Use <code>As</code> in place of the suffix:</p>
 <figure class="wbm-example" data-example="differences-2" data-mode="run">
@@ -32,8 +37,8 @@ the <code>$</code> of a string builtin such as <code>Str$</code>.</p>
 <span class="hl-kw">Print</span> total</code></pre>
 <pre class="wbm-output"> 3</pre>
 </figure>
-<p>QBasic has <code>DEFINT</code> and similar statements, which give a type to all names that start with a letter. WasBas has no
-<code>DEFINT</code> statement. Declare each variable with <code>As</code>, as <a class="wbm-xref" href="#structure" data-anchor="structure">structure</a> describes.</p>
+<p>QBasic has <code>DEFINT</code> and similar statements, which give a type to all names that start with a letter. They work in QB
+mode. In the default dialect, declare each variable with <code>As</code>, as <a class="wbm-xref" href="#structure" data-anchor="structure">structure</a> describes.</p>
 <p>Booleans are numbers in QBasic, and that is kept where a Boolean is converted to a number. A <code>Boolean</code> in WasBas
 has the values <code>True</code> and <code>False</code>. Converted to a number, <code>False</code> is 0 and <code>True</code> is -1, as in Visual Basic. QBasic
 programs that declare <code>CONST FALSE = 0</code> must remove that declaration, because <code>False</code> is a keyword in WasBas and cannot be a name.</p>
@@ -57,16 +62,16 @@ result. Use parentheses when a program is read by people who expect the other or
 the <code>/</code> operator gives <code>Inf</code> or <code>NaN</code>, as <a class="wbm-xref" href="#rt-11" data-anchor="rt-11">rt11</a> describes.</p>
 <h2 id="differences--statements-that-differ">Statements that differ</h2>
 <h3 id="differences--branching-and-error-handling">Branching and error handling</h3>
-<p>WasBas has no <code>GoSub</code>, no <code>Return</code> to a line, and no <code>On ... GoTo</code>. A subroutine is a <code>Sub</code> or a <code>Function</code>, and a choice
-between branches is a <code>Select Case</code> statement or an <code>If</code> block. The <code>On Error</code> and <code>Resume</code> statements are not supported
-either. Errors are handled with <code>Try</code> and <code>Catch</code>.</p>
+<p>The default dialect has no <code>GoSub</code>, no <code>Return</code> to a line, and no <code>On ... GoTo</code>. A subroutine is a <code>Sub</code> or a <code>Function</code>,
+and a choice between branches is a <code>Select Case</code> statement or an <code>If</code> block. Errors are handled with <code>Try</code> and <code>Catch</code>
+instead of <code>On Error</code> and <code>Resume</code>. All of these QBasic statements work in QB mode.</p>
 <aside class="wbm-callout wbm-callout-qbasic">
 <p class="wbm-callout-title">QBasic and VB</p>
 <p>QBasic has <code>ON ERROR GOTO</code> and <code>RESUME</code>, which run code at a label after an error. WasBas uses <code>Try</code>, <code>Catch</code> and
 <code>End Try</code> instead, and the handler is a block of statements, not a jump to a label. Code in the <code>Catch</code> block
 continues after <code>End Try</code>.</p>
 </aside>
-<p>A <code>GoSub</code> in a program gives WB4001, and the program does not run.</p>
+<p>In a file of the default dialect, a <code>GoSub</code> gives WB4004, and the program does not run.</p>
 <figure class="wbm-example" data-example="differences-3" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Example E.3</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Gosub</span> Show
@@ -75,7 +80,7 @@ continues after <code>End Try</code>.</p>
 Show:
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;shown&quot;</span>
 <span class="hl-kw">Return</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-4001" data-anchor="wb-4001">WB4001</a>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB4004</code>.</p>
 </figure>
 <p>Write the subroutine as a <code>Sub</code> and call it by name:</p>
 <figure class="wbm-example" data-example="differences-4" data-mode="run">
@@ -168,8 +173,9 @@ allows too (chapter <a class="wbm-xref" href="#arrays" data-anchor="arrays">arra
 Visual Basic .NET, since QBasic has no <code>CType</code>. Its conversion functions are <code>CINT</code>, <code>CLNG</code>, <code>CSNG</code> and <code>CDBL</code>, which
 WasBas also has.</p>
 <h2 id="differences--not-supported-in-this-version">Not supported in this version</h2>
-<p>These features are read by the checker and reported with WB4001. The program stops at the compile error and does not
-run. Remove the feature or write its replacement from the list.</p>
+<p>These features are read by the checker and reported with WB4001 or WB4004. The program stops at the compile error and
+does not run. Remove the feature or write its replacement from the list. The features reported with WB4004 work in QB
+mode, so <code>'$DIALECT: QB</code> on line 1 is the other way out for them.</p>
 <div class="wbm-table-wrap"><table class="wbm-table">
 <thead>
 <tr>
@@ -181,23 +187,28 @@ run. Remove the feature or write its replacement from the list.</p>
 <tbody>
 <tr>
 <td><code>GoSub</code> and <code>Return</code> to a line</td>
-<td>WB4001, <code>GoSub</code></td>
-<td>A <code>Sub</code> or a <code>Function</code></td>
+<td>WB4004, <code>GoSub</code></td>
+<td>A <code>Sub</code> or a <code>Function</code>, or QB mode</td>
 </tr>
 <tr>
 <td><code>On ... GoTo</code> and <code>On ... GoSub</code></td>
-<td>WB4001, the <code>On</code> statement</td>
-<td><code>Select Case</code> or an <code>If</code> block</td>
+<td>WB4004, <code>On ... GoTo</code></td>
+<td><code>Select Case</code> or an <code>If</code> block, or QB mode</td>
 </tr>
 <tr>
 <td><code>On Error</code> and <code>Resume</code></td>
-<td>WB4001, the <code>On</code> statement</td>
-<td><code>Try</code> and <code>Catch</code></td>
+<td>WB4004, <code>On Error</code></td>
+<td><code>Try</code> and <code>Catch</code>, or QB mode</td>
 </tr>
 <tr>
 <td>Type suffix on a declared name, such as <code>Dim total%</code></td>
-<td>WB4001, <code>Type suffix '%'</code></td>
-<td><code>As</code> with a type</td>
+<td>WB4004, <code>Type suffix '%'</code></td>
+<td><code>As</code> with a type, or QB mode</td>
+</tr>
+<tr>
+<td><code>Option Base</code></td>
+<td>WB4004, <code>Option Base</code></td>
+<td>Arrays that start at index 0, or QB mode</td>
 </tr>
 <tr>
 <td>Type suffix on a use of a name, except <code>$</code> on a string builtin</td>
@@ -213,11 +224,6 @@ run. Remove the feature or write its replacement from the list.</p>
 <td>An initial value for a fixed-size array in <code>Dim</code></td>
 <td>WB4001, <code>Array initializer</code></td>
 <td>Assign the elements after the <code>Dim</code></td>
-</tr>
-<tr>
-<td><code>$DIALECT QB</code></td>
-<td>WB4001, <code>QB dialect</code></td>
-<td>Remove the metacommand</td>
 </tr>
 <tr>
 <td><code>AddressOf</code>, <code>Handles</code>, <code>Event</code>, <code>RaiseEvent</code>, <code>WithEvents</code></td>

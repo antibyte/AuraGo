@@ -1,45 +1,51 @@
 <article class="wbm-chapter" data-chapter="reference-o" data-part="reference">
-<header class="wbm-chapter-head"><p class="wbm-chapter-label">Reference O</p><h1 id="reference-o">On to OrElse</h1><p class="wbm-chapter-summary">The keywords and operators from On to OrElse, with their forms, rules and examples. On and GoSub are not supported.</p></header>
-<p>This part of the reference covers every keyword and operator whose name starts with O. <code>On ... GoTo</code> and <code>On ... GoSub</code>
-are not supported in WasBas, and the entry explains what the compiler says. <code>Operator</code> declares an operator for a class,
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Reference O</p><h1 id="reference-o">On to OrElse</h1><p class="wbm-chapter-summary">The keywords and operators from On to OrElse, with their forms, rules and examples. On works only in QB mode.</p></header>
+<p>This part of the reference covers every keyword and operator whose name starts with O. <code>On ... GoTo</code>, <code>On ... GoSub</code>
+and <code>On Error</code> work only in QB mode, and the entry explains what the compiler says in other files. <code>Operator</code> declares
+an operator for a class,
 <code>Option</code> sets the compile-time rules for a file, and <code>Optional</code> marks a parameter that may be left out. <code>Or</code> and <code>OrElse</code>
 combine values, with <code>OrElse</code> stopping early.</p>
 <section class="wbm-entry" data-anchor="ref-on">
 <h2 id="ref-on">On</h2>
 <p><em>Keyword</em></p>
 <pre class="wbm-syntax">On <var>expression</var> GoTo <var>label</var><span class="wbm-opt">[, <var>label</var>...]</span>
-On <var>expression</var> GoSub <var>label</var><span class="wbm-opt">[, <var>label</var>...]</span></pre>
-<p><code>On ... GoTo</code> and <code>On ... GoSub</code> choose one line label from a list, by the value of an expression. WasBas does not support
-them. Writing either form is compile error WB4001 in every program.</p>
+On <var>expression</var> GoSub <var>label</var><span class="wbm-opt">[, <var>label</var>...]</span>
+On <span class="wbm-opt">[Local]</span> Error GoTo <var>label</var> | 0</pre>
+<p><code>On ... GoTo</code> and <code>On ... GoSub</code> choose one line label from a list, by the value of an expression. <code>On Error GoTo</code> names
+the label that handles runtime errors, and <code>On Error GoTo 0</code> turns the handler off. All forms are QBasic forms: they
+work only in QB mode, in a file that starts with <code>'$DIALECT: QB</code>.</p>
 <h4 id="ref-on--parameters">Parameters</h4>
 <ul>
-<li><em>expression</em> — the number that would pick the label.</li>
-<li><em>label</em> — the line label to jump to or call.</li>
+<li><em>expression</em> — the number that picks the label: 1 picks the first label, 2 the second, and so on. It is rounded to a
+whole number first.</li>
+<li><em>label</em> — the line label or line number to jump to or call. It must be in the same procedure as the <code>On</code> statement.</li>
 </ul>
 <h4 id="ref-on--errors">Errors</h4>
 <ul>
-<li>Compile error WB4001 with the feature name <code>On ... GoTo</code> or <code>On ... GoSub</code>. The message reads <code>'{feature}' is not supported in this version of WasBas</code>.</li>
+<li>Compile error WB4004 in a file that is not in QB mode, with the feature name <code>On ... GoTo</code> or <code>On Error</code>. The message
+reads <code>'{feature}' is only available in QB mode; put '$DIALECT: QB on line 1</code>.</li>
+<li>Runtime error 5 (Illegal function call) when the number is below 0 or above 255.</li>
 </ul>
 <h4 id="ref-on--remarks">Remarks</h4>
 <ul>
+<li>A number of 0, or a number above the count of labels, picks no label, and the program goes on with the next statement.</li>
 <li><code>On</code> is not a block, so there is no <code>End On</code>.</li>
-<li>To choose one of several actions, use <a class="wbm-xref" href="#ref-select" data-anchor="ref-select">Select Case</a>. It takes the same number and is clearer to read:
-<code>Select Case choice</code> with <code>Case 1</code>, <code>Case 2</code> and so on.</li>
-<li><code>GoSub</code> is not supported either, so there is no <code>Return</code> that goes back to a caller in the old style. Use a <code>Sub</code> or a
-<code>Function</code> and a call to it. <a class="wbm-xref" href="#ref-gosub" data-anchor="ref-gosub">GoSub</a> and <a class="wbm-xref" href="#ref-return" data-anchor="ref-return">Return</a> describe the two forms.</li>
-<li><a class="wbm-xref" href="#ref-goto" data-anchor="ref-goto">GoTo</a> describes the <code>GoTo</code> statement, which jumps to one label.</li>
+<li>In the default dialect, use <a class="wbm-xref" href="#ref-select" data-anchor="ref-select">Select Case</a> to choose one of several actions. It takes the same number and is
+clearer to read: <code>Select Case choice</code> with <code>Case 1</code>, <code>Case 2</code> and so on. <code>Try</code> and <code>Catch</code> take the place of
+<code>On Error</code>, as <a class="wbm-xref" href="#errors" data-anchor="errors">errors</a> describes.</li>
+<li><a class="wbm-xref" href="#ref-gosub" data-anchor="ref-gosub">GoSub</a> describes the subroutine that <code>On ... GoSub</code> calls, and <a class="wbm-xref" href="#ref-goto" data-anchor="ref-goto">GoTo</a> the jump to one label.</li>
 </ul>
 <h4 id="ref-on--example">Example</h4>
 <figure class="wbm-example" data-example="reference-o-1" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Example O.1</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
-<pre class="wbm-code"><code><span class="hl-com">' On ... GoTo is not supported; Select Case does the same job</span>
+<pre class="wbm-code"><code><span class="hl-com">' On ... GoTo needs QB mode; Select Case does the same job in the default dialect</span>
 <span class="hl-kw">Dim</span> choice <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">2</span>
 <span class="hl-kw">On</span> choice <span class="hl-kw">GoTo</span> first, second
 first:
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;first&quot;</span>
 second:
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;second&quot;</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-4001" data-anchor="wb-4001">WB4001</a>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB4004</code>.</p>
 </figure>
 <figure class="wbm-example" data-example="reference-o-2" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Example O.2</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
@@ -54,7 +60,7 @@ second:
 <pre class="wbm-output">second</pre>
 </figure>
 <h4 id="ref-on--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-select" data-anchor="ref-select">Select Case</a> · <a class="wbm-xref" href="#ref-goto" data-anchor="ref-goto">GoTo</a> · <a class="wbm-xref" href="#ref-gosub" data-anchor="ref-gosub">GoSub</a> · <a class="wbm-xref" href="#ref-return" data-anchor="ref-return">Return</a> · <a class="wbm-xref" href="#wb-4001" data-anchor="wb-4001">WB4001</a> · <a class="wbm-xref" href="#control-flow" data-anchor="control-flow">control-flow</a></p>
+<p><a class="wbm-xref" href="#ref-select" data-anchor="ref-select">Select Case</a> · <a class="wbm-xref" href="#ref-goto" data-anchor="ref-goto">GoTo</a> · <a class="wbm-xref" href="#ref-gosub" data-anchor="ref-gosub">GoSub</a> · <a class="wbm-xref" href="#ref-return" data-anchor="ref-return">Return</a> · WB4004 · <a class="wbm-xref" href="#control-flow" data-anchor="control-flow">control-flow</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-operator">
 <h2 id="ref-operator">Operator</h2>
@@ -134,9 +140,12 @@ equal: True</pre>
 <h2 id="ref-option">Option</h2>
 <p><em>Statement</em></p>
 <pre class="wbm-syntax">Option Explicit On | Off
-Option Checked On | Off</pre>
+Option Checked On | Off
+Option Base 0 | 1</pre>
 <p>Sets a rule for the whole file. <code>Option Explicit</code> says whether every variable must be declared. <code>Option Checked</code> says
-whether integer arithmetic is checked for overflow. The statement must come before all other statements in the file.</p>
+whether integer arithmetic is checked for overflow. The statement must come before all other statements in the file.
+<code>Option Base</code> sets the lowest index of the arrays that do not name one. It works only in QB mode, and there it must
+stand at the module level, not inside a procedure.</p>
 <h4 id="ref-option--parameters">Parameters</h4>
 <ul>
 <li><em>Explicit</em> — <code>On</code> requires every variable to be declared with <code>Dim</code> before use. <code>Off</code> allows an undeclared variable to be
@@ -148,6 +157,8 @@ used. The default is <code>On</code>.</li>
 <ul>
 <li>Compile error WB1025 when the option name is not <code>Explicit</code> or <code>Checked</code>: <code>Unknown option '{name}'</code>.</li>
 <li>Compile error WB1026 when an <code>Option</code> statement comes after another statement: <code>Option statements must come before all other statements</code>.</li>
+<li>Compile error WB4004 for <code>Option Base</code> in a file that is not in QB mode, and WB1033 in QB mode when the base is not
+0 or 1.</li>
 </ul>
 <h4 id="ref-option--remarks">Remarks</h4>
 <ul>

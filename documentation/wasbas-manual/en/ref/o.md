@@ -1,11 +1,12 @@
 ---
 id: reference-o
 title: On to OrElse
-summary: The keywords and operators from On to OrElse, with their forms, rules and examples. On and GoSub are not supported.
+summary: The keywords and operators from On to OrElse, with their forms, rules and examples. On works only in QB mode.
 ---
 
-This part of the reference covers every keyword and operator whose name starts with O. `On ... GoTo` and `On ... GoSub`
-are not supported in WasBas, and the entry explains what the compiler says. `Operator` declares an operator for a class,
+This part of the reference covers every keyword and operator whose name starts with O. `On ... GoTo`, `On ... GoSub`
+and `On Error` work only in QB mode, and the entry explains what the compiler says in other files. `Operator` declares
+an operator for a class,
 `Option` sets the compile-time rules for a file, and `Optional` marks a parameter that may be left out. `Or` and `OrElse`
 combine values, with `OrElse` stopping early.
 
@@ -16,30 +17,34 @@ combine values, with `OrElse` stopping early.
 ```syntax
 On *expression* GoTo *label*[, *label*...]
 On *expression* GoSub *label*[, *label*...]
+On [Local] Error GoTo *label* | 0
 ```
 
-`On ... GoTo` and `On ... GoSub` choose one line label from a list, by the value of an expression. WasBas does not support
-them. Writing either form is compile error WB4001 in every program.
+`On ... GoTo` and `On ... GoSub` choose one line label from a list, by the value of an expression. `On Error GoTo` names
+the label that handles runtime errors, and `On Error GoTo 0` turns the handler off. All forms are QBasic forms: they
+work only in QB mode, in a file that starts with `'$DIALECT: QB`.
 
 #### Parameters
-- *expression* — the number that would pick the label.
-- *label* — the line label to jump to or call.
+- *expression* — the number that picks the label: 1 picks the first label, 2 the second, and so on. It is rounded to a
+  whole number first.
+- *label* — the line label or line number to jump to or call. It must be in the same procedure as the `On` statement.
 
 #### Errors
-- Compile error WB4001 with the feature name `On ... GoTo` or `On ... GoSub`. The message reads `'{feature}' is not
-  supported in this version of WasBas`.
+- Compile error WB4004 in a file that is not in QB mode, with the feature name `On ... GoTo` or `On Error`. The message
+  reads `'{feature}' is only available in QB mode; put '$DIALECT: QB on line 1`.
+- Runtime error 5 (Illegal function call) when the number is below 0 or above 255.
 
 #### Remarks
+- A number of 0, or a number above the count of labels, picks no label, and the program goes on with the next statement.
 - `On` is not a block, so there is no `End On`.
-- To choose one of several actions, use [[Select|Select Case]]. It takes the same number and is clearer to read:
-  `Select Case choice` with `Case 1`, `Case 2` and so on.
-- `GoSub` is not supported either, so there is no `Return` that goes back to a caller in the old style. Use a `Sub` or a
-  `Function` and a call to it. [[GoSub]] and [[Return]] describe the two forms.
-- [[GoTo]] describes the `GoTo` statement, which jumps to one label.
+- In the default dialect, use [[Select|Select Case]] to choose one of several actions. It takes the same number and is
+  clearer to read: `Select Case choice` with `Case 1`, `Case 2` and so on. `Try` and `Catch` take the place of
+  `On Error`, as [[errors]] describes.
+- [[GoSub]] describes the subroutine that `On ... GoSub` calls, and [[GoTo]] the jump to one label.
 
 #### Example
-```basic error=WB4001
-' On ... GoTo is not supported; Select Case does the same job
+```basic error=WB4004
+' On ... GoTo needs QB mode; Select Case does the same job in the default dialect
 Dim choice As Integer = 2
 On choice GoTo first, second
 first:
@@ -63,7 +68,7 @@ second
 ```
 
 #### See also
-[[Select|Select Case]] · [[GoTo]] · [[GoSub]] · [[Return]] · [[WB4001]] · [[control-flow]]
+[[Select|Select Case]] · [[GoTo]] · [[GoSub]] · [[Return]] · [[WB4004]] · [[control-flow]]
 
 ## Operator {#ref-operator}
 
@@ -152,10 +157,13 @@ End Class
 ```syntax
 Option Explicit On | Off
 Option Checked On | Off
+Option Base 0 | 1
 ```
 
 Sets a rule for the whole file. `Option Explicit` says whether every variable must be declared. `Option Checked` says
 whether integer arithmetic is checked for overflow. The statement must come before all other statements in the file.
+`Option Base` sets the lowest index of the arrays that do not name one. It works only in QB mode, and there it must
+stand at the module level, not inside a procedure.
 
 #### Parameters
 - *Explicit* — `On` requires every variable to be declared with `Dim` before use. `Off` allows an undeclared variable to be
@@ -167,6 +175,8 @@ whether integer arithmetic is checked for overflow. The statement must come befo
 - Compile error WB1025 when the option name is not `Explicit` or `Checked`: `Unknown option '{name}'`.
 - Compile error WB1026 when an `Option` statement comes after another statement: `Option statements must come before all
   other statements`.
+- Compile error WB4004 for `Option Base` in a file that is not in QB mode, and WB1033 in QB mode when the base is not
+  0 or 1.
 
 #### Remarks
 - An `Option` statement that is left out keeps the default. The program does not need to write the default.

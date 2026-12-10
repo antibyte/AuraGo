@@ -84,13 +84,15 @@ func (c *checker) declareVar(id *ast.Ident, t types.Type, storage Storage, dynam
 	return sym
 }
 
-// declSuffix reports WB4001 for a type suffix on a declared name (P0-11).
+// declSuffix reports WB4004 for a type suffix on a declared name: suffixes on
+// declarations are a QB-only form (P0-11, P4b-21). A suffix on a use stays
+// WB4001 (useSuffix).
 func (c *checker) declSuffix(id *ast.Ident) {
 	if c.qbAt(id.S) {
 		return // QB: the suffix is part of the name (P4b-6)
 	}
 	if id.Suffix != 0 {
-		c.report("WB4001", id.S, "feature", "Type suffix '"+string(id.Suffix)+"'")
+		c.report("WB4004", id.S, "feature", "Type suffix '"+string(id.Suffix)+"'")
 	}
 }
 

@@ -67,15 +67,20 @@ A line whose only content is `'$` followed by a name is a metacommand. It is an 
 comment. This build knows three metacommands:
 
 - `'$DYNAMIC` and `'$STATIC` are accepted and ignored. They have no effect on the program.
-- `'$DIALECT: DEFAULT` is accepted and selects the dialect that this manual describes.
-- `'$DIALECT: QB` asks for the QBasic dialect. This build does not provide it, so the line is reported as WB4001.
+- `'$DIALECT: DEFAULT` and `'$DIALECT: MODERN` select the dialect that this manual describes.
+- `'$DIALECT: QB` selects QB mode, the QBasic dialect of WasBas. A file in QB mode may also use the classic QBasic
+  forms, such as `GoSub`, `On Error`, `DEFINT` and type suffixes on names. Appendix [[differences]] lists them.
 
-Any other name after `'$` is reported as WB1006. A metacommand must stand alone on its line, so
+A `'$DIALECT` line must be line 1 of its file, with a colon before the dialect. On any other line it is WB1034, and a
+missing colon or an unknown dialect is WB1010. The manifest of a project can choose QB mode for all its files, as
+[[modules]] describes. Any other name after `'$` is reported as WB1006, and in QB mode `'$INCLUDE` is WB4103. A
+metacommand must stand alone on its line, so
 `Print 1 '$DYNAMIC` is an ordinary comment.
 
 > [!QBASIC]
-> QBasic programs often start with `DEFINT` or `'$DYNAMIC`. WasBas has no `DEFINT` statement. Declare each variable
-> with `As`, and see [[types]] for the types and suffixes that WasBas uses.
+> QBasic programs often start with `DEFINT` or `'$DYNAMIC`. Such a program can run in QB mode, where `DEFINT` and the
+> type suffixes on names work. In the default dialect, declare each variable with `As`, and see [[types]] for the types
+> and suffixes that WasBas uses.
 
 ## Continuing a line
 
@@ -122,7 +127,8 @@ Print count
 
 An Option statement must come before the other statements of the entry file. A comment or a blank line before it is
 allowed. An Option statement that appears after other code is reported as WB1026. Any other option name, such as
-`Option Strict On`, is reported as WB1025.
+`Option Strict On`, is reported as WB1025. In QB mode, `Option Base 0` and `Option Base 1` set the lowest index of
+arrays. In a file of the default dialect, `Option Base` is WB4004.
 
 ```basic error=WB1026
 Print "hello"
@@ -189,14 +195,15 @@ two
 Code that follows an `End` with no label in between cannot run. The checker reports it as WB3002, a warning. Code after a label
 is reachable again when a `GoTo` jumps to that label, as [[control-flow]] shows.
 
-## Lines that are not supported
+## Lines that need QB mode
 
-`GoSub`, `Return` used with `GoSub`, and the `On … GoTo` and `On … GoSub` forms are not supported in this build of the
-default dialect. The parser reports each of them as WB4001. The same code applies to the QBasic dialect and to the
-keywords reserved for later versions, such as `With`, `Module` and `Structure`. The control chapter, [[control-flow]],
-gives the working alternatives.
+`GoSub`, `Return` used with `GoSub`, the `On … GoTo` and `On … GoSub` forms, and `On Error` are QBasic forms. They work
+only in QB mode, which `'$DIALECT: QB` on line 1 selects. In a file of the default dialect, the parser reports each of
+them as WB4004, "only available in QB mode". The keywords reserved for later versions, such as `With`, `Module` and
+`Structure`, are WB4001, "not supported in this version of WasBas". The control chapter, [[control-flow]], gives the
+alternatives in the default dialect.
 
-```basic error=WB4001
+```basic error=WB4004
 GoSub Greet
 Print "back"
 End
@@ -210,11 +217,11 @@ Return
 - A statement ends at the end of its line. Colons join statements on one line.
 - Comments start with an apostrophe or the keyword `REM`. Block comments run from `/'` to `'/`.
 - A line ends with an underscore to continue the statement on the next line.
-- The metacommands `'$DYNAMIC` and `'$STATIC` do nothing, and `'$DIALECT: QB` is not supported.
+- The metacommands `'$DYNAMIC` and `'$STATIC` do nothing, and `'$DIALECT: QB` on line 1 selects QB mode.
 - `Option Explicit` and `Option Checked` must come before the other statements of the entry file.
 - The entry file is chosen by the manifest, by `src/main.bas`, by `main.bas`, or by the only `.bas` file.
 - `End` with an optional code stops the program at once. `Stop` generates no code in this build.
-- `GoSub`, `On … GoTo` and the reserved words are not supported and are reported as WB4001.
+- `GoSub`, `On … GoTo` and `On Error` need QB mode and are WB4004 elsewhere. The reserved words are WB4001.
 
 ## Common mistakes
 

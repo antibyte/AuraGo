@@ -576,6 +576,11 @@ func parseOption(p *parser) ast.Stmt {
 	}
 	p.next()
 	lower := strings.ToLower(nameTok.Text)
+	if lower == "base" {
+		p.errorAt(nameTok.Span, "WB4004", "feature", "Option Base")
+		p.skipToEOS()
+		return p.bad(t)
+	}
 	if lower != "explicit" && lower != "checked" {
 		p.errorAt(nameTok.Span, "WB1025", "name", nameTok.Text)
 		p.skipToEOS()
@@ -592,6 +597,9 @@ func parseOption(p *parser) ast.Stmt {
 	return &ast.OptionStmt{Base: ast.Base{S: p.span(t.Span.Start)}, Name: lower, On: on}
 }
 
+// parseUnsupported reports GOSUB and every ON form in a file of the default
+// dialect: they are QB-only forms (WB4004, P4b-21). ON ERROR and ON LOCAL
+// ERROR name their own feature.
 func parseUnsupported(p *parser) ast.Stmt {
 	t := p.next()
 	feature := t.Text
@@ -600,8 +608,15 @@ func parseUnsupported(p *parser) ast.Stmt {
 		feature = "GoSub"
 	case lexer.ON:
 		feature = "On ... GoTo"
+		w := p.cur()
+		if isWord(w, "local") {
+			w = p.peekTok(1)
+		}
+		if isWord(w, "error") {
+			feature = "On Error"
+		}
 	}
-	p.errorAt(t.Span, "WB4001", "feature", feature)
+	p.errorAt(t.Span, "WB4004", "feature", feature)
 	p.skipToEOS()
 	return p.bad(t)
 }

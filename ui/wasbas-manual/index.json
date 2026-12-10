@@ -953,9 +953,9 @@
       "chapter": "structure",
       "title": "Ending a program"
     },
-    "structure--lines-that-are-not-supported": {
+    "structure--lines-that-need-qb-mode": {
       "chapter": "structure",
-      "title": "Lines that are not supported"
+      "title": "Lines that need QB mode"
     },
     "structure--summary": {
       "chapter": "structure",
@@ -1185,9 +1185,9 @@
       "chapter": "control-flow",
       "title": "Return in a flow"
     },
-    "control-flow--forms-that-this-build-rejects": {
+    "control-flow--forms-that-need-qb-mode": {
       "chapter": "control-flow",
-      "title": "Forms that this build rejects"
+      "title": "Forms that need QB mode"
     },
     "control-flow--common-mistakes": {
       "chapter": "control-flow",

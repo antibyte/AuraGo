@@ -209,8 +209,8 @@ start
 #### Cause
 A line that starts with `'$` is a metacommand. WasBas knows the metacommands `'$DIALECT`, `'$DYNAMIC` and `'$STATIC`.
 The `{name}` placeholder is the word after `'$`, as written. A metacommand must be the first thing on its line, and
-it is a plain comment everywhere else. For `'$DIALECT` with a value that WasBas does not know, the placeholder holds
-the whole line, and `'$DIALECT QB` gives [[WB4001]] instead.
+it is a plain comment everywhere else. A `'$DIALECT` line with a missing colon or an unknown dialect gives [[WB1010]]
+instead, and a `'$DIALECT` line below line 1 gives WB1034. In QB mode, `'$INCLUDE` gives WB4103.
 
 ```basic error=WB1006
 '$ALIGN
@@ -735,7 +735,8 @@ finished
 #### Cause
 An `Option` statement names an option that WasBas does not know. The `{name}` placeholder is the name as written. The
 two options are `Explicit`, with `On` or `Off`, and `Checked`, with `On` or `Off`. The statements are described in
-[[structure]]. Names such as `Strict` are not options of WasBas.
+[[structure]]. Names such as `Strict` are not options of WasBas. `Option Base` is an option of QB mode, and in a file of
+the default dialect it gives [[WB4004]] instead.
 
 ```basic error=WB1025
 Option Strict On
@@ -3691,37 +3692,39 @@ The rules of `ByRef` and `ByVal` parameters are in chapter [[procedures]].
 
 #### Cause
 The program uses a feature that this version of WasBas does not support. The placeholder `{feature}` names the feature.
-The parser reports the unsupported statements and declarations, such as `GoSub`, `On … GoTo`, `AddressOf`, `Handles`,
-`With`, `Structure`, `Module`, `Namespace`, `Event` and `WithEvents`. The checker reports other features,
-such as an assignment to a whole fixed-size array (`Array assignment`), a type suffix that the language does not take
-(`Type suffix '%'`), and the QB dialect (`QB dialect`), which the `dialect` field of `wasbas.json` or a `'$DIALECT` line
-selects. The compiler then skips the rest of the statement.
+The parser reports the unsupported statements and declarations, such as `AddressOf`, `Handles`, `With`, `Structure`,
+`Module`, `Namespace`, `Event` and `WithEvents`. The checker reports other features, such as an assignment to a whole
+fixed-size array (`Array assignment`) and a type suffix on the use of a name (`Type suffix '%'`). In QB mode, the
+QBasic graphics, sound and file statements that this version does not provide yet give WB4001 as well. The compiler
+then skips the rest of the statement. The QBasic forms that work in QB mode, such as `GoSub` and `On … GoTo`, give
+[[WB4004]] in other files instead.
 
-The next program uses `GoSub`:
+The next program assigns a whole fixed-size array:
 
 ```basic error=WB4001
-Sub Greet()
-    Print "hello"
-End Sub
-GoSub Greet
+Dim x(2) As Integer
+Dim y(2) As Integer
+x = y
 ```
 
 #### Fix
-Use a `Sub` and call it with its name and parentheses. The unsupported statements have replacements in the language:
-`Select Case` for a choice among several values, and a `Sub` for the code that `GoSub` would have called:
+Write the feature in a form that the language supports. For an array, copy the elements with a loop:
 
 ```basic
-Sub Greet()
-    Print "hello"
-End Sub
-Greet()
+Dim x(2) As Integer
+Dim y(2) As Integer
+Dim i As Integer
+y(1) = 5
+For i = 0 To 2
+    x(i) = y(i)
+Next
+Print x(1)
 ```
 ```output
-hello
+ 5
 ```
 
-The list of unsupported features is in chapter [[structure]], and chapter [[control-flow]] shows the replacements for
-`GoSub` and `On`.
+Appendix [[differences]] lists the unsupported features with their replacements.
 
 ## WB4002 {#wb-4002}
 
@@ -4008,8 +4011,8 @@ three cases:
 
 - The file is not valid JSON. The detail is the message of the JSON reader.
 - The file is larger than 65536 bytes (64 KiB). The detail says so.
-- The `dialect` field names a dialect that is not known. Only the empty value and `"default"` are accepted. The value `"qb"`
-  gives [[WB4001]] instead, because the QB dialect is not supported.
+- The `dialect` field names a dialect that is not known. The value `"qb"` selects QB mode and `"modern"` the default
+  dialect, and an empty value or a missing field keeps the default dialect.
 
 The next manifest selects a dialect that does not exist. The message reads `wasbas.json is invalid: unknown dialect 'vb'`:
 
@@ -4023,7 +4026,8 @@ The next manifest selects a dialect that does not exist. The message reads `wasb
 No runnable example is shown, because the handbook's examples can contain only `.bas` files.
 
 #### Fix
-Write valid JSON, with the field names of the manifest. Use `"dialect": "default"`, or leave the field out:
+Write valid JSON, with the field names of the manifest. Use `"dialect": "qb"` or `"dialect": "modern"`, or leave the
+field out:
 
 ```text
 {

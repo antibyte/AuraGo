@@ -26,7 +26,7 @@ The runtime errors of this manual have their own anchors, so the table can link 
 
 | Number | Message | Typical cause |
 |---|---|---|
-| [[rt3\|3]] | Return without GoSub | never raised: `GoSub` is not supported ([[WB4001]]), so the number only keeps the classic table complete |
+| [[rt3\|3]] | Return without GoSub | a `Return` in QB mode with no `GoSub` waiting for it |
 | [[rt4\|4]] | Out of DATA | a `Read` past the last item of the `Data` statements |
 | [[rt5\|5]] | Illegal function call | an argument out of range, such as a negative count |
 | [[rt6\|6]] | Overflow | a value too big for its type, or a conversion out of range |
@@ -329,8 +329,8 @@ would matter.
 The fourth mistake is trying to catch a stack overflow or a time limit. Such an error cannot be caught, so the fix is to
 prevent it: avoid unbounded recursion, and check the size of input before a long loop.
 
-Programs written for the QBASIC dialect use `On Error` and `Resume`. WasBas does not support them, and a program that
-selects the QB dialect gives error WB4001.
+Programs written for the QBASIC dialect use `On Error` and `Resume`. They work only in QB mode, which `'$DIALECT: QB` on
+line 1 selects. In a file of the default dialect, `On Error` is error WB4004, and `Try` and `Catch` handle the errors.
 
 ## Summary
 

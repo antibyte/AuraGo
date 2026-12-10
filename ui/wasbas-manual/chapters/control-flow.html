@@ -1,10 +1,10 @@
 <article class="wbm-chapter" data-chapter="control-flow" data-part="language">
-<header class="wbm-chapter-head"><p class="wbm-chapter-label">Chapter 14</p><h1 id="control-flow">Making decisions and jumping</h1><p class="wbm-chapter-summary">Every If, Select Case and loop form, Exit and Continue, labels and GoTo, and the forms that this build rejects.</p></header>
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Chapter 14</p><h1 id="control-flow">Making decisions and jumping</h1><p class="wbm-chapter-summary">Every If, Select Case and loop form, Exit and Continue, labels and GoTo, and the forms that need QB mode.</p></header>
 <p>A program that only runs its statements from top to bottom can do one thing only. Control flow adds the choices and the
 repetitions: a statement runs when a condition holds, a block runs for each value of a selector, a group of statements
 runs again and again. This chapter describes every control statement that WasBas accepts. The loops are introduced with
-examples in <a class="wbm-xref" href="#loops" data-anchor="loops">loops</a>, and this chapter gives the complete set of forms and their rules. Two forms that other languages
-use, <code>GoSub</code> and <code>On … GoTo</code>, are rejected by this build and are covered at the end.</p>
+examples in <a class="wbm-xref" href="#loops" data-anchor="loops">loops</a>, and this chapter gives the complete set of forms and their rules. Two classic forms, <code>GoSub</code> and
+<code>On … GoTo</code>, work only in QB mode and are covered at the end.</p>
 <h2 id="control-flow--if">If</h2>
 <p>An <code>If</code> statement runs its statements when a condition is true. The condition may be a <code>Boolean</code> or a number, and a
 number counts as true when it is not zero. A condition of any other type is WB2106.</p>
@@ -347,17 +347,18 @@ a block.</p>
 <p><code>Return</code> ends a procedure and gives its value. Its rules belong to the chapter on procedures, <a class="wbm-xref" href="#procedures" data-anchor="procedures">procedures</a>. At the top
 level of a program, a <code>Return</code> is WB1024. A Sub may not return a value, which is WB1022, and a Function must return one,
 which is WB1023.</p>
-<h2 id="control-flow--forms-that-this-build-rejects">Forms that this build rejects</h2>
-<p>The <code>GoSub</code> statement and the <code>Return</code> that goes with it are not supported in this build. The <code>On</code> statement is not
-supported in any of its forms, including <code>On … GoTo</code>, <code>On … GoSub</code> and <code>On Error</code>. The parser reports each of them as
-WB4001, &quot;not supported in this version of WasBas&quot;. Use <code>Select Case</code> for a choice among several values, and use a
-Sub for the code that a <code>GoSub</code> would have called.</p>
+<h2 id="control-flow--forms-that-need-qb-mode">Forms that need QB mode</h2>
+<p>The <code>GoSub</code> statement and the <code>Return</code> that goes with it, and the <code>On</code> statement in all of its forms, including
+<code>On … GoTo</code>, <code>On … GoSub</code> and <code>On Error</code>, are QBasic forms. They work only in QB mode, in a file that starts with
+<code>'$DIALECT: QB</code>, as <a class="wbm-xref" href="#structure" data-anchor="structure">structure</a> describes. In a file of the default dialect, the parser reports each of them as
+WB4004, &quot;only available in QB mode&quot;. There, use <code>Select Case</code> for a choice among several values, use a Sub for the code
+that a <code>GoSub</code> would have called, and use <code>Try</code> to handle runtime errors.</p>
 <figure class="wbm-example" data-example="control-flow-13" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Example 14.13</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> x <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">1</span>
 <span class="hl-kw">On</span> x <span class="hl-kw">GoTo</span> <span class="hl-num">10</span>
 <span class="hl-num">10</span> <span class="hl-kw">Print</span> <span class="hl-str">&quot;ten&quot;</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-4001" data-anchor="wb-4001">WB4001</a>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB4004</code>.</p>
 </figure>
 <figure class="wbm-example" data-example="control-flow-14" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Example 14.14</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
@@ -366,7 +367,7 @@ Sub for the code that a <code>GoSub</code> would have called.</p>
 Greet:
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;hello&quot;</span>
 <span class="hl-kw">Return</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-4001" data-anchor="wb-4001">WB4001</a>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB4004</code>.</p>
 </figure>
 <h2 id="control-flow--common-mistakes">Common mistakes</h2>
 <p>The mistakes below are the ones that the checker catches most often in control flow.</p>
@@ -419,7 +420,7 @@ The single-line form takes simple statements only.</li>
 <li><code>While … Wend</code> tests at the top.</li>
 <li><code>Exit</code> and <code>Continue</code> name the kind of block they act on, and they must stand inside a block of that kind.</li>
 <li>Labels are names with a colon alone on a line, or line numbers. <code>GoTo</code> jumps within a procedure.</li>
-<li><code>GoSub</code>, <code>Return</code> used with <code>GoSub</code>, and every form of <code>On</code> are not supported in this build, and they are WB4001.</li>
+<li><code>GoSub</code>, <code>Return</code> used with <code>GoSub</code>, and every form of <code>On</code> work only in QB mode. In other files they are WB4004.</li>
 </ul>
 <h2 id="control-flow--exercises">Exercises</h2>
 <ol>

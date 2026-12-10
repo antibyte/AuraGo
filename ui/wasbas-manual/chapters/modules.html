@@ -165,14 +165,15 @@ then the only <code>.bas</code> file of the project, if there is only one.</li>
 <li><code>options.checked</code> turns on integer overflow checks, so that an overflow stops the program with error 6. Its default is
 false, and the program then wraps around as described in <a class="wbm-xref" href="#math" data-anchor="math">math</a>.</li>
 <li><code>options.explicit</code> requires every name to be declared before use. Its default is true.</li>
-<li><code>dialect</code> selects a language dialect. Only the default dialect is supported, and <code>&quot;qb&quot;</code> gives error WB4001.</li>
+<li><code>dialect</code> selects the dialect of the files that do not start with a <code>'$DIALECT</code> line. <code>&quot;qb&quot;</code> selects QB mode, and
+<code>&quot;modern&quot;</code> the default dialect. Without the field, the default dialect applies.</li>
 </ul>
 <p>A field that WasBas does not know gives the warning WB6003, and the program still runs. A project may contain at most 200
 <code>.bas</code> files, which gives error WB5005 beyond that count, and its sources may not exceed 2 MiB in total.</p>
 <aside class="wbm-callout wbm-callout-qbasic">
 <p class="wbm-callout-title">QBasic and VB</p>
-<p>QBASIC programs use <code>On Error</code> and <code>Resume</code> for error handling, and WasBas does not support them. Use <code>Try</code> and <code>Catch</code>,
-as chapter <a class="wbm-xref" href="#errors" data-anchor="errors">errors</a> shows.</p>
+<p>QBASIC programs use <code>On Error</code> and <code>Resume</code> for error handling. They work in QB mode, which the field <code>dialect</code> or a
+<code>'$DIALECT: QB</code> line selects. In the default dialect, use <code>Try</code> and <code>Catch</code>, as chapter <a class="wbm-xref" href="#errors" data-anchor="errors">errors</a> shows.</p>
 </aside>
 <h2 id="modules--prelude-modules">Prelude modules</h2>
 <p>WasBas comes with a <em>prelude</em>, a set of modules that the language provides without any file of your own. You do not

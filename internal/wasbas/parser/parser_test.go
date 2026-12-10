@@ -46,7 +46,7 @@ func TestStatementErrors(t *testing.T) {
 		{"x = Rnd(", "WB1010@1:9"},
 		{"= 5", "WB1011@1:1"},
 		{"Print 1 )", "WB1012@1:9"},
-		{"GoSub 10", "WB4001@1:1"},
+		{"GoSub 10", "WB4004@1:1"},
 		{"'$DIALECT: QB", ""},
 		{"'$DIALECT QB", "WB1010@1:1"},
 		{"Line 1, 2, 3, 4, 5", ""},
@@ -74,7 +74,9 @@ func TestErrorMessages(t *testing.T) {
 		{"End If", "'End If' has no matching 'If'"},
 		{"x = 1 +", "Expected expression, found end of file"},
 		{"Print 1 )", "Expected end of statement, found ')'"},
-		{"GoSub 10", "'GoSub' is not supported in this version of WasBas"},
+		{"GoSub 10", "'GoSub' is only available in QB mode; put '$DIALECT: QB on line 1"},
+		{"On Error GoTo 0", "'On Error' is only available in QB mode; put '$DIALECT: QB on line 1"},
+		{"Option Base 1", "'Option Base' is only available in QB mode; put '$DIALECT: QB on line 1"},
 	}
 	for _, c := range cases {
 		_, ds := parse(c.src)

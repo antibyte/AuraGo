@@ -1,14 +1,14 @@
 ---
 id: control-flow
 title: Making decisions and jumping
-summary: Every If, Select Case and loop form, Exit and Continue, labels and GoTo, and the forms that this build rejects.
+summary: Every If, Select Case and loop form, Exit and Continue, labels and GoTo, and the forms that need QB mode.
 ---
 
 A program that only runs its statements from top to bottom can do one thing only. Control flow adds the choices and the
 repetitions: a statement runs when a condition holds, a block runs for each value of a selector, a group of statements
 runs again and again. This chapter describes every control statement that WasBas accepts. The loops are introduced with
-examples in [[loops]], and this chapter gives the complete set of forms and their rules. Two forms that other languages
-use, `GoSub` and `On … GoTo`, are rejected by this build and are covered at the end.
+examples in [[loops]], and this chapter gives the complete set of forms and their rules. Two classic forms, `GoSub` and
+`On … GoTo`, work only in QB mode and are covered at the end.
 
 ## If
 
@@ -384,20 +384,21 @@ jump. The `GoTo` statement is not a substitute for the loops above, and most pro
 level of a program, a `Return` is WB1024. A Sub may not return a value, which is WB1022, and a Function must return one,
 which is WB1023.
 
-## Forms that this build rejects
+## Forms that need QB mode
 
-The `GoSub` statement and the `Return` that goes with it are not supported in this build. The `On` statement is not
-supported in any of its forms, including `On … GoTo`, `On … GoSub` and `On Error`. The parser reports each of them as
-WB4001, "not supported in this version of WasBas". Use `Select Case` for a choice among several values, and use a
-Sub for the code that a `GoSub` would have called.
+The `GoSub` statement and the `Return` that goes with it, and the `On` statement in all of its forms, including
+`On … GoTo`, `On … GoSub` and `On Error`, are QBasic forms. They work only in QB mode, in a file that starts with
+`'$DIALECT: QB`, as [[structure]] describes. In a file of the default dialect, the parser reports each of them as
+WB4004, "only available in QB mode". There, use `Select Case` for a choice among several values, use a Sub for the code
+that a `GoSub` would have called, and use `Try` to handle runtime errors.
 
-```basic error=WB4001
+```basic error=WB4004
 Dim x As Integer = 1
 On x GoTo 10
 10 Print "ten"
 ```
 
-```basic error=WB4001
+```basic error=WB4004
 GoSub Greet
 End
 Greet:
@@ -453,7 +454,7 @@ If x > 0 Then While x < 3
 - `While … Wend` tests at the top.
 - `Exit` and `Continue` name the kind of block they act on, and they must stand inside a block of that kind.
 - Labels are names with a colon alone on a line, or line numbers. `GoTo` jumps within a procedure.
-- `GoSub`, `Return` used with `GoSub`, and every form of `On` are not supported in this build, and they are WB4001.
+- `GoSub`, `Return` used with `GoSub`, and every form of `On` work only in QB mode. In other files they are WB4004.
 
 ## Exercises
 

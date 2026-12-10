@@ -37,8 +37,8 @@ reason instead:</p>
 </tr>
 </tbody>
 </table></div>
-<p>The table below lists the runtime error numbers in order. Entries 3 and 62 cannot be raised by a program, as their
-entries explain.</p>
+<p>The table below lists the runtime error numbers in order. Entry 62 cannot be raised by a program, as its entry
+explains.</p>
 <div class="wbm-table-wrap"><table class="wbm-table">
 <thead>
 <tr>
@@ -51,7 +51,7 @@ entries explain.</p>
 <tr>
 <td><a class="wbm-xref" href="#rt-3" data-anchor="rt-3">rt3</a></td>
 <td>Return without GoSub</td>
-<td>Not raised by a program</td>
+<td>Yes</td>
 </tr>
 <tr>
 <td><a class="wbm-xref" href="#rt-4" data-anchor="rt-4">rt4</a></td>
@@ -127,10 +127,12 @@ entries explain.</p>
 <p class="wbm-template">Return without GoSub</p>
 </div>
 <h4 id="rt-3--cause">Cause</h4>
-<p>WasBas never raises this error. The <code>GoSub</code> statement, which would push a return address, is not supported in this
-version. Writing <code>GoSub</code> is the compile error <a class="wbm-xref" href="#wb-4001" data-anchor="wb-4001">WB4001</a>, so no program reaches a <code>Return</code> that could fail for lack of a
-<code>GoSub</code>. The number is listed only so that the message has a name. For a subroutine, write a <a class="wbm-xref" href="#ref-sub" data-anchor="ref-sub">Sub</a> or a <a class="wbm-xref" href="#ref-function" data-anchor="ref-function">Function</a>
-and call it by its name.</p>
+<p>A <code>Return</code> ran in QB mode, and no <code>GoSub</code> was waiting for it. This happens most often when the program runs on into the
+lines of a subroutine instead of jumping there with <code>GoSub</code>, for example when an <code>End</code> is missing before the first
+subroutine label. Each run of a procedure keeps its own list of open <code>GoSub</code> calls, so a <code>Return</code> in a <code>Sub</code> does not
+go back to a <code>GoSub</code> in the code that called the <code>Sub</code>.</p>
+<p>A file of the default dialect cannot use <code>GoSub</code>, which is WB4004 there, so it never raises this error. For a
+subroutine in the default dialect, write a <a class="wbm-xref" href="#ref-sub" data-anchor="ref-sub">Sub</a> or a <a class="wbm-xref" href="#ref-function" data-anchor="ref-function">Function</a> and call it by its name.</p>
 </section>
 <section class="wbm-entry" data-anchor="rt-4">
 <h2 id="rt-4">4 · Out of DATA</h2>

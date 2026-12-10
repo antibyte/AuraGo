@@ -296,7 +296,8 @@ Ends a `Sub` or a `Function` and returns to the caller. In a `Function`, `Return
 - A procedure that reaches its `End Sub` or `End Function` returns in the same way, without a `Return`. For a `Function`,
   the value is then the one last assigned to the function's name.
 - `Return` leaves the procedure at once, so the statements after it do not run.
-- The `GoSub` form of return is not supported in WasBas, and [[GoSub]] explains why.
+- In QB mode, `Return` always ends a `GoSub` subroutine, also inside a `Sub` or a `Function`. [[GoSub]] describes that
+  form.
 - [[procedures]] describes `Sub` and `Function`.
 
 #### Example

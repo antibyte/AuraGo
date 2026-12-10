@@ -54,28 +54,33 @@ outside: -1</pre>
     ...
 <var>label</var>:
     ...
-Return</pre>
+Return <span class="wbm-opt">[<var>label</var>]</span></pre>
 <p>The classic BASIC subroutine call: it jumps to a label and continues after the <code>GoSub</code> when a <code>Return</code> is reached. It
-is not supported in this version of WasBas.</p>
+works only in QB mode, in a file that starts with <code>'$DIALECT: QB</code> or in a project whose manifest selects <code>&quot;qb&quot;</code>.</p>
 <h4 id="ref-gosub--errors">Errors</h4>
 <ul>
-<li>Compile error WB4001 (feature not supported) at every <code>GoSub</code>. The rest of the statement is skipped.</li>
+<li>Compile error WB4004 at every <code>GoSub</code> in a file that is not in QB mode: <code>'GoSub' is only available in QB mode; put '$DIALECT: QB on line 1</code>. The rest of the statement is skipped.</li>
+<li>Runtime error 3 (Return without GoSub) when a <code>Return</code> runs and no <code>GoSub</code> is waiting for it.</li>
+<li>Runtime error 28 (Out of stack space) when more than 65536 <code>GoSub</code> calls wait for their <code>Return</code> at the same time.</li>
 </ul>
 <h4 id="ref-gosub--remarks">Remarks</h4>
 <ul>
-<li>Write the subroutine as a <code>Sub</code> or a <code>Function</code> instead. A <code>Sub</code> has a name, its own variables and parameters, and it
-can be called from any place in the program. See <a class="wbm-xref" href="#procedures" data-anchor="procedures">procedures</a>.</li>
-<li><code>Return</code> ends a <code>Sub</code> where it stands, so the <code>Sub</code> takes the place of the subroutine. See <a class="wbm-xref" href="#ref-return" data-anchor="ref-return">Return</a>.</li>
-<li><code>On ... GoSub</code> and <code>On ... GoTo</code> are not supported in this version either; each is compile error WB4001.</li>
+<li>The label must be in the same procedure as the <code>GoSub</code>. Each run of a procedure keeps its own list of the <code>GoSub</code>
+calls that wait for a <code>Return</code>.</li>
+<li><code>Return</code> with a label removes the newest waiting <code>GoSub</code> and jumps to that label instead of the statement after the
+<code>GoSub</code>.</li>
+<li>In the default dialect, write the subroutine as a <code>Sub</code> or a <code>Function</code>. A <code>Sub</code> has a name, its own variables and
+parameters, and it can be called from any place in the program. See <a class="wbm-xref" href="#procedures" data-anchor="procedures">procedures</a>.</li>
+<li><code>On ... GoSub</code> calls one of several labels, picked by a number. See <a class="wbm-xref" href="#ref-on" data-anchor="ref-on">On</a>.</li>
 </ul>
 <h4 id="ref-gosub--example">Example</h4>
 <figure class="wbm-example" data-example="reference-g-2" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Example G.2</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
-<pre class="wbm-code"><code><span class="hl-com">' GoSub is not supported in this version; the subroutine must be a Sub</span>
+<pre class="wbm-code"><code><span class="hl-com">' GoSub needs QB mode; in the default dialect the subroutine must be a Sub</span>
 <span class="hl-kw">GoSub</span> Show
 Show:
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;shown&quot;</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-4001" data-anchor="wb-4001">WB4001</a>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB4004</code>.</p>
 </figure>
 <p>Write the same work as a <code>Sub</code>, and call it by its name:</p>
 <figure class="wbm-example" data-example="reference-g-3" data-mode="run">
@@ -88,7 +93,7 @@ Show</code></pre>
 <pre class="wbm-output">shown</pre>
 </figure>
 <h4 id="ref-gosub--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-goto" data-anchor="ref-goto">GoTo</a> · <a class="wbm-xref" href="#ref-sub" data-anchor="ref-sub">Sub</a> · <a class="wbm-xref" href="#ref-return" data-anchor="ref-return">Return</a> · <a class="wbm-xref" href="#wb-4001" data-anchor="wb-4001">WB4001</a> · <a class="wbm-xref" href="#procedures" data-anchor="procedures">procedures</a></p>
+<p><a class="wbm-xref" href="#ref-goto" data-anchor="ref-goto">GoTo</a> · <a class="wbm-xref" href="#ref-sub" data-anchor="ref-sub">Sub</a> · <a class="wbm-xref" href="#ref-return" data-anchor="ref-return">Return</a> · <a class="wbm-xref" href="#ref-on" data-anchor="ref-on">On</a> · WB4004 · <a class="wbm-xref" href="#procedures" data-anchor="procedures">procedures</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-goto">
 <h2 id="ref-goto">GoTo</h2>

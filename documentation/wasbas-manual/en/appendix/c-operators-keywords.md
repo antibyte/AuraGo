@@ -143,7 +143,7 @@ language does not support is marked, and its entry in [[compile-errors]] or in [
 | [[Finally]] | The clause of a `Try` block that always runs |
 | [[For]] | A counted loop, or a `For Each` loop over the items of a collection |
 | [[Function]] | Declaring a procedure that returns a value |
-| [[GoSub]] | A subroutine with a return. This version does not support it. |
+| [[GoSub]] | A subroutine with a return, in QB mode only |
 | [[GoTo]] | A jump to a label |
 | [[If]] | A conditional statement or block |
 | [[Imp]] | The logical implication, as a binary operator |
@@ -165,7 +165,7 @@ language does not support is marked, and its entry in [[compile-errors]] or in [
 | [[Next]] | The end of a `For` loop |
 | [[Not]] | The logical not, as a unary operator |
 | [[Nothing]] | The value of a variable that holds no object |
-| [[On]] | The `On ... GoTo` form of a branch. This version does not support it. |
+| [[On]] | The `On ... GoTo`, `On ... GoSub` and `On Error` branches, in QB mode only |
 | [[Operator]] | Declaring an operator for a class |
 | [[Option]] | Setting a compile option such as `Option Explicit` |
 | [[Optional]] | A parameter that may be left out of a call |
@@ -238,8 +238,9 @@ word.
 | `WriteOnly` | `WriteOnly` |
 | `NotOverridable` | `NotOverridable` |
 
-The keywords [[GoSub]] and [[On]] are not supported either, and so is the metacommand `$DIALECT QB`. The error for each
-is WB4001. [[differences]] describes the features that differ from QBasic and Visual Basic, and what to write in
+The keywords [[GoSub]] and [[On]] work only in QB mode, which the metacommand `'$DIALECT: QB` selects. In a file of the
+default dialect, each of them is WB4004. [[differences]] describes the features that differ from QBasic and Visual
+Basic, and what to write in
 their place.
 
 ## Names

@@ -245,8 +245,8 @@ Print &quot;end&quot;</span></code></pre>
 <h4 id="wb-1006--cause">Cause</h4>
 <p>A line that starts with <code>'$</code> is a metacommand. WasBas knows the metacommands <code>'$DIALECT</code>, <code>'$DYNAMIC</code> and <code>'$STATIC</code>.
 The <code>{name}</code> placeholder is the word after <code>'$</code>, as written. A metacommand must be the first thing on its line, and
-it is a plain comment everywhere else. For <code>'$DIALECT</code> with a value that WasBas does not know, the placeholder holds
-the whole line, and <code>'$DIALECT QB</code> gives <a class="wbm-xref" href="#wb-4001" data-anchor="wb-4001">WB4001</a> instead.</p>
+it is a plain comment everywhere else. A <code>'$DIALECT</code> line with a missing colon or an unknown dialect gives <a class="wbm-xref" href="#wb-1010" data-anchor="wb-1010">WB1010</a>
+instead, and a <code>'$DIALECT</code> line below line 1 gives WB1034. In QB mode, <code>'$INCLUDE</code> gives WB4103.</p>
 <figure class="wbm-example" data-example="compile-errors-11" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.11</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$ALIGN</span>
@@ -798,7 +798,8 @@ Finish</code></pre>
 <h4 id="wb-1025--cause">Cause</h4>
 <p>An <code>Option</code> statement names an option that WasBas does not know. The <code>{name}</code> placeholder is the name as written. The
 two options are <code>Explicit</code>, with <code>On</code> or <code>Off</code>, and <code>Checked</code>, with <code>On</code> or <code>Off</code>. The statements are described in
-<a class="wbm-xref" href="#structure" data-anchor="structure">structure</a>. Names such as <code>Strict</code> are not options of WasBas.</p>
+<a class="wbm-xref" href="#structure" data-anchor="structure">structure</a>. Names such as <code>Strict</code> are not options of WasBas. <code>Option Base</code> is an option of QB mode, and in a file of
+the default dialect it gives WB4004 instead.</p>
 <figure class="wbm-example" data-example="compile-errors-45" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.45</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Option</span> Strict <span class="hl-kw">On</span>
@@ -3731,33 +3732,35 @@ total <span class="hl-op">=</span> Plus(<span class="hl-num">10</span>)
 </div>
 <h4 id="wb-4001--cause">Cause</h4>
 <p>The program uses a feature that this version of WasBas does not support. The placeholder <code>{feature}</code> names the feature.
-The parser reports the unsupported statements and declarations, such as <code>GoSub</code>, <code>On … GoTo</code>, <code>AddressOf</code>, <code>Handles</code>,
-<code>With</code>, <code>Structure</code>, <code>Module</code>, <code>Namespace</code>, <code>Event</code> and <code>WithEvents</code>. The checker reports other features,
-such as an assignment to a whole fixed-size array (<code>Array assignment</code>), a type suffix that the language does not take
-(<code>Type suffix '%'</code>), and the QB dialect (<code>QB dialect</code>), which the <code>dialect</code> field of <code>wasbas.json</code> or a <code>'$DIALECT</code> line
-selects. The compiler then skips the rest of the statement.</p>
-<p>The next program uses <code>GoSub</code>:</p>
+The parser reports the unsupported statements and declarations, such as <code>AddressOf</code>, <code>Handles</code>, <code>With</code>, <code>Structure</code>,
+<code>Module</code>, <code>Namespace</code>, <code>Event</code> and <code>WithEvents</code>. The checker reports other features, such as an assignment to a whole
+fixed-size array (<code>Array assignment</code>) and a type suffix on the use of a name (<code>Type suffix '%'</code>). In QB mode, the
+QBasic graphics, sound and file statements that this version does not provide yet give WB4001 as well. The compiler
+then skips the rest of the statement. The QBasic forms that work in QB mode, such as <code>GoSub</code> and <code>On … GoTo</code>, give
+WB4004 in other files instead.</p>
+<p>The next program assigns a whole fixed-size array:</p>
 <figure class="wbm-example" data-example="compile-errors-219" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.219</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
-<pre class="wbm-code"><code><span class="hl-kw">Sub</span> Greet()
-    <span class="hl-kw">Print</span> <span class="hl-str">&quot;hello&quot;</span>
-<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
-<span class="hl-kw">GoSub</span> Greet</code></pre>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> x(<span class="hl-num">2</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> y(<span class="hl-num">2</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+x <span class="hl-op">=</span> y</code></pre>
 <p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-4001" data-anchor="wb-4001">WB4001</a>.</p>
 </figure>
 <h4 id="wb-4001--fix">Fix</h4>
-<p>Use a <code>Sub</code> and call it with its name and parentheses. The unsupported statements have replacements in the language:
-<code>Select Case</code> for a choice among several values, and a <code>Sub</code> for the code that <code>GoSub</code> would have called:</p>
+<p>Write the feature in a form that the language supports. For an array, copy the elements with a loop:</p>
 <figure class="wbm-example" data-example="compile-errors-220" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.220</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
-<pre class="wbm-code"><code><span class="hl-kw">Sub</span> Greet()
-    <span class="hl-kw">Print</span> <span class="hl-str">&quot;hello&quot;</span>
-<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
-Greet()</code></pre>
-<pre class="wbm-output">hello</pre>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> x(<span class="hl-num">2</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> y(<span class="hl-num">2</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+y(<span class="hl-num">1</span>) <span class="hl-op">=</span> <span class="hl-num">5</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">2</span>
+    x(i) <span class="hl-op">=</span> y(i)
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> x(<span class="hl-num">1</span>)</code></pre>
+<pre class="wbm-output"> 5</pre>
 </figure>
-<p>The list of unsupported features is in chapter <a class="wbm-xref" href="#structure" data-anchor="structure">structure</a>, and chapter <a class="wbm-xref" href="#control-flow" data-anchor="control-flow">control-flow</a> shows the replacements for
-<code>GoSub</code> and <code>On</code>.</p>
+<p>Appendix <a class="wbm-xref" href="#differences" data-anchor="differences">differences</a> lists the unsupported features with their replacements.</p>
 </section>
 <section class="wbm-entry" data-anchor="wb-4002">
 <h2 id="wb-4002">WB4002</h2>
@@ -4040,8 +4043,8 @@ three cases:</p>
 <ul>
 <li>The file is not valid JSON. The detail is the message of the JSON reader.</li>
 <li>The file is larger than 65536 bytes (64 KiB). The detail says so.</li>
-<li>The <code>dialect</code> field names a dialect that is not known. Only the empty value and <code>&quot;default&quot;</code> are accepted. The value <code>&quot;qb&quot;</code>
-gives <a class="wbm-xref" href="#wb-4001" data-anchor="wb-4001">WB4001</a> instead, because the QB dialect is not supported.</li>
+<li>The <code>dialect</code> field names a dialect that is not known. The value <code>&quot;qb&quot;</code> selects QB mode and <code>&quot;modern&quot;</code> the default
+dialect, and an empty value or a missing field keeps the default dialect.</li>
 </ul>
 <p>The next manifest selects a dialect that does not exist. The message reads <code>wasbas.json is invalid: unknown dialect 'vb'</code>:</p>
 <pre class="wbm-text">{
@@ -4050,7 +4053,8 @@ gives <a class="wbm-xref" href="#wb-4001" data-anchor="wb-4001">WB4001</a> inste
 }</pre>
 <p>No runnable example is shown, because the handbook's examples can contain only <code>.bas</code> files.</p>
 <h4 id="wb-6002--fix">Fix</h4>
-<p>Write valid JSON, with the field names of the manifest. Use <code>&quot;dialect&quot;: &quot;default&quot;</code>, or leave the field out:</p>
+<p>Write valid JSON, with the field names of the manifest. Use <code>&quot;dialect&quot;: &quot;qb&quot;</code> or <code>&quot;dialect&quot;: &quot;modern&quot;</code>, or leave the
+field out:</p>
 <pre class="wbm-text">{
   &quot;entry&quot;: &quot;main.bas&quot;,
   &quot;options&quot;: {

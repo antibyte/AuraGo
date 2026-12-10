@@ -57,24 +57,30 @@ GoSub *label*
     ...
 *label*:
     ...
-Return
+Return [*label*]
 ```
 
 The classic BASIC subroutine call: it jumps to a label and continues after the `GoSub` when a `Return` is reached. It
-is not supported in this version of WasBas.
+works only in QB mode, in a file that starts with `'$DIALECT: QB` or in a project whose manifest selects `"qb"`.
 
 #### Errors
-- Compile error WB4001 (feature not supported) at every `GoSub`. The rest of the statement is skipped.
+- Compile error WB4004 at every `GoSub` in a file that is not in QB mode: `'GoSub' is only available in QB mode; put
+  '$DIALECT: QB on line 1`. The rest of the statement is skipped.
+- Runtime error 3 (Return without GoSub) when a `Return` runs and no `GoSub` is waiting for it.
+- Runtime error 28 (Out of stack space) when more than 65536 `GoSub` calls wait for their `Return` at the same time.
 
 #### Remarks
-- Write the subroutine as a `Sub` or a `Function` instead. A `Sub` has a name, its own variables and parameters, and it
-  can be called from any place in the program. See [[procedures]].
-- `Return` ends a `Sub` where it stands, so the `Sub` takes the place of the subroutine. See [[Return]].
-- `On ... GoSub` and `On ... GoTo` are not supported in this version either; each is compile error WB4001.
+- The label must be in the same procedure as the `GoSub`. Each run of a procedure keeps its own list of the `GoSub`
+  calls that wait for a `Return`.
+- `Return` with a label removes the newest waiting `GoSub` and jumps to that label instead of the statement after the
+  `GoSub`.
+- In the default dialect, write the subroutine as a `Sub` or a `Function`. A `Sub` has a name, its own variables and
+  parameters, and it can be called from any place in the program. See [[procedures]].
+- `On ... GoSub` calls one of several labels, picked by a number. See [[On]].
 
 #### Example
-```basic error=WB4001
-' GoSub is not supported in this version; the subroutine must be a Sub
+```basic error=WB4004
+' GoSub needs QB mode; in the default dialect the subroutine must be a Sub
 GoSub Show
 Show:
 Print "shown"
@@ -94,7 +100,7 @@ shown
 ```
 
 #### See also
-[[GoTo]] · [[Sub]] · [[Return]] · [[WB4001]] · [[procedures]]
+[[GoTo]] · [[Sub]] · [[Return]] · [[On]] · [[WB4004]] · [[procedures]]
 
 ## GoTo {#ref-goto}
 

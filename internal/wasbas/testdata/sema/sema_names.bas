@@ -12,4 +12,4 @@ GoTo Missing ' expect: WB2007 @11:6
 Here:
 Here: ' expect: WB2008 @13:1
 Dim z ' expect: WB2009 @14:5
-Dim n% As Integer ' expect: WB4001 @15:5
+Dim n% As Integer ' expect: WB4004 @15:5

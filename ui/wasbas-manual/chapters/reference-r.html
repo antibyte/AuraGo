@@ -295,7 +295,8 @@ Return <var>value</var></pre>
 <li>A procedure that reaches its <code>End Sub</code> or <code>End Function</code> returns in the same way, without a <code>Return</code>. For a <code>Function</code>,
 the value is then the one last assigned to the function's name.</li>
 <li><code>Return</code> leaves the procedure at once, so the statements after it do not run.</li>
-<li>The <code>GoSub</code> form of return is not supported in WasBas, and <a class="wbm-xref" href="#ref-gosub" data-anchor="ref-gosub">GoSub</a> explains why.</li>
+<li>In QB mode, <code>Return</code> always ends a <code>GoSub</code> subroutine, also inside a <code>Sub</code> or a <code>Function</code>. <a class="wbm-xref" href="#ref-gosub" data-anchor="ref-gosub">GoSub</a> describes that
+form.</li>
 <li><a class="wbm-xref" href="#procedures" data-anchor="procedures">procedures</a> describes <code>Sub</code> and <code>Function</code>.</li>
 </ul>
 <h4 id="ref-return--example">Example</h4>

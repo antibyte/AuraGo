@@ -1870,8 +1870,8 @@
       "chapter": "structure",
       "kind": "section",
       "title": "Metacommands",
-      "text": "A line whose only content is '$ followed by a name is a metacommand. It is an instruction to the compiler, not a comment. This build knows three metacommands: '$DYNAMIC and '$STATIC are accepted and ignored. They have no effect on the program. '$DIALECT: DEFAULT is accepted and selects the dialect…",
-      "words": "that manual describes qb asks for qbasic does provide so reported as wb4001 any other after wb1006 must stand alone its print 1 ordinary programs often start with defint or wasbas has statement declare each variable see types suffixes uses"
+      "text": "A line whose only content is '$ followed by a name is a metacommand. It is an instruction to the compiler, not a comment. This build knows three metacommands: '$DYNAMIC and '$STATIC are accepted and ignored. They have no effect on the program. '$DIALECT: DEFAULT and '$DIALECT: MODERN select the dia…",
+      "words": "dialect that manual describes qb selects mode qbasic of wasbas file in may also use classic forms such as gosub error defint type suffixes names appendix differences lists them must be 1 its with colon before any other wb1034 missing or unknown wb1010 manifest project can choose for all files modules after reported wb1006 $include wb4103 stand alone so print ordinary programs often start run where work declare each variable see types uses"
     },
     {
       "id": "structure--continuing-a-line",
@@ -1887,7 +1887,7 @@
       "kind": "section",
       "title": "Option statements",
       "text": "Option statements set rules for the whole program. This build knows two of them: Option Explicit controls whether a variable must be declared before it is used. It is On by default. With Option Explicit On an undeclared name is reported as WB2001. With Option Explicit Off an undeclared name becomes…",
-      "words": "double described in types checked what happens when integer or long result overflows so value wraps around overflow raises runtime error 6 detailed are operators and statement come other entry file comment blank line allowed that appears after code wb1026 any such strict wb1025 only take effect another project ignored manifest may also options chapter modules"
+      "words": "double described in types checked what happens when integer or long result overflows so value wraps around overflow raises runtime error 6 detailed are operators and statement come other entry file comment blank line allowed that appears after code wb1026 any such strict wb1025 qb mode base 0 1 lowest index arrays dialect wb4004 only take effect another project ignored manifest may also options chapter modules"
     },
     {
       "id": "structure--the-entry-file",
@@ -1906,12 +1906,12 @@
       "words": "script that started can read plain gives 0 stop part language parser accepts but this build generates no for does not pause follows with label between cannot checker reports as wb3002 warning after reachable again goto jumps to control flow"
     },
     {
-      "id": "structure--lines-that-are-not-supported",
+      "id": "structure--lines-that-need-qb-mode",
       "chapter": "structure",
       "kind": "section",
-      "title": "Lines that are not supported",
-      "text": "GoSub, Return used with GoSub, and the On … GoTo and On … GoSub forms are not supported in this build of the default dialect. The parser reports each of them as WB4001. The same code applies to the QBasic dialect and to the keywords reserved for later versions, such as With, Module and Structure. T…",
-      "words": "control chapter flow gives working alternatives"
+      "title": "Lines that need QB mode",
+      "text": "GoSub, Return used with GoSub, the On … GoTo and On … GoSub forms, and On Error are QBasic forms. They work only in QB mode, which '$DIALECT: QB on line 1 selects. In a file of the default dialect, the parser reports each of them as WB4004, \"only available in QB mode\". The keywords reserved for lat…",
+      "words": "later versions such module structure wb4001 not supported this version wasbas control chapter flow gives alternatives"
     },
     {
       "id": "structure--summary",
@@ -1919,7 +1919,7 @@
       "kind": "section",
       "title": "Summary",
       "text": "A statement ends at the end of its line. Colons join statements on one line. Comments start with an apostrophe or the keyword REM. Block comments run from /' to '/. A line ends with an underscore to continue the statement on the next line. The metacommands '$DYNAMIC and '$STATIC do nothing, and '$D…",
-      "words": "$dialect qb is not supported option explicit checked must come before other entry file chosen by manifest src main bas only optional code stops program once stop generates no in this build gosub goto reserved words are reported as wb4001"
+      "words": "$dialect qb 1 selects mode option explicit checked must come before other entry file is chosen by manifest src main bas only optional code stops program once stop generates no in this build gosub goto error need are wb4004 elsewhere reserved words wb4001"
     },
     {
       "id": "structure--common-mistakes",
@@ -2294,7 +2294,7 @@
       "chapter": "control-flow",
       "kind": "chapter",
       "title": "Making decisions and jumping",
-      "text": "Every If, Select Case and loop form, Exit and Continue, labels and GoTo, and the forms that this build rejects.",
+      "text": "Every If, Select Case and loop form, Exit and Continue, labels and GoTo, and the forms that need QB mode.",
       "words": ""
     },
     {
@@ -2370,12 +2370,12 @@
       "words": ""
     },
     {
-      "id": "control-flow--forms-that-this-build-rejects",
+      "id": "control-flow--forms-that-need-qb-mode",
       "chapter": "control-flow",
       "kind": "section",
-      "title": "Forms that this build rejects",
-      "text": "The GoSub statement and the Return that goes with it are not supported in this build. The On statement is not supported in any of its forms, including On … GoTo, On … GoSub and On Error. The parser reports each of them as WB4001, \"not supported in this version of WasBas\". Use Select Case for a choi…",
-      "words": "choice among several values sub code would have called"
+      "title": "Forms that need QB mode",
+      "text": "The GoSub statement and the Return that goes with it, and the On statement in all of its forms, including On … GoTo, On … GoSub and On Error, are QBasic forms. They work only in QB mode, in a file that starts with '$DIALECT: QB, as structure describes. In a file of the default dialect, the parser r…",
+      "words": "reports each them wb4004 available there use select case for choice among several values sub code would have called try to handle runtime errors"
     },
     {
       "id": "control-flow--common-mistakes",
@@ -2391,7 +2391,7 @@
       "kind": "section",
       "title": "Summary",
       "text": "If runs its block when the condition is true. ElseIf and Else follow in order, and only the first true branch runs. The single-line form takes simple statements only. Select Case runs the first matching clause. Items are values, comma lists, To ranges, or Is comparisons. For runs for each value of…",
-      "words": "counter with step as increment keeps failing after loop do has a top test bottom using while until without exit wend tests at continue name kind they act on must stand inside that labels names colon alone numbers goto jumps within procedure gosub return used every not supported this build wb4001"
+      "words": "counter with step as increment keeps failing after loop do has a top test bottom using while until without exit wend tests at continue name kind they act on must stand inside that labels names colon alone numbers goto jumps within procedure gosub return used every work qb mode other files wb4004"
     },
     {
       "id": "control-flow--exercises",
@@ -3439,7 +3439,7 @@
       "kind": "section",
       "title": "Project files",
       "text": "A project is the set of .bas files in one folder, and it may have a file named wasbas.json beside them. The file tells WasBas which module starts the program and which options apply. Every field is optional: The fields have these meanings: entry names the entry module. Without this field, WasBas us…",
-      "words": "uses src main if exists then only there checked turns on integer overflow checks so that an stops with error 6 its default false wraps around as described math explicit requires name to be declared before use true dialect selects language supported qb gives wb4001 does not know warning wb6003 still runs contain at most 200 wb5005 beyond count sources exceed 2 mib total qbasic programs resume for handling support try catch chapter errors shows"
+      "words": "uses src main if exists then only there checked turns on integer overflow checks so that an stops with error 6 its default false wraps around as described math explicit requires name to be declared before use true dialect selects do not start $dialect line qb mode modern applies does know gives warning wb6003 still runs contain at most 200 wb5005 beyond count sources exceed 2 mib total qbasic programs resume for handling they work or try catch chapter errors shows"
     },
     {
       "id": "modules--prelude-modules",
@@ -3543,7 +3543,7 @@
       "kind": "section",
       "title": "Three kinds of errors",
       "text": "A compile error is found before the program starts. Its code has the form WB followed by four digits, such as WB1010. The compiler stops and does not run the program. The complete list is in compile-errors. A runtime error happens while the program runs. It has a number, such as 5 for \"Illegal func…",
-      "words": "function call or 11 division zero at line where output printed that stays on screen table below gives most common ones an exception object raises purpose with throw catches try exceptions are subject chapter this shows basic manual have their own anchors so can link to each one message typical cause 3 return without gosub never raised supported wb4001 only keeps classic 4 out data read past last item statements argument range negative count 6 overflow value too big type conversion 7 memory more needed than allows 9 subscript array index outside bounds mod divisor 0 13 mismatch wrong text into 28 stack space procedure calls nested deeply 52 bad file name operation invalid 53 exist 62 input end after 91 variable set member used holds nothing 1000 unhandled no catch handled earlier chapters already showed several these came up counts strings rounding math"
+      "words": "function call or 11 division zero at line where output printed that stays on screen table below gives most common ones an exception object raises purpose with throw catches try exceptions are subject chapter this shows basic manual have their own anchors so can link to each one message typical cause 3 return without gosub qb mode no waiting 4 out data read past last item statements argument range negative count 6 overflow value too big type conversion 7 memory more needed than allows 9 subscript array index outside bounds mod divisor 0 13 mismatch wrong text into 28 stack space procedure calls nested deeply 52 bad file name operation invalid 53 exist 62 input end after 91 variable set member used holds nothing 1000 unhandled catch handled earlier chapters already showed several these came up counts strings rounding math"
     },
     {
       "id": "errors--catching-a-runtime-error",
@@ -3607,7 +3607,7 @@
       "kind": "section",
       "title": "Common mistakes",
       "text": "Three mistakes account for most of the trouble with errors. The first is catching the error with a clause that is too broad. A bare Catch takes every error, including the ones you did not expect, so it can hide a real bug. Use a typed clause with a When condition when you know which error to expect…",
-      "words": "as 9 above second mistake expecting err keep value after describes last caught and next replaces copy number or message into your own variable in need later third bad be an floating point division by zero gives inf nan integer overflow wraps around unless option checked on set check such values program wrong result would matter fourth trying stack time limit cannot fix prevent avoid unbounded recursion size input before long loop programs written qbasic dialect resume wasbas does support them selects qb wb4001"
+      "words": "as 9 above second mistake expecting err keep value after describes last caught and next replaces copy number or message into your own variable in need later third bad be an floating point division by zero gives inf nan integer overflow wraps around unless option checked on set check such values program wrong result would matter fourth trying stack time limit cannot fix prevent avoid unbounded recursion size input before long loop programs written qbasic dialect resume they work only qb mode $dialect line 1 selects file default wb4004 try handle"
     },
     {
       "id": "errors--summary",
@@ -7262,8 +7262,8 @@
       "chapter": "reference-g",
       "kind": "ref",
       "title": "GoSub",
-      "text": "Statement The classic BASIC subroutine call: it jumps to a label and continues after the GoSub when a Return is reached. It is not supported in this version of WasBas. Compile error WB4001 (feature not supported) at every GoSub. The rest of the statement is skipped. Write the subroutine as a Sub or…",
-      "words": "function instead has name its own variables parameters can be called from any place program see procedures ends where stands so takes on goto are either each same work by"
+      "text": "Statement The classic BASIC subroutine call: it jumps to a label and continues after the GoSub when a Return is reached. It works only in QB mode, in a file that starts with '$DIALECT: QB or in a project whose manifest selects \"qb\". Compile error WB4004 at every GoSub in a file that is not in QB mo…",
+      "words": "available put on line 1 rest of skipped runtime 3 without runs no waiting for 28 out stack space more than 65536 calls wait their same time must be procedure as each run keeps its own list removes newest instead default dialect write sub function has name variables parameters can called from any place program see procedures one several labels picked by number work goto"
     },
     {
       "id": "ref-goto",
@@ -7934,7 +7934,7 @@
       "chapter": "reference-o",
       "kind": "chapter",
       "title": "On to OrElse",
-      "text": "The keywords and operators from On to OrElse, with their forms, rules and examples. On and GoSub are not supported.",
+      "text": "The keywords and operators from On to OrElse, with their forms, rules and examples. On works only in QB mode.",
       "words": ""
     },
     {
@@ -7942,8 +7942,8 @@
       "chapter": "reference-o",
       "kind": "ref",
       "title": "On",
-      "text": "Keyword On ... GoTo and On ... GoSub choose one line label from a list, by the value of an expression. WasBas does not support them. Writing either form is compile error WB4001 in every program. expression — the number that would pick the label. label — the line label to jump to or call. Compile er…",
-      "words": "with feature name message reads supported this version block so there no end several actions use select case it takes same clearer read choice 1 2 return goes back caller old style sub function describe two forms describes statement which jumps control flow"
+      "text": "Keyword On ... GoTo and On ... GoSub choose one line label from a list, by the value of an expression. On Error GoTo names the label that handles runtime errors, and On Error GoTo 0 turns the handler off. All forms are QBasic forms: they work only in QB mode, in a file that starts with '$DIALECT: Q…",
+      "words": "number picks 1 first 2 second so it is rounded to whole or jump call must be same procedure as statement compile wb4004 not feature name message reads available put 5 illegal function when below above 255 count labels no program goes next block there end default dialect use select case several actions takes clearer read choice try catch take place describes subroutine calls return control flow"
     },
     {
       "id": "ref-operator",
@@ -7958,8 +7958,8 @@
       "chapter": "reference-o",
       "kind": "ref",
       "title": "Option",
-      "text": "Statement Sets a rule for the whole file. Option Explicit says whether every variable must be declared. Option Checked says whether integer arithmetic is checked for overflow. The statement must come before all other statements in the file. Explicit — On requires every variable to be declared with…",
-      "words": "dim use off allows an undeclared used default checks and long lets result wrap around program s manifest can set either changes it compile error wb1025 when name not or unknown wb1026 comes after another that left out keeps does need write useful quick test but kept should declare its variables structure shows where options go types describes"
+      "text": "Statement Sets a rule for the whole file. Option Explicit says whether every variable must be declared. Option Checked says whether integer arithmetic is checked for overflow. The statement must come before all other statements in the file. Option Base sets the lowest index of the arrays that do no…",
+      "words": "not name one it works only qb mode and there stand at module level inside procedure on requires to with dim use off allows an undeclared used default checks long lets result wrap around program s manifest can set either changes compile error wb1025 when or unknown wb1026 comes after another wb4004 wb1033 0 1 left out keeps does need write useful quick test but kept should declare its variables structure shows where options go types describes"
     },
     {
       "id": "ref-optional",
@@ -8167,7 +8167,7 @@
       "kind": "ref",
       "title": "Return",
       "text": "Statement Ends a Sub or a Function and returns to the caller. In a Function, Return gives the value that the function returns. value — the value to return from a Function, of the function's return type. A Return in a Sub has no value. Compile error WB1022 when a Sub has Return with a value: 'Return…",
-      "words": "cannot have wb1023 without needs wb1024 stands outside is only allowed inside procedure reaches its end same way for then one last assigned name leaves at once so statements after it do not run gosub form supported wasbas explains why procedures describes"
+      "words": "cannot have wb1023 without needs wb1024 stands outside is only allowed inside procedure reaches its end same way for then one last assigned name leaves at once so statements after it do not run qb mode always gosub subroutine also describes form procedures"
     },
     {
       "id": "ref-rgb",
@@ -8998,8 +8998,8 @@
       "chapter": "compile-errors",
       "kind": "wb",
       "title": "WB1006",
-      "text": "A line that starts with '$ is a metacommand. WasBas knows the metacommands '$DIALECT, '$DYNAMIC and '$STATIC. The {name} placeholder is the word after '$, as written. A metacommand must be the first thing on its line, and it is a plain comment everywhere else. For '$DIALECT with a value that WasBas…",
-      "words": "does not know holds whole qb gives wb4001 instead space quotation mark an ordinary"
+      "text": "A line that starts with '$ is a metacommand. WasBas knows the metacommands '$DIALECT, '$DYNAMIC and '$STATIC. The {name} placeholder is the word after '$, as written. A metacommand must be the first thing on its line, and it is a plain comment everywhere else. A '$DIALECT line with a missing colon…",
+      "words": "or an unknown dialect gives wb1010 instead below 1 wb1034 in qb mode $include wb4103 space quotation mark ordinary"
     },
     {
       "id": "wb-1007",
@@ -9134,8 +9134,8 @@
       "chapter": "compile-errors",
       "kind": "wb",
       "title": "WB1025",
-      "text": "An Option statement names an option that WasBas does not know. The {name} placeholder is the name as written. The two options are Explicit, with On or Off, and Checked, with On or Off. The statements are described in structure. Names such as Strict are not options of WasBas. Use Option Explicit On,…",
-      "words": "leave out"
+      "text": "An Option statement names an option that WasBas does not know. The {name} placeholder is the name as written. The two options are Explicit, with On or Off, and Checked, with On or Off. The statements are described in structure. Names such as Strict are not options of WasBas. Option Base is an optio…",
+      "words": "qb mode a file default dialect it gives wb4004 instead use leave out"
     },
     {
       "id": "wb-1026",
@@ -9830,8 +9830,8 @@
       "chapter": "compile-errors",
       "kind": "wb",
       "title": "WB4001",
-      "text": "The program uses a feature that this version of WasBas does not support. The placeholder {feature} names the feature. The parser reports the unsupported statements and declarations, such as GoSub, On … GoTo, AddressOf, Handles, With, Structure, Module, Namespace, Event and WithEvents. The checker r…",
-      "words": "other features an assignment to whole fixed size array type suffix language take qb dialect which field json or $dialect line selects compiler then skips rest statement next use sub call it its name parentheses have replacements in select case for choice among several values code would called list is chapter control flow shows"
+      "text": "The program uses a feature that this version of WasBas does not support. The placeholder {feature} names the feature. The parser reports the unsupported statements and declarations, such as AddressOf, Handles, With, Structure, Module, Namespace, Event and WithEvents. The checker reports other featu…",
+      "words": "features an assignment to whole fixed size array type suffix on use name in qb mode qbasic graphics sound file provide yet give well compiler then skips rest statement forms work gosub goto wb4004 files instead next assigns write form language supports for copy elements loop appendix differences lists their replacements"
     },
     {
       "id": "wb-4002",
@@ -9927,7 +9927,7 @@
       "kind": "wb",
       "title": "WB6002",
       "text": "The file wasbas.json of a project cannot be used. The placeholder {detail} tells why. The compiler reports WB6002 in three cases: The file is not valid JSON. The detail is the message of the JSON reader. The file is larger than 65536 bytes (64 KiB). The detail says so. The dialect field names a dia…",
-      "words": "that known only empty value and default are accepted qb gives wb4001 instead because supported next manifest selects does exist reads invalid unknown vb no runnable example shown handbook s examples can contain bas files write with use or leave out"
+      "words": "that known value qb selects mode and modern default an empty or missing keeps next manifest does exist reads invalid unknown vb no runnable example shown because handbook s examples can contain only bas files write with use leave out"
     },
     {
       "id": "wb-6003",
@@ -9991,15 +9991,15 @@
       "kind": "section",
       "title": "Stopping and catching",
       "text": "A runtime error stops the program at the statement that raised it. No later statement runs. A Try block can catch most runtime errors, as chapter errors describes, and then the program goes on in the Catch clause. Two numbers cannot be caught: 7 (Out of memory) and 28 (Out of stack space), when the…",
-      "words": "raises them directly those stop even inside some ends run are not they have number this appendix console reports reason instead meaning input_exhausted asked for input after given to had see rt62 memory_limit used more than limit allows its heap is limited 256 mb rt7 time_limit ran longer time allowed table below lists order entries 3 62 by their explain message catchable rt3 return without gosub rt4 data yes rt5 illegal function call rt6 overflow rt9 subscript range rt11 division zero rt13 type mismatch rt28 rt52 bad file name or rt53 found past end rt91 object variable set rt1000 unhandled exception"
+      "words": "raises them directly those stop even inside some ends run are not they have number this appendix console reports reason instead meaning input_exhausted asked for input after given to had see rt62 memory_limit used more than limit allows its heap is limited 256 mb rt7 time_limit ran longer time allowed table below lists order entry 62 by explains message catchable rt3 return without gosub yes rt4 data rt5 illegal function call rt6 overflow rt9 subscript range rt11 division zero rt13 type mismatch rt28 rt52 bad file name or rt53 found past end rt91 object variable set rt1000 unhandled exception"
     },
     {
       "id": "rt-3",
       "chapter": "runtime-errors",
       "kind": "rt",
       "title": "3 · Return without GoSub",
-      "text": "WasBas never raises this error. The GoSub statement, which would push a return address, is not supported in this version. Writing GoSub is the compile error WB4001, so no program reaches a Return that could fail for lack of a GoSub. The number is listed only so that the message has a name. For a su…",
-      "words": "subroutine write sub or function and call it by its"
+      "text": "A Return ran in QB mode, and no GoSub was waiting for it. This happens most often when the program runs on into the lines of a subroutine instead of jumping there with GoSub, for example when an End is missing before the first subroutine label. Each run of a procedure keeps its own list of open GoS…",
+      "words": "calls so sub does not go back to code that called file default dialect cannot use which wb4004 never raises error write or function call by name"
     },
     {
       "id": "rt-4",
@@ -10135,7 +10135,7 @@
       "kind": "section",
       "title": "Keywords",
       "text": "A keyword is a word that has a meaning in the language. Keywords are reserved, so a variable, a procedure, a class or a field cannot have the name of a keyword. Keywords are not case-sensitive: dim, DIM and Dim are the same word, and the IDE writes each keyword in the spelling of the table below. T…",
-      "words": "lists all 80 does support marked its entry compile errors differences explains it used for logical bitwise integers as binary operator andalso evaluate right operand when left one false giving parameter result type byref receives itself byval copy value call calling sub with statement form branch select catch clause try block runtime error an exception declaring const named constant continue going on next step do while loop ctype converting to data listing values read takes order array object directcast already else if no other applies elseif further condition end ending function stops program enum set integer eqv equivalence erase clearing exit leaving boolean finally always runs counted over items collection returns gosub subroutine return this version goto jump label conditional imp implication implements stating provides members interface import importing module inherits base input reading user types must provide comparing references isnot inequality let assignment optional line drawing screen first lineinput whole text into string me which current member mod remainder division mybase new creating constructor unary nothing holds option setting such explicit may be out orelse true preserve keeping redim changes size print writing property from statements changing restore moving position back start shared belongs static local keeps between calls increase stop normally then begins throw raising upper bound dimension catches exceptions trycast record fields typeof testing until at wend xor exclusive"
+      "words": "lists all 80 does support marked its entry compile errors differences explains it used for logical bitwise integers as binary operator andalso evaluate right operand when left one false giving parameter result type byref receives itself byval copy value call calling sub with statement form branch select catch clause try block runtime error an exception declaring const named constant continue going on next step do while loop ctype converting to data listing values read takes order array object directcast already else if no other applies elseif further condition end ending function stops program enum set integer eqv equivalence erase clearing exit leaving boolean finally always runs counted over items collection returns gosub subroutine return qb mode only goto jump label conditional imp implication implements stating provides members interface import importing module inherits base input reading user types must provide comparing references isnot inequality let assignment optional line drawing screen first lineinput whole text into string me which current member mod remainder division mybase new creating constructor unary nothing holds branches option setting such explicit may be out orelse true preserve keeping redim changes size print writing property from statements changing restore moving position back start shared belongs static local keeps between calls increase stop normally then begins throw raising upper bound dimension catches exceptions trycast record fields typeof testing until at wend xor exclusive"
     },
     {
       "id": "operators-keywords--contextual-words",
@@ -10151,7 +10151,7 @@
       "kind": "section",
       "title": "Words not supported in this version",
       "text": "WasBas reads the following words so that the program shows a clear message, and then it does not run that part of the program. Each one gives the compile error WB4001, is not supported in this version of WasBas, with the name of the feature. The words are not keywords, so a variable of the same nam…",
-      "words": "allowed except where statement starts word addressof event raiseevent withevents events handles structure module namespace using synclock friend shadows overloads writeonly notoverridable gosub on either metacommand $dialect qb for differences describes features differ from qbasic visual basic what to write their place"
+      "words": "allowed except where statement starts word addressof event raiseevent withevents events handles structure module namespace using synclock friend shadows overloads writeonly notoverridable gosub on work only qb mode which metacommand $dialect selects file default dialect them wb4004 differences describes features differ from qbasic visual basic what to write their place"
     },
     {
       "id": "operators-keywords--names",
@@ -10215,7 +10215,7 @@
       "kind": "section",
       "title": "Types and suffixes",
       "text": "QBasic gives a variable its type with a suffix on its name, such as % or $. WasBas does not. A variable gets its type with As, as in Visual Basic .NET. The suffixes %, &, ! and # remain on literals, where they set the type of a number, as types describes. QBasic uses suffixes such as % and $ on nam…",
-      "words": "names to give variables applies only is given string functions also accept alias str$ described reference entry str declared dim total wb4001 use except builtin place has defint similar statements which all that start letter no statement declare each structure booleans are numbers kept boolean converted values true false 0 1 programs const must remove declaration because keyword cannot be often keeps"
+      "words": "names to give variables applies only is given string functions also accept alias str$ described reference entry str file default dialect declared dim total wb4004 because belong qb mode use wb4001 except builtin place has defint similar statements which all that start letter work declare each structure booleans are numbers kept boolean converted values true false 0 1 programs const must remove declaration keyword cannot be no often keeps"
     },
     {
       "id": "differences--operators",
@@ -10238,8 +10238,8 @@
       "chapter": "differences",
       "kind": "section",
       "title": "Branching and error handling",
-      "text": "WasBas has no GoSub, no Return to a line, and no On ... GoTo. A subroutine is a Sub or a Function, and a choice between branches is a Select Case statement or an If block. The On Error and Resume statements are not supported either. Errors are handled with Try and Catch. QBasic has ON ERROR GOTO an…",
-      "words": "which run code at label after uses end instead handler of jump in continues program gives wb4001 does write as call it by name"
+      "text": "The default dialect has no GoSub, no Return to a line, and no On ... GoTo. A subroutine is a Sub or a Function, and a choice between branches is a Select Case statement or an If block. Errors are handled with Try and Catch instead of On Error and Resume. All of these QBasic statements work in QB mo…",
+      "words": "mode which run code at label after wasbas uses end handler not jump continues file gives wb4004 program does write as call it by name"
     },
     {
       "id": "differences--stop-and-end",
@@ -10302,8 +10302,8 @@
       "chapter": "differences",
       "kind": "section",
       "title": "Not supported in this version",
-      "text": "These features are read by the checker and reported with WB4001. The program stops at the compile error and does not run. Remove the feature or write its replacement from the list. Feature Diagnostic Use instead GoSub and Return to a line WB4001, GoSub A Sub or a Function On ... GoTo and On ... GoS…",
-      "words": "statement select case an if block resume try catch type suffix declared name such as dim total of except $ string builtin variable s assigning whole array another assignment for loop that copies elements initial value fixed size initializer assign after $dialect qb dialect metacommand addressof handles event raiseevent withevents word procedures class members using synclock plain statements object module namespace structure top level declarations friend shadows overloads notoverridable writeonly default access section errors describes other"
+      "text": "These features are read by the checker and reported with WB4001 or WB4004. The program stops at the compile error and does not run. Remove the feature or write its replacement from the list. The features reported with WB4004 work in QB mode, so '$DIALECT: QB on line 1 is the other way out for them.…",
+      "words": "diagnostic use instead gosub return to a sub function goto select case an if block resume try catch type suffix declared name such as dim total option base arrays that start index 0 of except $ string builtin variable s assigning whole array another assignment loop copies elements initial value fixed size initializer assign after addressof handles event raiseevent withevents word procedures class members using synclock plain statements object module namespace structure top level declarations friend shadows overloads notoverridable writeonly default access section errors describes"
     },
     {
       "id": "glossary",

@@ -328,7 +328,7 @@ language does not support is marked, and its entry in <a class="wbm-xref" href="
 </tr>
 <tr>
 <td><a class="wbm-xref" href="#ref-gosub" data-anchor="ref-gosub">GoSub</a></td>
-<td>A subroutine with a return. This version does not support it.</td>
+<td>A subroutine with a return, in QB mode only</td>
 </tr>
 <tr>
 <td><a class="wbm-xref" href="#ref-goto" data-anchor="ref-goto">GoTo</a></td>
@@ -416,7 +416,7 @@ language does not support is marked, and its entry in <a class="wbm-xref" href="
 </tr>
 <tr>
 <td><a class="wbm-xref" href="#ref-on" data-anchor="ref-on">On</a></td>
-<td>The <code>On ... GoTo</code> form of a branch. This version does not support it.</td>
+<td>The <code>On ... GoTo</code>, <code>On ... GoSub</code> and <code>On Error</code> branches, in QB mode only</td>
 </tr>
 <tr>
 <td><a class="wbm-xref" href="#ref-operator" data-anchor="ref-operator">Operator</a></td>
@@ -661,8 +661,9 @@ word.</p>
 </tr>
 </tbody>
 </table></div>
-<p>The keywords <a class="wbm-xref" href="#ref-gosub" data-anchor="ref-gosub">GoSub</a> and <a class="wbm-xref" href="#ref-on" data-anchor="ref-on">On</a> are not supported either, and so is the metacommand <code>$DIALECT QB</code>. The error for each
-is WB4001. <a class="wbm-xref" href="#differences" data-anchor="differences">differences</a> describes the features that differ from QBasic and Visual Basic, and what to write in
+<p>The keywords <a class="wbm-xref" href="#ref-gosub" data-anchor="ref-gosub">GoSub</a> and <a class="wbm-xref" href="#ref-on" data-anchor="ref-on">On</a> work only in QB mode, which the metacommand <code>'$DIALECT: QB</code> selects. In a file of the
+default dialect, each of them is WB4004. <a class="wbm-xref" href="#differences" data-anchor="differences">differences</a> describes the features that differ from QBasic and Visual
+Basic, and what to write in
 their place.</p>
 <h2 id="operators-keywords--names">Names</h2>
 <p>A name starts with a letter, and then it may contain letters, digits and the underscore. A name of a variable may end

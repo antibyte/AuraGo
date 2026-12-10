@@ -203,14 +203,15 @@ The fields have these meanings:
 - `options.checked` turns on integer overflow checks, so that an overflow stops the program with error 6. Its default is
   false, and the program then wraps around as described in [[math]].
 - `options.explicit` requires every name to be declared before use. Its default is true.
-- `dialect` selects a language dialect. Only the default dialect is supported, and `"qb"` gives error WB4001.
+- `dialect` selects the dialect of the files that do not start with a `'$DIALECT` line. `"qb"` selects QB mode, and
+  `"modern"` the default dialect. Without the field, the default dialect applies.
 
 A field that WasBas does not know gives the warning WB6003, and the program still runs. A project may contain at most 200
 `.bas` files, which gives error WB5005 beyond that count, and its sources may not exceed 2 MiB in total.
 
 > [!QBASIC]
-> QBASIC programs use `On Error` and `Resume` for error handling, and WasBas does not support them. Use `Try` and `Catch`,
-> as chapter [[errors]] shows.
+> QBASIC programs use `On Error` and `Resume` for error handling. They work in QB mode, which the field `dialect` or a
+> `'$DIALECT: QB` line selects. In the default dialect, use `Try` and `Catch`, as chapter [[errors]] shows.
 
 ## Prelude modules
 

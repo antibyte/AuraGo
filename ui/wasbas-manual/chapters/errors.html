@@ -26,7 +26,7 @@ catches with <code>Try</code>. Exceptions are the subject of chapter <a class="w
 <tr>
 <td><a class="wbm-xref" href="#rt-3" data-anchor="rt-3">3</a></td>
 <td>Return without GoSub</td>
-<td>never raised: <code>GoSub</code> is not supported (<a class="wbm-xref" href="#wb-4001" data-anchor="wb-4001">WB4001</a>), so the number only keeps the classic table complete</td>
+<td>a <code>Return</code> in QB mode with no <code>GoSub</code> waiting for it</td>
 </tr>
 <tr>
 <td><a class="wbm-xref" href="#rt-4" data-anchor="rt-4">4</a></td>
@@ -328,8 +328,8 @@ an integer overflow wraps around unless <code>Option Checked On</code> is set. C
 would matter.</p>
 <p>The fourth mistake is trying to catch a stack overflow or a time limit. Such an error cannot be caught, so the fix is to
 prevent it: avoid unbounded recursion, and check the size of input before a long loop.</p>
-<p>Programs written for the QBASIC dialect use <code>On Error</code> and <code>Resume</code>. WasBas does not support them, and a program that
-selects the QB dialect gives error WB4001.</p>
+<p>Programs written for the QBASIC dialect use <code>On Error</code> and <code>Resume</code>. They work only in QB mode, which <code>'$DIALECT: QB</code> on
+line 1 selects. In a file of the default dialect, <code>On Error</code> is error WB4004, and <code>Try</code> and <code>Catch</code> handle the errors.</p>
 <h2 id="errors--summary">Summary</h2>
 <ul>
 <li>Compile errors are WB codes and stop the program before it runs. Runtime errors have numbers and stop it while it runs.</li>
