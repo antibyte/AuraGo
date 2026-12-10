@@ -2086,6 +2086,18 @@ async function p4I18nKeys() {
     }
 }
 
+async function p4Css() {
+    const css = p4Fs.readFileSync('ui/css/desktop-app-synth-studio-sid.css', 'utf8').replace(/\r\n/g, '\n');
+    const start = css.indexOf('/* ---- plan 4: player ---- */');
+    const end = css.indexOf('/* ---- plan 6: menus ---- */');
+    p4Assert.ok(start >= 0 && end > start, 'plan 2b section headers');
+    const part = css.slice(start, end);
+    for (const sel of ['.ss-sd-player {', '.ss-sd-pl-main {', '.ss-sd-pl-item {', '.ss-sd-pl-mute[aria-pressed="true"]', '.ss-sd-pl-list[hidden]', '.ss-sd-pl-key[hidden]', '.ss-sd-pl-note[hidden]', '.ss-sd-player[data-sd-drop="1"]']) {
+        p4Assert.ok(part.includes(sel), 'plan 4 CSS lacks ' + sel);
+    }
+    p4Assert.ok(!/\.cc-/.test(part), 'plan 4 CSS uses ss-sd-* classes only');
+}
+
 async function p4Player() {
     await p4LibraryHelpers();
     await p4FilesContract();
@@ -2093,6 +2105,7 @@ async function p4Player() {
     await p4PlayerHelpers();
     await p4Wiring();
     await p4I18nKeys();
+    await p4Css();
     // p4 checks end
 }
 
