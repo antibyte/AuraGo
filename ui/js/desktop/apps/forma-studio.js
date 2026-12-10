@@ -49,9 +49,15 @@
             ['provider_unavailable', t('forma.error.provider_unavailable')],
             ['model_response_invalid', t('forma.error.model_response_invalid')],
             ['model_request_failed', t('forma.error.model_request_failed')],
-            ['model_limit', t('forma.error.model_limit')]
+            ['model_limit', t('forma.error.model_limit')],
+            ['rotate_unsupported', t('forma.error.rotate_unsupported')]
         ]);
         const button = (action, label, classes = '') => `<button type="button" class="${classes}" data-forma-action="${action}">${esc(label)}</button>`;
+        const turnButtons = ['x', 'y', 'z'].flatMap(axis => [-90, 90].map(degrees => {
+            const turn = (degrees > 0 ? '+' : '−') + '90';
+            return `<button type="button" data-forma-action="rotate" data-forma-axis="${axis}" data-forma-degrees="${degrees}"
+                aria-label="${esc(t('forma.rotate_axis', { axis: axis.toUpperCase(), degrees: turn }))}">${axis.toUpperCase()} ${turn}°</button>`;
+        })).join('');
 
         container.innerHTML = `<section class="forma-studio">
             <header class="forma-toolbar">
@@ -100,6 +106,10 @@
                         ${button('frame', t('forma.frame'))}
                         ${button('grid', t('forma.grid'))}
                         ${button('wireframe', t('forma.wireframe'))}
+                        <details class="forma-rotate" data-forma-rotate>
+                            <summary>${esc(t('forma.rotate'))}</summary>
+                            <div role="group" aria-label="${esc(t('forma.rotate'))}">${turnButtons}</div>
+                        </details>
                     </div>
                     <div class="forma-info">
                         <dl data-forma-inspection hidden></dl>
@@ -174,6 +184,10 @@
             find('more').hidden = !current || !write;
             action('restore').hidden = !model || current || draftSequence > 0;
             action('restore').disabled = !write;
+            // A turn needs the saved current revision; a live draft stays untouched.
+            const rotate = find('rotate');
+            rotate.hidden = !model;
+            for (const item of rotate.querySelectorAll('button')) item.disabled = !current || !write;
             action('cancel-job').hidden = !jobID;
             action('cancel-job').disabled = busy;
             find('progress').hidden = !jobID;
@@ -669,6 +683,18 @@
             frame: () => viewer?.showView(view),
             grid: () => { grid = !grid; viewer?.setGrid(grid); action('grid').setAttribute('aria-pressed', String(grid)); },
             wireframe: () => { wireframe = !wireframe; viewer?.setWireframe(wireframe); action('wireframe').setAttribute('aria-pressed', String(wireframe)); },
+            rotate: async control => {
+                const target = model;
+                if (!target || !writable()) return;
+                const result = await mutate(() => request(modelPath(target.id) + '/rotate', {
+                    method: 'POST',
+                    body: { revision: target.revision, axis: control.dataset.formaAxis, degrees: Number(control.dataset.formaDegrees) }
+                }));
+                if (signal.aborted || !result) return;
+                if (model === target) showModel(result);
+                say(t('forma.rotated', { number: result.revision }));
+                void readLibrary();
+            },
             'cancel-job': async () => {
                 const id = jobID;
                 const job = await mutate(() => request('/jobs/' + encodeURIComponent(id), { method: 'DELETE' }));
@@ -690,8 +716,9 @@
             if (item) { void openModel(item.dataset.formaId); return; }
             const control = event.target.closest('[data-forma-action]');
             if (!control || control.disabled) return;
-            if (control.closest('details')) find('more').open = false;
-            Promise.resolve().then(() => handlers[control.dataset.formaAction]())
+            const menu = control.closest('details');
+            if (menu) menu.open = false;
+            Promise.resolve().then(() => handlers[control.dataset.formaAction](control))
                 .catch(error => say(errorText(error), 'error'));
         }, { signal });
         document.addEventListener('aurago:desktop-policy', event => {

@@ -38,6 +38,11 @@
   fails. Dispose observers, controls, scene assets and the renderer on library
   selection change or window close. Reopening resumes observation by the stored
   job ID without resubmitting its prompt.
+- The view tools own a **Rotate** popover with ±90° turns about X, Y and Z.
+  Each turn posts the pinned current revision to `/models/{id}/rotate`, shows
+  the returned revision and refreshes the library. Keep it disabled for a live
+  draft, a historical revision and a read-only desktop, and translate
+  `rotate_unsupported` with its own locale string.
 - Translate known generation errors by API code and use the server message for
   other codes. Append unique inspection diagnostics as text. A terminal
   failure reports its reason once.
@@ -6567,9 +6572,10 @@ registration lives in `internal/desktop/types.go`.
 - Keep System World's data, HUD, scene, life, navigation, hologram, atmosphere,
   drones, audio and lifecycle in their owned files. Do not merge renderer
   dependencies or data polling into the Desktop shell.
-- Keep OpenSCAD split across `openscad.js`, `openscad-editor.js`, and
-  `openscad-defines.js`; do not fold the CodeMirror editor or defines slider
-  logic into the main app file.
+- Keep OpenSCAD split across `openscad.js`, `openscad-editor.js`,
+  `openscad-language.js`, and `openscad-defines.js`; do not fold the CodeMirror
+  editor, the SCAD language support or defines slider logic into the main app
+  file. Load order in `module-loader.js`: defines, language, editor, app.
 - Keep Homepage Studio split across `homepage-studio.js`,
   `homepage-studio-preview.js`, `homepage-studio-sites.js`, and
   `homepage-studio-history.js`; do not fold the preview chrome, sites, or
@@ -7404,12 +7410,24 @@ registration lives in `internal/desktop/types.go`.
 - `sysworld-sound-recordings.js` - The six CC0 ambience loops and the two CC0 one-shot recordings (`tram`, `steps`): loaded on the first frame while the sound runs, level laws by zone, wind, daylight and weather; silent on failure.
 - `sysworld-voice.js` - Transient TTS phrase playback, spatial echo/reverb and cancellation.
   These modules need no additional child DOX.
-- `openscad-editor.js` - CodeMirror editor integration for SCAD source with
-  syntax highlighting (using javascript()), error line highlighting, fallback
-  textarea, and `revealLine(line)` for jumping to an issue. Exposes
+- `openscad-editor.js` - CodeMirror editor integration for SCAD source: the
+  editor shell with find bar and status bar (cursor position, selection, line
+  and issue counts, undo/redo, comment toggle, word wrap, font size), line
+  decorations plus a gutter marker and hover tooltip for compiler issues,
+  code folding, completion, a `textarea` fallback with Tab and comment support,
+  and `revealLine(line)` for jumping to an issue. Ctrl/Cmd+Enter is swallowed so
+  the app's render shortcut never inserts a blank line. Exposes
   `window.OpenSCADEditor { create, parse, revealLine }`. The `parse` function
   extracts line-numbered errors from OpenSCAD stderr output. No child DOX
   file needed.
+- `openscad-language.js` - OpenSCAD language support for that editor, loaded
+  before it: a streaming tokenizer (keywords, built-ins, special variables,
+  strings, numbers, comments, operators), token decorations that reuse the
+  app's `.tok-*` palette, completion data with snippets plus document symbols
+  scanned from the model, and brace-block folding. It never imports CodeMirror
+  itself; the editor hands it the loaded bundle. Exposes
+  `window.OpenSCADLanguage { create, completionSource, collectSymbols,
+  findFold }`. No child DOX file needed.
 - `openscad-defines.js` - Parametric define slider panel: parses name=value
   pairs, renders numeric values as range sliders (with negative-value support)
   plus number inputs, text values as plain inputs, and per-row reset/remove

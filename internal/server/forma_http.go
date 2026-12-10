@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"mime"
 	"net"
@@ -17,6 +18,7 @@ import (
 	"aurago/internal/budget"
 	"aurago/internal/config"
 	"aurago/internal/forma"
+	"aurago/internal/security"
 )
 
 var errFormaRequest = errors.New("invalid Forma request")
@@ -39,6 +41,8 @@ func formaError(err error) (int, string, string) {
 		return http.StatusNotFound, "not_found", "The Forma model or revision was not found."
 	case errors.Is(err, forma.ErrConflict):
 		return http.StatusConflict, "revision_conflict", "The model changed. Reload the latest revision and retry."
+	case errors.Is(err, forma.ErrRotateUnsupported):
+		return http.StatusUnprocessableEntity, "rotate_unsupported", "This model cannot be rotated as a whole."
 	case errors.Is(err, forma.ErrInvalidSource):
 		return http.StatusUnprocessableEntity, "invalid_source", "Forma could not build the source."
 	case errors.Is(err, budget.ErrCompletionBudgetBlocked):
@@ -76,7 +80,7 @@ func writeFormaJSON(w http.ResponseWriter, status int, value any) {
 func writeFormaError(w http.ResponseWriter, err error, inspection *forma.Inspection) {
 	status, code, message := formaError(err)
 	result := map[string]any{"code": code, "error": message}
-	if inspection != nil && (code == "invalid_source" || code == "resource_limit") {
+	if inspection != nil && (code == "invalid_source" || code == "resource_limit" || code == "rotate_unsupported") {
 		result["inspection"] = inspection
 	}
 	writeFormaJSON(w, status, result)
@@ -202,6 +206,7 @@ func (s *Server) registerFormaRoutes(mux *http.ServeMux) {
 	write("DELETE /api/forma/models/{id}", s.handleFormaDelete)
 	route("GET /api/forma/models/{id}/revisions", s.handleFormaHistory)
 	write("POST /api/forma/models/{id}/restore", s.handleFormaRestore)
+	write("POST /api/forma/models/{id}/rotate", s.handleFormaRotate)
 	route("GET /api/forma/models/{id}/artifacts/{format}", s.handleFormaDownload)
 	write("POST /api/forma/models/{id}/save", s.handleFormaDesktopSave)
 	write("POST /api/forma/jobs", s.handleFormaJobStart)
@@ -442,6 +447,62 @@ func (s *Server) handleFormaRestore(w http.ResponseWriter, r *http.Request) {
 	s.mutateFormaRevision(w, r, func(acc formaAccess) (any, error) {
 		return acc.library.Restore(r.Context(), formaOwnerScope, r.PathValue("id"), body.TargetRevision, body.Revision)
 	})
+}
+
+// handleFormaRotate turns the current revision as a whole and publishes the
+// result as a new revision. The stored source builds, so only a scene that
+// keeps every part and reaches the rotated bounds may be saved.
+func (s *Server) handleFormaRotate(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Revision int    `json:"revision"`
+		Axis     string `json:"axis"`
+		Degrees  int    `json:"degrees"`
+	}
+	if !decodeFormaRequest(w, r, &body) {
+		return
+	}
+	ctx := r.Context()
+	acc, err := s.openForma(ctx, formaStudio, true)
+	if err != nil {
+		writeFormaError(w, err, nil)
+		return
+	}
+	current, err := acc.library.Get(ctx, formaOwnerScope, r.PathValue("id"), 0)
+	if err != nil {
+		writeFormaError(w, err, nil)
+		return
+	}
+	if body.Revision < 1 || current.Revision != body.Revision {
+		writeFormaError(w, forma.ErrConflict, nil)
+		return
+	}
+	source, err := forma.RotateSource(current.Source, current.Inspection, body.Axis, body.Degrees)
+	if err != nil {
+		writeFormaError(w, err, nil)
+		return
+	}
+	if security.Scrub(source) != source {
+		writeFormaError(w, errFormaRequest, nil)
+		return
+	}
+	build, err := acc.engine.Build(ctx, source)
+	if err != nil {
+		if errors.Is(err, forma.ErrInvalidSource) || errors.Is(err, forma.ErrLimit) {
+			err = fmt.Errorf("%w: %v", forma.ErrRotateUnsupported, err)
+		}
+		writeFormaError(w, err, &build.Inspection)
+		return
+	}
+	if err := forma.VerifyRotation(current.Inspection, build.Inspection, body.Axis, body.Degrees); err != nil {
+		writeFormaError(w, err, &build.Inspection)
+		return
+	}
+	model, err := acc.save(ctx, forma.SaveRequest{ID: current.ID, ExpectedRevision: current.Revision, Source: source, Build: build})
+	if err != nil {
+		writeFormaError(w, err, nil)
+		return
+	}
+	writeFormaJSON(w, http.StatusOK, model)
 }
 
 func (s *Server) mutateFormaRevision(w http.ResponseWriter, r *http.Request, mutate func(formaAccess) (any, error)) {

@@ -138,6 +138,18 @@ back_right = box(4, 4, 44) | move(28, 19, 22) | color(0.24, 0.18, 0.14)`
 					return
 				}
 				send(model(int(current.Add(1))))
+			case "POST /api/forma/models/test-table/rotate":
+				var body struct {
+					Revision int
+					Axis     string
+					Degrees  int
+				}
+				if json.NewDecoder(r.Body).Decode(&body) != nil || body.Revision != int(current.Load()) ||
+					body.Axis != "y" || body.Degrees != 90 {
+					http.Error(w, "wrong rotation", http.StatusBadRequest)
+					return
+				}
+				send(model(int(current.Add(1))))
 			case "POST /api/forma/models/test-table/save":
 				var body struct{ Format, Directory string }
 				if json.NewDecoder(r.Body).Decode(&body) != nil || body.Format != "3mf" || body.Directory != "Desktop" {
@@ -351,8 +363,9 @@ back_right = box(4, 4, 44) | move(28, 19, 22) | color(0.24, 0.18, 0.14)`
 	page.MustEval(`() => { window.liveFormaCanvas = document.querySelector('.forma-viewport canvas'); }`)
 	page.MustElement(`[data-forma-action="wireframe"]`).MustClick()
 	if !page.MustEval(`() => ['export', 'open-layerling', 'open-layerling-parts'].every(action =>
-		document.querySelector('[data-forma-action="' + action + '"]').disabled)`).Bool() {
-		t.Fatal("Forma allowed export or Layerling import of a live draft")
+		document.querySelector('[data-forma-action="' + action + '"]').disabled) &&
+		[...document.querySelectorAll('[data-forma-action="rotate"]')].every(button => button.disabled)`).Bool() {
+		t.Fatal("Forma allowed export, Layerling import or a rotation of a live draft")
 	}
 	repairing.Store(true)
 	page.MustWait(`() => document.querySelector('[data-forma-status]').textContent === 'Geometrie wird erstellt …'`)
@@ -415,6 +428,21 @@ back_right = box(4, 4, 44) | move(28, 19, 22) | color(0.24, 0.18, 0.14)`
 	page.MustElement(`[data-forma-dialog] input[name="name"]`).MustSelectAllText().MustInput("Beistelltisch Studie")
 	page.MustElement(`[data-forma-dialog] [type="submit"]`).MustClick()
 	page.MustWait(`() => document.querySelector('[data-forma-name]').textContent === 'Beistelltisch Studie'`)
+	page.MustWait(`() => {
+		const button = document.querySelector('[data-forma-action="rotate"][data-forma-axis="y"][data-forma-degrees="90"]');
+		return !!button && !button.disabled && !document.querySelector('.forma-view-tools').hidden;
+	}`)
+	page.MustElement(`[data-forma-rotate] summary`).MustClick()
+	if dir := os.Getenv("AURAGO_BROWSER_ARTIFACT_DIR"); dir != "" {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		page.MustScreenshot(filepath.Join(dir, "forma-studio-rotate.png"))
+	}
+	page.MustElement(`[data-forma-action="rotate"][data-forma-axis="y"][data-forma-degrees="90"]`).MustClick()
+	page.MustWait(`() => document.querySelector('[data-forma-revision]').textContent === 'Revision 5' &&
+		document.querySelector('[data-forma-status]').textContent === 'Modell gedreht · Revision 5' &&
+		!document.querySelector('[data-forma-rotate]').open`)
 	page.MustElement(`[data-forma-more] summary`).MustClick()
 	page.MustElement(`[data-forma-action="delete"]`).MustClick()
 	page.MustElement(`.vd-modal [type="submit"]`).MustClick()

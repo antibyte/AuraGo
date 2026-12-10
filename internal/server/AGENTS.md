@@ -669,6 +669,12 @@ Server-owned HTTP and cross-component integration contracts.
   variant carries the selected revision's part colors and accepts paired
   `max_width` and `max_depth` in millimetres. Return the actual assembly
   factor in `X-Forma-Fit-Scale`. Ordinary downloads preserve source units.
+- `POST /api/forma/models/{id}/rotate` takes `revision`, `axis` and `degrees`,
+  turns the current revision as a whole and publishes the rebuilt scene as the
+  next revision. It refuses a stale revision, a free angle and any scene that
+  cannot be turned (`rotate_unsupported`, 422) and never saves a partially
+  rotated model. The rotated source stays the editable source of that
+  revision, so later edits keep the orientation.
 
 - `forma_runtime.go` opens the bounded Forma engine and the protected library
   on first authorized use. `config.FormaDBPath` registers `forma.db` in the

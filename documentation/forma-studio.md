@@ -61,6 +61,19 @@ Ask Forma to colour parts by name or purpose, for example "Make the body
 dark blue, the tyres black and the rims silver." Ask for a change on the
 existing model to create a revised version with those colours.
 
+## Turn a model
+
+A generated model is sometimes oriented wrongly, for example a car lying on
+its side. Open **Rotate** in the view toolbar and turn the model by 90° about
+the X, Y or Z axis. Forma rebuilds the model and saves the result as a new
+revision; the previous revision stays in the history and can be restored.
+
+A turn pivots on the centre of the model's bounding box, so the model keeps
+its place, parts, materials and groups. Turning needs the saved current
+revision and write access. A model built from instances cannot be turned as a
+whole; ask for a new orientation instead. Exports, Layerling, Game Maker and
+Storymaker use the turned revision.
+
 ## Work with a model
 
 1. Start a new model. Include dimensions, units, materials and the intended

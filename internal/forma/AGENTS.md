@@ -34,6 +34,15 @@ for the source pin and distribution terms.
   successful build of the exact source. The SQLite schema stores SHA-256
   checksums for source, inspection, GLB and PNG. Read artifacts through their
   checked API. PNG-only reads verify the image without loading the GLB.
+- `RotateSource` turns a whole scene by appending one reassignment per exported
+  part (`name = name | move(-p) | rot(...) | move(p)`) and pivots on the centre
+  of its bounds. Only quarter turns within ±360 degrees are accepted. The axis
+  is the exported Y-up scene axis (scene X is source X, scene Y is source Z,
+  scene Z is the negative source Y), and the pivot is converted with the
+  inspected unit. `VerifyRotation` gates every published turn: the rebuilt
+  scene must keep all part names and triangle counts and reach exactly the
+  rotated bounds. A scene built from `inst()` instances cannot be turned and
+  fails with `ErrRotateUnsupported`.
 - Save, rename, delete and restore use a compare-and-swap revision. All rows
   for a write change in one transaction. Rename and restore append immutable
   version records using a previously verified build. Deletion removes the
@@ -50,7 +59,7 @@ gzip and require no npm, Rust or external engine.
 - `python scripts/build-forma.py --check`
 - `go test ./internal/forma` runs the real scene/print exports, diagnostics,
   cancellation and isolation, persistence, conflicting saves, rollback,
-  restore, checksum and delete checks.
+  restore, checksum, delete and whole-scene rotation checks.
 
 ## Child DOX Index
 

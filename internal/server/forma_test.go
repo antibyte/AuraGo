@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -282,6 +283,90 @@ func TestFormaStudioRejectsPublicationAfterStopOrRevocation(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestFormaRotatePublishesTurnedRevision(t *testing.T) {
+	s := formaTestServer(t, true)
+	ctx := t.Context()
+	acc, err := s.openForma(ctx, formaStudio, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const source = `units("cm")
+top = box(64, 46, 3) | move(0, 0, 45) | color(0.66, 0.39, 0.22)
+leg = box(4, 4, 44) | move(-28, -19, 22) | color(0.24, 0.18, 0.14)`
+	model, _, err := acc.buildAndSave(ctx, "", 0, "Table", source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mux := http.NewServeMux()
+	s.registerFormaRoutes(mux)
+	path := "/api/forma/models/" + model.ID + "/rotate"
+
+	// A stale revision, an unknown axis and a free angle never reach the engine.
+	formaTestHTTP(t, mux, "POST", path, `{"revision":2,"axis":"y","degrees":90}`, http.StatusConflict)
+	formaTestHTTP(t, mux, "POST", path, `{"revision":1,"axis":"w","degrees":90}`, http.StatusBadRequest)
+	formaTestHTTP(t, mux, "POST", path, `{"revision":1,"axis":"y","degrees":45}`, http.StatusBadRequest)
+
+	w := formaTestHTTP(t, mux, "POST", path, `{"revision":1,"axis":"x","degrees":90}`, http.StatusOK)
+	var rotated forma.Revision
+	if err := json.Unmarshal(w.Body.Bytes(), &rotated); err != nil || rotated.Revision != 2 || rotated.Name != "Table" {
+		t.Fatalf("rotation did not publish revision 2: %s (%v)", w.Body, err)
+	}
+	if !strings.Contains(rotated.Source, "top = top | move(") || !strings.Contains(rotated.Source, "leg = leg | move(") ||
+		!strings.Contains(rotated.Source, "rot(90, 0, 0)") {
+		t.Fatalf("rotated source lost a part or the turn: %q", rotated.Source)
+	}
+	// The saved revision keeps the name and turns every part about the centre.
+	original, err := acc.library.Get(ctx, formaOwnerScope, model.ID, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := forma.VerifyRotation(original.Inspection, rotated.Inspection, "x", 90); err != nil {
+		t.Fatalf("published revision is not the rotated original: %v", err)
+	}
+	// A quarter turn about the viewer's X axis swaps the upright and depth extents.
+	extent := func(bounds [2][3]float64, axis int) float64 { return bounds[1][axis] - bounds[0][axis] }
+	if math.Abs(extent(rotated.Inspection.Bounds, 1)-extent(original.Inspection.Bounds, 2)) > 1e-6 ||
+		math.Abs(extent(rotated.Inspection.Bounds, 2)-extent(original.Inspection.Bounds, 1)) > 1e-6 {
+		t.Fatalf("turning about X did not swap the Y and Z extents: %v, was %v", rotated.Inspection.Bounds, original.Inspection.Bounds)
+	}
+	// The new head serves its own artifacts, and the previous revision stays.
+	served := formaTestHTTP(t, mux, "GET", "/api/forma/models/"+model.ID+"/artifacts/glb?revision=2", "", http.StatusOK)
+	if !strings.HasPrefix(served.Body.String(), "glTF") {
+		t.Fatalf("rotated revision has no GLB: %q", served.Body.String()[:16])
+	}
+	formaTestHTTP(t, mux, "GET", "/api/forma/models/"+model.ID+"/artifacts/forma?revision=1", "", http.StatusOK)
+	formaTestHTTP(t, mux, "POST", path, `{"revision":1,"axis":"y","degrees":90}`, http.StatusConflict)
+}
+
+func TestFormaRotateRefusesInstancedScene(t *testing.T) {
+	s := formaTestServer(t, true)
+	ctx := t.Context()
+	acc, err := s.openForma(ctx, formaStudio, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	model, _, err := acc.buildAndSave(ctx, "", 0, "Bars", `units("m")
+p = box(1, 1, 1)
+bar = inst(p, at=[(0, 0, 0), (3, 0, 0)])`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mux := http.NewServeMux()
+	s.registerFormaRoutes(mux)
+	w := formaTestHTTP(t, mux, "POST", "/api/forma/models/"+model.ID+"/rotate",
+		`{"revision":1,"axis":"y","degrees":90}`, http.StatusUnprocessableEntity)
+	if !strings.Contains(w.Body.String(), "rotate_unsupported") {
+		t.Fatalf("instanced scene was not refused with its own code: %s", w.Body)
+	}
+	stored, err := acc.library.Get(ctx, formaOwnerScope, model.ID, 0)
+	if err != nil || stored.Revision != 1 || stored.Source != model.Source {
+		t.Fatalf("refused rotation changed the library: %+v (%v)", stored, err)
+	}
+	formaTestUpdate(s, func(cfg *config.Config) { cfg.Forma.ReadOnly = true })
+	formaTestHTTP(t, mux, "POST", "/api/forma/models/"+model.ID+"/rotate",
+		`{"revision":1,"axis":"y","degrees":90}`, http.StatusForbidden)
 }
 
 func TestFormaHTTPTrustBoundary(t *testing.T) {

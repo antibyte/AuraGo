@@ -189,6 +189,12 @@ body[data-scheme="light"] .forma-empty { color: #293948; }
     background: var(--forma-bar);
 }
 .forma-studio .forma-view-tools select { width: auto; max-width: 100%; }
+/* The turn buttons join the toolbar row instead of floating, so a narrow
+   window can never clip them. */
+.forma-view-tools details { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.forma-view-tools summary { display: list-item; white-space: nowrap; }
+.forma-rotate div { display: flex; flex-wrap: wrap; gap: 4px; }
+.forma-rotate button { min-width: 74px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 .forma-info {
     display: flex;
