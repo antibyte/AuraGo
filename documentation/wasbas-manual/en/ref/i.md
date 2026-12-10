@@ -576,6 +576,8 @@ A 32-bit whole number. Its values run from -2147483648 to 2147483647. A new `Int
   gives warning WB3101. [[CInt]] does the same conversion on purpose.
 - A whole-number literal is an `Integer` when it fits, and a [[Long]] otherwise. The other types are described in
   [[types]].
+- In QB mode, `INTEGER` and the suffix `%` mean a 16-bit [[Short]], and `LONG` and the suffix `&` mean this `Integer`.
+  QB programs run with `Option Checked On`, so an overflow raises error 6.
 
 #### Example
 ```basic

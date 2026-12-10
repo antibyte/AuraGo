@@ -1,8 +1,9 @@
 <article class="wbm-chapter" data-chapter="reference-r" data-part="reference">
-<header class="wbm-chapter-head"><p class="wbm-chapter-label">Reference R</p><h1 id="reference-r">Randomize to RuntimeError</h1><p class="wbm-chapter-summary">The entries from Randomize to RuntimeError, covering random numbers, DATA reading, array resizing, returns, strings, colours and the runtime error class.</p></header>
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Reference R</p><h1 id="reference-r">Randomize to RuntimeError</h1><p class="wbm-chapter-summary">The entries from Randomize to RuntimeError, covering random numbers, DATA reading, array resizing, Resume, returns, strings, colours and the runtime error class.</p></header>
 <p>This part of the reference covers the entries whose names run from Randomize to RuntimeError. It includes the random
-number functions, the <code>Read</code> and <code>Restore</code> pair that reads <code>Data</code> items, <code>ReDim</code>, the <code>Return</code> statement, the string
-functions <code>Replace</code>, <code>Right</code> and <code>RTrim</code>, the colour function <code>RGB</code>, and the <code>RuntimeError</code> class that a <code>Catch</code> receives.</p>
+number functions, the <code>Read</code> and <code>Restore</code> pair that reads <code>Data</code> items, <code>ReDim</code>, the <code>Resume</code> statement of QB mode,
+the <code>Return</code> statement, the string functions <code>Replace</code>, <code>Right</code> and <code>RTrim</code>, the colour function <code>RGB</code>, and the
+<code>RuntimeError</code> class that a <code>Catch</code> receives.</p>
 <section class="wbm-entry" data-anchor="ref-randomize">
 <h2 id="ref-randomize">Randomize</h2>
 <div class="wbm-sig">
@@ -274,6 +275,63 @@ after <em>label</em>.</p>
 <h4 id="ref-restore--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-read" data-anchor="ref-read">Read</a> · <a class="wbm-xref" href="#ref-data" data-anchor="ref-data">Data</a> · <a class="wbm-xref" href="#ref-goto" data-anchor="ref-goto">GoTo</a></p>
 </section>
+<section class="wbm-entry" data-anchor="ref-resume">
+<h2 id="ref-resume">Resume</h2>
+<p><em>Statement</em></p>
+<pre class="wbm-syntax">Resume
+Resume Next
+Resume <var>label</var></pre>
+<p>In QB mode, ends an error handler and goes on with the program:</p>
+<ul>
+<li><code>Resume</code> runs the failing statement again;</li>
+<li><code>Resume Next</code> goes on with the statement after it;</li>
+<li><code>Resume label</code> continues at <em>label</em>.</li>
+</ul>
+<h4 id="ref-resume--parameters">Parameters</h4>
+<ul>
+<li><em>label</em> — a line label or line number in the same procedure. <code>Resume 0</code> is the same as <code>Resume</code>.</li>
+</ul>
+<h4 id="ref-resume--errors">Errors</h4>
+<ul>
+<li>Compile error WB2405 when the procedure has no <code>On Error</code> statement.</li>
+<li>Runtime error rt20 (Resume without error) when a <code>Resume</code> runs while no error is being handled.</li>
+</ul>
+<h4 id="ref-resume--remarks">Remarks</h4>
+<ul>
+<li><code>Resume</code> suits an error whose cause the handler can fix, as the example shows. Without a fix, the statement fails
+again and the handler runs again.</li>
+<li>When the error happened in a <code>SUB</code> without its own handler, the failing statement is the call of that <code>SUB</code>.</li>
+<li><a class="wbm-xref" href="#ref-on" data-anchor="ref-on">On</a> names the handler, <a class="wbm-xref" href="#ref-erl" data-anchor="ref-erl">Erl</a> gives the line number, and <a class="wbm-xref" href="#ref-error" data-anchor="ref-error">Error</a> raises an error on purpose.</li>
+<li>In the default dialect, <code>Try</code> and <code>Catch</code> handle errors. See <a class="wbm-xref" href="#ref-try" data-anchor="ref-try">Try</a>.</li>
+</ul>
+<h4 id="ref-resume--example">Example</h4>
+<figure class="wbm-example" data-example="reference-r-8" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example R.8</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
+<span class="hl-com">' RESUME runs the failing statement again after the handler fixed its cause</span>
+<span class="hl-kw">ON</span> ERROR <span class="hl-kw">GOTO</span> <span class="hl-fn">Fix</span>
+d% <span class="hl-op">=</span> <span class="hl-num">0</span>
+q% <span class="hl-op">=</span> <span class="hl-num">100</span> <span class="hl-op">\</span> d%
+<span class="hl-kw">PRINT</span> <span class="hl-str">&quot;q is &quot;</span> <span class="hl-op">+</span> <span class="hl-fn">LTRIM$</span>(<span class="hl-fn">STR$</span>(q%))
+<span class="hl-kw">END</span>
+<span class="hl-fn">Fix</span>:
+<span class="hl-kw">PRINT</span> <span class="hl-str">&quot;fixing error &quot;</span> <span class="hl-op">+</span> <span class="hl-fn">LTRIM$</span>(<span class="hl-fn">STR$</span>(ERR))
+d% <span class="hl-op">=</span> <span class="hl-num">4</span>
+RESUME</code></pre>
+<pre class="wbm-output">fixing error 11
+q is 25</pre>
+</figure>
+<figure class="wbm-example" data-example="reference-r-9" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example R.9</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
+<span class="hl-com">' RESUME needs an ON ERROR statement in the same procedure</span>
+<span class="hl-kw">PRINT</span> <span class="hl-str">&quot;start&quot;</span>
+RESUME <span class="hl-kw">NEXT</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2405</code>.</p>
+</figure>
+<h4 id="ref-resume--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-on" data-anchor="ref-on">On</a> · <a class="wbm-xref" href="#ref-erl" data-anchor="ref-erl">Erl</a> · <a class="wbm-xref" href="#ref-error" data-anchor="ref-error">Error</a> · <a class="wbm-xref" href="#ref-try" data-anchor="ref-try">Try</a> · <a class="wbm-xref" href="#errors" data-anchor="errors">errors</a></p>
+</section>
 <section class="wbm-entry" data-anchor="ref-return">
 <h2 id="ref-return">Return</h2>
 <p><em>Statement</em></p>
@@ -300,8 +358,8 @@ form.</li>
 <li><a class="wbm-xref" href="#procedures" data-anchor="procedures">procedures</a> describes <code>Sub</code> and <code>Function</code>.</li>
 </ul>
 <h4 id="ref-return--example">Example</h4>
-<figure class="wbm-example" data-example="reference-r-8" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example R.8</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-r-10" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example R.10</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A Function returns its value; Return leaves at once</span>
 <span class="hl-kw">Function</span> Sign(n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
     <span class="hl-kw">If</span> n <span class="hl-op">&lt;</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span> <span class="hl-kw">Return</span> <span class="hl-op">-</span><span class="hl-num">1</span>
@@ -311,8 +369,8 @@ form.</li>
 <span class="hl-kw">Print</span> Sign(<span class="hl-op">-</span><span class="hl-num">5</span>); Sign(<span class="hl-num">0</span>); Sign(<span class="hl-num">12</span>)</code></pre>
 <pre class="wbm-output">-1 0 1</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-r-9" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example R.9</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-r-11" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example R.11</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A Sub returns nothing</span>
 <span class="hl-kw">Sub</span> Greet()
     <span class="hl-kw">Return</span> <span class="hl-str">&quot;hello&quot;</span>
@@ -350,8 +408,8 @@ form.</li>
 <li><code>&amp;HFF0000</code> is pure red, <code>&amp;H00FF00</code> pure green and <code>&amp;H0000FF</code> pure blue. <code>RGB(255, 0, 0)</code> gives the same number as <code>&amp;HFF0000</code>.</li>
 </ul>
 <h4 id="ref-rgb--example">Example</h4>
-<figure class="wbm-example" data-example="reference-r-10" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example R.10</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-r-12" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example R.12</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The red, green and blue parts are packed into one number</span>
 <span class="hl-kw">Print</span> <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>)
 <span class="hl-kw">Print</span> <span class="hl-fn">RGB</span>(<span class="hl-num">0</span>, <span class="hl-num">255</span>, <span class="hl-num">0</span>)
@@ -394,16 +452,16 @@ True</pre>
 <li><code>Right</code> is the mirror of <a class="wbm-xref" href="#ref-left" data-anchor="ref-left">Left</a>, and <a class="wbm-xref" href="#ref-mid" data-anchor="ref-mid">Mid</a> takes a part from any position.</li>
 </ul>
 <h4 id="ref-right--example">Example</h4>
-<figure class="wbm-example" data-example="reference-r-11" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example R.11</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-r-13" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example R.13</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Right gives the end of a string</span>
 <span class="hl-kw">Print</span> <span class="hl-fn">Right</span>(<span class="hl-str">&quot;WasBas&quot;</span>, <span class="hl-num">3</span>)
 <span class="hl-kw">Print</span> <span class="hl-fn">Right$</span>(<span class="hl-str">&quot;name.bas&quot;</span>, <span class="hl-num">4</span>)</code></pre>
 <pre class="wbm-output">Bas
 .bas</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-r-12" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example R.12</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-r-14" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example R.14</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A negative count is an illegal call</span>
 <span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-op">-</span><span class="hl-num">1</span>
 <span class="hl-kw">Print</span> <span class="hl-fn">Right</span>(<span class="hl-str">&quot;abc&quot;</span>, n)</code></pre>
@@ -443,8 +501,8 @@ sequence.</p>
 <li>To get a whole number from 1 to <em>n</em>, use <code>Int(Rnd() * n) + 1</code>. <a class="wbm-xref" href="#ref-randomize" data-anchor="ref-randomize">Randomize</a> sets the seed.</li>
 </ul>
 <h4 id="ref-rnd--example">Example</h4>
-<figure class="wbm-example" data-example="reference-r-13" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example R.13</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-r-15" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example R.15</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Rnd is always from 0 up to 1; a reseed repeats the values</span>
 <span class="hl-kw">Dim</span> r <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-fn">Rnd</span>()
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;in range: &quot;</span> <span class="hl-op">&amp;</span> (r <span class="hl-op">&gt;=</span> <span class="hl-num">0</span> <span class="hl-kw">And</span> r <span class="hl-op">&lt;</span> <span class="hl-num">1</span>)
@@ -486,8 +544,8 @@ last again: True</pre>
 <li><code>RTrim</code> leaves the start of the string as it is.</li>
 </ul>
 <h4 id="ref-rtrim--example">Example</h4>
-<figure class="wbm-example" data-example="reference-r-14" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example R.14</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-r-16" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example R.16</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Trailing spaces go; the text inside stays</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;[&quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">RTrim</span>(<span class="hl-str">&quot;abc   &quot;</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;]&quot;</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;[&quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">RTrim$</span>(<span class="hl-str">&quot;  x  &quot;</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;]&quot;</span></code></pre>
@@ -508,14 +566,16 @@ with its number and a message. The class inherits from <code>Exception</code>, s
 <ul>
 <li>The message is the text for the number, such as <code>Out of DATA</code> for 4 or <code>Subscript out of range</code> for 9. A number that has
 no text of its own gives <code>Runtime error</code> followed by the number.</li>
-<li>The runtime errors that have text are 4, 5, 6, 7, 9, 11, 13, 28, 52, 53, 62, 91 and 1000. Error 3 has text too, but
-WasBas does not raise it.</li>
+<li>The runtime errors that have text are 3, 4, 5, 6, 7, 9, 11, 13, 20, 28, 52, 53, 54, 55, 61, 62, 64, 67, 91 and 1000.
+Errors 3 and 20 come from <code>Return</code> and <code>Resume</code> in QB mode. No statement of this version raises 54, 55, 61, 64 or 67;
+they are there for the file statements of a later version.</li>
+<li><a class="wbm-xref" href="#cls-runtimeerror-line" data-anchor="cls-runtimeerror-line">RuntimeError.Line</a> and <a class="wbm-xref" href="#cls-runtimeerror-file" data-anchor="cls-runtimeerror-file">RuntimeError.File</a> tell where the error was raised.</li>
 <li>A program can raise its own runtime error with <code>Throw New RuntimeError(number)</code>.</li>
 <li><a class="wbm-xref" href="#exceptions" data-anchor="exceptions">exceptions</a> describes the <code>Try</code> statement and the other exception classes.</li>
 </ul>
 <h4 id="cls-runtimeerror--example">Example</h4>
-<figure class="wbm-example" data-example="reference-r-15" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example R.15</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-r-17" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example R.17</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A RuntimeError from a program carries its number and message</span>
 <span class="hl-kw">Try</span>
     <span class="hl-kw">Throw</span> <span class="hl-kw">New</span> RuntimeError(<span class="hl-num">5</span>)
@@ -525,7 +585,8 @@ WasBas does not raise it.</li>
 <pre class="wbm-output">error 5: Illegal function call</pre>
 </figure>
 <h4 id="cls-runtimeerror--see-also">See also</h4>
-<p><a class="wbm-xref" href="#cls-runtimeerror-new" data-anchor="cls-runtimeerror-new">RuntimeError.New</a> · <a class="wbm-xref" href="#cls-runtimeerror-number" data-anchor="cls-runtimeerror-number">RuntimeError.Number</a> · <a class="wbm-xref" href="#exceptions" data-anchor="exceptions">exceptions</a> · <a class="wbm-xref" href="#cls-exception" data-anchor="cls-exception">Exception</a> · <a class="wbm-xref" href="#runtime-errors" data-anchor="runtime-errors">runtime-errors</a></p>
+<p><a class="wbm-xref" href="#cls-runtimeerror-new" data-anchor="cls-runtimeerror-new">RuntimeError.New</a> · <a class="wbm-xref" href="#cls-runtimeerror-number" data-anchor="cls-runtimeerror-number">RuntimeError.Number</a> · <a class="wbm-xref" href="#cls-runtimeerror-line" data-anchor="cls-runtimeerror-line">RuntimeError.Line</a> · <a class="wbm-xref" href="#cls-runtimeerror-file" data-anchor="cls-runtimeerror-file">RuntimeError.File</a> · <a class="wbm-xref" href="#exceptions" data-anchor="exceptions">exceptions</a> ·
+<a class="wbm-xref" href="#cls-exception" data-anchor="cls-exception">Exception</a> · <a class="wbm-xref" href="#runtime-errors" data-anchor="runtime-errors">runtime-errors</a></p>
 <section class="wbm-entry" data-anchor="cls-runtimeerror-new">
 <h3 id="cls-runtimeerror-new">RuntimeError.New</h3>
 <pre class="wbm-syntax">Dim name As New RuntimeError(number)
@@ -543,8 +604,8 @@ Throw New RuntimeError(number)</pre>
 <li>Creating the object raises nothing. <code>Throw</code> raises it.</li>
 </ul>
 <h4 id="cls-runtimeerror-new--example">Example</h4>
-<figure class="wbm-example" data-example="reference-r-16" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example R.16</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-r-18" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example R.18</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The object holds the number and its text, and nothing is raised yet</span>
 <span class="hl-kw">Dim</span> err <span class="hl-kw">As</span> <span class="hl-kw">New</span> RuntimeError(<span class="hl-num">9</span>)
 <span class="hl-kw">Print</span> err.Number <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> err.Message</code></pre>
@@ -567,8 +628,8 @@ Throw New RuntimeError(number)</pre>
 <li>A <code>Catch</code> that tests <code>e.Number</code> picks out one kind of error, as the example in <a class="wbm-xref" href="#ref-read" data-anchor="ref-read">Read</a> does with <code>When e.Number = 13</code>.</li>
 </ul>
 <h4 id="cls-runtimeerror-number--example">Example</h4>
-<figure class="wbm-example" data-example="reference-r-17" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example R.17</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-r-19" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example R.19</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Number tells the kinds of error apart</span>
 <span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 <span class="hl-kw">Try</span>
@@ -580,6 +641,64 @@ Throw New RuntimeError(number)</pre>
 </figure>
 <h4 id="cls-runtimeerror-number--see-also">See also</h4>
 <p><a class="wbm-xref" href="#cls-runtimeerror" data-anchor="cls-runtimeerror">RuntimeError</a> · <a class="wbm-xref" href="#cls-runtimeerror-new" data-anchor="cls-runtimeerror-new">RuntimeError.New</a> · <a class="wbm-xref" href="#ref-read" data-anchor="ref-read">Read</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-runtimeerror-line">
+<h3 id="cls-runtimeerror-line">RuntimeError.Line</h3>
+<pre class="wbm-syntax">name.Line</pre>
+<p>A read-only <code>Integer</code> property with the line of the statement that raised the error.</p>
+<h4 id="cls-runtimeerror-line--parameters">Parameters</h4>
+<p>None. <code>Line</code> is a property, so write it without parentheses.</p>
+<h4 id="cls-runtimeerror-line--errors">Errors</h4>
+<p>None.</p>
+<h4 id="cls-runtimeerror-line--remarks">Remarks</h4>
+<ul>
+<li>An error inside a procedure gives the line inside the procedure, not the line of the call.</li>
+<li>For a <code>Throw</code>, the line is the line of the <code>Throw</code> statement.</li>
+<li>An error raised inside a built-in class, such as an empty <a class="wbm-xref" href="#cls-stack" data-anchor="cls-stack">Stack</a>, gives a line of the prelude file that
+<a class="wbm-xref" href="#cls-runtimeerror-file" data-anchor="cls-runtimeerror-file">RuntimeError.File</a> names.</li>
+</ul>
+<h4 id="cls-runtimeerror-line--example">Example</h4>
+<figure class="wbm-example" data-example="reference-r-20" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example R.20</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Line holds the line of the statement that raised the error</span>
+<span class="hl-kw">Dim</span> scores(<span class="hl-num">2</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">3</span>
+<span class="hl-kw">Try</span>
+    scores(i) <span class="hl-op">=</span> <span class="hl-num">10</span>
+<span class="hl-kw">Catch</span> e <span class="hl-kw">As</span> RuntimeError
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;error &quot;</span> <span class="hl-op">&amp;</span> e.Number <span class="hl-op">&amp;</span> <span class="hl-str">&quot; on line &quot;</span> <span class="hl-op">&amp;</span> e.<span class="hl-kw">Line</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Try</span></code></pre>
+<pre class="wbm-output">error 9 on line 5</pre>
+</figure>
+<h4 id="cls-runtimeerror-line--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-runtimeerror" data-anchor="cls-runtimeerror">RuntimeError</a> · <a class="wbm-xref" href="#cls-runtimeerror-file" data-anchor="cls-runtimeerror-file">RuntimeError.File</a> · <a class="wbm-xref" href="#cls-runtimeerror-number" data-anchor="cls-runtimeerror-number">RuntimeError.Number</a> · <a class="wbm-xref" href="#ref-erl" data-anchor="ref-erl">Erl</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-runtimeerror-file">
+<h3 id="cls-runtimeerror-file">RuntimeError.File</h3>
+<pre class="wbm-syntax">name.File</pre>
+<p>A read-only <code>String</code> property with the path of the source file of the statement that raised the error.</p>
+<h4 id="cls-runtimeerror-file--parameters">Parameters</h4>
+<p>None. <code>File</code> is a property, so write it without parentheses.</p>
+<h4 id="cls-runtimeerror-file--errors">Errors</h4>
+<p>None.</p>
+<h4 id="cls-runtimeerror-file--remarks">Remarks</h4>
+<ul>
+<li>The path is the one the project uses, such as <code>main.bas</code> or <code>src/util.bas</code>.</li>
+<li>An error raised inside a built-in collection names the prelude file, such as <code>@prelude/collections.bas</code>.</li>
+</ul>
+<h4 id="cls-runtimeerror-file--example">Example</h4>
+<figure class="wbm-example" data-example="reference-r-21" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example R.21</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' File names the source file of the statement that raised the error</span>
+<span class="hl-kw">Try</span>
+    <span class="hl-kw">Throw</span> <span class="hl-kw">New</span> RuntimeError(<span class="hl-num">5</span>)
+<span class="hl-kw">Catch</span> e <span class="hl-kw">As</span> RuntimeError
+    <span class="hl-kw">Print</span> e.Number <span class="hl-op">&amp;</span> <span class="hl-str">&quot; in &quot;</span> <span class="hl-op">&amp;</span> e.File <span class="hl-op">&amp;</span> <span class="hl-str">&quot; at line &quot;</span> <span class="hl-op">&amp;</span> e.<span class="hl-kw">Line</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Try</span></code></pre>
+<pre class="wbm-output">5 in main.bas at line 3</pre>
+</figure>
+<h4 id="cls-runtimeerror-file--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-runtimeerror" data-anchor="cls-runtimeerror">RuntimeError</a> · <a class="wbm-xref" href="#cls-runtimeerror-line" data-anchor="cls-runtimeerror-line">RuntimeError.Line</a> · <a class="wbm-xref" href="#ref-import" data-anchor="ref-import">Import</a></p>
 </section>
 </section>
 </article>

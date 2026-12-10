@@ -155,6 +155,45 @@ Bump total
 #### See also
 [[ByVal]] · [[Sub]] · [[Function]] · [[Optional]] · [[procedures]]
 
+## Byte {#ref-byte}
+
+*Type*
+
+```syntax
+Dim *name* As Byte [= *value*]
+```
+
+An 8-bit whole number without a sign. Its values run from 0 to 255. A new `Byte` variable starts as 0.
+
+#### Remarks
+- Arithmetic on two `Byte` values gives a `Byte` and wraps around at the limits: 200 + 100 is 44, and 100 - 200 is
+  156. With `Option Checked On`, an overflow raises runtime error [[rt6]] (Overflow) instead. QB programs run checked.
+- With a wider type on the other side, the result has the wider type, so a `Byte` times an `Integer` is an `Integer`.
+  A `Byte` and an [[SByte]] give a [[Short]], the narrowest type that holds both ranges.
+- A constant that fits can be stored in a `Byte`, as in `Dim b As Byte = 200`. An `Integer` variable needs [[CByte]];
+  without it the compiler reports [[WB2105]].
+- An array of `Byte` takes as much memory per element as an array of `Integer` in this version.
+- `Byte`, [[SByte]], [[Short]] and [[UShort]] are the small whole-number types. The other types are described in
+  [[types]].
+
+#### Example
+```basic
+' Byte arithmetic wraps around at 0 and 255; an Integer on one side gives an Integer
+Dim a As Byte = 200
+Dim b As Byte = 100
+Print a + b
+Print b - a
+Print a * 1000
+```
+```output
+ 44
+ 156
+ 200000
+```
+
+#### See also
+[[CByte]] · [[SByte]] · [[Short]] · [[UShort]] · [[Integer]] · [[types]]
+
 ## ByVal {#ref-byval}
 
 *Keyword*

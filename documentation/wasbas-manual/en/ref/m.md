@@ -520,8 +520,11 @@ A `String`. It is empty when *start* is past the end of *s*, or when *length* is
 - Positions and lengths count UTF-16 code units, the same units that [[Len]] counts. A character outside the Basic
   Multilingual Plane takes two units.
 - When *start* plus *length* goes past the end of *s*, the result stops at the end. That is not an error.
-- `Mid` is a function. It cannot be the target of an assignment, so `Mid(s, 2, 1) = "x"` is not valid. Build a new string
-  from [[Left]], `Mid` and `&` instead.
+- In the default dialect, `Mid` is a function. It cannot be the target of an assignment, so `Mid(s, 2, 1) = "x"` is not
+  valid. Build a new string from [[Left]], `Mid` and `&` instead.
+- In QB mode, `MID$(s$, start[, length]) = text` at the start of a statement overwrites characters of `s$` in place.
+  It never changes the length of `s$`. It writes at most *length* characters and stops at the end of `s$`. A *start*
+  past the end raises runtime error [[rt5]].
 - [[strings]] describes the string functions together, and [[Right]] gives the characters at the end of a string.
 
 #### Example
@@ -543,6 +546,20 @@ Print "[" & Mid(word, 10) & "]"
 Dim text As String = "abc"
 Dim start As Integer = 0
 Print Mid(text, start)
+```
+
+```basic
+'$DIALECT: QB
+' In QB mode, MID$ at the start of a statement overwrites characters in place
+s$ = "abcdef"
+MID$(s$, 2) = "XY"
+PRINT s$
+MID$(s$, 5) = "LONGER"
+PRINT s$
+```
+```output
+aXYdef
+aXYdLO
 ```
 
 #### See also

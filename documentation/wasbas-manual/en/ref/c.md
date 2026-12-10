@@ -1,7 +1,7 @@
 ---
 id: reference-c
-title: Call to CType
-summary: The keywords and builtins from Call to CType, with their forms, rules and examples.
+title: Call to CUShort
+summary: The keywords and builtins from Call to CUShort, with their forms, rules and examples.
 ---
 
 This part of the reference covers every keyword and builtin whose name starts with C. Each entry gives the form, the
@@ -284,6 +284,61 @@ index 3: error 9
 #### See also
 [[Try]] · [[Finally]] · [[Throw]] · [[exceptions]]
 
+## CByte {#ref-cbyte}
+
+{{signatures CByte}}
+
+Converts *x* to a `Byte`, a whole number from 0 to 255. A fraction is rounded to the nearest whole number, and a
+halfway value goes to the even neighbour, as in [[CInt]]: `CByte(2.5)` is 2 and `CByte(3.5)` is 4.
+
+#### Parameters
+- *x* — the value to convert: an `Integer`, a `Long`, a `Single`, a `Double` or a `Boolean`. A `Byte`, `SByte`,
+  `Short` or `UShort` is widened to `Integer` first.
+
+#### Returns
+A [[Byte]].
+
+#### Errors
+- Runtime error [[rt6]] (Overflow) when the rounded value is below 0 or above 255.
+
+#### Remarks
+- The range check does not depend on `Option Checked`. A value that does not fit always raises error 6, as with
+  [[CInt]].
+- `CByte` is how an `Integer` or `Long` variable goes into a `Byte`. Without it, `Dim b As Byte = n` is compile error
+  [[WB2105]].
+- [[CSByte]], [[CShort]] and [[CUShort]] convert to the other small whole-number types by the same rules.
+
+#### Example
+```basic
+' CByte rounds half to even and checks the range 0 to 255
+Dim n As Integer = 255
+Print CByte(n)
+Print CByte(2.5); CByte(3.5)
+```
+```output
+ 255
+ 2 4
+```
+
+```basic runtime-error=6
+' 256 does not fit in a Byte
+Dim n As Integer = 255
+Print CByte(n)
+Print CByte(n + 1)
+```
+```output
+ 255
+```
+
+```basic error=WB2105
+' An Integer variable needs CByte before it goes into a Byte
+Dim n As Integer = 200
+Dim b As Byte = n
+```
+
+#### See also
+[[Byte]] · [[CSByte]] · [[CShort]] · [[CUShort]] · [[CInt]] · [[types]]
+
 ## CDbl {#ref-cdbl}
 
 {{signatures CDbl}}
@@ -342,6 +397,8 @@ A `String` of exactly one character.
 - A code in the surrogate range (55296 to 57343) gives a single half of a character pair. Such a string is not a
   complete character.
 - Use [[String]] to repeat one character, as in `String(10, 42)` for ten stars.
+- In QB mode, `CHR$` and `ASC` use code page 437, the character set of the PC text screen, so `CHR$(219)` is the full
+  block. The code must be from 0 to 255, else runtime error [[rt5]].
 
 #### Example
 ```basic
@@ -395,6 +452,8 @@ An `Integer`. A `Boolean` gives -1 for `True` and 0 for `False`.
   `CInt` to show that the rounding is meant.
 - To cut the fraction off instead of rounding, use [[Fix]] or [[Int]]: `CInt(Fix(x))` keeps the integer part.
 - For a value that may not fit in an `Integer`, use [[CLng]], whose range is larger.
+- In QB mode, `CINT` returns a [[Short]], the `INTEGER` of QBasic, and raises error 6 outside -32768 to 32767. `CLNG`
+  returns an `Integer` there.
 
 #### Example
 ```basic
@@ -669,6 +728,48 @@ Print "not reached"
 #### See also
 [[Cls]] · [[Locate]] · [[RGB]] · [[input-devices]]
 
+## Common {#ref-common}
+
+*Statement*
+
+```syntax
+Common [Shared] [/*block*/] *name* [As *type*] [, *name* [As *type*]]...
+```
+
+Declares module variables in QB mode. WasBas treats `COMMON` and `COMMON SHARED` like `DIM SHARED`: every `SUB` and
+`FUNCTION` of the file sees the variables. It works only in QB mode, in a file that starts with `'$DIALECT: QB`.
+
+#### Parameters
+- *block* — the name of a common block. WasBas accepts it and ignores it.
+- *name* — a variable, with a type suffix or an `As` clause.
+
+#### Errors
+- Compile error [[WB1019]] when `COMMON` stands inside a `SUB` or a `FUNCTION`.
+
+#### Remarks
+- QBasic used `COMMON` to pass variables to the next program of a `CHAIN`. WasBas has no `CHAIN`, so `COMMON` shares
+  the variables only inside the file.
+- [[Shared]] describes `DIM SHARED` and the `SHARED` statement.
+
+#### Example
+```basic
+'$DIALECT: QB
+' COMMON SHARED makes a module variable visible in every SUB of the file
+COMMON SHARED total AS INTEGER
+total = 40
+AddTwo
+PRINT "total is " + LTRIM$(STR$(total))
+SUB AddTwo
+    total = total + 2
+END SUB
+```
+```output
+total is 42
+```
+
+#### See also
+[[Shared]] · [[Dim]] · [[Sub]] · [[procedures]]
+
 ## Const {#ref-const}
 
 *Statement*
@@ -907,6 +1008,75 @@ codes: 13 and 10
 #### See also
 [[LF]] · [[TAB]] · [[QUOTE]] · [[Chr]] · [[strings]]
 
+## CSByte {#ref-csbyte}
+
+{{signatures CSByte}}
+
+Converts *x* to an `SByte`, a whole number from -128 to 127. A fraction is rounded to the nearest whole number, and a
+halfway value goes to the even neighbour.
+
+#### Parameters
+- *x* — the value to convert: an `Integer`, a `Long`, a `Single`, a `Double` or a `Boolean`.
+
+#### Returns
+An [[SByte]].
+
+#### Errors
+- Runtime error [[rt6]] (Overflow) when the rounded value is below -128 or above 127.
+
+#### Remarks
+- -128.4 rounds to -128, which fits. 99.5 and 100.5 both round to 100, the even neighbour.
+- [[CByte]] describes the rules that the small conversions share.
+
+#### Example
+```basic
+' CSByte rounds half to even and checks the range -128 to 127
+Print CSByte(-128.4)
+Print CSByte(99.5); CSByte(100.5)
+```
+```output
+-128
+ 100 100
+```
+
+#### See also
+[[SByte]] · [[CByte]] · [[CShort]] · [[types]]
+
+## CShort {#ref-cshort}
+
+{{signatures CShort}}
+
+Converts *x* to a `Short`, a whole number from -32768 to 32767. A fraction is rounded to the nearest whole number,
+and a halfway value goes to the even neighbour.
+
+#### Parameters
+- *x* — the value to convert: an `Integer`, a `Long`, a `Single`, a `Double` or a `Boolean`.
+
+#### Returns
+A [[Short]].
+
+#### Errors
+- Runtime error [[rt6]] (Overflow) when the rounded value is below -32768 or above 32767.
+
+#### Remarks
+- In QB mode, `CINT` also returns a `Short`, because the `INTEGER` of QBasic is 16 bits wide.
+- [[CByte]] describes the rules that the small conversions share.
+
+#### Example
+```basic
+' CShort rounds half to even and checks the range -32768 to 32767
+Print CShort(2.5); CShort(3.5)
+Dim big As Integer = 32768
+Print CShort(big - 1)
+```
+```output
+ 2 4
+ 32767
+```
+
+#### See also
+[[Short]] · [[CInt]] · [[CUShort]] · [[CByte]] · [[types]]
+
 ## CSng {#ref-csng}
 
 {{signatures CSng}}
@@ -1011,3 +1181,37 @@ Print CType(text, Integer)
 
 #### See also
 [[DirectCast]] · [[TryCast]] · [[CInt]] · [[enums-operators]] · [[inheritance]]
+
+## CUShort {#ref-cushort}
+
+{{signatures CUShort}}
+
+Converts *x* to a `UShort`, a whole number from 0 to 65535. A fraction is rounded to the nearest whole number, and a
+halfway value goes to the even neighbour.
+
+#### Parameters
+- *x* — the value to convert: an `Integer`, a `Long`, a `Single`, a `Double` or a `Boolean`.
+
+#### Returns
+A [[UShort]].
+
+#### Errors
+- Runtime error [[rt6]] (Overflow) when the rounded value is below 0 or above 65535.
+
+#### Remarks
+- 65535.4 rounds to 65535, which fits. 0.5 rounds to 0 and 1.5 to 2, the even neighbours.
+- [[CByte]] describes the rules that the small conversions share.
+
+#### Example
+```basic
+' CUShort rounds half to even and checks the range 0 to 65535
+Print CUShort(65535.4)
+Print CUShort(0.5); CUShort(1.5)
+```
+```output
+ 65535
+ 0 2
+```
+
+#### See also
+[[UShort]] · [[CShort]] · [[CByte]] · [[types]]

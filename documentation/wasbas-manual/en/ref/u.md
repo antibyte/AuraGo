@@ -1,11 +1,12 @@
 ---
 id: reference-u
-title: UBound to Until
-summary: The builtins and keyword from UBound to Until, with their forms, rules and examples.
+title: UBound to UShort
+summary: The builtins, keyword and type from UBound to UShort, with their forms, rules and examples.
 ---
 
-This part of the reference covers every builtin and keyword whose name starts with U: the array function `UBound`, the
-string function `UCase`, and the `Until` keyword of the `Do` loop. Each entry gives the form, the rules and an example.
+This part of the reference covers every builtin, keyword and type whose name starts with U: the array function
+`UBound`, the string function `UCase`, the `Until` keyword of the `Do` loop, and the type `UShort`. Each entry gives the
+form, the rules and an example.
 
 ## UBound {#ref-ubound}
 
@@ -157,3 +158,32 @@ stopped after 3 tries
 
 #### See also
 [[Do]] · [[Loop]] · [[While]] · [[loops]]
+
+## UShort {#ref-ushort}
+
+*Type*
+
+```syntax
+Dim *name* As UShort [= *value*]
+```
+
+A 16-bit whole number without a sign. Its values run from 0 to 65535. A new `UShort` variable starts as 0.
+
+#### Remarks
+- Arithmetic on two `UShort` values gives a `UShort` and wraps around at the limits: 0 - 1 is 65535. With
+  `Option Checked On`, an overflow raises runtime error [[rt6]] instead.
+- A `UShort` and a [[Short]] give an `Integer`, the narrowest type that holds both ranges.
+- Convert a wider value with [[CUShort]]. [[Byte]] describes the rules that all small whole-number types share.
+
+#### Example
+```basic
+' UShort runs from 0 to 65535 and wraps around below 0
+Dim u As UShort = 0
+Print u - CUShort(1)
+```
+```output
+ 65535
+```
+
+#### See also
+[[CUShort]] · [[Short]] · [[Byte]] · [[types]]

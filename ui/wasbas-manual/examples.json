@@ -9118,7 +9118,7 @@
       "id": "errors-16",
       "chapter": "errors",
       "source": "en/22-errors.md",
-      "line": 366,
+      "line": 367,
       "title": "Solution 1: a caught division",
       "files": [
         {
@@ -9140,7 +9140,7 @@
       "id": "errors-17",
       "chapter": "errors",
       "source": "en/22-errors.md",
-      "line": 383,
+      "line": 384,
       "title": "Solution 2: errors inside a loop",
       "files": [
         {
@@ -9162,7 +9162,7 @@
       "id": "errors-18",
       "chapter": "errors",
       "source": "en/22-errors.md",
-      "line": 411,
+      "line": 412,
       "title": "Solution 3: exception and Finally",
       "files": [
         {
@@ -9184,7 +9184,7 @@
       "id": "errors-19",
       "chapter": "errors",
       "source": "en/22-errors.md",
-      "line": 434,
+      "line": 435,
       "title": "Solution 4: division by zero gives Inf",
       "files": [
         {
@@ -9206,7 +9206,7 @@
       "id": "errors-20",
       "chapter": "errors",
       "source": "en/22-errors.md",
-      "line": 448,
+      "line": 449,
       "title": "Solution 5: End stops the program",
       "files": [
         {
@@ -15897,8 +15897,30 @@
       "id": "reference-b-5",
       "chapter": "reference-b",
       "source": "en/ref/b.md",
-      "line": 184,
+      "line": 180,
       "title": "Example B.5",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Byte arithmetic wraps around at 0 and 255; an Integer on one side gives an Integer\nDim a As Byte = 200\nDim b As Byte = 100\nPrint a + b\nPrint b - a\nPrint a * 1000\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 44\n 156\n 200000\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-b-6",
+      "chapter": "reference-b",
+      "source": "en/ref/b.md",
+      "line": 223,
+      "title": "Example B.6",
       "files": [
         {
           "name": "main.bas",
@@ -16073,8 +16095,74 @@
       "id": "reference-c-8",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 310,
+      "line": 312,
       "title": "Example C.8",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' CByte rounds half to even and checks the range 0 to 255\nDim n As Integer = 255\nPrint CByte(n)\nPrint CByte(2.5); CByte(3.5)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 255\n 2 4\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-c-9",
+      "chapter": "reference-c",
+      "source": "en/ref/c.md",
+      "line": 323,
+      "title": "Example C.9",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' 256 does not fit in a Byte\nDim n As Integer = 255\nPrint CByte(n)\nPrint CByte(n + 1)\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 255\n",
+      "error": "",
+      "runtimeError": 6,
+      "image": ""
+    },
+    {
+      "id": "reference-c-10",
+      "chapter": "reference-c",
+      "source": "en/ref/c.md",
+      "line": 333,
+      "title": "Example C.10",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' An Integer variable needs CByte before it goes into a Byte\nDim n As Integer = 200\nDim b As Byte = n\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2105",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-c-11",
+      "chapter": "reference-c",
+      "source": "en/ref/c.md",
+      "line": 365,
+      "title": "Example C.11",
       "files": [
         {
           "name": "main.bas",
@@ -16092,11 +16180,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-9",
+      "id": "reference-c-12",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 347,
-      "title": "Example C.9",
+      "line": 404,
+      "title": "Example C.12",
       "files": [
         {
           "name": "main.bas",
@@ -16114,11 +16202,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-10",
+      "id": "reference-c-13",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 359,
-      "title": "Example C.10",
+      "line": 416,
+      "title": "Example C.13",
       "files": [
         {
           "name": "main.bas",
@@ -16136,11 +16224,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-11",
+      "id": "reference-c-14",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 400,
-      "title": "Example C.11",
+      "line": 459,
+      "title": "Example C.14",
       "files": [
         {
           "name": "main.bas",
@@ -16158,11 +16246,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-12",
+      "id": "reference-c-15",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 416,
-      "title": "Example C.12",
+      "line": 475,
+      "title": "Example C.15",
       "files": [
         {
           "name": "main.bas",
@@ -16180,10 +16268,10 @@
       "image": ""
     },
     {
-      "id": "reference-c-13",
+      "id": "reference-c-16",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 453,
+      "line": 512,
       "title": "Filled and outlined circles",
       "files": [
         {
@@ -16202,11 +16290,11 @@
       "image": "img/ex-b6913ba6fed4fe83.png"
     },
     {
-      "id": "reference-c-14",
+      "id": "reference-c-17",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 514,
-      "title": "Example C.14",
+      "line": 573,
+      "title": "Example C.17",
       "files": [
         {
           "name": "main.bas",
@@ -16224,11 +16312,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-15",
+      "id": "reference-c-18",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 537,
-      "title": "Example C.15",
+      "line": 596,
+      "title": "Example C.18",
       "files": [
         {
           "name": "main.bas",
@@ -16246,11 +16334,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-16",
+      "id": "reference-c-19",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 550,
-      "title": "Example C.16",
+      "line": 609,
+      "title": "Example C.19",
       "files": [
         {
           "name": "main.bas",
@@ -16268,11 +16356,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-17",
+      "id": "reference-c-20",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 583,
-      "title": "Example C.17",
+      "line": 642,
+      "title": "Example C.20",
       "files": [
         {
           "name": "main.bas",
@@ -16290,10 +16378,10 @@
       "image": ""
     },
     {
-      "id": "reference-c-18",
+      "id": "reference-c-21",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 621,
+      "line": 680,
       "title": "Cls with a colour",
       "files": [
         {
@@ -16312,11 +16400,11 @@
       "image": "img/ex-82249a29e85f6893.png"
     },
     {
-      "id": "reference-c-19",
+      "id": "reference-c-22",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 651,
-      "title": "Example C.19",
+      "line": 710,
+      "title": "Example C.22",
       "files": [
         {
           "name": "main.bas",
@@ -16334,11 +16422,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-20",
+      "id": "reference-c-23",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 663,
-      "title": "Example C.20",
+      "line": 722,
+      "title": "Example C.23",
       "files": [
         {
           "name": "main.bas",
@@ -16356,11 +16444,33 @@
       "image": ""
     },
     {
-      "id": "reference-c-21",
+      "id": "reference-c-24",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 706,
-      "title": "Example C.21",
+      "line": 755,
+      "title": "Example C.24",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "'$DIALECT: QB\n' COMMON SHARED makes a module variable visible in every SUB of the file\nCOMMON SHARED total AS INTEGER\ntotal = 40\nAddTwo\nPRINT \"total is \" + LTRIM$(STR$(total))\nSUB AddTwo\n    total = total + 2\nEND SUB\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "total is 42\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-c-25",
+      "chapter": "reference-c",
+      "source": "en/ref/c.md",
+      "line": 807,
+      "title": "Example C.25",
       "files": [
         {
           "name": "main.bas",
@@ -16378,11 +16488,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-22",
+      "id": "reference-c-26",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 717,
-      "title": "Example C.22",
+      "line": 818,
+      "title": "Example C.26",
       "files": [
         {
           "name": "main.bas",
@@ -16400,11 +16510,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-23",
+      "id": "reference-c-27",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 758,
-      "title": "Example C.23",
+      "line": 859,
+      "title": "Example C.27",
       "files": [
         {
           "name": "main.bas",
@@ -16422,11 +16532,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-24",
+      "id": "reference-c-28",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 780,
-      "title": "Example C.24",
+      "line": 881,
+      "title": "Example C.28",
       "files": [
         {
           "name": "main.bas",
@@ -16444,11 +16554,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-25",
+      "id": "reference-c-29",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 815,
-      "title": "Example C.25",
+      "line": 916,
+      "title": "Example C.29",
       "files": [
         {
           "name": "main.bas",
@@ -16466,11 +16576,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-26",
+      "id": "reference-c-30",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 857,
-      "title": "Example C.26",
+      "line": 958,
+      "title": "Example C.30",
       "files": [
         {
           "name": "main.bas",
@@ -16488,11 +16598,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-27",
+      "id": "reference-c-31",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 870,
-      "title": "Example C.27",
+      "line": 971,
+      "title": "Example C.31",
       "files": [
         {
           "name": "main.bas",
@@ -16510,11 +16620,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-28",
+      "id": "reference-c-32",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 897,
-      "title": "Example C.28",
+      "line": 998,
+      "title": "Example C.32",
       "files": [
         {
           "name": "main.bas",
@@ -16532,11 +16642,55 @@
       "image": ""
     },
     {
-      "id": "reference-c-29",
+      "id": "reference-c-33",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 934,
-      "title": "Example C.29",
+      "line": 1032,
+      "title": "Example C.33",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' CSByte rounds half to even and checks the range -128 to 127\nPrint CSByte(-128.4)\nPrint CSByte(99.5); CSByte(100.5)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "-128\n 100 100\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-c-34",
+      "chapter": "reference-c",
+      "source": "en/ref/c.md",
+      "line": 1066,
+      "title": "Example C.34",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' CShort rounds half to even and checks the range -32768 to 32767\nPrint CShort(2.5); CShort(3.5)\nDim big As Integer = 32768\nPrint CShort(big - 1)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 2 4\n 32767\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-c-35",
+      "chapter": "reference-c",
+      "source": "en/ref/c.md",
+      "line": 1104,
+      "title": "Example C.35",
       "files": [
         {
           "name": "main.bas",
@@ -16554,11 +16708,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-30",
+      "id": "reference-c-36",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 982,
-      "title": "Example C.30",
+      "line": 1152,
+      "title": "Example C.36",
       "files": [
         {
           "name": "main.bas",
@@ -16576,11 +16730,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-31",
+      "id": "reference-c-37",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 1002,
-      "title": "Example C.31",
+      "line": 1172,
+      "title": "Example C.37",
       "files": [
         {
           "name": "main.bas",
@@ -16598,10 +16752,32 @@
       "image": ""
     },
     {
+      "id": "reference-c-38",
+      "chapter": "reference-c",
+      "source": "en/ref/c.md",
+      "line": 1206,
+      "title": "Example C.38",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' CUShort rounds half to even and checks the range 0 to 65535\nPrint CUShort(65535.4)\nPrint CUShort(0.5); CUShort(1.5)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 65535\n 0 2\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
       "id": "reference-d-1",
       "chapter": "reference-d",
       "source": "en/ref/d.md",
-      "line": 41,
+      "line": 43,
       "title": "Example D.1",
       "files": [
         {
@@ -16623,7 +16799,7 @@
       "id": "reference-d-2",
       "chapter": "reference-d",
       "source": "en/ref/d.md",
-      "line": 62,
+      "line": 64,
       "title": "Example D.2",
       "files": [
         {
@@ -16645,8 +16821,74 @@
       "id": "reference-d-3",
       "chapter": "reference-d",
       "source": "en/ref/d.md",
-      "line": 104,
+      "line": 103,
       "title": "Example D.3",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "'$DIALECT: QB\n' DECLARE names a SUB before its body; the parameter list must match\nDECLARE SUB Greet (who AS STRING)\nGreet \"Ada\"\nSUB Greet (who AS STRING)\n    PRINT \"Hello, \"; who\nEND SUB\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Hello, Ada\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-d-4",
+      "chapter": "reference-d",
+      "source": "en/ref/d.md",
+      "line": 146,
+      "title": "Example D.4",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "'$DIALECT: QB\n' DEF FN defines a one-line function; its name starts with FN\nDEF FNsq(x) = x * x\nDEF FNtag$(s$) = \"<\" + s$ + \">\"\nPRINT FNtag$(\"qb\") + \" \" + LTRIM$(STR$(FNsq(1.5)))\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "<qb> 2.25\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-d-5",
+      "chapter": "reference-d",
+      "source": "en/ref/d.md",
+      "line": 191,
+      "title": "Example D.5",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "'$DIALECT: QB\n' DEFINT I-K makes names that start with I, J or K INTEGER; other names stay SINGLE\nDEFINT I-K\nx = 2.75\ni = x\nPRINT \"x is \" + LTRIM$(STR$(x)) + \", i is \" + LTRIM$(STR$(i))\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "x is 2.75, i is 3\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-d-6",
+      "chapter": "reference-d",
+      "source": "en/ref/d.md",
+      "line": 233,
+      "title": "Example D.6",
       "files": [
         {
           "name": "main.bas",
@@ -16664,10 +16906,10 @@
       "image": ""
     },
     {
-      "id": "reference-d-4",
+      "id": "reference-d-7",
       "chapter": "reference-d",
       "source": "en/ref/d.md",
-      "line": 112,
+      "line": 241,
       "title": "A ball moving at 120 pixels a second",
       "files": [
         {
@@ -16686,11 +16928,11 @@
       "image": "img/ex-f7e933619077fb51.png"
     },
     {
-      "id": "reference-d-5",
+      "id": "reference-d-8",
       "chapter": "reference-d",
       "source": "en/ref/d.md",
-      "line": 168,
-      "title": "Example D.5",
+      "line": 297,
+      "title": "Example D.8",
       "files": [
         {
           "name": "main.bas",
@@ -16708,11 +16950,11 @@
       "image": ""
     },
     {
-      "id": "reference-d-6",
+      "id": "reference-d-9",
       "chapter": "reference-d",
       "source": "en/ref/d.md",
-      "line": 187,
-      "title": "Example D.6",
+      "line": 316,
+      "title": "Example D.9",
       "files": [
         {
           "name": "main.bas",
@@ -16730,11 +16972,11 @@
       "image": ""
     },
     {
-      "id": "reference-d-7",
+      "id": "reference-d-10",
       "chapter": "reference-d",
       "source": "en/ref/d.md",
-      "line": 204,
-      "title": "Example D.7",
+      "line": 333,
+      "title": "Example D.10",
       "files": [
         {
           "name": "main.bas",
@@ -16752,11 +16994,11 @@
       "image": ""
     },
     {
-      "id": "reference-d-8",
+      "id": "reference-d-11",
       "chapter": "reference-d",
       "source": "en/ref/d.md",
-      "line": 247,
-      "title": "Example D.8",
+      "line": 376,
+      "title": "Example D.11",
       "files": [
         {
           "name": "main.bas",
@@ -16774,11 +17016,11 @@
       "image": ""
     },
     {
-      "id": "reference-d-9",
+      "id": "reference-d-12",
       "chapter": "reference-d",
       "source": "en/ref/d.md",
-      "line": 265,
-      "title": "Example D.9",
+      "line": 394,
+      "title": "Example D.12",
       "files": [
         {
           "name": "main.bas",
@@ -16796,11 +17038,11 @@
       "image": ""
     },
     {
-      "id": "reference-d-10",
+      "id": "reference-d-13",
       "chapter": "reference-d",
       "source": "en/ref/d.md",
-      "line": 327,
-      "title": "Example D.10",
+      "line": 456,
+      "title": "Example D.13",
       "files": [
         {
           "name": "main.bas",
@@ -16818,11 +17060,11 @@
       "image": ""
     },
     {
-      "id": "reference-d-11",
+      "id": "reference-d-14",
       "chapter": "reference-d",
       "source": "en/ref/d.md",
-      "line": 383,
-      "title": "Example D.11",
+      "line": 512,
+      "title": "Example D.14",
       "files": [
         {
           "name": "main.bas",
@@ -16840,10 +17082,10 @@
       "image": ""
     },
     {
-      "id": "reference-d-12",
+      "id": "reference-d-15",
       "chapter": "reference-d",
       "source": "en/ref/d.md",
-      "line": 423,
+      "line": 552,
       "title": "DrawImage draws a whole image",
       "files": [
         {
@@ -16862,11 +17104,11 @@
       "image": "img/ex-641f8be843f4cb5c.png"
     },
     {
-      "id": "reference-d-13",
+      "id": "reference-d-16",
       "chapter": "reference-d",
       "source": "en/ref/d.md",
-      "line": 444,
-      "title": "Example D.13",
+      "line": 573,
+      "title": "Example D.16",
       "files": [
         {
           "name": "main.bas",
@@ -16884,10 +17126,10 @@
       "image": ""
     },
     {
-      "id": "reference-d-14",
+      "id": "reference-d-17",
       "chapter": "reference-d",
       "source": "en/ref/d.md",
-      "line": 479,
+      "line": 608,
       "title": "DrawSprite turns and scales a tile",
       "files": [
         {
@@ -16906,11 +17148,11 @@
       "image": "img/ex-90db5be4ca48cc87.png"
     },
     {
-      "id": "reference-d-15",
+      "id": "reference-d-18",
       "chapter": "reference-d",
       "source": "en/ref/d.md",
-      "line": 501,
-      "title": "Example D.15",
+      "line": 630,
+      "title": "Example D.18",
       "files": [
         {
           "name": "main.bas",
@@ -16928,10 +17170,10 @@
       "image": ""
     },
     {
-      "id": "reference-d-16",
+      "id": "reference-d-19",
       "chapter": "reference-d",
       "source": "en/ref/d.md",
-      "line": 533,
+      "line": 662,
       "title": "Text in two sizes",
       "files": [
         {
@@ -17107,8 +17349,74 @@
       "id": "reference-e-8",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 368,
+      "line": 362,
       "title": "Example E.8",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "'$DIALECT: QB\n' ERL is the last line number at or before the failing statement\nON ERROR GOTO 900\nd% = 0\n10 PRINT \"ten\"\n20 q% = 2 \\ d%\nPRINT \"after 20\"\nEND\n900 PRINT \"error \" + LTRIM$(STR$(ERR)) + \" near line \" + LTRIM$(STR$(ERL))\nRESUME NEXT\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "ten\nerror 11 near line 20\nafter 20\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-e-9",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 406,
+      "title": "Example E.9",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "'$DIALECT: QB\n' ERROR n raises runtime error n\nPRINT \"checking\"\nERROR 13\nPRINT \"never printed\"\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "checking\n",
+      "error": "",
+      "runtimeError": 13,
+      "image": ""
+    },
+    {
+      "id": "reference-e-10",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 417,
+      "title": "Example E.10",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "'$DIALECT: QB\n' A handler traps the error that ERROR raises\nON ERROR GOTO Report\nERROR 42\nPRINT \"back again\"\nEND\nReport:\nPRINT \"error \" + LTRIM$(STR$(ERR))\nRESUME NEXT\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "error 42\nback again\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-e-11",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 462,
+      "title": "Example E.11",
       "files": [
         {
           "name": "main.bas",
@@ -17126,11 +17434,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-9",
+      "id": "reference-e-12",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 416,
-      "title": "Example E.9",
+      "line": 510,
+      "title": "Example E.12",
       "files": [
         {
           "name": "main.bas",
@@ -17148,11 +17456,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-10",
+      "id": "reference-e-13",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 444,
-      "title": "Example E.10",
+      "line": 538,
+      "title": "Example E.13",
       "files": [
         {
           "name": "main.bas",
@@ -17170,11 +17478,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-11",
+      "id": "reference-e-14",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 496,
-      "title": "Example E.11",
+      "line": 590,
+      "title": "Example E.14",
       "files": [
         {
           "name": "main.bas",
@@ -17192,11 +17500,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-12",
+      "id": "reference-e-15",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 540,
-      "title": "Example E.12",
+      "line": 634,
+      "title": "Example E.15",
       "files": [
         {
           "name": "main.bas",
@@ -17793,7 +18101,7 @@
       "id": "reference-i-14",
       "chapter": "reference-i",
       "source": "en/ref/i.md",
-      "line": 581,
+      "line": 583,
       "title": "Example I.14",
       "files": [
         {
@@ -17815,7 +18123,7 @@
       "id": "reference-i-15",
       "chapter": "reference-i",
       "source": "en/ref/i.md",
-      "line": 627,
+      "line": 629,
       "title": "Example I.15",
       "files": [
         {
@@ -17837,7 +18145,7 @@
       "id": "reference-i-16",
       "chapter": "reference-i",
       "source": "en/ref/i.md",
-      "line": 685,
+      "line": 687,
       "title": "Example I.16",
       "files": [
         {
@@ -17859,7 +18167,7 @@
       "id": "reference-i-17",
       "chapter": "reference-i",
       "source": "en/ref/i.md",
-      "line": 729,
+      "line": 731,
       "title": "Example I.17",
       "files": [
         {
@@ -17947,8 +18255,52 @@
       "id": "reference-k-1",
       "chapter": "reference-k",
       "source": "en/ref/k.md",
-      "line": 40,
+      "line": 31,
       "title": "Example K.1",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "'$DIALECT: QB\n' KEY OFF hides QBasic's function key line; WasBas has none, so nothing changes\nKEY OFF\nPRINT \"ready\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "ready\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-k-2",
+      "chapter": "reference-k",
+      "source": "en/ref/k.md",
+      "line": 41,
+      "title": "Example K.2",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "'$DIALECT: QB\n' KEY(n) ON turns on event trapping, which QB mode does not support\nKEY(1) ON\nPRINT \"ready\"\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB4104",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-k-3",
+      "chapter": "reference-k",
+      "source": "en/ref/k.md",
+      "line": 80,
+      "title": "Example K.3",
       "files": [
         {
           "name": "main.bas",
@@ -17972,10 +18324,10 @@
       "image": ""
     },
     {
-      "id": "reference-k-2",
+      "id": "reference-k-4",
       "chapter": "reference-k",
       "source": "en/ref/k.md",
-      "line": 55,
+      "line": 95,
       "title": "A box that moves while the left arrow is held",
       "files": [
         {
@@ -18000,11 +18352,11 @@
       "image": "img/ex-1d8319fe482d3e02.png"
     },
     {
-      "id": "reference-k-3",
+      "id": "reference-k-5",
       "chapter": "reference-k",
       "source": "en/ref/k.md",
-      "line": 99,
-      "title": "Example K.3",
+      "line": 139,
+      "title": "Example K.5",
       "files": [
         {
           "name": "main.bas",
@@ -19109,7 +19461,7 @@
       "id": "reference-m-13",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 528,
+      "line": 531,
       "title": "Example M.13",
       "files": [
         {
@@ -19131,7 +19483,7 @@
       "id": "reference-m-14",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 541,
+      "line": 544,
       "title": "Example M.14",
       "files": [
         {
@@ -19153,8 +19505,30 @@
       "id": "reference-m-15",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 573,
+      "line": 551,
       "title": "Example M.15",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "'$DIALECT: QB\n' In QB mode, MID$ at the start of a statement overwrites characters in place\ns$ = \"abcdef\"\nMID$(s$, 2) = \"XY\"\nPRINT s$\nMID$(s$, 5) = \"LONGER\"\nPRINT s$\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "aXYdef\naXYdLO\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-m-16",
+      "chapter": "reference-m",
+      "source": "en/ref/m.md",
+      "line": 590,
+      "title": "Example M.16",
       "files": [
         {
           "name": "main.bas",
@@ -19172,11 +19546,11 @@
       "image": ""
     },
     {
-      "id": "reference-m-16",
+      "id": "reference-m-17",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 610,
-      "title": "Example M.16",
+      "line": 627,
+      "title": "Example M.17",
       "files": [
         {
           "name": "main.bas",
@@ -19194,11 +19568,11 @@
       "image": ""
     },
     {
-      "id": "reference-m-17",
+      "id": "reference-m-18",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 655,
-      "title": "Example M.17",
+      "line": 672,
+      "title": "Example M.18",
       "files": [
         {
           "name": "main.bas",
@@ -19216,11 +19590,11 @@
       "image": ""
     },
     {
-      "id": "reference-m-18",
+      "id": "reference-m-19",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 669,
-      "title": "Example M.18",
+      "line": 686,
+      "title": "Example M.19",
       "files": [
         {
           "name": "main.bas",
@@ -19238,11 +19612,11 @@
       "image": ""
     },
     {
-      "id": "reference-m-19",
+      "id": "reference-m-20",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 701,
-      "title": "Example M.19",
+      "line": 718,
+      "title": "Example M.20",
       "files": [
         {
           "name": "main.bas",
@@ -19260,11 +19634,11 @@
       "image": ""
     },
     {
-      "id": "reference-m-20",
+      "id": "reference-m-21",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 741,
-      "title": "Example M.20",
+      "line": 758,
+      "title": "Example M.21",
       "files": [
         {
           "name": "main.bas",
@@ -19282,11 +19656,11 @@
       "image": ""
     },
     {
-      "id": "reference-m-21",
+      "id": "reference-m-22",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 774,
-      "title": "Example M.21",
+      "line": 791,
+      "title": "Example M.22",
       "files": [
         {
           "name": "main.bas",
@@ -19304,11 +19678,11 @@
       "image": ""
     },
     {
-      "id": "reference-m-22",
+      "id": "reference-m-23",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 807,
-      "title": "Example M.22",
+      "line": 824,
+      "title": "Example M.23",
       "files": [
         {
           "name": "main.bas",
@@ -19326,11 +19700,11 @@
       "image": ""
     },
     {
-      "id": "reference-m-23",
+      "id": "reference-m-24",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 842,
-      "title": "Example M.23",
+      "line": 859,
+      "title": "Example M.24",
       "files": [
         {
           "name": "main.bas",
@@ -19348,11 +19722,11 @@
       "image": ""
     },
     {
-      "id": "reference-m-24",
+      "id": "reference-m-25",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 884,
-      "title": "Example M.24",
+      "line": 901,
+      "title": "Example M.25",
       "files": [
         {
           "name": "main.bas",
@@ -19549,7 +19923,7 @@
       "id": "reference-o-1",
       "chapter": "reference-o",
       "source": "en/ref/o.md",
-      "line": 46,
+      "line": 50,
       "title": "Example O.1",
       "files": [
         {
@@ -19571,7 +19945,7 @@
       "id": "reference-o-2",
       "chapter": "reference-o",
       "source": "en/ref/o.md",
-      "line": 56,
+      "line": 60,
       "title": "Example O.2",
       "files": [
         {
@@ -19593,7 +19967,7 @@
       "id": "reference-o-3",
       "chapter": "reference-o",
       "source": "en/ref/o.md",
-      "line": 111,
+      "line": 115,
       "title": "Example O.3",
       "files": [
         {
@@ -19615,7 +19989,7 @@
       "id": "reference-o-4",
       "chapter": "reference-o",
       "source": "en/ref/o.md",
-      "line": 137,
+      "line": 141,
       "title": "Example O.4",
       "files": [
         {
@@ -19637,7 +20011,7 @@
       "id": "reference-o-5",
       "chapter": "reference-o",
       "source": "en/ref/o.md",
-      "line": 187,
+      "line": 191,
       "title": "Example O.5",
       "files": [
         {
@@ -19659,7 +20033,7 @@
       "id": "reference-o-6",
       "chapter": "reference-o",
       "source": "en/ref/o.md",
-      "line": 200,
+      "line": 204,
       "title": "Example O.6",
       "files": [
         {
@@ -19681,7 +20055,7 @@
       "id": "reference-o-7",
       "chapter": "reference-o",
       "source": "en/ref/o.md",
-      "line": 206,
+      "line": 210,
       "title": "Example O.7",
       "files": [
         {
@@ -19703,7 +20077,7 @@
       "id": "reference-o-8",
       "chapter": "reference-o",
       "source": "en/ref/o.md",
-      "line": 234,
+      "line": 238,
       "title": "Example O.8",
       "files": [
         {
@@ -19725,7 +20099,7 @@
       "id": "reference-o-9",
       "chapter": "reference-o",
       "source": "en/ref/o.md",
-      "line": 286,
+      "line": 290,
       "title": "Example O.9",
       "files": [
         {
@@ -19747,7 +20121,7 @@
       "id": "reference-o-10",
       "chapter": "reference-o",
       "source": "en/ref/o.md",
-      "line": 298,
+      "line": 302,
       "title": "Example O.10",
       "files": [
         {
@@ -19769,7 +20143,7 @@
       "id": "reference-o-11",
       "chapter": "reference-o",
       "source": "en/ref/o.md",
-      "line": 333,
+      "line": 337,
       "title": "Example O.11",
       "files": [
         {
@@ -19857,7 +20231,7 @@
       "id": "reference-p-4",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 169,
+      "line": 184,
       "title": "Example P.4",
       "files": [
         {
@@ -19879,7 +20253,7 @@
       "id": "reference-p-5",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 184,
+      "line": 199,
       "title": "Example P.5",
       "files": [
         {
@@ -19901,7 +20275,7 @@
       "id": "reference-p-6",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 206,
+      "line": 221,
       "title": "Example P.6",
       "files": [
         {
@@ -19923,7 +20297,7 @@
       "id": "reference-p-7",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 219,
+      "line": 234,
       "title": "Example P.7",
       "files": [
         {
@@ -19945,7 +20319,7 @@
       "id": "reference-p-8",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 230,
+      "line": 245,
       "title": "Example P.8",
       "files": [
         {
@@ -19967,8 +20341,30 @@
       "id": "reference-p-9",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 279,
+      "line": 254,
       "title": "Example P.9",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "'$DIALECT: QB\n' QB mode: numbers get a space on both sides; PRINT USING formats fields\nPRINT 1; 2; \"|\"\nPRINT 2 / 3; \"|\"\nPRINT USING \"[##.##]\"; 3.14159\nPRINT USING \"[##.#]\"; 123.4\nPRINT USING \"<##>\"; 1; 22; 333\nPRINT USING \"[\\  \\]\"; \"Basic\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 1  2 |\n .6666667 |\n[ 3.14]\n[%123.4]\n< 1><22><%333>\n[Basi]\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-p-10",
+      "chapter": "reference-p",
+      "source": "en/ref/p.md",
+      "line": 313,
+      "title": "Example P.10",
       "files": [
         {
           "name": "main.bas",
@@ -19986,11 +20382,11 @@
       "image": ""
     },
     {
-      "id": "reference-p-10",
+      "id": "reference-p-11",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 305,
-      "title": "Example P.10",
+      "line": 339,
+      "title": "Example P.11",
       "files": [
         {
           "name": "main.bas",
@@ -20008,11 +20404,11 @@
       "image": ""
     },
     {
-      "id": "reference-p-11",
+      "id": "reference-p-12",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 342,
-      "title": "Example P.11",
+      "line": 376,
+      "title": "Example P.12",
       "files": [
         {
           "name": "main.bas",
@@ -20253,7 +20649,7 @@
       "id": "reference-r-1",
       "chapter": "reference-r",
       "source": "en/ref/r.md",
-      "line": 31,
+      "line": 32,
       "title": "Example R.1",
       "files": [
         {
@@ -20275,7 +20671,7 @@
       "id": "reference-r-2",
       "chapter": "reference-r",
       "source": "en/ref/r.md",
-      "line": 73,
+      "line": 74,
       "title": "Example R.2",
       "files": [
         {
@@ -20297,7 +20693,7 @@
       "id": "reference-r-3",
       "chapter": "reference-r",
       "source": "en/ref/r.md",
-      "line": 102,
+      "line": 103,
       "title": "Example R.3",
       "files": [
         {
@@ -20319,7 +20715,7 @@
       "id": "reference-r-4",
       "chapter": "reference-r",
       "source": "en/ref/r.md",
-      "line": 135,
+      "line": 136,
       "title": "Example R.4",
       "files": [
         {
@@ -20341,7 +20737,7 @@
       "id": "reference-r-5",
       "chapter": "reference-r",
       "source": "en/ref/r.md",
-      "line": 172,
+      "line": 173,
       "title": "Example R.5",
       "files": [
         {
@@ -20363,7 +20759,7 @@
       "id": "reference-r-6",
       "chapter": "reference-r",
       "source": "en/ref/r.md",
-      "line": 219,
+      "line": 220,
       "title": "Example R.6",
       "files": [
         {
@@ -20385,7 +20781,7 @@
       "id": "reference-r-7",
       "chapter": "reference-r",
       "source": "en/ref/r.md",
-      "line": 258,
+      "line": 259,
       "title": "Example R.7",
       "files": [
         {
@@ -20407,8 +20803,52 @@
       "id": "reference-r-8",
       "chapter": "reference-r",
       "source": "en/ref/r.md",
-      "line": 304,
+      "line": 306,
       "title": "Example R.8",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "'$DIALECT: QB\n' RESUME runs the failing statement again after the handler fixed its cause\nON ERROR GOTO Fix\nd% = 0\nq% = 100 \\ d%\nPRINT \"q is \" + LTRIM$(STR$(q%))\nEND\nFix:\nPRINT \"fixing error \" + LTRIM$(STR$(ERR))\nd% = 4\nRESUME\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "fixing error 11\nq is 25\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-r-9",
+      "chapter": "reference-r",
+      "source": "en/ref/r.md",
+      "line": 324,
+      "title": "Example R.9",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "'$DIALECT: QB\n' RESUME needs an ON ERROR statement in the same procedure\nPRINT \"start\"\nRESUME NEXT\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2405",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-r-10",
+      "chapter": "reference-r",
+      "source": "en/ref/r.md",
+      "line": 363,
+      "title": "Example R.10",
       "files": [
         {
           "name": "main.bas",
@@ -20426,11 +20866,11 @@
       "image": ""
     },
     {
-      "id": "reference-r-9",
+      "id": "reference-r-11",
       "chapter": "reference-r",
       "source": "en/ref/r.md",
-      "line": 317,
-      "title": "Example R.9",
+      "line": 376,
+      "title": "Example R.11",
       "files": [
         {
           "name": "main.bas",
@@ -20448,11 +20888,11 @@
       "image": ""
     },
     {
-      "id": "reference-r-10",
+      "id": "reference-r-12",
       "chapter": "reference-r",
       "source": "en/ref/r.md",
-      "line": 349,
-      "title": "Example R.10",
+      "line": 408,
+      "title": "Example R.12",
       "files": [
         {
           "name": "main.bas",
@@ -20470,11 +20910,11 @@
       "image": ""
     },
     {
-      "id": "reference-r-11",
+      "id": "reference-r-13",
       "chapter": "reference-r",
       "source": "en/ref/r.md",
-      "line": 387,
-      "title": "Example R.11",
+      "line": 446,
+      "title": "Example R.13",
       "files": [
         {
           "name": "main.bas",
@@ -20492,11 +20932,11 @@
       "image": ""
     },
     {
-      "id": "reference-r-12",
+      "id": "reference-r-14",
       "chapter": "reference-r",
       "source": "en/ref/r.md",
-      "line": 397,
-      "title": "Example R.12",
+      "line": 456,
+      "title": "Example R.14",
       "files": [
         {
           "name": "main.bas",
@@ -20514,11 +20954,11 @@
       "image": ""
     },
     {
-      "id": "reference-r-13",
+      "id": "reference-r-15",
       "chapter": "reference-r",
       "source": "en/ref/r.md",
-      "line": 430,
-      "title": "Example R.13",
+      "line": 489,
+      "title": "Example R.15",
       "files": [
         {
           "name": "main.bas",
@@ -20536,11 +20976,11 @@
       "image": ""
     },
     {
-      "id": "reference-r-14",
+      "id": "reference-r-16",
       "chapter": "reference-r",
       "source": "en/ref/r.md",
-      "line": 469,
-      "title": "Example R.14",
+      "line": 528,
+      "title": "Example R.16",
       "files": [
         {
           "name": "main.bas",
@@ -20558,11 +20998,11 @@
       "image": ""
     },
     {
-      "id": "reference-r-15",
+      "id": "reference-r-17",
       "chapter": "reference-r",
       "source": "en/ref/r.md",
-      "line": 503,
-      "title": "Example R.15",
+      "line": 564,
+      "title": "Example R.17",
       "files": [
         {
           "name": "main.bas",
@@ -20580,11 +21020,11 @@
       "image": ""
     },
     {
-      "id": "reference-r-16",
+      "id": "reference-r-18",
       "chapter": "reference-r",
       "source": "en/ref/r.md",
-      "line": 538,
-      "title": "Example R.16",
+      "line": 600,
+      "title": "Example R.18",
       "files": [
         {
           "name": "main.bas",
@@ -20602,11 +21042,11 @@
       "image": ""
     },
     {
-      "id": "reference-r-17",
+      "id": "reference-r-19",
       "chapter": "reference-r",
       "source": "en/ref/r.md",
-      "line": 569,
-      "title": "Example R.17",
+      "line": 631,
+      "title": "Example R.19",
       "files": [
         {
           "name": "main.bas",
@@ -20624,10 +21064,76 @@
       "image": ""
     },
     {
+      "id": "reference-r-20",
+      "chapter": "reference-r",
+      "source": "en/ref/r.md",
+      "line": 668,
+      "title": "Example R.20",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Line holds the line of the statement that raised the error\nDim scores(2) As Integer\nDim i As Integer = 3\nTry\n    scores(i) = 10\nCatch e As RuntimeError\n    Print \"error \" & e.Number & \" on line \" & e.Line\nEnd Try\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "error 9 on line 5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-r-21",
+      "chapter": "reference-r",
+      "source": "en/ref/r.md",
+      "line": 704,
+      "title": "Example R.21",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' File names the source file of the statement that raised the error\nTry\n    Throw New RuntimeError(5)\nCatch e As RuntimeError\n    Print e.Number & \" in \" & e.File & \" at line \" & e.Line\nEnd Try\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "5 in main.bas at line 3\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
       "id": "reference-s-1",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 30,
+      "line": 26,
+      "title": "Example S.1",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' SByte arithmetic wraps around at -128 and 127\nDim s As SByte = 100\nPrint s + s\nDim m As SByte = -128\nPrint -m\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "-56\n-128\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-2",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 62,
       "title": "A circle on a dark blue screen",
       "files": [
         {
@@ -20646,11 +21152,11 @@
       "image": "img/ex-0878197df59024f0.png"
     },
     {
-      "id": "reference-s-2",
+      "id": "reference-s-3",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 39,
-      "title": "Example S.2",
+      "line": 71,
+      "title": "Example S.3",
       "files": [
         {
           "name": "main.bas",
@@ -20668,11 +21174,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-3",
+      "id": "reference-s-4",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 69,
-      "title": "Example S.3",
+      "line": 101,
+      "title": "Example S.4",
       "files": [
         {
           "name": "main.bas",
@@ -20690,11 +21196,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-4",
+      "id": "reference-s-5",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 105,
-      "title": "Example S.4",
+      "line": 137,
+      "title": "Example S.5",
       "files": [
         {
           "name": "main.bas",
@@ -20712,11 +21218,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-5",
+      "id": "reference-s-6",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 167,
-      "title": "Example S.5",
+      "line": 199,
+      "title": "Example S.6",
       "files": [
         {
           "name": "main.bas",
@@ -20734,11 +21240,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-6",
+      "id": "reference-s-7",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 195,
-      "title": "Example S.6",
+      "line": 227,
+      "title": "Example S.7",
       "files": [
         {
           "name": "main.bas",
@@ -20756,11 +21262,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-7",
+      "id": "reference-s-8",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 266,
-      "title": "Example S.7",
+      "line": 298,
+      "title": "Example S.8",
       "files": [
         {
           "name": "main.bas",
@@ -20778,11 +21284,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-8",
+      "id": "reference-s-9",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 308,
-      "title": "Example S.8",
+      "line": 340,
+      "title": "Example S.9",
       "files": [
         {
           "name": "main.bas",
@@ -20800,11 +21306,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-9",
+      "id": "reference-s-10",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 341,
-      "title": "Example S.9",
+      "line": 373,
+      "title": "Example S.10",
       "files": [
         {
           "name": "main.bas",
@@ -20822,11 +21328,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-10",
+      "id": "reference-s-11",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 373,
-      "title": "Example S.10",
+      "line": 405,
+      "title": "Example S.11",
       "files": [
         {
           "name": "main.bas",
@@ -20844,11 +21350,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-11",
+      "id": "reference-s-12",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 408,
-      "title": "Example S.11",
+      "line": 440,
+      "title": "Example S.12",
       "files": [
         {
           "name": "main.bas",
@@ -20866,11 +21372,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-12",
+      "id": "reference-s-13",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 442,
-      "title": "Example S.12",
+      "line": 474,
+      "title": "Example S.13",
       "files": [
         {
           "name": "main.bas",
@@ -20888,11 +21394,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-13",
+      "id": "reference-s-14",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 477,
-      "title": "Example S.13",
+      "line": 509,
+      "title": "Example S.14",
       "files": [
         {
           "name": "main.bas",
@@ -20910,11 +21416,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-14",
+      "id": "reference-s-15",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 510,
-      "title": "Example S.14",
+      "line": 542,
+      "title": "Example S.15",
       "files": [
         {
           "name": "main.bas",
@@ -20932,10 +21438,10 @@
       "image": ""
     },
     {
-      "id": "reference-s-15",
+      "id": "reference-s-16",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 548,
+      "line": 580,
       "title": "Two translucent circles",
       "files": [
         {
@@ -20954,10 +21460,10 @@
       "image": "img/ex-08f3f5240a7cface.png"
     },
     {
-      "id": "reference-s-16",
+      "id": "reference-s-17",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 581,
+      "line": 613,
       "title": "Add and multiply",
       "files": [
         {
@@ -20976,11 +21482,11 @@
       "image": "img/ex-70205b4828bef557.png"
     },
     {
-      "id": "reference-s-17",
+      "id": "reference-s-18",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 595,
-      "title": "Example S.17",
+      "line": 627,
+      "title": "Example S.18",
       "files": [
         {
           "name": "main.bas",
@@ -20998,11 +21504,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-18",
+      "id": "reference-s-19",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 624,
-      "title": "Example S.18",
+      "line": 656,
+      "title": "Example S.19",
       "files": [
         {
           "name": "main.bas",
@@ -21020,11 +21526,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-19",
+      "id": "reference-s-20",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 636,
-      "title": "Example S.19",
+      "line": 668,
+      "title": "Example S.20",
       "files": [
         {
           "name": "main.bas",
@@ -21042,11 +21548,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-20",
+      "id": "reference-s-21",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 667,
-      "title": "Example S.20",
+      "line": 699,
+      "title": "Example S.21",
       "files": [
         {
           "name": "main.bas",
@@ -21064,11 +21570,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-21",
+      "id": "reference-s-22",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 678,
-      "title": "Example S.21",
+      "line": 710,
+      "title": "Example S.22",
       "files": [
         {
           "name": "main.bas",
@@ -21086,11 +21592,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-22",
+      "id": "reference-s-23",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 715,
-      "title": "Example S.22",
+      "line": 747,
+      "title": "Example S.23",
       "files": [
         {
           "name": "main.bas",
@@ -21108,11 +21614,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-23",
+      "id": "reference-s-24",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 733,
-      "title": "Example S.23",
+      "line": 765,
+      "title": "Example S.24",
       "files": [
         {
           "name": "main.bas",
@@ -21130,11 +21636,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-24",
+      "id": "reference-s-25",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 761,
-      "title": "Example S.24",
+      "line": 793,
+      "title": "Example S.25",
       "files": [
         {
           "name": "main.bas",
@@ -21152,11 +21658,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-25",
+      "id": "reference-s-26",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 808,
-      "title": "Example S.25",
+      "line": 844,
+      "title": "Example S.26",
       "files": [
         {
           "name": "main.bas",
@@ -21174,11 +21680,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-26",
+      "id": "reference-s-27",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 828,
-      "title": "Example S.26",
+      "line": 864,
+      "title": "Example S.27",
       "files": [
         {
           "name": "main.bas",
@@ -21196,11 +21702,77 @@
       "image": ""
     },
     {
-      "id": "reference-s-27",
+      "id": "reference-s-28",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 877,
-      "title": "Example S.27",
+      "line": 887,
+      "title": "Example S.28",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "'$DIALECT: QB\n' QB mode: a SUB sees total through DIM SHARED and hits through its own SHARED statement\nDIM SHARED total AS INTEGER\nhits = 5\ntotal = 10\nAddUp 3\nPRINT \"total is \" + LTRIM$(STR$(total)) + \", hits is \" + LTRIM$(STR$(hits))\nSUB AddUp (n AS INTEGER)\n    SHARED hits\n    total = total + n\n    hits = hits + 1\nEND SUB\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "total is 13, hits is 6\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-29",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 935,
+      "title": "Example S.29",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Short wraps around at 32767; with an Integer on one side the sum is an Integer\nDim h As Short = 32767\nPrint h + CShort(1)\nPrint h + 1\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "-32768\n 32768\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-30",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 946,
+      "title": "Example S.30",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "'$DIALECT: QB\n' In QB mode INTEGER is a Short, and overflow is checked: 32767 + 1 raises error 6\na% = 32767\nPRINT \"a% is \" + LTRIM$(STR$(a%))\na% = a% + 1\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "a% is 32767\n",
+      "error": "",
+      "runtimeError": 6,
+      "image": ""
+    },
+    {
+      "id": "reference-s-31",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 980,
+      "title": "Example S.31",
       "files": [
         {
           "name": "main.bas",
@@ -21218,11 +21790,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-28",
+      "id": "reference-s-32",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 908,
-      "title": "Example S.28",
+      "line": 1011,
+      "title": "Example S.32",
       "files": [
         {
           "name": "main.bas",
@@ -21240,11 +21812,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-29",
+      "id": "reference-s-33",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 948,
-      "title": "Example S.29",
+      "line": 1051,
+      "title": "Example S.33",
       "files": [
         {
           "name": "main.bas",
@@ -21262,11 +21834,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-30",
+      "id": "reference-s-34",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 963,
-      "title": "Example S.30",
+      "line": 1066,
+      "title": "Example S.34",
       "files": [
         {
           "name": "main.bas",
@@ -21284,11 +21856,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-31",
+      "id": "reference-s-35",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1003,
-      "title": "Example S.31",
+      "line": 1108,
+      "title": "Example S.35",
       "files": [
         {
           "name": "main.bas",
@@ -21306,11 +21878,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-32",
+      "id": "reference-s-36",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1042,
-      "title": "Example S.32",
+      "line": 1147,
+      "title": "Example S.36",
       "files": [
         {
           "name": "main.bas",
@@ -21328,11 +21900,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-33",
+      "id": "reference-s-37",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1053,
-      "title": "Example S.33",
+      "line": 1158,
+      "title": "Example S.37",
       "files": [
         {
           "name": "main.bas",
@@ -21350,11 +21922,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-34",
+      "id": "reference-s-38",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1086,
-      "title": "Example S.34",
+      "line": 1191,
+      "title": "Example S.38",
       "files": [
         {
           "name": "main.bas",
@@ -21372,11 +21944,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-35",
+      "id": "reference-s-39",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1096,
-      "title": "Example S.35",
+      "line": 1201,
+      "title": "Example S.39",
       "files": [
         {
           "name": "main.bas",
@@ -21394,11 +21966,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-36",
+      "id": "reference-s-40",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1130,
-      "title": "Example S.36",
+      "line": 1235,
+      "title": "Example S.40",
       "files": [
         {
           "name": "main.bas",
@@ -21416,11 +21988,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-37",
+      "id": "reference-s-41",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1172,
-      "title": "Example S.37",
+      "line": 1277,
+      "title": "Example S.41",
       "files": [
         {
           "name": "main.bas",
@@ -21438,11 +22010,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-38",
+      "id": "reference-s-42",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1205,
-      "title": "Example S.38",
+      "line": 1310,
+      "title": "Example S.42",
       "files": [
         {
           "name": "main.bas",
@@ -21460,11 +22032,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-39",
+      "id": "reference-s-43",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1239,
-      "title": "Example S.39",
+      "line": 1344,
+      "title": "Example S.43",
       "files": [
         {
           "name": "main.bas",
@@ -21482,11 +22054,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-40",
+      "id": "reference-s-44",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1273,
-      "title": "Example S.40",
+      "line": 1378,
+      "title": "Example S.44",
       "files": [
         {
           "name": "main.bas",
@@ -21504,11 +22076,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-41",
+      "id": "reference-s-45",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1310,
-      "title": "Example S.41",
+      "line": 1415,
+      "title": "Example S.45",
       "files": [
         {
           "name": "main.bas",
@@ -21526,11 +22098,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-42",
+      "id": "reference-s-46",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1322,
-      "title": "Example S.42",
+      "line": 1427,
+      "title": "Example S.46",
       "files": [
         {
           "name": "main.bas",
@@ -21548,11 +22120,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-43",
+      "id": "reference-s-47",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1356,
-      "title": "Example S.43",
+      "line": 1461,
+      "title": "Example S.47",
       "files": [
         {
           "name": "main.bas",
@@ -21570,11 +22142,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-44",
+      "id": "reference-s-48",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1397,
-      "title": "Example S.44",
+      "line": 1502,
+      "title": "Example S.48",
       "files": [
         {
           "name": "main.bas",
@@ -21592,11 +22164,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-45",
+      "id": "reference-s-49",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1450,
-      "title": "Example S.45",
+      "line": 1555,
+      "title": "Example S.49",
       "files": [
         {
           "name": "main.bas",
@@ -21614,11 +22186,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-46",
+      "id": "reference-s-50",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1493,
-      "title": "Example S.46",
+      "line": 1598,
+      "title": "Example S.50",
       "files": [
         {
           "name": "main.bas",
@@ -21636,11 +22208,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-47",
+      "id": "reference-s-51",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1530,
-      "title": "Example S.47",
+      "line": 1635,
+      "title": "Example S.51",
       "files": [
         {
           "name": "main.bas",
@@ -21658,11 +22230,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-48",
+      "id": "reference-s-52",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1541,
-      "title": "Example S.48",
+      "line": 1646,
+      "title": "Example S.52",
       "files": [
         {
           "name": "main.bas",
@@ -21680,11 +22252,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-49",
+      "id": "reference-s-53",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1575,
-      "title": "Example S.49",
+      "line": 1683,
+      "title": "Example S.53",
       "files": [
         {
           "name": "main.bas",
@@ -21702,11 +22274,33 @@
       "image": ""
     },
     {
-      "id": "reference-s-50",
+      "id": "reference-s-54",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1620,
-      "title": "Example S.50",
+      "line": 1698,
+      "title": "Example S.54",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "'$DIALECT: QB\n' In QB mode STR$ keeps QBasic's sign space and digits\nPRINT \"[\" + STR$(5) + \"][\" + STR$(-5) + \"][\" + STR$(.5) + \"]\"\nPRINT \"[\" + STR$(2 / 3) + \"][\" + STR$(2# / 3) + \"]\"\nPRINT \"Score: \" + LTRIM$(STR$(100))\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "[ 5][-5][ .5]\n[ .6666667][ .6666666666666666]\nScore: 100\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-55",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 1744,
+      "title": "Example S.55",
       "files": [
         {
           "name": "main.bas",
@@ -21724,11 +22318,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-51",
+      "id": "reference-s-56",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 1669,
-      "title": "Example S.51",
+      "line": 1793,
+      "title": "Example S.56",
       "files": [
         {
           "name": "main.bas",
@@ -21741,6 +22335,72 @@
       "hold": [],
       "frames": 0,
       "output": "Hello, Ada\nHello, Ada\nHello, Ben\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-57",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 1834,
+      "title": "Example S.57",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "'$DIALECT: QB\n' SWAP exchanges two variables of the same type\na% = 1: b% = 2\nSWAP a%, b%\nl$ = \"left\": r$ = \"right\"\nSWAP l$, r$\nPRINT \"a% is \" + LTRIM$(STR$(a%)) + \", b% is \" + LTRIM$(STR$(b%))\nPRINT l$; \" \"; r$\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "a% is 2, b% is 1\nright left\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-58",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 1849,
+      "title": "Example S.58",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "'$DIALECT: QB\n' SWAP needs two variables of the same type; a% is INTEGER and b& is LONG\na% = 1: b& = 2\nSWAP a%, b&\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2135",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-59",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 1873,
+      "title": "Example S.59",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "'$DIALECT: QB\n' SYSTEM ends the program, as END does\nFOR i% = 1 TO 5\n    PRINT \"step \" + LTRIM$(STR$(i%))\n    IF i% = 2 THEN SYSTEM\nNEXT i%\nPRINT \"never printed\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "step 1\nstep 2\n",
       "error": "",
       "runtimeError": 0,
       "image": ""
@@ -22145,7 +22805,7 @@
       "id": "reference-u-1",
       "chapter": "reference-u",
       "source": "en/ref/u.md",
-      "line": 39,
+      "line": 40,
       "title": "Example U.1",
       "files": [
         {
@@ -22167,7 +22827,7 @@
       "id": "reference-u-2",
       "chapter": "reference-u",
       "source": "en/ref/u.md",
-      "line": 57,
+      "line": 58,
       "title": "Example U.2",
       "files": [
         {
@@ -22189,7 +22849,7 @@
       "id": "reference-u-3",
       "chapter": "reference-u",
       "source": "en/ref/u.md",
-      "line": 96,
+      "line": 97,
       "title": "Example U.3",
       "files": [
         {
@@ -22211,7 +22871,7 @@
       "id": "reference-u-4",
       "chapter": "reference-u",
       "source": "en/ref/u.md",
-      "line": 142,
+      "line": 143,
       "title": "Example U.4",
       "files": [
         {
@@ -22225,6 +22885,28 @@
       "hold": [],
       "frames": 0,
       "output": "try 1\ntry 2\ntry 3\nstopped after 3 tries\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-u-5",
+      "chapter": "reference-u",
+      "source": "en/ref/u.md",
+      "line": 179,
+      "title": "Example U.5",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' UShort runs from 0 to 65535 and wraps around below 0\nDim u As UShort = 0\nPrint u - CUShort(1)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 65535\n",
       "error": "",
       "runtimeError": 0,
       "image": ""
@@ -22607,7 +23289,7 @@
       "id": "reference-w-1",
       "chapter": "reference-w",
       "source": "en/ref/w.md",
-      "line": 30,
+      "line": 31,
       "title": "Example W.1",
       "files": [
         {
@@ -22629,7 +23311,7 @@
       "id": "reference-w-2",
       "chapter": "reference-w",
       "source": "en/ref/w.md",
-      "line": 85,
+      "line": 86,
       "title": "Example W.2",
       "files": [
         {
@@ -22651,7 +23333,7 @@
       "id": "reference-w-3",
       "chapter": "reference-w",
       "source": "en/ref/w.md",
-      "line": 127,
+      "line": 128,
       "title": "Example W.3",
       "files": [
         {
@@ -22673,7 +23355,7 @@
       "id": "reference-w-4",
       "chapter": "reference-w",
       "source": "en/ref/w.md",
-      "line": 139,
+      "line": 140,
       "title": "Example W.4",
       "files": [
         {
@@ -22689,6 +23371,28 @@
       "output": "before\n",
       "error": "",
       "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "reference-w-5",
+      "chapter": "reference-w",
+      "source": "en/ref/w.md",
+      "line": 175,
+      "title": "Example W.5",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "'$DIALECT: QB\n' WRITE separates items with commas, quotes strings and adds no spaces\na% = 5: b = -2.5: c$ = \"hi\"\nWRITE a%, b, c$\nWRITE \"x\", 1 / 4\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "5,-2.5,\"hi\"\n\"x\",.25\n",
+      "error": "",
+      "runtimeError": 0,
       "image": ""
     },
     {

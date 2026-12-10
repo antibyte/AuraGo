@@ -313,6 +313,88 @@ after ReDim: 0 2</pre>
 <h4 id="ref-erase--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-redim" data-anchor="ref-redim">ReDim</a> · <a class="wbm-xref" href="#ref-lbound" data-anchor="ref-lbound">LBound</a> · <a class="wbm-xref" href="#ref-ubound" data-anchor="ref-ubound">UBound</a> · <a class="wbm-xref" href="#arrays" data-anchor="arrays">arrays</a></p>
 </section>
+<section class="wbm-entry" data-anchor="ref-erl">
+<h2 id="ref-erl">Erl</h2>
+<p><em>Function</em></p>
+<pre class="wbm-syntax">Erl</pre>
+<p>In QB mode, gives the number of the last numbered line at or before the statement that raised the error. It gives 0
+when no numbered line comes before that statement. Read it in an error handler.</p>
+<h4 id="ref-erl--returns">Returns</h4>
+<p>A whole number.</p>
+<h4 id="ref-erl--remarks">Remarks</h4>
+<ul>
+<li>Only line numbers count. A label with a name, such as <code>Handler:</code>, does not change <code>ERL</code>.</li>
+<li><code>ERR</code> gives the number of the error. <a class="wbm-xref" href="#ref-on" data-anchor="ref-on">On</a> names the handler, and <a class="wbm-xref" href="#ref-resume" data-anchor="ref-resume">Resume</a> ends it.</li>
+<li><code>Erl</code> exists only in QB mode. In the default dialect, <a class="wbm-xref" href="#cls-runtimeerror-line" data-anchor="cls-runtimeerror-line">RuntimeError.Line</a> gives the line of any statement.</li>
+</ul>
+<h4 id="ref-erl--example">Example</h4>
+<figure class="wbm-example" data-example="reference-e-8" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example E.8</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
+<span class="hl-com">' ERL is the last line number at or before the failing statement</span>
+<span class="hl-kw">ON</span> ERROR <span class="hl-kw">GOTO</span> <span class="hl-num">900</span>
+d% <span class="hl-op">=</span> <span class="hl-num">0</span>
+<span class="hl-num">10</span> <span class="hl-kw">PRINT</span> <span class="hl-str">&quot;ten&quot;</span>
+<span class="hl-num">20</span> q% <span class="hl-op">=</span> <span class="hl-num">2</span> <span class="hl-op">\</span> d%
+<span class="hl-kw">PRINT</span> <span class="hl-str">&quot;after 20&quot;</span>
+<span class="hl-kw">END</span>
+<span class="hl-num">900</span> <span class="hl-kw">PRINT</span> <span class="hl-str">&quot;error &quot;</span> <span class="hl-op">+</span> <span class="hl-fn">LTRIM$</span>(<span class="hl-fn">STR$</span>(ERR)) <span class="hl-op">+</span> <span class="hl-str">&quot; near line &quot;</span> <span class="hl-op">+</span> <span class="hl-fn">LTRIM$</span>(<span class="hl-fn">STR$</span>(<span class="hl-fn">ERL</span>))
+RESUME <span class="hl-kw">NEXT</span></code></pre>
+<pre class="wbm-output">ten
+error 11 near line 20
+after 20</pre>
+</figure>
+<h4 id="ref-erl--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-on" data-anchor="ref-on">On</a> · <a class="wbm-xref" href="#ref-resume" data-anchor="ref-resume">Resume</a> · <a class="wbm-xref" href="#ref-error" data-anchor="ref-error">Error</a> · <a class="wbm-xref" href="#cls-runtimeerror-line" data-anchor="cls-runtimeerror-line">RuntimeError.Line</a> · <a class="wbm-xref" href="#errors" data-anchor="errors">errors</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-error">
+<h2 id="ref-error">Error</h2>
+<p><em>Statement</em></p>
+<pre class="wbm-syntax">Error <var>number</var></pre>
+<p>In QB mode, raises runtime error <em>number</em>, as if a statement had failed with it. An <code>On Error</code> handler can trap it.</p>
+<h4 id="ref-error--parameters">Parameters</h4>
+<ul>
+<li><em>number</em> — the error number, a whole number from 1 to 255.</li>
+</ul>
+<h4 id="ref-error--errors">Errors</h4>
+<ul>
+<li>Runtime error <em>number</em> itself. It stops the program when no handler traps it.</li>
+<li>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when <em>number</em> is below 1 or above 255.</li>
+</ul>
+<h4 id="ref-error--remarks">Remarks</h4>
+<ul>
+<li>A number that has no text of its own is reported as <code>Runtime error</code> followed by the number.</li>
+<li>In the default dialect, <code>Throw New RuntimeError(number)</code> does the same. See <a class="wbm-xref" href="#cls-runtimeerror" data-anchor="cls-runtimeerror">RuntimeError</a>.</li>
+<li><a class="wbm-xref" href="#ref-on" data-anchor="ref-on">On</a> and <a class="wbm-xref" href="#ref-resume" data-anchor="ref-resume">Resume</a> describe the handler.</li>
+</ul>
+<h4 id="ref-error--example">Example</h4>
+<figure class="wbm-example" data-example="reference-e-9" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example E.9</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
+<span class="hl-com">' ERROR n raises runtime error n</span>
+<span class="hl-kw">PRINT</span> <span class="hl-str">&quot;checking&quot;</span>
+ERROR <span class="hl-num">13</span>
+<span class="hl-kw">PRINT</span> <span class="hl-str">&quot;never printed&quot;</span></code></pre>
+<pre class="wbm-output">checking</pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-13" data-anchor="rt-13">Error 13</a>: Type mismatch.</p>
+</figure>
+<figure class="wbm-example" data-example="reference-e-10" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example E.10</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
+<span class="hl-com">' A handler traps the error that ERROR raises</span>
+<span class="hl-kw">ON</span> ERROR <span class="hl-kw">GOTO</span> Report
+ERROR <span class="hl-num">42</span>
+<span class="hl-kw">PRINT</span> <span class="hl-str">&quot;back again&quot;</span>
+<span class="hl-kw">END</span>
+Report:
+<span class="hl-kw">PRINT</span> <span class="hl-str">&quot;error &quot;</span> <span class="hl-op">+</span> <span class="hl-fn">LTRIM$</span>(<span class="hl-fn">STR$</span>(ERR))
+RESUME <span class="hl-kw">NEXT</span></code></pre>
+<pre class="wbm-output">error 42
+back again</pre>
+</figure>
+<h4 id="ref-error--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-on" data-anchor="ref-on">On</a> · <a class="wbm-xref" href="#ref-resume" data-anchor="ref-resume">Resume</a> · <a class="wbm-xref" href="#ref-erl" data-anchor="ref-erl">Erl</a> · <a class="wbm-xref" href="#cls-runtimeerror" data-anchor="cls-runtimeerror">RuntimeError</a> · <a class="wbm-xref" href="#errors" data-anchor="errors">errors</a></p>
+</section>
 <section class="wbm-entry" data-anchor="cls-exception">
 <h2 id="cls-exception">Exception</h2>
 <p><em>Class</em></p>
@@ -335,8 +417,8 @@ is not a <code>RuntimeError</code> gives the number 1000 (Unhandled exception). 
 <li>Compile error WB2402 when <code>Throw</code> has no value outside a <code>Catch</code> clause.</li>
 </ul>
 <h4 id="cls-exception--example">Example</h4>
-<figure class="wbm-example" data-example="reference-e-8" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example E.8</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-e-11" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example E.11</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Exception carries a message; Throw raises it and Catch receives it</span>
 <span class="hl-kw">Class</span> BadInput
     <span class="hl-kw">Inherits</span> Exception
@@ -380,8 +462,8 @@ WB2210 reports a call that stands anywhere else.</li>
 gets compile error WB2211.</li>
 </ul>
 <h4 id="cls-exception-new--example">Example</h4>
-<figure class="wbm-example" data-example="reference-e-9" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example E.9</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-e-12" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example E.12</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The constructor takes an optional message</span>
 <span class="hl-kw">Dim</span> plain <span class="hl-kw">As</span> <span class="hl-kw">New</span> Exception()
 <span class="hl-kw">Dim</span> named <span class="hl-kw">As</span> <span class="hl-kw">New</span> Exception(<span class="hl-str">&quot;disk full&quot;</span>)
@@ -405,8 +487,8 @@ disk full</pre>
 <code>Get</code> block. Reading <code>Message</code> through a variable of the base type then gives the new text, as the example shows.</li>
 </ul>
 <h4 id="cls-exception-message--example">Example</h4>
-<figure class="wbm-example" data-example="reference-e-10" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example E.10</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-e-13" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example E.13</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A subclass replaces Message; the Catch clause sees the new text</span>
 <span class="hl-kw">Class</span> OutOfFuel
     <span class="hl-kw">Inherits</span> Exception
@@ -453,8 +535,8 @@ name so far. See <a class="wbm-xref" href="#procedures" data-anchor="procedures"
 <li>Compile error WB2404 when an <code>Exit</code> would leave a <code>Finally</code> clause.</li>
 </ul>
 <h4 id="ref-exit--example">Example</h4>
-<figure class="wbm-example" data-example="reference-e-11" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example E.11</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-e-14" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example E.14</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Exit Function leaves early with the value assigned so far</span>
 <span class="hl-kw">Function</span> FirstDivisor(n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
     FirstDivisor <span class="hl-op">=</span> n
@@ -501,8 +583,8 @@ smallest divisor of 13: 13</pre>
 first.</li>
 </ul>
 <h4 id="ref-exp--example">Example</h4>
-<figure class="wbm-example" data-example="reference-e-12" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example E.12</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-e-15" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example E.15</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Exp(0) is 1; the natural logarithm undoes Exp</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;Exp(0) = &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Exp</span>(<span class="hl-num">0</span>)
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;Log(Exp(2)) rounds to &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CInt</span>(<span class="hl-fn">Log</span>(<span class="hl-fn">Exp</span>(<span class="hl-num">2</span>)))

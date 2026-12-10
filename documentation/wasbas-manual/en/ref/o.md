@@ -18,6 +18,7 @@ combine values, with `OrElse` stopping early.
 On *expression* GoTo *label*[, *label*...]
 On *expression* GoSub *label*[, *label*...]
 On [Local] Error GoTo *label* | 0
+On Error Resume Next
 ```
 
 `On ... GoTo` and `On ... GoSub` choose one line label from a list, by the value of an expression. `On Error GoTo` names
@@ -41,6 +42,9 @@ work only in QB mode, in a file that starts with `'$DIALECT: QB`.
   clearer to read: `Select Case choice` with `Case 1`, `Case 2` and so on. `Try` and `Catch` take the place of
   `On Error`, as [[errors]] describes.
 - [[GoSub]] describes the subroutine that `On ... GoSub` calls, and [[GoTo]] the jump to one label.
+- In an error handler, `ERR` gives the error number and [[Erl]] the line number. [[Resume]] ends the handler, and
+  [[Error]] raises an error on purpose. `On Error Resume Next` skips every statement that fails. `On Error GoTo 0`
+  inside a handler passes the error on to the caller's handler, or stops the program.
 
 #### Example
 ```basic error=WB4004

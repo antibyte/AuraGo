@@ -4460,6 +4460,11 @@
               "level": 2
             },
             {
+              "id": "ref-byte",
+              "title": "Byte",
+              "level": 2
+            },
+            {
               "id": "ref-byval",
               "title": "ByVal",
               "level": 2
@@ -4469,8 +4474,8 @@
         {
           "id": "reference-c",
           "label": "Reference C",
-          "title": "Call to CType",
-          "summary": "The keywords and builtins from Call to CType, with their forms, rules and examples.",
+          "title": "Call to CUShort",
+          "summary": "The keywords and builtins from Call to CUShort, with their forms, rules and examples.",
           "file": "chapters/reference-c.html",
           "sections": [
             {
@@ -4496,6 +4501,11 @@
             {
               "id": "ref-catch",
               "title": "Catch",
+              "level": 2
+            },
+            {
+              "id": "ref-cbyte",
+              "title": "CByte",
               "level": 2
             },
             {
@@ -4539,6 +4549,11 @@
               "level": 2
             },
             {
+              "id": "ref-common",
+              "title": "Common",
+              "level": 2
+            },
+            {
               "id": "ref-const",
               "title": "Const",
               "level": 2
@@ -4564,6 +4579,16 @@
               "level": 2
             },
             {
+              "id": "ref-csbyte",
+              "title": "CSByte",
+              "level": 2
+            },
+            {
+              "id": "ref-cshort",
+              "title": "CShort",
+              "level": 2
+            },
+            {
               "id": "ref-csng",
               "title": "CSng",
               "level": 2
@@ -4571,6 +4596,11 @@
             {
               "id": "ref-ctype",
               "title": "CType",
+              "level": 2
+            },
+            {
+              "id": "ref-cushort",
+              "title": "CUShort",
               "level": 2
             }
           ]
@@ -4585,6 +4615,21 @@
             {
               "id": "ref-data",
               "title": "Data",
+              "level": 2
+            },
+            {
+              "id": "ref-declare",
+              "title": "Declare",
+              "level": 2
+            },
+            {
+              "id": "ref-def",
+              "title": "Def FN",
+              "level": 2
+            },
+            {
+              "id": "ref-defint",
+              "title": "DefInt",
               "level": 2
             },
             {
@@ -4669,6 +4714,16 @@
             {
               "id": "ref-erase",
               "title": "Erase",
+              "level": 2
+            },
+            {
+              "id": "ref-erl",
+              "title": "Erl",
+              "level": 2
+            },
+            {
+              "id": "ref-error",
+              "title": "Error",
               "level": 2
             },
             {
@@ -4887,10 +4942,15 @@
         {
           "id": "reference-k",
           "label": "Reference K",
-          "title": "KeyDown to KeyHit",
-          "summary": "The keyboard builtins KeyDown and KeyHit, with their forms, key codes, rules and examples.",
+          "title": "Key to KeyHit",
+          "summary": "The QB statement Key and the keyboard builtins KeyDown and KeyHit, with their forms, key codes, rules and examples.",
           "file": "chapters/reference-k.html",
           "sections": [
+            {
+              "id": "ref-key",
+              "title": "Key",
+              "level": 2
+            },
             {
               "id": "ref-keydown",
               "title": "KeyDown",
@@ -5336,7 +5396,7 @@
           "id": "reference-r",
           "label": "Reference R",
           "title": "Randomize to RuntimeError",
-          "summary": "The entries from Randomize to RuntimeError, covering random numbers, DATA reading, array resizing, returns, strings, colours and the runtime error class.",
+          "summary": "The entries from Randomize to RuntimeError, covering random numbers, DATA reading, array resizing, Resume, returns, strings, colours and the runtime error class.",
           "file": "chapters/reference-r.html",
           "sections": [
             {
@@ -5367,6 +5427,11 @@
             {
               "id": "ref-restore",
               "title": "Restore",
+              "level": 2
+            },
+            {
+              "id": "ref-resume",
+              "title": "Resume",
               "level": 2
             },
             {
@@ -5408,16 +5473,31 @@
               "id": "cls-runtimeerror-number",
               "title": "RuntimeError.Number",
               "level": 3
+            },
+            {
+              "id": "cls-runtimeerror-line",
+              "title": "RuntimeError.Line",
+              "level": 3
+            },
+            {
+              "id": "cls-runtimeerror-file",
+              "title": "RuntimeError.File",
+              "level": 3
             }
           ]
         },
         {
           "id": "reference-s",
           "label": "Reference S",
-          "title": "Screen to Sub",
-          "summary": "The keywords, builtins and prelude classes from Screen to Sub, with their forms, rules and examples.",
+          "title": "SByte to System",
+          "summary": "The keywords, builtins, types and prelude classes from SByte to System, with their forms, rules and examples.",
           "file": "chapters/reference-s.html",
           "sections": [
+            {
+              "id": "ref-sbyte",
+              "title": "SByte",
+              "level": 2
+            },
             {
               "id": "ref-screen",
               "title": "Screen",
@@ -5511,6 +5591,11 @@
             {
               "id": "ref-shared",
               "title": "Shared",
+              "level": 2
+            },
+            {
+              "id": "ref-short",
+              "title": "Short",
               "level": 2
             },
             {
@@ -5612,6 +5697,16 @@
               "id": "ref-sub",
               "title": "Sub",
               "level": 2
+            },
+            {
+              "id": "ref-swap",
+              "title": "Swap",
+              "level": 2
+            },
+            {
+              "id": "ref-system",
+              "title": "System",
+              "level": 2
             }
           ]
         },
@@ -5712,8 +5807,8 @@
         {
           "id": "reference-u",
           "label": "Reference U",
-          "title": "UBound to Until",
-          "summary": "The builtins and keyword from UBound to Until, with their forms, rules and examples.",
+          "title": "UBound to UShort",
+          "summary": "The builtins, keyword and type from UBound to UShort, with their forms, rules and examples.",
           "file": "chapters/reference-u.html",
           "sections": [
             {
@@ -5729,6 +5824,11 @@
             {
               "id": "ref-until",
               "title": "Until",
+              "level": 2
+            },
+            {
+              "id": "ref-ushort",
+              "title": "UShort",
               "level": 2
             }
           ]
@@ -5830,8 +5930,8 @@
         {
           "id": "reference-w",
           "label": "Reference W",
-          "title": "Wend to Width",
-          "summary": "The While loop, its closing keyword Wend, and the Width statement, with their forms, rules and examples.",
+          "title": "Wend to Write",
+          "summary": "The While loop, its closing keyword Wend, the Width statement and the QB statement Write, with their forms, rules and examples.",
           "file": "chapters/reference-w.html",
           "sections": [
             {
@@ -5847,6 +5947,11 @@
             {
               "id": "ref-width",
               "title": "Width",
+              "level": 2
+            },
+            {
+              "id": "ref-write",
+              "title": "Write",
               "level": 2
             }
           ]

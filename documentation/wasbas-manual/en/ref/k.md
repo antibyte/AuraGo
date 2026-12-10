@@ -1,12 +1,52 @@
 ---
 id: reference-k
-title: KeyDown to KeyHit
-summary: The keyboard builtins KeyDown and KeyHit, with their forms, key codes, rules and examples.
+title: Key to KeyHit
+summary: The QB statement Key and the keyboard builtins KeyDown and KeyHit, with their forms, key codes, rules and examples.
 ---
 
-This part of the reference covers the two keyboard builtins whose name starts with K. Both take a key code, and the
-codes are named with constants that start with `KEY_`. The complete list of key codes is in [[keys-colors]]. Each
-entry gives the form, the rules and an example.
+This part of the reference covers the QB statement `Key` and the two keyboard builtins whose name starts with K. The
+builtins take a key code, and the codes are named with constants that start with `KEY_`. The complete list of key
+codes is in [[keys-colors]]. Each entry gives the form, the rules and an example.
+
+## Key {#ref-key}
+
+*Statement*
+
+```syntax
+Key On
+Key Off
+```
+
+In QB mode, `KEY ON` and `KEY OFF` are accepted and do nothing. QBasic used them to show or hide the line of function
+key labels at the bottom of the screen, and WasBas has no such line.
+
+#### Errors
+- Compile error [[WB4103]] for `KEY n, text` and `KEY LIST`, which define and list function keys.
+- Compile error [[WB4104]] for `KEY(n) ON`, `KEY(n) OFF` and `KEY(n) STOP`, which turn on event trapping.
+
+#### Remarks
+- To react to a key, read [[InKey]] in a loop, or use [[KeyDown]] and [[KeyHit]] in a frame loop.
+
+#### Example
+```basic
+'$DIALECT: QB
+' KEY OFF hides QBasic's function key line; WasBas has none, so nothing changes
+KEY OFF
+PRINT "ready"
+```
+```output
+ready
+```
+
+```basic error=WB4104
+'$DIALECT: QB
+' KEY(n) ON turns on event trapping, which QB mode does not support
+KEY(1) ON
+PRINT "ready"
+```
+
+#### See also
+[[InKey]] · [[KeyDown]] · [[KeyHit]] · [[WB4104]]
 
 ## KeyDown {#ref-keydown}
 

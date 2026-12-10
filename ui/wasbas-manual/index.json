@@ -3593,6 +3593,22 @@
       "chapter": "reference-b",
       "title": "See also"
     },
+    "ref-byte": {
+      "chapter": "reference-b",
+      "title": "Byte"
+    },
+    "ref-byte--remarks": {
+      "chapter": "reference-b",
+      "title": "Remarks"
+    },
+    "ref-byte--example": {
+      "chapter": "reference-b",
+      "title": "Example"
+    },
+    "ref-byte--see-also": {
+      "chapter": "reference-b",
+      "title": "See also"
+    },
     "ref-byval": {
       "chapter": "reference-b",
       "title": "ByVal"
@@ -3619,7 +3635,7 @@
     },
     "reference-c": {
       "chapter": "reference-c",
-      "title": "Call to CType"
+      "title": "Call to CUShort"
     },
     "ref-call": {
       "chapter": "reference-c",
@@ -3738,6 +3754,34 @@
       "title": "Example"
     },
     "ref-catch--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-cbyte": {
+      "chapter": "reference-c",
+      "title": "CByte"
+    },
+    "ref-cbyte--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-cbyte--returns": {
+      "chapter": "reference-c",
+      "title": "Returns"
+    },
+    "ref-cbyte--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-cbyte--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-cbyte--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-cbyte--see-also": {
       "chapter": "reference-c",
       "title": "See also"
     },
@@ -3949,6 +3993,30 @@
       "chapter": "reference-c",
       "title": "See also"
     },
+    "ref-common": {
+      "chapter": "reference-c",
+      "title": "Common"
+    },
+    "ref-common--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-common--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-common--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-common--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-common--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
     "ref-const": {
       "chapter": "reference-c",
       "title": "Const"
@@ -4077,6 +4145,62 @@
       "chapter": "reference-c",
       "title": "See also"
     },
+    "ref-csbyte": {
+      "chapter": "reference-c",
+      "title": "CSByte"
+    },
+    "ref-csbyte--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-csbyte--returns": {
+      "chapter": "reference-c",
+      "title": "Returns"
+    },
+    "ref-csbyte--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-csbyte--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-csbyte--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-csbyte--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-cshort": {
+      "chapter": "reference-c",
+      "title": "CShort"
+    },
+    "ref-cshort--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-cshort--returns": {
+      "chapter": "reference-c",
+      "title": "Returns"
+    },
+    "ref-cshort--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-cshort--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-cshort--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-cshort--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
     "ref-csng": {
       "chapter": "reference-c",
       "title": "CSng"
@@ -4133,6 +4257,34 @@
       "chapter": "reference-c",
       "title": "See also"
     },
+    "ref-cushort": {
+      "chapter": "reference-c",
+      "title": "CUShort"
+    },
+    "ref-cushort--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-cushort--returns": {
+      "chapter": "reference-c",
+      "title": "Returns"
+    },
+    "ref-cushort--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-cushort--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-cushort--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-cushort--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
     "reference-d": {
       "chapter": "reference-d",
       "title": "Data to DrawText"
@@ -4158,6 +4310,74 @@
       "title": "Example"
     },
     "ref-data--see-also": {
+      "chapter": "reference-d",
+      "title": "See also"
+    },
+    "ref-declare": {
+      "chapter": "reference-d",
+      "title": "Declare"
+    },
+    "ref-declare--parameters": {
+      "chapter": "reference-d",
+      "title": "Parameters"
+    },
+    "ref-declare--errors": {
+      "chapter": "reference-d",
+      "title": "Errors"
+    },
+    "ref-declare--remarks": {
+      "chapter": "reference-d",
+      "title": "Remarks"
+    },
+    "ref-declare--example": {
+      "chapter": "reference-d",
+      "title": "Example"
+    },
+    "ref-declare--see-also": {
+      "chapter": "reference-d",
+      "title": "See also"
+    },
+    "ref-def": {
+      "chapter": "reference-d",
+      "title": "Def FN"
+    },
+    "ref-def--parameters": {
+      "chapter": "reference-d",
+      "title": "Parameters"
+    },
+    "ref-def--errors": {
+      "chapter": "reference-d",
+      "title": "Errors"
+    },
+    "ref-def--remarks": {
+      "chapter": "reference-d",
+      "title": "Remarks"
+    },
+    "ref-def--example": {
+      "chapter": "reference-d",
+      "title": "Example"
+    },
+    "ref-def--see-also": {
+      "chapter": "reference-d",
+      "title": "See also"
+    },
+    "ref-defint": {
+      "chapter": "reference-d",
+      "title": "DefInt"
+    },
+    "ref-defint--parameters": {
+      "chapter": "reference-d",
+      "title": "Parameters"
+    },
+    "ref-defint--remarks": {
+      "chapter": "reference-d",
+      "title": "Remarks"
+    },
+    "ref-defint--example": {
+      "chapter": "reference-d",
+      "title": "Example"
+    },
+    "ref-defint--see-also": {
       "chapter": "reference-d",
       "title": "See also"
     },
@@ -4502,6 +4722,50 @@
       "title": "Example"
     },
     "ref-erase--see-also": {
+      "chapter": "reference-e",
+      "title": "See also"
+    },
+    "ref-erl": {
+      "chapter": "reference-e",
+      "title": "Erl"
+    },
+    "ref-erl--returns": {
+      "chapter": "reference-e",
+      "title": "Returns"
+    },
+    "ref-erl--remarks": {
+      "chapter": "reference-e",
+      "title": "Remarks"
+    },
+    "ref-erl--example": {
+      "chapter": "reference-e",
+      "title": "Example"
+    },
+    "ref-erl--see-also": {
+      "chapter": "reference-e",
+      "title": "See also"
+    },
+    "ref-error": {
+      "chapter": "reference-e",
+      "title": "Error"
+    },
+    "ref-error--parameters": {
+      "chapter": "reference-e",
+      "title": "Parameters"
+    },
+    "ref-error--errors": {
+      "chapter": "reference-e",
+      "title": "Errors"
+    },
+    "ref-error--remarks": {
+      "chapter": "reference-e",
+      "title": "Remarks"
+    },
+    "ref-error--example": {
+      "chapter": "reference-e",
+      "title": "Example"
+    },
+    "ref-error--see-also": {
       "chapter": "reference-e",
       "title": "See also"
     },
@@ -5355,7 +5619,27 @@
     },
     "reference-k": {
       "chapter": "reference-k",
-      "title": "KeyDown to KeyHit"
+      "title": "Key to KeyHit"
+    },
+    "ref-key": {
+      "chapter": "reference-k",
+      "title": "Key"
+    },
+    "ref-key--errors": {
+      "chapter": "reference-k",
+      "title": "Errors"
+    },
+    "ref-key--remarks": {
+      "chapter": "reference-k",
+      "title": "Remarks"
+    },
+    "ref-key--example": {
+      "chapter": "reference-k",
+      "title": "Example"
+    },
+    "ref-key--see-also": {
+      "chapter": "reference-k",
+      "title": "See also"
     },
     "ref-keydown": {
       "chapter": "reference-k",
@@ -7401,6 +7685,30 @@
       "chapter": "reference-r",
       "title": "See also"
     },
+    "ref-resume": {
+      "chapter": "reference-r",
+      "title": "Resume"
+    },
+    "ref-resume--parameters": {
+      "chapter": "reference-r",
+      "title": "Parameters"
+    },
+    "ref-resume--errors": {
+      "chapter": "reference-r",
+      "title": "Errors"
+    },
+    "ref-resume--remarks": {
+      "chapter": "reference-r",
+      "title": "Remarks"
+    },
+    "ref-resume--example": {
+      "chapter": "reference-r",
+      "title": "Example"
+    },
+    "ref-resume--see-also": {
+      "chapter": "reference-r",
+      "title": "See also"
+    },
     "ref-return": {
       "chapter": "reference-r",
       "title": "Return"
@@ -7601,9 +7909,73 @@
       "chapter": "reference-r",
       "title": "See also"
     },
+    "cls-runtimeerror-line": {
+      "chapter": "reference-r",
+      "title": "RuntimeError.Line"
+    },
+    "cls-runtimeerror-line--parameters": {
+      "chapter": "reference-r",
+      "title": "Parameters"
+    },
+    "cls-runtimeerror-line--errors": {
+      "chapter": "reference-r",
+      "title": "Errors"
+    },
+    "cls-runtimeerror-line--remarks": {
+      "chapter": "reference-r",
+      "title": "Remarks"
+    },
+    "cls-runtimeerror-line--example": {
+      "chapter": "reference-r",
+      "title": "Example"
+    },
+    "cls-runtimeerror-line--see-also": {
+      "chapter": "reference-r",
+      "title": "See also"
+    },
+    "cls-runtimeerror-file": {
+      "chapter": "reference-r",
+      "title": "RuntimeError.File"
+    },
+    "cls-runtimeerror-file--parameters": {
+      "chapter": "reference-r",
+      "title": "Parameters"
+    },
+    "cls-runtimeerror-file--errors": {
+      "chapter": "reference-r",
+      "title": "Errors"
+    },
+    "cls-runtimeerror-file--remarks": {
+      "chapter": "reference-r",
+      "title": "Remarks"
+    },
+    "cls-runtimeerror-file--example": {
+      "chapter": "reference-r",
+      "title": "Example"
+    },
+    "cls-runtimeerror-file--see-also": {
+      "chapter": "reference-r",
+      "title": "See also"
+    },
     "reference-s": {
       "chapter": "reference-s",
-      "title": "Screen to Sub"
+      "title": "SByte to System"
+    },
+    "ref-sbyte": {
+      "chapter": "reference-s",
+      "title": "SByte"
+    },
+    "ref-sbyte--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-sbyte--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-sbyte--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
     },
     "ref-screen": {
       "chapter": "reference-s",
@@ -8130,6 +8502,22 @@
       "title": "Example"
     },
     "ref-shared--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "ref-short": {
+      "chapter": "reference-s",
+      "title": "Short"
+    },
+    "ref-short--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-short--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-short--see-also": {
       "chapter": "reference-s",
       "title": "See also"
     },
@@ -8669,6 +9057,46 @@
       "chapter": "reference-s",
       "title": "See also"
     },
+    "ref-swap": {
+      "chapter": "reference-s",
+      "title": "Swap"
+    },
+    "ref-swap--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "ref-swap--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "ref-swap--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-swap--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-swap--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "ref-system": {
+      "chapter": "reference-s",
+      "title": "System"
+    },
+    "ref-system--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-system--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-system--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
     "reference-t": {
       "chapter": "reference-t",
       "title": "TAB to TypeOf"
@@ -9083,7 +9511,7 @@
     },
     "reference-u": {
       "chapter": "reference-u",
-      "title": "UBound to Until"
+      "title": "UBound to UShort"
     },
     "ref-ubound": {
       "chapter": "reference-u",
@@ -9154,6 +9582,22 @@
       "title": "Example"
     },
     "ref-until--see-also": {
+      "chapter": "reference-u",
+      "title": "See also"
+    },
+    "ref-ushort": {
+      "chapter": "reference-u",
+      "title": "UShort"
+    },
+    "ref-ushort--remarks": {
+      "chapter": "reference-u",
+      "title": "Remarks"
+    },
+    "ref-ushort--example": {
+      "chapter": "reference-u",
+      "title": "Example"
+    },
+    "ref-ushort--see-also": {
       "chapter": "reference-u",
       "title": "See also"
     },
@@ -9539,7 +9983,7 @@
     },
     "reference-w": {
       "chapter": "reference-w",
-      "title": "Wend to Width"
+      "title": "Wend to Write"
     },
     "ref-wend": {
       "chapter": "reference-w",
@@ -9602,6 +10046,30 @@
       "title": "Example"
     },
     "ref-width--see-also": {
+      "chapter": "reference-w",
+      "title": "See also"
+    },
+    "ref-write": {
+      "chapter": "reference-w",
+      "title": "Write"
+    },
+    "ref-write--parameters": {
+      "chapter": "reference-w",
+      "title": "Parameters"
+    },
+    "ref-write--errors": {
+      "chapter": "reference-w",
+      "title": "Errors"
+    },
+    "ref-write--remarks": {
+      "chapter": "reference-w",
+      "title": "Remarks"
+    },
+    "ref-write--example": {
+      "chapter": "reference-w",
+      "title": "Example"
+    },
+    "ref-write--see-also": {
       "chapter": "reference-w",
       "title": "See also"
     },
@@ -11565,12 +12033,14 @@
     "beep": "ref-beep",
     "boolean": "ref-boolean",
     "byref": "ref-byref",
+    "byte": "ref-byte",
     "byval": "ref-byval",
     "call": "ref-call",
     "camera": "ref-camera",
     "cameraoff": "ref-cameraoff",
     "case": "ref-case",
     "catch": "ref-catch",
+    "cbyte": "ref-cbyte",
     "cdbl": "ref-cdbl",
     "chr": "ref-chr",
     "chr$": "ref-chr",
@@ -11580,14 +12050,25 @@
     "clng": "ref-clng",
     "cls": "ref-cls",
     "color": "ref-color",
+    "common": "ref-common",
     "const": "ref-const",
     "continue": "ref-continue",
     "cos": "ref-cos",
     "createimage": "ref-createimage",
     "crlf": "ref-crlf",
+    "csbyte": "ref-csbyte",
+    "cshort": "ref-cshort",
     "csng": "ref-csng",
     "ctype": "ref-ctype",
+    "cushort": "ref-cushort",
     "data": "ref-data",
+    "declare": "ref-declare",
+    "def": "ref-def",
+    "defdbl": "ref-defint",
+    "defint": "ref-defint",
+    "deflng": "ref-defint",
+    "defsng": "ref-defint",
+    "defstr": "ref-defint",
     "deltatime": "ref-deltatime",
     "dim": "ref-dim",
     "directcast": "ref-directcast",
@@ -11603,6 +12084,8 @@
     "enum": "ref-enum",
     "eqv": "ref-eqv",
     "erase": "ref-erase",
+    "erl": "ref-erl",
+    "error": "ref-error",
     "exception": "cls-exception",
     "exception.message": "cls-exception-message",
     "exception.new": "cls-exception-new",
@@ -11639,6 +12122,7 @@
     "joyaxis": "ref-joyaxis",
     "joycount": "ref-joycount",
     "joydown": "ref-joydown",
+    "key": "ref-key",
     "key_0": "ref-keycodes",
     "key_1": "ref-keycodes",
     "key_2": "ref-keycodes",
@@ -11808,6 +12292,7 @@
     "redim": "ref-redim",
     "replace": "ref-replace",
     "restore": "ref-restore",
+    "resume": "ref-resume",
     "return": "ref-return",
     "rgb": "ref-rgb",
     "right": "ref-right",
@@ -11830,8 +12315,11 @@
     "rtrim": "ref-rtrim",
     "rtrim$": "ref-rtrim",
     "runtimeerror": "cls-runtimeerror",
+    "runtimeerror.file": "cls-runtimeerror-file",
+    "runtimeerror.line": "cls-runtimeerror-line",
     "runtimeerror.new": "cls-runtimeerror-new",
     "runtimeerror.number": "cls-runtimeerror-number",
+    "sbyte": "ref-sbyte",
     "screen": "ref-screen",
     "screenheight": "ref-screenheight",
     "screenwidth": "ref-screenwidth",
@@ -11851,6 +12339,7 @@
     "setpixel": "ref-setpixel",
     "sgn": "ref-sgn",
     "shared": "ref-shared",
+    "short": "ref-short",
     "sin": "ref-sin",
     "single": "ref-single",
     "sleep": "ref-sleep",
@@ -11874,6 +12363,8 @@
     "string": "ref-string",
     "string$": "ref-string",
     "sub": "ref-sub",
+    "swap": "ref-swap",
+    "system": "ref-system",
     "tab": "ref-tab",
     "tan": "ref-tan",
     "textsize": "ref-textsize",
@@ -11896,6 +12387,7 @@
     "ucase": "ref-ucase",
     "ucase$": "ref-ucase",
     "until": "ref-until",
+    "ushort": "ref-ushort",
     "val": "ref-val",
     "vec2": "cls-vec2",
     "vec2.dot": "cls-vec2-dot",
@@ -12044,6 +12536,7 @@
     "wend": "ref-wend",
     "while": "ref-while",
     "width": "ref-width",
+    "write": "ref-write",
     "xor": "ref-xor"
   }
 }

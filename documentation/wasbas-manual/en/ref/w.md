@@ -1,11 +1,12 @@
 ---
 id: reference-w
-title: Wend to Width
-summary: The While loop, its closing keyword Wend, and the Width statement, with their forms, rules and examples.
+title: Wend to Write
+summary: The While loop, its closing keyword Wend, the Width statement and the QB statement Write, with their forms, rules and examples.
 ---
 
-This part of the reference covers the `While … Wend` loop with its closing keyword `Wend`, and the `Width` statement that
-sets the size of the text screen. Each entry gives the form, the rules and an example.
+This part of the reference covers the `While … Wend` loop with its closing keyword `Wend`, the `Width` statement that
+sets the size of the text screen, and the `Write` statement of QB mode. Each entry gives the form, the rules and an
+example.
 
 ## Wend {#ref-wend}
 
@@ -148,3 +149,40 @@ before
 
 #### See also
 [[Cls]] · [[Print]] · [[Locate]] · [[Color]] · [[screen]]
+
+## Write {#ref-write}
+
+*Statement*
+
+```syntax
+Write [*item* [, *item*]...]
+```
+
+In QB mode, writes its items on one line, separated by commas. Strings are written in double quotes, and numbers
+without the spaces that [[Print]] adds. `WRITE` with no item writes an empty line.
+
+#### Parameters
+- *item* — a number or a string.
+
+#### Errors
+- Compile error [[WB4001]] for `WRITE #`, which writes to a file. This version has no file statements.
+
+#### Remarks
+- Numbers use the QB number text: 7 digits for a `SINGLE`, 16 for a `DOUBLE`, and no 0 before the point.
+- QBasic wrote data files with `WRITE #` and read them back with `INPUT #`. On the screen, `WRITE` shows the same line.
+
+#### Example
+```basic
+'$DIALECT: QB
+' WRITE separates items with commas, quotes strings and adds no spaces
+a% = 5: b = -2.5: c$ = "hi"
+WRITE a%, b, c$
+WRITE "x", 1 / 4
+```
+```output
+5,-2.5,"hi"
+"x",.25
+```
+
+#### See also
+[[Print]] · [[Str]]

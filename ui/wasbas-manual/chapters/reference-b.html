@@ -144,6 +144,39 @@ opposite: they pass by value unless the parameter is marked <code>ByRef</code>.<
 <h4 id="ref-byref--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-byval" data-anchor="ref-byval">ByVal</a> · <a class="wbm-xref" href="#ref-sub" data-anchor="ref-sub">Sub</a> · <a class="wbm-xref" href="#ref-function" data-anchor="ref-function">Function</a> · <a class="wbm-xref" href="#ref-optional" data-anchor="ref-optional">Optional</a> · <a class="wbm-xref" href="#procedures" data-anchor="procedures">procedures</a></p>
 </section>
+<section class="wbm-entry" data-anchor="ref-byte">
+<h2 id="ref-byte">Byte</h2>
+<p><em>Type</em></p>
+<pre class="wbm-syntax">Dim <var>name</var> As Byte <span class="wbm-opt">[= <var>value</var>]</span></pre>
+<p>An 8-bit whole number without a sign. Its values run from 0 to 255. A new <code>Byte</code> variable starts as 0.</p>
+<h4 id="ref-byte--remarks">Remarks</h4>
+<ul>
+<li>Arithmetic on two <code>Byte</code> values gives a <code>Byte</code> and wraps around at the limits: 200 + 100 is 44, and 100 - 200 is
+156. With <code>Option Checked On</code>, an overflow raises runtime error <a class="wbm-xref" href="#rt-6" data-anchor="rt-6">rt6</a> (Overflow) instead. QB programs run checked.</li>
+<li>With a wider type on the other side, the result has the wider type, so a <code>Byte</code> times an <code>Integer</code> is an <code>Integer</code>.
+A <code>Byte</code> and an <a class="wbm-xref" href="#ref-sbyte" data-anchor="ref-sbyte">SByte</a> give a <a class="wbm-xref" href="#ref-short" data-anchor="ref-short">Short</a>, the narrowest type that holds both ranges.</li>
+<li>A constant that fits can be stored in a <code>Byte</code>, as in <code>Dim b As Byte = 200</code>. An <code>Integer</code> variable needs <a class="wbm-xref" href="#ref-cbyte" data-anchor="ref-cbyte">CByte</a>;
+without it the compiler reports <a class="wbm-xref" href="#wb-2105" data-anchor="wb-2105">WB2105</a>.</li>
+<li>An array of <code>Byte</code> takes as much memory per element as an array of <code>Integer</code> in this version.</li>
+<li><code>Byte</code>, <a class="wbm-xref" href="#ref-sbyte" data-anchor="ref-sbyte">SByte</a>, <a class="wbm-xref" href="#ref-short" data-anchor="ref-short">Short</a> and <a class="wbm-xref" href="#ref-ushort" data-anchor="ref-ushort">UShort</a> are the small whole-number types. The other types are described in
+<a class="wbm-xref" href="#types" data-anchor="types">types</a>.</li>
+</ul>
+<h4 id="ref-byte--example">Example</h4>
+<figure class="wbm-example" data-example="reference-b-5" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.5</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Byte arithmetic wraps around at 0 and 255; an Integer on one side gives an Integer</span>
+<span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> <span class="hl-type">Byte</span> <span class="hl-op">=</span> <span class="hl-num">200</span>
+<span class="hl-kw">Dim</span> b <span class="hl-kw">As</span> <span class="hl-type">Byte</span> <span class="hl-op">=</span> <span class="hl-num">100</span>
+<span class="hl-kw">Print</span> a <span class="hl-op">+</span> b
+<span class="hl-kw">Print</span> b <span class="hl-op">-</span> a
+<span class="hl-kw">Print</span> a <span class="hl-op">*</span> <span class="hl-num">1000</span></code></pre>
+<pre class="wbm-output"> 44
+ 156
+ 200000</pre>
+</figure>
+<h4 id="ref-byte--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-cbyte" data-anchor="ref-cbyte">CByte</a> · <a class="wbm-xref" href="#ref-sbyte" data-anchor="ref-sbyte">SByte</a> · <a class="wbm-xref" href="#ref-short" data-anchor="ref-short">Short</a> · <a class="wbm-xref" href="#ref-ushort" data-anchor="ref-ushort">UShort</a> · <a class="wbm-xref" href="#ref-integer" data-anchor="ref-integer">Integer</a> · <a class="wbm-xref" href="#types" data-anchor="types">types</a></p>
+</section>
 <section class="wbm-entry" data-anchor="ref-byval">
 <h2 id="ref-byval">ByVal</h2>
 <p><em>Keyword</em></p>
@@ -166,8 +199,8 @@ show for the caller. Assigning a new object to the parameter does not change the
 <li>Lambda parameters are always <code>ByVal</code>. See <a class="wbm-xref" href="#lambdas" data-anchor="lambdas">lambdas</a>.</li>
 </ul>
 <h4 id="ref-byval--example">Example</h4>
-<figure class="wbm-example" data-example="reference-b-5" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.5</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-b-6" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.6</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' ByVal passes a copy: the Sub changes its own number, and the caller keeps the original</span>
 <span class="hl-kw">Sub</span> AddTen(<span class="hl-kw">ByVal</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>)
     n <span class="hl-op">+=</span> <span class="hl-num">10</span>

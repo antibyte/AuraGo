@@ -23,8 +23,8 @@ which the statements stand in the program.
   is a compile error.
 
 #### Errors
-- Compile error [[WB1010]] when an item is neither a number nor a string, for example a name or an expression such as
-  `1 + 2`.
+- Compile error [[WB1010]] in the default dialect when an item is neither a number nor a string, for example a name
+  or an expression such as `1 + 2`.
 - Runtime error [[rt4]] (Out of DATA) when [[Read]] needs an item after the last one in the list.
 - Runtime error [[rt13]] (Type mismatch) when [[Read]] takes a string item into a numeric variable.
 
@@ -35,6 +35,8 @@ which the statements stand in the program.
 - A number is stored as a `Double` and converted when it is read. Reading it into an `Integer` variable converts it;
   reading it into a `String` variable gives the text as it was written in the `Data` statement.
 - Only constants can be listed. To keep values that a program computes, store them in an array.
+- In QB mode, an item may also be unquoted text, as in `DATA apple, 1.25`. It reads as text into a string variable
+  and as a number into a numeric one. Text that is not a number raises [[rt13]] there, and an empty item reads as 0.
 - The chapter [[data]] teaches `Data`, `Read` and `Restore` in context.
 
 #### Example
@@ -73,6 +75,133 @@ first: 7
 
 #### See also
 [[Read]] · [[Restore]] · [[Dim]] · [[data]]
+
+## Declare {#ref-declare}
+
+*Statement*
+
+```syntax
+Declare Sub *name* [CDecl] [Alias "*text*"] [([*parameter*, ...])]
+Declare Function *name* [CDecl] [Alias "*text*"] [([*parameter*, ...])]
+```
+
+Announces a `SUB` or `FUNCTION` of the same file in QB mode. WasBas does not need the line, because a procedure can be
+called before its body. It checks that the declaration matches the procedure.
+
+#### Parameters
+- *name* — the name of a `SUB` or `FUNCTION` in the same file.
+- *parameter* — the parameters, as in the procedure's own first line. `CDecl` and `Alias` are accepted and ignored.
+
+#### Errors
+- Compile error [[WB2018]] when the file has no `SUB` or `FUNCTION` with that name and number of parameters.
+- Compile error [[WB1019]] when `DECLARE` stands inside a procedure.
+
+#### Remarks
+- The QBasic editor wrote `DECLARE` lines on its own. Programs typed in from QBasic keep them, and WasBas checks them.
+
+#### Example
+```basic
+'$DIALECT: QB
+' DECLARE names a SUB before its body; the parameter list must match
+DECLARE SUB Greet (who AS STRING)
+Greet "Ada"
+SUB Greet (who AS STRING)
+    PRINT "Hello, "; who
+END SUB
+```
+```output
+Hello, Ada
+```
+
+#### See also
+[[Sub]] · [[Function]] · [[WB2018]] · [[procedures]]
+
+## Def FN {#ref-def}
+
+*Statement*
+
+```syntax
+Def FN*name*[(*parameter*[, *parameter*]...)] = *expression*
+```
+
+Defines a one-line function in QB mode. Its name starts with `FN`, and a call writes the whole name, as in
+`FNsq(3)`. The type of the result comes from the name's suffix or its `DEFINT` letter range.
+
+#### Parameters
+- *name* — the rest of the function name after `FN`, with an optional type suffix such as `$`.
+- *parameter* — a parameter name, with an optional suffix or `As` clause.
+- *expression* — the value of the function. It can use the parameters and every module variable.
+
+#### Errors
+- Compile error [[WB4107]] for a multi-line `DEF FN`: a `DEF FN` line without `=`, `EXIT DEF` or `END DEF`. Write a
+  `FUNCTION` instead.
+- Compile error [[WB1010]] when the name after `DEF` does not start with `FN`.
+- Compile error [[WB4101]] for `DEF SEG`, which selects DOS memory.
+
+#### Remarks
+- A `DEF FN` function belongs to the module. A `FUNCTION` has its own variables and can have many lines; see
+  [[Function]].
+
+#### Example
+```basic
+'$DIALECT: QB
+' DEF FN defines a one-line function; its name starts with FN
+DEF FNsq(x) = x * x
+DEF FNtag$(s$) = "<" + s$ + ">"
+PRINT FNtag$("qb") + " " + LTRIM$(STR$(FNsq(1.5)))
+```
+```output
+<qb> 2.25
+```
+
+#### See also
+[[Function]] · [[DefInt]] · [[WB4107]] · [[procedures]]
+
+## DefInt {#ref-defint}
+
+*Statement*
+
+```syntax
+DefInt *letter*[-*letter*] [, *letter*[-*letter*]]...
+DefLng *letter*[-*letter*] [, ...]
+DefSng *letter*[-*letter*] [, ...]
+DefDbl *letter*[-*letter*] [, ...]
+DefStr *letter*[-*letter*] [, ...]
+```
+
+{{names DefLng, DefSng, DefDbl, DefStr}}
+
+In QB mode, sets the type of names by their first letter:
+- `DEFINT` gives `INTEGER` (a [[Short]]);
+- `DEFLNG` gives `LONG` (an [[Integer]]);
+- `DEFSNG` gives `SINGLE`;
+- `DEFDBL` gives `DOUBLE`;
+- `DEFSTR` gives `STRING`.
+
+#### Parameters
+- *letter* — a letter, or a range such as `I-N`. `A-Z` covers every name.
+
+#### Remarks
+- A name with a type suffix, or one declared with `As`, keeps that type.
+- For any other name, the last DEF statement before the name that covers its first letter decides. Inside a `SUB` or
+  `FUNCTION`, the DEF statements before the procedure count. Without one, the name is a `SINGLE`.
+- `DEFINT A-Z` on the first lines makes every plain name an `INTEGER`. Many QBasic programs start that way.
+
+#### Example
+```basic
+'$DIALECT: QB
+' DEFINT I-K makes names that start with I, J or K INTEGER; other names stay SINGLE
+DEFINT I-K
+x = 2.75
+i = x
+PRINT "x is " + LTRIM$(STR$(x)) + ", i is " + LTRIM$(STR$(i))
+```
+```output
+x is 2.75, i is 3
+```
+
+#### See also
+[[Dim]] · [[Short]] · [[Single]] · [[types]]
 
 ## DeltaTime {#ref-deltatime}
 

@@ -1,12 +1,13 @@
 ---
 id: reference-r
 title: Randomize to RuntimeError
-summary: The entries from Randomize to RuntimeError, covering random numbers, DATA reading, array resizing, returns, strings, colours and the runtime error class.
+summary: The entries from Randomize to RuntimeError, covering random numbers, DATA reading, array resizing, Resume, returns, strings, colours and the runtime error class.
 ---
 
 This part of the reference covers the entries whose names run from Randomize to RuntimeError. It includes the random
-number functions, the `Read` and `Restore` pair that reads `Data` items, `ReDim`, the `Return` statement, the string
-functions `Replace`, `Right` and `RTrim`, the colour function `RGB`, and the `RuntimeError` class that a `Catch` receives.
+number functions, the `Read` and `Restore` pair that reads `Data` items, `ReDim`, the `Resume` statement of QB mode,
+the `Return` statement, the string functions `Replace`, `Right` and `RTrim`, the colour function `RGB`, and the
+`RuntimeError` class that a `Catch` receives.
 
 ## Randomize {#ref-randomize}
 
@@ -272,6 +273,64 @@ first again: 7
 #### See also
 [[Read]] · [[Data]] · [[GoTo]]
 
+## Resume {#ref-resume}
+
+*Statement*
+
+```syntax
+Resume
+Resume Next
+Resume *label*
+```
+
+In QB mode, ends an error handler and goes on with the program:
+- `Resume` runs the failing statement again;
+- `Resume Next` goes on with the statement after it;
+- `Resume label` continues at *label*.
+
+#### Parameters
+- *label* — a line label or line number in the same procedure. `Resume 0` is the same as `Resume`.
+
+#### Errors
+- Compile error [[WB2405]] when the procedure has no `On Error` statement.
+- Runtime error [[rt20]] (Resume without error) when a `Resume` runs while no error is being handled.
+
+#### Remarks
+- `Resume` suits an error whose cause the handler can fix, as the example shows. Without a fix, the statement fails
+  again and the handler runs again.
+- When the error happened in a `SUB` without its own handler, the failing statement is the call of that `SUB`.
+- [[On]] names the handler, [[Erl]] gives the line number, and [[Error]] raises an error on purpose.
+- In the default dialect, `Try` and `Catch` handle errors. See [[Try]].
+
+#### Example
+```basic
+'$DIALECT: QB
+' RESUME runs the failing statement again after the handler fixed its cause
+ON ERROR GOTO Fix
+d% = 0
+q% = 100 \ d%
+PRINT "q is " + LTRIM$(STR$(q%))
+END
+Fix:
+PRINT "fixing error " + LTRIM$(STR$(ERR))
+d% = 4
+RESUME
+```
+```output
+fixing error 11
+q is 25
+```
+
+```basic error=WB2405
+'$DIALECT: QB
+' RESUME needs an ON ERROR statement in the same procedure
+PRINT "start"
+RESUME NEXT
+```
+
+#### See also
+[[On]] · [[Erl]] · [[Error]] · [[Try]] · [[errors]]
+
 ## Return {#ref-return}
 
 *Statement*
@@ -494,8 +553,10 @@ with its number and a message. The class inherits from `Exception`, so a `Catch`
 #### Remarks
 - The message is the text for the number, such as `Out of DATA` for 4 or `Subscript out of range` for 9. A number that has
   no text of its own gives `Runtime error` followed by the number.
-- The runtime errors that have text are 4, 5, 6, 7, 9, 11, 13, 28, 52, 53, 62, 91 and 1000. Error 3 has text too, but
-  WasBas does not raise it.
+- The runtime errors that have text are 3, 4, 5, 6, 7, 9, 11, 13, 20, 28, 52, 53, 54, 55, 61, 62, 64, 67, 91 and 1000.
+  Errors 3 and 20 come from `Return` and `Resume` in QB mode. No statement of this version raises 54, 55, 61, 64 or 67;
+  they are there for the file statements of a later version.
+- [[RuntimeError.Line]] and [[RuntimeError.File]] tell where the error was raised.
 - A program can raise its own runtime error with `Throw New RuntimeError(number)`.
 - [[exceptions]] describes the `Try` statement and the other exception classes.
 
@@ -513,7 +574,8 @@ error 5: Illegal function call
 ```
 
 #### See also
-[[RuntimeError.New]] · [[RuntimeError.Number]] · [[exceptions]] · [[Exception]] · [[runtime-errors]]
+[[RuntimeError.New]] · [[RuntimeError.Number]] · [[RuntimeError.Line]] · [[RuntimeError.File]] · [[exceptions]] ·
+[[Exception]] · [[runtime-errors]]
 
 ### RuntimeError.New {#cls-runtimeerror-new}
 
@@ -581,3 +643,75 @@ no data: 4
 
 #### See also
 [[RuntimeError]] · [[RuntimeError.New]] · [[Read]]
+
+### RuntimeError.Line {#cls-runtimeerror-line}
+
+```syntax
+name.Line
+```
+
+A read-only `Integer` property with the line of the statement that raised the error.
+
+#### Parameters
+None. `Line` is a property, so write it without parentheses.
+
+#### Errors
+None.
+
+#### Remarks
+- An error inside a procedure gives the line inside the procedure, not the line of the call.
+- For a `Throw`, the line is the line of the `Throw` statement.
+- An error raised inside a built-in class, such as an empty [[Stack]], gives a line of the prelude file that
+  [[RuntimeError.File]] names.
+
+#### Example
+```basic
+' Line holds the line of the statement that raised the error
+Dim scores(2) As Integer
+Dim i As Integer = 3
+Try
+    scores(i) = 10
+Catch e As RuntimeError
+    Print "error " & e.Number & " on line " & e.Line
+End Try
+```
+```output
+error 9 on line 5
+```
+
+#### See also
+[[RuntimeError]] · [[RuntimeError.File]] · [[RuntimeError.Number]] · [[Erl]]
+
+### RuntimeError.File {#cls-runtimeerror-file}
+
+```syntax
+name.File
+```
+
+A read-only `String` property with the path of the source file of the statement that raised the error.
+
+#### Parameters
+None. `File` is a property, so write it without parentheses.
+
+#### Errors
+None.
+
+#### Remarks
+- The path is the one the project uses, such as `main.bas` or `src/util.bas`.
+- An error raised inside a built-in collection names the prelude file, such as `@prelude/collections.bas`.
+
+#### Example
+```basic
+' File names the source file of the statement that raised the error
+Try
+    Throw New RuntimeError(5)
+Catch e As RuntimeError
+    Print e.Number & " in " & e.File & " at line " & e.Line
+End Try
+```
+```output
+5 in main.bas at line 3
+```
+
+#### See also
+[[RuntimeError]] · [[RuntimeError.Line]] · [[Import]]

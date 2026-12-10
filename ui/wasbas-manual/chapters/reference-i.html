@@ -564,6 +564,8 @@ With <code>Option Checked On</code>, an overflow raises runtime error 6 (Overflo
 gives warning WB3101. <a class="wbm-xref" href="#ref-cint" data-anchor="ref-cint">CInt</a> does the same conversion on purpose.</li>
 <li>A whole-number literal is an <code>Integer</code> when it fits, and a <a class="wbm-xref" href="#ref-long" data-anchor="ref-long">Long</a> otherwise. The other types are described in
 <a class="wbm-xref" href="#types" data-anchor="types">types</a>.</li>
+<li>In QB mode, <code>INTEGER</code> and the suffix <code>%</code> mean a 16-bit <a class="wbm-xref" href="#ref-short" data-anchor="ref-short">Short</a>, and <code>LONG</code> and the suffix <code>&amp;</code> mean this <code>Integer</code>.
+QB programs run with <code>Option Checked On</code>, so an overflow raises error 6.</li>
 </ul>
 <h4 id="ref-integer--example">Example</h4>
 <figure class="wbm-example" data-example="reference-i-14" data-mode="run">

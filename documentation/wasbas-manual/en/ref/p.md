@@ -126,6 +126,7 @@ Next
 ```syntax
 Print [*item*][*separator* *item*]... [;|,]
 ? [*item*]...
+Print Using *format*; *item* [; *item*]... [;]
 ```
 
 Writes its items to the console, one after another. A `;` between items joins them with no space. A `,` moves to the next
@@ -164,6 +165,20 @@ print zone. A line ends with a newline, unless the statement ends with `;` or `,
 - **`?`** is an alias of `Print`, so `? "hello"` and `Print "hello"` are the same statement.
 - **The screen** is 80 columns wide. Text longer than that wraps onto the next screen row, but the printed stream keeps
   the text as one line.
+- **In QB mode** a number is written as QBasic writes it: a space or a minus sign, the number, and one space after it.
+  A `Single` shows 7 digits and a `Double` 16, with no 0 before the point, so `PRINT 2 / 3` shows ` .6666667 `.
+- **`Print Using`** works in QB mode. It writes the items through the fields of *format*:
+  - `#` is a digit and `.` the decimal point; `,` before the point groups thousands;
+  - `+` and `-` place the sign;
+  - `$$` floats a dollar sign, `**` fills with stars, and `**$` does both;
+  - `^^^^` writes an exponent;
+  - `!` takes the first character of a string, `\ \` a string as wide as the field, and `&` a whole string;
+  - `_` writes the next character as it is, and other characters are copied.
+- **Print Using rules.**
+  - A number too wide for its field is written in full after a `%`.
+  - When there are more items than fields, the format starts again from the beginning.
+  - An item of the wrong kind raises runtime error [[rt13]].
+  - A format without a field, or a number field with more than 24 digit places, raises [[rt5]].
 
 #### Example
 ```basic
@@ -236,8 +251,27 @@ Dim b As New Box
 Print b
 ```
 
+```basic
+'$DIALECT: QB
+' QB mode: numbers get a space on both sides; PRINT USING formats fields
+PRINT 1; 2; "|"
+PRINT 2 / 3; "|"
+PRINT USING "[##.##]"; 3.14159
+PRINT USING "[##.#]"; 123.4
+PRINT USING "<##>"; 1; 22; 333
+PRINT USING "[\  \]"; "Basic"
+```
+```output
+ 1  2 |
+ .6666667 |
+[ 3.14]
+[%123.4]
+< 1><22><%333>
+[Basi]
+```
+
 #### See also
-[[Str]] · [[Input]] · [[LineInput]] · [[WB2101]]
+[[Str]] · [[Input]] · [[LineInput]] · [[Write]] · [[WB2101]]
 
 ## Property {#ref-property}
 

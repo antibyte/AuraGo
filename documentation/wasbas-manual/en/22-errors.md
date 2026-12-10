@@ -330,7 +330,8 @@ The fourth mistake is trying to catch a stack overflow or a time limit. Such an 
 prevent it: avoid unbounded recursion, and check the size of input before a long loop.
 
 Programs written for the QBASIC dialect use `On Error` and `Resume`. They work only in QB mode, which `'$DIALECT: QB` on
-line 1 selects. In a file of the default dialect, `On Error` is error WB4004, and `Try` and `Catch` handle the errors.
+line 1 selects. [[On]], [[Resume]], [[Erl]] and [[Error]] describe them. In a file of the default dialect, `On Error` is
+error [[WB4004]], and `Try` and `Catch` handle the errors.
 
 ## Summary
 

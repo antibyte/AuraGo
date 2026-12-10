@@ -1,8 +1,44 @@
 <article class="wbm-chapter" data-chapter="reference-k" data-part="reference">
-<header class="wbm-chapter-head"><p class="wbm-chapter-label">Reference K</p><h1 id="reference-k">KeyDown to KeyHit</h1><p class="wbm-chapter-summary">The keyboard builtins KeyDown and KeyHit, with their forms, key codes, rules and examples.</p></header>
-<p>This part of the reference covers the two keyboard builtins whose name starts with K. Both take a key code, and the
-codes are named with constants that start with <code>KEY_</code>. The complete list of key codes is in <a class="wbm-xref" href="#keys-colors" data-anchor="keys-colors">keys-colors</a>. Each
-entry gives the form, the rules and an example.</p>
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Reference K</p><h1 id="reference-k">Key to KeyHit</h1><p class="wbm-chapter-summary">The QB statement Key and the keyboard builtins KeyDown and KeyHit, with their forms, key codes, rules and examples.</p></header>
+<p>This part of the reference covers the QB statement <code>Key</code> and the two keyboard builtins whose name starts with K. The
+builtins take a key code, and the codes are named with constants that start with <code>KEY_</code>. The complete list of key
+codes is in <a class="wbm-xref" href="#keys-colors" data-anchor="keys-colors">keys-colors</a>. Each entry gives the form, the rules and an example.</p>
+<section class="wbm-entry" data-anchor="ref-key">
+<h2 id="ref-key">Key</h2>
+<p><em>Statement</em></p>
+<pre class="wbm-syntax">Key On
+Key Off</pre>
+<p>In QB mode, <code>KEY ON</code> and <code>KEY OFF</code> are accepted and do nothing. QBasic used them to show or hide the line of function
+key labels at the bottom of the screen, and WasBas has no such line.</p>
+<h4 id="ref-key--errors">Errors</h4>
+<ul>
+<li>Compile error WB4103 for <code>KEY n, text</code> and <code>KEY LIST</code>, which define and list function keys.</li>
+<li>Compile error WB4104 for <code>KEY(n) ON</code>, <code>KEY(n) OFF</code> and <code>KEY(n) STOP</code>, which turn on event trapping.</li>
+</ul>
+<h4 id="ref-key--remarks">Remarks</h4>
+<ul>
+<li>To react to a key, read <a class="wbm-xref" href="#ref-inkey" data-anchor="ref-inkey">InKey</a> in a loop, or use <a class="wbm-xref" href="#ref-keydown" data-anchor="ref-keydown">KeyDown</a> and <a class="wbm-xref" href="#ref-keyhit" data-anchor="ref-keyhit">KeyHit</a> in a frame loop.</li>
+</ul>
+<h4 id="ref-key--example">Example</h4>
+<figure class="wbm-example" data-example="reference-k-1" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example K.1</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
+<span class="hl-com">' KEY OFF hides QBasic's function key line; WasBas has none, so nothing changes</span>
+KEY OFF
+<span class="hl-kw">PRINT</span> <span class="hl-str">&quot;ready&quot;</span></code></pre>
+<pre class="wbm-output">ready</pre>
+</figure>
+<figure class="wbm-example" data-example="reference-k-2" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example K.2</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
+<span class="hl-com">' KEY(n) ON turns on event trapping, which QB mode does not support</span>
+KEY(<span class="hl-num">1</span>) <span class="hl-kw">ON</span>
+<span class="hl-kw">PRINT</span> <span class="hl-str">&quot;ready&quot;</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB4104</code>.</p>
+</figure>
+<h4 id="ref-key--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-inkey" data-anchor="ref-inkey">InKey</a> · <a class="wbm-xref" href="#ref-keydown" data-anchor="ref-keydown">KeyDown</a> · <a class="wbm-xref" href="#ref-keyhit" data-anchor="ref-keyhit">KeyHit</a> · WB4104</p>
+</section>
 <section class="wbm-entry" data-anchor="ref-keydown">
 <h2 id="ref-keydown">KeyDown</h2>
 <div class="wbm-sig">
@@ -38,8 +74,8 @@ for 3 frames. <code>KeyDown</code> and <code>KeyHit</code> see these presses exa
 <li>The chapter <a class="wbm-xref" href="#moving-pictures" data-anchor="moving-pictures">moving-pictures</a> shows the frame loop with <code>KeyDown</code>.</li>
 </ul>
 <h4 id="ref-keydown--example">Example</h4>
-<figure class="wbm-example" data-example="reference-k-1" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example K.1</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-k-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example K.3</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' KeyDown is True for the held key and False for every other key code</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;left arrow: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">KeyDown</span>(<span class="hl-fn">KEY_LEFT</span>)
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;space: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">KeyDown</span>(<span class="hl-fn">KEY_SPACE</span>)
@@ -50,7 +86,7 @@ a code that is no key: False</pre>
 </figure>
 <p>A frame loop that moves a box while the left arrow is held. The left arrow is held from frame 2 for 10 frames, so the box
 moves in those frames only:</p>
-<figure class="wbm-example" data-example="reference-k-2" data-mode="graphics">
+<figure class="wbm-example" data-example="reference-k-4" data-mode="graphics">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A box that moves while the left arrow is held</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' KeyDown is True while the left arrow is held; the hold attribute presses it from frame 2</span>
 <span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
@@ -101,8 +137,8 @@ first <code>Flip</code>.</li>
 action.</li>
 </ul>
 <h4 id="ref-keyhit--example">Example</h4>
-<figure class="wbm-example" data-example="reference-k-3" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example K.3</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-k-5" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example K.5</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' One press of space: the first KeyHit reads it, the second finds it already used</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;space hit: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">KeyHit</span>(<span class="hl-fn">KEY_SPACE</span>)
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;space hit again: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">KeyHit</span>(<span class="hl-fn">KEY_SPACE</span>)

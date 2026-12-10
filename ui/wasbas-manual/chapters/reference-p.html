@@ -121,7 +121,8 @@ still element 2.</li>
 <h2 id="ref-print">Print</h2>
 <p><em>Statement</em></p>
 <pre class="wbm-syntax">Print <span class="wbm-opt">[<var>item</var>]</span><span class="wbm-opt">[<var>separator</var> <var>item</var>]</span>... <span class="wbm-opt">[;|,]</span>
-? <span class="wbm-opt">[<var>item</var>]</span>...</pre>
+? <span class="wbm-opt">[<var>item</var>]</span>...
+Print Using <var>format</var>; <var>item</var> <span class="wbm-opt">[; <var>item</var>]</span>... <span class="wbm-opt">[;]</span></pre>
 <p>Writes its items to the console, one after another. A <code>;</code> between items joins them with no space. A <code>,</code> moves to the next
 print zone. A line ends with a newline, unless the statement ends with <code>;</code> or <code>,</code>. <code>?</code> is an alias of <code>Print</code>.</p>
 <h4 id="ref-print--parameters">Parameters</h4>
@@ -159,6 +160,26 @@ as the same single value: <code>Print 1 / 3</code> with a <code>Single</code> sh
 <li><strong><code>?</code></strong> is an alias of <code>Print</code>, so <code>? &quot;hello&quot;</code> and <code>Print &quot;hello&quot;</code> are the same statement.</li>
 <li><strong>The screen</strong> is 80 columns wide. Text longer than that wraps onto the next screen row, but the printed stream keeps
 the text as one line.</li>
+<li><strong>In QB mode</strong> a number is written as QBasic writes it: a space or a minus sign, the number, and one space after it.
+A <code>Single</code> shows 7 digits and a <code>Double</code> 16, with no 0 before the point, so <code>PRINT 2 / 3</code> shows <code>.6666667</code>.</li>
+<li><strong><code>Print Using</code></strong> works in QB mode. It writes the items through the fields of <em>format</em>:
+<ul>
+<li><code>#</code> is a digit and <code>.</code> the decimal point; <code>,</code> before the point groups thousands;</li>
+<li><code>+</code> and <code>-</code> place the sign;</li>
+<li><code>$$</code> floats a dollar sign, <code>**</code> fills with stars, and <code>**$</code> does both;</li>
+<li><code>^^^^</code> writes an exponent;</li>
+<li><code>!</code> takes the first character of a string, <code>\ \</code> a string as wide as the field, and <code>&amp;</code> a whole string;</li>
+<li><code>_</code> writes the next character as it is, and other characters are copied.</li>
+</ul>
+</li>
+<li><strong>Print Using rules.</strong>
+<ul>
+<li>A number too wide for its field is written in full after a <code>%</code>.</li>
+<li>When there are more items than fields, the format starts again from the beginning.</li>
+<li>An item of the wrong kind raises runtime error <a class="wbm-xref" href="#rt-13" data-anchor="rt-13">rt13</a>.</li>
+<li>A format without a field, or a number field with more than 24 digit places, raises <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a>.</li>
+</ul>
+</li>
 </ul>
 <h4 id="ref-print--example">Example</h4>
 <figure class="wbm-example" data-example="reference-p-4" data-mode="run">
@@ -224,8 +245,25 @@ done</pre>
 <span class="hl-kw">Print</span> b</code></pre>
 <p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2101" data-anchor="wb-2101">WB2101</a>.</p>
 </figure>
+<figure class="wbm-example" data-example="reference-p-9" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.9</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
+<span class="hl-com">' QB mode: numbers get a space on both sides; PRINT USING formats fields</span>
+<span class="hl-kw">PRINT</span> <span class="hl-num">1</span>; <span class="hl-num">2</span>; <span class="hl-str">&quot;|&quot;</span>
+<span class="hl-kw">PRINT</span> <span class="hl-num">2</span> <span class="hl-op">/</span> <span class="hl-num">3</span>; <span class="hl-str">&quot;|&quot;</span>
+<span class="hl-kw">PRINT</span> USING <span class="hl-str">&quot;[##.##]&quot;</span>; <span class="hl-num">3.14159</span>
+<span class="hl-kw">PRINT</span> USING <span class="hl-str">&quot;[##.#]&quot;</span>; <span class="hl-num">123.4</span>
+<span class="hl-kw">PRINT</span> USING <span class="hl-str">&quot;&lt;##&gt;&quot;</span>; <span class="hl-num">1</span>; <span class="hl-num">22</span>; <span class="hl-num">333</span>
+<span class="hl-kw">PRINT</span> USING <span class="hl-str">&quot;[\  \]&quot;</span>; <span class="hl-str">&quot;Basic&quot;</span></code></pre>
+<pre class="wbm-output"> 1  2 |
+ .6666667 |
+[ 3.14]
+[%123.4]
+&lt; 1&gt;&lt;22&gt;&lt;%333&gt;
+[Basi]</pre>
+</figure>
 <h4 id="ref-print--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-str" data-anchor="ref-str">Str</a> · <a class="wbm-xref" href="#ref-input" data-anchor="ref-input">Input</a> · <a class="wbm-xref" href="#ref-lineinput" data-anchor="ref-lineinput">LineInput</a> · <a class="wbm-xref" href="#wb-2101" data-anchor="wb-2101">WB2101</a></p>
+<p><a class="wbm-xref" href="#ref-str" data-anchor="ref-str">Str</a> · <a class="wbm-xref" href="#ref-input" data-anchor="ref-input">Input</a> · <a class="wbm-xref" href="#ref-lineinput" data-anchor="ref-lineinput">LineInput</a> · <a class="wbm-xref" href="#ref-write" data-anchor="ref-write">Write</a> · <a class="wbm-xref" href="#wb-2101" data-anchor="wb-2101">WB2101</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-property">
 <h2 id="ref-property">Property</h2>
@@ -261,8 +299,8 @@ is WB2214, and a <code>Default</code> property without parameters is WB2214 too.
 <li><a class="wbm-xref" href="#classes" data-anchor="classes">classes</a> describes class members, and <a class="wbm-xref" href="#cls-map" data-anchor="cls-map">Map</a> uses <code>Default Property Item</code> for its <code>name(key)</code> form.</li>
 </ul>
 <h4 id="ref-property--example">Example</h4>
-<figure class="wbm-example" data-example="reference-p-9" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.9</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-p-10" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.10</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A full property converts on the way in and out; a ReadOnly one only reads</span>
 <span class="hl-kw">Class</span> Thermo
     Private m_c <span class="hl-kw">As</span> <span class="hl-type">Double</span>
@@ -285,8 +323,8 @@ t.Celsius <span class="hl-op">=</span> <span class="hl-num">0</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;Kelvin: &quot;</span> <span class="hl-op">&amp;</span> t.Kelvin</code></pre>
 <pre class="wbm-output">Kelvin: 273.15</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-p-10" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.10</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-p-11" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.11</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' ReadOnly forbids a Set accessor</span>
 <span class="hl-kw">Class</span> Thermo
     Private m_c <span class="hl-kw">As</span> <span class="hl-type">Double</span>
@@ -332,8 +370,8 @@ whole number is accepted.</li>
 <li>For a shape, <a class="wbm-xref" href="#ref-line" data-anchor="ref-line">Line</a> and <a class="wbm-xref" href="#ref-rect" data-anchor="ref-rect">Rect</a> draw in one call. <a class="wbm-xref" href="#screen" data-anchor="screen">screen</a> describes the screen and the coordinate system.</li>
 </ul>
 <h4 id="ref-pset--example">Example</h4>
-<figure class="wbm-example" data-example="reference-p-11" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.11</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-p-12" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.12</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' One red pixel, then a line of text to show the program went on</span>
 <span class="hl-fn">PSet</span> <span class="hl-num">10</span>, <span class="hl-num">20</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>)
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;pixel set&quot;</span></code></pre>

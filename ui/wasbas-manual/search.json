@@ -3607,7 +3607,7 @@
       "kind": "section",
       "title": "Common mistakes",
       "text": "Three mistakes account for most of the trouble with errors. The first is catching the error with a clause that is too broad. A bare Catch takes every error, including the ones you did not expect, so it can hide a real bug. Use a typed clause with a When condition when you know which error to expect…",
-      "words": "as 9 above second mistake expecting err keep value after describes last caught and next replaces copy number or message into your own variable in need later third bad be an floating point division by zero gives inf nan integer overflow wraps around unless option checked on set check such values program wrong result would matter fourth trying stack time limit cannot fix prevent avoid unbounded recursion size input before long loop programs written qbasic dialect resume they work only qb mode $dialect line 1 selects file default wb4004 try handle"
+      "words": "as 9 above second mistake expecting err keep value after describes last caught and next replaces copy number or message into your own variable in need later third bad be an floating point division by zero gives inf nan integer overflow wraps around unless option checked on set check such values program wrong result would matter fourth trying stack time limit cannot fix prevent avoid unbounded recursion size input before long loop programs written qbasic dialect resume they work only qb mode $dialect line 1 selects erl describe them file default wb4004 try handle"
     },
     {
       "id": "errors--summary",
@@ -6802,6 +6802,14 @@
       "words": "name must be exactly type works on local compile error wb2015 not for example double passed to an integer warning wb3204 same twice or it also used inside may then give different result from qbasic wb2218 lambda uses true reference record every shows at once arrays are always by with without changes array element use variables return two results chapter procedures more examples default byval passing does because needs exact passes arguments unless marked visual basic net do opposite they pass sub function optional"
     },
     {
+      "id": "ref-byte",
+      "chapter": "reference-b",
+      "kind": "ref",
+      "title": "Byte",
+      "text": "Type An 8-bit whole number without a sign. Its values run from 0 to 255. A new Byte variable starts as 0. Arithmetic on two Byte values gives a Byte and wraps around at the limits: 200 + 100 is 44, and 100 - 200 is 156. With Option Checked On, an overflow raises runtime error rt6 (Overflow) instead…",
+      "words": "qb programs wider other side result has so times integer sbyte give short narrowest that holds both ranges constant fits can be stored in dim b needs cbyte it compiler reports wb2105 array of takes much memory per element this version ushort are small types described"
+    },
+    {
       "id": "ref-byval",
       "chapter": "reference-b",
       "kind": "ref",
@@ -6813,8 +6821,8 @@
       "id": "reference-c",
       "chapter": "reference-c",
       "kind": "chapter",
-      "title": "Call to CType",
-      "text": "The keywords and builtins from Call to CType, with their forms, rules and examples.",
+      "title": "Call to CUShort",
+      "text": "The keywords and builtins from Call to CUShort, with their forms, rules and examples.",
       "words": ""
     },
     {
@@ -6858,6 +6866,14 @@
       "words": "holds inside is new local class errors takes e alone means as exception every such runtimeerror only boolean expression after true can be used 9 bare with no compile wb2401 not derives from wb1031 follows wb1013 neither nor wb2402 without value stands outside are checked top down first whose both others skipped way out including exit return continues to next ends program on own raises caught again chapter exceptions explains classes lists runtime"
     },
     {
+      "id": "ref-cbyte",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "CByte",
+      "text": "Converts x to a Byte, a whole number from 0 to 255. A fraction is rounded to the nearest whole number, and a halfway value goes to the even neighbour, as in CInt: CByte(2.5) is 2 and CByte(3.5) is 4. x — the value to convert: an Integer, a Long, a Single, a Double or a Boolean. A Byte, SByte, Short…",
+      "words": "ushort widened first runtime error rt6 overflow when below above range check does not depend on option checked that fit always raises 6 with how variable into without it dim b n compile wb2105 csbyte cshort cushort other small types by same rules"
+    },
+    {
       "id": "ref-cdbl",
       "chapter": "reference-c",
       "kind": "ref",
@@ -6871,7 +6887,7 @@
       "kind": "ref",
       "title": "Chr",
       "text": "Returns the one-character string whose UTF-16 code unit is code. The alias Chr$ does the same and makes the result explicitly a String. code — the code unit, an Integer from 0 to 65535. A String of exactly one character. Runtime error rt5 (Illegal function call) when code is outside 0 to 65535, inc…",
-      "words": "including every negative value 65 codes 32 126 are printable characters ascii table with space first in surrogate range 55296 57343 gives single half pair such not complete use repeat as 10 42 for ten stars asc strings"
+      "words": "including every negative value 65 codes 32 126 are printable characters ascii table with space first in surrogate range 55296 57343 gives single half pair such not complete use repeat as 10 42 for ten stars qb mode asc page 437 set pc text screen so 219 full block must be 255 else strings"
     },
     {
       "id": "ref-cint",
@@ -6879,7 +6895,7 @@
       "kind": "ref",
       "title": "CInt",
       "text": "Converts x to an Integer. The fraction of a Double or Single is rounded to the nearest whole number, and a halfway value goes to the even neighbour: CInt(2.5) is 2 and CInt(3.5) is 4. x — the value to convert: an Integer, a Long, a Single, a Double or a Boolean. An enum value is converted too, as i…",
-      "words": "its gives 1 for true 0 false runtime error rt6 overflow when after rounding half does not fit in example 2147483647 rounds 2147483648 which large while 25 how it stored variable 4999 assigning without also but warning wb3101 write show that meant cut off instead use fix int keeps part may clng whose range larger cdbl ctype"
+      "words": "its gives 1 for true 0 false runtime error rt6 overflow when after rounding half does not fit in example 2147483647 rounds 2147483648 which large while 25 how it stored variable 4999 assigning without also but warning wb3101 write show that meant cut off instead use fix int keeps part may clng whose range larger qb mode returns short qbasic raises 6 outside 32768 32767 there cdbl ctype"
     },
     {
       "id": "ref-circle",
@@ -6922,6 +6938,14 @@
       "words": "runtime error rt5 illegal function call when is below above has sixteen numbers each one used changes only graphics are coloured with rgb values instead cls locate input devices"
     },
     {
+      "id": "ref-common",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "Common",
+      "text": "Statement Declares module variables in QB mode. WasBas treats COMMON and COMMON SHARED like DIM SHARED: every SUB and FUNCTION of the file sees the variables. It works only in QB mode, in a file that starts with '$DIALECT: QB. block — the name of a common block. WasBas accepts it and ignores it. na…",
+      "words": "variable type suffix or an as clause compile error wb1019 when stands inside qbasic used to pass next program chain has no so shares describes procedures"
+    },
+    {
       "id": "ref-const",
       "chapter": "reference-c",
       "kind": "ref",
@@ -6962,6 +6986,22 @@
       "words": "when file or message needs built in constants tab quote are used same way chr strings"
     },
     {
+      "id": "ref-csbyte",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "CSByte",
+      "text": "Converts x to an SByte, a whole number from -128 to 127. A fraction is rounded to the nearest whole number, and a halfway value goes to the even neighbour. x — the value to convert: an Integer, a Long, a Single, a Double or a Boolean. An SByte. Runtime error rt6 (Overflow) when the rounded value is…",
+      "words": "below above 4 rounds which fits 99 5 100 both round cbyte describes rules that small conversions share cshort types"
+    },
+    {
+      "id": "ref-cshort",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "CShort",
+      "text": "Converts x to a Short, a whole number from -32768 to 32767. A fraction is rounded to the nearest whole number, and a halfway value goes to the even neighbour. x — the value to convert: an Integer, a Long, a Single, a Double or a Boolean. A Short. Runtime error rt6 (Overflow) when the rounded value…",
+      "words": "below above in qb mode cint also returns because of qbasic 16 bits wide cbyte describes rules that small conversions share cushort types"
+    },
+    {
       "id": "ref-csng",
       "chapter": "reference-c",
       "kind": "ref",
@@ -6978,6 +7018,14 @@
       "words": "references can be converted numeric an interface compile error wb2132 when not allowed example from string integer use val read number text runtime rt13 mismatch converting rounds in way cint clng csng cdbl 3 7 4 true 1 takes 9 light gives matches no member program check nothing stays followed by shape circle radius trycast instead match qbasic has its are which wasbas also comes visual basic net where enums operators inheritance"
     },
     {
+      "id": "ref-cushort",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "CUShort",
+      "text": "Converts x to a UShort, a whole number from 0 to 65535. A fraction is rounded to the nearest whole number, and a halfway value goes to the even neighbour. x — the value to convert: an Integer, a Long, a Single, a Double or a Boolean. A UShort. Runtime error rt6 (Overflow) when the rounded value is…",
+      "words": "below above 4 rounds which fits 5 1 2 neighbours cbyte describes rules that small conversions share cshort types"
+    },
+    {
       "id": "reference-d",
       "chapter": "reference-d",
       "kind": "chapter",
@@ -6991,7 +7039,31 @@
       "kind": "ref",
       "title": "Data",
       "text": "Statement Lists constant numbers and strings for Read. The items of all Data statements form one list, in the order in which the statements stand in the program. item — a number, with an optional + or - sign, or a string in double quotes, as in \"apple\". Every other item is a compile error. Compile…",
-      "words": "wb1010 when neither nor example name expression such 1 2 runtime rt4 out needs after last rt13 type mismatch takes into numeric variable can anywhere module before code that reads it each continues took restore moves back to first label stored converted reading integer converts gives text was written only constants be listed keep values computes store them array chapter teaches context dim"
+      "words": "wb1010 default dialect when neither nor example name expression such 1 2 runtime rt4 out needs after last rt13 type mismatch takes into numeric variable can anywhere module before code that reads it each continues took restore moves back to first label stored converted reading integer converts gives text was written only constants be listed keep values computes store them array qb mode may also unquoted 25 not raises there empty 0 chapter teaches context dim"
+    },
+    {
+      "id": "ref-declare",
+      "chapter": "reference-d",
+      "kind": "ref",
+      "title": "Declare",
+      "text": "Statement Announces a SUB or FUNCTION of the same file in QB mode. WasBas does not need the line, because a procedure can be called before its body. It checks that the declaration matches the procedure. name — the name of a SUB or FUNCTION in the same file. parameter — the parameters, as in the pro…",
+      "words": "s own first cdecl and alias are accepted ignored compile error wb2018 when has no with number wb1019 stands inside qbasic editor wrote lines on programs typed from keep them procedures"
+    },
+    {
+      "id": "ref-def",
+      "chapter": "reference-d",
+      "kind": "ref",
+      "title": "Def FN",
+      "text": "Statement Defines a one-line function in QB mode. Its name starts with FN, and a call writes the whole name, as in FNsq(3). The type of the result comes from the name's suffix or its DEFINT letter range. name — the rest of the function name after FN, with an optional type suffix such as $. paramete…",
+      "words": "parameter clause expression value it can use parameters every module variable compile error wb4107 for multi without exit end write instead wb1010 when does not start wb4101 seg which selects dos memory belongs to has own variables have many lines see procedures"
+    },
+    {
+      "id": "ref-defint",
+      "chapter": "reference-d",
+      "kind": "ref",
+      "title": "DefInt",
+      "text": "Statement In QB mode, sets the type of names by their first letter: DEFINT gives INTEGER (a Short); DEFLNG gives LONG (an Integer); DEFSNG gives SINGLE; DEFDBL gives DOUBLE; DEFSTR gives STRING. letter — a letter, or a range such as I-N. A-Z covers every name. A name with a type suffix, or one decl…",
+      "words": "declared keeps that for any other last def before its decides inside sub function statements procedure count without is on lines makes plain many qbasic programs start way dim types"
     },
     {
       "id": "ref-deltatime",
@@ -7120,6 +7192,22 @@
       "title": "Erase",
       "text": "Statement Resets one or more arrays. A dynamic array becomes empty, and a fixed-size array is cleared. array — the name of an array variable. Several names are separated by commas. Compile error WB2107 when a name is not an array. A dynamic array, declared with Dim a() As Integer and sized with ReD…",
       "words": "redim released its upper bound 1 so ubound gives until next 2 keeps bounds every element 0 false string after allocates it again set to default value themselves described in lbound"
+    },
+    {
+      "id": "ref-erl",
+      "chapter": "reference-e",
+      "kind": "ref",
+      "title": "Erl",
+      "text": "Function In QB mode, gives the number of the last numbered line at or before the statement that raised the error. It gives 0 when no numbered line comes before that statement. Read it in an error handler. A whole number. Only line numbers count. A label with a name, such as Handler:, does not chang…",
+      "words": "change err on names and resume ends exists default dialect runtimeerror any errors"
+    },
+    {
+      "id": "ref-error",
+      "chapter": "reference-e",
+      "kind": "ref",
+      "title": "Error",
+      "text": "Statement In QB mode, raises runtime error number, as if a statement had failed with it. An On Error handler can trap it. number — the error number, a whole number from 1 to 255. Runtime error number itself. It stops the program when no handler traps it. Runtime error rt5 (Illegal function call) wh…",
+      "words": "is below or above that has text of its own reported followed by default dialect throw new runtimeerror does same see and resume describe erl errors"
     },
     {
       "id": "cls-exception",
@@ -7375,7 +7463,7 @@
       "kind": "ref",
       "title": "Integer",
       "text": "Type A 32-bit whole number. Its values run from -2147483648 to 2147483647. A new Integer variable starts as 0. Arithmetic on Integer values wraps around at the limits, as in two's complement. 2147483647 + 1 is -2147483648. With Option Checked On, an overflow raises runtime error 6 (Overflow) instea…",
-      "words": "instead assigning double rounds value nearest half even and compiler gives warning wb3101 cint does same conversion purpose literal when it fits long otherwise other types are described"
+      "words": "instead assigning double rounds value nearest half even and compiler gives warning wb3101 cint does same conversion purpose literal when it fits long otherwise other types are described qb mode suffix mean 16 short this programs so"
     },
     {
       "id": "ref-interface",
@@ -7437,9 +7525,17 @@
       "id": "reference-k",
       "chapter": "reference-k",
       "kind": "chapter",
-      "title": "KeyDown to KeyHit",
-      "text": "The keyboard builtins KeyDown and KeyHit, with their forms, key codes, rules and examples.",
+      "title": "Key to KeyHit",
+      "text": "The QB statement Key and the keyboard builtins KeyDown and KeyHit, with their forms, key codes, rules and examples.",
       "words": ""
+    },
+    {
+      "id": "ref-key",
+      "chapter": "reference-k",
+      "kind": "ref",
+      "title": "Key",
+      "text": "Statement In QB mode, KEY ON and KEY OFF are accepted and do nothing. QBasic used them to show or hide the line of function key labels at the bottom of the screen, and WasBas has no such line. Compile error WB4103 for KEY n, text and KEY LIST, which define and list function keys. Compile error WB41…",
+      "words": "wb4104 stop turn event trapping react a read inkey loop use keydown keyhit frame"
     },
     {
       "id": "ref-keydown",
@@ -7815,7 +7911,7 @@
       "kind": "ref",
       "title": "Mid",
       "text": "Returns the part of s that starts at position start, optionally length characters long. Mid$ is an alias of Mid and does the same work. s — the string to cut. start — the position of the first character to return, counted from 1. Position 1 is the first character. length — the number of characters…",
-      "words": "as integer leave it out get all end a empty when past or 0 runtime error 5 illegal function call less than negative positions lengths count utf 16 code units len counts outside basic multilingual plane takes two plus goes result stops not cannot be target assignment so 2 x valid build new left instead strings describes functions together right gives instr"
+      "words": "as integer leave it out get all end a empty when past or 0 runtime error 5 illegal function call less than negative positions lengths count utf 16 code units len counts outside basic multilingual plane takes two plus goes result stops not in default dialect cannot be target assignment so 2 x valid build new left instead qb mode s$ text statement overwrites place never changes writes most raises rt5 strings describes functions together right gives instr"
     },
     {
       "id": "ref-millisecs",
@@ -7943,7 +8039,7 @@
       "kind": "ref",
       "title": "On",
       "text": "Keyword On ... GoTo and On ... GoSub choose one line label from a list, by the value of an expression. On Error GoTo names the label that handles runtime errors, and On Error GoTo 0 turns the handler off. All forms are QBasic forms: they work only in QB mode, in a file that starts with '$DIALECT: Q…",
-      "words": "number picks 1 first 2 second so it is rounded to whole or jump call must be same procedure as statement compile wb4004 not feature name message reads available put 5 illegal function when below above 255 count labels no program goes next block there end default dialect use select case several actions takes clearer read choice try catch take place describes subroutine calls return control flow"
+      "words": "number picks 1 first 2 second so it is rounded to whole or jump call must be same procedure as statement compile wb4004 not feature name message reads available put 5 illegal function when below above 255 count labels no program goes next block there end default dialect use select case several actions takes clearer read choice try catch take place describes subroutine calls err gives erl resume ends raises purpose skips every fails inside passes caller s stops return control flow"
     },
     {
       "id": "ref-operator",
@@ -8015,7 +8111,7 @@
       "kind": "ref",
       "title": "Print",
       "text": "Statement Writes its items to the console, one after another. A ; between items joins them with no space. A , moves to the next print zone. A line ends with a newline, unless the statement ends with ; or ,. ? is an alias of Print. item — any expression of a type that can be written as text: a Strin…",
-      "words": "string number boolean value such class object compile error wb2101 separator described under remarks are nothing added not negative has leading so 1 2 3 shows and move cursor zones 14 columns wide start at 15 29 43 57 71 on from rest spaces past end screen starts new 80 comma column goes because 85 edge trailing keeps same continues it pads empty two commas more only following way build in parts strings they feed inside lf b numbers their shortest form reads back when str digits without operator uses rule n 5 gives integers longs all 2147483647 2147483648 doubles fixed decimal exponent 1e15 1000000000000000 outside range use e notation sign 1e 16 6 5e 20 values 0 show needed 30000000000000004 singles 7 for read single 33333334 special inf nan minus zero booleans true false truefalse hello longer than wraps onto row but printed stream input lineinput"
+      "words": "string number boolean value such class object compile error wb2101 separator described under remarks are nothing added not negative has leading so 1 2 3 shows and move cursor zones 14 columns wide start at 15 29 43 57 71 on from rest spaces past end screen starts new 80 comma column goes because 85 edge trailing keeps same continues it pads empty two commas more only following way build in parts strings they feed inside lf b numbers their shortest form reads back when str digits without operator uses rule n 5 gives integers longs all 2147483647 2147483648 doubles fixed decimal exponent 1e15 1000000000000000 outside range use e notation sign 1e 16 6 5e 20 values 0 show needed 30000000000000004 singles 7 for read single 33333334 special inf nan minus zero booleans true false truefalse hello longer than wraps onto row but printed stream qb mode qbasic double before point 6666667 using works through fields format digit groups thousands place $$ floats dollar fills stars $ does both takes first character field whole _ other characters copied rules too full there again beginning wrong kind raises runtime rt13 24 places rt5 input lineinput write"
     },
     {
       "id": "ref-property",
@@ -8110,7 +8206,7 @@
       "chapter": "reference-r",
       "kind": "chapter",
       "title": "Randomize to RuntimeError",
-      "text": "The entries from Randomize to RuntimeError, covering random numbers, DATA reading, array resizing, returns, strings, colours and the runtime error class.",
+      "text": "The entries from Randomize to RuntimeError, covering random numbers, DATA reading, array resizing, Resume, returns, strings, colours and the runtime error class.",
       "words": ""
     },
     {
@@ -8162,6 +8258,14 @@
       "words": "to program items describes reading and their errors goto"
     },
     {
+      "id": "ref-resume",
+      "chapter": "reference-r",
+      "kind": "ref",
+      "title": "Resume",
+      "text": "Statement In QB mode, ends an error handler and goes on with the program: Resume runs the failing statement again; Resume Next goes on with the statement after it; Resume label continues at label. label — a line label or line number in the same procedure. Resume 0 is the same as Resume. Compile err…",
+      "words": "wb2405 when has no runtime rt20 without while being handled suits whose cause can fix example shows fails happened sub its own call of that names erl gives raises purpose default dialect try catch handle errors see"
+    },
+    {
       "id": "ref-return",
       "chapter": "reference-r",
       "kind": "ref",
@@ -8207,7 +8311,7 @@
       "kind": "cls",
       "title": "RuntimeError",
       "text": "Class The exception class for the runtime errors of WasBas. A runtime error that a Try catches arrives as a RuntimeError, with its number and a message. The class inherits from Exception, so a Catch for Exception also catches it. The message is the text for the number, such as Out of DATA for 4 or…",
-      "words": "subscript range 9 has no own gives followed by have are 5 6 7 11 13 28 52 53 62 91 1000 3 too but does not raise program can throw new exceptions describes statement other classes"
+      "words": "subscript range 9 has no own gives followed by have are 3 5 6 7 11 13 20 28 52 53 54 55 61 62 64 67 91 1000 come return resume in qb mode statement this version raises they there file statements later line tell where was raised program can raise throw new exceptions describes other classes"
     },
     {
       "id": "cls-runtimeerror-new",
@@ -8226,12 +8330,36 @@
       "words": "when new"
     },
     {
+      "id": "cls-runtimeerror-line",
+      "chapter": "reference-r",
+      "kind": "cls",
+      "title": "RuntimeError.Line",
+      "text": "A read-only Integer property with the line of the statement that raised the error. None. Line is a property, so write it without parentheses. None. An error inside a procedure gives the line inside the procedure, not the line of the call. For a Throw, the line is the line of the Throw statement. An…",
+      "words": "built in class such as empty stack prelude file names number erl"
+    },
+    {
+      "id": "cls-runtimeerror-file",
+      "chapter": "reference-r",
+      "kind": "cls",
+      "title": "RuntimeError.File",
+      "text": "A read-only String property with the path of the source file of the statement that raised the error. None. File is a property, so write it without parentheses. None. The path is the one the project uses, such as main.bas or src/util.bas. An error raised inside a built-in collection names the prelud…",
+      "words": "prelude collections line import"
+    },
+    {
       "id": "reference-s",
       "chapter": "reference-s",
       "kind": "chapter",
-      "title": "Screen to Sub",
-      "text": "The keywords, builtins and prelude classes from Screen to Sub, with their forms, rules and examples.",
+      "title": "SByte to System",
+      "text": "The keywords, builtins, types and prelude classes from SByte to System, with their forms, rules and examples.",
       "words": ""
+    },
+    {
+      "id": "ref-sbyte",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "SByte",
+      "text": "Type An 8-bit whole number with a sign. Its values run from -128 to 127. A new SByte variable starts as 0. Arithmetic on two SByte values gives an SByte and wraps around at the limits: 100 + 100 is -56, and the negation of -128 is -128 again. With Option Checked On, an overflow raises runtime error…",
+      "words": "rt6 instead wider other side result has byte give short convert value csbyte describes rules that all small types share"
     },
     {
       "id": "ref-screen",
@@ -8383,7 +8511,15 @@
       "kind": "ref",
       "title": "Shared",
       "text": "Keyword Marks a variable as shared, or a class member as shared. A Dim Shared variable is a global. A Shared class member exists once for the whole class, not once per object. name — the variable, declared as with Dim. member — a field, a property, a Sub or Function, or an operator. Operators are a…",
-      "words": "always none wb2209 when uses me instance because it has no to reach wb2214 modifier allowed on example new initializer in generic supported this build at top level of program and declare same kind that every procedure can read write first shows reached through ticket issued method runs without so call remaining where declaration stands enum members constants classes taught procedures however many objects makes qbasic needs module see wasbas static"
+      "words": "always none wb2209 when uses me instance because it has no to reach wb2214 modifier allowed on example new initializer in generic supported this build wb2134 qb mode statement stands at module level instead of inside top program and declare same kind that every procedure can read write first shows follows qbasic sees only declares common names last both reached through ticket issued method runs without so call remaining where declaration enum members constants classes taught procedures however many objects makes needs see keeps rule default dialect static"
+    },
+    {
+      "id": "ref-short",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "Short",
+      "text": "Type A 16-bit whole number. Its values run from -32768 to 32767. A new Short variable starts as 0. In QB mode, INTEGER and the suffix % name this type. Arithmetic on two Short values gives a Short and wraps around at the limits: 32767 + 1 is -32768. With Option Checked On, an overflow raises runtim…",
+      "words": "runtime error rt6 instead programs so 6 when qbasic literal that fits such wider other side result has default dialect h because there convert value cshort cint too byte describes rules all small types share ushort"
     },
     {
       "id": "ref-sin",
@@ -8407,7 +8543,7 @@
       "kind": "ref",
       "title": "Sleep",
       "text": "Waits for ms milliseconds, then goes on with the next statement. Without an argument, Sleep waits until a key is pressed. ms — the wait in milliseconds, an Integer. The default is -1, which waits for a key. Zero returns at once. Any negative number waits for a key, as -1 does. None. None. In a brow…",
-      "words": "browser real time and rest of program page keep running meanwhile 200 or more shows sleeping ide press ends that not used up so inkey can still read it run display such examples this handbook moves clock timer reads forward by there frame animation call flip per use deltatime fixedstep see s runs do qbasic counts seconds one second millisecond wasbas millisecs"
+      "words": "browser real time and rest of program page keep running meanwhile 200 or more shows sleeping ide press ends that not used up so inkey can still read it run display such examples this handbook moves clock timer reads forward by there frame animation call flip per use deltatime fixedstep see s runs do qbasic counts seconds one second millisecond wasbas qb mode n but end early 0 millisecs"
     },
     {
       "id": "ref-sound",
@@ -8527,7 +8663,7 @@
       "kind": "ref",
       "title": "Str",
       "text": "Converts a number or a Boolean to text. Str$ is an alias that returns the same text. x — the value to convert: an Integer, Long, Single, Double or Boolean. A String. Str(True) is \"True\", and Str(False) is \"False\". None. The text has no leading space. Print writes a space before a positive number, s…",
-      "words": "so 5 shows while negative starts with minus sign written digits described in shortest identify it read back as use val makes from character code not qbasic puts wasbas does add one strings"
+      "words": "so 5 shows while in qb mode gives qbasic minus sign then with 7 digits for 16 0 point ltrim$ n drops negative starts written described shortest identify it read back as use val makes from character code not puts wasbas adds default dialect keeps second example strings"
     },
     {
       "id": "ref-string",
@@ -8535,7 +8671,7 @@
       "kind": "ref",
       "title": "String",
       "text": "Returns a string of n copies of one character. String$ is an alias that returns the same text. n — the number of characters, an Integer. code — the character, as a UTF-16 code unit from 0 to 65535. The overload with code takes an Integer. s — a String whose first code unit is repeated. The overload…",
-      "words": "and only its used units 65 empty runtime error 5 illegal function call when negative outside or see rt5 7 out memory more than 16777216 rt7 most are beyond basic plane take two len counts in chr for asc space 32 strings"
+      "words": "and only its used units 65 empty runtime error 5 illegal function call when negative outside or see rt5 7 out memory more than 16777216 rt7 most are beyond basic plane take two len counts in chr for asc space 32 qb mode 255 page 437 does there another raises strings"
     },
     {
       "id": "ref-sub",
@@ -8544,6 +8680,22 @@
       "title": "Sub",
       "text": "Statement Declares a procedure that runs statements and returns no value. Call it by its name, with the arguments after the name and no parentheses, as in Greet \"Ada\", 2. name — the name of the Sub. Inside a Class, Sub New is the constructor, as taught in New. T — the type parameters of a generic S…",
       "words": "stands at top level program parameter optional byval byref default are unless they marked an needs constant none has clause use function to return wb2005 when used wb1019 declared another or block runtime error 28 out stack space calls nest too deeply for example itself without end cannot catch this try see rt28 can stand anywhere file only called may exit ends early does same module other than main public makes visible files method written expression lambda lambdas procedures static"
+    },
+    {
+      "id": "ref-swap",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "Swap",
+      "text": "Statement In QB mode, exchanges the values of two variables of the same type: numbers, strings, array elements or TYPE values. variable1, variable2 — two variables, array elements or TYPE fields of the same type. Compile error WB2135 when the two types differ, as in SWAP a%, b&. A STRING * n variab…",
+      "words": "variable and can be swapped fixed one keeps its length pads cuts text default dialect exchange through third dim short"
+    },
+    {
+      "id": "ref-system",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "System",
+      "text": "Statement In QB mode, ends the program, as End does. QBasic returned to DOS with it. No statement after SYSTEM runs. End · Stop",
+      "words": ""
     },
     {
       "id": "reference-t",
@@ -8693,8 +8845,8 @@
       "id": "reference-u",
       "chapter": "reference-u",
       "kind": "chapter",
-      "title": "UBound to Until",
-      "text": "The builtins and keyword from UBound to Until, with their forms, rules and examples.",
+      "title": "UBound to UShort",
+      "text": "The builtins, keyword and type from UBound to UShort, with their forms, rules and examples.",
       "words": ""
     },
     {
@@ -8720,6 +8872,14 @@
       "title": "Until",
       "text": "Keyword A secondary keyword of Do. It stands after Do or after Loop, and it says that the loop repeats until the condition becomes true. A Do Until loop therefore runs while the condition is still false. With Until after Do, the condition is tested before each pass, and the body may run zero times.…",
       "words": "at least once has one writing both compile error wb1016 same as not choose form reads more naturally chapter loops explains are two words used wend"
+    },
+    {
+      "id": "ref-ushort",
+      "chapter": "reference-u",
+      "kind": "ref",
+      "title": "UShort",
+      "text": "Type A 16-bit whole number without a sign. Its values run from 0 to 65535. A new UShort variable starts as 0. Arithmetic on two UShort values gives a UShort and wraps around at the limits: 0 - 1 is 65535. With Option Checked On, an overflow raises runtime error rt6 instead. A UShort and a Short giv…",
+      "words": "give integer narrowest that holds both ranges convert wider value cushort byte describes rules all small types share"
     },
     {
       "id": "reference-v",
@@ -8869,8 +9029,8 @@
       "id": "reference-w",
       "chapter": "reference-w",
       "kind": "chapter",
-      "title": "Wend to Width",
-      "text": "The While loop, its closing keyword Wend, and the Width statement, with their forms, rules and examples.",
+      "title": "Wend to Write",
+      "text": "The While loop, its closing keyword Wend, the Width statement and the QB statement Write, with their forms, rules and examples.",
       "words": ""
     },
     {
@@ -8896,6 +9056,14 @@
       "title": "Width",
       "text": "Sets the size of the text screen to cols columns and rows rows, and clears the screen. The text screen is the screen that Print and Input use. The graphics screen that Screen opens is not changed. cols — the number of columns: 40 or 80. rows — the number of rows: 25, 43 or 50. The default, -1, keep…",
       "words": "keeps has runtime error rt5 illegal function call when program stops as cls does with no colour a comma in moves next zone 14 wide whose would start beyond last column starts new line instead zones at 0 28 qbasic s also lines same kind values locate color"
+    },
+    {
+      "id": "ref-write",
+      "chapter": "reference-w",
+      "kind": "ref",
+      "title": "Write",
+      "text": "Statement In QB mode, writes its items on one line, separated by commas. Strings are written in double quotes, and numbers without the spaces that Print adds. WRITE with no item writes an empty line. item — a number or a string. Compile error WB4001 for WRITE #, which writes to a file. This version…",
+      "words": "has statements use text 7 digits single 16 0 before point qbasic wrote data files read them back input screen shows same str"
     },
     {
       "id": "reference-x",

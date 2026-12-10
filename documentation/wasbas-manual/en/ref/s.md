@@ -1,10 +1,42 @@
 ---
 id: reference-s
-title: Screen to Sub
-summary: The keywords, builtins and prelude classes from Screen to Sub, with their forms, rules and examples.
+title: SByte to System
+summary: The keywords, builtins, types and prelude classes from SByte to System, with their forms, rules and examples.
 ---
 
 This part of the reference covers every keyword, builtin and prelude class whose name starts with S. Each entry gives the form, the rules and an example.
+
+## SByte {#ref-sbyte}
+
+*Type*
+
+```syntax
+Dim *name* As SByte [= *value*]
+```
+
+An 8-bit whole number with a sign. Its values run from -128 to 127. A new `SByte` variable starts as 0.
+
+#### Remarks
+- Arithmetic on two `SByte` values gives an `SByte` and wraps around at the limits: 100 + 100 is -56, and the
+  negation of -128 is -128 again. With `Option Checked On`, an overflow raises runtime error [[rt6]] instead.
+- With a wider type on the other side, the result has the wider type. An `SByte` and a [[Byte]] give a [[Short]].
+- Convert a wider value with [[CSByte]]. [[Byte]] describes the rules that all small whole-number types share.
+
+#### Example
+```basic
+' SByte arithmetic wraps around at -128 and 127
+Dim s As SByte = 100
+Print s + s
+Dim m As SByte = -128
+Print -m
+```
+```output
+-56
+-128
+```
+
+#### See also
+[[CSByte]] · [[Byte]] · [[Short]] · [[types]]
 
 ## Screen {#ref-screen}
 
@@ -780,6 +812,7 @@ Print Sgn(2.5)
 ```syntax
 Dim Shared name [As type] [= value]
 [Public | Private | Protected] Shared member
+Shared name [, name ...]
 ```
 
 Marks a variable as shared, or a class member as shared. A `Dim Shared` variable is a global. A `Shared` class member exists once for the whole class, not once per object.
@@ -795,9 +828,12 @@ None.
 - [[WB2209]] when a `Shared` member uses `Me` or an instance member, because it has no object to reach.
 - [[WB2214]] when a modifier is not allowed on the member, for example `Shared Sub New`.
 - A `Shared` initializer in a generic class is not supported in this build.
+- [[WB2134]] in QB mode when a `SHARED` statement stands at module level instead of inside a `SUB` or `FUNCTION`.
 
 #### Remarks
 - At the top level of a program, `Dim Shared` and `Dim` declare the same kind of variable: a global that every procedure can read and write. The first example shows this.
+- QB mode follows QBasic instead. A `SUB` or `FUNCTION` sees a module variable only when the module declares it with
+  `DIM SHARED` or [[Common]], or when the procedure names it in a `SHARED` statement. The last example shows both.
 - A `Shared` field or property is reached through the class name or through an object. `Ticket.Issued` and `a.Issued` read the same variable.
 - A `Shared` method runs without an object, so it has no `Me`. Call it through the class name, as in `Ticket.Remaining()`.
 - The initializer of a `Shared` field runs where the class declaration stands in the program.
@@ -848,11 +884,78 @@ start 100 left 3
 101 102 left 1
 ```
 
+```basic
+'$DIALECT: QB
+' QB mode: a SUB sees total through DIM SHARED and hits through its own SHARED statement
+DIM SHARED total AS INTEGER
+hits = 5
+total = 10
+AddUp 3
+PRINT "total is " + LTRIM$(STR$(total)) + ", hits is " + LTRIM$(STR$(hits))
+SUB AddUp (n AS INTEGER)
+    SHARED hits
+    total = total + n
+    hits = hits + 1
+END SUB
+```
+```output
+total is 13, hits is 6
+```
+
 > [!QBASIC]
-> QBasic needs `DIM SHARED` at the top of the module so that a `SUB` can see a module variable. WasBas procedures see every top-level variable without it, as the first example shows.
+> QBasic needs `DIM SHARED` at the top of the module so that a `SUB` can see a module variable. QB mode keeps that rule,
+> as the last example shows. Procedures of the default dialect see every top-level variable without it, as the first
+> example shows.
 
 #### See also
-[[Dim]] · [[Static]] · [[Class]] · [[Me]] · [[classes]]
+[[Dim]] · [[Static]] · [[Common]] · [[Class]] · [[Me]] · [[classes]]
+
+## Short {#ref-short}
+
+*Type*
+
+```syntax
+Dim *name* As Short [= *value*]
+```
+
+A 16-bit whole number. Its values run from -32768 to 32767. A new `Short` variable starts as 0. In QB mode, `INTEGER`
+and the suffix `%` name this type.
+
+#### Remarks
+- Arithmetic on two `Short` values gives a `Short` and wraps around at the limits: 32767 + 1 is -32768. With
+  `Option Checked On`, an overflow raises runtime error [[rt6]] instead.
+- QB programs run with `Option Checked On`, so `a% = a% + 1` raises error 6 when `a%` is 32767, as in QBasic. In QB
+  mode a whole-number literal that fits, such as `1`, is a `Short`.
+- With a wider type on the other side, the result has the wider type. In the default dialect `h + 1` is an `Integer`,
+  because the literal 1 is an `Integer` there.
+- Convert a wider value with [[CShort]]. In QB mode `CINT` gives a `Short` too. [[Byte]] describes the rules that all
+  small whole-number types share.
+
+#### Example
+```basic
+' Short wraps around at 32767; with an Integer on one side the sum is an Integer
+Dim h As Short = 32767
+Print h + CShort(1)
+Print h + 1
+```
+```output
+-32768
+ 32768
+```
+
+```basic runtime-error=6
+'$DIALECT: QB
+' In QB mode INTEGER is a Short, and overflow is checked: 32767 + 1 raises error 6
+a% = 32767
+PRINT "a% is " + LTRIM$(STR$(a%))
+a% = a% + 1
+```
+```output
+a% is 32767
+```
+
+#### See also
+[[CShort]] · [[Integer]] · [[UShort]] · [[Byte]] · [[types]]
 
 ## Sin {#ref-sin}
 
@@ -972,6 +1075,8 @@ after
 
 > [!QBASIC]
 > QBasic's `SLEEP` counts seconds, not milliseconds. `SLEEP 1` waits one second in QBasic and one millisecond in WasBas.
+> In QB mode, `SLEEP n` counts seconds as QBasic does, but a key press does not end it early. `SLEEP` and `SLEEP 0`
+> wait until a key is pressed and use that key up, so [[InKey]] does not see it.
 
 #### See also
 [[Timer]] · [[Millisecs]] · [[Flip]] · [[InKey]] · [[time]]
@@ -1567,6 +1672,9 @@ None.
 
 #### Remarks
 - The text has no leading space. [[Print]] writes a space before a positive number, so `Print 5` shows ` 5`, while `Str(5)` is `"5"`.
+- In QB mode, `STR$` gives the text that QBasic gives: a space or a minus sign, then the number, with 7 digits for a
+  `Single`, 16 for a `Double` and no 0 before the point. `STR$(5)` is `" 5"` and `STR$(.5)` is `" .5"`.
+  `LTRIM$(STR$(n))` drops the space.
 - A negative number starts with a minus sign.
 - A `Single` is written with the digits described in [[Single]]. A `Double` is written with the shortest digits that identify it.
 - To read text back as a number, use [[Val]]. [[String]] makes text from a character code, not from a number.
@@ -1587,8 +1695,22 @@ True False
 [0.125]
 ```
 
+```basic
+'$DIALECT: QB
+' In QB mode STR$ keeps QBasic's sign space and digits
+PRINT "[" + STR$(5) + "][" + STR$(-5) + "][" + STR$(.5) + "]"
+PRINT "[" + STR$(2 / 3) + "][" + STR$(2# / 3) + "]"
+PRINT "Score: " + LTRIM$(STR$(100))
+```
+```output
+[ 5][-5][ .5]
+[ .6666667][ .6666666666666666]
+Score: 100
+```
+
 > [!QBASIC]
-> QBasic's `STR$` puts a leading space before a positive number. WasBas's `Str` does not add one.
+> QBasic's `STR$` puts a leading space before a positive number. WasBas's `Str` adds none in the default dialect, and
+> QB mode keeps QBasic's space, as the second example shows.
 
 #### See also
 [[Val]] · [[Print]] · [[Single]] · [[String]] · [[strings]]
@@ -1615,6 +1737,8 @@ A `String` of *n* code units. `String(0, 65)` is the empty string.
 - A code unit is one unit of UTF-16. Most characters are one unit, and characters beyond the basic plane take two. [[Len]] counts in the same units.
 - [[Chr]] returns a one-character string for a code, and [[Asc]] returns the code of the first character.
 - [[Space]] is the same as `String` with the code 32.
+- In QB mode, `STRING$(n, code)` takes a code from 0 to 255 of code page 437, as [[Chr]] does there. Another code
+  raises runtime error [[rt5]].
 
 #### Example
 ```basic
@@ -1685,3 +1809,80 @@ Hello, Ben
 
 #### See also
 [[Function]] · [[Return]] · [[Exit]] · [[Static]] · [[Optional]] · [[ByRef]] · [[procedures]] · [[lambdas]]
+
+## Swap {#ref-swap}
+
+*Statement*
+
+```syntax
+Swap *variable1*, *variable2*
+```
+
+In QB mode, exchanges the values of two variables of the same type: numbers, strings, array elements or TYPE values.
+
+#### Parameters
+- *variable1*, *variable2* — two variables, array elements or TYPE fields of the same type.
+
+#### Errors
+- Compile error [[WB2135]] when the two types differ, as in `SWAP a%, b&`.
+
+#### Remarks
+- A `STRING * n` variable and a `STRING` can be swapped. The fixed one keeps its length and pads or cuts the text.
+- In the default dialect, exchange two values through a third variable.
+
+#### Example
+```basic
+'$DIALECT: QB
+' SWAP exchanges two variables of the same type
+a% = 1: b% = 2
+SWAP a%, b%
+l$ = "left": r$ = "right"
+SWAP l$, r$
+PRINT "a% is " + LTRIM$(STR$(a%)) + ", b% is " + LTRIM$(STR$(b%))
+PRINT l$; " "; r$
+```
+```output
+a% is 2, b% is 1
+right left
+```
+
+```basic error=WB2135
+'$DIALECT: QB
+' SWAP needs two variables of the same type; a% is INTEGER and b& is LONG
+a% = 1: b& = 2
+SWAP a%, b&
+```
+
+#### See also
+[[Dim]] · [[Short]] · [[WB2135]]
+
+## System {#ref-system}
+
+*Statement*
+
+```syntax
+System
+```
+
+In QB mode, ends the program, as [[End]] does. QBasic returned to DOS with it.
+
+#### Remarks
+- No statement after `SYSTEM` runs.
+
+#### Example
+```basic
+'$DIALECT: QB
+' SYSTEM ends the program, as END does
+FOR i% = 1 TO 5
+    PRINT "step " + LTRIM$(STR$(i%))
+    IF i% = 2 THEN SYSTEM
+NEXT i%
+PRINT "never printed"
+```
+```output
+step 1
+step 2
+```
+
+#### See also
+[[End]] · [[Stop]]

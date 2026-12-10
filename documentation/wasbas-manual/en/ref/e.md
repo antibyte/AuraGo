@@ -339,6 +339,100 @@ after ReDim: 0 2
 #### See also
 [[ReDim]] · [[LBound]] · [[UBound]] · [[arrays]]
 
+## Erl {#ref-erl}
+
+*Function*
+
+```syntax
+Erl
+```
+
+In QB mode, gives the number of the last numbered line at or before the statement that raised the error. It gives 0
+when no numbered line comes before that statement. Read it in an error handler.
+
+#### Returns
+A whole number.
+
+#### Remarks
+- Only line numbers count. A label with a name, such as `Handler:`, does not change `ERL`.
+- `ERR` gives the number of the error. [[On]] names the handler, and [[Resume]] ends it.
+- `Erl` exists only in QB mode. In the default dialect, [[RuntimeError.Line]] gives the line of any statement.
+
+#### Example
+```basic
+'$DIALECT: QB
+' ERL is the last line number at or before the failing statement
+ON ERROR GOTO 900
+d% = 0
+10 PRINT "ten"
+20 q% = 2 \ d%
+PRINT "after 20"
+END
+900 PRINT "error " + LTRIM$(STR$(ERR)) + " near line " + LTRIM$(STR$(ERL))
+RESUME NEXT
+```
+```output
+ten
+error 11 near line 20
+after 20
+```
+
+#### See also
+[[On]] · [[Resume]] · [[Error]] · [[RuntimeError.Line]] · [[errors]]
+
+## Error {#ref-error}
+
+*Statement*
+
+```syntax
+Error *number*
+```
+
+In QB mode, raises runtime error *number*, as if a statement had failed with it. An `On Error` handler can trap it.
+
+#### Parameters
+- *number* — the error number, a whole number from 1 to 255.
+
+#### Errors
+- Runtime error *number* itself. It stops the program when no handler traps it.
+- Runtime error [[rt5]] (Illegal function call) when *number* is below 1 or above 255.
+
+#### Remarks
+- A number that has no text of its own is reported as `Runtime error` followed by the number.
+- In the default dialect, `Throw New RuntimeError(number)` does the same. See [[RuntimeError]].
+- [[On]] and [[Resume]] describe the handler.
+
+#### Example
+```basic runtime-error=13
+'$DIALECT: QB
+' ERROR n raises runtime error n
+PRINT "checking"
+ERROR 13
+PRINT "never printed"
+```
+```output
+checking
+```
+
+```basic
+'$DIALECT: QB
+' A handler traps the error that ERROR raises
+ON ERROR GOTO Report
+ERROR 42
+PRINT "back again"
+END
+Report:
+PRINT "error " + LTRIM$(STR$(ERR))
+RESUME NEXT
+```
+```output
+error 42
+back again
+```
+
+#### See also
+[[On]] · [[Resume]] · [[Erl]] · [[RuntimeError]] · [[errors]]
+
 ## Exception {#cls-exception}
 
 *Class*

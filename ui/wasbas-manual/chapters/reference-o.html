@@ -10,7 +10,8 @@ combine values, with <code>OrElse</code> stopping early.</p>
 <p><em>Keyword</em></p>
 <pre class="wbm-syntax">On <var>expression</var> GoTo <var>label</var><span class="wbm-opt">[, <var>label</var>...]</span>
 On <var>expression</var> GoSub <var>label</var><span class="wbm-opt">[, <var>label</var>...]</span>
-On <span class="wbm-opt">[Local]</span> Error GoTo <var>label</var> | 0</pre>
+On <span class="wbm-opt">[Local]</span> Error GoTo <var>label</var> | 0
+On Error Resume Next</pre>
 <p><code>On ... GoTo</code> and <code>On ... GoSub</code> choose one line label from a list, by the value of an expression. <code>On Error GoTo</code> names
 the label that handles runtime errors, and <code>On Error GoTo 0</code> turns the handler off. All forms are QBasic forms: they
 work only in QB mode, in a file that starts with <code>'$DIALECT: QB</code>.</p>
@@ -34,6 +35,9 @@ reads <code>'{feature}' is only available in QB mode; put '$DIALECT: QB on line 
 clearer to read: <code>Select Case choice</code> with <code>Case 1</code>, <code>Case 2</code> and so on. <code>Try</code> and <code>Catch</code> take the place of
 <code>On Error</code>, as <a class="wbm-xref" href="#errors" data-anchor="errors">errors</a> describes.</li>
 <li><a class="wbm-xref" href="#ref-gosub" data-anchor="ref-gosub">GoSub</a> describes the subroutine that <code>On ... GoSub</code> calls, and <a class="wbm-xref" href="#ref-goto" data-anchor="ref-goto">GoTo</a> the jump to one label.</li>
+<li>In an error handler, <code>ERR</code> gives the error number and <a class="wbm-xref" href="#ref-erl" data-anchor="ref-erl">Erl</a> the line number. <a class="wbm-xref" href="#ref-resume" data-anchor="ref-resume">Resume</a> ends the handler, and
+<a class="wbm-xref" href="#ref-error" data-anchor="ref-error">Error</a> raises an error on purpose. <code>On Error Resume Next</code> skips every statement that fails. <code>On Error GoTo 0</code>
+inside a handler passes the error on to the caller's handler, or stops the program.</li>
 </ul>
 <h4 id="ref-on--example">Example</h4>
 <figure class="wbm-example" data-example="reference-o-1" data-mode="error">
