@@ -1408,3 +1408,30 @@ Measured in the dry run (best of 5, Node 24, the same machine; release ms / JS m
 | strings | 66x → 3.67x | -5% → +8% | 0.95x → 21.8x |
 
 Hello 724 B (unchanged); suspend5 0.2 µs; Go check10k 177.9 → 94.5 ms, build10k Release 596.7 → 949.9 ms (inline growth; target 1.5 s). The machine was not idle, so single ratios move by a few percent between runs. Expected misses for E1 to explain: b (mandelbrot near 1.05x), c (strings 3.67x), d (fannkuch and sieve inner loops have variable trip counts, so fuelthin does not apply), e (Debug runs no optimizer, so strings keeps the quadratic concat).
+
+### 16.3 Execution record (2026-12-11)
+
+Executed on main after the user's go ("Ja, ausführen"), one commit per task with the plan's own commit line, not pushed:
+
+| Batch | Commits |
+|---|---|
+| 1 | A1 cb48baf0f, B0 fa24a7d22, B1 c19d8c340 |
+| 2 | A2 e142b2fc7, B2 f39b57e99 |
+| 3 ★ | B3 55aef0219 |
+| 4 ★ | C1 446fc5418, C2 91959891a, C3 e69d3c658, D1 c928147de |
+| 5 ★ | C4 c75091275, C5 15d80fc54, D2 350917404 |
+| 6 ★ | D3 24aa5d059, D4 57910961c, D5 af7623185 |
+| 7 | E1 6dc5c56c8 |
+
+- **GitNexus.** The impact checks before the first edit gave HIGH for `RunContext`, `runStages`, `IR`, `newFctx`, `emitFunction`, `LowerContext` and `sigType`, and an ambiguous CRITICAL for `fill`, `runCase` and `ret`, as §12 expected. These were reported and covered by the dry run. Every detect-changes was PARTIAL, but only because of other sessions' dirty files.
+- **Equality.** After D5, every file under `internal/wasbas`, `cmd/wasbas-dev`, `scripts/wasbas`, `ui/js/wasbas` and `package.json` equals the dry-run tree 0c4081126, goldens included.
+- **Tests.**
+  - `npm run test:wasbas`: 449 cases, 2767 runs and 27 demos OK; number cross-check OK.
+  - Full Go run: 27 of 30 packages ok. `conformance`, `examples` and `manual` failed only with WB5006 (compile over 5 s) and WB5008 (compiler busy). The machine was at 100% CPU (a plugin sync plus old Python processes of other sessions).
+  - Rerun of those three with `-p 1 -parallel 4`: all ok.
+- **Reviews** (reader-agent, batches 3–6): no Critical or Important findings. Three Minor findings, none reachable:
+  - batch 4: the `rt_error` trap paths do not store the fuel local first. §6.1 does not require it, and the host never reads `$wb_fuel` there.
+  - batch 5: the range pair interval would be wrong for an empty array with lower bound `MinInt32`. Such an array cannot be declared, because sema rejects the bound `-2147483649` with WB2113.
+  - batch 6: `rt_sb_add` is not unwound in catchable mode. strbuild does not fire under `On Error`: a QB `On Error Resume Next` loop gives no `rt_sb_` call.
+- **E1:** a met; b met (mandelbrot only); c, d, d (goal) and e missed; f, g and h met. The causes are in documentation/wasbas.md § Targets.
+- **Compile time (open follow-up).** The new passes cost CPU: each runs at 10–30 ms on a QB program, the fixpoint takes 3 + 2 rounds, and `ir.Verify` runs after every changing pass. The qb-vector Release build went from about 0.26 s to 1.2 s, and the conformance package time on an idle machine from 66 s to 86–98 s. Candidates for P5b: verify once per round outside tests, and reuse the analyses between passes.
