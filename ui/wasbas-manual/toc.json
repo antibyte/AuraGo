@@ -3,7 +3,7 @@
   "title": "WasBas Handbook",
   "subtitle": "The complete guide to the WasBas BASIC language",
   "edition": "First edition",
-  "language": "WasBas P4a",
+  "language": "WasBas P4b",
   "parts": [
     {
       "id": "start",
@@ -6156,6 +6156,16 @@
               "level": 2
             },
             {
+              "id": "wb-1033",
+              "title": "WB1033",
+              "level": 2
+            },
+            {
+              "id": "wb-1034",
+              "title": "WB1034",
+              "level": 2
+            },
+            {
               "id": "wb-2001",
               "title": "WB2001",
               "level": 2
@@ -6233,6 +6243,16 @@
             {
               "id": "wb-2016",
               "title": "WB2016",
+              "level": 2
+            },
+            {
+              "id": "wb-2017",
+              "title": "WB2017",
+              "level": 2
+            },
+            {
+              "id": "wb-2018",
+              "title": "WB2018",
               "level": 2
             },
             {
@@ -6396,6 +6416,21 @@
               "level": 2
             },
             {
+              "id": "wb-2133",
+              "title": "WB2133",
+              "level": 2
+            },
+            {
+              "id": "wb-2134",
+              "title": "WB2134",
+              "level": 2
+            },
+            {
+              "id": "wb-2135",
+              "title": "WB2135",
+              "level": 2
+            },
+            {
               "id": "wb-2201",
               "title": "WB2201",
               "level": 2
@@ -6526,6 +6561,11 @@
               "level": 2
             },
             {
+              "id": "wb-2405",
+              "title": "WB2405",
+              "level": 2
+            },
+            {
               "id": "wb-3001",
               "title": "WB3001",
               "level": 2
@@ -6563,6 +6603,41 @@
             {
               "id": "wb-4003",
               "title": "WB4003",
+              "level": 2
+            },
+            {
+              "id": "wb-4004",
+              "title": "WB4004",
+              "level": 2
+            },
+            {
+              "id": "wb-4101",
+              "title": "WB4101",
+              "level": 2
+            },
+            {
+              "id": "wb-4103",
+              "title": "WB4103",
+              "level": 2
+            },
+            {
+              "id": "wb-4104",
+              "title": "WB4104",
+              "level": 2
+            },
+            {
+              "id": "wb-4106",
+              "title": "WB4106",
+              "level": 2
+            },
+            {
+              "id": "wb-4107",
+              "title": "WB4107",
+              "level": 2
+            },
+            {
+              "id": "wb-4108",
+              "title": "WB4108",
               "level": 2
             },
             {
@@ -6700,6 +6775,11 @@
               "level": 2
             },
             {
+              "id": "rt-20",
+              "title": "20 · Resume without error",
+              "level": 2
+            },
+            {
               "id": "rt-28",
               "title": "28 · Out of stack space",
               "level": 2
@@ -6715,8 +6795,33 @@
               "level": 2
             },
             {
+              "id": "rt-54",
+              "title": "54 · Bad file mode",
+              "level": 2
+            },
+            {
+              "id": "rt-55",
+              "title": "55 · File already open",
+              "level": 2
+            },
+            {
+              "id": "rt-61",
+              "title": "61 · Disk full",
+              "level": 2
+            },
+            {
               "id": "rt-62",
               "title": "62 · Input past end of file",
+              "level": 2
+            },
+            {
+              "id": "rt-64",
+              "title": "64 · Bad file name",
+              "level": 2
+            },
+            {
+              "id": "rt-67",
+              "title": "67 · Too many files",
               "level": 2
             },
             {
@@ -6860,6 +6965,31 @@
               "id": "differences--classes-generics-and-collections",
               "title": "Classes, generics and collections",
               "level": 2
+            },
+            {
+              "id": "differences--qb-mode",
+              "title": "QB mode",
+              "level": 2
+            },
+            {
+              "id": "differences--numbers",
+              "title": "Numbers",
+              "level": 3
+            },
+            {
+              "id": "differences--print-using",
+              "title": "PRINT USING",
+              "level": 3
+            },
+            {
+              "id": "differences--waiting-keys-and-errors",
+              "title": "Waiting, keys and errors",
+              "level": 3
+            },
+            {
+              "id": "differences--qbasic-features-that-qb-mode-rejects",
+              "title": "QBasic features that QB mode rejects",
+              "level": 3
             },
             {
               "id": "differences--not-supported-in-this-version",

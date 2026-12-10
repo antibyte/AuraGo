@@ -9110,8 +9110,8 @@
       "chapter": "compile-errors",
       "kind": "section",
       "title": "Code ranges",
-      "text": "The number of a code tells you which part of the check found the problem. The first digit after WB names the group, and the rest of the number places the code inside it. Numbers that are missing from a range, such as WB1008, are not used by any code. Codes Found while Typical problems WB1001–WB1032…",
-      "words": "reading program text invalid characters literals blocks without their end exit or continue outside block wb2001 wb2016 naming declaring undeclared duplicate labels declarations type arguments call wb2101 wb2132 checking types mismatches operators conversions arrays constants for each loops wb2201 wb2221 classes inheritance interfaces constructors enums properties lambdas wb2301 expanding generics an error one use generic class function wb2401 wb2404 exceptions throw catch jumps into out try wb3001 wb3204 looking likely mistakes warnings unused variables unreachable implicit rounding byref aliasing wb4001 wb4003 language level features this version wasbas does support structure modules wb5001 wb5009 limits nesting depth source size compile time wb6002 wb6005 loading project json file entry wb6003 is warning wb9001 wb9003 compiler bug in please report together with caused"
+      "text": "The number of a code tells you which part of the check found the problem. The first digit after WB names the group, and the rest of the number places the code inside it. Numbers that are missing from a range, such as WB1008, are not used by any code. Codes Found while Typical problems WB1001–WB1034…",
+      "words": "reading program text invalid characters literals blocks without their end exit or continue outside block option base $dialect lines wb2001 wb2018 naming declaring undeclared duplicate labels declarations type arguments call qb suffixes declare wb2101 wb2135 checking types mismatches operators conversions arrays constants for each loops fixed length strings shared swap wb2201 wb2221 classes inheritance interfaces constructors enums properties lambdas wb2301 expanding generics an error one use generic class function wb2401 wb2405 exceptions throw catch jumps into out try resume on wb3001 wb3204 looking likely mistakes warnings unused variables unreachable implicit rounding byref aliasing wb4001 wb4108 language level features this version wasbas does support structure modules only forms qbasic have wb5001 wb5009 limits nesting depth source size compile time wb6002 wb6005 loading project json file entry wb6003 is warning wb9001 wb9003 compiler bug in please report together with caused"
     },
     {
       "id": "compile-errors--reading-an-entry",
@@ -9362,6 +9362,22 @@
       "words": "described chapter procedures put first it"
     },
     {
+      "id": "wb-1033",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB1033",
+      "text": "An OPTION BASE statement in a QB file gives a value other than 0 or 1. OPTION BASE sets the lower bound of the arrays that the file declares without one, and QBasic allows only these two values. The setting applies to the whole file, so a second OPTION BASE with another value than the first gives W…",
+      "words": "as well default dialect wb4004 instead write for give both bounds dim scores 2 5"
+    },
+    {
+      "id": "wb-1034",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB1034",
+      "text": "The metacommand '$DIALECT stands on a line other than line 1. A file chooses its dialect with its first line only, so this line has no effect, and the checker reports it. A comment or an empty line above it counts as a line too. The file keeps the dialect of the project, which is the default dialec…",
+      "words": "unless wasbas json says qb move to every"
+    },
+    {
       "id": "wb-2001",
       "chapter": "compile-errors",
       "kind": "wb",
@@ -9488,6 +9504,22 @@
       "title": "WB2016",
       "text": "Static declares a variable that keeps its value between calls, and it is allowed only inside a Sub or a Function. A Static at the top level of a module has no procedure to keep a value for. The error points at the keyword. Move the declaration into a Sub, and call the Sub twice:",
       "words": ""
+    },
+    {
+      "id": "wb-2017",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2017",
+      "text": "In a QB file, a name that is declared with AS, such as DIM count AS INTEGER, keeps that type. You may write it without a suffix, or with the suffix of its own type, as in count%. A suffix of another type gives WB2017, and QBasic rejects that form too. {name} is the name, {type} the declared type, a…",
+      "words": "wrote message uses wasbas names so appears short long give other value"
+    },
+    {
+      "id": "wb-2018",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2018",
+      "text": "A DECLARE line in a QB file names a SUB or a FUNCTION that the file does not define in that form. The checker compares the kind and, when the DECLARE line has a parameter list, the number of parameters. {kind} is SUB or FUNCTION, as the DECLARE line says, and {name} is the name. WasBas finds every…",
+      "words": "procedure without documents check keeps it correct make match remove"
     },
     {
       "id": "wb-2101",
@@ -9746,6 +9778,30 @@
       "words": "job val which gives that starts with chapter operators describes"
     },
     {
+      "id": "wb-2133",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2133",
+      "text": "A fixed-length string, STRING * n, stands where it is not allowed, or its length is not a constant from 1 to 32767. The variables of DIM, STATIC, SHARED and COMMON statements may be fixed-length strings, and so may TYPE fields and array elements. A parameter may not. A fixed-length string pads ever…",
+      "words": "every text that you store in with spaces cuts declare as plain can still pass procedure gets padding"
+    },
+    {
+      "id": "wb-2134",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2134",
+      "text": "A SHARED statement stands at the module level of a QB file. SHARED belongs inside a SUB or a FUNCTION, where it names the module variables that the procedure uses. At the module level, DIM SHARED shares a variable with every procedure of the file. Declare the variable with DIM SHARED at the module…",
+      "words": ""
+    },
+    {
+      "id": "wb-2135",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2135",
+      "text": "SWAP exchanges the values of two variables, and both must have the same type. {left} and {right} are the two types, with their WasBas names: a QB INTEGER is Short, a LONG is Integer, and a SINGLE is Single. Give both variables the same type:",
+      "words": ""
+    },
+    {
       "id": "wb-2201",
       "chapter": "compile-errors",
       "kind": "wb",
@@ -9954,6 +10010,14 @@
       "words": "continue are with kind they name such sub do an which starts inside allowed because does next function returns value from move clean up keep in variable you after end then only print shows number space front directly"
     },
     {
+      "id": "wb-2405",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2405",
+      "text": "A Resume statement stands in a procedure, or in the module-level code, that has no On Error statement. Resume ends the handling of an error, so it belongs in the handler that On Error GoTo names. {stmt} is Resume or Resume Next. A Resume with a label is reported as Resume. Any On Error statement in…",
+      "words": "same satisfies check 0 included runs while being handled raises rt20 install and put into end keeps main out entry describes"
+    },
+    {
       "id": "wb-3001",
       "chapter": "compile-errors",
       "kind": "wb",
@@ -10016,6 +10080,62 @@
       "title": "WB4003",
       "text": "A module that another file imports may contain only declarations at its top level. The declarations are Dim, Const, Class, Sub, Function, Type, Interface and Enum, and Import statements. Any other statement, such as Print, has no clear time to run, because the module starts before the entry module…",
       "words": "does compiler reports for each placeholder is name of holds main bas next project puts into imported remove from keep it in if program needs there"
+    },
+    {
+      "id": "wb-4004",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB4004",
+      "text": "A file of the default dialect uses a form that works only in QB mode. {feature} names it: GoSub; On ... GoTo, which also stands for On ... GoSub; On Error; Option Base; a type suffix on a declared name, such as Type suffix '%' for Dim total%. A suffix on the use of a name gives WB4001 instead. Put…",
+      "words": "$dialect line 1 so runs write wasbas sub subroutine appendix differences lists each with its replacement"
+    },
+    {
+      "id": "wb-4101",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB4101",
+      "text": "A QB file uses a QBasic feature that reads or writes the memory or the hardware ports of a DOS computer. The features are PEEK, POKE, INP, OUT, WAIT, DEF SEG, BLOAD, BSAVE, VARPTR, VARPTR$, VARSEG, SADD, SETMEM, INTERRUPT, INTERRUPTX, CALL ABSOLUTE, CALL INTERRUPT and CALL INTERRUPTX. A WasBas prog…",
+      "words": "program has no such names keep values in variables arrays"
+    },
+    {
+      "id": "wb-4103",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB4103",
+      "text": "A QB file uses a QBasic feature that needs DOS or a device that WasBas does not have. {feature} names it. The features are: the program and disk statements CHAIN, RUN, SHELL, ENVIRON, FILES, CHDIR, MKDIR, RMDIR and NAME; CLEAR, TRON, TROFF, IOCTL, VIEW PRINT and the metacommand '$INCLUDE; the KEY s…",
+      "words": "define list function keys such as 1 text date$ time$ pen strig stick functions environ$ command$ fre erdev erdev$ ioctl$ csrlin pos on off allowed do nothing n gives wb4104 remove statement to react read with inkey$ which returns an empty when no is waiting"
+    },
+    {
+      "id": "wb-4104",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB4104",
+      "text": "A QB file uses event trapping. The forms are: ON KEY, ON TIMER, ON PLAY, ON STRIG, ON COM, ON PEN and ON UEVENT; the switches TIMER ON, PLAY ON and STRIG ON, and their OFF and STOP forms; KEY(n), COM(n) and STRIG(n). Event trapping runs a subroutine between two statements when the event happens, an…",
+      "words": "wasbas has no such mechanism feature names form check for yourself in loop inkey$ tells you whether is waiting sleep measure time this prints tick each second"
+    },
+    {
+      "id": "wb-4106",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB4106",
+      "text": "In a QB file, a name is used as an array, as in x(2), and also as a plain variable. In QBasic, the variable x and the array x() are two different things. QB mode gives each name one meaning, and it reports the use that does not fit. {name} is the name. Give the array a name of its own:",
+      "words": ""
+    },
+    {
+      "id": "wb-4107",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB4107",
+      "text": "A DEF FN function in a QB file has a body of several lines that ends with END DEF. QB mode supports only the single-line form, DEF FNname(parameters) = expression. The checker reports the DEF FN line and skips the lines up to END DEF. An EXIT DEF or an END DEF outside such a body gives WB4107 as we…",
+      "words": "well write one needs statements becomes"
+    },
+    {
+      "id": "wb-4108",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB4108",
+      "text": "A QB file prints to a printer with LPRINT, LPRINT USING or WIDTH LPRINT, or asks for the position of the print head with LPOS. WasBas has no printer. {feature} names the word. Print to the screen with PRINT or PRINT USING:",
+      "words": ""
     },
     {
       "id": "wb-5001",
@@ -10159,7 +10279,7 @@
       "kind": "section",
       "title": "Stopping and catching",
       "text": "A runtime error stops the program at the statement that raised it. No later statement runs. A Try block can catch most runtime errors, as chapter errors describes, and then the program goes on in the Catch clause. Two numbers cannot be caught: 7 (Out of memory) and 28 (Out of stack space), when the…",
-      "words": "raises them directly those stop even inside some ends run are not they have number this appendix console reports reason instead meaning input_exhausted asked for input after given to had see rt62 memory_limit used more than limit allows its heap is limited 256 mb rt7 time_limit ran longer time allowed table below lists order entry 62 by explains message catchable rt3 return without gosub yes rt4 data rt5 illegal function call rt6 overflow rt9 subscript range rt11 division zero rt13 type mismatch rt28 rt52 bad file name or rt53 found past end rt91 object variable set rt1000 unhandled exception"
+      "words": "raises them directly those stop even inside qb mode an goto handler traps well entries resume describe trap either some ends run are not they have number this appendix console reports reason instead meaning input_exhausted asked for input after given to had see rt62 memory_limit used more than limit allows its heap is limited 256 mb rt7 time_limit ran longer time allowed table below lists order entry 62 by explains version 54 55 61 64 or 67 belong file statements qbasic which wasbas adds message catchable rt3 return without gosub yes rt4 data rt5 illegal function call rt6 overflow rt9 subscript range rt11 division zero rt13 type mismatch rt20 rt28 rt52 bad name rt53 found rt54 rt55 already open rt61 disk full past end rt64 rt67 too many files rt91 object variable set rt1000 unhandled exception"
     },
     {
       "id": "rt-3",
@@ -10191,7 +10311,7 @@
       "kind": "rt",
       "title": "6 · Overflow",
       "text": "A result does not fit in its type. This error happens only under Option Checked On. With the default Option Checked Off, an Integer or Long result that is too large wraps around and no error is reported, as chapter types describes. The operations that check the result are: +, -, * and unary minus o…",
-      "words": "values cint clng other conversions to when value outside target range for example 2147483647 5 raises since rounds 2147483648 which above largest assigning changing floating point message name operation raised at statement overflowed so line console of use holds here"
+      "words": "values small byte sbyte short ushort wrap well cint clng other conversions to when value outside target range for example 2147483647 5 raises since rounds 2147483648 which above largest assigning changing floating point cbyte csbyte cshort cushort raise of their even qb mode 16 bit 32 program contains file runs unless entry says so 32768 32767 qbasic message name operation raised at statement overflowed line console use holds here"
     },
     {
       "id": "rt-7",
@@ -10226,6 +10346,14 @@
       "words": "at run time converted to target input never raises check reads before you use it number only items numbers"
     },
     {
+      "id": "rt-20",
+      "chapter": "runtime-errors",
+      "kind": "rt",
+      "title": "20 · Resume without error",
+      "text": "A Resume statement ran in QB mode while no error was being handled. Resume, Resume Next and Resume with a label end the handling of an error, so they belong in the handler that On Error GoTo names. This happens most often when the main code runs on into the lines of the handler, because an End or a…",
+      "words": "exit sub is missing before if armed at moment it traps like any other second time checker reports procedure as wb2405 0 satisfies check turns off program compiles stops put default dialect try catch handle errors have"
+    },
+    {
       "id": "rt-28",
       "chapter": "runtime-errors",
       "kind": "rt",
@@ -10250,12 +10378,52 @@
       "words": "spelling of folder project use that exists example needs run by checker"
     },
     {
+      "id": "rt-54",
+      "chapter": "runtime-errors",
+      "kind": "rt",
+      "title": "54 · Bad file mode",
+      "text": "No statement of this version raises this error. It belongs to the file statements of QBasic, which a later version of WasBas adds. In QBasic, a file statement raises it when the statement does not fit the mode that the file was opened in, such as PRINT # on a file opened FOR INPUT. A program can ra…",
+      "words": "raise number itself with qb or throw new runtimeerror and message is then"
+    },
+    {
+      "id": "rt-55",
+      "chapter": "runtime-errors",
+      "kind": "rt",
+      "title": "55 · File already open",
+      "text": "No statement of this version raises this error. It belongs to the file statements of QBasic, which a later version of WasBas adds. In QBasic, OPEN raises it for a file number that is already in use, and KILL or NAME for a file that is open. A program can raise the number itself, with ERROR 55 in QB…",
+      "words": "mode throw new runtimeerror message then"
+    },
+    {
+      "id": "rt-61",
+      "chapter": "runtime-errors",
+      "kind": "rt",
+      "title": "61 · Disk full",
+      "text": "No statement of this version raises this error. It belongs to the file statements of QBasic, which a later version of WasBas adds. In QBasic, a statement that writes to a file raises it when the disk has no room left. A program can raise the number itself, with ERROR 61 in QB mode or Throw New Runt…",
+      "words": "runtimeerror and message is then"
+    },
+    {
       "id": "rt-62",
       "chapter": "runtime-errors",
       "kind": "rt",
       "title": "62 · Input past end of file",
       "text": "A program cannot raise this error. When the program asks for input and the input supplied to it has run out, the run stops with the stop reason input_exhausted, and the console reports that the input was used up. The number 62 is in the list of runtime errors so that the message has a name. A Try b…",
       "words": "block does not catch because continue after how ide shows running see"
+    },
+    {
+      "id": "rt-64",
+      "chapter": "runtime-errors",
+      "kind": "rt",
+      "title": "64 · Bad file name",
+      "text": "No statement of this version raises this error. It belongs to the file statements of QBasic, which a later version of WasBas adds. In QBasic, OPEN, KILL and NAME raise it for a file name that DOS does not accept. A program can raise the number itself, with ERROR 64 in QB mode or Throw New RuntimeEr…",
+      "words": "runtimeerror message is then"
+    },
+    {
+      "id": "rt-67",
+      "chapter": "runtime-errors",
+      "kind": "rt",
+      "title": "67 · Too many files",
+      "text": "No statement of this version raises this error. It belongs to the file statements of QBasic, which a later version of WasBas adds. In QBasic, OPEN raises it when too many files are open at once, or when the directory has no room for another file. A program can raise the number itself, with ERROR 67…",
+      "words": "qb mode throw new runtimeerror and message is then"
     },
     {
       "id": "rt-91",
@@ -10431,7 +10599,7 @@
       "kind": "section",
       "title": "Procedures",
       "text": "QBasic passes arguments by reference unless the parameter is marked ByVal. WasBas and Visual Basic .NET do the opposite: they pass by value unless the parameter is marked ByRef. QBasic passes arguments by reference unless the parameter is marked ByVal. WasBas and Visual Basic .NET do the opposite:…",
-      "words": "marks result type of a function with suffix as in half x uses for it has no return there assigns to its own name accepts that form too also needs dim shared at top module so sub can see variable every level without first example shows static statement takes initial constant"
+      "words": "marks result type of a function with suffix as in half x uses for it has no return there assigns to its own name accepts that form too also needs dim shared at top module so sub can see variable every level without first example shows qb mode sees only when declared or common names statement static takes initial constant"
     },
     {
       "id": "differences--screen-sound-and-time",
@@ -10439,7 +10607,7 @@
       "kind": "section",
       "title": "Screen, sound and time",
       "text": "QBasic chooses a screen mode with a number, as in SCREEN 12. WasBas has no numbered modes. Screen takes a size in pixels, as in Screen 320, 180, and screen describes the sizes that are allowed. QBasic chooses a screen mode with a number, as in SCREEN 12. WasBas has no numbered modes. Screen takes a…",
-      "words": "screenwidth screenheight describe graphics width statement is different it sets of columns text console 40 or 80 flip smooth animation there needs second page pcopy shows frame been drawn drawing games usually check timer draw on uses fixedstep for same purpose s sleep counts seconds not milliseconds 1 waits one millisecond its length clock ticks wave argument an optional freq duration beep two ideas but tone queued program goes at once loadsound playsound have counterpart"
+      "words": "screenwidth screenheight describe graphics width statement is different it sets of columns text console 40 or 80 flip smooth animation there needs second page pcopy shows frame been drawn drawing games usually check timer draw on uses fixedstep for same purpose s sleep counts seconds not milliseconds 1 waits one millisecond qb section how its length clock ticks wave argument an optional freq duration beep two ideas but tone queued program goes at once loadsound playsound have counterpart"
     },
     {
       "id": "differences--keyboard",
@@ -10454,8 +10622,8 @@
       "chapter": "differences",
       "kind": "section",
       "title": "Text",
-      "text": "QBasic's STR$ puts a leading space before a positive number. WasBas's Str does not add one. QBasic's STR$ puts a leading space before a positive number. WasBas's Str does not add one. QBasic's TAB(n) is a function that moves the print position to column n inside a PRINT statement. WasBas has no TAB…",
-      "words": "reference entry describes what provides in its place fix and visual basic behave same way with rule"
+      "text": "QBasic's STR$ puts a leading space before a number that is not negative. In the default dialect, WasBas's Str does not add one. In QB mode, STR$ writes the number as QBasic does, with the space. LTRIM$(STR$(n)) gives the digits alone in both. QBasic's STR$ puts a leading space before a number that…",
+      "words": "same tab function moves print position to column inside statement has no reference entry describes what provides its place fix and visual basic behave way rule"
     },
     {
       "id": "differences--classes-generics-and-collections",
@@ -10464,6 +10632,46 @@
       "title": "Classes, generics and collections",
       "text": "QBasic has no classes, no New for objects, no Me, and no operator overloading. The class features of WasBas are in classes, and they follow Visual Basic .NET for the keywords New, Me and Operator. QBasic has no classes, so it has no New for objects. Visual Basic .NET creates objects with New in the…",
       "words": "same way as generic procedures writes them t syntax but also lets you add constraints section on limits explains queues stacks its language programs there keep an array index their own which allows too chapter arrays prelude do that work check empty collection throw statement exceptions works ctype function comes from since conversion functions cint clng csng cdbl"
+    },
+    {
+      "id": "differences--qb-mode",
+      "chapter": "differences",
+      "kind": "section",
+      "title": "QB mode",
+      "text": "QB mode runs most QBasic text programs without changes. It still differs from QBasic in the points below. It also rejects the QBasic features that WasBas cannot provide, with codes of their own.",
+      "words": ""
+    },
+    {
+      "id": "differences--numbers",
+      "chapter": "differences",
+      "kind": "section",
+      "title": "Numbers",
+      "text": "In QB mode, INTEGER is the 16-bit type Short, and LONG is the 32-bit type Integer. Messages use these WasBas names, so a QB INTEGER variable appears as Short in a compile error. A program that contains a QB file runs with Option Checked On, unless its entry file says Option Checked Off. An INTEGER…",
+      "words": "result outside 32768 to 32767 then raises rt6 qbasic print str$ put space front of number not negative adds after each write neither single shows up 7 significant digits double between 1 has no 0 before point very large small e form or d for one rounding case differs rounds shortest decimal text half away from zero binary value when 8th digit 5 follows it 7th can differ by"
+    },
+    {
+      "id": "differences--print-using",
+      "chapter": "differences",
+      "kind": "section",
+      "title": "PRINT USING",
+      "text": "PRINT USING takes QBasic's format strings. A number that does not fit its field prints with % in front of it, as in QBasic. A numeric field with more than 24 digit places raises rt5, and so does a format string without any field. A number for a string field, or a text for a numeric field, raises rt…",
+      "words": "rt13"
+    },
+    {
+      "id": "differences--waiting-keys-and-errors",
+      "chapter": "differences",
+      "kind": "section",
+      "title": "Waiting, keys and errors",
+      "text": "SLEEP with a number above 0 waits that many seconds. In QBasic, a key press ends the wait early. In WasBas it does not. SLEEP without a number, and SLEEP 0, wait for a key and take it, so a later INKEY$ does not return that key. In QBasic, the key stays in the keyboard buffer. KEY ON and KEY OFF do…",
+      "words": "nothing because has no function line other statements give wb4103 or wb4104 common shared share variables within file as dim chain gives use chr$ string$ asc code page 437 character set of raise rt5 outside to 255 some functions are written basic prelude qb bas among them cls color input$ when one raises runtime error handler traps 3 99 console reports your under arrives at statement erl resume next work"
+    },
+    {
+      "id": "differences--qbasic-features-that-qb-mode-rejects",
+      "chapter": "differences",
+      "kind": "section",
+      "title": "QBasic features that QB mode rejects",
+      "text": "QB mode reports these QBasic features with the codes below. The program does not run until you remove them. The features that give WB4001 come with a later version of WasBas. Feature Diagnostic Use instead PEEK, POKE, INP, OUT, WAIT, DEF SEG, BLOAD, BSAVE, VARPTR, VARSEG, SADD, SETMEM WB4101 Variab…",
+      "words": "variables and arrays call absolute interrupt interruptx sub or function in basic shell chain environ files chdir mkdir rmdir name wb4103 modules project as describes clear tron troff ioctl view print $include statement put shared code module key n text list date$ time$ pen strig stick inkey$ for keys rest environ$ command$ fre erdev erdev$ ioctl$ csrlin pos variable your own on timer play com uevent wb4104 loop checks other event switches multi line fn exit end wb4107 single lprint using width lpos wb4108 screen pset preset circle paint draw palette window pcopy point pmap default dialect drawing sound beep open close get field lset rset seek lock unlock kill write data read fixed eof lof loc freefile mki$ mkl$ mks$ mkd$ cvi cvl cvs cvd section compile errors has an entry each"
     },
     {
       "id": "differences--not-supported-in-this-version",

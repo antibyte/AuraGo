@@ -12,7 +12,8 @@ notes in one place.
 Many QBasic programs run with fewer changes in QB mode. Put `'$DIALECT: QB` on line 1 of a file, or set
 `"dialect": "qb"` in the manifest, as [[structure]] and [[modules]] describe. QB mode accepts the QBasic forms that the
 topics below name: type suffixes on names, `DEFINT` and the other `DEF` type statements, `GoSub`, `On ... GoTo`,
-`On Error`, `Resume` and `Option Base`. The rest of this appendix describes the default dialect.
+`On Error`, `Resume` and `Option Base`. The rest of this appendix describes the default dialect, except the section
+*QB mode*, which lists where QB mode itself differs from QBasic.
 
 Some features of QBasic and Visual Basic are not supported at all. For each of them, the table in the last section
 gives the diagnostic that the checker reports, and what to write in its place. The checker reports these features as
@@ -150,7 +151,9 @@ QBasic has no `Return` with a value, and a function there assigns to its own nam
 also accepts `Return` with a value, as in Visual Basic .NET.
 
 QBasic needs `DIM SHARED` at the top of the module so that a `Sub` can see a module variable. WasBas procedures see every
-top-level variable without it, as the first example of [[procedures]] shows.
+top-level variable without it, as the first example of [[procedures]] shows. In QB mode, a `SUB` sees a module
+variable only when the variable is declared with `DIM SHARED` or `COMMON`, or when the `SUB` names it in a `SHARED`
+statement, as in QBasic.
 
 The `STATIC` statement in QBasic takes no initial value. In WasBas, a `Static` variable takes a constant as its initial
 value.
@@ -170,6 +173,7 @@ that has been drawn, as [[drawing]] describes. QBasic games usually check the ti
 page. WasBas uses `FixedStep` and `Flip` for the same purpose.
 
 QBasic's `SLEEP` counts seconds, not milliseconds. `SLEEP 1` waits one second in QBasic and one millisecond in WasBas.
+In QB mode, `SLEEP` counts seconds, as in QBasic. The section *QB mode* describes how it waits there.
 
 QBasic's `SOUND` takes its length in clock ticks, not milliseconds, and it has no wave argument. WasBas's `Sound` takes
 milliseconds and an optional wave. QBasic has `SOUND freq, duration` and `BEEP`. WasBas has the same two ideas as `Sound`
@@ -183,10 +187,13 @@ adds it, and it reads the keys by the `KEY_` constants that [[keys-colors]] list
 
 ### Text
 
-QBasic's `STR$` puts a leading space before a positive number. WasBas's `Str` does not add one.
+QBasic's `STR$` puts a leading space before a number that is not negative. In the default dialect, WasBas's `Str`
+does not add one. In QB mode, `STR$` writes the number as QBasic does, with the space. `LTRIM$(STR$(n))` gives the
+digits alone in both.
 
 > [!QBASIC]
-> QBasic's `STR$` puts a leading space before a positive number. WasBas's `Str` does not add one.
+> QBasic's `STR$` puts a leading space before a number that is not negative. In QB mode, WasBas's `STR$` does the
+> same. In the default dialect, `Str` does not add the space.
 
 QBasic's `TAB(n)` is a function that moves the print position to column *n* inside a `PRINT` statement. WasBas has no
 `TAB(n)` function. The reference entry [[TAB]] describes what WasBas provides in its place.
@@ -211,6 +218,95 @@ allows too (chapter [[arrays]]). The prelude classes do that work for you, and t
 QBasic has no `Throw` statement and no exceptions. `Throw` works as in Visual Basic .NET. The `CType` function comes from
 Visual Basic .NET, since QBasic has no `CType`. Its conversion functions are `CINT`, `CLNG`, `CSNG` and `CDBL`, which
 WasBas also has.
+
+## QB mode
+
+QB mode runs most QBasic text programs without changes. It still differs from QBasic in the points below. It also
+rejects the QBasic features that WasBas cannot provide, with codes of their own.
+
+### Numbers
+
+In QB mode, `INTEGER` is the 16-bit type `Short`, and `LONG` is the 32-bit type `Integer`. Messages use these WasBas
+names, so a QB `INTEGER` variable appears as `Short` in a compile error. A program that contains a QB file runs with
+`Option Checked On`, unless its entry file says `Option Checked Off`. An `INTEGER` result outside -32768 to 32767 then
+raises [[rt6]], as in QBasic.
+
+`PRINT` and `STR$` put a space in front of a number that is not negative, and `PRINT` adds a space after each number.
+`WRITE` adds neither. A `SINGLE` shows up to 7 significant digits, and a `DOUBLE` up to 16. A number between -1 and 1
+has no 0 before the point. Very large and very small numbers use the `E` form, or the `D` form for a `DOUBLE`.
+
+```basic
+'$DIALECT: QB
+' Numbers print in QBasic's form
+PRINT 0.5; -0.25; 2 / 3; "|"
+PRINT "[" + STR$(5) + "][" + STR$(2# / 3) + "]"
+```
+```output
+ .5 -.25  .6666667 |
+[ 5][ .6666666666666666]
+```
+
+One rounding case differs. WasBas rounds the shortest decimal text of a `SINGLE` to 7 digits, half away from zero.
+QBasic rounds the binary value. When the 8th significant digit of that text is a 5 and no digit follows it, the 7th
+digit can differ by one from QBasic.
+
+### PRINT USING
+
+`PRINT USING` takes QBasic's format strings. A number that does not fit its field prints with `%` in front of it, as
+in QBasic. A numeric field with more than 24 digit places raises [[rt5]], and so does a format string without any
+field. A number for a string field, or a text for a numeric field, raises [[rt13]].
+
+```basic
+'$DIALECT: QB
+' A field that is too narrow for the number prints % in front of it
+PRINT USING "[##.##]"; 3.14159
+PRINT USING "[##.#]"; 123.4
+```
+```output
+[ 3.14]
+[%123.4]
+```
+
+### Waiting, keys and errors
+
+- `SLEEP` with a number above 0 waits that many seconds. In QBasic, a key press ends the wait early. In WasBas it
+  does not.
+- `SLEEP` without a number, and `SLEEP 0`, wait for a key and take it, so a later `INKEY$` does not return that key.
+  In QBasic, the key stays in the keyboard buffer.
+- `KEY ON` and `KEY OFF` do nothing, because WasBas has no function key line. The other `KEY` statements give
+  [[WB4103]] or [[WB4104]].
+- `COMMON` and `COMMON SHARED` share variables within the file, as `DIM SHARED` does. `CHAIN` gives [[WB4103]], so
+  `COMMON` has no other use.
+- `CHR$`, `STRING$` and `ASC` use code page 437, the character set of QBasic. `CHR$` and `STRING$` raise [[rt5]]
+  for a code outside 0 to 255.
+- Some QBasic statements and functions are written in BASIC, in the prelude file `@prelude/qb.bas`. Among them are
+  `CLS`, `COLOR`, `STRING$` and `INPUT$`. When one of them raises a runtime error and no handler traps it, as
+  `CLS 3` or `COLOR 99` does, the console reports the line in `@prelude/qb.bas`, not your line. Under `ON ERROR`,
+  the error arrives at your statement, so `ERL`, `RESUME` and `RESUME NEXT` work on your line.
+
+### QBasic features that QB mode rejects
+
+QB mode reports these QBasic features with the codes below. The program does not run until you remove them. The
+features that give WB4001 come with a later version of WasBas.
+
+| Feature | Diagnostic | Use instead |
+|---|---|---|
+| `PEEK`, `POKE`, `INP`, `OUT`, `WAIT`, `DEF SEG`, `BLOAD`, `BSAVE`, `VARPTR`, `VARSEG`, `SADD`, `SETMEM` | WB4101 | Variables and arrays of the program |
+| `CALL ABSOLUTE`, `CALL INTERRUPT`, `CALL INTERRUPTX` | WB4101 | A `SUB` or a `FUNCTION` in BASIC |
+| `SHELL`, `CHAIN`, `RUN`, `ENVIRON`, `FILES`, `CHDIR`, `MKDIR`, `RMDIR`, `NAME` | WB4103 | The modules of the project, as [[modules]] describes |
+| `CLEAR`, `TRON`, `TROFF`, `IOCTL`, `VIEW PRINT`, `'$INCLUDE` | WB4103 | Remove the statement; put shared code in a module |
+| `KEY n, text`, `KEY LIST`, `DATE$`, `TIME$`, `PEN`, `STRIG`, `STICK` | WB4103 | `INKEY$` for keys; remove the rest |
+| `ENVIRON$`, `COMMAND$`, `FRE`, `ERDEV`, `ERDEV$`, `IOCTL$`, `CSRLIN`, `POS` | WB4103 | A variable of your own |
+| `ON KEY`, `ON TIMER`, `ON PLAY`, `ON STRIG`, `ON COM`, `ON PEN`, `ON UEVENT` | WB4104 | A loop that checks `INKEY$` or `TIMER` |
+| `TIMER ON`, `KEY(n) ON`, `COM(n)`, `STRIG(n)` and the other event switches | WB4104 | A loop that checks `INKEY$` or `TIMER` |
+| A multi-line `DEF FN`, `EXIT DEF`, `END DEF` | WB4107 | A `FUNCTION`, or a single-line `DEF FN` |
+| `LPRINT`, `LPRINT USING`, `WIDTH LPRINT`, `LPOS` | WB4108 | `PRINT` and `PRINT USING` |
+| `SCREEN`, `PSET`, `PRESET`, `CIRCLE`, `PAINT`, `DRAW`, `PALETTE`, `VIEW`, `WINDOW`, `PCOPY`, `POINT`, `PMAP` | WB4001 | The default dialect, as [[drawing]] describes |
+| `SOUND`, `PLAY` | WB4001 | `Sound` and `Beep` in the default dialect |
+| `OPEN`, `CLOSE`, `GET`, `PUT`, `FIELD`, `LSET`, `RSET`, `SEEK`, `LOCK`, `UNLOCK`, `KILL`, `WRITE #` | WB4001 | `DATA` and `READ` for fixed data |
+| `EOF`, `LOF`, `LOC`, `FREEFILE`, `MKI$`, `MKL$`, `MKS$`, `MKD$`, `CVI`, `CVL`, `CVS`, `CVD` | WB4001 | A later version of WasBas |
+
+Section [[compile-errors]] has an entry for each of these codes.
 
 ## Not supported in this version
 

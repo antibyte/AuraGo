@@ -2,8 +2,8 @@
   "title": "WasBas Handbook",
   "subtitle": "The complete guide to the WasBas BASIC language",
   "edition": "First edition",
-  "language": "WasBas P4a",
-  "coverage": "partial",
+  "language": "WasBas P4b",
+  "coverage": "complete",
   "parts": [
     {"id": "start", "numeral": "I", "title": "Getting started", "color": "#1D9E75", "chapters": ["01-welcome", "02-ide", "03-first-program", "04-variables", "05-input", "06-decisions", "07-loops", "08-drawing", "09-moving-pictures", "10-first-game"]},
     {"id": "language", "numeral": "II", "title": "The language", "color": "#2F6FDE", "chapters": ["11-structure", "12-types", "13-operators", "14-control-flow", "15-procedures", "16-arrays", "17-strings", "18-math", "19-user-types", "20-data", "21-modules", "22-errors"]},

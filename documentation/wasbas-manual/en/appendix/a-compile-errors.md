@@ -52,14 +52,14 @@ are not used by any code.
 
 | Codes | Found while | Typical problems |
 |---|---|---|
-| WB1001–WB1032 | reading the program text | invalid characters and literals, blocks without their end, `Exit` or `Continue` outside their block |
-| WB2001–WB2016 | naming and declaring | undeclared or duplicate names, labels, declarations without a type, the arguments of a call |
-| WB2101–WB2132 | checking types | type mismatches, operators, conversions, arrays, constants, `For` and `For Each` loops |
+| WB1001–WB1034 | reading the program text | invalid characters and literals, blocks without their end, `Exit` or `Continue` outside their block, `Option Base` and `'$DIALECT` lines |
+| WB2001–WB2018 | naming and declaring | undeclared or duplicate names, labels, declarations without a type, the arguments of a call, QB suffixes, `DECLARE` lines |
+| WB2101–WB2135 | checking types | type mismatches, operators, conversions, arrays, constants, `For` and `For Each` loops, fixed-length strings, `Shared`, `Swap` |
 | WB2201–WB2221 | checking classes | inheritance, interfaces, constructors, operators, enums, properties, lambdas, type arguments |
 | WB2301 | expanding generics | an error inside one use of a generic class or function |
-| WB2401–WB2404 | checking exceptions | `Throw`, `Catch`, and jumps into or out of `Try` blocks |
+| WB2401–WB2405 | checking exceptions | `Throw`, `Catch`, jumps into or out of `Try` blocks, and `Resume` without `On Error` |
 | WB3001–WB3204 | looking for likely mistakes | the warnings: unused variables, unreachable code, implicit rounding, `ByRef` aliasing |
-| WB4001–WB4003 | checking the language level | features this version of WasBas does not support, the structure of modules |
+| WB4001–WB4108 | checking the language level | features this version of WasBas does not support, the structure of modules, QB-only forms, QBasic features WasBas does not have |
 | WB5001–WB5009 | checking limits | nesting depth, source size, program size, compile time |
 | WB6002–WB6005 | loading the project | the `wasbas.json` file, the entry file, missing modules; WB6003 is a warning |
 | WB9001–WB9003 | inside the compiler | a bug in WasBas; please report it together with the program that caused it |
@@ -960,6 +960,66 @@ Greet "Bob", greeting:="Hi"
 Hi, Bob
 ```
 
+## WB1033 {#wb-1033}
+
+{{diagnostic WB1033}}
+
+#### Cause
+An `OPTION BASE` statement in a QB file gives a value other than 0 or 1. `OPTION BASE` sets the lower bound of the
+arrays that the file declares without one, and QBasic allows only these two values. The setting applies to the whole
+file, so a second `OPTION BASE` with another value than the first gives WB1033 as well. In a file of the default
+dialect, `Option Base` gives [[WB4004]] instead.
+
+```basic error=WB1033
+'$DIALECT: QB
+' OPTION BASE takes 0 or 1
+OPTION BASE 2
+DIM scores(3) AS INTEGER
+PRINT LBOUND(scores)
+```
+
+#### Fix
+Write `OPTION BASE 0` or `OPTION BASE 1`. For another lower bound, give both bounds in the `DIM` statement, as in
+`DIM scores(2 TO 5)`.
+
+```basic
+'$DIALECT: QB
+' OPTION BASE 1 makes the arrays of the file start at index 1
+OPTION BASE 1
+DIM scores(3) AS INTEGER
+PRINT "first index " + LTRIM$(STR$(LBOUND(scores)))
+```
+```output
+first index 1
+```
+
+## WB1034 {#wb-1034}
+
+{{diagnostic WB1034}}
+
+#### Cause
+The metacommand `'$DIALECT` stands on a line other than line 1. A file chooses its dialect with its first line only,
+so this line has no effect, and the checker reports it. A comment or an empty line above it counts as a line too. The
+file keeps the dialect of the project, which is the default dialect unless `wasbas.json` says `"dialect": "qb"`.
+
+```basic error=WB1034
+' report printer
+'$DIALECT: QB
+PRINT "hello"
+```
+
+#### Fix
+Move the `'$DIALECT` line to line 1, above every comment:
+
+```basic
+'$DIALECT: QB
+' report printer
+PRINT "hello"
+```
+```output
+hello
+```
+
 ## WB2001 {#wb-2001}
 
 {{diagnostic WB2001}}
@@ -1412,6 +1472,75 @@ Tick
 ```output
  1
  2
+```
+
+## WB2017 {#wb-2017}
+
+{{diagnostic WB2017}}
+
+#### Cause
+In a QB file, a name that is declared with `AS`, such as `DIM count AS INTEGER`, keeps that type. You may write it
+without a suffix, or with the suffix of its own type, as in `count%`. A suffix of another type gives WB2017, and
+QBasic rejects that form too. `{name}` is the name, `{type}` the declared type, and `{suffix}` the suffix that you
+wrote. The message uses the WasBas type names, so a QB `INTEGER` appears as `Short` and a QB `LONG` as `Integer`.
+
+```basic error=WB2017
+'$DIALECT: QB
+' count is an INTEGER, and ! is the suffix of SINGLE
+DIM count AS INTEGER
+count = 5
+count! = 2.5
+```
+
+#### Fix
+Give the other value a name of its own:
+
+```basic
+'$DIALECT: QB
+' ratio! is a SINGLE with its own name
+DIM count AS INTEGER
+count = 5
+ratio! = 2.5
+PRINT "count is " + LTRIM$(STR$(count)) + ", ratio is " + LTRIM$(STR$(ratio!))
+```
+```output
+count is 5, ratio is 2.5
+```
+
+## WB2018 {#wb-2018}
+
+{{diagnostic WB2018}}
+
+#### Cause
+A `DECLARE` line in a QB file names a `SUB` or a `FUNCTION` that the file does not define in that form. The checker
+compares the kind and, when the `DECLARE` line has a parameter list, the number of parameters. `{kind}` is `SUB` or
+`FUNCTION`, as the `DECLARE` line says, and `{name}` is the name. WasBas finds every procedure of the file without a
+`DECLARE` line. The line documents the procedure, and the check keeps it correct.
+
+```basic error=WB2018
+'$DIALECT: QB
+' The DECLARE line names two parameters, and the SUB has one
+DECLARE SUB Greet (who AS STRING, times AS INTEGER)
+Greet "Ada"
+SUB Greet (who AS STRING)
+    PRINT "Hello, "; who
+END SUB
+```
+
+#### Fix
+Make the `DECLARE` line match the procedure, or remove it:
+
+```basic
+'$DIALECT: QB
+' The DECLARE line matches the SUB
+DECLARE SUB Greet (who AS STRING)
+Greet "Ada"
+SUB Greet (who AS STRING)
+    PRINT "Hello, "; who
+END SUB
+```
+```output
+Hello, Ada
 ```
 
 ## WB2101 {#wb-2101}
@@ -2420,6 +2549,108 @@ Print "value: " & (Val(text) + 1)
 ```
 ```output
 value: 43
+```
+
+## WB2133 {#wb-2133}
+
+{{diagnostic WB2133}}
+
+#### Cause
+A fixed-length string, `STRING * n`, stands where it is not allowed, or its length is not a constant from 1 to 32767.
+The variables of `DIM`, `STATIC`, `SHARED` and `COMMON` statements may be fixed-length strings, and so may `TYPE`
+fields and array elements. A parameter may not. A fixed-length string pads every text that you store in it with
+spaces, or cuts it, to its length.
+
+```basic error=WB2133
+'$DIALECT: QB
+' A parameter cannot be a fixed-length string
+SUB ShowWord (item AS STRING * 8)
+    PRINT "["; item; "]"
+END SUB
+```
+
+#### Fix
+Declare the parameter as a plain `STRING`. You can still pass a fixed-length string to it, and the procedure gets its
+text with the padding:
+
+```basic
+'$DIALECT: QB
+' The parameter is a plain STRING, and the variable keeps its fixed length
+DIM word AS STRING * 8
+word = "total"
+ShowWord word
+SUB ShowWord (item AS STRING)
+    PRINT "["; item; "]"
+END SUB
+```
+```output
+[total   ]
+```
+
+## WB2134 {#wb-2134}
+
+{{diagnostic WB2134}}
+
+#### Cause
+A `SHARED` statement stands at the module level of a QB file. `SHARED` belongs inside a `SUB` or a `FUNCTION`, where
+it names the module variables that the procedure uses. At the module level, `DIM SHARED` shares a variable with every
+procedure of the file.
+
+```basic error=WB2134
+'$DIALECT: QB
+' SHARED at the module level
+SHARED total
+total = 1
+PRINT total
+```
+
+#### Fix
+Declare the variable with `DIM SHARED` at the module level:
+
+```basic
+'$DIALECT: QB
+' DIM SHARED gives every SUB of the file access to total
+DIM SHARED total AS INTEGER
+total = 1
+AddOne
+PRINT "total is " + LTRIM$(STR$(total))
+SUB AddOne
+    total = total + 1
+END SUB
+```
+```output
+total is 2
+```
+
+## WB2135 {#wb-2135}
+
+{{diagnostic WB2135}}
+
+#### Cause
+`SWAP` exchanges the values of two variables, and both must have the same type. `{left}` and `{right}` are the two
+types, with their WasBas names: a QB `INTEGER` is `Short`, a `LONG` is `Integer`, and a `SINGLE` is `Single`.
+
+```basic error=WB2135
+'$DIALECT: QB
+' a% is an INTEGER and b& is a LONG
+a% = 1
+b& = 2
+SWAP a%, b&
+```
+
+#### Fix
+Give both variables the same type:
+
+```basic
+'$DIALECT: QB
+' Both variables are INTEGER
+a% = 1
+b% = 2
+SWAP a%, b%
+PRINT "a% is " + LTRIM$(STR$(a%)) + ", b% is " + LTRIM$(STR$(b%))
+```
+```output
+a% is 2, b% is 1
 ```
 
 ## WB2201 {#wb-2201}
@@ -3499,6 +3730,46 @@ cleanup
 
 The `Print` statement shows the number with a space in front, as every number that you print directly does.
 
+## WB2405 {#wb-2405}
+
+{{diagnostic WB2405}}
+
+#### Cause
+A `Resume` statement stands in a procedure, or in the module-level code, that has no `On Error` statement. `Resume`
+ends the handling of an error, so it belongs in the handler that `On Error GoTo` names. `{stmt}` is `Resume` or
+`Resume Next`. A `Resume` with a label is reported as `Resume`. Any `On Error` statement in the same procedure
+satisfies the check, `On Error GoTo 0` included. A `Resume` that runs while no error is being handled raises [[rt20]].
+
+```basic error=WB2405
+'$DIALECT: QB
+' RESUME NEXT without ON ERROR
+PRINT "start"
+RESUME NEXT
+```
+
+#### Fix
+Install a handler with `ON ERROR GOTO`, and put the `RESUME` into it. `END` keeps the main code out of the handler:
+
+```basic
+'$DIALECT: QB
+' The handler runs after the error, and RESUME NEXT goes on after ERROR
+ON ERROR GOTO Handler
+PRINT "start"
+ERROR 5
+PRINT "after the error"
+END
+Handler:
+PRINT "handled error " + LTRIM$(STR$(ERR))
+RESUME NEXT
+```
+```output
+start
+handled error 5
+after the error
+```
+
+The entry [[On]] describes `On Error`, and the entry [[Resume]] describes `Resume`.
+
 ## WB3001 {#wb-3001}
 
 {{diagnostic WB3001}}
@@ -3827,6 +4098,245 @@ End Function
 ```
 ```output
  8
+```
+
+## WB4004 {#wb-4004}
+
+{{diagnostic WB4004}}
+
+#### Cause
+A file of the default dialect uses a form that works only in QB mode. `{feature}` names it:
+
+- `GoSub`;
+- `On ... GoTo`, which also stands for `On ... GoSub`;
+- `On Error`;
+- `Option Base`;
+- a type suffix on a declared name, such as `Type suffix '%'` for `Dim total%`.
+
+A suffix on the use of a name gives [[WB4001]] instead.
+
+```basic error=WB4004
+GoSub Greet
+End
+Greet:
+Print "hello"
+Return
+```
+
+#### Fix
+Put `'$DIALECT: QB` on line 1, so that the file runs in QB mode:
+
+```basic
+'$DIALECT: QB
+' GOSUB works in QB mode
+GOSUB Greet
+END
+Greet:
+PRINT "hello"
+RETURN
+```
+```output
+hello
+```
+
+In the default dialect, write the WasBas form instead, such as a `Sub` for the subroutine. Appendix [[differences]]
+lists each form with its replacement.
+
+## WB4101 {#wb-4101}
+
+{{diagnostic WB4101}}
+
+#### Cause
+A QB file uses a QBasic feature that reads or writes the memory or the hardware ports of a DOS computer. The features
+are `PEEK`, `POKE`, `INP`, `OUT`, `WAIT`, `DEF SEG`, `BLOAD`, `BSAVE`, `VARPTR`, `VARPTR$`, `VARSEG`, `SADD`,
+`SETMEM`, `INTERRUPT`, `INTERRUPTX`, `CALL ABSOLUTE`, `CALL INTERRUPT` and `CALL INTERRUPTX`. A WasBas program has no
+such memory and no ports. `{feature}` names the feature.
+
+```basic error=WB4101
+'$DIALECT: QB
+' POKE writes to DOS memory
+POKE 100, 1
+```
+
+#### Fix
+Keep the values in variables or arrays of the program:
+
+```basic
+'$DIALECT: QB
+' An array takes the place of the memory cells
+DIM cells(255) AS INTEGER
+cells(100) = 1
+PRINT "stored " + LTRIM$(STR$(cells(100)))
+```
+```output
+stored 1
+```
+
+## WB4103 {#wb-4103}
+
+{{diagnostic WB4103}}
+
+#### Cause
+A QB file uses a QBasic feature that needs DOS or a device that WasBas does not have. `{feature}` names it. The
+features are:
+
+- the program and disk statements `CHAIN`, `RUN`, `SHELL`, `ENVIRON`, `FILES`, `CHDIR`, `MKDIR`, `RMDIR` and `NAME`;
+- `CLEAR`, `TRON`, `TROFF`, `IOCTL`, `VIEW PRINT` and the metacommand `'$INCLUDE`;
+- the `KEY` statements that define or list the function keys, such as `KEY 1, text` and `KEY LIST`;
+- `DATE$`, `TIME$`, `PEN`, `STRIG` and `STICK`;
+- the functions `ENVIRON$`, `COMMAND$`, `FRE`, `ERDEV`, `ERDEV$`, `IOCTL$`, `CSRLIN` and `POS`.
+
+`KEY ON` and `KEY OFF` are allowed and do nothing. `KEY(n)` gives [[WB4104]].
+
+```basic error=WB4103
+'$DIALECT: QB
+' KEY 1 would put a text on the F1 key
+KEY 1, "HELP"
+PRINT "press F1"
+```
+
+#### Fix
+Remove the statement. To react to a key, read it with `INKEY$`, which returns an empty text when no key is waiting:
+
+```basic
+'$DIALECT: QB
+' INKEY$ reads a key without waiting
+k$ = INKEY$
+IF k$ = "" THEN PRINT "no key pressed"
+```
+```output
+no key pressed
+```
+
+## WB4104 {#wb-4104}
+
+{{diagnostic WB4104}}
+
+#### Cause
+A QB file uses event trapping. The forms are:
+
+- `ON KEY`, `ON TIMER`, `ON PLAY`, `ON STRIG`, `ON COM`, `ON PEN` and `ON UEVENT`;
+- the switches `TIMER ON`, `PLAY ON` and `STRIG ON`, and their `OFF` and `STOP` forms;
+- `KEY(n)`, `COM(n)` and `STRIG(n)`.
+
+Event trapping runs a subroutine between two statements when the event happens, and WasBas has no such mechanism.
+`{feature}` names the form.
+
+```basic error=WB4104
+'$DIALECT: QB
+' ON TIMER would run Tick every second
+ON TIMER(1) GOSUB Tick
+TIMER ON
+END
+Tick:
+PRINT "tick"
+RETURN
+```
+
+#### Fix
+Check for the event yourself, in a loop. `INKEY$` tells you whether a key is waiting, and `SLEEP` and `TIMER` measure
+the time. This loop prints a tick each second:
+
+```basic
+'$DIALECT: QB
+' SLEEP 1 waits one second in QB mode
+FOR n% = 1 TO 3
+    SLEEP 1
+    PRINT "tick " + LTRIM$(STR$(n%))
+NEXT
+```
+```output
+tick 1
+tick 2
+tick 3
+```
+
+## WB4106 {#wb-4106}
+
+{{diagnostic WB4106}}
+
+#### Cause
+In a QB file, a name is used as an array, as in `x(2)`, and also as a plain variable. In QBasic, the variable `x` and
+the array `x()` are two different things. QB mode gives each name one meaning, and it reports the use that does not
+fit. `{name}` is the name.
+
+```basic error=WB4106
+'$DIALECT: QB
+' x is a variable, and x(2) uses it as an array
+x = 1
+PRINT x(2)
+```
+
+#### Fix
+Give the array a name of its own:
+
+```basic
+'$DIALECT: QB
+' The array xs has its own name
+x = 1
+DIM xs(3)
+xs(2) = 7
+PRINT "x is " + LTRIM$(STR$(x)) + ", xs(2) is " + LTRIM$(STR$(xs(2)))
+```
+```output
+x is 1, xs(2) is 7
+```
+
+## WB4107 {#wb-4107}
+
+{{diagnostic WB4107}}
+
+#### Cause
+A `DEF FN` function in a QB file has a body of several lines that ends with `END DEF`. QB mode supports only the
+single-line form, `DEF FNname(parameters) = expression`. The checker reports the `DEF FN` line and skips the lines up
+to `END DEF`. An `EXIT DEF` or an `END DEF` outside such a body gives WB4107 as well.
+
+```basic error=WB4107
+'$DIALECT: QB
+' A DEF FN with a body of several lines
+DEF FNtwice(n)
+    FNtwice = n * 2
+END DEF
+PRINT FNtwice(4)
+```
+
+#### Fix
+Write the function in one line. A function that needs several statements becomes a `FUNCTION`:
+
+```basic
+'$DIALECT: QB
+' A single-line DEF FN
+DEF FNtwice(n) = n * 2
+PRINT "twice 4 is " + LTRIM$(STR$(FNtwice(4)))
+```
+```output
+twice 4 is 8
+```
+
+## WB4108 {#wb-4108}
+
+{{diagnostic WB4108}}
+
+#### Cause
+A QB file prints to a printer with `LPRINT`, `LPRINT USING` or `WIDTH LPRINT`, or asks for the position of the print
+head with `LPOS`. WasBas has no printer. `{feature}` names the word.
+
+```basic error=WB4108
+'$DIALECT: QB
+' LPRINT sends the text to a printer
+LPRINT "report"
+```
+
+#### Fix
+Print to the screen with `PRINT` or `PRINT USING`:
+
+```basic
+'$DIALECT: QB
+' PRINT shows the text on the screen
+PRINT "report"
+```
+```output
+report
 ```
 
 ## WB5001 {#wb-5001}

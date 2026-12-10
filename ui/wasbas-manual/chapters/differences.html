@@ -7,7 +7,8 @@ notes in one place.</p>
 <p>Many QBasic programs run with fewer changes in QB mode. Put <code>'$DIALECT: QB</code> on line 1 of a file, or set
 <code>&quot;dialect&quot;: &quot;qb&quot;</code> in the manifest, as <a class="wbm-xref" href="#structure" data-anchor="structure">structure</a> and <a class="wbm-xref" href="#modules" data-anchor="modules">modules</a> describe. QB mode accepts the QBasic forms that the
 topics below name: type suffixes on names, <code>DEFINT</code> and the other <code>DEF</code> type statements, <code>GoSub</code>, <code>On ... GoTo</code>,
-<code>On Error</code>, <code>Resume</code> and <code>Option Base</code>. The rest of this appendix describes the default dialect.</p>
+<code>On Error</code>, <code>Resume</code> and <code>Option Base</code>. The rest of this appendix describes the default dialect, except the section
+<em>QB mode</em>, which lists where QB mode itself differs from QBasic.</p>
 <p>Some features of QBasic and Visual Basic are not supported at all. For each of them, the table in the last section
 gives the diagnostic that the checker reports, and what to write in its place. The checker reports these features as
 the compile error WB4001, or WB4004 for a QBasic form that works only in QB mode, and the program does not run until
@@ -28,7 +29,7 @@ names belong to QB mode. A suffix on the use of a name gives WB4001, except the 
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Example E.1</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> total% <span class="hl-op">=</span> <span class="hl-num">3</span>
 <span class="hl-kw">Print</span> total%</code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB4004</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-4004" data-anchor="wb-4004">WB4004</a>.</p>
 </figure>
 <p>Use <code>As</code> in place of the suffix:</p>
 <figure class="wbm-example" data-example="differences-2" data-mode="run">
@@ -80,7 +81,7 @@ continues after <code>End Try</code>.</p>
 Show:
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;shown&quot;</span>
 <span class="hl-kw">Return</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB4004</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-4004" data-anchor="wb-4004">WB4004</a>.</p>
 </figure>
 <p>Write the subroutine as a <code>Sub</code> and call it by name:</p>
 <figure class="wbm-example" data-example="differences-4" data-mode="run">
@@ -125,7 +126,9 @@ opposite: they pass by value unless the parameter is marked <code>ByRef</code>.<
 QBasic has no <code>Return</code> with a value, and a function there assigns to its own name. WasBas accepts that form too, and it
 also accepts <code>Return</code> with a value, as in Visual Basic .NET.</p>
 <p>QBasic needs <code>DIM SHARED</code> at the top of the module so that a <code>Sub</code> can see a module variable. WasBas procedures see every
-top-level variable without it, as the first example of <a class="wbm-xref" href="#procedures" data-anchor="procedures">procedures</a> shows.</p>
+top-level variable without it, as the first example of <a class="wbm-xref" href="#procedures" data-anchor="procedures">procedures</a> shows. In QB mode, a <code>SUB</code> sees a module
+variable only when the variable is declared with <code>DIM SHARED</code> or <code>COMMON</code>, or when the <code>SUB</code> names it in a <code>SHARED</code>
+statement, as in QBasic.</p>
 <p>The <code>STATIC</code> statement in QBasic takes no initial value. In WasBas, a <code>Static</code> variable takes a constant as its initial
 value.</p>
 <h3 id="differences--screen-sound-and-time">Screen, sound and time</h3>
@@ -140,7 +143,8 @@ columns of the text console, 40 or 80.</p>
 <p>QBasic has no <code>Flip</code>. Smooth animation there needs a second screen page and <code>PCOPY</code>. In WasBas, <code>Flip</code> shows the frame
 that has been drawn, as <a class="wbm-xref" href="#drawing" data-anchor="drawing">drawing</a> describes. QBasic games usually check the time with <code>TIMER</code> and draw on a second screen
 page. WasBas uses <code>FixedStep</code> and <code>Flip</code> for the same purpose.</p>
-<p>QBasic's <code>SLEEP</code> counts seconds, not milliseconds. <code>SLEEP 1</code> waits one second in QBasic and one millisecond in WasBas.</p>
+<p>QBasic's <code>SLEEP</code> counts seconds, not milliseconds. <code>SLEEP 1</code> waits one second in QBasic and one millisecond in WasBas.
+In QB mode, <code>SLEEP</code> counts seconds, as in QBasic. The section <em>QB mode</em> describes how it waits there.</p>
 <p>QBasic's <code>SOUND</code> takes its length in clock ticks, not milliseconds, and it has no wave argument. WasBas's <code>Sound</code> takes
 milliseconds and an optional wave. QBasic has <code>SOUND freq, duration</code> and <code>BEEP</code>. WasBas has the same two ideas as <code>Sound</code>
 and <code>Beep</code>, but a tone is queued, and the program goes on at once. <code>LoadSound</code> and <code>PlaySound</code> have no QBasic counterpart.</p>
@@ -149,10 +153,13 @@ and <code>Beep</code>, but a tone is queued, and the program goes on at once. <c
 has <code>InKey</code> for this, and its codes match the QBasic codes of the arrow and function keys. QBasic has no <code>KeyDown</code>; WasBas
 adds it, and it reads the keys by the <code>KEY_</code> constants that <a class="wbm-xref" href="#keys-colors" data-anchor="keys-colors">keys-colors</a> lists.</p>
 <h3 id="differences--text">Text</h3>
-<p>QBasic's <code>STR$</code> puts a leading space before a positive number. WasBas's <code>Str</code> does not add one.</p>
+<p>QBasic's <code>STR$</code> puts a leading space before a number that is not negative. In the default dialect, WasBas's <code>Str</code>
+does not add one. In QB mode, <code>STR$</code> writes the number as QBasic does, with the space. <code>LTRIM$(STR$(n))</code> gives the
+digits alone in both.</p>
 <aside class="wbm-callout wbm-callout-qbasic">
 <p class="wbm-callout-title">QBasic and VB</p>
-<p>QBasic's <code>STR$</code> puts a leading space before a positive number. WasBas's <code>Str</code> does not add one.</p>
+<p>QBasic's <code>STR$</code> puts a leading space before a number that is not negative. In QB mode, WasBas's <code>STR$</code> does the
+same. In the default dialect, <code>Str</code> does not add the space.</p>
 </aside>
 <p>QBasic's <code>TAB(n)</code> is a function that moves the print position to column <em>n</em> inside a <code>PRINT</code> statement. WasBas has no
 <code>TAB(n)</code> function. The reference entry <a class="wbm-xref" href="#ref-tab" data-anchor="ref-tab">TAB</a> describes what WasBas provides in its place.</p>
@@ -172,6 +179,144 @@ allows too (chapter <a class="wbm-xref" href="#arrays" data-anchor="arrays">arra
 <p>QBasic has no <code>Throw</code> statement and no exceptions. <code>Throw</code> works as in Visual Basic .NET. The <code>CType</code> function comes from
 Visual Basic .NET, since QBasic has no <code>CType</code>. Its conversion functions are <code>CINT</code>, <code>CLNG</code>, <code>CSNG</code> and <code>CDBL</code>, which
 WasBas also has.</p>
+<h2 id="differences--qb-mode">QB mode</h2>
+<p>QB mode runs most QBasic text programs without changes. It still differs from QBasic in the points below. It also
+rejects the QBasic features that WasBas cannot provide, with codes of their own.</p>
+<h3 id="differences--numbers">Numbers</h3>
+<p>In QB mode, <code>INTEGER</code> is the 16-bit type <code>Short</code>, and <code>LONG</code> is the 32-bit type <code>Integer</code>. Messages use these WasBas
+names, so a QB <code>INTEGER</code> variable appears as <code>Short</code> in a compile error. A program that contains a QB file runs with
+<code>Option Checked On</code>, unless its entry file says <code>Option Checked Off</code>. An <code>INTEGER</code> result outside -32768 to 32767 then
+raises <a class="wbm-xref" href="#rt-6" data-anchor="rt-6">rt6</a>, as in QBasic.</p>
+<p><code>PRINT</code> and <code>STR$</code> put a space in front of a number that is not negative, and <code>PRINT</code> adds a space after each number.
+<code>WRITE</code> adds neither. A <code>SINGLE</code> shows up to 7 significant digits, and a <code>DOUBLE</code> up to 16. A number between -1 and 1
+has no 0 before the point. Very large and very small numbers use the <code>E</code> form, or the <code>D</code> form for a <code>DOUBLE</code>.</p>
+<figure class="wbm-example" data-example="differences-5" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example E.5</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
+<span class="hl-com">' Numbers print in QBasic's form</span>
+<span class="hl-kw">PRINT</span> <span class="hl-num">0.5</span>; <span class="hl-op">-</span><span class="hl-num">0.25</span>; <span class="hl-num">2</span> <span class="hl-op">/</span> <span class="hl-num">3</span>; <span class="hl-str">&quot;|&quot;</span>
+<span class="hl-kw">PRINT</span> <span class="hl-str">&quot;[&quot;</span> <span class="hl-op">+</span> <span class="hl-fn">STR$</span>(<span class="hl-num">5</span>) <span class="hl-op">+</span> <span class="hl-str">&quot;][&quot;</span> <span class="hl-op">+</span> <span class="hl-fn">STR$</span>(<span class="hl-num">2#</span> <span class="hl-op">/</span> <span class="hl-num">3</span>) <span class="hl-op">+</span> <span class="hl-str">&quot;]&quot;</span></code></pre>
+<pre class="wbm-output"> .5 -.25  .6666667 |
+[ 5][ .6666666666666666]</pre>
+</figure>
+<p>One rounding case differs. WasBas rounds the shortest decimal text of a <code>SINGLE</code> to 7 digits, half away from zero.
+QBasic rounds the binary value. When the 8th significant digit of that text is a 5 and no digit follows it, the 7th
+digit can differ by one from QBasic.</p>
+<h3 id="differences--print-using">PRINT USING</h3>
+<p><code>PRINT USING</code> takes QBasic's format strings. A number that does not fit its field prints with <code>%</code> in front of it, as
+in QBasic. A numeric field with more than 24 digit places raises <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a>, and so does a format string without any
+field. A number for a string field, or a text for a numeric field, raises <a class="wbm-xref" href="#rt-13" data-anchor="rt-13">rt13</a>.</p>
+<figure class="wbm-example" data-example="differences-6" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example E.6</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
+<span class="hl-com">' A field that is too narrow for the number prints % in front of it</span>
+<span class="hl-kw">PRINT</span> USING <span class="hl-str">&quot;[##.##]&quot;</span>; <span class="hl-num">3.14159</span>
+<span class="hl-kw">PRINT</span> USING <span class="hl-str">&quot;[##.#]&quot;</span>; <span class="hl-num">123.4</span></code></pre>
+<pre class="wbm-output">[ 3.14]
+[%123.4]</pre>
+</figure>
+<h3 id="differences--waiting-keys-and-errors">Waiting, keys and errors</h3>
+<ul>
+<li><code>SLEEP</code> with a number above 0 waits that many seconds. In QBasic, a key press ends the wait early. In WasBas it
+does not.</li>
+<li><code>SLEEP</code> without a number, and <code>SLEEP 0</code>, wait for a key and take it, so a later <code>INKEY$</code> does not return that key.
+In QBasic, the key stays in the keyboard buffer.</li>
+<li><code>KEY ON</code> and <code>KEY OFF</code> do nothing, because WasBas has no function key line. The other <code>KEY</code> statements give
+<a class="wbm-xref" href="#wb-4103" data-anchor="wb-4103">WB4103</a> or <a class="wbm-xref" href="#wb-4104" data-anchor="wb-4104">WB4104</a>.</li>
+<li><code>COMMON</code> and <code>COMMON SHARED</code> share variables within the file, as <code>DIM SHARED</code> does. <code>CHAIN</code> gives <a class="wbm-xref" href="#wb-4103" data-anchor="wb-4103">WB4103</a>, so
+<code>COMMON</code> has no other use.</li>
+<li><code>CHR$</code>, <code>STRING$</code> and <code>ASC</code> use code page 437, the character set of QBasic. <code>CHR$</code> and <code>STRING$</code> raise <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a>
+for a code outside 0 to 255.</li>
+<li>Some QBasic statements and functions are written in BASIC, in the prelude file <code>@prelude/qb.bas</code>. Among them are
+<code>CLS</code>, <code>COLOR</code>, <code>STRING$</code> and <code>INPUT$</code>. When one of them raises a runtime error and no handler traps it, as
+<code>CLS 3</code> or <code>COLOR 99</code> does, the console reports the line in <code>@prelude/qb.bas</code>, not your line. Under <code>ON ERROR</code>,
+the error arrives at your statement, so <code>ERL</code>, <code>RESUME</code> and <code>RESUME NEXT</code> work on your line.</li>
+</ul>
+<h3 id="differences--qbasic-features-that-qb-mode-rejects">QBasic features that QB mode rejects</h3>
+<p>QB mode reports these QBasic features with the codes below. The program does not run until you remove them. The
+features that give WB4001 come with a later version of WasBas.</p>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Feature</th>
+<th>Diagnostic</th>
+<th>Use instead</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PEEK</code>, <code>POKE</code>, <code>INP</code>, <code>OUT</code>, <code>WAIT</code>, <code>DEF SEG</code>, <code>BLOAD</code>, <code>BSAVE</code>, <code>VARPTR</code>, <code>VARSEG</code>, <code>SADD</code>, <code>SETMEM</code></td>
+<td>WB4101</td>
+<td>Variables and arrays of the program</td>
+</tr>
+<tr>
+<td><code>CALL ABSOLUTE</code>, <code>CALL INTERRUPT</code>, <code>CALL INTERRUPTX</code></td>
+<td>WB4101</td>
+<td>A <code>SUB</code> or a <code>FUNCTION</code> in BASIC</td>
+</tr>
+<tr>
+<td><code>SHELL</code>, <code>CHAIN</code>, <code>RUN</code>, <code>ENVIRON</code>, <code>FILES</code>, <code>CHDIR</code>, <code>MKDIR</code>, <code>RMDIR</code>, <code>NAME</code></td>
+<td>WB4103</td>
+<td>The modules of the project, as <a class="wbm-xref" href="#modules" data-anchor="modules">modules</a> describes</td>
+</tr>
+<tr>
+<td><code>CLEAR</code>, <code>TRON</code>, <code>TROFF</code>, <code>IOCTL</code>, <code>VIEW PRINT</code>, <code>'$INCLUDE</code></td>
+<td>WB4103</td>
+<td>Remove the statement; put shared code in a module</td>
+</tr>
+<tr>
+<td><code>KEY n, text</code>, <code>KEY LIST</code>, <code>DATE$</code>, <code>TIME$</code>, <code>PEN</code>, <code>STRIG</code>, <code>STICK</code></td>
+<td>WB4103</td>
+<td><code>INKEY$</code> for keys; remove the rest</td>
+</tr>
+<tr>
+<td><code>ENVIRON$</code>, <code>COMMAND$</code>, <code>FRE</code>, <code>ERDEV</code>, <code>ERDEV$</code>, <code>IOCTL$</code>, <code>CSRLIN</code>, <code>POS</code></td>
+<td>WB4103</td>
+<td>A variable of your own</td>
+</tr>
+<tr>
+<td><code>ON KEY</code>, <code>ON TIMER</code>, <code>ON PLAY</code>, <code>ON STRIG</code>, <code>ON COM</code>, <code>ON PEN</code>, <code>ON UEVENT</code></td>
+<td>WB4104</td>
+<td>A loop that checks <code>INKEY$</code> or <code>TIMER</code></td>
+</tr>
+<tr>
+<td><code>TIMER ON</code>, <code>KEY(n) ON</code>, <code>COM(n)</code>, <code>STRIG(n)</code> and the other event switches</td>
+<td>WB4104</td>
+<td>A loop that checks <code>INKEY$</code> or <code>TIMER</code></td>
+</tr>
+<tr>
+<td>A multi-line <code>DEF FN</code>, <code>EXIT DEF</code>, <code>END DEF</code></td>
+<td>WB4107</td>
+<td>A <code>FUNCTION</code>, or a single-line <code>DEF FN</code></td>
+</tr>
+<tr>
+<td><code>LPRINT</code>, <code>LPRINT USING</code>, <code>WIDTH LPRINT</code>, <code>LPOS</code></td>
+<td>WB4108</td>
+<td><code>PRINT</code> and <code>PRINT USING</code></td>
+</tr>
+<tr>
+<td><code>SCREEN</code>, <code>PSET</code>, <code>PRESET</code>, <code>CIRCLE</code>, <code>PAINT</code>, <code>DRAW</code>, <code>PALETTE</code>, <code>VIEW</code>, <code>WINDOW</code>, <code>PCOPY</code>, <code>POINT</code>, <code>PMAP</code></td>
+<td>WB4001</td>
+<td>The default dialect, as <a class="wbm-xref" href="#drawing" data-anchor="drawing">drawing</a> describes</td>
+</tr>
+<tr>
+<td><code>SOUND</code>, <code>PLAY</code></td>
+<td>WB4001</td>
+<td><code>Sound</code> and <code>Beep</code> in the default dialect</td>
+</tr>
+<tr>
+<td><code>OPEN</code>, <code>CLOSE</code>, <code>GET</code>, <code>PUT</code>, <code>FIELD</code>, <code>LSET</code>, <code>RSET</code>, <code>SEEK</code>, <code>LOCK</code>, <code>UNLOCK</code>, <code>KILL</code>, <code>WRITE #</code></td>
+<td>WB4001</td>
+<td><code>DATA</code> and <code>READ</code> for fixed data</td>
+</tr>
+<tr>
+<td><code>EOF</code>, <code>LOF</code>, <code>LOC</code>, <code>FREEFILE</code>, <code>MKI$</code>, <code>MKL$</code>, <code>MKS$</code>, <code>MKD$</code>, <code>CVI</code>, <code>CVL</code>, <code>CVS</code>, <code>CVD</code></td>
+<td>WB4001</td>
+<td>A later version of WasBas</td>
+</tr>
+</tbody>
+</table></div>
+<p>Section <a class="wbm-xref" href="#compile-errors" data-anchor="compile-errors">compile-errors</a> has an entry for each of these codes.</p>
 <h2 id="differences--not-supported-in-this-version">Not supported in this version</h2>
 <p>These features are read by the checker and reported with WB4001 or WB4004. The program stops at the compile error and
 does not run. Remove the feature or write its replacement from the list. The features reported with WB4004 work in QB

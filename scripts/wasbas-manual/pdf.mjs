@@ -7,7 +7,7 @@
 //      the index;
 //   4. apply the plan in the page (pageApply) and print again.
 // It stops when a print confirms the plan it was made with (at most three prints) and fails otherwise. The final
-// PDF is checked: outline present, 1-1000 pages, every font embedded, metadata title = toc.json title. Page
+// PDF is checked: outline present, 1-1500 pages, every font embedded, metadata title = toc.json title. Page
 // numbers are the viewer's page numbers from the cover on (H-8).
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import {launchChrome} from './chrome.mjs';
@@ -16,7 +16,7 @@ import {LAST_KEY, PRINT_PATH, VIEW_HEIGHT_PX, VIEW_WIDTH_PX, buildPrintHtml, inP
 import {startServer} from './serve.mjs';
 
 const MAX_PRINTS = 3;
-const MAX_PAGES = 1000;
+const MAX_PAGES = 1500;
 const PREPARE_TIMEOUT_MS = 180000;
 const APPLY_TIMEOUT_MS = 60000;
 const FONT_TIMEOUT_MS = 20000;

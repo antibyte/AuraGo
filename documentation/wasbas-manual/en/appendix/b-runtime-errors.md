@@ -21,6 +21,9 @@ most runtime errors, as chapter [[errors]] describes, and then the program goes 
 cannot be caught: 7 (Out of memory) and 28 (Out of stack space), when the program raises them directly. Those stop the
 program even inside a `Try` block.
 
+In QB mode, an `On Error GoTo` handler traps runtime errors as well, as the entries [[On]] and [[Resume]] describe.
+It cannot trap 7 and 28 either.
+
 Some ends of a run are not runtime errors, and they have no number in this appendix. The console reports them as a stop
 reason instead:
 
@@ -31,7 +34,8 @@ reason instead:
 | `time_limit` | The program ran longer than the time it is allowed. |
 
 The table below lists the runtime error numbers in order. Entry 62 cannot be raised by a program, as its entry
-explains.
+explains. No statement of this version raises 54, 55, 61, 64 or 67. Those numbers belong to the file statements of
+QBasic, which a later version of WasBas adds.
 
 | Number | Message | Catchable |
 |---|---|---|
@@ -43,10 +47,16 @@ explains.
 | [[rt9]] | Subscript out of range | Yes |
 | [[rt11]] | Division by zero | Yes |
 | [[rt13]] | Type mismatch | Yes |
+| [[rt20]] | Resume without error | Yes |
 | [[rt28]] | Out of stack space | No |
 | [[rt52]] | Bad file name or number | Yes |
 | [[rt53]] | File not found | Yes |
+| [[rt54]] | Bad file mode | Yes |
+| [[rt55]] | File already open | Yes |
+| [[rt61]] | Disk full | Yes |
 | [[rt62]] | Input past end of file | Not raised by a program |
+| [[rt64]] | Bad file name | Yes |
+| [[rt67]] | Too many files | Yes |
 | [[rt91]] | Object variable not set | Yes |
 | [[rt1000]] | Unhandled exception | Yes |
 
@@ -146,10 +156,18 @@ A result does not fit in its type. This error happens only under `Option Checked
 Off`, an `Integer` or `Long` result that is too large wraps around and no error is reported, as chapter [[types]]
 describes. The operations that check the result are:
 
-- `+`, `-`, `*` and unary minus on `Integer` and `Long` values.
+- `+`, `-`, `*` and unary minus on `Integer` and `Long` values, and on the small types `Byte`, `SByte`, `Short` and
+  `UShort`. With `Option Checked Off`, the small types wrap around as well.
 - `CInt`, `CLng` and the other conversions to an integer type, when the value is outside the target range. For
   example, `CInt(2147483647.5)` raises 6, since the value rounds to 2147483648, which is above the largest `Integer`.
 - Assigning a `Long` to an `Integer`, and changing a floating-point value to an integer.
+
+The conversions `CByte`, `CSByte`, `CShort` and `CUShort` raise 6 for a value outside the range of their type, even
+with `Option Checked Off`.
+
+In QB mode, `INTEGER` is the 16-bit `Short`, and `LONG` is the 32-bit `Integer`. A program that contains a QB file runs
+with `Option Checked On`, unless its entry file says `Option Checked Off`. So an `INTEGER` result outside -32768 to
+32767 raises 6, as in QBasic.
 
 The message does not name the operation. The error is raised at the statement that overflowed, so the line in the
 console is the line of that statement.
@@ -312,6 +330,51 @@ Print word
 seven
 ```
 
+## 20 · Resume without error {#rt-20}
+
+{{runtime 20}}
+
+#### Cause
+A `Resume` statement ran in QB mode while no error was being handled. `Resume`, `Resume Next` and `Resume` with a
+label end the handling of an error, so they belong in the handler that `On Error GoTo` names. This happens most often
+when the main code runs on into the lines of the handler, because an `End` or an `Exit Sub` is missing before the
+handler label. If a handler is armed at that moment, it traps error 20 like any other error, and the handler runs a
+second time.
+
+The checker reports a `Resume` in a procedure without any `On Error` statement as [[WB2405]]. `On Error GoTo 0`
+satisfies that check and turns the handler off, so the next program compiles and stops at the `Resume`:
+
+```basic runtime-error=20
+'$DIALECT: QB
+' No error is being handled when RESUME runs
+ON ERROR GOTO 0
+PRINT "start"
+RESUME
+```
+
+#### Fix
+Put the `Resume` into a handler, and end the main code before the handler label:
+
+```basic
+'$DIALECT: QB
+' END keeps the main code out of the handler
+ON ERROR GOTO Handler
+PRINT "start"
+ERROR 5
+PRINT "done"
+END
+Handler:
+PRINT "handled error " + LTRIM$(STR$(ERR))
+RESUME NEXT
+```
+```output
+start
+handled error 5
+done
+```
+
+In the default dialect, `Try` and `Catch` handle the errors, and they have no `Resume`.
+
 ## 28 · Out of stack space {#rt-28}
 
 {{runtime 28}}
@@ -396,6 +459,36 @@ pic = LoadImage("assets/ship.png")
 Print "loaded"
 ```
 
+## 54 · Bad file mode {#rt-54}
+
+{{runtime 54}}
+
+#### Cause
+No statement of this version raises this error. It belongs to the file statements of QBasic, which a later version of
+WasBas adds. In QBasic, a file statement raises it when the statement does not fit the mode that the file was opened
+in, such as `PRINT #` on a file opened `FOR INPUT`. A program can raise the number itself, with `ERROR 54` in QB mode
+or `Throw New RuntimeError(54)`, and the message is then `Bad file mode`.
+
+## 55 · File already open {#rt-55}
+
+{{runtime 55}}
+
+#### Cause
+No statement of this version raises this error. It belongs to the file statements of QBasic, which a later version of
+WasBas adds. In QBasic, `OPEN` raises it for a file number that is already in use, and `KILL` or `NAME` for a file
+that is open. A program can raise the number itself, with `ERROR 55` in QB mode or `Throw New RuntimeError(55)`, and
+the message is then `File already open`.
+
+## 61 · Disk full {#rt-61}
+
+{{runtime 61}}
+
+#### Cause
+No statement of this version raises this error. It belongs to the file statements of QBasic, which a later version of
+WasBas adds. In QBasic, a statement that writes to a file raises it when the disk has no room left. A program can
+raise the number itself, with `ERROR 61` in QB mode or `Throw New RuntimeError(61)`, and the message is then
+`Disk full`.
+
 ## 62 · Input past end of file {#rt-62}
 
 {{runtime 62}}
@@ -407,6 +500,26 @@ the list of runtime errors so that the message has a name. A `Try` block does no
 continue after the stop.
 
 For how the IDE shows the input of a running program, see [[ide]].
+
+## 64 · Bad file name {#rt-64}
+
+{{runtime 64}}
+
+#### Cause
+No statement of this version raises this error. It belongs to the file statements of QBasic, which a later version of
+WasBas adds. In QBasic, `OPEN`, `KILL` and `NAME` raise it for a file name that DOS does not accept. A program can
+raise the number itself, with `ERROR 64` in QB mode or `Throw New RuntimeError(64)`, and the message is then
+`Bad file name`.
+
+## 67 · Too many files {#rt-67}
+
+{{runtime 67}}
+
+#### Cause
+No statement of this version raises this error. It belongs to the file statements of QBasic, which a later version of
+WasBas adds. In QBasic, `OPEN` raises it when too many files are open at once, or when the directory has no room for
+another file. A program can raise the number itself, with `ERROR 67` in QB mode or `Throw New RuntimeError(67)`, and
+the message is then `Too many files`.
 
 ## 91 · Object variable not set {#rt-91}
 
