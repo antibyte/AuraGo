@@ -161,10 +161,14 @@ func (fs *fnState) forStmt(s *ast.ForStmt) {
 	fs.start(next)
 	fs.sid = id
 	iv := fs.load(sym)
-	if it.IsInt() && fs.l.checked {
-		fs.check(ir.ArithAdd, iv, step)
+	if types.IsSmallInt(vt) {
+		fs.store(sym, fs.fitSmall(fs.v(ir.OpAdd, it, iv, step), vt))
+	} else {
+		if it.IsInt() && fs.l.checked {
+			fs.check(ir.ArithAdd, iv, step)
+		}
+		fs.store(sym, fs.v(ir.OpAdd, it, iv, step))
 	}
-	fs.store(sym, fs.v(ir.OpAdd, it, iv, step))
 	fs.jump(head)
 	fs.seal(head)
 	fs.start(done)

@@ -43,7 +43,8 @@ func (fs *fnState) natural(e ast.Expr) (*ir.Value, types.Type) {
 		}
 		a, at := fs.exprT(e.X)
 		b, bt := fs.exprT(e.Y)
-		return fs.binary(e.Op, a, at, b, bt)
+		v, t := fs.binary(e.Op, a, at, b, bt)
+		return fs.binaryResult(e, v, t)
 	case *ast.CallExpr:
 		if _, ok := info.Indexes[e]; ok {
 			lv := fs.elemLval(e)
@@ -107,14 +108,22 @@ func (fs *fnState) ident(e *ast.Ident) (*ir.Value, types.Type) {
 func (fs *fnState) unary(e *ast.UnaryExpr) (*ir.Value, types.Type) {
 	v, t := fs.exprT(e.X)
 	it := fs.l.irType(t)
+	small := types.IsSmallInt(t)
 	switch e.Op {
 	case ast.UnaryPlus:
 		return v, t
 	case ast.UnaryNeg:
+		if small {
+			return fs.fitSmall(fs.v(ir.OpNeg, it, v), t), t
+		}
 		if it.IsInt() && fs.l.checked {
 			fs.check(ir.ArithNeg, v)
 		}
 		return fs.v(ir.OpNeg, it, v), t
+	}
+	if small {
+		// Not of a Byte or UShort leaves the range, so Not always wraps (P4b section 7.2).
+		return fs.wrapSmall(fs.v(ir.OpNot, it, v), t), t
 	}
 	return fs.v(ir.OpNot, it, v), t
 }
@@ -139,6 +148,9 @@ func (fs *fnState) binary(op ast.BinaryOp, a *ir.Value, at types.Type, b *ir.Val
 		} else if op == ast.BinMul {
 			irop, kind = ir.OpMul, ir.ArithMul
 		}
+		if types.IsSmallInt(t) {
+			return fs.fitSmall(fs.v(irop, it, x, y), t), t
+		}
 		if it.IsInt() && fs.l.checked {
 			fs.check(kind, x, y)
 		}
@@ -150,22 +162,26 @@ func (fs *fnState) binary(op ast.BinaryOp, a *ir.Value, at types.Type, b *ir.Val
 		}
 		return fs.v(ir.OpDivF, fs.l.irType(t), fs.convert(a, at, t), fs.convert(b, bt, t)), t
 	case ast.BinIntDiv, ast.BinMod:
-		var t types.Type = types.TLong
-		if at.Kind() == types.Integer && bt.Kind() == types.Integer {
-			t = types.TInteger
-		}
+		t := intDivType(at, bt)
 		it := fs.l.irType(t)
 		x, y := fs.convert(a, at, t), fs.convert(b, bt, t)
 		fs.checkOp(ir.OpCheckDivZero, 0, y)
 		if op == ast.BinMod {
 			return fs.v(ir.OpRemS, it, x, y), t
 		}
+		if types.IsSmallInt(t) {
+			return fs.fitSmall(fs.v(ir.OpDivS, it, x, y), t), t
+		}
 		if fs.l.checked {
 			fs.check(ir.ArithDivS, x, y)
 		}
 		return fs.v(ir.OpDivS, it, x, y), t
 	case ast.BinAnd, ast.BinOr, ast.BinXor, ast.BinEqv, ast.BinImp:
-		return fs.logic(op, a, at, b, bt)
+		v, t := fs.logic(op, a, at, b, bt)
+		if (op == ast.BinEqv || op == ast.BinImp) && types.IsSmallInt(t) {
+			v = fs.wrapSmall(v, t) // Eqv and Imp use Not (P4b section 7.2)
+		}
+		return v, t
 	}
 	if irop, ok := cmpOps[op]; ok {
 		return fs.compare(irop, a, at, b, bt), types.TBoolean
@@ -272,6 +288,12 @@ func (fs *fnState) convert(v *ir.Value, from, to types.Type) *ir.Value {
 	if r, ok := fs.convertRef(v, from, to); ok {
 		return r
 	}
+	if r, ok := fs.convertFixed(v, from, to); ok {
+		return r
+	}
+	if r, ok := fs.convertSmall(v, from, to); ok {
+		return r
+	}
 	// A Boolean or an enum value is its Integer value; an Integer becomes an enum unchecked
 	// (Part 0 §4.6).
 	fk := from.Kind()
@@ -335,7 +357,7 @@ func (fs *fnState) f2i(v *ir.Value, k ir.Kind) *ir.Value {
 // toStr is the Str conversion used by & (P0-3).
 func (fs *fnState) toStr(v *ir.Value, t types.Type) *ir.Value {
 	switch t.Kind() {
-	case types.Integer, types.Enum:
+	case types.Integer, types.Enum, types.Byte, types.SByte, types.Short, types.UShort:
 		return fs.rt("rt_str_i32", v)
 	case types.Long:
 		return fs.rt("rt_str_i64", v)
@@ -345,7 +367,7 @@ func (fs *fnState) toStr(v *ir.Value, t types.Type) *ir.Value {
 		return fs.host("wb.fmt_f64", v)
 	case types.Boolean:
 		return fs.rt("rt_str_bool", v)
-	case types.String:
+	case types.String, types.FixedString:
 		return v
 	}
 	panic(internalf("cannot convert %s to String", t))
@@ -378,6 +400,12 @@ func (fs *fnState) builtinCall(c *sema.Call) (*ir.Value, types.Type) {
 	args, ts := fs.args(c, ov.Params)
 	switch ov.Bind {
 	case builtins.BindIntrinsic:
+		if ov.Target == "cint" && ov.Result != nil {
+			// "cint" converts to the overload's Result (B.2): Integer for the modern
+			// CInt, Short for QB's CINT, Integer for QB's CLNG, a small kind for
+			// CByte..CUShort.
+			return fs.convert(args[0], ts[0], ov.Result), ov.Result
+		}
 		return fs.intrinsic(ov.Target, args, ts)
 	case builtins.BindRtlib:
 		if ov.Stmt {

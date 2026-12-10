@@ -241,13 +241,20 @@ func (fs *fnState) print(s *ast.PrintStmt) {
 
 func (fs *fnState) printValue(e ast.Expr) {
 	v, t := fs.exprT(e)
-	switch t.Kind() {
-	case types.Integer, types.Long, types.Single, types.Double, types.Enum:
+	qbNum := types.IsNumeric(t) && fs.l.qbAt(e)
+	switch {
+	case qbNum:
+		v = fs.rt("rt_str_print_num", fs.qbNumText(v, t))
+	case types.IsNumeric(t) || t.Kind() == types.Enum:
 		v = fs.rt("rt_str_print_num", fs.toStr(v, t))
 	default:
 		v = fs.toStr(v, t)
 	}
 	fs.host("wb.print_str", v)
+	if qbNum {
+		// QBasic prints a space after every number (CR-C8).
+		fs.host("wb.print_str", fs.strConst(" "))
+	}
 }
 
 func (fs *fnState) end(s *ast.EndStmt) {

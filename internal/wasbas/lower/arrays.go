@@ -91,13 +91,14 @@ func (fs *fnState) intExpr(e ast.Expr) *ir.Value {
 }
 
 // bounds evaluates Dim/ReDim bounds: lower bounds, lengths (error 9) and the element count (error 7).
-func (fs *fnState) bounds(dims []*ast.Bound) (lbs, lens []*ir.Value, total *ir.Value) {
+// base is the lower bound of a dimension written without one (Symbol.Base, P4b-12).
+func (fs *fnState) bounds(dims []*ast.Bound, base int64) (lbs, lens []*ir.Value, total *ir.Value) {
 	for _, d := range dims {
 		var lb *ir.Value
 		if d.Lower != nil {
 			lb = fs.intExpr(d.Lower)
 		} else {
-			lb = fs.i32(0)
+			lb = fs.i32(base)
 		}
 		ub := fs.intExpr(d.Upper)
 		n := fs.rt("rt_arr_dim", lb, ub, fs.stmtVal())
@@ -143,7 +144,7 @@ func (fs *fnState) dimArray(sym *sema.Symbol, dv *ast.DimVar) {
 		fs.store(sym, fs.emptyArray(t))
 		return
 	}
-	lbs, lens, total := fs.bounds(dv.Dims)
+	lbs, lens, total := fs.bounds(dv.Dims, int64(sym.Base))
 	fs.store(sym, fs.arrayObj(t, fs.newData(t, total), lbs, lens))
 }
 
@@ -153,7 +154,7 @@ func (fs *fnState) redim(s *ast.ReDimStmt) {
 	for _, item := range s.Items {
 		obj, t, _ := fs.arrayRef(item.Name)
 		h, _ := fs.arrHeap(t)
-		lbs, lens, total := fs.bounds(item.Dims)
+		lbs, lens, total := fs.bounds(item.Dims, fs.baseOf(item.Name))
 		data := fs.newData(t, total)
 		if s.Preserve {
 			fs.preserve(t, obj, data, lbs, lens)

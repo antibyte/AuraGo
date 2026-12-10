@@ -234,7 +234,7 @@ func (l *lowerer) irType(t types.Type) ir.Type {
 		panic(internalf("missing type"))
 	}
 	switch t.Kind() {
-	case types.Integer, types.Boolean, types.Enum:
+	case types.Integer, types.Boolean, types.Enum, types.Byte, types.SByte, types.Short, types.UShort:
 		return ir.I32
 	case types.Long:
 		return ir.I64
@@ -242,7 +242,7 @@ func (l *lowerer) irType(t types.Type) ir.Type {
 		return ir.F32
 	case types.Double:
 		return ir.F64
-	case types.String:
+	case types.String, types.FixedString:
 		return ir.Ref(l.str)
 	case types.Array:
 		a := t.(*types.ArrayType)

@@ -1,0 +1,209 @@
+module main.bas level=L0 profile=none
+
+type $str = string
+
+import 0 wb.print_str(ref $str) -> ()
+
+global @g_s: ref $str
+global @g_i: i32
+global @g_b: i32
+
+string #0 = "   "
+string #1 = "x"
+string #2 = " "
+string #3 = "|"
+string #4 = "\n"
+
+stmt #0 = main.bas:2:1-2:11
+stmt #1 = main.bas:3:1-3:20
+stmt #2 = main.bas:4:1-6:5
+stmt #3 = main.bas:5:5-5:20
+stmt #4 = main.bas:7:1-7:8
+stmt #5 = main.bas:8:1-8:23
+
+func @$main() -> () kind=main
+b0():
+  v0: ref $str = const.str #0
+  global.set @g_s, v0
+  stmt #1
+  v1: ref $str = const.str #0
+  global.set @g_s, v1
+  stmt #2
+  v2: i32 = const.i32 1
+  v3: i32 = const.i32 2
+  v4: i32 = const.i32 1
+  v5: i32 = const.i32 2
+  check.narrow.s16 v4, v5
+  v6: i32 = const.i32 0
+  v7: i32 = lt v4, v6
+  global.set @g_i, v2
+  jump b2()
+b1():
+  return
+b2():
+  v8: i32 = global.get @g_i
+  v9: i32 = lt v8, v3
+  v10: i32 = gt v8, v3
+  v11: i32 = select v7, v9, v10
+  if v11 then b5() else b3()
+b3():
+  stmt #3
+  v12: i32 = global.get @g_i
+  v13: i32 = const.i32 300
+  v14: i32 = mul v12, v13
+  v15: i32 = const.i32 3
+  check.narrow.s16 v14, v15
+  v16: i32 = const.i32 1
+  v17: i32 = add v14, v16
+  v18: i32 = const.i32 3
+  check.narrow.s16 v17, v18
+  global.set @g_b, v17
+  jump b4()
+b4():
+  v19: i32 = global.get @g_i
+  v20: i32 = add v19, v4
+  v21: i32 = const.i32 2
+  check.narrow.s16 v20, v21
+  global.set @g_i, v20
+  jump b2()
+b5():
+  stmt #4
+  v22: ref $str = const.str #1
+  v23: i32 = const.i32 3
+  v24: ref $str = call @$rt_str_fix(v22, v23)
+  global.set @g_s, v24
+  stmt #5
+  v25: i32 = global.get @g_b
+  v26: ref $str = call @$rt_str_i32(v25)
+  v27: ref $str = call @$rt_str_print_num(v26)
+  call.host wb.print_str(v27)
+  v28: ref $str = const.str #2
+  call.host wb.print_str(v28)
+  v29: i32 = global.get @g_i
+  v30: i32 = global.get @g_b
+  v31: i32 = gt v29, v30
+  v32: i32 = neg v31
+  v33: ref $str = call @$rt_str_i32(v32)
+  v34: ref $str = call @$rt_str_print_num(v33)
+  call.host wb.print_str(v34)
+  v35: ref $str = const.str #2
+  call.host wb.print_str(v35)
+  v36: ref $str = global.get @g_s
+  call.host wb.print_str(v36)
+  v37: ref $str = const.str #3
+  call.host wb.print_str(v37)
+  v38: ref $str = const.str #4
+  call.host wb.print_str(v38)
+  jump b1()
+
+func @$rt_str_fix(ref $str, i32) -> (ref $str) kind=rtlib
+b0(v0: ref $str, v1: i32):
+  v2: i32 = const.i32 32
+  v3: ref $str = data.new $str(v1, v2)
+  v4: i32 = const.i32 0
+  v5: i32 = const.i32 0
+  v6: i32 = data.len $str v0
+  v7: i32 = lt v6, v1
+  v8: i32 = select v7, v6, v1
+  data.copy $str v3, v4, v0, v5, v8
+  return v3
+
+func @$rt_str_i32(i32) -> (ref $str) kind=rtlib
+b0(v0: i32):
+  v1: i64 = extend.s v0
+  v2: ref $str = call @$rt_str_i64(v1)
+  return v2
+
+func @$rt_str_i64(i64) -> (ref $str) kind=rtlib
+b0(v0: i64):
+  v1: i64 = const.i64 0
+  v2: i64 = const.i64 10
+  v3: i32 = lt v0, v1
+  v4: i64 = neg v0
+  v5: i64 = select v3, v0, v4
+  v6: i64 = div.s v5, v2
+  v7: i32 = const.i32 1
+  jump b1(v6, v7)
+b1(v8: i64, v9: i32):
+  v10: i32 = ne v8, v1
+  if v10 then b2() else b3(v8, v9)
+b2():
+  v11: i64 = div.s v8, v2
+  v12: i32 = const.i32 1
+  v13: i32 = add v9, v12
+  jump b1(v11, v13)
+b3(v14: i64, v15: i32):
+  v16: i32 = add v15, v3
+  v17: i32 = const.i32 45
+  v18: ref $str = data.new $str(v16, v17)
+  v19: i32 = const.i32 1
+  v20: i32 = sub v16, v19
+  v21: i32 = const.i32 0
+  jump b4(v5, v20, v21)
+b4(v22: i64, v23: i32, v24: i32):
+  v25: i32 = lt v24, v15
+  if v25 then b5() else b6(v22, v23, v24)
+b5():
+  v26: i64 = rem.s v22, v2
+  v27: i64 = neg v26
+  v28: i32 = wrap v27
+  v29: i32 = const.i32 48
+  v30: i32 = add v28, v29
+  data.set $str v18, v23, v30
+  v31: i64 = div.s v22, v2
+  v32: i32 = const.i32 1
+  v33: i32 = sub v23, v32
+  v34: i32 = const.i32 1
+  v35: i32 = add v24, v34
+  jump b4(v31, v33, v35)
+b6(v36: i64, v37: i32, v38: i32):
+  return v18
+
+func @$rt_str_print_num(ref $str) -> (ref $str) kind=rtlib
+b0(v0: ref $str):
+  v1: i32 = data.len $str v0
+  v2: i32 = const.i32 0
+  v3: i32 = gt v1, v2
+  if v3 then b1() else b2()
+b1():
+  v4: i32 = const.i32 0
+  v5: i32 = data.get $str v0, v4
+  jump b3(v5)
+b2():
+  v6: i32 = const.i32 0
+  jump b3(v6)
+b3(v7: i32):
+  v8: i32 = const.i32 45
+  v9: i32 = eq v7, v8
+  if v9 then b4() else b5()
+b4():
+  jump b6(v0)
+b5():
+  v10: ref $str = const.str #2
+  v11: ref $str = call @$rt_str_concat(v10, v0)
+  jump b6(v11)
+b6(v12: ref $str):
+  return v12
+
+func @$rt_str_concat(ref $str, ref $str) -> (ref $str) kind=rtlib
+b0(v0: ref $str, v1: ref $str):
+  v2: i32 = data.len $str v0
+  v3: i32 = data.len $str v1
+  v4: i32 = add v2, v3
+  v5: i32 = const.i32 16777216
+  v6: i32 = gt v4, v5
+  v7: i32 = const.i32 -1
+  if v6 then b1() else b2()
+b1():
+  v8: i32 = const.i32 7
+  raise v8, v7
+  unreachable
+b2():
+  v9: i32 = const.i32 0
+  v10: ref $str = data.new $str(v4, v9)
+  v11: i32 = const.i32 0
+  v12: i32 = const.i32 0
+  data.copy $str v10, v11, v0, v12, v2
+  v13: i32 = const.i32 0
+  data.copy $str v10, v2, v1, v13, v3
+  return v10

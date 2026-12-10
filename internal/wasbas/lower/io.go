@@ -20,8 +20,8 @@ func (fs *fnState) input(s *ast.InputStmt) {
 	for k, target := range s.Targets {
 		field := fs.rt("rt_input_field", line, fs.i32(int64(k)))
 		lv := fs.lvalue(target)
-		if lv.t.Kind() == types.String {
-			lv.store(field)
+		if isStrKind(lv.t) {
+			lv.store(fs.convert(field, types.TString, lv.t))
 			continue
 		}
 		lv.store(fs.convert(fs.host("wb.parse_f64", field), types.TDouble, lv.t))
@@ -35,14 +35,15 @@ func (fs *fnState) lineInput(s *ast.LineInputStmt) {
 		fs.host("wb.print_str", p)
 	}
 	line := fs.host("wb.input_line")
-	fs.lvalue(s.Target).store(line)
+	lv := fs.lvalue(s.Target)
+	lv.store(fs.convert(line, types.TString, lv.t))
 }
 
 func (fs *fnState) readStmt(s *ast.ReadStmt) {
 	for _, target := range s.Targets {
 		lv := fs.lvalue(target)
-		if lv.t.Kind() == types.String {
-			lv.store(fs.rt("rt_read_str", fs.stmtVal()))
+		if isStrKind(lv.t) {
+			lv.store(fs.convert(fs.rt("rt_read_str", fs.stmtVal()), types.TString, lv.t))
 			continue
 		}
 		lv.store(fs.convert(fs.rt("rt_read_num", fs.stmtVal()), types.TDouble, lv.t))

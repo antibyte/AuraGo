@@ -273,6 +273,8 @@ func (fs *fnState) zero(t types.Type) *ir.Value {
 		return fs.newStruct(t.(*types.StructType))
 	case types.String:
 		return fs.strConst("")
+	case types.FixedString:
+		return fs.strConst(spaces(t.(*types.FixedStringType).N))
 	case types.Class, types.Interface, types.Nothing, types.Proc:
 		return fs.null(t)
 	}
@@ -286,7 +288,7 @@ func (fs *fnState) zeroAtEntry(t types.Type) *ir.Value {
 // constVal materializes a constant in its own type.
 func (fs *fnState) constVal(c types.ConstValue) *ir.Value {
 	switch c.Type.Kind() {
-	case types.Integer, types.Boolean, types.Enum:
+	case types.Integer, types.Boolean, types.Enum, types.Byte, types.SByte, types.Short, types.UShort:
 		return fs.i32(c.I)
 	case types.Long:
 		return fs.i64(c.I)
