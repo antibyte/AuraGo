@@ -19,6 +19,7 @@ import json
 import os
 import re
 import shutil
+import statistics
 import subprocess
 import sys
 import threading
@@ -226,6 +227,8 @@ def validate_spec(spec: dict, story: str) -> None:
                 bad(sid, f"clip {cn!r}: ms must be an integer 40..2000")
             if "loop" in c and not isinstance(c["loop"], bool):
                 bad(sid, f"clip {cn!r}: loop must be a boolean")
+        if "align" in e and e["align"] != "feet":
+            bad(sid, 'align must be "feet" when given')
         d = e.get("default")
         if d is not None and d not in clips:
             bad(sid, "default must name a clip")
@@ -445,6 +448,23 @@ def frac_alpha(im: Image.Image, lo: int, hi: int) -> float:
     return n / float(im.size[0] * im.size[1])
 
 
+def feet_anchor(cell: Image.Image, i: str, n: int) -> float:
+    """Mean x of the opaque pixels in the lowest band of the figure (its feet)."""
+    alpha = cell.getchannel("A").point([0 if v < BOX_ALPHA else 255 for v in range(256)])
+    box = alpha.getbbox()
+    if box is None:
+        die(f"sheet {i}: frame {n} has no pixels with alpha >= {BOX_ALPHA}")
+    x0, y0, x1, y1 = box
+    band = max(4, (y1 - y0) // 16)
+    strip = alpha.crop((0, max(y0, y1 - band), alpha.size[0], y1))
+    data, w = strip.tobytes(), strip.size[0]
+    cols = [0] * w
+    for k, v in enumerate(data):
+        if v:
+            cols[k % w] += 1
+    return sum(x * c for x, c in enumerate(cols)) / sum(cols)
+
+
 def make_sheet(raw: Image.Image, entry: dict, i: str, strict: bool) -> dict:
     cut = int(entry.get("alphaCut", 24))
     im = cut_fog(raw.convert("RGBA"), cut)
@@ -456,14 +476,30 @@ def make_sheet(raw: Image.Image, entry: dict, i: str, strict: bool) -> dict:
     frames = entry["frames"]
     w, h = im.size
     cw0, ch0 = w // cols, h // rows
-    cells, boxes = [], []
+    cells = []
     for n in range(frames):
         cx, cy = (n % cols) * cw0, (n // cols) * ch0
-        cell = im.crop((cx, cy, cx + cw0, cy + ch0))
+        cells.append(im.crop((cx, cy, cx + cw0, cy + ch0)))
+    shifts = [0] * frames
+    if entry.get("align") == "feet":
+        # Codex often draws the figure at a different x per cell; line the feet up first.
+        anchors = [feet_anchor(c, i, n) for n, c in enumerate(cells)]
+        target = statistics.median(anchors)
+        shifts = [round(target - a) for a in anchors]
+        pad = max(abs(d) for d in shifts)
+        if pad:
+            padded = []
+            for c, d in zip(cells, shifts):
+                p = Image.new("RGBA", (cw0 + 2 * pad, ch0), (0, 0, 0, 0))
+                p.paste(c, (pad + d, 0))
+                padded.append(p)
+            cells = padded
+    cw0 = cells[0].size[0]
+    boxes = []
+    for n, cell in enumerate(cells):
         box = cell.getchannel("A").point([0 if v < BOX_ALPHA else 255 for v in range(256)]).getbbox()
         if box is None:
             die(f"sheet {i}: frame {n} has no pixels with alpha >= {BOX_ALPHA}")
-        cells.append(cell)
         boxes.append(box)
     ux0 = max(0, min(b[0] for b in boxes) - BOX_PAD)
     uy0 = max(0, min(b[1] for b in boxes) - BOX_PAD)
@@ -482,7 +518,7 @@ def make_sheet(raw: Image.Image, entry: dict, i: str, strict: bool) -> dict:
     if strict and fog > MAX_FOG:
         die(f"sheet {i}: {fog:.1%} of the pixels have alpha 1..{BOX_ALPHA - 1} after scaling (fog; limit {MAX_FOG:.0%})")
     return {"sheet": sheet, "frames": out, "cw": cw, "ch": cell_h, "transparent": transparent, "fog": fog,
-            "union": (ux0, uy0, ux1, uy1)}
+            "union": (ux0, uy0, ux1, uy1), "shift": shifts}
 
 
 def webp_bytes(im: Image.Image, **kw) -> bytes:
@@ -672,7 +708,7 @@ def cmd_contact(a) -> int:
                 x += f.size[0] + 8
             y += frames[0].size[1] + 4
             d.text((8, y), f"transparent {r['transparent']:.1%}   fog (alpha 1..47) {r['fog']:.1%}   "
-                           f"union box {r['union']}", fill=(200, 200, 200))
+                           f"union box {r['union']} shift {r['shift']}", fill=(200, 200, 200))
             y += 28
         canvas.save(out / "sheets.png")
         print(f"wrote {out / 'sheets.png'}")

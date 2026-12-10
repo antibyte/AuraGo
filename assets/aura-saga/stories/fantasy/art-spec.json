@@ -207,6 +207,7 @@
       "cellH": 340,
       "refH": 160,
       "pivot": "feet",
+      "align": "feet",
       "clips": {
         "idle": {
           "frames": [
@@ -234,6 +235,7 @@
       "cellH": 340,
       "refH": 160,
       "pivot": "feet",
+      "align": "feet",
       "clips": {
         "idle": {
           "frames": [
@@ -288,6 +290,7 @@
       "cellH": 420,
       "refH": 265,
       "pivot": "feet",
+      "align": "feet",
       "clips": {
         "idle": {
           "frames": [
@@ -315,6 +318,7 @@
       "cellH": 420,
       "refH": 245,
       "pivot": "feet",
+      "align": "feet",
       "clips": {
         "idle": {
           "frames": [
@@ -342,6 +346,7 @@
       "cellH": 420,
       "refH": 270,
       "pivot": "feet",
+      "align": "feet",
       "clips": {
         "idle": {
           "frames": [
@@ -369,6 +374,7 @@
       "cellH": 420,
       "refH": 250,
       "pivot": "feet",
+      "align": "feet",
       "clips": {
         "idle": {
           "frames": [

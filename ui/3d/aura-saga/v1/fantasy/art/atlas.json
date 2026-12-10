@@ -17,14 +17,14 @@
         }
       },
       "cols": 4,
-      "cw": 243,
+      "cw": 213,
       "default": "idle",
       "file": "brannoch.webp",
       "h": 420,
       "pivot": "feet",
       "refH": 270,
       "rows": 1,
-      "w": 972
+      "w": 852
     },
     "fische": {
       "ch": 160,
@@ -88,14 +88,14 @@
         }
       },
       "cols": 4,
-      "cw": 235,
+      "cw": 227,
       "default": "idle",
       "file": "gwyll.webp",
       "h": 420,
       "pivot": "feet",
       "refH": 250,
       "rows": 1,
-      "w": 940
+      "w": 908
     },
     "kahn": {
       "ch": 200,
@@ -164,14 +164,14 @@
         }
       },
       "cols": 4,
-      "cw": 108,
+      "cw": 101,
       "default": "idle",
       "file": "lir.webp",
       "h": 340,
       "pivot": "feet",
       "refH": 160,
       "rows": 1,
-      "w": 432
+      "w": 404
     },
     "lir_singt": {
       "ch": 340,
@@ -190,14 +190,14 @@
         }
       },
       "cols": 4,
-      "cw": 126,
+      "cw": 113,
       "default": "idle",
       "file": "lir_singt.webp",
       "h": 340,
       "pivot": "feet",
       "refH": 160,
       "rows": 1,
-      "w": 504
+      "w": 452
     },
     "muehlrad": {
       "ch": 360,
@@ -266,14 +266,14 @@
         }
       },
       "cols": 4,
-      "cw": 212,
+      "cw": 179,
       "default": "idle",
       "file": "odalys.webp",
       "h": 420,
       "pivot": "feet",
       "refH": 265,
       "rows": 1,
-      "w": 848
+      "w": 716
     },
     "reiher": {
       "ch": 300,
@@ -344,14 +344,14 @@
         }
       },
       "cols": 4,
-      "cw": 174,
+      "cw": 148,
       "default": "idle",
       "file": "sela.webp",
       "h": 420,
       "pivot": "feet",
       "refH": 245,
       "rows": 1,
-      "w": 696
+      "w": 592
     },
     "sprecherin": {
       "ch": 480,
