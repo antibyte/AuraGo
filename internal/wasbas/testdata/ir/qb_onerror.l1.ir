@@ -482,114 +482,97 @@ b0():
   v0: i32 = global.get @g_q
   v1: i32 = call.host wb.err_take()
   stmt #0
-  v2: i32 = const.i32 1
   stmt #1
-  v3: i32 = const.i32 0
-  jump b4(v2, v3, v0)
+  v2: i32 = const.i32 0
+  jump b3(v2, v0)
 b1():
-  return
-b2():
   call @$wb_uncaught()
   unreachable
-b3():
+b2():
   unreachable
-b4(v4: i32, v5: i32, v6: i32):
-  v7: i32 = const.i32 0
+b3(v3: i32, v4: i32):
+  v5: i32 = const.i32 0
   stmt #2
-  v8: i32 = const.i32 1
-  v9: i32 = test.divzero v5
-  if v9 then b5() else b6()
+  v6: i32 = const.i32 1
+  v7: i32 = test.divzero v3
+  if v7 then b4() else b5()
+b4():
+  v8: i32 = const.i32 11
+  v9: i32 = const.i32 2
+  call @$wb_rterr(v8, v9)
+  jump b7()
 b5():
-  v10: i32 = const.i32 11
-  v11: i32 = const.i32 2
-  call @$wb_rterr(v10, v11)
-  jump b8()
-b6():
-  v12: i32 = div.s v8, v5
-  v13: i32 = test.narrow.s16 v12
-  if v13 then b9() else b10(v4, v7, v12)
-b7(v14: i32, v15: i32, v16: i32, v17: i32):
-  v18: i32 = const.i32 10
-  v19: i32 = const.i32 0
-  v20: i32 = eq v14, v19
-  v21: i32 = or v15, v20
-  if v21 then b2() else b22()
+  v10: i32 = div.s v6, v3
+  v11: i32 = test.narrow.s16 v10
+  if v11 then b8() else b9(v10)
+b6(v12: i32, v13: i32, v14: i32):
+  v15: i32 = const.i32 10
+  if v12 then b1() else b18()
+b7():
+  v16: i32 = const.i32 0
+  jump b6(v5, v16, v4)
 b8():
-  v22: i32 = const.i32 0
-  jump b7(v4, v7, v22, v6)
-b9():
-  v23: i32 = const.i32 6
-  v24: i32 = const.i32 2
-  call @$wb_rterr(v23, v24)
-  jump b8()
-b10(v25: i32, v26: i32, v27: i32):
-  jump b11(v25, v26, v27)
-b11(v28: i32, v29: i32, v30: i32):
+  v17: i32 = const.i32 6
+  v18: i32 = const.i32 2
+  call @$wb_rterr(v17, v18)
+  jump b7()
+b9(v19: i32):
+  v20: i32 = const.i32 0
   stmt #3
-  v31: ref $str = const.str #2
-  v32: ref $str = call @@qb.__QbStrI(v30)
+  v21: ref $str = const.str #2
+  v22: ref $str = call @@qb.__QbStrI(v19)
+  v23: ref $C_@exceptions.Exception = global.get @$wb_exc
+  v24: i32 = test.null v23
+  if v24 then b10() else b11()
+b10():
+  v25: ref $str = call @$rt_str_ltrim(v22)
+  v26: ref $str = call @$rt_str_concat(v21, v25)
+  call.host wb.print_str(v26)
+  v27: ref $str = const.str #3
+  call.host wb.print_str(v27)
+  stmt #4
+  v28: i32 = const.i32 0
+  call.host wb.end(v28)
+  unreachable
+b11():
+  v29: i32 = const.i32 1
+  jump b6(v20, v29, v19)
+b12(v30: i32):
+  stmt #5
+  v31: ref $str = const.str #4
+  v32: ref $str = call @@qb.__QbStrI(v15)
   v33: ref $C_@exceptions.Exception = global.get @$wb_exc
   v34: i32 = test.null v33
-  if v34 then b12() else b13()
-b12():
+  if v34 then b13() else b14()
+b13():
   v35: ref $str = call @$rt_str_ltrim(v32)
   v36: ref $str = call @$rt_str_concat(v31, v35)
   call.host wb.print_str(v36)
   v37: ref $str = const.str #3
   call.host wb.print_str(v37)
-  jump b14()
-b13():
-  v38: i32 = const.i32 1
-  jump b7(v28, v29, v38, v30)
-b14():
-  stmt #4
-  v39: i32 = const.i32 0
-  call.host wb.end(v39)
-  unreachable
-b15(v40: i32, v41: i32, v42: i32):
-  stmt #5
-  v43: ref $str = const.str #4
-  v44: ref $str = call @@qb.__QbStrI(v18)
-  v45: ref $C_@exceptions.Exception = global.get @$wb_exc
-  v46: i32 = test.null v45
-  if v46 then b16() else b17()
-b16():
-  v47: ref $str = call @$rt_str_ltrim(v44)
-  v48: ref $str = call @$rt_str_concat(v43, v47)
-  call.host wb.print_str(v48)
-  v49: ref $str = const.str #3
-  call.host wb.print_str(v49)
-  jump b18(v41, v40, v42)
-b17():
-  v50: i32 = const.i32 2
-  jump b7(v40, v41, v50, v17)
-b18(v51: i32, v52: i32, v53: i32):
   stmt #6
-  v54: i32 = const.i32 1
-  jump b19(v51)
-b19(v55: i32):
+  v38: i32 = const.i32 1
+  jump b15(v30)
+b14():
+  v39: i32 = const.i32 2
+  jump b6(v30, v39, v14)
+b15(v40: i32):
   stmt #7
-  if v55 then b21() else b20()
-b20():
-  v56: i32 = const.i32 20
-  v57: i32 = const.i32 7
-  call @$wb_rterr(v56, v57)
-  v58: i32 = const.i32 3
-  jump b7(v52, v55, v58, v17)
-b21():
-  v59: i32 = const.i32 0
-  switch v53 [b4(v52, v54, v17), b11(v52, v59, v17), b15(v52, v59, v53), b19(v59)] default b3()
-b22():
-  v60: ref $C_@exceptions.Exception = const.null $C_@exceptions.Exception
-  global.set @$wb_exc, v60
-  v61: i32 = const.i32 -1
-  v62: i32 = eq v14, v61
-  if v62 then b23() else b24()
-b23():
-  switch v16 [b10(v14, v15, v17), b14(), b18(v15, v14, v16), b1()] default b3()
-b24():
-  v63: i32 = const.i32 1
-  switch v14 [b3(), b15(v14, v63, v16)] default b3()
+  if v40 then b17() else b16()
+b16():
+  v41: i32 = const.i32 20
+  v42: i32 = const.i32 7
+  call @$wb_rterr(v41, v42)
+  v43: i32 = const.i32 3
+  jump b6(v40, v43, v14)
+b17():
+  v44: i32 = const.i32 0
+  switch v13 [b3(v38, v14), b9(v14), b12(v44), b15(v44)] default b2()
+b18():
+  v45: ref $C_@exceptions.Exception = const.null $C_@exceptions.Exception
+  global.set @$wb_exc, v45
+  v46: i32 = const.i32 1
+  jump b12(v46)
 
 func @@exceptions.__RuntimeText(i32) -> (ref $str) kind=user
 b0(v0: i32):
