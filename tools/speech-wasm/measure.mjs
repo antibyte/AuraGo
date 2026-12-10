@@ -1,0 +1,272 @@
+// SPDX-License-Identifier: MIT
+// measure.mjs - Retro Speech engine measurements (plan 0 contract 4m: D4 leads, sc01 lag, D6/P29 gain tables, P27 native
+// durations) and the render and analysis helpers that scripts/test-synth-studio-speech.mjs shares.
+//   node tools/speech-wasm/measure.mjs            measure and print, with the lead gate of plan 0 section 7.1
+//   node tools/speech-wasm/measure.mjs --write    also write tools/speech-wasm/measurements.json
+//   node tools/speech-wasm/measure.mjs --check    exit 1 unless the measurements equal measurements.json
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+export const VENDOR = path.join(ROOT, 'ui', 'js', 'vendor', 'speech');
+export const MEASUREMENTS = path.join(ROOT, 'tools', 'speech-wasm', 'measurements.json');
+export const RATE = 44100;
+export const CHIPS = Object.freeze(['ti99', 'sc01', 'al2']);
+export const AL2 = Object.freeze({ PA1: 0, PA4: 3, EH: 7, AA: 24, HH1: 27, LL: 45, OW: 53 });
+export const SC01 = Object.freeze({ EH1: 2, PA0: 3, SH: 17, AH1: 21, L: 24, H: 27, F: 29, S: 31, O: 38, U1: 55, STOP: 63 });
+export const TI99_VOWEL = Object.freeze([10, 0, 40, 16, 16, 8, 8, 8, 8, 8, 4, 4, 4]);
+export const LEAD_F0 = Object.freeze([55, 110, 440]);
+export const LEAD_TIMES = Object.freeze(Array.from({ length: 8 }, (_, k) => 4410 + k * 1379));
+export const LEAD_CLOCKS = Object.freeze([-12, 12]);
+export const GAIN_F0 = Object.freeze([40, 56.5685, 80, 113.137, 160, 226.274, 320, 452.548, 640, 905.097, 1000]);
+export const SPREAD_LIMIT = 88;       // output samples (2 ms), plan 0 section 7.1
+const SUSTAIN = [0.2, 0.7];           // seconds after the event
+const ONSET_WINDOW = 88;              // 2 ms
+const ONSET_DB = -20;
+const DUR_FRAMES = RATE;              // one second per allophone
+const WINDOW = 8192;                  // f0 analysis window
+
+function loadUmd(rel) {
+  const mod = { exports: {} };
+  new Function('module', 'exports', fs.readFileSync(path.join(ROOT, rel), 'utf8'))(mod, mod.exports);
+  return mod.exports;
+}
+
+export const Abi = loadUmd('ui/js/desktop/apps/synth-studio-speech-abi.js');
+const EV = Abi.EV;
+
+export const loadEngine = () => Abi.instantiateSync(fs.readFileSync(path.join(VENDOR, 'speech.wasm')));
+export const loadRoms = () => ({
+  sc01: fs.readFileSync(path.join(VENDOR, 'roms', 'sc01a.bin')),
+  al2: fs.readFileSync(path.join(VENDOR, 'roms', 'sp0256a-al2.bin'))
+});
+
+const at = (t, seconds) => t + Math.round(seconds * RATE);
+const round2 = (v) => (Math.round(v * 100) / 100) || 0;
+const int = (v) => Math.round(v) || 0;
+
+// One voice in the Worker's order: create, ROM, clock, events, render, destroy.
+export function renderVoice(eng, roms, chip, events, frames, clock = 0) {
+  const h = eng.create(chip);
+  try {
+    if (chip !== 'ti99') eng.loadRom(h, roms[chip]);
+    if (clock) eng.setClock(h, clock);
+    eng.play(h, events);
+    const x = eng.render(h, frames);
+    return { x, busy: eng.get(h, Abi.GET.BUSY_SAMPLES), native: eng.get(h, Abi.GET.NATIVE_SAMPLES), idle: eng.get(h, Abi.GET.BUSY) === 0 };
+  } finally {
+    eng.destroy(h);
+  }
+}
+
+// A sustained vowel-only utterance whose first phone or frame is at output sample t (plan 0 4m: AA, AH1, the ti99 frame).
+export function vowelEvents(chip, f0, t) {
+  const ev = [{ time: 0, kind: EV.F0, value: f0 }];
+  if (chip === 'al2') {
+    for (let i = 0; i < 32; i++) ev.push({ time: t, kind: EV.PHONE, code: AL2.AA });
+  } else if (chip === 'sc01') {
+    ev.push({ time: t, kind: EV.PHONE, code: SC01.AH1 });
+    for (let i = 0; i < 7; i++) ev.push({ time: t, kind: EV.PHONE_WAIT, code: SC01.AH1 });
+  } else {
+    for (let i = 0; i < 96; i++) ev.push({ time: t, kind: EV.FRAME, p: TI99_VOWEL });
+    ev.push({ time: t, kind: EV.STOP });
+  }
+  return ev;
+}
+
+// The sc01 lag fixture: a running utterance holds PA0, then the vowel is written at t.
+export function lagEvents(f0, t) {
+  const ev = [{ time: 0, kind: EV.F0, value: f0 }, { time: 0, kind: EV.PHONE, code: SC01.PA0 }, { time: t, kind: EV.PHONE, code: SC01.AH1 }];
+  for (let i = 0; i < 7; i++) ev.push({ time: t, kind: EV.PHONE_WAIT, code: SC01.AH1 });
+  return ev;
+}
+
+export function rms(x, a = 0, b = x.length) {
+  let s = 0;
+  for (let i = a; i < b; i++) s += x[i] * x[i];
+  return Math.sqrt(s / Math.max(1, b - a));
+}
+
+export const levelDb = (x, a, b) => 20 * Math.log10(rms(x, a, b) + 1e-12);
+
+export function median(list) {
+  const s = list.slice().sort((p, q) => p - q);
+  const m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+}
+
+// f0 by normalised autocorrelation on x[a..b) (the probe's rs.mjs): the smallest-lag local maximum within 85% of
+// the best peak, with parabolic interpolation. Returns { f0, r }.
+export function f0acf(x, a, b, fmin = 25, fmax = 1500, rate = RATE) {
+  const seg = x.subarray(a, b);
+  const n = seg.length;
+  let mean = 0;
+  for (const v of seg) mean += v;
+  mean /= n;
+  const s = Float64Array.from(seg, (v) => v - mean);
+  const minLag = Math.floor(rate / fmax), maxLag = Math.min(Math.ceil(rate / fmin), Math.floor(n / 2));
+  const r = new Float64Array(maxLag + 2);
+  const m = n - maxLag - 1;
+  let e0 = 0;
+  for (let i = 0; i < m; i++) e0 += s[i] * s[i];
+  for (let lag = minLag - 1; lag <= maxLag + 1; lag++) {
+    let acc = 0, e1 = 0;
+    for (let i = 0; i < m; i++) { acc += s[i] * s[i + lag]; e1 += s[i + lag] * s[i + lag]; }
+    r[lag] = acc / Math.sqrt(e0 * e1 + 1e-30);
+  }
+  let best = -1;
+  for (let l = minLag; l <= maxLag; l++) if (r[l] > best) best = r[l];
+  let lag = -1;
+  for (let l = minLag; l <= maxLag; l++) {
+    if (r[l] >= 0.85 * best && r[l] >= r[l - 1] && r[l] >= r[l + 1]) { lag = l; break; }
+  }
+  if (lag < 0) return { f0: 0, r: 0 };
+  const y0 = r[lag - 1], y1 = r[lag], y2 = r[lag + 1];
+  const den = y0 - 2 * y1 + y2;
+  const d = den !== 0 ? 0.5 * (y0 - y2) / den : 0;
+  return { f0: rate / (lag + d), r: y1 };
+}
+
+// The first output sample i >= from whose centred 2 ms RMS reaches thr. Sample i is the centre of the 88-sample
+// window x[i-44 .. i+43], the same window as plan 3's onsetOf (the earlier trailing window read about 1 ms late).
+// Samples before from are real samples, not zero. Returns -1 if none.
+export function onset(x, from, thr) {
+  const half = ONSET_WINDOW / 2;
+  const need = thr * thr * ONSET_WINDOW;
+  const cum = new Float64Array(x.length + 1);
+  for (let i = 0; i < x.length; i++) cum[i + 1] = cum[i] + x[i] * x[i];
+  for (let i = Math.max(half, from); i < x.length - half; i++) {
+    if (cum[i + half] - cum[i - half] >= need) return i;
+  }
+  return -1;
+}
+
+// Onset minus event time, in output samples: the onset is where the centred 2 ms RMS reaches -20 dB of the RMS
+// 200-700 ms after the event.
+export function leadAt(eng, roms, chip, events, t, clock = 0) {
+  const r = renderVoice(eng, roms, chip, events, at(t, SUSTAIN[1]) + 64, clock);
+  const thr = rms(r.x, at(t, SUSTAIN[0]), at(t, SUSTAIN[1])) * Math.pow(10, ONSET_DB / 20);
+  const o = thr > 0 ? onset(r.x, t - 441, thr) : -1;
+  if (o < 0) throw new Error('no onset: ' + chip + ' at ' + t + ', clock ' + clock);
+  return o - t;
+}
+
+// The measured f0 of the sustained vowel at a target f0 (0 = native), at clock 0.
+export function pitchOf(eng, roms, chip, f0) {
+  const t = LEAD_TIMES[0], a = at(t, SUSTAIN[0]);
+  return f0acf(renderVoice(eng, roms, chip, vowelEvents(chip, f0, t), a + WINDOW + 64).x, a, a + WINDOW).f0;
+}
+
+// sc01 native pitch and the chip formula: f0 = cclock / period, with the period read from the chip.
+export function sc01Native(eng, roms) {
+  const t = LEAD_TIMES[0], a = at(t, SUSTAIN[0]), b = a + WINDOW;
+  const h = eng.create('sc01');
+  try {
+    eng.loadRom(h, roms.sc01);
+    eng.play(h, vowelEvents('sc01', 0, t));
+    const x = new Float32Array(b + 64);
+    x.set(eng.render(h, a), 0);
+    const period = eng.get(h, Abi.GET.NATIVE_PERIOD);
+    x.set(eng.render(h, b + 64 - a), a);
+    return { f0: f0acf(x, a, b).f0, formulaHz: period > 0 ? 20000 / period : 0 };
+  } finally {
+    eng.destroy(h);
+  }
+}
+
+export function measureAll(eng, roms) {
+  const m = {
+    schema: 1, engineVersion: Abi.ENGINE_VERSION, leadSamples: {}, leadSpreadSamples: {}, leadByClock: {}, lagSamples: {},
+    gain: { f0: GAIN_F0.slice() }, durMs: {}, native: {}, vowel: { al2: AL2.AA, sc01: SC01.AH1, ti99: TI99_VOWEL.slice() }
+  };
+  for (const chip of CHIPS) {
+    const leads = [];
+    for (const f0 of LEAD_F0) for (const t of LEAD_TIMES) leads.push(leadAt(eng, roms, chip, vowelEvents(chip, f0, t), t));
+    m.leadSamples[chip] = int(median(leads));
+    m.leadSpreadSamples[chip] = Math.max(...leads) - Math.min(...leads);
+    m.leadByClock[chip] = {};
+    for (const clock of LEAD_CLOCKS) {
+      m.leadByClock[chip][String(clock)] = int(median(LEAD_TIMES.map((t) => leadAt(eng, roms, chip, vowelEvents(chip, 110, t), t, clock))));
+    }
+  }
+  const lags = [];
+  for (const f0 of LEAD_F0) for (const t of LEAD_TIMES) lags.push(leadAt(eng, roms, 'sc01', lagEvents(f0, t), t));
+  m.lagSamples.sc01 = int(median(lags));
+  const T = LEAD_TIMES[0];
+  for (const chip of CHIPS) {
+    const level = (f0) => levelDb(renderVoice(eng, roms, chip, vowelEvents(chip, f0, T), at(T, SUSTAIN[1]) + 64).x, at(T, SUSTAIN[0]), at(T, SUSTAIN[1]));
+    const ref = level(110);
+    m.gain[chip] = GAIN_F0.map((f0) => round2(ref - level(f0)));
+  }
+  for (const chip of ['al2', 'sc01']) {
+    const rate = Abi.nativeRate(chip, 0);
+    m.durMs[chip] = [];
+    for (let code = 0; code < 64; code++) {
+      const r = renderVoice(eng, roms, chip, [{ time: 0, kind: EV.PHONE, code }], DUR_FRAMES);
+      if (!r.idle) throw new Error(chip + ' allophone ' + code + ' still busy after ' + DUR_FRAMES + ' samples');
+      m.durMs[chip].push(round2(r.busy / rate * 1000));
+    }
+  }
+  const sc = sc01Native(eng, roms);
+  m.native.al2Hz = round2(pitchOf(eng, roms, 'al2', 0));
+  m.native.ti99Idx40Hz = round2(pitchOf(eng, roms, 'ti99', 0));
+  m.native.sc01Formula = sc.formulaHz > 0 && Math.abs(sc.f0 / sc.formulaHz - 1) <= 0.01;
+  return m;
+}
+
+// Plan 0 section 7.1 lead gate: spread <= 88 samples, and the lead at clock +-12 within 88 samples (2 ms) of
+// round(lead * 2^(-clock/12)).
+export function leadGate(m) {
+  const lines = [];
+  let ok = true;
+  for (const chip of CHIPS) {
+    const lead = m.leadSamples[chip], spread = m.leadSpreadSamples[chip];
+    const parts = [chip + ': lead ' + lead + ' (' + (lead / RATE * 1000).toFixed(2) + ' ms), spread ' + spread];
+    let good = spread <= SPREAD_LIMIT;
+    for (const clock of LEAD_CLOCKS) {
+      const want = Math.round(lead * Math.pow(2, -clock / 12));
+      const got = m.leadByClock[chip][String(clock)];
+      parts.push('clock ' + clock + ': ' + got + ' (want ' + want + ' +-' + SPREAD_LIMIT + ')');
+      if (Math.abs(got - want) > SPREAD_LIMIT) good = false;
+    }
+    lines.push((good ? 'GO    ' : 'NO-GO ') + parts.join(', '));
+    ok = ok && good;
+  }
+  return { ok, lines };
+}
+
+// JSON with the arrays of numbers on one line.
+export function formatJson(obj) {
+  return JSON.stringify(obj, null, 2).replace(/\[\n\s+([^\[\]{}]*?)\n\s+\]/g, (all, inner) => '[' + inner.split(/,\n\s+/).join(', ') + ']') + '\n';
+}
+
+async function main() {
+  const args = process.argv.slice(2);
+  for (const a of args) if (a !== '--write' && a !== '--check') throw new Error('unknown argument: ' + a);
+  const m = measureAll(loadEngine(), loadRoms());
+  console.log('lead (samples): ' + CHIPS.map((c) => c + ' ' + m.leadSamples[c]).join(', '));
+  console.log('spread (samples): ' + CHIPS.map((c) => c + ' ' + m.leadSpreadSamples[c]).join(', '));
+  console.log('sc01 lag (samples): ' + m.lagSamples.sc01);
+  for (const c of CHIPS) console.log('gain ' + c + ' (dB): ' + m.gain[c].join(' '));
+  console.log('native: al2 ' + m.native.al2Hz + ' Hz, ti99 index 40 ' + m.native.ti99Idx40Hz + ' Hz, sc01 formula ' + (m.native.sc01Formula ? 'ok' : 'FAILS'));
+  const gate = leadGate(m);
+  for (const line of gate.lines) console.log(line);
+  console.log('lead gate: ' + (gate.ok ? 'GO' : 'NO-GO'));
+  if (args.includes('--write')) {
+    fs.writeFileSync(MEASUREMENTS, formatJson(m));
+    console.log('wrote tools/speech-wasm/measurements.json');
+  }
+  if (args.includes('--check')) {
+    const have = fs.existsSync(MEASUREMENTS) ? JSON.parse(fs.readFileSync(MEASUREMENTS, 'utf8')) : null;
+    if (JSON.stringify(have) !== JSON.stringify(m)) {
+      console.error('measurements.json is stale: run node tools/speech-wasm/measure.mjs --write');
+      process.exit(1);
+    }
+    console.log('measurements.json is up to date');
+  }
+}
+
+if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url) {
+  main().catch((err) => { console.error(err && err.stack ? err.stack : err); process.exit(1); });
+}
