@@ -245,6 +245,11 @@
           const data = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || 0);
           const label = String(name || 'module');
           if (data.length > MAX_FILE_BYTES) { say(tr('tk_pl_err_too_large', { name: label }), 'error'); return false; }
+          // Plan 6 (SID Studio): PSID/RSID files belong to the SID Player; offer the hand-off instead of failing.
+          if (root.SynthStudioSidAbi?.isSidBytes?.(data)) {
+              if (await v.confirm(tr('sd_handoff_title'), tr('sd_handoff_text'))) v.root.dispatchEvent(new CustomEvent('aurago:synth-studio-open-sid', { bubbles: true, detail: { bytes: data, name: label, path: String(o.path || '') } }));
+              return false;
+          }
           let companions = Array.isArray(o.files) ? o.files.filter((f) => f && f.name && f.bytes) : [];
           const companionBytes = companions.reduce((n, f) => n + (f.bytes.length || f.bytes.byteLength || 0), 0);
           if (companions.length > 64 || companionBytes > MAX_FILE_BYTES) { say(tr('tk_pl_err_too_large', { name: label }), 'error'); return false; }

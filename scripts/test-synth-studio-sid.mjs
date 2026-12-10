@@ -2712,12 +2712,35 @@ function p6Wiring() {
   p6assert.ok(src.split('\n').length < 800, 'the Arrange module stays under 800 lines');
 }
 
+// Plan 6: PSID/RSID files dropped or opened in the Tracker Player go to the SID Player (static checks of
+// both ends of the aurago:synth-studio-open-sid event; the browser test runs the real flow).
+function p6Handoff() {
+  const tp = p6Text('ui/js/desktop/apps/synth-studio-tracker-player.js');
+  const size = tp.indexOf('if (data.length > MAX_FILE_BYTES)');
+  const hand = tp.indexOf('root.SynthStudioSidAbi?.isSidBytes?.(data)');
+  const comp = tp.indexOf('let companions = ');
+  p6assert.ok(size > 0 && hand > size && comp > hand, 'the SID hand-off sits between the size check and the companion files');
+  const block = tp.slice(hand, comp);
+  p6assert.ok(block.includes("await v.confirm(tr('sd_handoff_title'), tr('sd_handoff_text'))"), 'the hand-off asks first');
+  p6assert.ok(block.includes("new CustomEvent('aurago:synth-studio-open-sid', { bubbles: true, detail: { bytes: data, name: label, path: String(o.path || '') } })"), 'the hand-off event carries bytes, name and path');
+  p6assert.ok(block.includes('return false;'), 'the Tracker Player does not load the file');
+  const app = p6Text('ui/js/desktop/apps/synth-studio.js');
+  const after = app.indexOf('if (workspace.isSid?.()) ensureSid()?.activate?.(true, { restored: true });');
+  const at = app.indexOf("root.addEventListener('aurago:synth-studio-open-sid'");
+  p6assert.ok(after > 0 && at > after, 'synth-studio.js listens after ensureSid is set up');
+  const listener = app.slice(at, app.indexOf('}, { signal });', at));
+  p6assert.ok(listener.includes('[data-work-tab="sid"]'), 'the listener opens the SID tab');
+  p6assert.ok(listener.includes("ensureSid()?.openBytes(d.bytes, d.name || 'tune.sid', { view: 'player', path: d.path || '' })"), 'the listener opens the file in the SID Player');
+  p6assert.ok(p6Text('ui/js/desktop/bundles/synth-studio-tracker.bundle.js').includes('aurago:synth-studio-open-sid'), 'the tracker bundle carries the hand-off');
+}
+
 async function p6Arrange() {
   p6Keys();
   await p6Host();
   p6AppClips();
   await p6Payloads();
   p6Wiring();
+  p6Handoff();
 }
 
 async function main() {

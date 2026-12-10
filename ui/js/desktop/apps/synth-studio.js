@@ -237,6 +237,13 @@
             return sid;
         }
         if (workspace.isSid?.()) ensureSid()?.activate?.(true, { restored: true });
+        // Plan 6: the Tracker Player hands PSID/RSID files to the SID Player.
+        root.addEventListener('aurago:synth-studio-open-sid', e => {
+            const d = e.detail || {};
+            if (disposed || !d.bytes) return;
+            root.querySelector('[data-work-tab="sid"]')?.click();
+            ensureSid()?.openBytes(d.bytes, d.name || 'tune.sid', { view: 'player', path: d.path || '' });
+        }, { signal });
 
         composer = window.SynthStudioCompose.create(workspace.performance, {
             tr, esc, signal, project,
