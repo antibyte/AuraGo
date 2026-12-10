@@ -93,7 +93,8 @@
       }
 
       // Marks the element with data-sd-drop="1" while files hover over it. Returns off().
-      function onDrop(element, handler) {
+      // Optional onReject(names) hears the dropped files over READ_MAX (they are not read).
+      function onDrop(element, handler, onReject) {
           const ac = new AbortController();
           const opt = { signal: ac.signal };
           const onAbort = () => ac.abort();
@@ -107,7 +108,11 @@
               e.preventDefault();
               e.stopPropagation();
               clear();
-              const picked = Array.from(e.dataTransfer.files || []).filter((f) => f.size <= READ_MAX);
+              const dropped = Array.from(e.dataTransfer.files || []);
+              const picked = dropped.filter((f) => f.size <= READ_MAX);
+              if (typeof onReject === 'function' && picked.length < dropped.length) {
+                  try { onReject(dropped.filter((f) => f.size > READ_MAX).map((f) => String(f.name || ''))); } catch (_err) { /* a notice must not break the drop */ }
+              }
               if (!picked.length) return;
               Promise.all(picked.map(fileBytes)).then((all) => handler(all), () => {});
           }, opt);

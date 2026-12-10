@@ -98,7 +98,8 @@
       }
 
       // Marks the element with data-sd-drop="1" while files hover over it. Returns off().
-      function onDrop(element, handler) {
+      // Optional onReject(names) hears the dropped files over READ_MAX (they are not read).
+      function onDrop(element, handler, onReject) {
           const ac = new AbortController();
           const opt = { signal: ac.signal };
           const onAbort = () => ac.abort();
@@ -112,7 +113,11 @@
               e.preventDefault();
               e.stopPropagation();
               clear();
-              const picked = Array.from(e.dataTransfer.files || []).filter((f) => f.size <= READ_MAX);
+              const dropped = Array.from(e.dataTransfer.files || []);
+              const picked = dropped.filter((f) => f.size <= READ_MAX);
+              if (typeof onReject === 'function' && picked.length < dropped.length) {
+                  try { onReject(dropped.filter((f) => f.size > READ_MAX).map((f) => String(f.name || ''))); } catch (_err) { /* a notice must not break the drop */ }
+              }
               if (!picked.length) return;
               Promise.all(picked.map(fileBytes)).then((all) => handler(all), () => {});
           }, opt);
@@ -2289,7 +2294,8 @@
   const SEARCH_LIMIT = 200;          // rows per search result
   const HEADER_BATCH = 40;           // PSID headers read per folder view
   const HEADER_CACHE = 4000;
-  const DOC_MAX = 32 * 1024 * 1024;  // Songlengths.md5 and STIL.txt
+  const DOC_MAX = 8 * 1024 * 1024;   // Songlengths.md5 and STIL.txt: the model's TEXT_MAX, so a read never outruns the parser
+  const SEARCH_HEADER_CAP = 2000;    // PSID headers read for one folder search
   const TUNE_MAX = 1048576;          // SD_IO_BYTES
   const SEARCH_DELAY_MS = 200;
   const FALLBACK_EXTENSIONS = ['sid', 'psid', 'rsid', 'mus', 'str', 'prg', 'p00'];
@@ -2614,7 +2620,7 @@
           box.textContent = '';
           renderCrumbs();
           if (!base) { box.appendChild(emptyNote(tr('sd_pl_folder_empty'))); return; }
-          if (query) { renderFolderSearch(box); return; }
+          if (query) { renderFolderSearch(box); searchHeaders(); return; }
           if (dir && dir !== base) box.appendChild(item({ 'data-sd-pl-dir': dirName(dir) }, '..', tr('sd_pl_up')));
           const dirs = entries.filter((e) => e.isDir);
           const tunes = entries.filter((e) => !e.isDir && isPlayable(e.name, exts));
@@ -2695,19 +2701,44 @@
           headers.set(path, head);
       }
 
+      async function loadHeader(f) {
+          try {
+              const parsed = Model().parseSidHeader(await files.read(f.path, { maxBytes: TUNE_MAX }));
+              if (parsed) return { title: String(parsed.title || ''), author: String(parsed.author || ''), released: String(parsed.released || '') };
+          } catch (_err) { /* unreadable: cached as null */ }
+          return null;
+      }
+
+      // A search in the Folder tab reads the unread headers of the shown folder, one file at a time under the
+      // header token (a new query, a folder change or a re-render cancels it), and redraws after every batch.
+      async function searchHeaders() {
+          const token = ++headerToken;
+          const q = query;
+          const shown = dir;
+          const todo = entries.filter((e) => !e.isDir && HEADER_EXTENSIONS.includes(extOf(e.name)) && !headers.has(e.path)).slice(0, SEARCH_HEADER_CAP);
+          let sinceDraw = 0;
+          const redraw = () => {
+              const box = listEl('folder');
+              box.textContent = '';
+              renderFolderSearch(box);
+          };
+          for (const f of todo) {
+              if (disposed || token !== headerToken || tab !== 'folder' || query !== q || dir !== shown) return;
+              const head = await loadHeader(f);
+              if (disposed || token !== headerToken || tab !== 'folder' || query !== q || dir !== shown) return;
+              remember(f.path, head);
+              if (++sinceDraw >= HEADER_BATCH) { sinceDraw = 0; redraw(); }
+          }
+          if (sinceDraw > 0) redraw();
+      }
+
       // Titles and authors come from the PSID headers, read on demand (spec 6), one file at a time.
       async function readHeaders(list) {
           const token = ++headerToken;
           const todo = list.filter((f) => HEADER_EXTENSIONS.includes(extOf(f.name)) && !headers.has(f.path)).slice(0, HEADER_BATCH);
           for (const f of todo) {
               if (disposed || token !== headerToken) return;
-              let head = null;
-              try {
-                  const parsed = Model().parseSidHeader(await files.read(f.path, { maxBytes: TUNE_MAX }));
-                  if (parsed) head = { title: String(parsed.title || ''), author: String(parsed.author || ''), released: String(parsed.released || '') };
-              } catch (_err) {
-                  head = null;
-              }
+              const head = await loadHeader(f);
               if (disposed || token !== headerToken) return;
               remember(f.path, head);
               if (tab !== 'folder' || query) continue;
@@ -2749,6 +2780,7 @@
               return false;
           }
           if (disposed) return false;
+          docToken++;                    // a loadDocuments of the previous root must not install its data or notices
           hvscRoot = hvscRootOf(target, listed);
           base = hvscRoot || target;
           songDb = null;
@@ -2788,9 +2820,18 @@
           const lengthsEntry = find(docs, 'songlengths.md5', false);
           const stilEntry = find(docs, 'stil.txt', false);
           const latin1 = new TextDecoder('latin1');
+          let tooLarge = '';
+          const readDoc = async (entry) => {
+              try {
+                  return latin1.decode(await files.read(entry.path, { maxBytes: DOC_MAX }));
+              } catch (err) {
+                  if (err && err.code === 'file_too_large' && !tooLarge) tooLarge = String(entry.name);
+                  throw err;
+              }
+          };
           if (lengthsEntry) {
               try {
-                  const text = latin1.decode(await files.read(lengthsEntry.path, { maxBytes: DOC_MAX }));
+                  const text = await readDoc(lengthsEntry);
                   if (disposed || token !== docToken) return;
                   songDb = Model().parseSonglengths(text);
                   pathIndex = parseSonglengthIndex(text);
@@ -2801,7 +2842,7 @@
           }
           if (stilEntry) {
               try {
-                  const text = latin1.decode(await files.read(stilEntry.path, { maxBytes: DOC_MAX }));
+                  const text = await readDoc(stilEntry);
                   if (disposed || token !== docToken) return;
                   stilMap = lowerKeys(Model().parseStil(text));
               } catch (_err) {
@@ -2810,7 +2851,8 @@
           }
           refreshTables();
           if (!quiet) {
-              if (!songDb) say(tr('sd_pl_hvsc_no_docs'));
+              if (tooLarge) say(fmt('sd_pl_err_too_large', { name: tooLarge }), 'error');
+              else if (!songDb) say(tr('sd_pl_hvsc_no_docs'));
               else say(fmt('sd_pl_hvsc_found', { n: songDb.size }) + (stilMap ? ' ' + tr('sd_pl_hvsc_stil') : ''));
           }
           changed();
@@ -3102,7 +3144,9 @@
   }
 
   function exportName(name, subtune, subtunes) {
-      const base = String(name || 'tune').replace(/\.[^.]*$/, '') || 'tune';
+      // The extension goes; path separators, reserved and control characters (0x00-0x1f) become "_".
+      const stem = String(name || '').replace(/\.[^.]*$/, '').replace(/[\\/:*?"<>|\x00-\x1f]/g, '_').trim();
+      const base = stem && stem.replace(/[_.\s]/g, '') ? stem : 'tune';
       return base + (subtunes > 1 ? '-' + (subtune + 1) : '') + '.wav';
   }
 
@@ -3160,6 +3204,9 @@
       let owns = false;                 // the panel's 'player' LiveEngine holds current
       let phase = 'stopped';            // 'stopped' | 'playing' | 'paused' | 'ended'
       let busy = false;
+      let pending = null;               // latest open() asked for while busy: {bytes, name, opts, resolve}
+      let wantSubtune = null;           // subtune just requested; snapshots may still report the old one
+      let wantSince = 0;
       let failed = false;
       let exporting = false;
       let leaveAfterLoad = false;
@@ -3286,6 +3333,11 @@
               leaveAfterLoad = false;
               release();
           }
+          if (pending && !disposed) {
+              const p = pending;
+              pending = null;
+              runOpen(p.bytes, p.name, p.opts).then(p.resolve, () => p.resolve(false));
+          }
       }
 
       // The register view and oscilloscope are plan 3's module; the Player has its own instance (plan 0 g).
@@ -3325,7 +3377,15 @@
           muted.clear();
       }
 
-      async function open(bytes, name, opts) {
+      // Latest wins: while a load runs, only the newest request is kept and runs when the load settles.
+      function open(bytes, name, opts) {
+          if (disposed) return Promise.resolve(false);
+          if (!busy) return runOpen(bytes, name, opts);
+          if (pending) pending.resolve(false);
+          return new Promise((resolve) => { pending = { bytes, name, opts, resolve }; });
+      }
+
+      async function runOpen(bytes, name, opts) {
           if (disposed || busy) return false;
           const o = opts || {};
           let data = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || 0);
@@ -3380,6 +3440,7 @@
               if (disposed || !liveInfo) return false;
               entry.info = Object.assign({}, info, liveInfo, { md5: liveInfo.md5 || info.md5 });
               current = entry;
+              wantSubtune = null;
               failed = false;
               silent = false;
               if (path) { files.recent.add(path, label); lib.recentChanged(); }
@@ -3387,7 +3448,7 @@
               say(label);
               return true;
           } catch (_err) {
-              if (!disposed) say(tr('sd_pl_err_engine'), 'error');
+              if (!disposed) { say(tr('sd_pl_err_engine'), 'error'); renderMutes(); }
               failed = !current;
               return false;
           } finally {
@@ -3470,6 +3531,8 @@
           const target = Math.min(count - 1, Math.max(0, n | 0));
           if (target === current.subtune) return;
           current.subtune = target;
+          wantSubtune = target;
+          wantSince = root.performance.now();
           current.lengthMs = lengthMsFor(current.lookup.lengths, target, prefs.seconds);
           lengthDirty = false;
           const live = liveIfOwned();
@@ -3500,7 +3563,9 @@
           else if (s.ended) phase = 'ended';
           else if (phase === 'playing') phase = 'paused';
           const n = s.subtune | 0;
-          if (n !== current.subtune && n >= 0 && n < Math.max(1, current.info.subtunes | 0)) {
+          // A snapshot already in flight still reports the old subtune: wait for the requested one (or 500 ms).
+          if (wantSubtune !== null && (n === wantSubtune || root.performance.now() - wantSince > 500)) wantSubtune = null;
+          if (wantSubtune === null && n !== current.subtune && n >= 0 && n < Math.max(1, current.info.subtunes | 0)) {
               current.subtune = n;
               current.lengthMs = lengthMsFor(current.lookup.lengths, n, prefs.seconds);
               pl('subtune').value = String(n);
@@ -3687,13 +3752,18 @@
 
       // ---- files, export, editor hand-over ---------------------------------------------------------------
 
+      function sayReadError(err, name) {
+          const shown = (err && err.fileName) || name || '-';
+          say(fmt(err && err.code === 'file_too_large' ? 'sd_pl_err_too_large' : 'sd_pl_err_read', { name: shown }), 'error');
+      }
+
       async function pickDesktop() {
           const exts = lib.extensions();
           let list = null;
           try {
-              list = await files.pickOpen({ multiple: true, extensions: exts, filterLabel: tr('sd_pl_tunes') });
-          } catch (_err) {
-              say(fmt('sd_pl_err_read', { name: '-' }), 'error');
+              list = await files.pickOpen({ multiple: true, extensions: exts, filterLabel: tr('sd_pl_tunes'), maxBytes: MAX_FILE_BYTES });
+          } catch (err) {
+              sayReadError(err, '-');
               return;
           }
           if (!list || !list.length || disposed) return;
@@ -3703,7 +3773,7 @@
 
       async function pickUpload() {
           let list = null;
-          try { list = await files.upload({ multiple: true, accept: lib.uploadAccept() }); } catch (_err) { list = null; }
+          try { list = await files.upload({ multiple: true, accept: lib.uploadAccept(), maxBytes: MAX_FILE_BYTES }); } catch (err) { sayReadError(err, '-'); return; }
           if (!list || !list.length || disposed) return;
           const { main, companion } = pair(list, lib.extensions());
           if (main) await open(main.bytes, main.name, { companion });
@@ -3748,8 +3818,8 @@
           let bytes;
           try { bytes = await host.fetchBytes(host.ASSETS.demos + d.sng); } catch (_err) { say(fmt('sd_pl_err_read', { name: d.sng }), 'error'); return; }
           if (disposed) return;
-          stop();
           const ok = await v.openBytes(bytes, d.sng, { view: 'editor' });
+          if (ok && !disposed) stop();
           if (ok && d.settings && typeof d.settings === 'object') v.settings.set(d.settings);
       }
 
@@ -3834,7 +3904,7 @@
           if (!list || !list.length || disposed) return;
           const { main, companion } = pair(list, lib.extensions());
           if (main) open(main.bytes, main.name, { companion });
-      });
+      }, (names) => { if (!disposed) for (const name of names) say(fmt('sd_pl_err_too_large', { name }), 'error'); });
       offs.push(v.on('snapshot', onSnap));
       offs.push(v.on('view', onView));
 
@@ -3847,6 +3917,7 @@
           if (disposed) return;
           if (owns) { const live = v.live('player'); if (live) live.stop(); }
           disposed = true;
+          if (pending) { pending.resolve(false); pending = null; }
           if (raf) root.cancelAnimationFrame(raf);
           raf = 0;
           life.abort();
@@ -4518,7 +4589,8 @@
       if (window.SynthStudioSidInstruments && side) instruments = window.SynthStudioSidInstruments.create(viewCtx, side);
       if (window.SynthStudioSidRegs && typeof window.SynthStudioSidRegs.editorTab === 'function') window.SynthStudioSidRegs.editorTab(viewCtx);   // plan 3: the "regs" drawer tab (plan 0 3g)
       if (hasPlayer) modules.player = window.SynthStudioSidPlayer.create(viewCtx, q('[data-sd-viewhost="player"]'));
-      files.onDrop(sd, list => { if (!disposed) openFrom(list).catch(err => console.error(err)); });
+      files.onDrop(sd, list => { if (!disposed) openFrom(list).catch(err => console.error(err)); },
+          names => { if (!disposed) for (const name of names) say(fmt('sd_err_too_large', { name })); });
       showDrawer(prefs.drawer);
       refresh();
 

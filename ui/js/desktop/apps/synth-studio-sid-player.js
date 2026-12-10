@@ -144,7 +144,9 @@
   }
 
   function exportName(name, subtune, subtunes) {
-      const base = String(name || 'tune').replace(/\.[^.]*$/, '') || 'tune';
+      // The extension goes; path separators, reserved and control characters (0x00-0x1f) become "_".
+      const stem = String(name || '').replace(/\.[^.]*$/, '').replace(/[\\/:*?"<>|\x00-\x1f]/g, '_').trim();
+      const base = stem && stem.replace(/[_.\s]/g, '') ? stem : 'tune';
       return base + (subtunes > 1 ? '-' + (subtune + 1) : '') + '.wav';
   }
 
@@ -202,6 +204,9 @@
       let owns = false;                 // the panel's 'player' LiveEngine holds current
       let phase = 'stopped';            // 'stopped' | 'playing' | 'paused' | 'ended'
       let busy = false;
+      let pending = null;               // latest open() asked for while busy: {bytes, name, opts, resolve}
+      let wantSubtune = null;           // subtune just requested; snapshots may still report the old one
+      let wantSince = 0;
       let failed = false;
       let exporting = false;
       let leaveAfterLoad = false;
@@ -328,6 +333,11 @@
               leaveAfterLoad = false;
               release();
           }
+          if (pending && !disposed) {
+              const p = pending;
+              pending = null;
+              runOpen(p.bytes, p.name, p.opts).then(p.resolve, () => p.resolve(false));
+          }
       }
 
       // The register view and oscilloscope are plan 3's module; the Player has its own instance (plan 0 g).
@@ -367,7 +377,15 @@
           muted.clear();
       }
 
-      async function open(bytes, name, opts) {
+      // Latest wins: while a load runs, only the newest request is kept and runs when the load settles.
+      function open(bytes, name, opts) {
+          if (disposed) return Promise.resolve(false);
+          if (!busy) return runOpen(bytes, name, opts);
+          if (pending) pending.resolve(false);
+          return new Promise((resolve) => { pending = { bytes, name, opts, resolve }; });
+      }
+
+      async function runOpen(bytes, name, opts) {
           if (disposed || busy) return false;
           const o = opts || {};
           let data = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || 0);
@@ -422,6 +440,7 @@
               if (disposed || !liveInfo) return false;
               entry.info = Object.assign({}, info, liveInfo, { md5: liveInfo.md5 || info.md5 });
               current = entry;
+              wantSubtune = null;
               failed = false;
               silent = false;
               if (path) { files.recent.add(path, label); lib.recentChanged(); }
@@ -429,7 +448,7 @@
               say(label);
               return true;
           } catch (_err) {
-              if (!disposed) say(tr('sd_pl_err_engine'), 'error');
+              if (!disposed) { say(tr('sd_pl_err_engine'), 'error'); renderMutes(); }
               failed = !current;
               return false;
           } finally {
@@ -512,6 +531,8 @@
           const target = Math.min(count - 1, Math.max(0, n | 0));
           if (target === current.subtune) return;
           current.subtune = target;
+          wantSubtune = target;
+          wantSince = root.performance.now();
           current.lengthMs = lengthMsFor(current.lookup.lengths, target, prefs.seconds);
           lengthDirty = false;
           const live = liveIfOwned();
@@ -542,7 +563,9 @@
           else if (s.ended) phase = 'ended';
           else if (phase === 'playing') phase = 'paused';
           const n = s.subtune | 0;
-          if (n !== current.subtune && n >= 0 && n < Math.max(1, current.info.subtunes | 0)) {
+          // A snapshot already in flight still reports the old subtune: wait for the requested one (or 500 ms).
+          if (wantSubtune !== null && (n === wantSubtune || root.performance.now() - wantSince > 500)) wantSubtune = null;
+          if (wantSubtune === null && n !== current.subtune && n >= 0 && n < Math.max(1, current.info.subtunes | 0)) {
               current.subtune = n;
               current.lengthMs = lengthMsFor(current.lookup.lengths, n, prefs.seconds);
               pl('subtune').value = String(n);
@@ -729,13 +752,18 @@
 
       // ---- files, export, editor hand-over ---------------------------------------------------------------
 
+      function sayReadError(err, name) {
+          const shown = (err && err.fileName) || name || '-';
+          say(fmt(err && err.code === 'file_too_large' ? 'sd_pl_err_too_large' : 'sd_pl_err_read', { name: shown }), 'error');
+      }
+
       async function pickDesktop() {
           const exts = lib.extensions();
           let list = null;
           try {
-              list = await files.pickOpen({ multiple: true, extensions: exts, filterLabel: tr('sd_pl_tunes') });
-          } catch (_err) {
-              say(fmt('sd_pl_err_read', { name: '-' }), 'error');
+              list = await files.pickOpen({ multiple: true, extensions: exts, filterLabel: tr('sd_pl_tunes'), maxBytes: MAX_FILE_BYTES });
+          } catch (err) {
+              sayReadError(err, '-');
               return;
           }
           if (!list || !list.length || disposed) return;
@@ -745,7 +773,7 @@
 
       async function pickUpload() {
           let list = null;
-          try { list = await files.upload({ multiple: true, accept: lib.uploadAccept() }); } catch (_err) { list = null; }
+          try { list = await files.upload({ multiple: true, accept: lib.uploadAccept(), maxBytes: MAX_FILE_BYTES }); } catch (err) { sayReadError(err, '-'); return; }
           if (!list || !list.length || disposed) return;
           const { main, companion } = pair(list, lib.extensions());
           if (main) await open(main.bytes, main.name, { companion });
@@ -790,8 +818,8 @@
           let bytes;
           try { bytes = await host.fetchBytes(host.ASSETS.demos + d.sng); } catch (_err) { say(fmt('sd_pl_err_read', { name: d.sng }), 'error'); return; }
           if (disposed) return;
-          stop();
           const ok = await v.openBytes(bytes, d.sng, { view: 'editor' });
+          if (ok && !disposed) stop();
           if (ok && d.settings && typeof d.settings === 'object') v.settings.set(d.settings);
       }
 
@@ -876,7 +904,7 @@
           if (!list || !list.length || disposed) return;
           const { main, companion } = pair(list, lib.extensions());
           if (main) open(main.bytes, main.name, { companion });
-      });
+      }, (names) => { if (!disposed) for (const name of names) say(fmt('sd_pl_err_too_large', { name }), 'error'); });
       offs.push(v.on('snapshot', onSnap));
       offs.push(v.on('view', onView));
 
@@ -889,6 +917,7 @@
           if (disposed) return;
           if (owns) { const live = v.live('player'); if (live) live.stop(); }
           disposed = true;
+          if (pending) { pending.resolve(false); pending = null; }
           if (raf) root.cancelAnimationFrame(raf);
           raf = 0;
           life.abort();

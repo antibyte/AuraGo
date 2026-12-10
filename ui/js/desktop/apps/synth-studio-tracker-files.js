@@ -56,8 +56,9 @@
       return out;
   }
 
-  async function fileBytes(file) {
-      if (file.size > READ_MAX) throw fileError('file_too_large');
+  // Optional max (default READ_MAX) caps one file; a refusal carries the file name for the caller's notice.
+  async function fileBytes(file, max) {
+      if (file.size > (max || READ_MAX)) { const err = fileError('file_too_large'); err.fileName = String(file.name || ''); throw err; }
       return { name: String(file.name || ''), bytes: new Uint8Array(await file.arrayBuffer()) };
   }
 
@@ -178,7 +179,7 @@
                   root.removeEventListener('focus', onFocus);
                   input.remove();
                   if (!files.length) { resolve(null); return; }
-                  Promise.all(files.map(fileBytes)).then(resolve, reject);
+                  Promise.all(files.map((f) => fileBytes(f, q.maxBytes))).then(resolve, reject);
               };
               input.addEventListener('change', () => finish(Array.from(input.files || [])), { once: true });
               input.addEventListener('cancel', () => finish([]), { once: true });
@@ -247,7 +248,7 @@
               clear();
               const files = Array.from(e.dataTransfer.files || []).filter((f) => f.size <= READ_MAX);
               if (!files.length) return;
-              Promise.all(files.map(fileBytes)).then((list) => handler(list), () => {});
+              Promise.all(files.map((f) => fileBytes(f))).then((list) => handler(list), () => {});
           }, opt);
           return () => { clear(); ac.abort(); };
       }

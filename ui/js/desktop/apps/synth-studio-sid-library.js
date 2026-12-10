@@ -17,7 +17,8 @@
   const SEARCH_LIMIT = 200;          // rows per search result
   const HEADER_BATCH = 40;           // PSID headers read per folder view
   const HEADER_CACHE = 4000;
-  const DOC_MAX = 32 * 1024 * 1024;  // Songlengths.md5 and STIL.txt
+  const DOC_MAX = 8 * 1024 * 1024;   // Songlengths.md5 and STIL.txt: the model's TEXT_MAX, so a read never outruns the parser
+  const SEARCH_HEADER_CAP = 2000;    // PSID headers read for one folder search
   const TUNE_MAX = 1048576;          // SD_IO_BYTES
   const SEARCH_DELAY_MS = 200;
   const FALLBACK_EXTENSIONS = ['sid', 'psid', 'rsid', 'mus', 'str', 'prg', 'p00'];
@@ -342,7 +343,7 @@
           box.textContent = '';
           renderCrumbs();
           if (!base) { box.appendChild(emptyNote(tr('sd_pl_folder_empty'))); return; }
-          if (query) { renderFolderSearch(box); return; }
+          if (query) { renderFolderSearch(box); searchHeaders(); return; }
           if (dir && dir !== base) box.appendChild(item({ 'data-sd-pl-dir': dirName(dir) }, '..', tr('sd_pl_up')));
           const dirs = entries.filter((e) => e.isDir);
           const tunes = entries.filter((e) => !e.isDir && isPlayable(e.name, exts));
@@ -423,19 +424,44 @@
           headers.set(path, head);
       }
 
+      async function loadHeader(f) {
+          try {
+              const parsed = Model().parseSidHeader(await files.read(f.path, { maxBytes: TUNE_MAX }));
+              if (parsed) return { title: String(parsed.title || ''), author: String(parsed.author || ''), released: String(parsed.released || '') };
+          } catch (_err) { /* unreadable: cached as null */ }
+          return null;
+      }
+
+      // A search in the Folder tab reads the unread headers of the shown folder, one file at a time under the
+      // header token (a new query, a folder change or a re-render cancels it), and redraws after every batch.
+      async function searchHeaders() {
+          const token = ++headerToken;
+          const q = query;
+          const shown = dir;
+          const todo = entries.filter((e) => !e.isDir && HEADER_EXTENSIONS.includes(extOf(e.name)) && !headers.has(e.path)).slice(0, SEARCH_HEADER_CAP);
+          let sinceDraw = 0;
+          const redraw = () => {
+              const box = listEl('folder');
+              box.textContent = '';
+              renderFolderSearch(box);
+          };
+          for (const f of todo) {
+              if (disposed || token !== headerToken || tab !== 'folder' || query !== q || dir !== shown) return;
+              const head = await loadHeader(f);
+              if (disposed || token !== headerToken || tab !== 'folder' || query !== q || dir !== shown) return;
+              remember(f.path, head);
+              if (++sinceDraw >= HEADER_BATCH) { sinceDraw = 0; redraw(); }
+          }
+          if (sinceDraw > 0) redraw();
+      }
+
       // Titles and authors come from the PSID headers, read on demand (spec 6), one file at a time.
       async function readHeaders(list) {
           const token = ++headerToken;
           const todo = list.filter((f) => HEADER_EXTENSIONS.includes(extOf(f.name)) && !headers.has(f.path)).slice(0, HEADER_BATCH);
           for (const f of todo) {
               if (disposed || token !== headerToken) return;
-              let head = null;
-              try {
-                  const parsed = Model().parseSidHeader(await files.read(f.path, { maxBytes: TUNE_MAX }));
-                  if (parsed) head = { title: String(parsed.title || ''), author: String(parsed.author || ''), released: String(parsed.released || '') };
-              } catch (_err) {
-                  head = null;
-              }
+              const head = await loadHeader(f);
               if (disposed || token !== headerToken) return;
               remember(f.path, head);
               if (tab !== 'folder' || query) continue;
@@ -477,6 +503,7 @@
               return false;
           }
           if (disposed) return false;
+          docToken++;                    // a loadDocuments of the previous root must not install its data or notices
           hvscRoot = hvscRootOf(target, listed);
           base = hvscRoot || target;
           songDb = null;
@@ -516,9 +543,18 @@
           const lengthsEntry = find(docs, 'songlengths.md5', false);
           const stilEntry = find(docs, 'stil.txt', false);
           const latin1 = new TextDecoder('latin1');
+          let tooLarge = '';
+          const readDoc = async (entry) => {
+              try {
+                  return latin1.decode(await files.read(entry.path, { maxBytes: DOC_MAX }));
+              } catch (err) {
+                  if (err && err.code === 'file_too_large' && !tooLarge) tooLarge = String(entry.name);
+                  throw err;
+              }
+          };
           if (lengthsEntry) {
               try {
-                  const text = latin1.decode(await files.read(lengthsEntry.path, { maxBytes: DOC_MAX }));
+                  const text = await readDoc(lengthsEntry);
                   if (disposed || token !== docToken) return;
                   songDb = Model().parseSonglengths(text);
                   pathIndex = parseSonglengthIndex(text);
@@ -529,7 +565,7 @@
           }
           if (stilEntry) {
               try {
-                  const text = latin1.decode(await files.read(stilEntry.path, { maxBytes: DOC_MAX }));
+                  const text = await readDoc(stilEntry);
                   if (disposed || token !== docToken) return;
                   stilMap = lowerKeys(Model().parseStil(text));
               } catch (_err) {
@@ -538,7 +574,8 @@
           }
           refreshTables();
           if (!quiet) {
-              if (!songDb) say(tr('sd_pl_hvsc_no_docs'));
+              if (tooLarge) say(fmt('sd_pl_err_too_large', { name: tooLarge }), 'error');
+              else if (!songDb) say(tr('sd_pl_hvsc_no_docs'));
               else say(fmt('sd_pl_hvsc_found', { n: songDb.size }) + (stilMap ? ' ' + tr('sd_pl_hvsc_stil') : ''));
           }
           changed();

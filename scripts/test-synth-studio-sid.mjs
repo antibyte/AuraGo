@@ -2034,6 +2034,37 @@ async function p4PlayerHelpers() {
     p4Assert.equal(H.exportName('Commando.sid', 0, 1), 'Commando.wav');
     p4Assert.equal(H.exportName('Commando.sid', 2, 3), 'Commando-3.wav');
     p4Assert.equal(H.exportName('', 0, 1), 'tune.wav');
+    p4Assert.equal(H.exportName('a/b\\c:d*e?f"g<h>i|j.sid', 0, 1), 'a_b_c_d_e_f_g_h_i_j.wav', 'reserved characters become _');
+    p4Assert.equal(H.exportName('Tu\x01ne\x1f.sid', 1, 2), 'Tu_ne_-2.wav', 'control characters become _');
+    p4Assert.equal(H.exportName('  Spaced  .sid', 0, 1), 'Spaced.wav', 'the stem is trimmed');
+    p4Assert.equal(H.exportName('.sid', 0, 1), 'tune.wav', 'an empty stem falls back');
+    p4Assert.equal(H.exportName('///.sid', 0, 1), 'tune.wav', 'a stem of only separators falls back');
+    p4Assert.equal(H.exportName('a.sid', 0, 1).includes('..'), false);
+    // The pure-JS SHA-256 fallback (crypto.subtle only exists on secure origins): remove subtle, compare with node:crypto.
+    {
+        const saved = Object.getOwnPropertyDescriptor(globalThis, 'crypto');
+        const probe = new Uint8Array(200).map((_, i) => (i * 7 + 3) & 255);
+        try {
+            Object.defineProperty(globalThis, 'crypto', { value: {}, configurable: true, writable: true });
+            for (const len of [0, 1, 55, 56, 63, 64, 65, 119, 120, 200]) {
+                const bytes = probe.subarray(0, len);
+                p4Assert.equal(await H.sha256Hex(bytes), p4Crypto.createHash('sha256').update(bytes).digest('hex'), 'fallback sha256 of ' + len + ' bytes');
+            }
+        } finally {
+            if (saved) Object.defineProperty(globalThis, 'crypto', saved);
+            else delete globalThis.crypto;
+        }
+        p4Assert.ok(globalThis.crypto && globalThis.crypto.subtle, 'crypto.subtle restored');
+    }
+    // The library reads documents up to the model's text limit, no further (a bigger read would only fail in the parser).
+    {
+        const Lib = p4Load('ui/js/desktop/apps/synth-studio-sid-library.js');
+        const Mod = p4Load('ui/js/desktop/apps/synth-studio-sid-model.js');
+        p4Assert.equal(Lib.DOC_MAX, 8 * 1024 * 1024);
+        Mod.parseSonglengths(' '.repeat(Lib.DOC_MAX));
+        p4Assert.throws(() => Mod.parseSonglengths(' '.repeat(Lib.DOC_MAX + 1)), (e) => e.code === 'file_too_large');
+    }
+    // Skipped: the latest-wins pending logic lives inside create() and needs a DOM; the browser test covers the view.
     p4Assert.equal(H.stateOf({ busy: true, loaded: true, phase: 'playing' }), 'loading');
     p4Assert.equal(H.stateOf({ loaded: false, failed: false }), 'idle');
     p4Assert.equal(H.stateOf({ loaded: false, failed: true }), 'error');
