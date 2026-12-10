@@ -732,52 +732,52 @@ b2():
   v21: i32 = const.i32 1
   v22: i32 = const.i32 4
   v23: i32 = const.i32 1
+  v24: i32 = const.i32 128
+  v25: i32 = sub v0, v24
+  v26: i32 = const.i32 4
+  v27: i32 = mul v25, v26
   jump b4(v21, v20)
 b3():
   stmt #42
-  v24: i32 = const.i32 42
-  v25: ref $str = call @$rt_str_chr(v0, v24)
-  jump b1(v25)
-b4(v26: i32, v27: i32):
-  v28: i32 = gt v26, v22
-  if v28 then b6() else b5()
+  v28: i32 = const.i32 42
+  v29: ref $str = call @$rt_str_chr(v0, v28)
+  jump b1(v29)
+b4(v30: i32, v31: i32):
+  v32: i32 = gt v30, v22
+  if v32 then b6() else b5()
 b5():
   stmt #54
-  v29: i32 = const.i32 16
-  v30: i32 = const.i32 54
-  check.overflow.mul v27, v29, v30
-  v31: i32 = mul v27, v29
-  v32: ref $str = const.str #12
-  v33: i32 = const.i32 128
+  v33: i32 = const.i32 16
   v34: i32 = const.i32 54
-  check.overflow.sub v0, v33, v34
-  v35: i32 = sub v0, v33
-  v36: i32 = const.i32 4
+  check.overflow.mul v31, v33, v34
+  v35: i32 = mul v31, v33
+  v36: ref $str = const.str #12
   v37: i32 = const.i32 54
-  check.overflow.mul v35, v36, v37
-  v38: i32 = mul v35, v36
+  check.overflow.sub v0, v24, v37
+  v38: i32 = const.i32 54
+  check.overflow.mul v25, v26, v38
   v39: i32 = const.i32 54
-  check.overflow.add v38, v26, v39
-  v40: i32 = add v38, v26
+  check.overflow.add v27, v30, v39
+  v40: i32 = add v27, v30
   v41: i32 = const.i32 1
   v42: i32 = const.i32 54
   v43: ref $str = call @$rt_str_mid3(v19, v40, v41, v42)
-  v44: i32 = call @$rt_str_instr2(v32, v43)
+  v44: i32 = call @$rt_str_instr2(v36, v43)
   v45: i32 = const.i32 54
-  check.overflow.add v31, v44, v45
-  v46: i32 = add v31, v44
+  check.overflow.add v35, v44, v45
+  v46: i32 = add v35, v44
   v47: i32 = const.i32 1
   v48: i32 = const.i32 54
   check.overflow.sub v46, v47, v48
   v49: i32 = sub v46, v47
   v50: i32 = const.i32 53
-  check.overflow.add v26, v23, v50
-  v51: i32 = add v26, v23
+  check.overflow.add v30, v23, v50
+  v51: i32 = add v30, v23
   jump b4(v51, v49)
 b6():
   stmt #55
   v52: i32 = const.i32 55
-  v53: ref $str = call @$rt_str_chr(v27, v52)
+  v53: ref $str = call @$rt_str_chr(v31, v52)
   jump b1(v53)
 
 func @@qb.__QbSci(f64, i32, i32) -> (ref $str, i32) kind=user
@@ -1825,33 +1825,33 @@ b0(v0: ref $C_@qb.__QbUsing, v1: i32):
   v7: i32 = const.i32 -1
   struct.set $C_@qb.__QbUsing.Ready v0, v7
   stmt #205
+  v8: ref $str = struct.get $C_@qb.__QbUsing.Fmt v0
+  v9: i32 = not v1
   jump b2(v3, v4)
 b1():
   return
-b2(v8: i32, v9: i32):
-  v10: i32 = struct.get $C_@qb.__QbUsing.Kind v0
-  v11: i32 = const.i32 0
-  v12: i32 = eq v10, v11
-  v13: i32 = neg v12
-  if v13 then b3() else b1()
+b2(v10: i32, v11: i32):
+  v12: i32 = struct.get $C_@qb.__QbUsing.Kind v0
+  v13: i32 = const.i32 0
+  v14: i32 = eq v12, v13
+  v15: i32 = neg v14
+  if v15 then b3() else b1()
 b3():
   stmt #206
-  v14: ref $str = struct.get $C_@qb.__QbUsing.Fmt v0
-  v15: i32 = data.len $str v14
-  v16: i32 = gt v8, v15
-  v17: i32 = neg v16
-  if v17 then b5() else b6()
-b4(v18: i32, v19: i32):
-  jump b2(v18, v19)
+  v16: i32 = data.len $str v8
+  v17: i32 = gt v10, v16
+  v18: i32 = neg v17
+  if v18 then b5() else b6()
+b4(v19: i32, v20: i32):
+  jump b2(v19, v20)
 b5():
   stmt #207
-  v20: i32 = not v1
   v21: i32 = const.i32 -1
-  if v20 then b9(v21) else b9(v9)
+  if v9 then b9(v21) else b9(v11)
 b6():
-  v22: i32 = call @@qb.__QbUsingField(v0, v8)
+  v22: i32 = call @@qb.__QbUsingField(v0, v10)
   v23: i32 = not v22
-  if v23 then b10() else b4(v8, v9)
+  if v23 then b10() else b4(v10, v11)
 b7():
   stmt #209
   v24: i32 = const.i32 -1
@@ -1867,7 +1867,7 @@ b10():
   stmt #211
   v27: i32 = const.i32 1
   v28: i32 = const.i32 211
-  v29: ref $str = call @$rt_str_mid3(v14, v8, v27, v28)
+  v29: ref $str = call @$rt_str_mid3(v8, v10, v27, v28)
   stmt #212
   v30: ref $str = const.str #34
   v31: i32 = call @$rt_str_cmp(v29, v30)
@@ -1886,25 +1886,25 @@ b11(v36: ref $str, v37: i32):
   v41: i32 = const.i32 216
   check.overflow.add v37, v40, v41
   v42: i32 = add v37, v40
-  jump b4(v42, v9)
+  jump b4(v42, v11)
 b12():
   stmt #213
   v43: i32 = const.i32 1
   v44: i32 = const.i32 213
-  check.overflow.add v8, v43, v44
-  v45: i32 = add v8, v43
+  check.overflow.add v10, v43, v44
+  v45: i32 = add v10, v43
   stmt #214
   v46: i32 = const.i32 1
   v47: i32 = const.i32 214
-  v48: ref $str = call @$rt_str_mid3(v14, v45, v46, v47)
+  v48: ref $str = call @$rt_str_mid3(v8, v45, v46, v47)
   jump b11(v48, v45)
 b13():
-  v49: i32 = data.len $str v14
-  v50: i32 = lt v8, v49
+  v49: i32 = data.len $str v8
+  v50: i32 = lt v10, v49
   v51: i32 = neg v50
   jump b14(v51)
 b14(v52: i32):
-  if v52 then b12() else b11(v29, v8)
+  if v52 then b12() else b11(v29, v10)
 
 func @@qb.__QbUsingErr(ref $C_@qb.__QbUsing, i32) -> (i32) kind=user
 b0(v0: ref $C_@qb.__QbUsing, v1: i32):
