@@ -1496,7 +1496,7 @@ Tasks are numbered per part. Within a part they run in order. Within a batch, di
 | B | **B0** catalog, i18n, pending set, conformance prefixes and lint, coverage partial · **B1** small types, fixed strings, builtin dialect fields and new builtins, tie-break, reference, Byte handbook fix · **B2** QB names, keys, DEF tables, implicit variables, SHARED, declarations, Option Base, literals and Single rules, checked/explicit/ByRef rules · **B3** QB statements, labels, On Error sema, BindPrelude and QB-only builtins, `Erl` |
 | C | **C1** IR NarrowKind (ops, print, verify, constfold, codegen, interp) · **C2** small-int and fixed-string lowering, Option Base, QB comparisons · **C3** GOSUB, ON, DATA raw, SWAP, MID$, WRITE, ERROR n, implicit arrays, STATIC SUB, QB overload conversions, redirect table · **C4** rtlib QB RND and CP437, `qb.bas` (without USING), inclusion, Locate 0 |
 | D | **D1** runtime messages, `RuntimeError.Line/.File`, statement tables, interp `File`, try goldens · **D2** On Error lowering, Resume, Erl, chaos and Try tests |
-| E | **E1** PRINT USING · **E2** `qbc_` text corpus and counts · **E3** docs, topics, agent manual, IDE highlighting, handbook entries, full build |
+| E | **E1** PRINT USING and QB number text · **E2** QB `STR$`, `qbc_` text corpus and counts · **E3a** topics, IDE highlighting, developer and agent docs · **E3b** handbook reference entries · **E3c** appendix entries, coverage complete, full build |
 | F | **F0** P4c catalog · **F1** `qb_present` row (Go, JS, hash) · **F2** graphics words → `QBCallStmt`, inclusion bits, intrinsics, `QBFlush` export · **F3** `qbscreen.bas`, font, redirect · **F4** `.pix` conformance, `qbshot` |
 | G | **G1** runner 4:3 display, flush at yields |
 | H | **H1** SOUND/PLAY words, `qbsound.bas` |
@@ -1512,7 +1512,7 @@ Tasks are numbered per part. Within a part they run in order. Within a batch, di
 | 4 ★ | A5, C2, C3, C4 | batch 3 |
 | 5 ★ | D1, D2 | batch 4 |
 | 6 | E1, E2 | batch 5 |
-| 7 | E3 | batch 6 (closes P4b) |
+| 7 | E3a, E3b, E3c (in this order) | batch 6 (closes P4b) |
 | 8 | F0, F1, K1 ★ (security) | P4b landed |
 | 9 ★ | F2, J1 | batch 8 |
 | 10 ★ | F3, J2 | batch 9 |
@@ -1627,3 +1627,177 @@ bash C:/disposable/wasbas/commit-paths.sh -m "feat(wasbas): <summary>" -- <every
 - Deliver the part in chunks of at most about 70 KB per reply. End every reply except the last with a line `<!-- CONTINUES AFTER TASK X<n> -->` and stop. The coordinator answers "continue", and you write the next tasks without repeating the header.
 - Never cut a task in half. A very large task may be split as X3a/X3b only if you renumber contiguously and state the batch of each task in the first chunk.
 - Your last reply ends with `## Self-review`: Part 0 coverage for your part, a placeholder scan and type consistency. Keep it short.
+
+## 17. Change requests accepted during planning
+
+The part writers raised these change requests against sections 1–16. The coordinator decided each one. The full text, with evidence, is in the part file named in the Source column. Where a CR and an earlier section disagree, the CR wins.
+
+### 17.1 Part A (front end)
+
+| CR | Change | Decision |
+|---|---|---|
+| CR-A1 | `'$DIALECT: DEFAULT` is an alias of Modern (`DetectDialect` gives `(DialectModern, true)`). | accepted |
+| CR-A2 | A1, not A5, removes the parser's WB4001 for `'$DIALECT: QB`. | accepted |
+| CR-A3 | B2 owns the manifest side of P4b-3. | accepted (same as CR-B3) |
+| CR-A4 | QB `DIM a, b AS T` does not copy `T` to `a`. `DimVar.Type` is nil and `a` takes its suffix or DEF type. | accepted |
+| CR-A5 | Part A also modifies `parser/typeref.go`, `ast/ast.go`, `ast/expr.go` and `ast/print.go`. | accepted |
+| CR-A6 | `IF cond GOTO label` without `THEN` parses as `IF cond THEN GOTO label` in QB files. | accepted |
+| CR-A7 | WB4107 has two emitters: A3 (`EXIT DEF`, `END DEF`) and A4 (multi-line `DEF FN`). | accepted |
+| CR-A8 | Part A edits the pending set. | rejected in favour of CR-B2 |
+| CR-A9 | B2 keeps the three-line WB4001 branch of `declSuffix` (`sema/symbols.go:87-92`) byte for byte. A5 flips it to WB4004. | accepted |
+| CR-A10 | The `'$DIALECT` syntax is strict: a missing `:` or an unknown value gives WB1010. A5 fixes the handbook spellings that break the rule. | accepted |
+| CR-A11 | `'$INCLUDE` lexes as a metacommand in QB files, and the parser reports WB4103. Modern files keep WB1006. | accepted |
+| CR-A12 | In QB files an unsuffixed decimal integer beyond 64 bits lexes as `FLOAT` instead of giving WB1004. | accepted |
+| CR-A13 | `Name:` followed by a statement is a label only when `Name` is neither a builtin nor a QB statement word. The parser imports `builtins` and `qbwords`. | accepted |
+| CR-A14 | In P4b, WB4001 also covers the words that become WB4102/WB4105 in P4c. | accepted |
+
+Source: `docs/superpowers/plans/2026-12-09-wasbas-p4b-a-frontend.md`, section "Part 0 change requests", and the errata at the start of Task A3.
+
+### 17.2 Part B (types, builtins, sema, catalog)
+
+| CR | Change | Decision |
+|---|---|---|
+| CR-B1 | `String` and `Input` keep their entries and gain `QB` overload lists. `INPUT$(n)` and `STRING$(n, c)` parse as plain calls. | accepted |
+| CR-B2 | B0 creates the pending set with all 15 P4b codes. B2 removes the A3/A4 codes and its own codes, B3 removes WB2135 and WB2405, and A5 removes WB4004 and deletes the set. Part A does not edit the set before A5. | accepted |
+| CR-B3 | B2 owns `sema/sema.go`: `manifestOptions` accepts "qb", "modern" and "default", and `AddWithDialect` gets the manifest default. | accepted |
+| CR-B4 | Part B also modifies `sema/args.go`, `sema/convert.go`, `sema/prelude.go`, `sema/sema_test.go`, `builtins/builtins_test.go` and `reference/reference_test.go`. | accepted |
+| CR-B5 | QB lookup order: scopes (the bare-name key before the suffix/DEF key), imports and preludes, builtins, `qbwords.Name`, then an implicit variable. | accepted |
+| CR-B6 | New fields `Call.Extra`, `Info.ArrayArgs` and `DataItem.Raw`. A BindPrelude call is recorded as `CallUser`, and an `Erl` read as `CallBuiltin` under its `*ast.Ident`. | accepted |
+| CR-B7 | Fixed-string stores are padded by lowering, using the destination's declared type. Sema records no conversion to `FixedString`. | accepted |
+| CR-B8 | `moduleBody` skips `DefTypeStmt` and `DeclareStmt` in every file, and `OptionStmt` in QB files. | accepted |
+| CR-B9 | WB1033 comes only from the parser (A4): a value other than 0 or 1, or a second, different `OPTION BASE`. | accepted |
+| CR-B10 | `qbwords.Name` gets the name plus `"$"` for `$` names. | accepted |
+| CR-B11 | B0 changes only the corpus total, which now counts cases outside `qbc_`. E2 adds the `qb_`, `qbc_` and 350 minimums. | accepted |
+| CR-B12 | The intrinsic target `"cint"` converts to the overload's `Result` (Integer or a small kind). QB `CLng` uses `"cint"` with Result Integer. | accepted |
+| CR-B13 | SHARED, DIM and DEF FN scope rules (see the source). | accepted |
+| CR-B14 | `\` and `Mod` on two integer kinds use `Promote(l, r)` in both dialects. | accepted |
+| CR-B15 | RETURN in a procedure without GOSUB raises error 3 without building a stack. | accepted |
+| CR-B16 | `Erl` is a SpecialKind entry: Phase 4, `QBOnly`, `BindSpecial "Erl"`, Result Integer. | accepted |
+| CR-B17 | B1 also rewrites the Byte note in `en/12-types.md:29-31`. | accepted |
+
+Source: `docs/superpowers/plans/2026-12-09-wasbas-p4b-b-sema.md`, section "Part 0 change requests".
+
+### 17.3 Part C (back end)
+
+| CR | Change | Decision |
+|---|---|---|
+| CR-C1 | C1 also edits `ir/verify_refs.go`, `codegen/refs.go`, `interp/exec.go` and `interp/refs.go`. `OpCheckNarrow` stays `Void` for every kind; for kinds 1–4 the checked operand is the narrowed value. | accepted |
+| CR-C2 | Part C's file list: it also modifies `lower/ssa.go`, `lower/control.go`, `lower/calls.go` and `lower/closures.go`, and it creates `lower/qb_gosub.go`, `lower/qb_data.go`, `lower/qb_calls.go`, `lower/qb_arrays.go` and `rtlib/cp437.go`. It no longer modifies `rtlib/data.go`, `host/machine.go`, `console.js` or any sema file, so Part C changes no JS file. | accepted |
+| CR-C3 | The GOSUB stack is null until the first push. The generated helper `$qb_gosub_push` allocates 16 slots, doubles the stack when it is full, and raises error 28 beyond 65536 entries. | accepted |
+| CR-C4 | Raw DATA items are classified at compile time. A complete number in `Val` syntax is a numeric item; anything else is a string item. `rtlib/data.go` is unchanged. | accepted |
+| CR-C5 | `LOCATE 0` is handled in `qb.bas`: `__QbLocate` maps 0 to -1, and the host keeps its rule. | accepted |
+| CR-C6 | `prelude.Module` gains no new fields in P4b; B3 includes `qb` by name. | accepted |
+| CR-C7 | Every change to `qb.bas` regenerates every `testdata/ir/qb_*` golden, because every QB program lowers all `qb.bas` procedures. C4 regenerates `qb_small` and `qb_gosub`. | accepted |
+| CR-C8 | Number text in QB files. | decided: QB files get QBasic number text in P4b. That is no leading zero below 1 (`.5`), Single with up to 7 significant digits, Double with up to 16, and the `E+nn`/`D+nn` forms. C3 keeps the number-to-text step of a QB PRINT/WRITE item in one function, `qbNumText`. E1 ("PRINT USING and QB number text") replaces its body and regenerates the affected QB `.out` files. |
+
+Source: `docs/superpowers/plans/2026-12-09-wasbas-p4b-c-backend.md`, section "Part 0 change requests".
+
+### 17.4 Coordinator decisions on open points
+
+- **The `qb` prelude inclusion is B3's** (`hasQBFile` in `sema/prelude.go`). C4 edits no sema file.
+- **The formatter** (`format/layout.go` `spelling`) uses `builtins.LookupIn(src, false)` (B3).
+- **B2 Step 13** does not edit `qb_parse.bas`. The dry run showed that it passes unchanged.
+
+### 17.5 Part D (On Error and RuntimeError)
+
+| CR | Change | Decision |
+|---|---|---|
+| CR-D1 | The normal path has no per-statement `onCur` store and no loop hooks. Each site has one lazy raise block, which writes the dense raise index and ERL and then jumps to the dispatcher. The innermost statement being lowered owns the raise site, so loop tests and loop increments belong to the loop statement. | accepted |
+| CR-D2 | `if fs.onStmt(s) { return }` comes after the `BaseStmt` skip and before the `fs.mark` block, so RESUME re-marks the statement. | accepted |
+| CR-D3 | D edits `control.go` twice: `fs.onFinish()` becomes the first line of `finishLabels`, and `forStmt` keeps the FOR limit, step and direction in SSA variables. The second edit is dry-run fix F-D2-1: a RESUME NEXT edge into a FOR body broke SSA dominance. | accepted |
+| CR-D4 | D also modifies `lower/intrinsics.go`, `lower/lower.go` (`fillStmtTables` in `run`) and `resume/chaos_test.go`, where the program count goes from 4 to 5. | accepted |
+| CR-D5 | `$rt_stmt_line` and `$rt_stmt_file` are generated functions, not rtlib registry functions. | accepted |
+| CR-D6 | `ON ERROR RESUME NEXT` keeps Err until RESUME, `ON ERROR GOTO label` or the next error. `qb_onerror_skip` pins this. | accepted |
+| CR-D7 | `exc_line_prelude` uses the prelude collections module as the imported file. `TestOnErrorUnderTry` pins a real user module. | accepted |
+
+Source: `docs/superpowers/plans/2026-12-09-wasbas-p4b-d-onerror.md`, section "Part 0 change requests".
+
+### 17.6 Part C task amendments
+
+- **C2.** `qbAt` lives in `lower/small.go`, and `qbNumText` in `lower/qb_numtext.go`. C2 and C4 each run `npm run test:wasbas` once, which withdraws CR-C2's "no npm" sentence.
+- **C3:**
+  - Error 28 (GOSUB depth) is fatal and not catchable, as every constant raise of 7 or 28 is since P4a-12.
+  - `rt_str_mid_set` takes MaxLen for an omitted length; a negative length raises 5.
+  - SWAP of two TYPE values copies their contents.
+  - `staticArray` applies only in QB files.
+  - `qbPrologue` acts on `Implicit` array symbols only.
+- **C4:**
+  - `rt_qb_asc` returns the UTF-16 unit of a character that is not in code page 437.
+  - `SLEEP n` with n > 0 always waits n seconds; a key does not end it early. E3 documents this in the "Differences from QBasic" appendix.
+  - `INPUT$(n)` raises 5 for n outside 1..32767, and `CLS n` raises 5 for n outside -1..2.
+  - `TestModulesCompile`'s `uses["qb"]` is the "`qb.bas` compiles alone" test.
+- **Coordinator decision on prelude error locations.** An uncaught error raised inside `qb.bas` (`CLS 3`, `STRING$(n, 300)`, `INPUT$(0)`, `COLOR 99`) reports the `qb.bas` statement. That is the P4a rule for every prelude error, and P4b keeps it. Under ON ERROR, the error unwinds to the user's CALL statement as D2 specifies, so ERL and RESUME work on the user's line. E3 documents the uncaught case. Reporting it at the first user frame is a P4c candidate (noted for F/J planning).
+
+### 17.7 Part E (PRINT USING, QB number text, corpus, docs)
+
+| CR | Change | Decision |
+|---|---|---|
+| CR-E1 | `qb.bas` gains `__QbNum`, `__QbUsingErr` and the internal PRINT USING helpers. `__QbUsingErr` returns 0, 5 or 13, and lowering raises that code at the user's statement, so ERL, RESUME and `expect-error` see the PRINT USING line. | accepted |
+| CR-E2 | The PRINT USING rules that §4.6 leaves open are fixed. Comma grouping: a comma only before the point, followed by `#`, `,` or `.`. A single `$` is literal. The field starts, `_` escape and leading zero are defined. The sign rules cover `$$` and a trailing `-`. Overflow prints `%`. Exponent fields: one position holds the sign unless the field has a leading `+` or a trailing sign; the exponent is always `E` with Carets − 2 digits. Inf/NaN print `%` + `Str`. More than 24 positions raises error 5. | accepted |
+| CR-E3 | `__QbNum` takes the digits of `Str(Abs(x))` (shortest round-trip), rounds them half away from zero to 7 (Single) or 16 (Double) significant digits, and prints in plain form without a leading 0, or as `d.dddE±nn`/`D±nn` by the GW-BASIC rule (1E-7 → `.0000001`, 1E-8 → `1E-08`). Known deviation: a tie at the 8th digit of a Single's shortest Double text can differ from QBasic's binary rounding. E3 documents it. | accepted |
+| CR-E4 | Proposed: QB `STR$` keeps the modern text in P4b. | decided otherwise: QB `STR$` gets QBasic text in P4b, through a QB builtin list entry bound to `__QbStr` in `qb.bas` (leading space for values that are not negative, `__QbNum` digits). It is E2's first step. E2 is retitled "QB STR$ and the qbc_ text corpus" and runs `--html-only`, because `builtins.All` changes. |
+
+**E3 split.** The E writer split E3 into three docs-agent tasks, all in batch 7 and in this order:
+- **E3a:** the topics `qb` and `on-error`, `ExpectedNames` + `qbwords.Statements()`, the IDE highlighting, `documentation/wasbas.md` and the agent manual.
+- **E3b:** the handbook reference entries.
+- **E3c:** the appendix entries, `"coverage": "complete"` and the one full handbook build of P4b.
+
+The missing handbook names go from 46 to 21 to 0.
+
+## 18. Dry run
+
+Before execution, every part plan was applied to a scratch copy of main at 24f6ebc54. The copy was a detached worktree checked out with LF line endings. Each batch went through the plan's own steps:
+- File and Edit blocks were applied by a script, exactly as the plans write them.
+- The shell steps were run by hand: locale copies, `-update` goldens and `--html-only`.
+- After each batch: `gofmt -l`, `go vet` and `go test ./internal/wasbas/... -count=1`, the ui guards `go test ./ui -run '(?i)(wasbas|ShippedWebAssetsLoadNothingExternal)'`, and from batch 4 on, `npm run test:wasbas`.
+
+### 18.1 Results
+
+| Batch | Tasks | Result |
+|---|---|---|
+| 1–3 | A1–A4, B0–B3 | green after Part B errata 1 (21 fixes, spliced into the B plan) |
+| 4 ★ | A5, C1–C4 | green after F-A5-1 and F-C4-1; npm 335 cases |
+| 5 ★ | D1, D2 | green after F-D2-1; npm 346 cases |
+| 6 | E1, E2 | green on the first try; npm 370 cases, 2269 runs, 19 demos |
+| 7 | E3a, E3b, E3c | green after F-E3c-1. E3a: topics run, editor unit 24 checks, agent manual tests. E3b: 32 new examples, 21 names missing. E3c: coverage complete, 1354 examples, PDF 1008 pages, `--check` up to date, all manual tests. Close: every wasbas package, the ui guards and npm (370 cases, 2269 runs, 19 demos) |
+
+### 18.2 Fixes the dry run made in the plans
+
+- **Part B errata 1** (21 fixes):
+  - B3 owns the `qb` prelude inclusion;
+  - `format/layout.go` uses `LookupIn(src, false)`;
+  - the B1 Step 17 `-run` pattern becomes `(?i)(TestExpect)/(small_types)`;
+  - comment fixes.
+- **B2 Step 13.** `qb_parse.bas` passes unchanged, so B2 does not edit it and its commit no longer lists it.
+- **F-A5-1.** A5 Step 8's `declSuffix` Old/New text now includes the `qbAt` guard that B2 adds before A5 runs.
+- **F-C4-1.** `qb_rnd_randomize.out` line 4 is `-1 |`: a negative number has no sign space.
+- **F-D2-1.**
+  - Problem: a RESUME NEXT edge into a FOR body bypassed the loop preheader, and the IR verifier reported that a value did not dominate its use (`qb_onerror_resume_next`, `chaos_onerror`, `TestOnErrorUnderTry`).
+  - Fix: `forStmt` keeps the limit, step and direction in `tempVar` SSA variables (CR-D3). No golden changes.
+- **F-D1-1, F-E3a-1, F-E3b-1.** Three commit lines named their `ui/wasbas-manual` files with a placeholder. They now use `$(git status --porcelain --untracked-files=all -- ui/wasbas-manual | cut -c4-)`, as B0 does.
+- **F-B2-2.**
+  - Problem: removing `qb_parse.bas` from the B2 commit had left a `$(git status --porcelain -- | cut -c4-)` with no path. In the shared checkout, that would have committed every dirty file, other sessions' work included.
+  - Fix: the expression is removed.
+- **F-E3a-2.** E3a's edit headers were normalized to ``Edit: `path` ``, the form the applier reads.
+- **F-E3b-2.** The expected example count of E3b Step 11 is 32 higher, as measured, not 38.
+- **F-E3c-1.**
+  - Problem: the full build made a 1008-page PDF. `scripts/wasbas-manual/pdf.mjs` refuses a PDF above 1000 pages (`MAX_PAGES`), so the build failed and `TestFresh` stayed red.
+  - Fix: E3c Step 7 raises `MAX_PAGES` to 1500 before the full build. It is a sanity bound, not a layout rule, and P4c adds more pages.
+- **Part E contract.** The header, the Files list and the contract now match the tasks as written:
+  - the E3 split;
+  - `topics_lang.go` appends `qbTopics`;
+  - the ref files i, m, o, p and `22-errors.md`;
+  - CR-E4 marked as decided otherwise.
+
+### 18.3 Commit checks
+
+- For each checkpoint range, the files the dry run changed equal the union of the tasks' commit lists. The one exception is `sema/coverage_test.go`, which B0 extends and A5 restores.
+- Within each task, every File and Edit target is in that task's own commit.
+- Tasks of different parts in one batch share no commit path, and at most one part per batch uses the porcelain expansion.
+- **Replay.** Every task of every part was applied again from the final plan files onto the checkpoint before its batch. The files the plans write are byte-identical to the tested state: 189 files for batches 1–4, 43 for batch 5, 60 for batch 6 and 27 for batch 7.
+
+### 18.4 Traps for the executor
+
+- `git reset --hard` in a worktree with `core.autocrlf=false` alone checks files out with CRLF, which breaks the ui CSS guard. Use `git -c core.autocrlf=false -c core.eol=lf`. The main checkout is not affected, because nobody resets it.
+- A task that changes `qb.bas` regenerates every `testdata/ir/qb_*` golden (CR-C7).
+- The handbook PDF of E3c is about 34 MB with 1008 pages, and the commit takes it through the porcelain expansion.
