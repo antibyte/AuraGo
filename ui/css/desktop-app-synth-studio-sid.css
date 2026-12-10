@@ -290,3 +290,21 @@
 .ss-sd-player[data-sd-drop="1"] { outline: 2px dashed var(--ss-phosphor-dim); outline-offset: -4px; }
 
 /* ---- plan 6: menus ---- */
+.ss-sd .ss-sd-menu-anchor { position: relative; }
+.ss-sd .ss-sd-menu {
+  position: absolute; z-index: 30; top: calc(100% + 4px); min-width: 232px; max-height: min(60vh, 420px); overflow: auto;
+  display: flex; flex-direction: column; gap: 2px; padding: 4px;
+  background: var(--ss-panel); border: 1px solid var(--ss-border); border-radius: 6px;
+  box-shadow: 0 10px 26px color-mix(in srgb, var(--ss-bg) 70%, transparent);
+}
+.ss-sd .ss-sd-menu[hidden] { display: none; }
+.ss-sd .ss-sd-menu > button {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 7px 10px; text-align: left; cursor: pointer;
+  color: var(--ss-text); background: transparent; border: 0; border-radius: 4px; font: inherit;
+}
+.ss-sd .ss-sd-menu > button b { font-weight: 600; font-size: 12px; letter-spacing: .04em; }
+.ss-sd .ss-sd-menu > button small { font-size: 11px; color: var(--ss-muted); }
+.ss-sd .ss-sd-menu > button:hover,
+.ss-sd .ss-sd-menu > button:focus-visible { background: var(--ss-hover); outline: 1px solid var(--ss-accent); outline-offset: -1px; }
+.ss-sd [data-sd-action="send-arrange"][aria-busy="true"],
+.ss-sd [data-sd-action="pl-send-arrange"][aria-busy="true"] { opacity: .6; cursor: progress; }

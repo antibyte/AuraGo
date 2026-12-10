@@ -2610,10 +2610,114 @@ function p6AppClips() {
   p6assert.ok(render.includes("ensureSid()?.openBytes(bytes, info.clip.name, { view: 'player', subtune: a.subtune })"), 'Edit opens the file in the Player');
 }
 
+// Plan 6: the Send to Arrange payloads, built without DOM by synth-studio-sid-arrange.js.
+async function p6Payloads() {
+  globalThis.SynthStudioSidAbi = globalThis.SynthStudioSidAbi || p6Load('ui/js/desktop/apps/synth-studio-sid-abi.js');
+  const Abi = globalThis.SynthStudioSidAbi;
+  const Arr = p6Load('ui/js/desktop/apps/synth-studio-sid-arrange.js');
+  p6assert.equal(Arr.LIMIT, 128 * 1024, 'the clip file limit is 128 KiB');
+  p6assert.equal(Arr.MAX_MS, 900000, 'clips end at 15 minutes at most');
+  p6assert.equal(Arr.clipLength(900000, 180000, true), 180000, 'a capped editor length falls back to the default');
+  p6assert.equal(Arr.clipLength(900000, 180000, false), 900000, 'the Player keeps a full 15 minutes');
+  p6assert.equal(Arr.clipLength(0, 180000, false), 180000, 'an unknown length uses the default');
+  p6assert.equal(Arr.clipLength(61234.4, 180000, true), 61234, 'a measured length is rounded to ms');
+  p6assert.equal(Arr.clipName('Tune', 2, 5), 'Tune #3', 'several subtunes name the subtune');
+  p6assert.equal(Arr.clipName('Tune', 0, 1), 'Tune', 'a single subtune keeps the plain name');
+  p6assert.equal(Arr.clipName('  ', 0, 1), 'SID', 'an empty name becomes SID');
+
+  const calls = [];
+  const state = { sid: Uint8Array.from([80, 83, 73, 68, 0, 2]), lengthMs: 900000, peak: 0.5, exportError: null };
+  const host = {
+    renderer: () => ({
+      exportSong: async (r) => { calls.push('export:' + r.format + ':' + r.settings.model); if (state.exportError) throw state.exportError; return state.sid; },
+      songLength: async (r) => { calls.push('length:' + r.subtune); return state.lengthMs; },
+      render: async (req) => { calls.push('render:' + req.subtune + ':' + req.skipMs + ':' + req.lengthMs + ':' + req.bytes.length); return { wav: new ArrayBuffer(52), frames: 4410 }; }
+    }),
+    arrangeRequest: (bytes, subtune, start, end) => ({ engine: 'sidplay', bytes, subtune, skipMs: start, lengthMs: end }),
+    audioBufferOfWav: () => ({ numberOfChannels: 2, getChannelData: () => Float32Array.from([0, -state.peak, 0]) })
+  };
+  const model = { serialize: () => Uint8Array.from([71, 84, 83, 53]), subtuneCount: () => 2 };
+  const editor = (extra) => Arr.editorPayload({ host, model, song: { name: 'My Song' }, subtune: 1, settings: { model: 2 }, name: 'My Song', defaultMs: 180000, ...extra });
+
+  let r = await editor();
+  p6assert.deepEqual(calls, ['export:sid:2', 'length:1', 'render:1:0:180000:6'], 'export with the editor settings, measure, then render the exported .sid');
+  p6assert.equal(r.payload.kind, 'sid');
+  p6assert.equal(r.payload.song, state.sid, 'the clip carries the exported .sid');
+  p6assert.deepEqual([r.payload.subtune, r.payload.start, r.payload.end, r.payload.frames, r.payload.name], [1, 0, 180000, 4410, 'My Song #2'], 'subtune, span, frames and name');
+  p6assert.ok(r.payload.buffer, 'the rendered buffer travels with the payload');
+
+  state.lengthMs = 61234;
+  r = await editor({ subtune: 7 });
+  p6assert.deepEqual([r.payload.subtune, r.payload.end], [1, 61234], 'the subtune is clamped and a measured length is kept');
+
+  calls.length = 0;
+  state.sid = new Uint8Array(128 * 1024 + 1);
+  r = await editor();
+  p6assert.deepEqual(r, { error: 'sd_arr_too_large' }, 'a .sid above 128 KiB is refused');
+  p6assert.ok(!calls.some((c) => c.startsWith('render')), 'nothing renders for a refused file');
+  state.sid = Uint8Array.from([80, 83, 73, 68, 0, 2]);
+
+  state.exportError = Object.assign(new Error('relocation failed'), { code: 31, engineCode: -7 });
+  r = await editor();
+  p6assert.deepEqual(r, { error: 'sd_arr_failed', detail: 'relocation failed' }, 'an export failure keeps the relocator message');
+  state.exportError = null;
+
+  state.peak = 0;
+  r = await editor();
+  p6assert.deepEqual(r, { error: 'sd_arr_empty' }, 'silence is not sent');
+  state.peak = 0.5;
+
+  r = await editor({ song: null });
+  p6assert.deepEqual(r, { error: 'sd_arr_no_song' }, 'no song, nothing to send');
+
+  // Player: PSID/RSID only, the known length, the title and subtune in the name.
+  const psid = new Uint8Array(0x7c + 64);
+  psid.set([80, 83, 73, 68, 0, 2]);
+  p6assert.equal(Abi.isSidBytes(psid), true, 'the fixture is a PSID file');
+  const player = (current) => Arr.playerPayload({ host, abi: Abi, current, defaultMs: 180000 });
+  calls.length = 0;
+  r = await player({ bytes: psid, name: 'Folder/Cool Tune.sid', subtune: 2, info: { title: 'Cool Tune', subtunes: 5 }, lengthMs: 61000 });
+  p6assert.deepEqual(calls, ['render:2:0:61000:' + psid.length], 'the Player renders the open file with its length');
+  p6assert.deepEqual([r.payload.kind, r.payload.subtune, r.payload.start, r.payload.end, r.payload.name], ['sid', 2, 0, 61000, 'Cool Tune #3']);
+  p6assert.deepEqual([...r.payload.song], [...psid], 'the clip carries the file bytes');
+  r = await player({ bytes: psid, name: 'x/Untitled Tune.sid', subtune: 0, info: { title: '', subtunes: 1 }, lengthMs: 900000 });
+  p6assert.deepEqual([r.payload.end, r.payload.name], [900000, 'Untitled Tune'], 'a 15-minute length stays; the file stem names a tune without title');
+  r = await player({ bytes: psid, name: 't.sid', subtune: 0, info: { subtunes: 1 }, lengthMs: 0 });
+  p6assert.equal(r.payload.end, 180000, 'an unknown length uses the default');
+  r = await player({ bytes: Uint8Array.from([77, 46, 75, 46]), name: 'a.mod', subtune: 0, info: {}, lengthMs: 1000 });
+  p6assert.deepEqual(r, { error: 'sd_arr_not_sid' }, 'only PSID and RSID files go to Arrange');
+  const big = new Uint8Array(128 * 1024 + 1);
+  big.set([82, 83, 73, 68, 0, 2]);
+  r = await player({ bytes: big, name: 'big.sid', subtune: 0, info: {}, lengthMs: 1000 });
+  p6assert.deepEqual(r, { error: 'sd_arr_too_large' }, 'a file above 128 KiB is refused');
+  r = await player(null);
+  p6assert.deepEqual(r, { error: 'sd_arr_no_song' }, 'no open file, nothing to send');
+}
+
+// Plan 6: the Arrange module is wired into the panel, the bundle and the CSS.
+function p6Wiring() {
+  const panel = p6Text('ui/js/desktop/apps/synth-studio-sid.js');
+  p6assert.ok(panel.includes('SynthStudioSidArrange.create('), 'the panel creates the Arrange module');
+  const bundles = p6Text('scripts/build-ui-bundles.js');
+  const pl = bundles.indexOf("'ui/js/desktop/apps/synth-studio-sid-player.js'");
+  const ar = bundles.indexOf("'ui/js/desktop/apps/synth-studio-sid-arrange.js'");
+  const pn = bundles.indexOf("'ui/js/desktop/apps/synth-studio-sid.js'");
+  p6assert.ok(pl > 0 && ar > pl && pn > ar, 'the Arrange module sits between the Player and the panel in the SID bundle');
+  p6assert.ok(p6Text('ui/js/desktop/bundles/synth-studio-sid.bundle.js').includes('root.SynthStudioSidArrange = api'), 'the SID bundle carries the Arrange module');
+  const css = p6Text('ui/css/desktop-app-synth-studio-sid.css');
+  const at = css.indexOf('/* ---- plan 6: menus ---- */');
+  p6assert.ok(at >= 0 && css.indexOf('.ss-sd .ss-sd-menu {', at) > at, 'the menu CSS lives in the plan 6 section');
+  const src = p6Text('ui/js/desktop/apps/synth-studio-sid-arrange.js');
+  for (const id of ['demos', 'send-arrange', 'pl-send-arrange']) p6assert.ok(src.includes("id: '" + id + "'"), 'toolbar action ' + id);
+  p6assert.ok(src.split('\n').length < 800, 'the Arrange module stays under 800 lines');
+}
+
 async function p6Arrange() {
   p6Keys();
   await p6Host();
   p6AppClips();
+  await p6Payloads();
+  p6Wiring();
 }
 
 async function main() {

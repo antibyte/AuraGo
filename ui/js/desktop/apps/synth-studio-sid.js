@@ -634,6 +634,8 @@
       if (window.SynthStudioSidInstruments && side) instruments = window.SynthStudioSidInstruments.create(viewCtx, side);
       if (window.SynthStudioSidRegs && typeof window.SynthStudioSidRegs.editorTab === 'function') window.SynthStudioSidRegs.editorTab(viewCtx);   // plan 3: the "regs" drawer tab (plan 0 3g)
       if (hasPlayer) modules.player = window.SynthStudioSidPlayer.create(viewCtx, q('[data-sd-viewhost="player"]'));
+      // Plan 6: Demos menu and Send to Arrange (editor and Player); it disposes itself when viewCtx.signal aborts.
+      if (globalThis.SynthStudioSidArrange) globalThis.SynthStudioSidArrange.create(viewCtx, { sendToArrange: o.sendToArrange, player: () => modules.player || null });
       files.onDrop(sd, list => { if (!disposed) openFrom(list).catch(err => console.error(err)); },
           names => { if (!disposed) for (const name of names) say(fmt('sd_err_too_large', { name })); });
       showDrawer(prefs.drawer);
