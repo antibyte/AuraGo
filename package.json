@@ -72,6 +72,7 @@
     "test:chess-figures": "node scripts/test-chess-figures.mjs",
     "test:pinball": "node scripts/test-pinball.mjs",
     "test:wasbas": "node scripts/test-wasbas.mjs",
+    "bench:wasbas": "node scripts/wasbas/bench.mjs",
     "build:wasbas-manual": "node scripts/wasbas-manual/build.mjs",
     "test:wasbas-manual": "node --test \"scripts/wasbas-manual/*.test.mjs\""
   },
