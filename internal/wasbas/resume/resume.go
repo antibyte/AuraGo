@@ -42,7 +42,7 @@ func LowerContext(ctx context.Context, m *ir.Module, o Options) error {
 				return err
 			}
 			if fuelled(f) {
-				insertBackEdgeFuel(m, f)
+				insertLoopFuel(m, f, o.Thin)
 			}
 		}
 	}

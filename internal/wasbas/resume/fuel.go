@@ -1,6 +1,7 @@
 package resume
 
 import (
+	"aurago/internal/wasbas/analysis"
 	"aurago/internal/wasbas/host"
 	"aurago/internal/wasbas/ir"
 )
@@ -56,8 +57,13 @@ func backEdges(f *ir.Func) []edgeRef {
 // fuelCheck fills the empty block c with "fuel.dec; if then slow else to(args)".
 // The slow block calls wb.slice and then continues at to(args).
 func fuelCheck(m *ir.Module, c *ir.Block, to *ir.Block, args []*ir.Value) {
+	fuelCheckWeight(m, c, to, args, fuelWeight)
+}
+
+// fuelCheckWeight is fuelCheck with the fuel weight w > 0: the check pays for w units of work.
+func fuelCheckWeight(m *ir.Module, c *ir.Block, to *ir.Block, args []*ir.Value, w int64) {
 	dec := c.NewValue(ir.OpFuelDec, ir.I32)
-	dec.AuxInt = fuelWeight
+	dec.AuxInt = w
 	slow := c.Func.NewBlock()
 	h := host.Use(m, "wb.slice")
 	sl := slow.NewValue(ir.OpCallHost, ir.Void)
@@ -94,4 +100,96 @@ func insertEntryFuel(m *ir.Module, f *ir.Func) {
 	entry.Term = ir.Terminator{}
 	fuelCheck(m, entry, body, nil)
 	f.ComputePreds()
+}
+
+// fuelThinMax is the largest trip count of a thin loop (P5 Part 0 §6.2).
+const fuelThinMax = 256
+
+// insertLoopFuel places the loop fuel checks of a fuelled function and returns how many it
+// placed. Without thin, in an irreducible function, or when no loop is thin, it is
+// insertBackEdgeFuel. Otherwise (P5 Part 0 §6.2, P5-14):
+//   - a thin loop is an innermost loop without OpCall or OpCallHost whose trip count T is known,
+//     1 <= T <= fuelThinMax; its back edges get no check;
+//   - every other DFS back edge, into header h, gets a check of weight 1 plus the T of every thin
+//     loop whose parent has header h;
+//   - every exit edge of a thin loop without a parent gets a check of weight T.
+//
+// Invariant: every cycle that does not lie inside one thin loop has a checked back edge. In a
+// reducible function the header that dominates a cycle closes it with a DFS back edge, and the
+// cycle lies in the loop of that header; such an edge goes unchecked only when that loop is thin.
+// An exit edge of a loop without a parent is never a back edge, so no edge is split twice.
+// Loops, Trip and the back edges are computed before any block changes.
+func insertLoopFuel(m *ir.Module, f *ir.Func, thin bool) int {
+	if !thin || len(f.Blocks) == 0 {
+		return insertBackEdgeFuel(m, f)
+	}
+	fo := analysis.Loops(f)
+	if fo.Irreducible {
+		return insertBackEdgeFuel(m, f)
+	}
+	thinHeader := map[*ir.Block]bool{}
+	extra := map[*ir.Block]int64{}
+	var exits []edgeRef
+	var exitTrips []int64
+	for _, l := range fo.Loops {
+		t, ok := fuelThinTrips(f, l)
+		if !ok {
+			continue
+		}
+		thinHeader[l.Header] = true
+		if l.Parent != nil {
+			extra[l.Parent.Header] += t
+			continue
+		}
+		for _, e := range l.Exits {
+			exits = append(exits, edgeRef{b: e.From, i: e.Succ})
+			exitTrips = append(exitTrips, t)
+		}
+	}
+	if len(thinHeader) == 0 {
+		return insertBackEdgeFuel(m, f)
+	}
+	n := 0
+	for _, e := range backEdges(f) {
+		h := e.b.Term.Succs[e.i].To
+		if thinHeader[h] {
+			continue
+		}
+		fuelSplit(m, f, e, fuelWeight+extra[h])
+		n++
+	}
+	for i, e := range exits {
+		fuelSplit(m, f, e, exitTrips[i])
+		n++
+	}
+	f.ComputePreds()
+	return n
+}
+
+// fuelThinTrips returns the trip count T of l when l is thin: it has no inner loop, no OpCall or
+// OpCallHost, and analysis.Trip knows 1 <= T <= fuelThinMax.
+func fuelThinTrips(f *ir.Func, l *analysis.Loop) (int64, bool) {
+	if len(l.Children) > 0 {
+		return 0, false
+	}
+	for _, b := range l.Blocks {
+		for _, v := range b.Values {
+			if v.Op == ir.OpCall || v.Op == ir.OpCallHost {
+				return 0, false
+			}
+		}
+	}
+	c, ok := analysis.Trip(f, l)
+	if !ok || c.N < 1 || c.N > fuelThinMax {
+		return 0, false
+	}
+	return c.N, true
+}
+
+// fuelSplit splits edge e with a fuel check of weight w.
+func fuelSplit(m *ir.Module, f *ir.Func, e edgeRef, w int64) {
+	old := e.b.Term.Succs[e.i]
+	c := f.NewBlock()
+	fuelCheckWeight(m, c, old.To, old.Args, w)
+	e.b.Term.Succs[e.i] = ir.Edge{To: c}
 }
