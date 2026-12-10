@@ -4,8 +4,9 @@ package server
 // and store nothing; reference and examples serve data embedded in the binary; the runner page
 // is the document of the sandboxed iframe (wasbas_runner.go). Every route is gated like the other
 // desktop app routes (a session, or a token with desktop:read) and uses the read operation, so a
-// read-only desktop can still check, build and run programs. The handlers pass the request
-// context on, so a client that goes away cancels the compile.
+// read-only desktop can still check, build and run programs. The one exception is PUT
+// /api/wasbas/save (wasbas_save.go), which writes a program's store and is a desktop write. The
+// handlers pass the request context on, so a client that goes away cancels the compile.
 
 import (
 	"encoding/json"
@@ -77,6 +78,7 @@ func registerWasBasRoutes(mux *http.ServeMux, s *Server) {
 	mux.HandleFunc(wasbasExamplesPath+"/", handleWasBasExample(s))
 	mux.HandleFunc(wasbasRunnerPath, handleWasBasRunner(s))
 	mux.HandleFunc(wasbasAssetPath, handleWasBasAsset(s))
+	mux.HandleFunc(wasbasSavePath, handleWasBasSave(s))
 }
 
 // handleWasBasCheck serves POST /api/wasbas/check. The body is {"files":[{"path","text"}],
