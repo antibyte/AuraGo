@@ -300,5 +300,6 @@ End Try
 }
 
 // topics lists every topic in reference order: the P1 to P3 topics of
-// topics.go (coreTopics), then the P4a language topics.
-var topics = append(coreTopics, langTopics...)
+// topics.go (coreTopics), the P4a language topics, then the QB topics of
+// topics_qb.go.
+var topics = append(append(coreTopics, langTopics...), qbTopics...)

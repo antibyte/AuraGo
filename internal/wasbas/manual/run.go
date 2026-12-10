@@ -32,6 +32,7 @@ import (
 	"aurago/internal/wasbas/parser"
 	"aurago/internal/wasbas/prelude"
 	"aurago/internal/wasbas/project"
+	"aurago/internal/wasbas/qbwords"
 	"aurago/internal/wasbas/service"
 	"aurago/internal/wasbas/source"
 )
@@ -353,7 +354,8 @@ func FileSHA256(path string) (string, error) {
 
 // ExpectedNames lists, sorted and lower case, every name the handbook must
 // cover: keywords, builtin names, reference types, diagnostic codes ("wb1020"),
-// runtime errors ("rt9") and the public prelude types and members.
+// runtime errors ("rt9"), the QB statement words (qbwords.Statements, P4b)
+// and the public prelude types and members.
 func ExpectedNames() ([]string, error) {
 	set := map[string]bool{}
 	for _, k := range lexer.Keywords() {
@@ -376,6 +378,9 @@ func ExpectedNames() ([]string, error) {
 	}
 	for _, n := range manualdata.RuntimeErrors {
 		set["rt"+strconv.Itoa(n)] = true
+	}
+	for _, w := range qbwords.Statements() {
+		set[w] = true
 	}
 	names, err := PreludeNames()
 	if err != nil {

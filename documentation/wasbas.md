@@ -219,14 +219,79 @@ P4a adds the modern language: classes, interfaces, enums, lambdas, generics, the
   - lists members after `.`;
   - offers classes, interfaces and enums after `As`;
   - inside a method, also offers the members of its class (not inherited ones).
-- **P4a and P4b** (P4a-2).
+- **P4a, P4b and P4c** (P4a-2, P4b Part 0 §2).
   - P4a is this modern language. It brings the conformance corpus to at least 300 programs (`cls_`, `fn_`, `gen_`, `exc_`) and adds gallery demo 19, Star Garden.
-  - P4b adds the QB dialect:
-    - the small integer types `Byte`, `SByte`, `Short`, `UShort`, `UInteger` and `ULong`;
+  - P4b adds the QB dialect in text mode (see QB dialect below):
+    - the small integer types `Byte`, `SByte`, `Short` and `UShort` (`UInteger` and `ULong` are out of scope);
     - `On Error`/`Resume`/`Erl`, and `RuntimeError.Line` and `.File`;
-    - `PLAY`, `DRAW`, `PAINT`, `SCREEN` modes and `PRINT USING`;
-    - storage-backed `OPEN`;
-    - a 30-program QB corpus, and at least 400 conformance programs.
+    - `PRINT USING`;
+    - at least 350 conformance programs, 40 of them `qb_`, and at least 15 `qbc_` programs.
+  - P4c adds `SCREEN` modes, `PLAY`, `DRAW`, `PAINT`, storage-backed `OPEN`, gallery demo 20, at least 30 `qbc_` programs and at least 400 conformance programs.
+
+### QB dialect (P4b)
+
+P4b adds the QB dialect: QBasic programs in text mode. The reference topics `qb` and `on-error` and the handbook describe it for programmers; this section covers how it is built. P4c adds graphics, sound and files.
+
+- **Choosing the dialect.**
+  - `source.DetectDialect` reads line 1 of each file: `'$DIALECT: QB`, `MODERN` or `DEFAULT` in any case, after a byte order mark and blanks. A file without the line takes `"dialect"` from `wasbas.json`; the default is modern. `'$DIALECT` on a later line is WB1034.
+  - Every module has its own dialect (`Module.Dialect`, `Program.QBFiles`), so a modern file can import a QB file.
+- **Front end.**
+  - `lexer/qb.go` reads `&` as a name suffix, unquoted `DATA` items, and `TRUE` and `FALSE` as plain names.
+  - `parser/qb_stmt.go` and `parser/qb_decl.go` parse the QB statements and declarations (Part 0 §4.2 to §4.6). The nodes are in `ast/qb.go`.
+  - A modern file that uses a QB form (GoSub, On ... GoTo, On Error, Option Base, the `%` suffix) gets WB4004.
+  - The formatter returns a QB file unchanged.
+- **`qbwords`.**
+  - It lists the QBasic words that WasBas rejects, each with its code:
+    - WB4101 for memory and ports;
+    - WB4103 for DOS and system words;
+    - WB4104 for event trapping;
+    - WB4107 for multi-line `DEF FN`;
+    - WB4108 for the printer;
+    - WB4001 for the statements that P4c brings.
+  - The parser checks statement keys. Sema checks names before it creates an implicit variable.
+  - `qbwords.Statements()` lists the supported statement words. `manual.ExpectedNames` adds them to the handbook's coverage.
+- **Sema** (`sema/qb_*.go`).
+  - **Names.** `%` is Short, `&` Integer, `!` Single, `#` Double and `$` String. Other names take the type of their DEF letter range, else Single.
+    - A declared type wins, and a different suffix is WB2017.
+    - Arrays and scalars share one namespace (WB4106).
+    - An array used without `DIM` gets the bounds `OPTION BASE` to 10. Another `OPTION BASE` value in the same file is WB1033.
+  - **Scope.** A SUB or FUNCTION sees module variables only through `DIM SHARED`, `COMMON` or its own `SHARED`; `SHARED` at module level is WB2134. A one-line `DEF FN` sees all module variables.
+    - Option Explicit is off in QB files, and parameters are ByRef.
+  - **Numbers.**
+    - An integer literal is Short when it fits, else Integer, else Double. A float literal with at most 7 significant digits is Single.
+    - `/` and `^` give Single unless a Double takes part. Comparisons give Short -1 or 0.
+    - `CInt` gives Short and `CLng` Integer.
+  - **Checked.** A program that contains a QB file runs with `Option Checked On` in every module, unless the entry file says `Option Checked Off`. Overflow raises 6.
+  - **Builtins.**
+    - `Builtin.QB` is the overload list a QB file uses instead of `Overloads`. `QBOnly` hides `Erl` from modern files.
+    - `BindPrelude` binds an overload to a procedure of the `qb` prelude module (`prelude/qb.bas`): `STR$`, `STRING$`, `INPUT$`, `SLEEP`, `CLS`, `LOCATE` and `COLOR`.
+    - `CHR$` and `ASC` use code page 437. `RND` and `RANDOMIZE` use the QBasic generator (`rtlib/qbrnd.go`).
+- **Small integers.** `Byte`, `SByte`, `Short` and `UShort` work in both dialects.
+  - They live in i32, always normalized. Narrowing reuses `OpCheckNarrow`/`OpTestNarrow` with new range codes, so there is no new IR op and no new wasm feature.
+  - `CByte`, `CSByte`, `CShort` and `CUShort` raise 6 out of range.
+- **Back end.**
+  - **GOSUB** (`lower/qb_gosub.go`). Each procedure keeps its own return stack in two SSA variables: an i32 array and its size.
+    - GOSUB pushes a continuation id. RETURN pops it and switches over the continuation blocks.
+    - RETURN with an empty stack raises 3, and a full stack of 65536 entries raises 28.
+    - `ON n` with n outside 0..255 raises 5. 0 and n above the label count fall through.
+  - **ON ERROR** (`lower/onerror.go`, Part 0 §7.3). A program with ON ERROR is catchable and uses the P4a software unwinding.
+    - In a procedure with ON ERROR, each statement is a site. A raise passes the site index and ERL (`$wb_erl`) to the procedure's dispatcher.
+    - The dispatcher enters the armed handler, continues after the statement (ON ERROR RESUME NEXT), or unwinds to the caller.
+    - RESUME and RESUME NEXT switch on the failing site.
+    - ON ERROR GOTO 0 inside a handler passes the error to the caller, or to `$wb_uncaught` in `$main`.
+  - **Statement tables** (`lower/stmtlines.go`). When the program reads `RuntimeError.Line` or `.File` (`Program.StmtLines`), they look the statement id up in the generated `$rt_stmt_line` and `$rt_stmt_file`. Otherwise they are 0 and "".
+  - **Number text** (`lower/qb_numtext.go`). PRINT, WRITE and `STR$` of a Single or Double use `__QbNum(x, digits)` with 7 or 16 digits: no 0 before the point, and the E or D form outside the fixed range.
+    - PRINT adds the sign space and a trailing space. WRITE adds neither.
+  - **PRINT USING** (`lower/qb_using.go`). The call order is `__QbUsingStart`, then per item `__QbUsingErr` and `__QbUsingNum` or `__QbUsingStr`, then `__QbUsingEnd`.
+    - A wrong item kind raises 13 and a format without a field raises 5, both at the user's statement.
+  - **Errors in the qb prelude.** An error raised inside a `qb` prelude procedure (`CLS 3`, `COLOR 99`) that nobody handles reports the prelude statement. ON ERROR handlers see the user's line in ERL and RESUME.
+- **Tests.**
+  - Conformance groups: `qb_` (at least 40), `qbc_` (at least 15 classic-style programs, up to 200 lines each) and `num_small_`.
+  - Parse goldens `testdata/parse/qb_stmt` and `qb_decl`.
+  - Sema cases `testdata/sema/qb_*.bas` and `small_types.bas`.
+  - IR goldens `testdata/ir/qb_small`, `qb_gosub` and `qb_onerror`.
+  - `testdata/l2/chaos_onerror.bas` under `TestChaosAgainstL0`, and `TestOnErrorUnderTry` (`internal/wasbas/resume`).
+- **IDE.** `wasbas-lang.js` highlights the QB statement words as keywords when line 1 of the file is `'$DIALECT: QB`. A project-wide `"dialect": "qb"` does not reach the tokenizer.
 
 ### Number formatting
 

@@ -3,7 +3,8 @@
 // - a StreamLanguage tokenizer that follows the P1 lexer (internal/wasbas/lexer): "'" and Rem comments, "'''" doc
 //   comments, '$ metacommands at the start of a line, /' ... '/ block comments, strings with "" escapes, &H/&O/&B and
 //   decimal numbers with their suffixes, labels; keyword, type and builtin names come from the reference document
-//   (§4.4) and match without regard to case;
+//   (§4.4) and match without regard to case; in a file whose line 1 is '$DIALECT: QB, the QB statement words
+//   (QB_WORDS, P4b §11) are keywords too;
 // - an indentation service and a fold service that follow the formatter's block rules (§4.3), with the P4a blocks
 //   (Class, Interface, Enum, Property with Get/Set, Operator, Try/Catch/Finally, For Each, multi-line lambdas);
 // - the language data for toggleComment ("'"), closeBrackets and indentOnInput.
@@ -30,6 +31,12 @@
     const DEFINING = new Set(['sub', 'function', 'type', 'class', 'interface', 'enum', 'property', 'operator']);
     const NOT_DEFINING_AFTER = new Set(['end', 'exit', 'continue']);
     const INDENT_ON_INPUT = /^\s*(?:end\s+(?:if|select|sub|function|type|class|interface|enum|property|get|set|operator|try)|next|loop|wend|else|elseif|case|catch|finally|get|set)$/i;
+    // The QB statement words of qbwords.Statements (P4b §4.1). They are keywords only in a file whose line 1 is the
+    // '$DIALECT: QB metacommand (source.DetectDialect); a project-wide "dialect": "qb" does not reach the tokenizer.
+    const QB_WORDS = new Set(['resume', 'error', 'defint', 'deflng', 'defsng', 'defdbl', 'defstr', 'def', 'declare',
+        'common', 'swap', 'mid$', 'write', 'system', 'key']);
+    const QB_DIALECT_RE = /^[ \t]*' *\$dialect[ \t]*:[ \t]*qb[ \t]*$/i;
+    const BOM = String.fromCodePoint(0xFEFF);
 
     function list(value) {
         return Array.isArray(value) ? value : [];
@@ -115,6 +122,12 @@
         let suffixed = '';
         const next = stream.peek();
         if (next === '$' || next === '%' || next === '!' || next === '#') suffixed = lower + stream.next();
+        // MID$ is the QB statement only at the start of a statement; elsewhere it is the function.
+        if (state.qb && !state.afterDot && QB_WORDS.has(suffixed || lower) && (atStart || suffixed !== 'mid$')) {
+            settle(state);
+            state.prev = lower;
+            return 'keyword';
+        }
         let style = 'variableName';
         if (state.afterDot) style = 'propertyName';
         else if (state.defNext) style = 'variableName.definition';
@@ -128,6 +141,11 @@
 
     function readToken(stream, state, words) {
         if (stream.sol()) {
+            state.line++;
+            if (state.line === 1) {
+                const text = stream.string;
+                state.qb = QB_DIALECT_RE.test(text.startsWith(BOM) ? text.slice(1) : text);
+            }
             state.lineStart = !state.cont && state.paren === 0;
             state.cont = false;
             state.afterDot = false;
@@ -200,7 +218,9 @@
         const words = wordSets(reference);
         return {
             name: 'wasbas',
-            startState: () => ({ inBlock: false, lineStart: true, cont: false, paren: 0, afterDot: false, defNext: false, prev: '' }),
+            startState: () => ({ inBlock: false, lineStart: true, cont: false, paren: 0, afterDot: false, defNext: false, prev: '', line: 0, qb: false }),
+            // CodeMirror calls blankLine instead of token for an empty line; counting it keeps line 1 exact.
+            blankLine: (state) => { state.line++; },
             token: (stream, state) => readToken(stream, state, words),
             languageData: {
                 commentTokens: { line: "'" },

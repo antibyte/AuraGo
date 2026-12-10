@@ -65,7 +65,7 @@ With `code`, `path` only names the file (its base name, for example `game.bas`) 
 
 WasBas follows QBasic with a few modern additions:
 - **Declarations:** `Dim`, `Const`, `Static`, `ReDim` (with `Preserve`), `Erase`, `Type ... End Type`.
-- **Types:** `Integer`, `Long`, `Single`, `Double`, `Boolean`, `String`.
+- **Types:** `Integer`, `Long`, `Single`, `Double`, `Boolean`, `String`, and the small integers `Byte`, `SByte`, `Short` and `UShort` (convert with `CByte`, `CSByte`, `CShort`, `CUShort`; out of range raises error 6).
 - **Option Explicit is on:** declare every variable with `Dim`. An undeclared name is WB2001.
 - **Procedures:** `Sub` and `Function` with `ByVal`, `ByRef` and `Optional`; `Exit Sub`, `Exit Function`.
 - **Control flow:**
@@ -108,9 +108,23 @@ WasBas follows QBasic with a few modern additions:
   - Read the error with `e.Message`, `Err.Number` and `Err.Description` (read-only).
 - **Graphics, input and sound:** see the next section.
 
-When unsure whether a statement or builtin exists, ask `docs`. Its topics include `graphics`, `game-loop`, `sound`, `classes`, `properties`, `enums`, `lambdas`, `generics`, `for-each` and `exceptions`.
+When unsure whether a statement or builtin exists, ask `docs`. Its topics include `graphics`, `game-loop`, `sound`, `classes`, `properties`, `enums`, `lambdas`, `generics`, `for-each`, `exceptions`, `qb` and `on-error`.
 
 An uncaught runtime error stops the program; inside `Try` it is a `RuntimeError` with `Number` and `Message`, and any other uncaught exception ends the run with error 1000. Integer division `\` by zero raises error 11, while `/` by zero gives infinity. Positive numbers print with a leading space (`Print "n ="; 5` prints `n = 5`).
+
+## QB dialect
+
+Put `'$DIALECT: QB` on line 1 to write classic QBasic, or set `"dialect": "qb"` in `wasbas.json`. In a QB file:
+- Suffixes give types: `%` INTEGER (16-bit), `&` LONG (32-bit), `!` SINGLE, `#` DOUBLE, `$` STRING. `DEFINT A-Z` and the other DEF statements set the default (else SINGLE). `DIM` is optional and Option Explicit is off.
+- `GOSUB`/`RETURN`, `ON n GOTO`/`GOSUB`, line numbers as labels, one-line `DEF FN`, `SWAP`, the `MID$` statement, `WRITE`, `PRINT USING`, unquoted `DATA`, `DIM SHARED`/`SHARED`/`COMMON`, `DECLARE`, `OPTION BASE` and `STRING * n`.
+- `ON ERROR GOTO label` with `ERR`, `ERL`, `RESUME`, `RESUME NEXT` and `ERROR n`.
+- Numbers print QBasic style: a space before and after, no 0 before the point (`.5`), 7 digits for SINGLE. `STR$` keeps the sign space. Overflow raises error 6. `SLEEP n` waits n seconds.
+- Not in this version: `SCREEN`, `PSET`, `PLAY`, `OPEN` and the other graphics, sound and file statements (WB4001). Hardware, DOS, event trapping and `LPRINT` are WB4101 to WB4108.
+- The formatter leaves QB files as they are.
+
+```json
+{"action": "wasbas", "operation": "run", "code": "'$DIALECT: QB\nDEFINT A-Z\nFOR i = 1 TO 3\n    GOSUB Show\nNEXT\nEND\nShow:\nPRINT USING \"Item ## of 3\"; i\nRETURN\n"}
+```
 
 ## Graphics, input and sound
 

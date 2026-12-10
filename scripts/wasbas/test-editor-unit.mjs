@@ -208,6 +208,16 @@ check('tokenizer: a continued line has no label', () => {
   assert.deepEqual(tokens(PARSER, ['Print 1 + _', '10']), ['keyword:Print', 'number:1', 'operator:+', 'meta:_', 'number:10']);
 });
 
+check('tokenizer: QB statement words are keywords only in a QB file', () => {
+  assert.deepEqual(tokens(PARSER, ["'$DIALECT: QB", 'SWAP a, b', 'MID$(s, 1) = x$', 'RESUME NEXT']), [
+    "meta:'$DIALECT: QB",
+    'keyword:SWAP', 'variableName:a', 'punctuation:,', 'variableName:b',
+    'keyword:MID$', 'paren:(', 'variableName:s', 'punctuation:,', 'number:1', 'paren:)', 'operator:=', 'variableName:x$',
+    'keyword:RESUME', 'keyword:NEXT',
+  ]);
+  assert.deepEqual(tokens(PARSER, ['SWAP a, b']), ['variableName:SWAP', 'variableName:a', 'punctuation:,', 'variableName:b']);
+});
+
 check('wordSets keep identifier-like builtin names only', () => {
   const words = L.wordSets(REF);
   assert.ok(words.builtins.has('mid') && words.builtins.has('mid$') && words.builtins.has('print'));

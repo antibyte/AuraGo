@@ -184,7 +184,7 @@ func TestJSONPerLanguageAndETag(t *testing.T) {
 
 func TestTopics(t *testing.T) {
 	want := []string{"program", "comments", "types", "dim", "const", "arrays", "type-blocks", "operators", "strings", "if", "select", "for", "do", "while", "exit-continue", "goto", "procedures", "data", "graphics", "game-loop", "sound",
-		"classes", "properties", "enums", "lambdas", "generics", "for-each", "exceptions"}
+		"classes", "properties", "enums", "lambdas", "generics", "for-each", "exceptions", "qb", "on-error"}
 	if len(topics) != len(want) {
 		t.Fatalf("%d topics, want %d", len(topics), len(want))
 	}
