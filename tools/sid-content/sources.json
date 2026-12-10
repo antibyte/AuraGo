@@ -67,6 +67,7 @@
       {"path":"/MUSICIANS/A/A-Man/Phat_Frog_2SID.sid","bytes":10649,"sha256":"79c5d9067feb12a815e91d38fcf2fe988f9ed842caf6ed006fb7b856bfa5da7b"},
       {"path":"/MUSICIANS/H/Hubbard_Rob/Crazy_Comets.sid","bytes":4494,"sha256":"1666b2d22866794f2a0bf78e017664349f0a00e4ffd815b5ae1247c34670a3d3"},
       {"path":"/MUSICIANS/H/Hubbard_Rob/International_Karate.sid","bytes":4734,"sha256":"4f0aabdc89fa6317b080f1ed5e7af9eae1f06d3a07bd8b768a3210b5404bd456"}
-    ]
+    ],
+    "indexSha256": "ef2a3e1d80b6da37662fe40f33a174096d9af446779c1d45d9d74d69f678a282"
   }
 }

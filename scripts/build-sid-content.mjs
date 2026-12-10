@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
+import { pathToFileURL } from 'node:url';
 import { ROOT, Model, sha256 } from './sid-demos/lib.mjs';
 
 const SOURCES = path.join(ROOT, 'tools/sid-content/sources.json');
@@ -25,6 +26,8 @@ const ROLES = { rsid: 2, basic: 1, '2sid': 1 };
 const USER_AGENT = 'AuraGo-build-sid-content';
 const SCAN_LIMIT = 400;
 const DOWNLOAD_GAP_MS = 250;
+const ROM_CAP = 8 * 1024;
+const DOC_CAP = 16 * 1024 * 1024;
 const DOCS = [['songlengths', 'Songlengths.md5'], ['stil', 'STIL.txt']];
 
 const md5 = (b) => createHash('md5').update(b).digest('hex');
@@ -35,7 +38,21 @@ const readText = (file) => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 function fail(message) { throw new Error(message); }
 
 // ---- sources.json ---------------------------------------------------------------------------
-function readSources() { return JSON.parse(fs.readFileSync(SOURCES, 'utf8')); }
+// An HVSC path is absolute, uses "/" only and has no empty, "." or ".." segment.
+export function pathProblem(p) {
+  if (typeof p !== 'string' || !p.startsWith('/')) return 'must start with /';
+  if (p.includes('\\')) return 'must not contain a backslash';
+  if (p.slice(1).split('/').some((seg) => seg === '' || seg === '.' || seg === '..')) return 'has an empty, . or .. segment';
+  return null;
+}
+export function readSources() {
+  const src = JSON.parse(fs.readFileSync(SOURCES, 'utf8'));
+  for (const e of [...src.hvsc.documents, ...src.hvsc.tunes]) {
+      const bad = pathProblem(e.path);
+      if (bad) fail('sources.json: path ' + JSON.stringify(e.path) + ' ' + bad);
+  }
+  return src;
+}
 function sourcesText(src) {
   const list = (items) => items.map((o) => '      ' + JSON.stringify(o)).join(',\n');
   const r = src.roms;
@@ -52,22 +69,35 @@ function sourcesText(src) {
       + '    "release": ' + JSON.stringify(h.release) + ',\n'
       + '    "base": ' + JSON.stringify(h.base) + ',\n'
       + '    "documents": [\n' + list(h.documents) + '\n    ],\n'
-      + '    "tunes": [\n' + list(h.tunes) + '\n    ]\n'
+      + '    "tunes": [\n' + list(h.tunes) + '\n    ]' + (h.indexSha256 ? ',\n    "indexSha256": ' + JSON.stringify(h.indexSha256) : '') + '\n'
       + '  }\n'
       + '}\n';
 }
-function writeSources(src) { fs.writeFileSync(SOURCES, sourcesText(src)); }
+export function writeSources(src) { fs.writeFileSync(SOURCES, sourcesText(src)); }
 const docOf = (hvsc, name) => hvsc.documents.find((d) => d.path.endsWith('/' + name)) || fail('sources.json has no ' + name);
 
 // ---- downloads ------------------------------------------------------------------------------
 let lastDownload = 0;
-async function download(url) {
+// Redirects are never followed (a pin must not trust another host); the body is capped while it is read.
+async function download(url, cap) {
   const wait = lastDownload + DOWNLOAD_GAP_MS - Date.now();
   if (wait > 0) await sleep(wait);
   lastDownload = Date.now();
-  const res = await fetch(url, { headers: { 'User-Agent': USER_AGENT }, redirect: 'follow' });
+  const res = await fetch(url, { headers: { 'User-Agent': USER_AGENT }, redirect: 'manual' });
+  if (res.type === 'opaqueredirect' || (res.status >= 300 && res.status < 400)) fail('download refused: redirect (HTTP ' + res.status + ') ' + url);
   if (!res.ok) fail('download failed: HTTP ' + res.status + ' ' + url);
-  return Buffer.from(await res.arrayBuffer());
+  const declared = Number(res.headers.get('content-length'));
+  if (declared > cap) { await res.body?.cancel(); fail(url + ': content-length ' + declared + ' is over the ' + cap + ' byte cap'); }
+  const chunks = [];
+  let total = 0;
+  if (res.body) {
+      for await (const chunk of res.body) {
+          total += chunk.length;
+          if (total > cap) { await res.body.cancel().catch(() => {}); fail(url + ': body is over the ' + cap + ' byte cap'); }
+          chunks.push(chunk);
+      }
+  }
+  return Buffer.concat(chunks);
 }
 
 function writeAtomic(file, bytes) {
@@ -77,23 +107,25 @@ function writeAtomic(file, bytes) {
 }
 
 // A cached file with the right hash is used as is; otherwise it is fetched and must match the pin.
-async function fetchVerified(url, sha, bytes, dest) {
+async function fetchVerified(url, sha, bytes, dest, fallbackCap) {
   if (fs.existsSync(dest)) {
       const have = fs.readFileSync(dest);
       if (sha256(have) === sha) return have;
   }
-  const got = await download(url);
+  const got = await download(url, bytes || fallbackCap);
   if (bytes && got.length !== bytes) fail(url + ': ' + got.length + ' bytes, pinned ' + bytes);
   if (sha256(got) !== sha) fail(url + ': sha256 ' + sha256(got) + ', pinned ' + sha);
   writeAtomic(dest, got);
   return got;
 }
 
+const hvscCap = (entry) => (entry.path.startsWith('/DOCUMENTS/') ? DOC_CAP : MAX_TUNE_BYTES);
+
 // mode 'pin' fills an empty pin from the network; 'build' needs the pin; 'offline' reads the cache.
 async function obtain(url, entry, dest, mode) {
   if (!entry.sha256) {
       if (mode !== 'pin') fail(entry.path + ': no sha256 pinned; run node scripts/build-sid-content.mjs --pin');
-      const got = await download(url);
+      const got = await download(url, hvscCap(entry));
       writeAtomic(dest, got);
       entry.bytes = got.length;
       entry.sha256 = sha256(got);
@@ -104,7 +136,7 @@ async function obtain(url, entry, dest, mode) {
       const have = fs.readFileSync(dest);
       return sha256(have) === entry.sha256 ? have : null;
   }
-  return fetchVerified(url, entry.sha256, entry.bytes, dest);
+  return fetchVerified(url, entry.sha256, entry.bytes, dest, hvscCap(entry));
 }
 
 const romUrl = (roms, f) => roms.raw + roms.commit + '/' + f.path;
@@ -144,7 +176,7 @@ function romNotice(roms) {
 async function buildRoms(roms) {
   fs.mkdirSync(ROM_DIR, { recursive: true });
   for (const f of roms.files) {
-      const buf = await fetchVerified(romUrl(roms, f), f.sha256, f.bytes, romCache(f));
+      const buf = await fetchVerified(romUrl(roms, f), f.sha256, f.bytes, romCache(f), ROM_CAP);
       const bad = romProblem(f.out, buf);
       if (bad) fail(f.path + ': ' + bad);
       fs.writeFileSync(path.join(ROM_DIR, f.out), buf);
@@ -342,11 +374,13 @@ function removeUnlisted(dir, want) {
 }
 
 // ---- modes ----------------------------------------------------------------------------------
-async function buildHvsc(hvsc) {
+async function buildHvsc(src) {
+  const hvsc = src.hvsc;
   const docs = await networkDocuments(hvsc, 'build');
   releaseCheck(hvsc, docs);
   const items = [];
   for (const entry of hvsc.tunes) {
+      if (!docs.md5ByPath.has(entry.path)) fail(entry.path + ': not listed in Songlengths.md5');
       const buf = await obtain(hvscUrl(hvsc, entry.path), entry, hvscCache(entry.path), 'build');
       items.push({ rec: tuneRecord(entry, buf, docs), buf });
   }
@@ -355,16 +389,29 @@ async function buildHvsc(hvsc) {
   fs.mkdirSync(HVSC_DIR, { recursive: true });
   for (const { rec, buf } of items) fs.writeFileSync(path.join(HVSC_DIR, rec.file), buf);
   const index = makeIndex(hvsc, items.map((i) => i.rec));
-  fs.writeFileSync(path.join(HVSC_DIR, 'index.json'), indexText(index));
+  const text = indexText(index);
+  fs.writeFileSync(path.join(HVSC_DIR, 'index.json'), text);
+  hvsc.indexSha256 = sha256(Buffer.from(text));
+  writeSources(src);
   fs.writeFileSync(path.join(HVSC_DIR, 'NOTICE.txt'), hvscNotice(index));
   removeUnlisted(HVSC_DIR, new Set(['index.json', 'NOTICE.txt', ...items.map((i) => i.rec.file)]));
   console.log('hvsc: wrote ' + items.length + ' tunes');
+}
+
+// The committed index.json must be the file the build wrote; this is the only offline anchor for the
+// lengths and STIL it carries when the HVSC documents are not cached.
+export function indexHashProblem(hvsc, bytes) {
+  if (!hvsc.indexSha256) return 'sources.json has no hvsc.indexSha256; run node scripts/build-sid-content.mjs once';
+  if (sha256(bytes) !== hvsc.indexSha256) return 'index.json does not match hvsc.indexSha256 in sources.json';
+  return null;
 }
 
 function checkHvsc(hvsc, problems) {
   const start = problems.length;
   const indexFile = path.join(HVSC_DIR, 'index.json');
   if (!fs.existsSync(indexFile)) { problems.push(rel(indexFile) + ' is missing'); return; }
+  const hashBad = indexHashProblem(hvsc, fs.readFileSync(indexFile));
+  if (hashBad) problems.push(hashBad);
   const text = readText(indexFile);
   const index = JSON.parse(text);
   const docs = offlineDocuments(hvsc);
@@ -426,8 +473,8 @@ function candidates(docs, wanted) {
 async function pin(src) {
   const hvsc = src.hvsc;
   const docs = await networkDocuments(hvsc, 'pin');
-  writeSources(src);
   releaseCheck(hvsc, docs);
+  writeSources(src);
   const missing = hvsc.tunes.filter((t) => !docs.md5ByPath.has(t.path));
   if (missing.length) {
       for (const t of missing) {
@@ -500,11 +547,11 @@ async function scan(src, role) {
 
 async function build(src, part) {
   if (part !== 'hvsc') await buildRoms(src.roms);
-  if (part !== 'roms') await buildHvsc(src.hvsc);
+  if (part !== 'roms') await buildHvsc(src);
   console.log('build-sid-content: build done');
 }
 
-async function main() {
+export async function main() {
   const args = process.argv.slice(2);
   const value = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : null; };
   const part = value('--part');
@@ -516,7 +563,10 @@ async function main() {
   return build(src, part);
 }
 
-main().catch((err) => {
-  console.error('build-sid-content: ' + ((err && err.message) || err));
-  process.exit(1);
-});
+// Importing the file (tests) must not run it.
+if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url) {
+  main().catch((err) => {
+      console.error('build-sid-content: ' + ((err && err.message) || err));
+      process.exit(1);
+  });
+}

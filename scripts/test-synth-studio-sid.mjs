@@ -2246,6 +2246,24 @@ async function p5Hvsc() {
   console.log('p5 hvsc ok');
 }
 
+// The content script is importable without running: its offline index check and path rules.
+async function p5ContentScript() {
+  const { lib, assert, fs, path } = await p5Env();
+  const mod = await import(new URL('./build-sid-content.mjs', import.meta.url).href);
+  const src = mod.readSources();
+  const bytes = fs.readFileSync(path.join(lib.ROOT, lib.VENDOR, 'hvsc', 'index.json'));
+  assert.equal(mod.indexHashProblem(src.hvsc, bytes), null);
+  const tampered = Buffer.from(bytes.toString('utf8').replace('"lengths":[', '"lengths":[1,'));
+  assert.notDeepEqual(tampered, bytes);
+  assert.match(mod.indexHashProblem(src.hvsc, tampered), /does not match/);
+  assert.match(mod.indexHashProblem({ ...src.hvsc, indexSha256: undefined }, bytes), /run node scripts\/build-sid-content\.mjs/);
+  for (const bad of ['MUSICIANS/x.sid', '/MUSICIANS//x.sid', '/MUSICIANS/./x.sid', '/MUSICIANS/../x.sid', '/MUSICIANS\\x.sid', '/MUSICIANS/x/']) {
+      assert.ok(mod.pathProblem(bad), bad);
+  }
+  assert.equal(mod.pathProblem('/MUSICIANS/H/Hubbard_Rob/Commando.sid'), null);
+  console.log('p5 content script ok');
+}
+
 async function p5DemoLib() {
   const { lib, assert } = await p5Env();
   // Meter: a 1 kHz sine at -23 dBFS peak on both channels reads -23 LUFS and -23 dBTP.
@@ -2260,6 +2278,37 @@ async function p5DemoLib() {
   const m = lib.measureWav(wav);
   assert.ok(Math.abs(m.lufs + 23) <= 0.2, 'sine loudness ' + m.lufs);
   assert.ok(Math.abs(m.truePeak + 23) <= 0.2, 'sine true peak ' + m.truePeak);
+  // Gating: a loud burst, a quiet tail above the absolute gate but over 10 LU below the burst, and
+  // near-silence below -70 LUFS must read like the burst alone (absolute and relative gate).
+  const tone = (db, seconds) => {
+      const count = seconds * lib.RATE;
+      const w = Buffer.alloc(44 + count * 4);
+      const a = Math.pow(10, db / 20);
+      for (let i = 0; i < count; i++) {
+          const v = Math.round(a * Math.sin(2 * Math.PI * 1000 * i / lib.RATE) * 32767);
+          w.writeInt16LE(v, 44 + 4 * i);
+          w.writeInt16LE(v, 46 + 4 * i);
+      }
+      return w;
+  };
+  const burst = tone(-20, 20);
+  const mixed = Buffer.concat([burst, tone(-55, 10).subarray(44), tone(-85, 20).subarray(44)]);
+  const burstOnly = lib.measureWav(burst).lufs;
+  const gated = lib.measureWav(mixed).lufs;
+  assert.ok(burstOnly > -70 && burstOnly < -10, 'burst loudness ' + burstOnly);
+  assert.ok(Math.abs(gated - burstOnly) <= 0.1, 'gated loudness ' + gated + ' vs burst ' + burstOnly);
+  // True peak: fs/4 at a 45 degree phase has sample peak -3 dBFS but its waveform reaches 0 dBFS.
+  const quarter = Buffer.alloc(44 + 4096 * 4);
+  for (let i = 0; i < 4096; i++) {
+      const v = Math.round(Math.sin(Math.PI / 2 * i + Math.PI / 4) * 32767);
+      quarter.writeInt16LE(v, 44 + 4 * i);
+      quarter.writeInt16LE(v, 46 + 4 * i);
+  }
+  const samplePeakDb = 20 * Math.log10(lib.peakOfWav(quarter) / 32768);
+  const q = lib.measureWav(quarter);
+  assert.ok(Math.abs(samplePeakDb + 3) <= 0.1, 'fs/4 sample peak ' + samplePeakDb);
+  assert.ok(Math.abs(q.truePeak) <= 0.5, 'fs/4 true peak ' + q.truePeak);
+  assert.ok(q.truePeak > samplePeakDb + 2, 'true peak ' + q.truePeak + ' not above sample peak ' + samplePeakDb);
   // Notation.
   assert.equal(lib.noteByte('C-0'), 0x60);
   assert.equal(lib.noteByte('A-4'), 0x60 + 57);
@@ -2386,6 +2435,7 @@ async function p5Content() {
   await p5Pipeline();
   await p5Roms();
   await p5Hvsc();
+  await p5ContentScript();
   await p5DemoLib();
   await p5DemoSpecs();
   await p5Demos();
