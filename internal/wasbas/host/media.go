@@ -69,6 +69,7 @@ type Media struct {
 	seen    map[string]bool
 
 	log cmdLog
+	qb  qbState
 }
 
 // NewMedia returns the start state of section 7: a 640x360 screen that is not

@@ -10,7 +10,7 @@ import (
 
 // wasbasFrozenRunnerPage is the runner markup of Part 0 section 6.1; ORIGIN stands for the
 // escaped origin.
-const wasbasFrozenRunnerPage = `<!doctype html><html lang="en" data-wb-parent="ORIGIN"><head><meta charset="utf-8"><title>WasBas</title><link rel="stylesheet" href="ORIGIN/css/wasbas-runner.css"><script src="ORIGIN/js/wasbas/runtime/core.js"></script><script src="ORIGIN/js/wasbas/runtime/console.js"></script><script src="ORIGIN/js/wasbas/runtime/gfx2d.js"></script><script src="ORIGIN/js/wasbas/runtime/input.js"></script><script src="ORIGIN/js/wasbas/runtime/audio.js"></script><script src="ORIGIN/js/wasbas/runtime/screen-view.js"></script><script src="ORIGIN/js/wasbas/runtime/runner.js"></script></head><body><div id="wb-screen" class="wb-screen" tabindex="0"></div></body></html>`
+const wasbasFrozenRunnerPage = `<!doctype html><html lang="en" data-wb-parent="ORIGIN"><head><meta charset="utf-8"><title>WasBas</title><link rel="stylesheet" href="ORIGIN/css/wasbas-runner.css"><script src="ORIGIN/js/wasbas/runtime/core.js"></script><script src="ORIGIN/js/wasbas/runtime/console.js"></script><script src="ORIGIN/js/wasbas/runtime/gfx2d.js"></script><script src="ORIGIN/js/wasbas/runtime/input.js"></script><script src="ORIGIN/js/wasbas/runtime/audio.js"></script><script src="ORIGIN/js/wasbas/runtime/qb-screen.js"></script><script src="ORIGIN/js/wasbas/runtime/screen-view.js"></script><script src="ORIGIN/js/wasbas/runtime/runner.js"></script></head><body><div id="wb-screen" class="wb-screen" tabindex="0"></div></body></html>`
 
 // wasbasFrozenRunnerCSP is the runner CSP of Part 0 section 6.1 (spec section 8.2).
 func wasbasFrozenRunnerCSP(origin string) string {

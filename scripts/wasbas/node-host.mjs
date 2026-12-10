@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 
 export const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const RUNTIME_DIR = path.join(REPO_ROOT, 'ui', 'js', 'wasbas', 'runtime');
-export const RUNTIME_FILES = ['core.js', 'console.js', 'gfx2d.js', 'input.js', 'audio.js'];
+export const RUNTIME_FILES = ['core.js', 'console.js', 'gfx2d.js', 'input.js', 'audio.js', 'qb-screen.js'];
 export const HARNESS_FUEL = 10000;
 const DEFAULT_MAX_YIELDS = 100000;
 
@@ -78,6 +78,9 @@ function classify(R, err, debugMap, out) {
 // null, yields, slices, frames, commands: {counts, last}, assetsMissing}, plus detail for a trap.
 // P4a: error.message holds the exception message of an uncaught error 1000; it is absent otherwise.
 // A Flip past maxFrames stops the run with frame_limit.
+// P4c (P4c Part 0 section 8.5): finish() first calls the module's wb_qb_flush export when there is one and the
+// run did not trap (a throw there makes it a trap); the result has pix, the hash of the last QB present, or ''
+// when no QB screen is shown.
 export async function runModule(input, opts = {}) {
   const R = loadRuntime();
   const fuel = opts.fuel > 0 ? opts.fuel : HARNESS_FUEL;
@@ -95,8 +98,17 @@ export async function runModule(input, opts = {}) {
     keyEvents: opts.keyEvents || [],
     recordCommands: !!opts.recordCommands,
   });
-  const out = { stop: 'done', exitCode: 0, stdout: '', screen: '', error: null, yields: 0, slices: 0, frames: 0, commands: { counts: {}, last: [] }, assetsMissing: [] };
+  const out = { stop: 'done', exitCode: 0, stdout: '', screen: '', error: null, yields: 0, slices: 0, frames: 0, commands: { counts: {}, last: [] }, assetsMissing: [], pix: '' };
+  let flush = null;
   const finish = () => {
+    if (flush && out.stop !== 'trap') {
+      try {
+        flush();
+      } catch (err) {
+        out.stop = 'trap';
+        out.detail = 'wb_qb_flush: ' + (err && err.message ? err.message : String(err));
+      }
+    }
     if (host.console) {
       out.stdout = host.console.stdout();
       out.screen = host.console.render();
@@ -105,6 +117,7 @@ export async function runModule(input, opts = {}) {
     out.frames = host.gfx ? host.gfx.frames : 0;
     out.commands = { counts: { ...host.commands.counts }, last: host.commands.last.slice() };
     out.assetsMissing = host.assetsMissing.slice();
+    out.pix = host.qbScreen ? host.qbScreen.hash : '';
     return out;
   };
   let instance;
@@ -118,6 +131,7 @@ export async function runModule(input, opts = {}) {
   }
   const ex = instance.exports;
   host.bind(ex);
+  if (typeof ex.wb_qb_flush === 'function') flush = ex.wb_qb_flush;
   try {
     if (typeof ex.wb_abi_version === 'function' && ex.wb_abi_version() !== R.ABI_VERSION) {
       throw new Error('module ABI version ' + ex.wb_abi_version() + ', runtime ' + R.ABI_VERSION);

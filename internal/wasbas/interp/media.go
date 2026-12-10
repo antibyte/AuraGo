@@ -13,7 +13,7 @@ const logUnits = 64
 // false for any other import. It records the call before it runs it (section
 // 7.8) and charges new image pixel memory to the heap limit.
 func (it *interp) mediaCall(mc *host.Machine, h *ir.HostImport, args []any) ([]any, bool) {
-	if h.Registry < host.IdxGfxScreen || h.Registry > host.IdxSndBeep {
+	if (h.Registry < host.IdxGfxScreen || h.Registry > host.IdxSndBeep) && h.Registry != host.IdxQbPresent {
 		return nil, false
 	}
 	md := mc.Media
@@ -164,6 +164,11 @@ func (it *interp) media(md *host.Media, idx int, args []any) []any {
 		return resI32(md.Tone(argF64(args, 0), argI32(args, 1), argI32(args, 2)))
 	case host.IdxSndBeep:
 		md.Beep()
+	case host.IdxQbPresent:
+		// A refused frame is a bug in qbscreen.bas (P4c Part 0 section 8.3).
+		if err := md.QBPresent(args[0].(*strObj).u, argI32(args, 1), argI32(args, 2), args[3].(*strObj).u); err != nil {
+			it.halt(StopInternal, err.Error())
+		}
 	}
 	return nil
 }

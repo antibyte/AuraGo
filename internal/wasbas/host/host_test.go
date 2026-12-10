@@ -9,8 +9,8 @@ import (
 
 func TestRegistryTable(t *testing.T) {
 	want := []string{"print_str", "print_zone", "cls", "locate", "color", "width", "input_line", "inkey", "sleep", "timer", "slice", "rt_error", "end", "math_sin", "math_cos", "math_tan", "math_atan", "math_exp", "math_log", "math_pow", "fmt_f64", "fmt_f32", "parse_f64", "res_i32", "res_f64", "res_str"}
-	if len(Registry) != 79 {
-		t.Fatalf("Registry has %d rows, want 79", len(Registry))
+	if len(Registry) != 80 {
+		t.Fatalf("Registry has %d rows, want 80", len(Registry))
 	}
 	for i, imp := range Registry[:len(want)] {
 		if imp.Module != "wb" || imp.Name != want[i] || imp.Phase != 1 || imp.Doc == "" {
@@ -95,8 +95,8 @@ func TestP3Rows(t *testing.T) {
 // TestP4Rows checks the two exception rows of P4a Part 0 section 9.2
 // (indexes 77..78).
 func TestP4Rows(t *testing.T) {
-	if IdxErrTake != 77 || IdxRtExc != 78 || len(Registry) != 79 {
-		t.Fatalf("IdxErrTake %d, IdxRtExc %d, %d rows; want 77, 78 and 79", IdxErrTake, IdxRtExc, len(Registry))
+	if IdxErrTake != 77 || IdxRtExc != 78 || IdxQbPresent != 79 {
+		t.Fatalf("IdxErrTake %d, IdxRtExc %d, IdxQbPresent %d; want 77, 78 and 79", IdxErrTake, IdxRtExc, IdxQbPresent)
 	}
 	take, exc := Registry[IdxErrTake], Registry[IdxRtExc]
 	if take.Module != "wb" || take.Name != "err_take" || len(take.Params) != 0 || len(take.Results) != 1 || take.Results[0] != VI32 ||
@@ -111,6 +111,17 @@ func TestP4Rows(t *testing.T) {
 		if imp.JSFile != "core.js" || imp.Phase != 4 || imp.Doc == "" {
 			t.Errorf("%s: JSFile %q Phase %d Doc %q", imp.Name, imp.JSFile, imp.Phase, imp.Doc)
 		}
+	}
+}
+
+// TestQbPresentRow checks the QB screen row of P4c Part 0 section 8.2 (index
+// 79): two Strings around w and h, no result and no flags.
+func TestQbPresentRow(t *testing.T) {
+	imp := Registry[IdxQbPresent]
+	if imp.Module != "wb_gfx" || imp.Name != "qb_present" || len(imp.Params) != 4 || imp.Params[0] != VStr || imp.Params[1] != VI32 ||
+		imp.Params[2] != VI32 || imp.Params[3] != VStr || len(imp.Results) != 0 || imp.Stmt || imp.ErrCode || imp.Suspends ||
+		imp.NoReturn || imp.Fetch != "" || imp.JSFile != "qb-screen.js" || imp.Phase != 4 || imp.Doc == "" {
+		t.Errorf("row 80 = %+v", imp)
 	}
 }
 

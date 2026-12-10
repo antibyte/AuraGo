@@ -113,6 +113,8 @@ var Registry = []Import{
 	// P4a exception rows (P4a Part 0 section 9.2), indexes 77..78.
 	{Module: "wb", Name: "err_take", Results: []ValType{VI32}, JSFile: "core.js", Phase: 4, Doc: "Returns and clears the error number a Stmt import recorded (0 = none); a module that imports it is catchable"},
 	{Module: "wb", Name: "rt_exc", Params: []ValType{VI32, VI32, VStr}, NoReturn: true, JSFile: "core.js", Phase: 4, Doc: "Runtime error number at stmt with the message of an uncaught exception (error 1000); NoReturn"},
+	// P4c QB screen row (P4c Part 0 section 8.2), index 79.
+	{Module: "wb_gfx", Name: "qb_present", Params: []ValType{VStr, VI32, VI32, VStr}, JSFile: "qb-screen.js", Phase: 4, Doc: "Shows the QB framebuffer: w*h palette indexes row by row and 768 palette units R, G, B; w = 0 hides the QB screen"},
 }
 
 // Registry indexes of the imports the Go machine dispatches on.
@@ -205,6 +207,9 @@ const (
 	IdxErrTake = 77
 	IdxRtExc   = 78
 )
+
+// IdxQbPresent is the registry index of wb_gfx.qb_present (P4c Part 0 section 8.2).
+const IdxQbPresent = 79
 
 var index = func() map[string]int {
 	ix := make(map[string]int, len(Registry))

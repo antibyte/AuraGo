@@ -19,11 +19,15 @@ var (
 	jsKeyRow  = regexp.MustCompile(`^  \['([A-Z0-9]+)', ([0-9]+), '([A-Za-z0-9]+)'\],$`)
 )
 
-// jsImportFiles names the runtime file of each P3 import module.
+// jsImportFiles names the runtime files of the import modules as (module,
+// file) pairs (P3 Part 0 section 4.5, P4c Part 0 section 8.5): a module may
+// span several files, and every registry row outside module wb belongs to
+// exactly one listed pair.
 var jsImportFiles = []struct{ module, file string }{
 	{"wb_gfx", "gfx2d.js"},
 	{"wb_in", "input.js"},
 	{"wb_snd", "audio.js"},
+	{"wb_gfx", "qb-screen.js"},
 }
 
 func readRuntimeJS(t *testing.T, name string) string {
@@ -59,7 +63,9 @@ func jsSig(imp Import) string {
 
 func TestJSSyncImports(t *testing.T) {
 	total := 0
+	listed := map[[2]string]bool{}
 	for _, m := range jsImportFiles {
+		listed[[2]string{m.module, m.file}] = true
 		js := map[string]string{}
 		for _, match := range jsDefLine.FindAllStringSubmatch(readRuntimeJS(t, m.file), -1) {
 			if _, dup := js[match[1]]; dup {
@@ -69,16 +75,12 @@ func TestJSSyncImports(t *testing.T) {
 		}
 		rows := map[string]string{}
 		for _, imp := range Registry {
-			if imp.Module != m.module {
-				continue
-			}
-			rows[imp.Name] = jsSig(imp)
-			if imp.JSFile != m.file {
-				t.Errorf("registry row %s.%s: JSFile %q, want %q", imp.Module, imp.Name, imp.JSFile, m.file)
+			if imp.Module == m.module && imp.JSFile == m.file {
+				rows[imp.Name] = jsSig(imp)
 			}
 		}
 		if len(rows) == 0 {
-			t.Errorf("the registry has no %s rows", m.module)
+			t.Errorf("the registry has no %s rows in %s", m.module, m.file)
 		}
 		total += len(rows)
 		for _, name := range slices.Sorted(maps.Keys(rows)) {
@@ -96,14 +98,20 @@ func TestJSSyncImports(t *testing.T) {
 			}
 		}
 	}
-	t.Logf("%d P3 imports compared", total)
+	for _, imp := range Registry {
+		if imp.Module != "wb" && !listed[[2]string{imp.Module, imp.JSFile}] {
+			t.Errorf("registry row %s.%s: module and JSFile %q are not a jsImportFiles pair", imp.Module, imp.Name, imp.JSFile)
+		}
+	}
+	t.Logf("%d imports compared", total)
 }
 
 // jsCoreLine matches one "wb.<name> = function (<params>)" line of core.js.
 var jsCoreLine = regexp.MustCompile(`(?m)^[ \t]*wb\.([a-z0-9_]+) = function \(([a-z, ]*)\)`)
 
-// TestJSSyncCoreP4 checks that core.js defines both Phase 4 rows (P4a Part 0
-// section 9.2) with one JS parameter per wasm parameter (a String is ptr, len).
+// TestJSSyncCoreP4 checks that core.js defines both Phase 4 rows of module wb
+// (P4a Part 0 section 9.2) with one JS parameter per wasm parameter (a String
+// is ptr, len). TestJSSyncImports checks the P4c rows of the other modules.
 func TestJSSyncCoreP4(t *testing.T) {
 	params := map[string]int{}
 	for _, m := range jsCoreLine.FindAllStringSubmatch(readRuntimeJS(t, "core.js"), -1) {
@@ -115,7 +123,7 @@ func TestJSSyncCoreP4(t *testing.T) {
 	}
 	rows := 0
 	for _, imp := range Registry {
-		if imp.Phase != 4 {
+		if imp.Phase != 4 || imp.Module != "wb" {
 			continue
 		}
 		rows++
@@ -128,8 +136,8 @@ func TestJSSyncCoreP4(t *testing.T) {
 		}
 		got, ok := params[imp.Name]
 		switch {
-		case imp.Module != "wb" || imp.JSFile != "core.js":
-			t.Errorf("row %s.%s: JSFile %q, want module wb in core.js", imp.Module, imp.Name, imp.JSFile)
+		case imp.JSFile != "core.js":
+			t.Errorf("row %s.%s: JSFile %q, want core.js", imp.Module, imp.Name, imp.JSFile)
 		case !ok:
 			t.Errorf("core.js: no line wb.%s = function (…)", imp.Name)
 		case got != want:

@@ -41,6 +41,7 @@ func Run(ctx context.Context, m *ir.Module, opts Options) (res Result) {
 
 func (it *interp) result(sig *stopSignal, mc *host.Machine) Result {
 	res := Result{Stop: StopDone, Stdout: mc.Stdout(), Screen: mc.Screen.Render(), ScreenTouched: mc.Touched, Steps: it.steps, VirtualMs: mc.ClockMs, Commands: it.commands, Frames: mc.Media.Frames(), Log: mc.Media.Log(), AssetsMissing: mc.Media.AssetsMissing()}
+	res.PixelHash, res.QBFrame = mc.Media.PixelHash(), mc.Media.QBFrame()
 	if sig != nil {
 		res.Stop, res.ExitCode, res.Error = sig.reason, sig.exit, sig.err
 		if sig.reason == StopInternal {
