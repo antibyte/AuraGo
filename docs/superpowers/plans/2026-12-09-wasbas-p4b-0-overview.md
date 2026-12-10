@@ -453,7 +453,7 @@ No other task runs the PDF build.
 1. **Conformance.** At least 400 programs outside `qbc_`, at every level and in Node.
 2. **Corpus.** At least 30 `qbc_` programs. At least 10 check a pixel hash, at least 3 use `OPEN` and at least 2 use `PLAY` or `SOUND`.
 3. **Pixels.** For every `.pix` case, Go and Node produce the same hash.
-4. **Demo.** The demo `qb-starlight` is in the gallery, which then has 20 demos.
+4. **Demos** (amended by CR-L1, §21). Eight original SCREEN 13 QB demos (gallery demos 20–27) pass TestDemos and the Node demo stage and reach ≥ 50 fps in the browser, shown by their HUD.
 5. **Storage.** The runner unit test covers the store round trip. One manual IDE check is listed for acceptance.
 6. **Security.** The security review of J1, K1 and K2 finds nothing Critical or High.
 7. **Bookkeeping.** The catalog has 145 entries, and the handbook says `"complete"` and has a fresh full build.
@@ -1381,7 +1381,7 @@ These numbers already exist and are reused: 3 (RETURN), 5 (ON range, ERROR n, MI
 - Each has `.out` or `.pix`, and an optional `.in` or `keys=`.
 - P4b writes the text-mode half (E2). P4c writes the graphics, sound and file half (L1).
 
-**Demo** (P4c L2): `internal/wasbas/examples/qb-starlight/`. It is an original SCREEN 13 piece: a starfield, a DRAW-made ship, a PALETTE colour cycle, a PLAY melody and a PRINT USING score line. `galleryIDs` gains it last, and `wantDemos` goes from 19 to 20.
+**Demos** (P4c L2a and L2b, amended by CR-L1, §21): eight original SCREEN 13 QB demos in `internal/wasbas/examples/`: `qb-starlight`, `qb-plasma`, `qb-inferno`, `qb-tunnel` (L2a) and `qb-metaballs`, `qb-ripples`, `qb-julia`, `qb-vector` (L2b). Each recomputes the whole screen every frame, syncs with one `WAIT &H3DA, 8` and shows a HUD with fps and Mpx/s (or Miter/s). `galleryIDs` gains them last, and `wantDemos` goes from 19 to 27.
 
 **Reference topics:**
 - E3 adds `qb` (dialect, names, GOSUB, DATA) and `on-error`.
@@ -1497,12 +1497,12 @@ Tasks are numbered per part. Within a part they run in order. Within a batch, di
 | C | **C1** IR NarrowKind (ops, print, verify, constfold, codegen, interp) · **C2** small-int and fixed-string lowering, Option Base, QB comparisons · **C3** GOSUB, ON, DATA raw, SWAP, MID$, WRITE, ERROR n, implicit arrays, STATIC SUB, QB overload conversions, redirect table · **C4** rtlib QB RND and CP437, `qb.bas` (without USING), inclusion, Locate 0 |
 | D | **D1** runtime messages, `RuntimeError.Line/.File`, statement tables, interp `File`, try goldens · **D2** On Error lowering, Resume, Erl, chaos and Try tests |
 | E | **E1** PRINT USING and QB number text · **E2** QB `STR$`, `qbc_` text corpus and counts · **E3a** topics, IDE highlighting, developer and agent docs · **E3b** handbook reference entries · **E3c** appendix entries, coverage complete, full build |
-| F | **F0** P4c catalog · **F1** `qb_present` row (Go, JS, hash) · **F2** graphics words → `QBCallStmt`, inclusion bits, intrinsics, `QBFlush` export · **F3** `qbscreen.bas`, font, redirect · **F4** `.pix` conformance, `qbshot` |
+| F | **F0** P4c catalog · **F1** `qb_present` row (Go, JS, hash) · **F2** graphics words → `QBCallStmt`, inclusion bits, intrinsics, `QBFlush` export · **F3a** `qbscreen.bas` modes, LINE, CIRCLE, PAINT, PALETTE, WAIT frame sync · **F3b** DRAW, font, text, redirect · **F4** `.pix` conformance, `qbshot` |
 | G | **G1** runner 4:3 display, flush at yields |
 | H | **H1** SOUND/PLAY words, `qbsound.bas` |
-| J | **J1** `wb_io` rows (Go store, JS `storage.js`) · **J2** file statements, EOF/LOF/FREEFILE, SaveData API, lowering |
+| J | **J0** program store type (`host/storage.go`) · **J1** `wb_io` rows (Go store, JS `storage.js`) · **J2** file statements, EOF/LOF/FREEFILE, SaveData API, lowering |
 | K | **K1** save route · **K2** IDE and runner mirror |
-| L | **L1** corpus completion · **L2** demo `qb-starlight` · **L3** docs, handbook, full build |
+| L | **L1** corpus completion · **L2a** demos Starlight, Plasma, Inferno, Tunnel · **L2b** demos Metaballs, Rain Pond, Julia, Vector · **L3** docs, handbook, full build |
 
 | Batch | Tasks | Needs |
 |---|---|---|
@@ -1513,12 +1513,12 @@ Tasks are numbered per part. Within a part they run in order. Within a batch, di
 | 5 ★ | D1, D2 | batch 4 |
 | 6 | E1, E2 | batch 5 |
 | 7 | E3a, E3b, E3c (in this order) | batch 6 (closes P4b) |
-| 8 | F0, F1, K1 ★ (security) | P4b landed |
+| 8 | J0, F0, F1, K1 ★ (security) (in this order) | P4b landed |
 | 9 ★ | F2, J1 | batch 8 |
-| 10 ★ | F3, J2 | batch 9 |
-| 11 | F4, H1, K2 ★ (security) | batch 10 |
-| 12 | G1, L1 | batch 11 |
-| 13 | L2, L3 | batch 12 (closes P4c) |
+| 10 ★ | J2, F3a, F3b (in this order) | batch 9 |
+| 11 | H1, K2 ★ (security), F4 (in this order) | batch 10 |
+| 12 | G1, L1, L2a (in this order) | batch 11 |
+| 13 | L2b, L3 (in this order) | batch 12 (closes P4c) |
 
 **After each batch:**
 - run `go test ./internal/wasbas/... -count=1` and the commands of the batch's tasks;
@@ -1874,3 +1874,120 @@ The following are not P4c work. L3 lists them in the handbook's differences appe
 ### 20.5 Execution model
 
 P4c will be executed like P4b. A script applies each task's File/Edit blocks in order, runs the task's Generate steps, then runs the task's own commit line. Afterwards a combined review runs for each ★ batch, plus the security review of J1, K1 and K2. So every code change must be in a File/Edit block, every generated file must come from a Generate step, and each commit line must list exactly the task's files.
+
+## 21. P4c planning results (2026-12-10)
+
+### 21.1 Plans
+
+| Part | Plan file (`docs/superpowers/plans/`) | Tasks | Batches |
+|---|---|---|---|
+| F | `2026-12-10-wasbas-p4c-f-screen.md` | F0, F1, F2, F3a, F3b, F4 | 8, 9, 10, 11 |
+| G | `2026-12-10-wasbas-p4c-g-runner.md` | G1 | 12 |
+| H | `2026-12-10-wasbas-p4c-h-sound.md` | H1 | 11 |
+| J | `2026-12-10-wasbas-p4c-j-files.md` | J0, J1, J2 | 8, 9, 10 |
+| K | `2026-12-10-wasbas-p4c-k-save.md` | K1, K2 | 8, 11 |
+| L | `2026-12-10-wasbas-p4c-l-corpus-docs.md` | L1, L2a, L2b, L3 | 12, 13 |
+
+Execution order, as in the §14 batch table: J0, F0, F1, K1 | F2, J1 | J2, F3a, F3b | H1, K2, F4 | G1, L1, L2a | L2b, L3. The ★ reviews cover batches 9, 10 and 13. The security review covers J1, K1 and K2.
+
+### 21.2 Change requests accepted
+
+Each part file holds its change requests in full. All were accepted. The ones that change this overview:
+
+- **CR-F18 (user requirement): frame sync.**
+  - `WAIT &H3DA, 8` lowers to `__QbWait`, which flushes the QB screen and calls `wb_gfx.flip`. It counts toward the frame limit like `Flip`.
+  - The runner presents the 2D canvas at a flip only when it is open. It flushes at yields only until the first flip (CR-G4).
+- **CR-F7, CR-F17.** The `qbscreen` prelude stub and `prelude.go` land in F2. The Go flush lives in `interp/qbflush.go`.
+- **CR-F21.** Adds `.pix` sidecars, `-update-pix` and `wasbas-dev qbshot [--scale N] [--frames N] [--steps N]`.
+- **CR-H1.** H1 writes its own `parser/qb_sound.go` and does not edit `parser/qb_stmt.go`.
+- **CR-J1.** Adds task J0 (`host/storage.go`, the program store type), first in batch 8, because K1 needs it.
+- **CR-J2.** `wb_io.delete_data` is a statement row.
+- **CR-J12.** The six storage builtins get the category `storage`.
+- **CR-K2.** A save-route PUT is a desktop write, with the read-only gate.
+- **CR-L1 (user request: "ausreichend demos, möglichst beeindruckend durch die Leistung von Wasm").**
+  - Eight demos replace the single `qb-starlight` (§2 P4c exit 4 and §11 amended).
+  - Each recomputes all 64,000 pixels every frame and shows its speed in a HUD.
+- **CR-L3.** `TestDemos` gets `maxDemoSteps = 120_000_000`. Each QB demo runs one frame with `max_steps` = ceil(1.5 × logged L1 steps / 1e6) × 1e6.
+- **CR-L6.** Sets batches 12 and 13 as in the §14 table.
+- **CR-L7.** L3 documents the rules that Parts F, G, H and J left to the docs.
+
+### 21.3 Dry run
+
+Every task was applied to a detached worktree of main at 4656c739e with LF line endings. The File and Edit blocks went through the dry-run applier, and the generator steps were run as the plans write them. Each task's own tests ran after it, and each batch ended with:
+- every wasbas package;
+- the server and ui guards;
+- `npm run test:wasbas`.
+
+| Batch | Tasks | Result |
+|---|---|---|
+| 8 | J0, F0, F1, K1 | green on the first try; npm 373 cases, 2287 runs, 19 demos |
+| 9 ★ | F2, J1 | green on the first try |
+| 10 ★ | J2, F3a, F3b | green on the first try; npm 391 cases |
+| 11 | H1, K2, F4 | green on the first try; 12 `.pix` files; Go-vs-wasm pixel parity; npm 405 cases |
+| 12 | G1, L1, L2a | green after F-L1-1, F-L2a-1, F-L2a-2 and F-F4-1 |
+| 13 ★ | L2b, L3 | green after F-L2b-1 and F-L2b-2. L3: coverage complete, 1385 examples, PDF 1034 pages, `--check` up to date, the four manual tests |
+
+Final state: npm 431 cases, 2659 runs, 27 demos; Go `TestDemos` 27 demos in about 3 s.
+
+The save-route test `TestWasBasSaveRefusesLinkedFolders` skips on Windows. It ran with `TestWasBasSaveRoute` on Linux (WSL, cross-compiled test binary), and both passed.
+
+### 21.4 Fixes the dry run made in the plans
+
+- **F-L1-1.**
+  - Problem: `qbc_bar_chart` failed with WB1010. `LOCATE (440 - v) \ 16 + 1, 1` starts its first argument with `(`, and the parser takes `LOCATE (` as an assignment target (§21.7).
+  - Fix: the program assigns `row` first.
+- **F-F4-1.** `qbshot` gets `--steps N`. The interpreter's default of 50M steps stopped demo shots early.
+- **F-L2a-1, F-L2b-1.** The planned `max_steps` were 2–3× too low, and every demo stopped at `step_limit`. The plans now carry the measured values (§21.6).
+- **F-L2a-2 (Inferno look).**
+  - The wind term sheared the flames sideways. It is now `s((y * 37 + tick * 3) AND 255) \ 86`.
+  - The fuel row was re-randomized every frame, which gave horizontal streaks. Fuel blocks now flip in about one frame of 16.
+- **F-L2b-2 (Rain Pond contrast).** The water was too faint. The plan now uses:
+  - slope shade `\ 8`;
+  - rain dent −1000;
+  - swimmer wake 600.
+
+  These were picked from four rendered variants.
+
+### 21.5 Commit checks
+
+- **Replay.** After the fixes, all 17 tasks were applied again from the final plan files, from 4656c739e and in execution order. Each ran its generator steps and its own commit line.
+  - Every commit held exactly the files its task changed. Nothing was left uncommitted and no ignored file was left out.
+  - The replayed tree equals the tested dry tree.
+- **Commit lists.** Every File and Edit target of a task is in that task's own commit line (288 targets).
+- **Batches.** Tasks in one batch share no commit path.
+
+### 21.6 Demo speed
+
+Node, Release build, mean of 120 frames (L2a Step 11 tool):
+
+| Demo | Title | Logged L1 steps (1 frame) | `max_steps` | ms per frame |
+|---|---|---|---|---|
+| `qb-starlight` | Starlight | 2,720,390 | 5M | 1.50 |
+| `qb-plasma` | Neon Plasma | 21,556,367 | 33M | 2.30 |
+| `qb-inferno` | Inferno | 32,301,580 | 49M | 2.51 |
+| `qb-tunnel` | Tunnel Run | 20,313,437 | 31M | 1.82 |
+| `qb-metaballs` | Metaballs | 24,840,802 | 38M | 2.47 |
+| `qb-ripples` | Rain Pond | 40,461,216 | 61M | 2.62 |
+| `qb-julia` | Julia Morph | 48,900,473 | 74M | 3.31 |
+| `qb-vector` | Vector Cubes | 1,303,290 | 2M | 1.05 |
+
+All are far below the 20 ms of 50 fps. The same plasma loop takes about 94 ms per frame in the Go interpreter (L0), so the Wasm build is about 38× faster.
+The browser check (≥ 50 fps in the HUD) could not run during planning, because the browser pane was hidden and throttled its frames. It is part of the user's acceptance (§21.8).
+
+### 21.7 Traps for the executor
+
+- **Ignored logs.** `*.log` is in `.gitignore`. The eight new `examples/qb-*/expect.log` goldens do not show in `git status`. The commit line names them, and `commit-paths.sh` adds them through `hash-object`. Do not use `git add`.
+- **Out-of-repo file.** L2a's last File block, `C:/disposable/wasbas/p4c/frame-time.mjs`, is outside the repo. The applier writes every repo file first and then stops at that block. Write the helper by hand, or reuse the copy from the dry run.
+- **qbshot.** A demo shot needs `--steps 10000000000`. The interpreter's 10 s time limit allows about 90 full-screen frames.
+- **Line endings.** The CRLF trap of §18.4 still applies to resets in a worktree.
+- **PDF.** The handbook PDF has 1034 pages (`MAX_PAGES` 1500). The commit takes it through the porcelain expansion.
+
+### 21.8 Follow-ups (not P4c)
+
+- **Parser.**
+  - Problem: a bare statement whose first argument starts with `(` fails with WB1010 "Expected '='". Examples are `LOCATE (y) + 1, x` and `COLOR (c) + 1`. `parseSimple` (`parser/stmt.go`) treats `name(` as an assignment or call target.
+  - Status: the differences appendix lists it.
+- **Acceptance by the user after deployment:**
+  - the eight demos in the browser at ≥ 50 fps;
+  - the IDE and handbook checks of L3;
+  - the save checks of Part K (counter, reopen, QB append).
