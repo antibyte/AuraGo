@@ -612,8 +612,88 @@ check('qb_present hashes the QB frame with FNV-1a 64, hands the device RGBA and 
   assert.deepEqual(shown[shown.length - 1], [0, 0, null]);
 });
 
+check('wb_io keeps the store: files, items, data, every error number and the quota edge (P4c Part 0 §8.2, P4b-29, P4b-30)', () => {
+  const MAX = 1048576;
+  const pad = 'x'.repeat(MAX - 100);
+  const old = ' 12 , "a, b"  ,  c d  \r\n-3\n';
+  const line = 'Hi' + ' '.repeat(12) + 'x';
+  const src = { version: 1, data: { pad: pad }, files: { 'old.txt': old, 'Bad.txt': 'dropped' } };
+  const host = newHost({ store: src });
+  const io = host.imports.wb_io;
+  const s = (text) => [SCRATCH, host.writeStr(text)];
+  const s2 = (a, b) => {
+    const units = new Uint16Array(host.memory.buffer);
+    for (let i = 0; i < a.length; i++) units[SCRATCH / 2 + i] = a.charCodeAt(i);
+    for (let i = 0; i < b.length; i++) units[SCRATCH / 2 + a.length + i] = b.charCodeAt(i);
+    return [SCRATCH, a.length, SCRATCH + 2 * a.length, b.length];
+  };
+  const str = (n) => host.readStr(SCRATCH, n);
+  const err = (n) => (e) => e instanceof R.WasBasRuntimeError && e.number === n && e.stmt === 7;
+  assert.equal(host.storage.units(), MAX - 63);
+
+  assert.equal(io.freefile(7), 1);
+  io.open(...s(' Notes.TXT '), 2, 1, 7);
+  io.write(1, ...s('Hi'), 7);
+  io.zone(1, 7);
+  io.write(1, ...s('x\n'), 7);
+  assert.throws(() => io.open(...s('notes.txt'), 1, 2, 7), err(55));
+  assert.throws(() => io.kill(...s('NOTES.txt'), 7), err(55));
+  assert.throws(() => io.eof(1, 7), err(54));
+  assert.throws(() => io.write(3, ...s('a'), 7), err(52));
+  assert.throws(() => io.write(256, ...s('a'), 7), err(52));
+  assert.throws(() => io.open(...s('a.txt'), 2, 1, 7), err(55));
+  assert.throws(() => io.open(...s('a:b'), 2, 2, 7), err(64));
+  assert.throws(() => io.open(...s('missing'), 1, 2, 7), err(53));
+  assert.throws(() => io.open(...s('a.txt'), 4, 2, 7), err(5));
+  io.close(1);
+
+  io.open(...s('notes.txt'), 1, 2, 7);
+  assert.equal(io.lof(2, 7), 16);
+  assert.equal(str(io.read_line(2, 7)), line);
+  assert.equal(io.eof(2, 7), -1);
+  assert.throws(() => io.read_line(2, 7), err(62));
+  assert.throws(() => io.write(2, ...s('z'), 7), err(54));
+  io.open(...s('OLD.TXT'), 1, 1, 7);
+  assert.equal(str(io.read_item(1, 1, 7)), '12');
+  assert.equal(str(io.read_item(1, 0, 7)), 'a, b');
+  assert.equal(str(io.read_item(1, 0, 7)), 'c d');
+  assert.equal(io.eof(1, 7), 0);
+  assert.equal(str(io.read_line(1, 7)), '-3');
+  assert.equal(io.eof(1, 7), -1);
+  assert.throws(() => io.read_item(1, 0, 7), err(62));
+  for (let n = 3; n <= 255; n++) io.open(...s('old.txt'), 1, n, 7);
+  assert.throws(() => io.freefile(7), err(67));
+  io.close(0);
+
+  assert.throws(() => io.save_data(...s2('', 'v'), 7), err(5));
+  io.save_data(...s2('k', 'v'), 7);
+  assert.equal(str(io.load_data(...s('k'))), 'v');
+  assert.equal(str(io.load_data(...s('nope'))), '');
+  assert.throws(() => io.save_data(...s2('big', 'y'.repeat(34)), 7), err(61));
+  io.save_data(...s2('big', 'y'.repeat(33)), 7);
+  assert.throws(() => io.open(...s('z'), 2, 1, 7), err(61));
+  io.open(...s('notes.txt'), 3, 1, 7);
+  assert.throws(() => io.write(1, ...s('!'), 7), err(61));
+  assert.equal(io.lof(1, 7), 16);
+  io.close(1);
+  io.delete_data(...s('big'), 7);
+  assert.throws(() => io.delete_data(...s(''), 7), err(5));
+  io.kill(...s('old.txt'), 7);
+  assert.throws(() => io.kill(...s('old.txt'), 7), err(53));
+
+  assert.equal(host.storage.units(), MAX - 70);
+  assert.equal(host.storage.changes, 6);
+  const snap = host.storage.snapshot();
+  assert.deepEqual(Object.keys(snap.data), ['pad', 'k']);
+  assert.ok(snap.version === 1 && snap.data.pad === pad && snap.data.k === 'v');
+  assert.deepEqual(snap.files, { 'notes.txt': line + '\n' });
+  assert.deepEqual(Object.keys(src.files), ['old.txt', 'Bad.txt']);
+  assert.equal(R.storeFileName('  Notes.TXT '), 'notes.txt');
+  assert.equal(R.storeFileName('.x'), null);
+});
+
 check('loadRuntime loads the runtime files once; each registers its module in load order', () => {
-  assert.deepEqual(RUNTIME_FILES, ['core.js', 'console.js', 'gfx2d.js', 'input.js', 'audio.js', 'qb-screen.js']);
+  assert.deepEqual(RUNTIME_FILES, ['core.js', 'console.js', 'gfx2d.js', 'input.js', 'audio.js', 'qb-screen.js', 'storage.js']);
   assert.equal(loadRuntime(), R);
   assert.equal(R, globalThis.WasBasRuntime);
   assert.deepEqual(Object.keys(R.modules), RUNTIME_FILES.map((name) => name.slice(0, -3)));

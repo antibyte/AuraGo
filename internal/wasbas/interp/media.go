@@ -9,15 +9,20 @@ import (
 // (P3 Part 0 section 7.8).
 const logUnits = 64
 
-// mediaCall performs one wb_gfx, wb_in or wb_snd import on mc.Media and reports
-// false for any other import. It records the call before it runs it (section
-// 7.8) and charges new image pixel memory to the heap limit.
+// mediaCall performs one wb_gfx, wb_in, wb_snd or wb_io import on mc.Media or,
+// for wb_io (P4c Part J, ioCall), on mc's store, and reports false for any
+// other import. It records the call before it runs it (section 7.8) and
+// charges new image pixel memory to the heap limit.
 func (it *interp) mediaCall(mc *host.Machine, h *ir.HostImport, args []any) ([]any, bool) {
-	if (h.Registry < host.IdxGfxScreen || h.Registry > host.IdxSndBeep) && h.Registry != host.IdxQbPresent {
+	isIO := h.Registry >= host.IdxIoOpen && h.Registry <= host.IdxIoDeleteData
+	if (h.Registry < host.IdxGfxScreen || h.Registry > host.IdxSndBeep) && h.Registry != host.IdxQbPresent && !isIO {
 		return nil, false
 	}
 	md := mc.Media
 	md.Record(h.FullName(), logArgs(h.Registry, args))
+	if isIO {
+		return it.ioCall(mc, h.Registry, args), true
+	}
 	before := md.AllocatedBytes()
 	res := it.media(md, h.Registry, args)
 	if grown := md.AllocatedBytes() - before; grown > 0 {

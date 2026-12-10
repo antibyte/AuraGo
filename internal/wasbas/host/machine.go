@@ -15,6 +15,8 @@ var ErrInputExhausted = errors.New("input exhausted")
 
 // MachineOptions configure a Machine. MaxOutput 0 means unlimited; MaxFrames 0
 // means no frame limit. KeyEvents and Assets feed the media state (section 7).
+// Store is the program's store at the start (P4b-29); nil is an empty store.
+// The Machine copies it and never writes it.
 type MachineOptions struct {
 	Stdin     []string
 	Keys      string
@@ -23,6 +25,7 @@ type MachineOptions struct {
 	MaxFrames int
 	KeyEvents []KeyEvent
 	Assets    AssetLoader
+	Store     *Store
 }
 
 // Machine is the Go host state behind the §4.7 imports: the screen, the stdout stream,
@@ -38,12 +41,13 @@ type Machine struct {
 	out       []uint16
 	outBytes  int
 	maxOutput int
+	store     storeState
 }
 
 // NewMachine returns a machine with an empty 80x25 screen, the clock at StartMs
 // and fresh media state whose frame advance moves the same clock.
 func NewMachine(o MachineOptions) *Machine {
-	m := &Machine{Screen: NewScreen(), ClockMs: o.StartMs, stdin: o.Stdin, keys: UTF16(o.Keys), maxOutput: o.MaxOutput}
+	m := &Machine{Screen: NewScreen(), ClockMs: o.StartMs, stdin: o.Stdin, keys: UTF16(o.Keys), maxOutput: o.MaxOutput, store: loadStore(o.Store)}
 	m.Media = NewMedia(o.MaxFrames, o.KeyEvents, o.Assets)
 	m.Media.clock, m.Media.startMs = &m.ClockMs, o.StartMs
 	return m

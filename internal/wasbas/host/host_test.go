@@ -9,8 +9,8 @@ import (
 
 func TestRegistryTable(t *testing.T) {
 	want := []string{"print_str", "print_zone", "cls", "locate", "color", "width", "input_line", "inkey", "sleep", "timer", "slice", "rt_error", "end", "math_sin", "math_cos", "math_tan", "math_atan", "math_exp", "math_log", "math_pow", "fmt_f64", "fmt_f32", "parse_f64", "res_i32", "res_f64", "res_str"}
-	if len(Registry) != 80 {
-		t.Fatalf("Registry has %d rows, want 80", len(Registry))
+	if len(Registry) != 93 {
+		t.Fatalf("Registry has %d rows, want 93", len(Registry))
 	}
 	for i, imp := range Registry[:len(want)] {
 		if imp.Module != "wb" || imp.Name != want[i] || imp.Phase != 1 || imp.Doc == "" {
@@ -122,6 +122,30 @@ func TestQbPresentRow(t *testing.T) {
 		imp.Params[2] != VI32 || imp.Params[3] != VStr || len(imp.Results) != 0 || imp.Stmt || imp.ErrCode || imp.Suspends ||
 		imp.NoReturn || imp.Fetch != "" || imp.JSFile != "qb-screen.js" || imp.Phase != 4 || imp.Doc == "" {
 		t.Errorf("row 80 = %+v", imp)
+	}
+}
+
+// TestIoRows checks the storage rows of P4c Part 0 section 8.2 (indexes
+// 80..92, CR-J2): module wb_io in storage.js with the JS signatures and
+// results below (i = VI32, s = VStr), Phase 4, and no Fetch, Suspends,
+// ErrCode or NoReturn.
+func TestIoRows(t *testing.T) {
+	want := strings.Fields("open:siit close:i write:ist zone:it read_line:it:s read_item:iit:s eof:it:i lof:it:i " +
+		"freefile:t:i kill:st save_data:sst load_data:s:s delete_data:st")
+	if IdxIoOpen != 80 || IdxIoDeleteData != 92 || len(Registry) != 93 || len(want) != 13 {
+		t.Fatalf("IdxIoOpen %d, IdxIoDeleteData %d, %d rows; want 80, 92 and 93", IdxIoOpen, IdxIoDeleteData, len(Registry))
+	}
+	letter := map[ValType]string{VI32: "i", VStr: "s"}
+	for i, w := range want {
+		imp := Registry[IdxIoOpen+i]
+		got := imp.Name + ":" + jsSig(imp)
+		if len(imp.Results) == 1 {
+			got += ":" + letter[imp.Results[0]]
+		}
+		if got != w || len(imp.Results) > 1 || imp.Module != "wb_io" || imp.JSFile != "storage.js" || imp.Phase != 4 || imp.Doc == "" ||
+			imp.Fetch != "" || imp.Suspends || imp.ErrCode || imp.NoReturn {
+			t.Errorf("row %d = %+v, want %s", IdxIoOpen+i+1, imp, w)
+		}
 	}
 }
 

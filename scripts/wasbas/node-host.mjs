@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 
 export const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const RUNTIME_DIR = path.join(REPO_ROOT, 'ui', 'js', 'wasbas', 'runtime');
-export const RUNTIME_FILES = ['core.js', 'console.js', 'gfx2d.js', 'input.js', 'audio.js', 'qb-screen.js'];
+export const RUNTIME_FILES = ['core.js', 'console.js', 'gfx2d.js', 'input.js', 'audio.js', 'qb-screen.js', 'storage.js'];
 export const HARNESS_FUEL = 10000;
 const DEFAULT_MAX_YIELDS = 100000;
 
@@ -81,6 +81,9 @@ function classify(R, err, debugMap, out) {
 // P4c (P4c Part 0 section 8.5): finish() first calls the module's wb_qb_flush export when there is one and the
 // run did not trap (a throw there makes it a trap); the result has pix, the hash of the last QB present, or ''
 // when no QB screen is shown.
+// P4c Part J (P4c Part 0 section 8.5): option store ({version, data, files}; default an empty store) is the program's
+// store at the start. finish() closes every open file, which commits OUTPUT and APPEND text, and the result has
+// store, the committed store {version: 1, data, files} (null without storage.js).
 export async function runModule(input, opts = {}) {
   const R = loadRuntime();
   const fuel = opts.fuel > 0 ? opts.fuel : HARNESS_FUEL;
@@ -97,6 +100,7 @@ export async function runModule(input, opts = {}) {
     maxFrames: opts.maxFrames,
     keyEvents: opts.keyEvents || [],
     recordCommands: !!opts.recordCommands,
+    store: opts.store,
   });
   const out = { stop: 'done', exitCode: 0, stdout: '', screen: '', error: null, yields: 0, slices: 0, frames: 0, commands: { counts: {}, last: [] }, assetsMissing: [], pix: '' };
   let flush = null;
@@ -118,6 +122,8 @@ export async function runModule(input, opts = {}) {
     out.commands = { counts: { ...host.commands.counts }, last: host.commands.last.slice() };
     out.assetsMissing = host.assetsMissing.slice();
     out.pix = host.qbScreen ? host.qbScreen.hash : '';
+    if (host.storage) host.storage.closeAll();
+    out.store = host.storage ? host.storage.snapshot() : null;
     return out;
   };
   let instance;

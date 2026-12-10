@@ -115,6 +115,20 @@ var Registry = []Import{
 	{Module: "wb", Name: "rt_exc", Params: []ValType{VI32, VI32, VStr}, NoReturn: true, JSFile: "core.js", Phase: 4, Doc: "Runtime error number at stmt with the message of an uncaught exception (error 1000); NoReturn"},
 	// P4c QB screen row (P4c Part 0 section 8.2), index 79.
 	{Module: "wb_gfx", Name: "qb_present", Params: []ValType{VStr, VI32, VI32, VStr}, JSFile: "qb-screen.js", Phase: 4, Doc: "Shows the QB framebuffer: w*h palette indexes row by row and 768 palette units R, G, B; w = 0 hides the QB screen"},
+	// P4c storage rows (P4c Part 0 section 8.2, Part J), indexes 80..92: module wb_io on the program's store.
+	{Module: "wb_io", Name: "open", Params: []ValType{VStr, VI32, VI32, VI32}, Stmt: true, JSFile: "storage.js", Phase: 4, Doc: "OPEN name FOR mode (1 INPUT, 2 OUTPUT, 3 APPEND) AS num; 5 mode, 52 num, 55 in use, 64 name, 53 missing, 61 quota"},
+	{Module: "wb_io", Name: "close", Params: []ValType{VI32}, JSFile: "storage.js", Phase: 4, Doc: "CLOSE num, 0 = all; commits OUTPUT and APPEND text; a number not open is ignored"},
+	{Module: "wb_io", Name: "write", Params: []ValType{VI32, VStr, VI32}, Stmt: true, JSFile: "storage.js", Phase: 4, Doc: "Appends text to an OUTPUT or APPEND file; 52 not open, 54 INPUT file, 61 quota"},
+	{Module: "wb_io", Name: "zone", Params: []ValType{VI32, VI32}, Stmt: true, JSFile: "storage.js", Phase: 4, Doc: "PRINT # comma: spaces to the next 14-unit zone of the current line; errors as write"},
+	{Module: "wb_io", Name: "read_line", Params: []ValType{VI32, VI32}, Results: []ValType{VStr}, Stmt: true, JSFile: "storage.js", Phase: 4, Doc: "LINE INPUT #: the text to the next LF without a CR before it; 52 not open, 54 not INPUT, 62 at the end"},
+	{Module: "wb_io", Name: "read_item", Params: []ValType{VI32, VI32, VI32}, Results: []ValType{VStr}, Stmt: true, JSFile: "storage.js", Phase: 4, Doc: "INPUT #: the next item, quoted or up to a comma or line end (numeric 1: also a space); errors as read_line"},
+	{Module: "wb_io", Name: "eof", Params: []ValType{VI32, VI32}, Results: []ValType{VI32}, Stmt: true, JSFile: "storage.js", Phase: 4, Doc: "EOF(num): -1 at the end of an INPUT file, else 0; 52 not open, 54 not INPUT"},
+	{Module: "wb_io", Name: "lof", Params: []ValType{VI32, VI32}, Results: []ValType{VI32}, Stmt: true, JSFile: "storage.js", Phase: 4, Doc: "LOF(num): the length in UTF-16 units; 52 not open"},
+	{Module: "wb_io", Name: "freefile", Params: []ValType{VI32}, Results: []ValType{VI32}, Stmt: true, JSFile: "storage.js", Phase: 4, Doc: "FREEFILE: the lowest number 1..255 not open; 67 when all are open"},
+	{Module: "wb_io", Name: "kill", Params: []ValType{VStr, VI32}, Stmt: true, JSFile: "storage.js", Phase: 4, Doc: "KILL name; 64 bad name, 55 open, 53 missing"},
+	{Module: "wb_io", Name: "save_data", Params: []ValType{VStr, VStr, VI32}, Stmt: true, JSFile: "storage.js", Phase: 4, Doc: "SaveData key, value; 5 key not 1..64 units, 61 quota"},
+	{Module: "wb_io", Name: "load_data", Params: []ValType{VStr}, Results: []ValType{VStr}, JSFile: "storage.js", Phase: 4, Doc: "LoadData(key): the value, or an empty String for a missing key"},
+	{Module: "wb_io", Name: "delete_data", Params: []ValType{VStr, VI32}, Stmt: true, JSFile: "storage.js", Phase: 4, Doc: "DeleteData key; 5 key not 1..64 units; a missing key is no error"},
 }
 
 // Registry indexes of the imports the Go machine dispatches on.
@@ -210,6 +224,23 @@ const (
 
 // IdxQbPresent is the registry index of wb_gfx.qb_present (P4c Part 0 section 8.2).
 const IdxQbPresent = 79
+
+// Registry indexes of the storage imports (P4c Part 0 section 8.2), in row order.
+const (
+	IdxIoOpen = 80 + iota
+	IdxIoClose
+	IdxIoWrite
+	IdxIoZone
+	IdxIoReadLine
+	IdxIoReadItem
+	IdxIoEOF
+	IdxIoLOF
+	IdxIoFreeFile
+	IdxIoKill
+	IdxIoSaveData
+	IdxIoLoadData
+	IdxIoDeleteData
+)
 
 var index = func() map[string]int {
 	ix := make(map[string]int, len(Registry))
