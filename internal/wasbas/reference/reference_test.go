@@ -53,7 +53,7 @@ func TestDocumentShape(t *testing.T) {
 	body, _ := JSON("en")
 	for _, want := range []string{
 		`{"version":1,"lang":"en","keywords":["And","AndAlso","As",`,
-		`],"types":["Boolean","Double","Integer","Long","Single","String"],"builtins":[{"name":"Len","aliases":[],"kind":"function","category":"string","doc":"Returns the number of UTF-16 code units in s.","example":"","suspends":false,"signatures":[{"label":"Len(s As String) As Integer","params":[{"name":"s","type":"String","optional":false,"default":""}],"returns":"Integer"}]},{"name":"Mid","aliases":["Mid$"],`,
+		`],"types":["Boolean","Byte","Double","Integer","Long","SByte","Short","Single","String","UShort"],"builtins":[{"name":"Len","aliases":[],"kind":"function","category":"string","doc":"Returns the number of UTF-16 code units in s.","example":"","suspends":false,"signatures":[{"label":"Len(s As String) As Integer","params":[{"name":"s","type":"String","optional":false,"default":""}],"returns":"Integer"}]},{"name":"Mid","aliases":["Mid$"],`,
 		`],"topics":[{"id":"program","title":"Program structure","keywords":["Print",`,
 	} {
 		if !bytes.Contains(body, []byte(want)) {

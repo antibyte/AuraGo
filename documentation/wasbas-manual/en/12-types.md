@@ -27,8 +27,9 @@ Integer and Long hold whole numbers only. Single and Double hold fractions as we
 value, so some decimal fractions are not exact. The example in the section on Single and Double below shows the effect.
 
 > [!NOTE]
-> WasBas has no `Byte`, `Short` or `UInteger` type in this build. A `Dim` statement that names one of them is reported as
-> WB2006, "Unknown type". Use `Integer` or `Long` for whole numbers instead.
+> Four smaller whole-number types exist as well: `Byte` (0 to 255), `SByte` (-128 to 127), `Short` (-32768 to 32767)
+> and `UShort` (0 to 65535). `CByte`, `CSByte`, `CShort` and `CUShort` convert a value to them. WasBas has no
+> `UInteger` or `ULong` type; a `Dim` statement that names one of them is reported as WB2006, "Unknown type".
 
 ## Declaring a type
 
@@ -325,7 +326,7 @@ Print label
 ```
 
 ```basic error=WB2006
-Dim b As Byte = 1
+Dim b As Decimal = 1
 Print b
 ```
 

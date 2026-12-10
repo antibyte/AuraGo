@@ -31,6 +31,12 @@ const (
 	Interface
 	Enum
 	Nothing
+	// P4b (section 6.1): appended, so the kinds above keep their values.
+	Byte
+	SByte
+	Short
+	UShort
+	FixedString
 )
 
 // Type is any WasBas type. String gives "Integer", "String", "Integer()",
@@ -147,6 +153,7 @@ type Field struct {
 	Decl     source.Span
 	Dims     []Dim
 	ReadOnly bool
+	Base     int // default lower bound of an array field from OPTION BASE (P4b-12)
 }
 
 // Dim is one constant array dimension.
@@ -223,16 +230,16 @@ func kindOf(t Type) Kind {
 	return t.Kind()
 }
 
-// IsNumeric reports Integer, Long, Single or Double.
+// IsNumeric reports Integer, Long, Single, Double or a small integer kind.
 func IsNumeric(t Type) bool {
 	k := kindOf(t)
-	return k == Integer || k == Long || k == Single || k == Double
+	return k == Integer || k == Long || k == Single || k == Double || isSmallKind(k)
 }
 
-// IsInteger reports Integer or Long.
+// IsInteger reports Integer, Long or a small integer kind.
 func IsInteger(t Type) bool {
 	k := kindOf(t)
-	return k == Integer || k == Long
+	return k == Integer || k == Long || isSmallKind(k)
 }
 
 // IsFloat reports Single or Double.
@@ -262,6 +269,9 @@ func Widens(from, to Type) bool {
 	if Identical(from, to) || refWidens(from, to) {
 		return true
 	}
+	if ok, handled := smallWidens(from, to); handled {
+		return ok
+	}
 	rf, rt := numericRank(from), numericRank(to)
 	return rf >= 0 && rt >= 0 && rf < rt
 }
@@ -269,6 +279,9 @@ func Widens(from, to Type) bool {
 // Promote returns the arithmetic result type (lattice Integer < Long < Single <
 // Double; the maximum), or nil if either operand is not numeric.
 func Promote(a, b Type) Type {
+	if t, handled := smallPromote(a, b); handled {
+		return t
+	}
 	ra, rb := numericRank(a), numericRank(b)
 	if ra < 0 || rb < 0 {
 		return nil
@@ -279,8 +292,9 @@ func Promote(a, b Type) Type {
 	return b
 }
 
-// Primitive maps "integer", "long", "single", "double", "boolean", "string"
-// (case-insensitive) to the basic type; nil otherwise.
+// Primitive maps "integer", "long", "single", "double", "boolean", "string",
+// "byte", "sbyte", "short" and "ushort" (case-insensitive) to the basic type;
+// nil otherwise. QB's INTEGER and LONG are mapped by sema per file (P4b-8).
 func Primitive(name string) Type {
 	switch strings.ToLower(name) {
 	case "integer":
@@ -295,6 +309,14 @@ func Primitive(name string) Type {
 		return TBoolean
 	case "string":
 		return TString
+	case "byte":
+		return TByte
+	case "sbyte":
+		return TSByte
+	case "short":
+		return TShort
+	case "ushort":
+		return TUShort
 	}
 	return nil
 }

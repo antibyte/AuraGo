@@ -534,7 +534,7 @@ func moreSpecific(a, b *builtins.Overload, args []ast.Expr) bool {
 		if x == nil || a.Params[i].AnyArray {
 			continue
 		}
-		if !types.Widens(a.Params[i].Type, b.Params[i].Type) {
+		if !types.NarrowerOrEqual(a.Params[i].Type, b.Params[i].Type) {
 			return false
 		}
 	}

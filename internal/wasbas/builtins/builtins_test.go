@@ -40,6 +40,9 @@ const p3Input = "KeyDown KeyHit MouseX MouseY MouseZ MouseDown MouseHit JoyCount
 
 const p3Sound = "LoadSound PlaySound StopSound FreeSound Sound Beep"
 
+// p4bOrder is the P4b part of the table order (Phase 4, builtins/qb.go).
+const p4bOrder = "CByte CSByte CShort CUShort"
+
 // p3Order is the P3 part of the table order: graphics, input with one KEY_
 // constant per host.Keys row, then sound.
 func p3Order() string {
@@ -55,7 +58,7 @@ func TestTableOrder(t *testing.T) {
 	for i, b := range All {
 		names[i] = b.Name
 	}
-	want := tableOrder + " " + p3Order()
+	want := tableOrder + " " + p3Order() + " " + p4bOrder
 	if got := strings.Join(names, " "); got != want {
 		t.Fatalf("All =\n%s\nwant\n%s", got, want)
 	}
@@ -92,13 +95,13 @@ func TestRegistryInvariants(t *testing.T) {
 		intr[n] = true
 	}
 	for _, b := range All {
-		if b.DocEN == "" || (b.Phase != 1 && b.Phase != 3) || !cats[b.Category] || len(b.Overloads) == 0 {
+		if b.DocEN == "" || (b.Phase != 1 && b.Phase != 3 && b.Phase != 4) || !cats[b.Category] || len(b.Overloads) == 0 {
 			t.Errorf("%s: doc %q phase %d category %q overloads %d", b.Name, b.DocEN, b.Phase, b.Category, len(b.Overloads))
 		}
 		if (b.Kind == ConstKind) != (b.Const != nil) {
 			t.Errorf("%s: Const set iff ConstKind", b.Name)
 		}
-		for _, o := range b.Overloads {
+		for _, o := range append(append([]Overload(nil), b.Overloads...), b.QB...) {
 			switch o.Bind {
 			case BindSpecial:
 				if b.Kind != SpecialKind || o.Target != b.Name {
@@ -120,6 +123,10 @@ func TestRegistryInvariants(t *testing.T) {
 			case BindIntrinsic:
 				if !intr[o.Target] {
 					t.Errorf("%s: unknown intrinsic %q", b.Name, o.Target)
+				}
+			case BindPrelude:
+				if !strings.HasPrefix(o.Target, "qb.__Qb") {
+					t.Errorf("%s: prelude target %q is not a qb.__Qb procedure", b.Name, o.Target)
 				}
 			}
 			if b.Kind == FuncKind && o.Result == types.TVoid || b.Kind == SubKind && o.Result != types.TVoid {
@@ -194,6 +201,25 @@ func TestOverloadDetails(t *testing.T) {
 	}
 	if r := Lookup("Randomize"); r.Kind != SubKind || targets(r) != "rt_randomize_timer rt_rnd_seed" {
 		t.Errorf("Randomize = %s", targets(r))
+	}
+}
+
+// TestSmallConversions pins the P4b small-integer conversions (P4b-7): Phase 4,
+// visible in both dialects, five overloads each on the "cint" intrinsic with
+// the small type as result.
+func TestSmallConversions(t *testing.T) {
+	want := map[string]types.Type{"CByte": types.TByte, "CSByte": types.TSByte, "CShort": types.TShort, "CUShort": types.TUShort}
+	for name, result := range want {
+		b := LookupIn(name, false)
+		if b == nil || b != LookupIn(name, true) || b.Phase != 4 || b.QBOnly || len(b.Overloads) != 5 {
+			t.Errorf("%s = %+v", name, b)
+			continue
+		}
+		for _, o := range b.Overloads {
+			if o.Bind != BindIntrinsic || o.Target != "cint" || o.Result != result {
+				t.Errorf("%s overload %+v", name, o)
+			}
+		}
 	}
 }
 

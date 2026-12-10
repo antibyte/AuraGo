@@ -1999,7 +1999,7 @@
       "kind": "section",
       "title": "The built-in types",
       "text": "WasBas has six built-in types. Their names are written as they appear in a Dim statement. Type Stores Range or size Suffix Default value Integer Whole number, 32 bits -2147483648 to 2147483647 % 0 Long Whole number, 64 bits -9223372036854775808 to 9223372036854775807 & 0 Single Decimal number, 32-b…",
-      "words": "bit float about 7 significant digits double 15 boolean true false two values none string text up 16777216 utf 16 code units empty and hold numbers only fractions well but store nearest binary so some not exact example section on below shows effect no byte short uinteger this build that one of them is reported wb2006 unknown use for instead"
+      "words": "bit float about 7 significant digits double 15 boolean true false two values none string text up 16777216 utf 16 code units empty and hold numbers only fractions well but store nearest binary so some not exact example section on below shows effect four smaller exist byte 255 sbyte 128 127 short 32768 32767 ushort 65535 cbyte csbyte cshort cushort convert them no uinteger ulong that one of is reported wb2006 unknown"
     },
     {
       "id": "types--declaring-a-type",

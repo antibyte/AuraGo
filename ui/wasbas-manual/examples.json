@@ -4164,7 +4164,7 @@
       "id": "types-1",
       "chapter": "types",
       "source": "en/12-types.md",
-      "line": 41,
+      "line": 42,
       "title": "Declaring one variable of each basic type",
       "files": [
         {
@@ -4186,7 +4186,7 @@
       "id": "types-2",
       "chapter": "types",
       "source": "en/12-types.md",
-      "line": 67,
+      "line": 68,
       "title": "Several names with one type",
       "files": [
         {
@@ -4208,7 +4208,7 @@
       "id": "types-3",
       "chapter": "types",
       "source": "en/12-types.md",
-      "line": 79,
+      "line": 80,
       "title": "Example 12.3",
       "files": [
         {
@@ -4230,7 +4230,7 @@
       "id": "types-4",
       "chapter": "types",
       "source": "en/12-types.md",
-      "line": 87,
+      "line": 88,
       "title": "Undeclared names with Option Explicit Off",
       "files": [
         {
@@ -4252,7 +4252,7 @@
       "id": "types-5",
       "chapter": "types",
       "source": "en/12-types.md",
-      "line": 118,
+      "line": 119,
       "title": "Literal forms and their types",
       "files": [
         {
@@ -4274,7 +4274,7 @@
       "id": "types-6",
       "chapter": "types",
       "source": "en/12-types.md",
-      "line": 141,
+      "line": 142,
       "title": "Example 12.6",
       "files": [
         {
@@ -4296,7 +4296,7 @@
       "id": "types-7",
       "chapter": "types",
       "source": "en/12-types.md",
-      "line": 167,
+      "line": 168,
       "title": "Example 12.7",
       "files": [
         {
@@ -4318,7 +4318,7 @@
       "id": "types-8",
       "chapter": "types",
       "source": "en/12-types.md",
-      "line": 178,
+      "line": 179,
       "title": "Explicit conversions with rounding",
       "files": [
         {
@@ -4340,7 +4340,7 @@
       "id": "types-9",
       "chapter": "types",
       "source": "en/12-types.md",
-      "line": 207,
+      "line": 208,
       "title": "Example 12.9",
       "files": [
         {
@@ -4362,7 +4362,7 @@
       "id": "types-10",
       "chapter": "types",
       "source": "en/12-types.md",
-      "line": 229,
+      "line": 230,
       "title": "Where Print changes to E-notation",
       "files": [
         {
@@ -4384,7 +4384,7 @@
       "id": "types-11",
       "chapter": "types",
       "source": "en/12-types.md",
-      "line": 249,
+      "line": 250,
       "title": "Single and Double side by side",
       "files": [
         {
@@ -4406,7 +4406,7 @@
       "id": "types-12",
       "chapter": "types",
       "source": "en/12-types.md",
-      "line": 271,
+      "line": 272,
       "title": "Wrapping with Option Checked Off",
       "files": [
         {
@@ -4428,7 +4428,7 @@
       "id": "types-13",
       "chapter": "types",
       "source": "en/12-types.md",
-      "line": 287,
+      "line": 288,
       "title": "Example 12.13",
       "files": [
         {
@@ -4450,7 +4450,7 @@
       "id": "types-14",
       "chapter": "types",
       "source": "en/12-types.md",
-      "line": 303,
+      "line": 304,
       "title": "Length, joining and comparison",
       "files": [
         {
@@ -4472,7 +4472,7 @@
       "id": "types-15",
       "chapter": "types",
       "source": "en/12-types.md",
-      "line": 322,
+      "line": 323,
       "title": "Example 12.15",
       "files": [
         {
@@ -4494,12 +4494,12 @@
       "id": "types-16",
       "chapter": "types",
       "source": "en/12-types.md",
-      "line": 327,
+      "line": 328,
       "title": "Example 12.16",
       "files": [
         {
           "name": "main.bas",
-          "text": "Dim b As Byte = 1\nPrint b\n"
+          "text": "Dim b As Decimal = 1\nPrint b\n"
         }
       ],
       "mode": "error",
@@ -4516,7 +4516,7 @@
       "id": "types-17",
       "chapter": "types",
       "source": "en/12-types.md",
-      "line": 332,
+      "line": 333,
       "title": "Example 12.17",
       "files": [
         {
@@ -4538,7 +4538,7 @@
       "id": "types-18",
       "chapter": "types",
       "source": "en/12-types.md",
-      "line": 363,
+      "line": 364,
       "title": "A large Long",
       "files": [
         {
@@ -4560,7 +4560,7 @@
       "id": "types-19",
       "chapter": "types",
       "source": "en/12-types.md",
-      "line": 375,
+      "line": 376,
       "title": "Rounding halves to even",
       "files": [
         {
@@ -4582,7 +4582,7 @@
       "id": "types-20",
       "chapter": "types",
       "source": "en/12-types.md",
-      "line": 393,
+      "line": 394,
       "title": "The corrected declaration",
       "files": [
         {
@@ -4604,7 +4604,7 @@
       "id": "types-21",
       "chapter": "types",
       "source": "en/12-types.md",
-      "line": 403,
+      "line": 404,
       "title": "Length and join",
       "files": [
         {
@@ -4626,7 +4626,7 @@
       "id": "types-22",
       "chapter": "types",
       "source": "en/12-types.md",
-      "line": 415,
+      "line": 416,
       "title": "Example 12.22",
       "files": [
         {
@@ -24266,7 +24266,7 @@
       "files": [
         {
           "name": "main.bas",
-          "text": "Dim b As Byte = 1\nPrint b\n"
+          "text": "Dim b As Decimal = 1\nPrint b\n"
         }
       ],
       "mode": "error",

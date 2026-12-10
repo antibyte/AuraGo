@@ -1107,7 +1107,7 @@ another language. The built-in types of WasBas are described in [[types]], and a
 declare is a type too.
 
 ```basic error=WB2006
-Dim b As Byte = 1
+Dim b As Decimal = 1
 Print b
 ```
 

@@ -27,6 +27,7 @@ const (
 	BindHost
 	BindSpecial
 	BindConst
+	BindPrelude // Target "<module>.<proc>": a private procedure of a prelude module (P4b-20)
 )
 
 // Param is one builtin parameter; Type is nil when AnyArray.
@@ -50,8 +51,8 @@ type Overload struct {
 	ErrCode bool
 }
 
-// Builtin is one registry entry. Phase is 1 for the P1 builtins and 3 for the P3
-// media builtins; DocEN is required.
+// Builtin is one registry entry. Phase is 1 for the P1 builtins, 3 for the P3
+// media builtins and 4 for the P4b builtins; DocEN is required.
 type Builtin struct {
 	Name      string
 	Aliases   []string
@@ -64,6 +65,8 @@ type Builtin struct {
 	DocEN     string
 	DocDE     string
 	Example   string
+	QB        []Overload // non-nil: QB files use these overloads instead of Overloads (P4b-20)
+	QBOnly    bool       // the entry exists only in QB files
 }
 
 // All lists every builtin in Part 0 table order.
@@ -78,6 +81,7 @@ func collect() []*Builtin {
 	all = append(all, gfxBuiltins()...)
 	all = append(all, inputBuiltins()...)
 	all = append(all, soundBuiltins()...)
+	all = append(all, qbBuiltins()...)
 	return all
 }
 

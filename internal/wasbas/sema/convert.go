@@ -98,6 +98,14 @@ func (c *checker) roundWarning(span source.Span, from, to types.Type) {
 // convFn names the explicit conversion function suggested by WB2105.
 func convFn(to types.Type) string {
 	switch to.Kind() {
+	case types.Byte:
+		return "CByte"
+	case types.SByte:
+		return "CSByte"
+	case types.Short:
+		return "CShort"
+	case types.UShort:
+		return "CUShort"
 	case types.Integer:
 		return "CInt"
 	case types.Long:

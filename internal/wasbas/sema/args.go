@@ -309,7 +309,7 @@ func moreSpecificCand(a, b candidate, ma, mb argMap, vals []argVal) bool {
 			continue
 		}
 		pa, pb := argParam(a, ma, k), argParam(b, mb, k)
-		if pa != nil && pb != nil && !types.Widens(pa, pb) {
+		if pa != nil && pb != nil && !types.NarrowerOrEqual(pa, pb) {
 			return false
 		}
 	}

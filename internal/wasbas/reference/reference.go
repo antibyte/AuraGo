@@ -19,8 +19,9 @@ import (
 // version is the format version of the reference document.
 const version = 1
 
-// basicTypes lists the P1 types in document order.
-var basicTypes = []string{"Boolean", "Double", "Integer", "Long", "Single", "String"}
+// basicTypes lists the basic types in document order: the P1 types and the
+// small integer types of P4b-7.
+var basicTypes = []string{"Boolean", "Byte", "Double", "Integer", "Long", "SByte", "Short", "Single", "String", "UShort"}
 
 // document is the reference document. Field order is the key order.
 type document struct {
@@ -41,6 +42,7 @@ type builtin struct {
 	Doc        string      `json:"doc"`
 	Example    string      `json:"example"`
 	Suspends   bool        `json:"suspends"`
+	Dialect    string      `json:"dialect,omitempty"`
 	Signatures []signature `json:"signatures"`
 }
 
@@ -115,6 +117,9 @@ func describe(b *builtins.Builtin, lang string) builtin {
 	}
 	if lang == "de" && b.DocDE != "" {
 		out.Doc = b.DocDE
+	}
+	if b.QBOnly {
+		out.Dialect = "qb"
 	}
 	return out
 }

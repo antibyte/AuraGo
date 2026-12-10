@@ -226,8 +226,9 @@ func binaryTypes(op ast.BinaryOp, l, r types.Type) (opType, result types.Type, o
 			return types.TDouble, types.TDouble, true
 		}
 	case ast.BinIntDiv, ast.BinMod:
-		if numeric && lk == types.Integer && rk == types.Integer {
-			return types.TInteger, types.TInteger, true
+		if numeric && types.IsInteger(l) && types.IsInteger(r) {
+			p := types.Promote(l, r) // CR-B14: Integer\Integer stays Integer, Short\Short is Short
+			return p, p, true
 		}
 		if numeric {
 			return types.TLong, types.TLong, true

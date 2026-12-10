@@ -56,12 +56,13 @@ const (
 	OpNot
 )
 
-// NewInt makes an Integer or Long constant; Integer values wrap to 32 bits.
+// NewInt makes an integer constant; Integer values wrap to 32 bits and the
+// small kinds to their width.
 func NewInt(t Type, v int64) ConstValue {
 	if kindOf(t) == Integer {
 		v = int64(int32(v))
 	}
-	return ConstValue{Type: t, I: v}
+	return ConstValue{Type: t, I: wrapSmall(kindOf(t), v)}
 }
 
 // NewFloat makes a Single or Double constant; Single values round to float32.
@@ -86,7 +87,7 @@ func NewString(s string) ConstValue { return ConstValue{Type: TString, S: s} }
 // String renders the value for messages and the symbol index.
 func (c ConstValue) String() string {
 	switch kindOf(c.Type) {
-	case Integer, Long, Enum:
+	case Integer, Long, Enum, Byte, SByte, Short, UShort:
 		return strconv.FormatInt(c.I, 10)
 	case Boolean:
 		if c.I != 0 {
@@ -110,6 +111,9 @@ func (c ConstValue) String() string {
 // enum value converts like an Integer; only Integer and Long convert to an enum
 // (range-checked to Integer).
 func Convert(c ConstValue, to Type) (ConstValue, error) {
+	if r, handled, err := convertSmall(c, to); handled {
+		return r, err
+	}
 	from, dst := kindOf(c.Type), kindOf(to)
 	if dst == Enum && from != Enum {
 		if from != Integer && from != Long {
@@ -176,6 +180,9 @@ func floatToInt(x float64, dst Kind) (int64, bool) {
 // FoldUnary folds -x, +x and Not x on a numeric (Not: integer or Boolean) constant.
 func FoldUnary(op Op, x ConstValue, checked bool) (ConstValue, error) {
 	k := kindOf(x.Type)
+	if isSmallKind(k) {
+		return foldSmallUnary(op, x, checked)
+	}
 	switch op {
 	case OpPlus:
 		if IsNumeric(x.Type) {
@@ -215,6 +222,9 @@ func FoldBinary(op Op, x, y ConstValue, checked bool) (ConstValue, error) {
 		return ConstValue{}, ErrMismatch
 	}
 	k := kindOf(x.Type)
+	if isSmallKind(k) {
+		return foldSmall(op, x, y, checked)
+	}
 	switch op {
 	case OpEq, OpNe, OpLt, OpLe, OpGt, OpGe:
 		return foldCompare(op, x, y)
@@ -374,7 +384,7 @@ func concatText(c ConstValue) (string, error) {
 	switch kindOf(c.Type) {
 	case String:
 		return c.S, nil
-	case Integer, Long, Enum:
+	case Integer, Long, Enum, Byte, SByte, Short, UShort:
 		return strconv.FormatInt(c.I, 10), nil
 	case Boolean:
 		if c.I != 0 {
