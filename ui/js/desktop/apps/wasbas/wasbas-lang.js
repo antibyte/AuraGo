@@ -210,6 +210,9 @@
                     return 'meta';
                 }
                 return 'invalid';
+            case '#':
+                // A file number (PRINT #1, ...) in a QB file; the # type suffix is taken with the name.
+                return state.qb ? 'punctuation' : 'invalid';
             default:
                 return 'invalid';
         }

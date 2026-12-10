@@ -225,6 +225,9 @@ check('tokenizer: the P4c QB words WAIT, PLAY and KILL are keywords in a QB file
     'keyword:PLAY', 'string:"C"',
     'keyword:KILL', 'variableName:f$',
   ]);
+  assert.deepEqual(tokens(PARSER, ["'$DIALECT: QB", 'PRINT #1, x']), ["meta:'$DIALECT: QB", 'keyword:PRINT', 'punctuation:#', 'number:1', 'punctuation:,', 'variableName:x']);
+  assert.deepEqual(tokens(PARSER, ['PRINT #1']), ['keyword:PRINT', 'invalid:#', 'number:1']);
+  assert.deepEqual(tokens(PARSER, ['WAIT 1, 2', 'KILL f']), ['variableName:WAIT', 'number:1', 'punctuation:,', 'number:2', 'variableName:KILL', 'variableName:f']);
 });
 
 check('wordSets keep identifier-like builtin names only', () => {
