@@ -14734,5 +14734,22 @@
   "desktop.beyond_reaction_crab_fled": "一只螃蟹从你身边逃走了。",
   "desktop.beyond_reaction_torch_out": "你的火把熄灭了。",
   "desktop.beyond_reaction_palm_empty": "这棵棕榈树上已经没有椰子了。",
-  "desktop.beyond_reaction_interrupted": "途中的危险阻挡了你。"
+  "desktop.beyond_reaction_interrupted": "途中的危险阻挡了你。",
+  "desktop.openscad.editor_find_placeholder": "在模型中查找",
+  "desktop.openscad.editor_search": "搜索",
+  "desktop.openscad.editor_find_previous": "上一个匹配项 (Shift+Enter)",
+  "desktop.openscad.editor_find_next": "下一个匹配项 (Enter)",
+  "desktop.openscad.editor_find_close": "关闭搜索 (Esc)",
+  "desktop.openscad.editor_readonly": "只读",
+  "desktop.openscad.editor_undo": "撤销",
+  "desktop.openscad.editor_redo": "重做",
+  "desktop.openscad.editor_comment": "切换注释",
+  "desktop.openscad.editor_wrap": "切换自动换行",
+  "desktop.openscad.editor_font_smaller": "减小字号",
+  "desktop.openscad.editor_font_larger": "增大字号",
+  "desktop.openscad.editor_selected": "已选择",
+  "desktop.openscad.editor_lines": "行",
+  "desktop.openscad.editor_issues": "问题",
+  "desktop.openscad.warning": "警告",
+  "desktop.openscad.error": "错误"
 }

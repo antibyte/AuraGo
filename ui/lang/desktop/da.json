@@ -14734,5 +14734,22 @@
   "desktop.beyond_reaction_crab_fled": "En krabbe piler væk fra dig.",
   "desktop.beyond_reaction_torch_out": "Din fakkel gik ud.",
   "desktop.beyond_reaction_palm_empty": "Der er ingen kokosnødder tilbage i denne palme.",
-  "desktop.beyond_reaction_interrupted": "En fare på vejen standsede dig."
+  "desktop.beyond_reaction_interrupted": "En fare på vejen standsede dig.",
+  "desktop.openscad.editor_find_placeholder": "Find i modellen",
+  "desktop.openscad.editor_search": "Søg",
+  "desktop.openscad.editor_find_previous": "Forrige forekomst (Shift+Enter)",
+  "desktop.openscad.editor_find_next": "Næste forekomst (Enter)",
+  "desktop.openscad.editor_find_close": "Luk søgning (Esc)",
+  "desktop.openscad.editor_readonly": "Skrivebeskyttet",
+  "desktop.openscad.editor_undo": "Fortryd",
+  "desktop.openscad.editor_redo": "Gendan",
+  "desktop.openscad.editor_comment": "Slå kommentar til/fra",
+  "desktop.openscad.editor_wrap": "Slå linjeombrydning til/fra",
+  "desktop.openscad.editor_font_smaller": "Formindsk skriftstørrelse",
+  "desktop.openscad.editor_font_larger": "Forøg skriftstørrelse",
+  "desktop.openscad.editor_selected": "valgt",
+  "desktop.openscad.editor_lines": "linjer",
+  "desktop.openscad.editor_issues": "problemer",
+  "desktop.openscad.warning": "Advarsel",
+  "desktop.openscad.error": "Fejl"
 }

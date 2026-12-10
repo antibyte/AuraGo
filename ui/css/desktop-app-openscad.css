@@ -340,6 +340,18 @@
     box-shadow: none;
 }
 
+/* One view per tab: the CodeMirror instance stays mounted while Files or Log is shown. */
+.oscad-inspector-view {
+    height: 100%;
+    min-height: 0;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.oscad-inspector-view[hidden] {
+    display: none;
+}
+
 .oscad-issues {
     flex: 0 0 auto;
     max-height: 132px;
@@ -370,7 +382,10 @@
 }
 
 .oscad-issue {
-    display: block;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
     width: 100%;
     text-align: left;
     padding: 6px 12px;
@@ -381,6 +396,67 @@
     cursor: pointer;
     font-size: 12px;
     font-weight: 700;
+}
+
+.oscad-issue-icon {
+    display: inline-grid;
+    place-items: center;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    font-size: 10px;
+    font-weight: 900;
+    line-height: 1;
+}
+
+.oscad-issue-error .oscad-issue-icon {
+    color: var(--oscad-danger);
+    background: color-mix(in srgb, var(--oscad-danger) 20%, transparent);
+}
+
+.oscad-issue-warning .oscad-issue-icon {
+    color: var(--oscad-warm);
+    background: color-mix(in srgb, var(--oscad-warm) 20%, transparent);
+}
+
+.oscad-issue-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.oscad-issue-line {
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: var(--oscad-muted);
+    background: var(--vd-mat-hover, rgba(255, 255, 255, 0.06));
+}
+
+.oscad-tab-badge {
+    display: inline-grid;
+    place-items: center;
+    min-width: 16px;
+    height: 16px;
+    margin-left: 5px;
+    padding: 0 4px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 800;
+    line-height: 1;
+    color: #fff;
+    background: var(--oscad-danger);
+}
+
+.oscad-tab-badge.is-warning {
+    color: var(--oscad-mark-ink);
+    background: var(--oscad-warm);
+}
+
+.oscad-tab-badge[hidden] {
+    display: none;
 }
 
 .oscad-issue:hover {
@@ -1315,6 +1391,8 @@
 /* The editor is the recessed work area of the inspector: the well material shows through a transparent
    CodeMirror, the gutter is a darker strip of the same well. */
 .oscad-source {
+    display: flex;
+    flex-direction: column;
     height: 100%;
     min-height: 0;
     overflow: hidden;
@@ -1333,6 +1411,260 @@
 
 .oscad-source .cm-scroller {
     overflow: auto;
+}
+
+/* ---------- Editor chrome: find bar, status bar, diagnostics ---------- */
+
+.oscad-editor-shell {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    min-width: 0;
+}
+
+.oscad-editor-body {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.oscad-editor-body .cm-editor {
+    height: 100%;
+}
+
+.oscad-editor-body .oscad-source-fallback {
+    width: 100%;
+    height: 100%;
+}
+
+.oscad-editor-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 3px 8px;
+    min-height: 28px;
+    padding: 3px 6px 3px 10px;
+    border-top: 1px solid var(--oscad-line);
+    background: var(--vd-mat-bar, var(--oscad-surface));
+    color: var(--oscad-muted);
+    font-size: 11px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.oscad-editor-stat {
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+}
+
+.oscad-editor-stat[hidden] {
+    display: none;
+}
+
+.oscad-editor-pos {
+    color: var(--oscad-text);
+}
+
+.oscad-editor-sel,
+.oscad-editor-issues,
+.oscad-editor-readonly {
+    padding: 1px 7px;
+    border-radius: 999px;
+}
+
+.oscad-editor-sel {
+    color: var(--oscad-text);
+    background: color-mix(in srgb, var(--oscad-accent) 16%, transparent);
+}
+
+.oscad-editor-issues {
+    color: var(--oscad-danger);
+    background: color-mix(in srgb, var(--oscad-danger) 16%, transparent);
+}
+
+.oscad-editor-issues.is-warning {
+    color: var(--oscad-warm);
+    background: color-mix(in srgb, var(--oscad-warm) 16%, transparent);
+}
+
+.oscad-editor-readonly {
+    background: var(--vd-mat-hover, rgba(255, 255, 255, 0.06));
+}
+
+.oscad-editor-spacer {
+    flex: 1 1 auto;
+}
+
+.oscad-editor-font {
+    min-width: 18px;
+    text-align: center;
+    color: var(--oscad-text);
+}
+
+.oscad-editor-btn {
+    display: inline-grid;
+    place-items: center;
+    width: 24px;
+    height: 22px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    font: inherit;
+}
+
+.oscad-editor-btn:hover {
+    color: var(--oscad-text);
+    background: var(--vd-mat-hover, var(--vd-theme-control-hover));
+}
+
+.oscad-editor-btn:focus-visible {
+    outline: 2px solid var(--oscad-accent);
+    outline-offset: 1px;
+}
+
+.oscad-editor-btn.active {
+    color: var(--oscad-accent);
+    background: color-mix(in srgb, var(--oscad-accent) 14%, transparent);
+}
+
+.oscad-editor-glyph {
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 1;
+}
+
+.oscad-editor-find {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 6px;
+    border-bottom: 1px solid var(--oscad-line);
+    background: var(--vd-mat-bar, var(--oscad-surface-strong));
+}
+
+.oscad-editor-find[hidden] {
+    display: none;
+}
+
+.oscad-editor-find-glyph {
+    padding: 0 2px;
+    color: var(--oscad-muted);
+    font-size: 13px;
+}
+
+.oscad-editor-find-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 24px;
+    padding: 0 8px;
+    border: 1px solid var(--vd-mat-field-border, var(--oscad-border));
+    border-radius: var(--vd-mat-field-radius, 6px);
+    background: var(--vd-mat-field, var(--vd-theme-control-bg));
+    color: var(--oscad-text);
+    font: inherit;
+    font-size: 12px;
+}
+
+.oscad-editor-find-input:focus {
+    outline: none;
+    border-color: color-mix(in srgb, var(--oscad-accent) 60%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--oscad-accent) 18%, transparent);
+}
+
+.oscad-editor-find-count {
+    min-width: 44px;
+    text-align: right;
+    color: var(--oscad-muted);
+    font-size: 11px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.oscad-diag-gutter {
+    width: 16px;
+}
+
+.oscad-diag-gutter .cm-gutterElement {
+    display: grid;
+    place-items: center;
+    padding: 0;
+}
+
+.oscad-error-gutter,
+.oscad-warning-gutter {
+    display: inline-grid;
+    place-items: center;
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    font-size: 9px;
+    font-weight: 900;
+    line-height: 1;
+}
+
+.oscad-error-gutter {
+    background: color-mix(in srgb, var(--oscad-danger) 22%, transparent);
+}
+
+.oscad-warning-gutter {
+    background: color-mix(in srgb, var(--oscad-warm) 22%, transparent);
+}
+
+.oscad-editor-tooltip {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: baseline;
+    gap: 2px 8px;
+    max-width: 320px;
+    padding: 6px 10px;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.oscad-editor-tooltip strong {
+    font-size: 10.5px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.oscad-editor-tooltip span {
+    grid-column: 1 / -1;
+    color: var(--oscad-text);
+}
+
+.oscad-editor-tooltip em {
+    font-style: normal;
+    font-size: 11px;
+    color: var(--oscad-muted);
+}
+
+.oscad-editor-tooltip.is-error strong {
+    color: var(--oscad-danger);
+}
+
+.oscad-editor-tooltip.is-warning strong {
+    color: var(--oscad-warm);
+}
+
+.oscad-source .oscad-flash-line {
+    animation: oscad-flash 0.9s ease-out;
+}
+
+@keyframes oscad-flash {
+    0% {
+        background-color: color-mix(in srgb, var(--oscad-accent) 38%, transparent) !important;
+    }
+
+    100% {
+        background-color: transparent !important;
+    }
 }
 
 .oscad-code {
@@ -1609,6 +1941,17 @@
     color: var(--oscad-mark);
 }
 
+.oscad-source .tok-variable {
+    color: var(--oscad-text);
+}
+
+.oscad-source .tok-definition {
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--oscad-mark) 55%, transparent);
+    text-underline-offset: 2px;
+}
+
 .desktop-body[data-scheme="light"] .oscad-source .tok-keyword,
 .desktop-body[data-scheme="light"] .oscad-source .tok-operator {
     color: #9d2340;
@@ -1791,6 +2134,10 @@
 
     .oscad-splitter::before {
         transition: none;
+    }
+
+    .oscad-source .oscad-flash-line {
+        animation: none;
     }
 }
 

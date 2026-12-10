@@ -51,6 +51,24 @@ model();`;
             ? window.OpenSCADEditor.parse(stderr) : [];
     }
 
+    // Compiler output can carry warnings even when the render succeeds, so every
+    // result path funnels its stderr through here. Merged jobs repeat messages,
+    // hence the de-duplication by severity, line and text.
+    function applyOpenSCADDiagnostics(state, result) {
+        const stderr = result && result.stderr ? String(result.stderr) : '';
+        const seen = new Set();
+        const errors = (stderr ? parseOpenSCADErrors(stderr) : []).filter(err => {
+            const key = [err.severity, err.line, err.message].join('|');
+            if (seen.has(key)) return false;
+            seen.add(key);
+            return true;
+        });
+        state.lastErrors = errors;
+        if (!state.editor) return;
+        if (errors.length) state.editor.setErrors(errors);
+        else state.editor.clearErrors();
+    }
+
     function parseDefinesText(text) {
         if (window.OpenSCADDefines && typeof window.OpenSCADDefines.parse === 'function') {
             return window.OpenSCADDefines.parse(text);
@@ -203,7 +221,10 @@ model();`;
         if (Array.isArray(draft.exports) && draft.exports.length) {
             state.exports = new Set(draft.exports.map(f => String(f).toLowerCase()).filter(Boolean));
         }
-        if (['source', 'files', 'log'].includes(draft.activeTab)) state.activeTab = draft.activeTab;
+        // A restored draft carries no render result, so the files and log tabs would open
+        // empty and the editor would stay unmounted until the user switched back. Always
+        // reopen on the source tab; a fresh render moves the tab again on its own.
+        state.activeTab = 'source';
         if (typeof draft.lightPreview === 'boolean') state.lightPreview = draft.lightPreview;
         if (typeof draft.showAxes === 'boolean') state.showAxes = draft.showAxes;
         if (draft.viewportProjection === 'orthographic' || draft.viewportProjection === 'perspective') state.viewportProjection = draft.viewportProjection;
@@ -339,7 +360,11 @@ model();`;
                             <button type="button" class="oscad-icon-btn" data-oscad-refresh title="${esc(t(ctx, 'desktop.openscad.refresh', 'Refresh'))}" aria-label="${esc(t(ctx, 'desktop.openscad.refresh', 'Refresh'))}">${icon(ctx, 'refresh', 'R', 'oscad-btn-icon', 14)}</button>
                             <button type="button" class="oscad-icon-btn oscad-collapse-btn" data-oscad-toggle-editor title="${esc(t(ctx, 'desktop.openscad.toggle_editor', 'Toggle editor panel'))}" aria-label="${esc(t(ctx, 'desktop.openscad.toggle_editor', 'Toggle editor panel'))}">${icon(ctx, 'chevron-left', '<', 'oscad-btn-icon', 14)}</button>
                         </div>
-                        <div class="oscad-inspector-panel" data-oscad-inspector-panel></div>
+                        <div class="oscad-inspector-panel" data-oscad-inspector-panel>
+                            <div class="oscad-inspector-view" data-oscad-view="source"></div>
+                            <div class="oscad-inspector-view" data-oscad-view="files" hidden></div>
+                            <div class="oscad-inspector-view" data-oscad-view="log" hidden></div>
+                        </div>
                         <div class="oscad-issues" data-oscad-issues hidden></div>
                     </aside>
                     <div class="oscad-splitter" data-oscad-splitter="inspector" role="separator" aria-orientation="vertical" tabindex="0"></div>
@@ -504,6 +529,13 @@ model();`;
         host.querySelectorAll('.oscad-tab').forEach(btn => {
             btn.classList.toggle('active', btn.dataset.oscadTab === state.activeTab);
         });
+        const issueBadge = host.querySelector('[data-oscad-tab-badge="source"]');
+        if (issueBadge) {
+            const issues = Array.isArray(state.lastErrors) ? state.lastErrors : [];
+            issueBadge.hidden = !issues.length;
+            issueBadge.textContent = String(issues.length);
+            issueBadge.classList.toggle('is-warning', issues.length > 0 && issues.every(err => err && err.severity === 'warning'));
+        }
         renderIssues(state);
         renderAgentTranscript(state);
         renderApplyBar(state);
@@ -595,7 +627,8 @@ model();`;
     }
 
     function tabButton(state, id, label) {
-        return `<button class="oscad-tab ${state.activeTab === id ? 'active' : ''}" data-oscad-tab="${esc(id)}">${esc(label)}</button>`;
+        const badge = id === 'source' ? '<span class="oscad-tab-badge" data-oscad-tab-badge="source" hidden></span>' : '';
+        return `<button class="oscad-tab ${state.activeTab === id ? 'active' : ''}" data-oscad-tab="${esc(id)}">${esc(label)}${badge}</button>`;
     }
 
     function exportChipHTML(state, format) {
@@ -764,18 +797,7 @@ model();`;
                 state.pendingAgentSummary = diffSummary(state.source, payload.source_scad);
             }
         }
-        if (state.editor && payload && payload.stderr) {
-            const errors = parseOpenSCADErrors(payload.stderr);
-            state.lastErrors = errors;
-            if (errors.length) {
-                state.editor.setErrors(errors);
-            } else {
-                state.editor.clearErrors();
-            }
-        } else if (state.editor) {
-            state.lastErrors = [];
-            state.editor.clearErrors();
-        }
+        applyOpenSCADDiagnostics(state, payload);
         state.sourceDirty = false;
         state.activeTab = 'files';
         setOpenSCADBusy(state, false);
@@ -829,11 +851,7 @@ model();`;
             if (body && body.status === 'error') {
                 const hasFiles = hasOpenSCADResultFiles(state.result);
                 warnOpenSCAD(state, 'render failed', { exports: previewExports, elapsed_ms: Math.round(openSCADNowMS() - startedAt), error: body.error || '', result: openSCADResultSummary(state.result) });
-                if (state.editor && state.result && state.result.stderr) {
-                    const errors = parseOpenSCADErrors(state.result.stderr);
-                    state.lastErrors = errors;
-                    if (errors.length) state.editor.setErrors(errors);
-                }
+                applyOpenSCADDiagnostics(state, state.result);
                 state.activeTab = hasFiles ? 'files' : (state.result ? 'log' : state.activeTab);
                 setOpenSCADBusy(state, false);
                 draw(state);
@@ -841,6 +859,7 @@ model();`;
                 return;
             }
             state.sourceDirty = false;
+            applyOpenSCADDiagnostics(state, state.result);
             state.activeTab = 'files';
             setOpenSCADBusy(state, false);
             draw(state);
@@ -854,6 +873,7 @@ model();`;
             const partial = err && err.body && err.body.result ? err.body.result : null;
             if (partial && !state.cancelRequested && renderSerial === state.renderSerial) {
                 state.result = partial;
+                applyOpenSCADDiagnostics(state, partial);
                 state.activeTab = 'log';
                 draw(state);
             }
@@ -899,6 +919,7 @@ model();`;
             const nextResult = body && body.result ? body.result : null;
             if (nextResult) {
                 state.result = mergeOpenSCADResults(state.result, nextResult);
+                applyOpenSCADDiagnostics(state, state.result);
                 state.activeTab = 'files';
                 draw(state);
                 persistOpenSCADDraft(state);
@@ -916,6 +937,7 @@ model();`;
             const partial = err && err.body && err.body.result ? err.body.result : null;
             if (partial && !state.cancelRequested) {
                 state.result = mergeOpenSCADResults(state.result, partial);
+                applyOpenSCADDiagnostics(state, state.result);
                 state.activeTab = 'files';
                 draw(state);
                 persistOpenSCADDraft(state);
@@ -1142,8 +1164,13 @@ model();`;
         el.hidden = false;
         el.innerHTML = '<div class="oscad-issues-head">' + esc(t(state.ctx, 'desktop.openscad.issues', 'Issues')) + ' · ' + errors.length + '</div>' +
             errors.map((err, idx) => {
-                const cls = err.severity === 'warning' ? 'oscad-issue-warning' : 'oscad-issue-error';
-                return '<button type="button" class="oscad-issue ' + cls + '" data-oscad-issue="' + idx + '"><span class="oscad-issue-line">' + esc(t(state.ctx, 'desktop.openscad.error_line', 'Line {line}: {message}').replace('{line}', String(err.line || 0)).replace('{message}', err.message || '')) + '</span></button>';
+                const warning = err.severity === 'warning';
+                const cls = warning ? 'oscad-issue-warning' : 'oscad-issue-error';
+                const title = t(state.ctx, 'desktop.openscad.error_line', 'Line {line}: {message}').replace('{line}', String(err.line || 0)).replace('{message}', err.message || '');
+                return '<button type="button" class="oscad-issue ' + cls + '" data-oscad-issue="' + idx + '" title="' + esc(title) + '" aria-label="' + esc(title) + '">' +
+                    '<span class="oscad-issue-icon" aria-hidden="true">' + (warning ? '!' : '✕') + '</span>' +
+                    '<span class="oscad-issue-text">' + esc(err.message || '') + '</span>' +
+                    '<span class="oscad-issue-line">L' + esc(String(err.line || 0)) + '</span></button>';
             }).join('');
         el.querySelectorAll('[data-oscad-issue]').forEach(btn => btn.addEventListener('click', () => {
             const idx = Number(btn.dataset.oscadIssue);
@@ -1167,54 +1194,65 @@ model();`;
     function renderInspector(state) {
         const panel = state.host.querySelector('[data-oscad-inspector-panel]');
         if (!panel) return;
+        if (!['source', 'files', 'log'].includes(state.activeTab)) state.activeTab = 'source';
+        // Each tab keeps its own view element so the CodeMirror instance survives tab switches.
+        panel.querySelectorAll('[data-oscad-view]').forEach(view => {
+            view.hidden = view.dataset.oscadView !== state.activeTab;
+        });
+        const view = panel.querySelector('[data-oscad-view="' + state.activeTab + '"]');
+        if (!view) return;
         if (state.activeTab === 'source') {
-            if (!state.sourceEditorReady) {
-                panel.innerHTML = '<div class="oscad-source oscad-source-loading" data-oscad-source>' + esc(t(state.ctx, 'desktop.openscad.editor_loading', 'Loading editor...')) + '</div>';
-                const mountEl = panel.querySelector('[data-oscad-source]');
-                if (mountEl && window.OpenSCADEditor && typeof window.OpenSCADEditor.create === 'function') {
-                    mountEl.textContent = '';
-                    state.editor = window.OpenSCADEditor.create(state, mountEl, function(text) {
-                        if (isOpenSCADReadOnly(state.ctx)) return;
-                        state.source = text;
-                        state.sourceDirty = true;
-                        updateWindowContext(state);
-                        setStatus(state, t(state.ctx, 'desktop.openscad.render_required', 'Render required'));
-                        const meta = state.host.querySelector('[data-oscad-run-meta]');
-                        if (meta) {
-                            meta.innerHTML = jobMetaHTML(state) + '<span class="oscad-dirty">' + esc(t(state.ctx, 'desktop.openscad.render_required', 'Render required')) + '</span>';
-                        }
-                        setWindowMenus(state);
-                        scheduleOpenSCADDraftSave(state);
-                    });
-                    if (state.editor && typeof state.editor.setReadOnly === 'function') {
-                        state.editor.setReadOnly(isOpenSCADReadOnly(state.ctx));
-                    }
-                    state.sourceEditorReady = true;
-                } else {
-                    warnOpenSCAD(state, 'editor module unavailable');
-                }
-            } else if (state.editor && typeof state.editor.setReadOnly === 'function') {
-                state.editor.setReadOnly(isOpenSCADReadOnly(state.ctx));
-            }
+            ensureSourceEditor(state, view);
             return;
         }
         if (state.activeTab === 'files') {
             const files = resultFiles(state);
-            panel.innerHTML = files.length ? `<div class="oscad-file-list">${files.map(file => fileRowHTML(state, file)).join('')}</div>` : emptyPanel(state, 'desktop.openscad.no_files', 'No files yet');
-            panel.querySelectorAll('[data-oscad-file-download]').forEach(btn => btn.addEventListener('click', () => {
+            view.innerHTML = files.length ? `<div class="oscad-file-list">${files.map(file => fileRowHTML(state, file)).join('')}</div>` : emptyPanel(state, 'desktop.openscad.no_files', 'No files yet');
+            view.querySelectorAll('[data-oscad-file-download]').forEach(btn => btn.addEventListener('click', () => {
                 const file = resultFiles(state).find(item => item.name === btn.dataset.oscadFileDownload);
                 if (file) downloadFile(file);
             }));
-            panel.querySelectorAll('[data-oscad-open-saved]').forEach(btn => btn.addEventListener('click', () => openSavedPath(state, btn.dataset.oscadOpenSaved)));
+            view.querySelectorAll('[data-oscad-open-saved]').forEach(btn => btn.addEventListener('click', () => openSavedPath(state, btn.dataset.oscadOpenSaved)));
             return;
         }
-        if (state.activeTab === 'log') {
-            const log = state.result ? [state.result.stdout, state.result.stderr].filter(Boolean).join('\n') : '';
-            panel.innerHTML = log ? `<pre class="oscad-code">${esc(log)}</pre>` : emptyPanel(state, 'desktop.openscad.no_log', 'No log yet');
+        const log = state.result ? [state.result.stdout, state.result.stderr].filter(Boolean).join('\n') : '';
+        view.innerHTML = log ? `<pre class="oscad-code">${esc(log)}</pre>` : emptyPanel(state, 'desktop.openscad.no_log', 'No log yet');
+    }
+
+    function ensureSourceEditor(state, view) {
+        if (!state.sourceEditorReady) {
+            view.innerHTML = '<div class="oscad-source oscad-source-loading" data-oscad-source>' + esc(t(state.ctx, 'desktop.openscad.editor_loading', 'Loading editor...')) + '</div>';
+            const mountEl = view.querySelector('[data-oscad-source]');
+            if (mountEl && window.OpenSCADEditor && typeof window.OpenSCADEditor.create === 'function') {
+                mountEl.textContent = '';
+                state.editor = window.OpenSCADEditor.create(state, mountEl, function(text) {
+                    if (isOpenSCADReadOnly(state.ctx)) return;
+                    state.source = text;
+                    state.sourceDirty = true;
+                    updateWindowContext(state);
+                    setStatus(state, t(state.ctx, 'desktop.openscad.render_required', 'Render required'));
+                    const meta = state.host.querySelector('[data-oscad-run-meta]');
+                    if (meta) {
+                        meta.innerHTML = jobMetaHTML(state) + '<span class="oscad-dirty">' + esc(t(state.ctx, 'desktop.openscad.render_required', 'Render required')) + '</span>';
+                    }
+                    setWindowMenus(state);
+                    scheduleOpenSCADDraftSave(state);
+                }, { ctx: state.ctx });
+                if (state.editor && typeof state.editor.setReadOnly === 'function') {
+                    state.editor.setReadOnly(isOpenSCADReadOnly(state.ctx));
+                }
+                state.sourceEditorReady = true;
+            } else {
+                warnOpenSCAD(state, 'editor module unavailable');
+            }
             return;
         }
-        state.activeTab = 'source';
-        renderInspector(state);
+        if (state.editor && typeof state.editor.setReadOnly === 'function') {
+            state.editor.setReadOnly(isOpenSCADReadOnly(state.ctx));
+        }
+        if (state.editor && typeof state.editor.refresh === 'function') {
+            state.editor.refresh();
+        }
     }
 
     function renderViewport(state) {

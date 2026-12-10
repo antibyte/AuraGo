@@ -19,6 +19,7 @@ func TestDesktopOpenSCADLazyAssetsRoutingAndWindowRuntime(t *testing.T) {
 		"'/js/vendor/STLLoader.min.js'",
 		"'/js/vendor/OrbitControls.min.js'",
 		"'/js/desktop/apps/openscad-defines.js'",
+		"'/js/desktop/apps/openscad-language.js'",
 		"'/js/desktop/apps/openscad-editor.js'",
 		"'/js/desktop/apps/openscad.js'",
 	} {
@@ -115,6 +116,9 @@ func TestDesktopOpenSCADAppMarkers(t *testing.T) {
 		"data-oscad-agent-panel",
 		"data-oscad-preview-panel",
 		"data-oscad-inspector",
+		"data-oscad-view",
+		"data-oscad-tab-badge",
+		"ensureSourceEditor",
 		"data-oscad-source",
 		"data-oscad-agent",
 		"data-oscad-render",
@@ -196,6 +200,13 @@ func TestDesktopOpenSCADAppMarkers(t *testing.T) {
 		".oscad-inspector",
 		"grid-template-columns: clamp(232px, var(--oscad-inspector-w, 340px), 560px) 5px minmax(0, 1fr) 5px clamp(232px, var(--oscad-sidebar-w, 288px), 440px);",
 		".oscad-source",
+		".oscad-inspector-view",
+		".oscad-editor-shell",
+		".oscad-editor-bar",
+		".oscad-editor-find",
+		".oscad-editor-tooltip",
+		".oscad-diag-gutter",
+		".oscad-tab-badge",
 		".oscad-define-row",
 		".oscad-define-slider",
 		".oscad-error-line",
@@ -388,9 +399,82 @@ func TestDesktopOpenSCADEditorModule(t *testing.T) {
 		"setValue",
 		"revealLine",
 		"parseOpenSCADErrors",
+		"OpenSCADLanguage",
+		"createDiagnostics",
+		"foldGutter",
+		"autocompletion",
+		"hoverTooltip",
+		"oscad-editor-bar",
+		"openFind",
+		"Mod-Enter",
+		// A bare function in `override` breaks every transaction inside CompletionState.update.
+		"override: [completionSource]",
+		"warnOnce",
 	} {
 		if !strings.Contains(editor, want) {
 			t.Fatalf("OpenSCAD editor module missing marker %q", want)
+		}
+	}
+}
+
+func TestDesktopOpenSCADRenderPathsFeedDiagnosticsIntoTheEditor(t *testing.T) {
+	t.Parallel()
+
+	app := readDesktopAssetText(t, "js/desktop/apps/openscad.js")
+	for _, want := range []string{
+		"function applyOpenSCADDiagnostics",
+		"applyOpenSCADDiagnostics(state, state.result)",
+		"applyOpenSCADDiagnostics(state, partial)",
+		"state.editor.setErrors(errors)",
+		"state.editor.clearErrors()",
+	} {
+		if !strings.Contains(app, want) {
+			t.Fatalf("every OpenSCAD render path must funnel stderr through applyOpenSCADDiagnostics; missing %q", want)
+		}
+	}
+	if strings.Contains(app, "parseOpenSCADErrors(state.result.stderr)") {
+		t.Fatal("render paths must not parse stderr inline; applyOpenSCADDiagnostics owns de-duplication")
+	}
+}
+
+func TestDesktopOpenSCADDraftRestoreReopensTheSourceTab(t *testing.T) {
+	t.Parallel()
+
+	app := readDesktopAssetText(t, "js/desktop/apps/openscad.js")
+	start := strings.Index(app, "function applyOpenSCADDraftToState")
+	if start < 0 {
+		t.Fatal("OpenSCAD app missing applyOpenSCADDraftToState")
+	}
+	body := app[start:]
+	if end := strings.Index(body, "function mergeOpenSCADLaunchContext"); end > 0 {
+		body = body[:end]
+	}
+	if !strings.Contains(body, "state.activeTab = 'source';") {
+		t.Fatal("a restored draft carries no render result, so it must reopen on the source tab")
+	}
+}
+
+func TestDesktopOpenSCADLanguageModule(t *testing.T) {
+	t.Parallel()
+
+	language := readDesktopAssetText(t, "js/desktop/apps/openscad-language.js")
+	for _, want := range []string{
+		"window.OpenSCADLanguage",
+		"StreamLanguage.define",
+		"snippetCompletion",
+		"collectDocSymbols",
+		"findBraceFold",
+		"foldService.of",
+		"commentTokens",
+		"tok-keyword",
+		"tok-function",
+		"variableName.special",
+		"variableName.definition.function",
+		"$fn",
+		"$preview",
+	} {
+		if !strings.Contains(language, want) {
+			t.Fatalf("OpenSCAD language module missing marker %q", want)
 		}
 	}
 }

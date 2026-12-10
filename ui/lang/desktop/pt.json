@@ -14734,5 +14734,22 @@
   "desktop.beyond_reaction_crab_fled": "Um caranguejo foge de ti.",
   "desktop.beyond_reaction_torch_out": "A tua tocha apagou-se.",
   "desktop.beyond_reaction_palm_empty": "Já não restam cocos nesta palmeira.",
-  "desktop.beyond_reaction_interrupted": "Um perigo no caminho deteve-te."
+  "desktop.beyond_reaction_interrupted": "Um perigo no caminho deteve-te.",
+  "desktop.openscad.editor_find_placeholder": "Procurar no modelo",
+  "desktop.openscad.editor_search": "Procurar",
+  "desktop.openscad.editor_find_previous": "Ocorrência anterior (Shift+Enter)",
+  "desktop.openscad.editor_find_next": "Ocorrência seguinte (Enter)",
+  "desktop.openscad.editor_find_close": "Fechar pesquisa (Esc)",
+  "desktop.openscad.editor_readonly": "Só de leitura",
+  "desktop.openscad.editor_undo": "Anular",
+  "desktop.openscad.editor_redo": "Refazer",
+  "desktop.openscad.editor_comment": "Alternar comentário",
+  "desktop.openscad.editor_wrap": "Alternar quebra de linha",
+  "desktop.openscad.editor_font_smaller": "Diminuir tamanho da fonte",
+  "desktop.openscad.editor_font_larger": "Aumentar tamanho da fonte",
+  "desktop.openscad.editor_selected": "selecionados",
+  "desktop.openscad.editor_lines": "linhas",
+  "desktop.openscad.editor_issues": "problemas",
+  "desktop.openscad.warning": "Aviso",
+  "desktop.openscad.error": "Erro"
 }

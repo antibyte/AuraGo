@@ -14734,5 +14734,22 @@
   "desktop.beyond_reaction_crab_fled": "Un granchio fugge via da te.",
   "desktop.beyond_reaction_torch_out": "La tua torcia si è spenta.",
   "desktop.beyond_reaction_palm_empty": "Non ci sono più noci di cocco su questa palma.",
-  "desktop.beyond_reaction_interrupted": "Un pericolo lungo il cammino ti ha fermato."
+  "desktop.beyond_reaction_interrupted": "Un pericolo lungo il cammino ti ha fermato.",
+  "desktop.openscad.editor_find_placeholder": "Cerca nel modello",
+  "desktop.openscad.editor_search": "Cerca",
+  "desktop.openscad.editor_find_previous": "Risultato precedente (Maiusc+Invio)",
+  "desktop.openscad.editor_find_next": "Risultato successivo (Invio)",
+  "desktop.openscad.editor_find_close": "Chiudi ricerca (Esc)",
+  "desktop.openscad.editor_readonly": "Sola lettura",
+  "desktop.openscad.editor_undo": "Annulla",
+  "desktop.openscad.editor_redo": "Ripeti",
+  "desktop.openscad.editor_comment": "Attiva/disattiva commento",
+  "desktop.openscad.editor_wrap": "Attiva/disattiva a capo automatico",
+  "desktop.openscad.editor_font_smaller": "Riduci dimensione carattere",
+  "desktop.openscad.editor_font_larger": "Aumenta dimensione carattere",
+  "desktop.openscad.editor_selected": "selezionati",
+  "desktop.openscad.editor_lines": "righe",
+  "desktop.openscad.editor_issues": "problemi",
+  "desktop.openscad.warning": "Avviso",
+  "desktop.openscad.error": "Errore"
 }

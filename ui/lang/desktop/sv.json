@@ -14734,5 +14734,22 @@
   "desktop.beyond_reaction_crab_fled": "En krabba pilar iväg från dig.",
   "desktop.beyond_reaction_torch_out": "Din fackla slocknade.",
   "desktop.beyond_reaction_palm_empty": "Det finns inga kokosnötter kvar i den här palmen.",
-  "desktop.beyond_reaction_interrupted": "En fara längs vägen stoppade dig."
+  "desktop.beyond_reaction_interrupted": "En fara längs vägen stoppade dig.",
+  "desktop.openscad.editor_find_placeholder": "Sök i modellen",
+  "desktop.openscad.editor_search": "Sök",
+  "desktop.openscad.editor_find_previous": "Föregående träff (Skift+Enter)",
+  "desktop.openscad.editor_find_next": "Nästa träff (Enter)",
+  "desktop.openscad.editor_find_close": "Stäng sökning (Esc)",
+  "desktop.openscad.editor_readonly": "Skrivskyddad",
+  "desktop.openscad.editor_undo": "Ångra",
+  "desktop.openscad.editor_redo": "Gör om",
+  "desktop.openscad.editor_comment": "Växla kommentar",
+  "desktop.openscad.editor_wrap": "Växla radbrytning",
+  "desktop.openscad.editor_font_smaller": "Minska teckenstorlek",
+  "desktop.openscad.editor_font_larger": "Öka teckenstorlek",
+  "desktop.openscad.editor_selected": "markerade",
+  "desktop.openscad.editor_lines": "rader",
+  "desktop.openscad.editor_issues": "problem",
+  "desktop.openscad.warning": "Varning",
+  "desktop.openscad.error": "Fel"
 }

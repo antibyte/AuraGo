@@ -14734,5 +14734,22 @@
   "desktop.beyond_reaction_crab_fled": "Een krab schiet voor je weg.",
   "desktop.beyond_reaction_torch_out": "Je fakkel is gedoofd.",
   "desktop.beyond_reaction_palm_empty": "Er hangen geen kokosnoten meer in deze palm.",
-  "desktop.beyond_reaction_interrupted": "Een gevaar onderweg hield je tegen."
+  "desktop.beyond_reaction_interrupted": "Een gevaar onderweg hield je tegen.",
+  "desktop.openscad.editor_find_placeholder": "Zoeken in model",
+  "desktop.openscad.editor_search": "Zoeken",
+  "desktop.openscad.editor_find_previous": "Vorige overeenkomst (Shift+Enter)",
+  "desktop.openscad.editor_find_next": "Volgende overeenkomst (Enter)",
+  "desktop.openscad.editor_find_close": "Zoeken sluiten (Esc)",
+  "desktop.openscad.editor_readonly": "Alleen-lezen",
+  "desktop.openscad.editor_undo": "Ongedaan maken",
+  "desktop.openscad.editor_redo": "Opnieuw",
+  "desktop.openscad.editor_comment": "Opmerking in-/uitschakelen",
+  "desktop.openscad.editor_wrap": "Regelafbreking in-/uitschakelen",
+  "desktop.openscad.editor_font_smaller": "Lettergrootte verkleinen",
+  "desktop.openscad.editor_font_larger": "Lettergrootte vergroten",
+  "desktop.openscad.editor_selected": "geselecteerd",
+  "desktop.openscad.editor_lines": "regels",
+  "desktop.openscad.editor_issues": "problemen",
+  "desktop.openscad.warning": "Waarschuwing",
+  "desktop.openscad.error": "Fout"
 }

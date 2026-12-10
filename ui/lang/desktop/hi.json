@@ -14734,5 +14734,22 @@
   "desktop.beyond_reaction_crab_fled": "एक केकड़ा तुमसे दूर भाग गया।",
   "desktop.beyond_reaction_torch_out": "तुम्हारी मशाल बुझ गई।",
   "desktop.beyond_reaction_palm_empty": "इस ताड़ के पेड़ पर अब कोई नारियल नहीं बचा।",
-  "desktop.beyond_reaction_interrupted": "रास्ते के खतरे ने तुम्हें रोक दिया।"
+  "desktop.beyond_reaction_interrupted": "रास्ते के खतरे ने तुम्हें रोक दिया।",
+  "desktop.openscad.editor_find_placeholder": "मॉडल में खोजें",
+  "desktop.openscad.editor_search": "खोजें",
+  "desktop.openscad.editor_find_previous": "पिछला मिलान (Shift+Enter)",
+  "desktop.openscad.editor_find_next": "अगला मिलान (Enter)",
+  "desktop.openscad.editor_find_close": "खोज बंद करें (Esc)",
+  "desktop.openscad.editor_readonly": "केवल पढ़ने योग्य",
+  "desktop.openscad.editor_undo": "पूर्ववत करें",
+  "desktop.openscad.editor_redo": "फिर से करें",
+  "desktop.openscad.editor_comment": "टिप्पणी टॉगल करें",
+  "desktop.openscad.editor_wrap": "शब्द रैप टॉगल करें",
+  "desktop.openscad.editor_font_smaller": "फ़ॉन्ट आकार घटाएँ",
+  "desktop.openscad.editor_font_larger": "फ़ॉन्ट आकार बढ़ाएँ",
+  "desktop.openscad.editor_selected": "चयनित",
+  "desktop.openscad.editor_lines": "पंक्तियाँ",
+  "desktop.openscad.editor_issues": "समस्याएँ",
+  "desktop.openscad.warning": "चेतावनी",
+  "desktop.openscad.error": "त्रुटि"
 }

@@ -732,6 +732,7 @@
                 '/js/vendor/STLLoader.min.js',
                 '/js/vendor/OrbitControls.min.js',
                 '/js/desktop/apps/openscad-defines.js',
+                '/js/desktop/apps/openscad-language.js',
                 '/js/desktop/apps/openscad-editor.js',
                 '/js/desktop/apps/openscad.js'
             ]

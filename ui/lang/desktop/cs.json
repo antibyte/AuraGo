@@ -14734,5 +14734,22 @@
   "desktop.beyond_reaction_crab_fled": "Krab před tebou utekl.",
   "desktop.beyond_reaction_torch_out": "Tvá pochodeň zhasla.",
   "desktop.beyond_reaction_palm_empty": "Na této palmě už nejsou žádné kokosy.",
-  "desktop.beyond_reaction_interrupted": "Nebezpečí na cestě tě zastavilo."
+  "desktop.beyond_reaction_interrupted": "Nebezpečí na cestě tě zastavilo.",
+  "desktop.openscad.editor_find_placeholder": "Najít v modelu",
+  "desktop.openscad.editor_search": "Hledat",
+  "desktop.openscad.editor_find_previous": "Předchozí výskyt (Shift+Enter)",
+  "desktop.openscad.editor_find_next": "Další výskyt (Enter)",
+  "desktop.openscad.editor_find_close": "Zavřít hledání (Esc)",
+  "desktop.openscad.editor_readonly": "Jen pro čtení",
+  "desktop.openscad.editor_undo": "Zpět",
+  "desktop.openscad.editor_redo": "Vpřed",
+  "desktop.openscad.editor_comment": "Přepnout komentář",
+  "desktop.openscad.editor_wrap": "Přepnout zalamování řádků",
+  "desktop.openscad.editor_font_smaller": "Zmenšit písmo",
+  "desktop.openscad.editor_font_larger": "Zvětšit písmo",
+  "desktop.openscad.editor_selected": "vybráno",
+  "desktop.openscad.editor_lines": "řádků",
+  "desktop.openscad.editor_issues": "problémů",
+  "desktop.openscad.warning": "Varování",
+  "desktop.openscad.error": "Chyba"
 }

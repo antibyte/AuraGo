@@ -14734,5 +14734,22 @@
   "desktop.beyond_reaction_crab_fled": "カニが逃げていった。",
   "desktop.beyond_reaction_torch_out": "松明の火が消えた。",
   "desktop.beyond_reaction_palm_empty": "このヤシの木にはもうココナッツがない。",
-  "desktop.beyond_reaction_interrupted": "途中の危険に行く手を阻まれた。"
+  "desktop.beyond_reaction_interrupted": "途中の危険に行く手を阻まれた。",
+  "desktop.openscad.editor_find_placeholder": "モデル内を検索",
+  "desktop.openscad.editor_search": "検索",
+  "desktop.openscad.editor_find_previous": "前の一致 (Shift+Enter)",
+  "desktop.openscad.editor_find_next": "次の一致 (Enter)",
+  "desktop.openscad.editor_find_close": "検索を閉じる (Esc)",
+  "desktop.openscad.editor_readonly": "読み取り専用",
+  "desktop.openscad.editor_undo": "元に戻す",
+  "desktop.openscad.editor_redo": "やり直し",
+  "desktop.openscad.editor_comment": "コメントの切り替え",
+  "desktop.openscad.editor_wrap": "折り返しの切り替え",
+  "desktop.openscad.editor_font_smaller": "フォントサイズを縮小",
+  "desktop.openscad.editor_font_larger": "フォントサイズを拡大",
+  "desktop.openscad.editor_selected": "選択中",
+  "desktop.openscad.editor_lines": "行",
+  "desktop.openscad.editor_issues": "問題",
+  "desktop.openscad.warning": "警告",
+  "desktop.openscad.error": "エラー"
 }

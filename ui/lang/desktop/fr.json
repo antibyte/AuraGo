@@ -14734,5 +14734,22 @@
   "desktop.beyond_reaction_crab_fled": "Un crabe s'enfuit devant toi.",
   "desktop.beyond_reaction_torch_out": "Ta torche s'est éteinte.",
   "desktop.beyond_reaction_palm_empty": "Il ne reste plus de noix de coco sur ce palmier.",
-  "desktop.beyond_reaction_interrupted": "Un danger sur le chemin t'a arrêté."
+  "desktop.beyond_reaction_interrupted": "Un danger sur le chemin t'a arrêté.",
+  "desktop.openscad.editor_find_placeholder": "Rechercher dans le modèle",
+  "desktop.openscad.editor_search": "Rechercher",
+  "desktop.openscad.editor_find_previous": "Occurrence précédente (Maj+Entrée)",
+  "desktop.openscad.editor_find_next": "Occurrence suivante (Entrée)",
+  "desktop.openscad.editor_find_close": "Fermer la recherche (Échap)",
+  "desktop.openscad.editor_readonly": "Lecture seule",
+  "desktop.openscad.editor_undo": "Annuler",
+  "desktop.openscad.editor_redo": "Rétablir",
+  "desktop.openscad.editor_comment": "Activer/désactiver le commentaire",
+  "desktop.openscad.editor_wrap": "Activer/désactiver le retour à la ligne",
+  "desktop.openscad.editor_font_smaller": "Réduire la taille de police",
+  "desktop.openscad.editor_font_larger": "Augmenter la taille de police",
+  "desktop.openscad.editor_selected": "sélectionné",
+  "desktop.openscad.editor_lines": "lignes",
+  "desktop.openscad.editor_issues": "problèmes",
+  "desktop.openscad.warning": "Avertissement",
+  "desktop.openscad.error": "Erreur"
 }

@@ -14734,5 +14734,22 @@
   "desktop.beyond_reaction_crab_fled": "Eine Krabbe flüchtet vor dir.",
   "desktop.beyond_reaction_torch_out": "Deine Fackel ist erloschen.",
   "desktop.beyond_reaction_palm_empty": "Auf dieser Palme hängen keine Kokosnüsse mehr.",
-  "desktop.beyond_reaction_interrupted": "Eine Gefahr auf dem Weg hat dich aufgehalten."
+  "desktop.beyond_reaction_interrupted": "Eine Gefahr auf dem Weg hat dich aufgehalten.",
+  "desktop.openscad.editor_find_placeholder": "Im Modell suchen",
+  "desktop.openscad.editor_search": "Suchen",
+  "desktop.openscad.editor_find_previous": "Vorheriger Treffer (Shift+Enter)",
+  "desktop.openscad.editor_find_next": "Nächster Treffer (Enter)",
+  "desktop.openscad.editor_find_close": "Suche schließen (Esc)",
+  "desktop.openscad.editor_readonly": "Schreibgeschützt",
+  "desktop.openscad.editor_undo": "Rückgängig",
+  "desktop.openscad.editor_redo": "Wiederholen",
+  "desktop.openscad.editor_comment": "Kommentar umschalten",
+  "desktop.openscad.editor_wrap": "Zeilenumbruch umschalten",
+  "desktop.openscad.editor_font_smaller": "Schriftgröße verkleinern",
+  "desktop.openscad.editor_font_larger": "Schriftgröße vergrößern",
+  "desktop.openscad.editor_selected": "ausgewählt",
+  "desktop.openscad.editor_lines": "Zeilen",
+  "desktop.openscad.editor_issues": "Probleme",
+  "desktop.openscad.warning": "Warnung",
+  "desktop.openscad.error": "Fehler"
 }

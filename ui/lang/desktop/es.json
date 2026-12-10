@@ -14734,5 +14734,22 @@
   "desktop.beyond_reaction_crab_fled": "Un cangrejo huye de ti.",
   "desktop.beyond_reaction_torch_out": "Tu antorcha se apagó.",
   "desktop.beyond_reaction_palm_empty": "Ya no quedan cocos en esta palmera.",
-  "desktop.beyond_reaction_interrupted": "Un peligro en el camino te detuvo."
+  "desktop.beyond_reaction_interrupted": "Un peligro en el camino te detuvo.",
+  "desktop.openscad.editor_find_placeholder": "Buscar en el modelo",
+  "desktop.openscad.editor_search": "Buscar",
+  "desktop.openscad.editor_find_previous": "Coincidencia anterior (Mayús+Intro)",
+  "desktop.openscad.editor_find_next": "Coincidencia siguiente (Intro)",
+  "desktop.openscad.editor_find_close": "Cerrar la búsqueda (Esc)",
+  "desktop.openscad.editor_readonly": "Solo lectura",
+  "desktop.openscad.editor_undo": "Deshacer",
+  "desktop.openscad.editor_redo": "Rehacer",
+  "desktop.openscad.editor_comment": "Alternar comentario",
+  "desktop.openscad.editor_wrap": "Alternar ajuste de línea",
+  "desktop.openscad.editor_font_smaller": "Reducir tamaño de fuente",
+  "desktop.openscad.editor_font_larger": "Aumentar tamaño de fuente",
+  "desktop.openscad.editor_selected": "seleccionados",
+  "desktop.openscad.editor_lines": "líneas",
+  "desktop.openscad.editor_issues": "incidencias",
+  "desktop.openscad.warning": "Advertencia",
+  "desktop.openscad.error": "Error"
 }

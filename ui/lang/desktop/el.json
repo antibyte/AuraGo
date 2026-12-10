@@ -14734,5 +14734,22 @@
   "desktop.beyond_reaction_crab_fled": "Ένα καβούρι τρέχει μακριά σου.",
   "desktop.beyond_reaction_torch_out": "Ο πυρσός σου έσβησε.",
   "desktop.beyond_reaction_palm_empty": "Δεν έμειναν άλλες καρύδες σε αυτόν τον φοίνικα.",
-  "desktop.beyond_reaction_interrupted": "Ένας κίνδυνος στον δρόμο σε σταμάτησε."
+  "desktop.beyond_reaction_interrupted": "Ένας κίνδυνος στον δρόμο σε σταμάτησε.",
+  "desktop.openscad.editor_find_placeholder": "Εύρεση στο μοντέλο",
+  "desktop.openscad.editor_search": "Αναζήτηση",
+  "desktop.openscad.editor_find_previous": "Προηγούμενη εμφάνιση (Shift+Enter)",
+  "desktop.openscad.editor_find_next": "Επόμενη εμφάνιση (Enter)",
+  "desktop.openscad.editor_find_close": "Κλείσιμο αναζήτησης (Esc)",
+  "desktop.openscad.editor_readonly": "Μόνο ανάγνωση",
+  "desktop.openscad.editor_undo": "Αναίρεση",
+  "desktop.openscad.editor_redo": "Επανάληψη",
+  "desktop.openscad.editor_comment": "Εναλλαγή σχολίου",
+  "desktop.openscad.editor_wrap": "Εναλλαγή αναδίπλωσης γραμμών",
+  "desktop.openscad.editor_font_smaller": "Μείωση μεγέθους γραμματοσειράς",
+  "desktop.openscad.editor_font_larger": "Αύξηση μεγέθους γραμματοσειράς",
+  "desktop.openscad.editor_selected": "επιλεγμένα",
+  "desktop.openscad.editor_lines": "γραμμές",
+  "desktop.openscad.editor_issues": "προβλήματα",
+  "desktop.openscad.warning": "Προειδοποίηση",
+  "desktop.openscad.error": "Σφάλμα"
 }

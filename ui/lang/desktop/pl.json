@@ -14734,5 +14734,22 @@
   "desktop.beyond_reaction_crab_fled": "Krab ucieka przed tobą.",
   "desktop.beyond_reaction_torch_out": "Twoja pochodnia zgasła.",
   "desktop.beyond_reaction_palm_empty": "Na tej palmie nie ma już kokosów.",
-  "desktop.beyond_reaction_interrupted": "Niebezpieczeństwo na drodze zatrzymało cię."
+  "desktop.beyond_reaction_interrupted": "Niebezpieczeństwo na drodze zatrzymało cię.",
+  "desktop.openscad.editor_find_placeholder": "Znajdź w modelu",
+  "desktop.openscad.editor_search": "Szukaj",
+  "desktop.openscad.editor_find_previous": "Poprzednie dopasowanie (Shift+Enter)",
+  "desktop.openscad.editor_find_next": "Następne dopasowanie (Enter)",
+  "desktop.openscad.editor_find_close": "Zamknij wyszukiwanie (Esc)",
+  "desktop.openscad.editor_readonly": "Tylko do odczytu",
+  "desktop.openscad.editor_undo": "Cofnij",
+  "desktop.openscad.editor_redo": "Ponów",
+  "desktop.openscad.editor_comment": "Przełącz komentarz",
+  "desktop.openscad.editor_wrap": "Przełącz zawijanie wierszy",
+  "desktop.openscad.editor_font_smaller": "Zmniejsz rozmiar czcionki",
+  "desktop.openscad.editor_font_larger": "Zwiększ rozmiar czcionki",
+  "desktop.openscad.editor_selected": "zaznaczono",
+  "desktop.openscad.editor_lines": "wierszy",
+  "desktop.openscad.editor_issues": "problemów",
+  "desktop.openscad.warning": "Ostrzeżenie",
+  "desktop.openscad.error": "Błąd"
 }

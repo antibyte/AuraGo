@@ -14734,5 +14734,22 @@
   "desktop.beyond_reaction_crab_fled": "A crab scurries away from you.",
   "desktop.beyond_reaction_torch_out": "Your torch went out.",
   "desktop.beyond_reaction_palm_empty": "No coconuts remain on this palm.",
-  "desktop.beyond_reaction_interrupted": "A hazard along the path stopped you."
+  "desktop.beyond_reaction_interrupted": "A hazard along the path stopped you.",
+  "desktop.openscad.editor_find_placeholder": "Find in model",
+  "desktop.openscad.editor_search": "Search",
+  "desktop.openscad.editor_find_previous": "Previous match (Shift+Enter)",
+  "desktop.openscad.editor_find_next": "Next match (Enter)",
+  "desktop.openscad.editor_find_close": "Close search (Esc)",
+  "desktop.openscad.editor_readonly": "Read-only",
+  "desktop.openscad.editor_undo": "Undo",
+  "desktop.openscad.editor_redo": "Redo",
+  "desktop.openscad.editor_comment": "Toggle comment",
+  "desktop.openscad.editor_wrap": "Toggle word wrap",
+  "desktop.openscad.editor_font_smaller": "Decrease font size",
+  "desktop.openscad.editor_font_larger": "Increase font size",
+  "desktop.openscad.editor_selected": "selected",
+  "desktop.openscad.editor_lines": "lines",
+  "desktop.openscad.editor_issues": "issues",
+  "desktop.openscad.warning": "Warning",
+  "desktop.openscad.error": "Error"
 }
