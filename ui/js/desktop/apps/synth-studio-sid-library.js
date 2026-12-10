@@ -574,7 +574,7 @@
           }
           refreshTables();
           if (!quiet) {
-              if (tooLarge) say(fmt('sd_pl_err_too_large', { name: tooLarge }), 'error');
+              if (tooLarge) say(fmt('sd_pl_err_read', { name: tooLarge }), 'error');
               else if (!songDb) say(tr('sd_pl_hvsc_no_docs'));
               else say(fmt('sd_pl_hvsc_found', { n: songDb.size }) + (stilMap ? ' ' + tr('sd_pl_hvsc_stil') : ''));
           }
