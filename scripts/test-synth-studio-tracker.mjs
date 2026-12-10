@@ -1137,6 +1137,39 @@ async function p6Clips() {
     Host.clips.close();
     restore();
   }
+  // A failed render is retried by the next prepare() (undo/redo, export, window open).
+  Host.renderer().close(); // the previous block's renderer still holds its worker
+  let renders = 0;
+  class FlakyWorker {
+    postMessage(m) {
+      const reply = (d) => setImmediate(() => this.onmessage && this.onmessage({ data: d }));
+      if (m.type === 'init') reply({ type: 'ready' });
+      else if (m.type === 'engine') reply({ type: 'engineReady', engine: m.engine });
+      else if (m.type === 'render') {
+        renders++;
+        if (renders === 1) reply({ type: 'failed', id: m.id, code: 'render_failed' });
+        else reply({ type: 'rendered', id: m.id, wav: new ArrayBuffer(44 + 16), frames: 4, rate: 44100 });
+      }
+    }
+    terminate() {}
+  }
+  const restoreFlaky = p2aSwap({
+    Worker: FlakyWorker,
+    AudioBuffer: globalThis.AudioBuffer || class { constructor(o) { this.numberOfChannels = 2; this.length = o.length; this.ch = [new Float32Array(o.length), new Float32Array(o.length)]; } getChannelData(i) { return this.ch[i]; } },
+    fetch: async () => ({ ok: true, status: 200, arrayBuffer: async () => new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0]).buffer, json: async () => ({}), text: async () => '' })
+  });
+  try {
+    const proj = { tracks: [{ clips: [tk] }] };
+    await Host.clips.prepare(proj, null, 'w1');
+    assert.equal(Host.clips.failed(tk), true, 'the first render failed');
+    await Host.clips.prepare(proj, null, 'w1');
+    assert.equal(Host.clips.failed(tk), false, 'a failed clip is not failed after the next prepare');
+    assert.ok(Host.clips.buffer(tk), 'a failed clip is rendered again by the next prepare');
+    assert.equal(renders, 2, 'exactly one retry');
+  } finally {
+    Host.clips.close();
+    restoreFlaky();
+  }
   // Deleted clips are pruned: same checks as scripts/test-synth-studio-rb338.mjs.
   await p6PruneChecks(Host.clips, (i) => clip({ kind: 'tracker', song: b64, mode: 'pattern', start: i, end: i + 1, frames: 10 }));
 }

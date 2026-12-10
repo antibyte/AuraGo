@@ -259,7 +259,7 @@ Voltage SID Collection, die Demos, einen Desktop-Ordner und deine zuletzt geöff
 und BASIC-Stücke brauchen, liefert AuraGo mit.
 
 **Demos.** **Demos** lädt einen von fünf eigenen Songs in den Editor: ein Titelthema, ein Demo-Intro, eine
-Chip-Ballade, einen Filter-Groove und einen Jingle. Alle sind auf dieselbe Lautheit gemastert.
+Chip-Ballade, einen Filter-Groove und einen Jingle. Jeder ist auf höchstens 1 LU Abweichung von -16 LUFS integriert gemastert.
 
 **An Arrange senden.** Berechnet einen Clip auf einer Audiospur namens „SID“.
 - Aus dem Editor wird der Song zuerst als `.sid`-Datei exportiert. Lässt sich seine Länge nicht messen, etwa weil er
@@ -272,7 +272,7 @@ Chip-Ballade, einen Filter-Groove und einen Jingle. Alle sind auf dieselbe Lauth
 **Dateien.**
 - Öffnen und Speichern laufen über die Desktop-Dateidialoge (Ordner `Documents/Synth Studio`); Hochladen,
   Herunterladen und Ziehen und Ablegen funktionieren ebenso.
-- Eine `.sid`-Datei, die du im Tracker-Player öffnest, wird dem Player von SID Studio angeboten.
+- Eine PSID- oder RSID-Datei (an ihrem Header erkannt), die du im Tracker-Player öffnest, wird dem Player von SID Studio angeboten.
 - Ein ungespeicherter Song bleibt als Entwurf in diesem Browser und wird beim nächsten Öffnen des Fensters angeboten.
 
 ## Musikalische Werkzeuge

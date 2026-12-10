@@ -590,7 +590,7 @@
                       const k = clipKey(clip);
                       if (!k || seen.has(k)) continue;
                       seen.add(k);
-                      if (cache.has(k)) {
+                      if (cache.has(k) && cache.get(k) !== 'failed') { // a failed render is retried
                           touch(k);
                           if (cache.get(k) === 'pending') inFlight = true;
                           continue;

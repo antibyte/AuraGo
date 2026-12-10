@@ -254,7 +254,7 @@ override, filter curves, digi boost, loop, the playing time, voice mutes, a regi
 your recent files. The C64 ROMs that RSID and BASIC tunes need ship with AuraGo.
 
 **Demos.** **Demos** loads one of five original songs into the editor: a title theme, a demo intro, a chip ballad, a
-filter groove and a jingle. They are all mastered to the same loudness.
+filter groove and a jingle. Each is mastered to within 1 LU of -16 LUFS integrated.
 
 **Send to Arrange.** Renders a clip on an audio track named "SID".
 - From the editor, the song is exported to a `.sid` file first. If its length cannot be measured, for example
@@ -267,7 +267,7 @@ filter groove and a jingle. They are all mastered to the same loudness.
 **Files.**
 - Open and save use the Desktop file dialogs (folder `Documents/Synth Studio`); upload, download and drag-and-drop
   work as well.
-- A `.sid` file opened in the Tracker Player is offered to the SID Studio Player.
+- A PSID or RSID file (recognised by its header) opened in the Tracker Player is offered to the SID Studio Player.
 - An unsaved song stays as a draft in this browser and is offered when the window opens again.
 
 ## Musical Tools

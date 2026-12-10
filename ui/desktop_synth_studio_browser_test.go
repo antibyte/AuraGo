@@ -872,9 +872,9 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 		check("SID: Send to Arrange adds a rendered sid clip from the Player", `()=>{const t=synthInstance().project().tracks.find(x=>x.instrument==='audio'&&x.name==='SID');return fixtureErrors.length===0&&!!t&&t.clips.filter(x=>x.audio&&x.audio.kind==='sid').length===2&&window.__p6.playerPeak>0}`)
 		page.MustElement("[data-work-tab=tracker]").MustClick()
 		p6Wait("SID: the Tracker panel is shown for the hand-off", `!document.querySelector('[data-tracker-panel]').hidden`, 10)
-		page.MustEval(`async()=>{await synthInstance().tracker().openBytes(window.__p6.otherBytes,'p6-handoff.sid',{view:'player'})}`)
+		page.MustEval(`async()=>{const pl=document.querySelector('.ss-tk-player');window.__p6tk={state:pl.dataset.tkPlState,status:pl.querySelector('[data-tk-pl=status]').textContent};await synthInstance().tracker().openBytes(window.__p6.otherBytes,'p6-handoff.sid',{view:'player'})}`)
 		p6Wait("SID: the Tracker Player hands the .sid file to the SID Player", `!document.querySelector('[data-sid-panel]').hidden&&document.querySelector('.ss-sd').dataset.sdView==='player'&&document.querySelector('.ss-sd-player [data-sd-pl-info=title]').textContent.trim()===window.__p6.otherTitle`, 30)
-		check("SID: the hand-off leaves no Tracker error and no browser errors", `()=>document.querySelector('.ss-tk-player').dataset.tkPlState!=='error'&&fixtureErrors.length===0`)
+		check("SID: the hand-off leaves the Tracker Player untouched and raises no browser errors", `()=>{const pl=document.querySelector('.ss-tk-player');return !!window.__p6tk&&pl.dataset.tkPlState===window.__p6tk.state&&pl.querySelector('[data-tk-pl=status]').textContent===window.__p6tk.status&&fixtureErrors.length===0}`)
 	}
 	// ---- SID end ----
 	page.MustElement("[data-work-tab=notes]").MustClick()
