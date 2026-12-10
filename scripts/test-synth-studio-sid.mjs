@@ -2443,6 +2443,52 @@ async function p5Content() {
   // ---- p5Content end ----
 }
 
+// ---- p6Arrange: plan 6 (Arrange clips, Demos, Tracker hand-off, i18n audit) ----
+import p6assert from 'node:assert/strict';
+import p6fs from 'node:fs';
+import p6path from 'node:path';
+import { fileURLToPath as p6FileURLToPath } from 'node:url';
+
+const P6_ROOT = p6path.resolve(p6path.dirname(p6FileURLToPath(import.meta.url)), '..');
+const P6_LANGS = ['cs', 'da', 'de', 'el', 'en', 'es', 'fr', 'hi', 'it', 'ja', 'nl', 'no', 'pl', 'pt', 'sv', 'zh'];
+const P6_KEYS = ['sd_demo_menu', 'sd_demo_failed', 'sd_demo_loaded', 'sd_arr_send', 'sd_arr_rendering', 'sd_arr_failed',
+  'sd_arr_empty', 'sd_arr_too_large', 'sd_arr_not_sid', 'sd_arr_no_song', 'sd_arr_sent', 'sd_arr_edit', 'sd_arr_subtune',
+  'sd_handoff_title', 'sd_handoff_text'];
+
+function p6Text(rel) { return p6fs.readFileSync(p6path.join(P6_ROOT, rel), 'utf8').replace(/\r\n/g, '\n'); }
+function p6Bytes(rel) { return new Uint8Array(p6fs.readFileSync(p6path.join(P6_ROOT, rel))); }
+// UMD loader: the file sees `module`, so it exports instead of touching globals.
+function p6Load(rel) {
+  const module = { exports: {} };
+  new Function('module', 'exports', p6Text(rel))(module, module.exports);
+  return module.exports;
+}
+// Temporarily replaces globals (Worker, AudioBuffer, fetch); returns the restore function.
+function p6Swap(values) {
+  const saved = Object.keys(values).map((k) => [k, Object.getOwnPropertyDescriptor(globalThis, k)]);
+  for (const [k, v] of Object.entries(values)) Object.defineProperty(globalThis, k, { value: v, configurable: true, writable: true });
+  return () => { for (const [k, d] of saved) { if (d) Object.defineProperty(globalThis, k, d); else delete globalThis[k]; } };
+}
+
+// The 15 plan 6 strings exist in all 16 languages and keep their placeholders.
+function p6Keys() {
+  const en = JSON.parse(p6Text('ui/lang/desktop/en.json'));
+  for (const lang of P6_LANGS) {
+    const t = JSON.parse(p6Text('ui/lang/desktop/' + lang + '.json'));
+    for (const k of P6_KEYS) {
+      const v = t['synthStudio.' + k];
+      p6assert.ok(typeof v === 'string' && v.trim() !== '', lang + ' has synthStudio.' + k);
+      for (const ph of (en['synthStudio.' + k] || '').match(/\{[a-z]+\}/g) || []) p6assert.ok(v.includes(ph), lang + ' synthStudio.' + k + ' keeps ' + ph);
+    }
+  }
+  p6assert.equal(en['synthStudio.sd_arr_subtune'], 'Subtune {n}');
+  p6assert.equal(en['synthStudio.sd_demo_loaded'], 'Demo loaded: {title}');
+}
+
+async function p6Arrange() {
+  p6Keys();
+}
+
 async function main() {
     await p1Engines();
     await p2aRuntime();
@@ -2451,6 +2497,7 @@ async function main() {
     await p3Instruments();
     await p4Player();
     await p5Content();
+    await p6Arrange();
     console.log('synth-studio-sid: all checks passed');
 }
 
