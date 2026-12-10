@@ -55,6 +55,7 @@ func TestDocumentShape(t *testing.T) {
 		`{"version":1,"lang":"en","keywords":["And","AndAlso","As",`,
 		`],"types":["Boolean","Byte","Double","Integer","Long","SByte","Short","Single","String","UShort"],"builtins":[{"name":"Len","aliases":[],"kind":"function","category":"string","doc":"Returns the number of UTF-16 code units in s.","example":"","suspends":false,"signatures":[{"label":"Len(s As String) As Integer","params":[{"name":"s","type":"String","optional":false,"default":""}],"returns":"Integer"}]},{"name":"Mid","aliases":["Mid$"],`,
 		`],"topics":[{"id":"program","title":"Program structure","keywords":["Print",`,
+		`{"name":"Erl","aliases":[],"kind":"statement","category":"control","doc":"Returns the number of the last numbered line at or before the statement that raised the error, or 0.","example":"","suspends":false,"dialect":"qb","signatures":[]}],"topics":[`,
 	} {
 		if !bytes.Contains(body, []byte(want)) {
 			t.Errorf("document lacks %s", want)

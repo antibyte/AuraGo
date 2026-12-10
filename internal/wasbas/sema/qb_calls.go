@@ -2,13 +2,16 @@ package sema
 
 import (
 	"math"
+	"strconv"
 	"strings"
 
 	"aurago/internal/wasbas/ast"
+	"aurago/internal/wasbas/builtins"
 	"aurago/internal/wasbas/types"
 )
 
-// QB literals, operators, conversions and calls (P4b-8, P4b-10, B.4).
+// QB literals, operators, conversions and calls (P4b-8, P4b-10, B.4), the QB
+// overload lists, BindPrelude calls and Erl (B3).
 
 // qbIntLit types a QB integer literal (P4b-8): Short when it fits 16 bits,
 // else Integer (32 bits), else Double. The suffixes '%' and '&' force Short
@@ -199,4 +202,135 @@ func (c *checker) qbCallExpr(e *ast.CallExpr, id *ast.Ident) (types.Type, bool) 
 		return at, true
 	}
 	return c.index(e, at), true
+}
+
+// qbOverloads is b as builtinCall resolves it at name (B.2). In a QB file,
+// when b has a QB list, it is a copy of b whose Overloads is that list;
+// otherwise it is b itself. The copy shares the slice, so the resolved
+// Overload points into Builtin.QB, while Call.Builtin stays the registry
+// entry.
+func (c *checker) qbOverloads(name *ast.Ident, b *builtins.Builtin) *builtins.Builtin {
+	if b.QB == nil || !c.qbAt(name.S) {
+		return b
+	}
+	view := *b
+	view.Overloads = b.QB
+	return &view
+}
+
+// qbResolve is resolveOverload with QB's implicit narrowing (B.4). In a QB
+// file, a call that no overload accepts by widening takes the overload that
+// accepts every argument once numbers and Booleans may meet numeric
+// parameters, or the most specific of several. builtinCall then converts the
+// arguments through qbCoerce. Modern files keep resolveOverload's answer.
+func (c *checker) qbResolve(name *ast.Ident, b *builtins.Builtin, args []ast.Expr, ts []types.Type) (*builtins.Overload, overloadStatus) {
+	o, status := resolveOverload(b, args, ts)
+	if status != overloadNone || !c.qbAt(name.S) {
+		return o, status
+	}
+	var fits []*builtins.Overload
+	for i := range b.Overloads {
+		cand := &b.Overloads[i]
+		if arityFits(cand.Params, args) && qbArgsFit(cand, args, ts) {
+			fits = append(fits, cand)
+		}
+	}
+	if best := mostSpecific(fits, args); best != nil {
+		return best, overloadOK
+	}
+	return nil, overloadNone
+}
+
+// qbArgsFit reports whether every given argument converts implicitly to its
+// parameter of o in a QB file. It fits when it widens, or when a number or
+// Boolean meets a numeric parameter.
+func qbArgsFit(o *builtins.Overload, args []ast.Expr, ts []types.Type) bool {
+	for i, x := range args {
+		if x == nil {
+			continue
+		}
+		p := o.Params[i]
+		if p.AnyArray {
+			if _, isArray := ts[i].(*types.ArrayType); !isArray {
+				return false
+			}
+			continue
+		}
+		if types.Widens(ts[i], p.Type) {
+			continue
+		}
+		if !(types.IsNumeric(ts[i]) || ts[i].Kind() == types.Boolean) || !types.IsNumeric(p.Type) {
+			return false
+		}
+	}
+	return true
+}
+
+// qbSpecial reports a SpecialKind builtin that a QB file calls like a
+// function (CR-B1): one with a QB list (INPUT$) or a QB-only one (ERL).
+func (c *checker) qbSpecial(name *ast.Ident, b *builtins.Builtin) bool {
+	return b.Kind == builtins.SpecialKind && (b.QB != nil || b.QBOnly) && c.qbAt(name.S)
+}
+
+// qbSpecialCall binds a call of a qbSpecial builtin:
+//   - ERL takes no arguments; its read sets Program.Erl and has Result Integer
+//     (CR-B16);
+//   - any other entry goes through builtinCall with its QB list.
+func (c *checker) qbSpecialCall(name *ast.Ident, b *builtins.Builtin, args []ast.Expr) *Call {
+	if !b.QBOnly {
+		return c.builtinCall(name, b, args)
+	}
+	if len(args) > 0 {
+		c.report("WB2010", name.S, "name", name.Name, "expected", "0", "got", strconv.Itoa(countArgs(args)))
+		c.exprs(args)
+		return nil
+	}
+	c.prog.Erl = true
+	return &Call{Kind: CallBuiltin, Builtin: b, Overload: &b.Overloads[0], Result: types.TInteger}
+}
+
+// preludeProc finds procedure name of prelude module module, Public or not
+// (B.5). It is nil when the module is not part of the program.
+func (c *checker) preludeProc(module, name string) *Proc {
+	for _, m := range c.preludeMods {
+		if m.Name != module {
+			continue
+		}
+		if sym := m.global.syms[fold(name)]; sym != nil && sym.Kind == SymProc {
+			return sym.Proc
+		}
+	}
+	return nil
+}
+
+// preludeCall rewrites a builtin call whose overload is BindPrelude (B.4,
+// CR-B6) into a call of the prelude procedure Target "<module>.<proc>":
+//   - Kind CallUser with Proc set;
+//   - Args, Defaults and ByRefOut (all false) have one entry per procedure
+//     parameter;
+//   - the given arguments beyond those move to Extra in order (LOCATE 3-5).
+//
+// A missing procedure is WB9001; the qb prelude module arrives with C4.
+// Other calls pass through unchanged.
+func (c *checker) preludeCall(name *ast.Ident, res *Call) *Call {
+	if res == nil || res.Overload == nil || res.Overload.Bind != builtins.BindPrelude {
+		return res
+	}
+	module, proc, _ := strings.Cut(res.Overload.Target, ".")
+	p := c.preludeProc(module, proc)
+	if p == nil || p.Sig == nil || len(p.Sig.Params) > len(res.Args) {
+		c.internal(name.S, "prelude procedure "+res.Overload.Target+" is missing or does not fit its overload")
+		return nil
+	}
+	n := len(p.Sig.Params)
+	out := &Call{Kind: CallUser, Proc: p, Builtin: res.Builtin, Overload: res.Overload, Result: res.Result}
+	out.Args = res.Args[:n:n]
+	out.Defaults = res.Defaults[:n:n]
+	out.ByRefOut = make([]bool, n)
+	for _, x := range res.Args[n:] {
+		if x != nil {
+			out.Extra = append(out.Extra, x)
+		}
+	}
+	return out
 }

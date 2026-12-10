@@ -6,8 +6,10 @@ import (
 	"strings"
 )
 
-// Manifest is the content of wasbas.json. Dialect is "" or "default"; "qb"
-// gives WB4001 "QB dialect" in sema.
+// Manifest is the content of wasbas.json. Dialect is the default dialect of
+// the project's .bas files: "qb" makes them QB, and "", "default" and
+// "modern" make them modern. A '$DIALECT line on line 1 of a file overrides
+// it (P4b-3, CR-B3).
 type Manifest struct {
 	Entry   string          `json:"entry,omitempty"`
 	Dialect string          `json:"dialect,omitempty"`

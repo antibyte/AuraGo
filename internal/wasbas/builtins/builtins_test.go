@@ -24,6 +24,9 @@ var rtlibStmt = map[string]bool{
 	"rt_str_string_n": true, "rt_str_string_s": true, "rt_str_space": true, "rt_str_replace": false,
 	"rt_sqr": true, "rt_log": true, "rt_rnd": false, "rt_rnd_arg": false,
 	"rt_randomize_timer": false, "rt_rnd_seed": false,
+	// QB overload lists (P4b-18, P4b-19); Part C4 adds them to rtlib.
+	"rt_qbrnd": false, "rt_qbrnd_arg": false, "rt_qbrnd_timer": false, "rt_qbrnd_seed": false,
+	"rt_qb_chr": true, "rt_qb_asc": true,
 }
 
 var hostNames = "print_str print_zone cls locate color width input_line inkey sleep timer slice rt_error end " +
@@ -41,7 +44,7 @@ const p3Input = "KeyDown KeyHit MouseX MouseY MouseZ MouseDown MouseHit JoyCount
 const p3Sound = "LoadSound PlaySound StopSound FreeSound Sound Beep"
 
 // p4bOrder is the P4b part of the table order (Phase 4, builtins/qb.go).
-const p4bOrder = "CByte CSByte CShort CUShort"
+const p4bOrder = "CByte CSByte CShort CUShort Erl"
 
 // p3Order is the P3 part of the table order: graphics, input with one KEY_
 // constant per host.Keys row, then sound.
@@ -220,6 +223,71 @@ func TestSmallConversions(t *testing.T) {
 				t.Errorf("%s overload %+v", name, o)
 			}
 		}
+	}
+}
+
+// TestQBLists pins the QB overload lists and Erl (B.2). It checks:
+//   - which entries have a list;
+//   - the QB results of CInt and CLng;
+//   - that the Single math overloads use the Double overload's target;
+//   - the QB rtlib names and the prelude bindings.
+func TestQBLists(t *testing.T) {
+	var names []string
+	for _, b := range All {
+		if b.QB != nil {
+			names = append(names, b.Name)
+		}
+	}
+	if got, want := strings.Join(names, " "), "Chr Asc String CInt CLng Sqr Sin Cos Tan Atn Exp Log Rnd Randomize Input Sleep Cls Locate Color"; got != want {
+		t.Errorf("entries with a QB list = %s, want %s", got, want)
+	}
+	for name, result := range map[string]types.Type{"CInt": types.TShort, "CLng": types.TInteger} {
+		q := Lookup(name).QB
+		if len(q) != 5 || q[0].Bind != BindIntrinsic || q[0].Target != "cint" || q[4].Result != result || q[4].Params[0].Type != types.TBoolean {
+			t.Errorf("%s QB = %+v", name, q)
+		}
+	}
+	for _, name := range []string{"Sqr", "Sin", "Cos", "Tan", "Atn", "Exp", "Log"} {
+		b := Lookup(name)
+		q := b.QB
+		if len(q) != 2 || q[0].Result != types.TSingle || q[0].Params[0].Type != types.TSingle || q[0].Target != b.Overloads[0].Target || q[0].Stmt != b.Overloads[0].Stmt || q[1].Result != types.TDouble {
+			t.Errorf("%s QB = %+v", name, q)
+		}
+	}
+	first := func(name string) Overload {
+		if q := Lookup(name).QB; len(q) > 0 {
+			return q[0]
+		}
+		return Overload{}
+	}
+	qbTargets := func(name string) string {
+		var parts []string
+		for _, o := range Lookup(name).QB {
+			parts = append(parts, o.Target)
+		}
+		return strings.Join(parts, " ")
+	}
+	for name, want := range map[string]string{
+		"Rnd": "rt_qbrnd rt_qbrnd_arg", "Randomize": "rt_qbrnd_timer rt_qbrnd_seed", "Chr": "rt_qb_chr", "Asc": "rt_qb_asc",
+		"String": "qb.__QbString qb.__QbStringS", "Input": "qb.__QbInputChars", "Sleep": "qb.__QbSleep",
+		"Cls": "qb.__QbCls", "Locate": "qb.__QbLocate", "Color": "qb.__QbColor",
+	} {
+		if got := qbTargets(name); got != want {
+			t.Errorf("%s QB targets = %q, want %q", name, got, want)
+		}
+	}
+	if r := first("Rnd"); r.Result != types.TSingle || len(r.Params) != 0 {
+		t.Errorf("Rnd QB = %+v", r)
+	}
+	if loc := first("Locate"); loc.Bind != BindPrelude || len(loc.Params) != 5 || loc.Params[0].Default.I != 0 || loc.Params[4].Default.I != 0 {
+		t.Errorf("Locate QB = %+v", loc)
+	}
+	if cls := first("Cls"); len(cls.Params) != 1 || cls.Params[0].Default.I != -1 {
+		t.Errorf("Cls QB = %+v", cls)
+	}
+	erl := LookupIn("ERL", true)
+	if erl == nil || LookupIn("Erl", false) != nil || !erl.QBOnly || erl.Kind != SpecialKind || erl.Phase != 4 || erl.Category != "control" || len(erl.Overloads) != 1 || erl.Overloads[0].Bind != BindSpecial {
+		t.Errorf("Erl = %+v", erl)
 	}
 }
 

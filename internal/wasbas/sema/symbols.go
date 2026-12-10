@@ -105,7 +105,7 @@ func (c *checker) useSuffix(id *ast.Ident) {
 }
 
 func dollarBuiltin(id *ast.Ident) bool {
-	return id.Suffix == '$' && builtins.Lookup(id.Name+"$") != nil
+	return id.Suffix == '$' && builtins.LookupIn(id.Name+"$", false) != nil
 }
 
 // lookup finds name in the scopes (inside a member body the owner's members
@@ -134,7 +134,7 @@ func (c *checker) lookup(name string) *Symbol {
 	if sym := c.preludeSym(key); sym != nil {
 		return sym
 	}
-	if b := builtins.Lookup(name); b != nil && b.Kind != builtins.SpecialKind {
+	if b := builtins.LookupIn(name, false); b != nil && b.Kind != builtins.SpecialKind {
 		return c.builtinSymbol(b)
 	}
 	return nil

@@ -44,8 +44,8 @@ func (c *checker) collectData(f *ast.File) {
 				if it == nil {
 					continue
 				}
-				d := DataItem{Span: it.S, String: it.String, Text: it.Text}
-				if !it.String {
+				d := DataItem{Span: it.S, String: it.String, Text: it.Text, Raw: it.Raw}
+				if !it.String && !it.Raw {
 					d.Num = dataNumber(it.Text)
 				}
 				c.prog.Data = append(c.prog.Data, d)

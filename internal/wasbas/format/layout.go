@@ -190,7 +190,7 @@ func spelling(t lexer.Token, src string, prev lexer.Kind, declared map[string]bo
 	if t.Kind != lexer.IDENT || prev == lexer.DOT || declared[strings.ToLower(t.Text)] {
 		return ""
 	}
-	b := builtins.Lookup(src)
+	b := builtins.LookupIn(src, false) // QB-only names (Erl) have no modern spelling
 	if b == nil {
 		return ""
 	}

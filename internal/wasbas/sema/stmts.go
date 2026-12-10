@@ -180,6 +180,7 @@ func (c *checker) targetName(id *ast.Ident) (types.Type, *Symbol) {
 // printStmt checks the Print items: numbers, Booleans and strings print; any
 // other type is WB2101 (to String).
 func (c *checker) printStmt(s *ast.PrintStmt) {
+	c.printUsing(s)
 	for _, it := range s.Items {
 		if it == nil || it.Value == nil {
 			continue

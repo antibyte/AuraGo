@@ -82,6 +82,7 @@ func collect() []*Builtin {
 	all = append(all, inputBuiltins()...)
 	all = append(all, soundBuiltins()...)
 	all = append(all, qbBuiltins()...)
+	attachQBLists(all)
 	return all
 }
 

@@ -205,6 +205,8 @@ func (c *checker) call(node ast.Node, name *ast.Ident, sym *Symbol, args []ast.E
 		res = c.procCall(name, sym, args)
 	case sym.Kind == SymBuiltin && (sym.Builtin.Kind == builtins.FuncKind || sym.Builtin.Kind == builtins.SubKind):
 		res = c.builtinCall(name, sym.Builtin, args)
+	case sym.Kind == SymBuiltin && c.qbSpecial(name, sym.Builtin):
+		res = c.qbSpecialCall(name, sym.Builtin, args)
 	default:
 		c.report("WB2004", name.S, "name", name.Name)
 		c.exprs(args)
@@ -388,7 +390,9 @@ const (
 	overloadAmbiguous
 )
 
-// builtinCall resolves a builtin overload and converts the arguments to it.
+// builtinCall resolves a builtin overload and converts the arguments to it. In
+// a QB file it resolves against the QB list with implicit narrowing
+// (qb_calls.go), and a BindPrelude overload becomes a prelude call.
 func (c *checker) builtinCall(name *ast.Ident, b *builtins.Builtin, args []ast.Expr) *Call {
 	if c.namedBuiltinArgs(name, args) {
 		return nil
@@ -407,10 +411,11 @@ func (c *checker) builtinCall(name *ast.Ident, b *builtins.Builtin, args []ast.E
 		return nil
 	}
 	c.enumArgs(b, args, argTypes)
-	o, status := resolveOverload(b, args, argTypes)
+	list := c.qbOverloads(name, b)
+	o, status := c.qbResolve(name, list, args, argTypes)
 	switch status {
 	case overloadArity:
-		c.report("WB2010", name.S, "name", name.Name, "expected", builtinArity(b), "got", strconv.Itoa(countArgs(args)))
+		c.report("WB2010", name.S, "name", name.Name, "expected", builtinArity(list), "got", strconv.Itoa(countArgs(args)))
 		return nil
 	case overloadNone:
 		c.report("WB2011", name.S, "name", name.Name, "args", typeList(args, argTypes))
@@ -436,7 +441,7 @@ func (c *checker) builtinCall(name *ast.Ident, b *builtins.Builtin, args []ast.E
 			c.coerce(x, argTypes[i], prm.Type, ctxConvert)
 		}
 	}
-	return res
+	return c.preludeCall(name, res)
 }
 
 // resolveOverload applies P0-40: a unique exact match, else the most specific

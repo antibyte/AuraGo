@@ -37,10 +37,12 @@ func (m *Module) isPrelude() bool { return m != nil && strings.HasPrefix(m.Key, 
 
 // preludeModules scans the user files and returns the prelude modules they
 // need, parsed, in prelude.Modules order. A needed prelude module that
-// mentions another one pulls it in too. Names that start with "__" are
-// reserved for the prelude: WB2001 in user code.
+// mentions another one pulls it in too, and a QB user file needs the qb
+// module (P4b-20). Names that start with "__" are reserved for the prelude:
+// WB2001 in user code.
 func (c *checker) preludeModules(files []*ast.File) []*Module {
 	idents, exc := c.scanIdents(files, true)
+	qb := hasQBFile(files)
 	if c.fs == nil {
 		return nil
 	}
@@ -49,7 +51,8 @@ func (c *checker) preludeModules(files []*ast.File) []*Module {
 	for changed := true; changed; {
 		changed = false
 		for i, pm := range all {
-			if parsed[i] != nil || !mentions(pm, idents, exc) {
+			need := mentions(pm, idents, exc) || (qb && pm.Name == "qb")
+			if parsed[i] != nil || !need {
 				continue
 			}
 			f, ds := parser.ParseFile(c.fs.Add(pm.Path, pm.Text))
@@ -100,8 +103,8 @@ func (c *checker) preludeBody(m *Module) []ast.Stmt {
 }
 
 // scanIdents collects the case-folded identifiers of files and reports whether
-// they use Try or Throw. In user files (user set) a name that starts with "__"
-// is WB2001.
+// they use Try or Throw, or QB's On Error or Resume (P4b-16). In user files
+// (user set) a name that starts with "__" is WB2001.
 func (c *checker) scanIdents(files []*ast.File, user bool) (map[string]bool, bool) {
 	idents := map[string]bool{}
 	exc := false
@@ -113,7 +116,7 @@ func (c *checker) scanIdents(files []*ast.File, user bool) (map[string]bool, boo
 				if user && strings.HasPrefix(n.Name, "__") {
 					c.report("WB2001", n.S, "name", n.Name)
 				}
-			case *ast.TryStmt, *ast.ThrowStmt:
+			case *ast.TryStmt, *ast.ThrowStmt, *ast.OnErrorStmt, *ast.ResumeStmt:
 				exc = true
 			}
 			return true
@@ -130,6 +133,17 @@ func mentions(pm prelude.Module, idents map[string]bool, exc bool) bool {
 	}
 	for _, n := range pm.Names {
 		if idents[fold(n)] {
+			return true
+		}
+	}
+	return false
+}
+
+// hasQBFile reports a user file in the QB dialect; the program then needs the
+// qb prelude module (P4b-20).
+func hasQBFile(files []*ast.File) bool {
+	for _, f := range files {
+		if f != nil && f.Dialect == source.DialectQB {
 			return true
 		}
 	}
