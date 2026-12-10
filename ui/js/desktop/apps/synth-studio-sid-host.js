@@ -514,5 +514,135 @@
       return Array.isArray(j) ? j : [];
   }
 
-  return { ASSETS, RATE, versioned, assets, createContext, live, renderer, wavToBuffer, audioBufferOfWav, fetchBytes, hvscIndex, demos };
+  // ---- plan 6: Arrange audio clips -----------------------------------------------------------
+  // Adapted from synth-studio-tracker-host.js (clipKey, clipSongBytes, createClips). A clip renders
+  // exactly like Send to Arrange: sidplay with engine defaults (ctl []), skipMs = start, lengthMs = end,
+  // through the shared render Worker. Same input, same PCM.
+  function clipKey(clip) {
+      const a = clip && clip.audio;
+      if (!a || a.kind !== 'sid') return '';
+      return 'sid|' + a.subtune + '|' + a.start + '|' + a.end + '|' + a.song;
+  }
+
+  function arrangeRequest(bytes, subtune, start, end) {
+      return { engine: 'sidplay', bytes, name: 'clip.sid', subtune, lengthMs: end, skipMs: start, ctl: [] };
+  }
+
+  function clipSongBytes(b64) {
+      const s = globalThis.atob(String(b64 || ''));
+      const out = new Uint8Array(s.length);
+      for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+      return out;
+  }
+
+  // Same shape as the Tracker and RB-338 createClips(); ignores clips whose kind is not 'sid'.
+  function createClips() {
+      const KEEP_UNUSED = 4; // settled buffers no owner references, kept for undo; older ones are dropped
+      const cache = new Map(); // key -> AudioBuffer | 'pending' | 'failed'; Map order = least recently used first
+      const owners = new Map(); // owner (window id) -> Set of keys its last prepare() or put() referenced
+      let queue = Promise.resolve();
+      let epoch = 0;
+      let holders = 0;
+
+      const touch = (k) => { const v = cache.get(k); cache.delete(k); cache.set(k, v); };
+      // Drops settled entries no owner references, except the KEEP_UNUSED most recently used.
+      const prune = () => {
+          const used = new Set();
+          for (const keys of owners.values()) for (const k of keys) used.add(k);
+          const unused = [];
+          for (const [k, v] of cache) if (v !== 'pending' && !used.has(k)) unused.push(k);
+          for (let i = 0; i < unused.length - KEEP_UNUSED; i++) cache.delete(unused[i]);
+      };
+
+      const renderClip = async (clip) => {
+          const a = clip.audio;
+          const out = await renderer().render(arrangeRequest(clipSongBytes(a.song), a.subtune, a.start, a.end));
+          return audioBufferOfWav(out.wav);
+      };
+
+      const api = {
+          buffer(clip) {
+              const v = cache.get(clipKey(clip));
+              return v && typeof v === 'object' ? v : null;
+          },
+          // Seeds the cache with a buffer already rendered by Send to Arrange; `owner` now references it.
+          put(clip, audioBuffer, owner) {
+              const k = clipKey(clip);
+              if (!k || !audioBuffer) return;
+              cache.delete(k);
+              cache.set(k, audioBuffer);
+              const id = owner || '';
+              if (!owners.has(id)) owners.set(id, new Set());
+              owners.get(id).add(k);
+          },
+          // Renders the project's sid clips that are not cached yet. The project's clips become everything
+          // `owner` references; entries nobody references any more are pruned.
+          prepare(project, onReady, owner) {
+              const todo = [];
+              const seen = new Set();
+              let inFlight = false;
+              for (const track of (project && project.tracks) || []) {
+                  for (const clip of track.clips || []) {
+                      const k = clipKey(clip);
+                      if (!k || seen.has(k)) continue;
+                      seen.add(k);
+                      if (cache.has(k)) {
+                          touch(k);
+                          if (cache.get(k) === 'pending') inFlight = true;
+                          continue;
+                      }
+                      todo.push([k, clip]);
+                  }
+              }
+              owners.set(owner || '', seen);
+              for (const [k] of todo) cache.set(k, 'pending');
+              prune();
+              // Nothing new: wait for renders an earlier call still has in flight (queue chains all runs).
+              if (!todo.length) return inFlight ? queue : Promise.resolve();
+              const mine = epoch;
+              const run = queue.then(async () => {
+                  for (const [k, clip] of todo) {
+                      if (epoch !== mine) return;
+                      try {
+                          const buf = await renderClip(clip);
+                          if (epoch !== mine) return;
+                          cache.set(k, buf);
+                          if (onReady) onReady(clip);
+                      } catch (_err) {
+                          if (epoch !== mine) return;
+                          cache.set(k, 'failed');
+                      }
+                  }
+              });
+              queue = run.catch(() => {});
+              return run;
+          },
+          failed(clip) {
+              return cache.get(clipKey(clip)) === 'failed';
+          },
+          // Counts users of the clip cache; the last release() clears it. The shared renderer stops on
+          // its own after 30 s idle, so it is not closed here. Releasing an owner forgets its clips.
+          retain(owner) {
+              holders++;
+              let released = false;
+              return () => {
+                  if (released) return;
+                  released = true;
+                  holders--;
+                  if (owner) owners.delete(owner);
+                  if (holders <= 0) { holders = 0; api.close(); } else prune();
+              };
+          },
+          close() {
+              epoch++;
+              queue = Promise.resolve();
+              cache.clear();
+              owners.clear();
+          },
+          KEEP_UNUSED
+      };
+      return api;
+  }
+
+  return { clips: createClips(), arrangeRequest, clipKey, ASSETS, RATE, versioned, assets, createContext, live, renderer, wavToBuffer, audioBufferOfWav, fetchBytes, hvscIndex, demos };
 });

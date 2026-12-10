@@ -2485,8 +2485,112 @@ function p6Keys() {
   p6assert.equal(en['synthStudio.sd_demo_loaded'], 'Demo loaded: {title}');
 }
 
+// Clip cache pruning (adapted from scripts/test-synth-studio-tracker.mjs p6PruneChecks); `mk(i)` makes a
+// distinct clip, and any object stands in for an AudioBuffer.
+async function p6PruneChecks(clips, mk) {
+  p6assert.equal(clips.KEEP_UNUSED, 4);
+  const has = (x) => !!clips.buffer(x);
+  const c = Array.from({ length: 7 }, (_, i) => mk(i));
+  const e = [mk(20), mk(21)];
+  const releaseA = clips.retain('a');
+  const releaseB = clips.retain('b');
+  c.forEach((x, i) => clips.put(x, { n: i }, 'a'));
+  await clips.prepare({ tracks: [{ clips: [c[6]] }] }, null, 'a');
+  p6assert.deepEqual(c.map(has), [false, false, true, true, true, true, true], 'deleted clips beyond the four most recently used are dropped');
+  clips.put(c[2], { n: 2 }, 'b');
+  await clips.prepare({ tracks: [] }, null, 'a');
+  e.forEach((x, i) => clips.put(x, { n: 20 + i }, 'a'));
+  await clips.prepare({ tracks: [] }, null, 'a');
+  p6assert.deepEqual([...c, ...e].map(has), [false, false, true, false, false, true, true, true, true], 'a clip another window uses stays; the oldest unused ones go');
+  releaseB();
+  p6assert.deepEqual([...c, ...e].map(has), [false, false, true, false, false, false, true, true, true], 'closing a window forgets its clips');
+  releaseA();
+  p6assert.ok(![...c, ...e].some(has), 'the last release clears the cache');
+}
+
+// Plan 6 host contract: clipKey, arrangeRequest, the shared clip cache, and a Worker-equivalent clip render.
+async function p6Host() {
+  const Abi = p6Load('ui/js/desktop/apps/synth-studio-sid-abi.js');
+  globalThis.SynthStudioSidAbi = Abi;
+  globalThis.SynthStudioSidModel = globalThis.SynthStudioSidModel || p6Load('ui/js/desktop/apps/synth-studio-sid-model.js');
+  const Host = p6Load('ui/js/desktop/apps/synth-studio-sid-host.js');
+  const b64 = Buffer.from('PSID clip bytes').toString('base64');
+  const clip = (audio) => ({ id: 'c1', audio });
+  const sd = clip({ kind: 'sid', song: b64, subtune: 2, start: 0, end: 61000, frames: 2690100 });
+  p6assert.equal(typeof Host.clipKey, 'function', 'the host exports clipKey');
+  p6assert.equal(Host.clipKey(sd), 'sid|2|0|61000|' + b64, 'clipKey of a sid clip');
+  p6assert.equal(Host.clipKey(clip({ kind: 'tracker', song: b64, mode: 'song', start: 0, end: 1, frames: 10 })), '', 'clipKey ignores other kinds');
+  const bytes = Uint8Array.from([80, 83, 73, 68]);
+  p6assert.deepEqual(Host.arrangeRequest(bytes, 2, 1000, 3000),
+    { engine: 'sidplay', bytes, name: 'clip.sid', subtune: 2, lengthMs: 3000, skipMs: 1000, ctl: [] },
+    'clips render on sidplay with engine defaults: skipMs = start, lengthMs = end');
+  p6assert.equal(Host.clips.buffer(sd), null, 'an empty cache has no buffer');
+  p6assert.equal(Host.clips.failed(sd), false);
+
+  // A second prepare() of a clip that is still rendering waits for that render.
+  let release;
+  const gate = new Promise((res) => { release = res; });
+  class SlowWorker {
+    postMessage(m) {
+      const reply = (d) => setImmediate(() => this.onmessage && this.onmessage({ data: d }));
+      if (m.type === 'init') reply({ type: 'ready' });
+      else if (m.type === 'engine') reply({ type: 'engineReady', engine: m.engine });
+      else if (m.type === 'render') gate.then(() => reply({ type: 'rendered', id: m.id, wav: new ArrayBuffer(44 + 16), frames: 4, rate: 44100, info: {} }));
+    }
+    addEventListener(type, fn) { if (type === 'message') this.onmessage = fn; }
+    terminate() {}
+  }
+  const restore = p6Swap({
+    Worker: SlowWorker,
+    AudioBuffer: globalThis.AudioBuffer || class { constructor(o) { this.numberOfChannels = 2; this.length = o.length; this.ch = [new Float32Array(o.length), new Float32Array(o.length)]; } getChannelData(i) { return this.ch[i]; } },
+    fetch: async () => ({ ok: true, status: 200, arrayBuffer: async () => new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0]).buffer, json: async () => ({}), text: async () => '' })
+  });
+  try {
+    const proj = { tracks: [{ clips: [sd] }] };
+    const first = Host.clips.prepare(proj, null, 'w1');
+    let secondDone = false;
+    const second = Host.clips.prepare(proj, null, 'w1').then(() => { secondDone = true; });
+    await new Promise((res) => setTimeout(res, 30));
+    p6assert.equal(secondDone, false, 'the second prepare waits while the render is in flight');
+    release();
+    await second;
+    p6assert.ok(Host.clips.buffer(sd), 'the buffer is cached when the second prepare resolves');
+    await first;
+  } finally {
+    Host.clips.close();
+    Host.renderer().close();
+    restore();
+  }
+  // Deleted clips are pruned per owner (window id), KEEP_UNUSED = 4.
+  await p6PruneChecks(Host.clips, (i) => clip({ kind: 'sid', song: b64, subtune: 0, start: i, end: i + 1, frames: 10 }));
+
+  // Worker-equivalent render of a shipped demo .sid: frames = floor(3000*44.1) - floor(1000*44.1).
+  const demos = JSON.parse(p6Text('ui/js/desktop/apps/sid-demos/demos.json'));
+  const d = demos.slice().sort((a, b) => a.lengthMs - b.lengthMs)[0];
+  const sid = p6Bytes('ui/js/desktop/apps/sid-demos/' + d.sid);
+  const shim = { postMessage() {}, close() {}, importScripts() {}, addEventListener() {}, SynthStudioSidAbi: Abi };
+  new Function('self', 'importScripts', p6Text('ui/js/desktop/apps/synth-studio-sid-worker.js'))(shim, () => {});
+  const W = shim.SynthStudioSidWorker;
+  p6assert.ok(W && typeof W.renderRequest === 'function', 'the worker exposes renderRequest for Node');
+  // The worker's module-level Abi is set only by handlers.init (plan 2a); the shim's importScripts is a no-op.
+  W.handlers.init({ type: 'init', abiUrl: '' });
+  const rom = (n) => { const f = p6path.join(P6_ROOT, 'ui/js/vendor/sid/roms', n); return p6fs.existsSync(f) ? new Uint8Array(p6fs.readFileSync(f)) : null; };
+  const kernal = rom('kernal-901227-03.bin');
+  const basic = rom('basic-901226-01.bin');
+  const eng = await Abi.instantiate(p6Bytes('ui/js/vendor/sid/sidplay.wasm'));
+  const out = await W.renderRequest(eng, Host.arrangeRequest(sid, d.subtune, 1000, 3000), kernal && basic ? { kernal, basic } : null);
+  const wav = out.wav instanceof ArrayBuffer ? new Uint8Array(out.wav) : new Uint8Array(out.wav.buffer, out.wav.byteOffset, out.wav.byteLength);
+  p6assert.equal(out.frames, 88200, 'a 1000..3000 ms clip renders 88200 frames');
+  p6assert.equal(wav.byteLength, 44 + 88200 * 4, 'the clip WAV is a 44-byte header plus PCM16 stereo');
+  const dv = new DataView(wav.buffer, wav.byteOffset, wav.byteLength);
+  let loud = false;
+  for (let o = 44; o + 1 < wav.byteLength && !loud; o += 2) loud = dv.getInt16(o, true) !== 0;
+  p6assert.ok(loud, 'the demo clip is not silent');
+}
+
 async function p6Arrange() {
   p6Keys();
+  await p6Host();
 }
 
 async function main() {
