@@ -17,12 +17,47 @@ func @$main() -> () kind=main
 b0():
   stmt #4
   v0: i32 = const.i32 10
-  v1: i32 = call @Total(v0)
-  v2: ref $str = call @$rt_str_i32(v1)
-  v3: ref $str = call @$rt_str_print_num(v2)
-  call.host wb.print_str(v3)
-  v4: ref $str = const.str #1
-  call.host wb.print_str(v4)
+  stmt #0
+  v1: i32 = const.i32 0
+  stmt #1
+  v2: i32 = const.i32 1
+  v3: i32 = const.i32 1
+  jump b1(v2, v1)
+b1(v4: i32, v5: i32):
+  v6: i32 = gt v4, v0
+  if v6 then b3() else b2()
+b2():
+  stmt #2
+  v7: i32 = add v5, v4
+  v8: i32 = add v4, v3
+  jump b1(v8, v7)
+b3():
+  stmt #3
+  v9: i64 = extend.s v5
+  v10: ref $str = call @$rt_str_i64(v9)
+  v11: i32 = data.len $str v10
+  v12: i32 = const.i32 0
+  v13: i32 = gt v11, v12
+  if v13 then b4() else b5()
+b4():
+  v14: i32 = const.i32 0
+  v15: i32 = data.get $str v10, v14
+  jump b6(v15)
+b5():
+  v16: i32 = const.i32 0
+  jump b6(v16)
+b6(v17: i32):
+  v18: i32 = const.i32 45
+  v19: i32 = eq v17, v18
+  if v19 then b8(v10) else b7()
+b7():
+  v20: ref $str = const.str #0
+  v21: ref $str = call @$rt_str_concat(v20, v10)
+  jump b8(v21)
+b8(v22: ref $str):
+  call.host wb.print_str(v22)
+  v23: ref $str = const.str #1
+  call.host wb.print_str(v23)
   return
 
 func @Total(i32) -> (i32) kind=user
