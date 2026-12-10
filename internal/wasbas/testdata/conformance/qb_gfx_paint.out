@@ -1,0 +1,5 @@
+box: 2 2 2 4 0 0
+two halves: 5 5 5 6 6 0
+border start, own-colour wall: 7 3 3 3 0 0
+ellipse: 10 10 8 0 8 10 0
+errors: 5 5 5 5 5

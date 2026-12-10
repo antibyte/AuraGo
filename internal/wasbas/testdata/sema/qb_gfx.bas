@@ -14,3 +14,6 @@ n = PMAP(1, 0) ' expect: WB4105 @13:5
 SCREEN 13
 PSET (1, 2), 3
 n = POINT(1, 2)
+WAIT &H3DA, 8, 8
+WAIT &H3DA, 1 ' expect: WB4101 @18:1
+WAIT 986 + 0, 8 ' expect: WB4101 @19:1

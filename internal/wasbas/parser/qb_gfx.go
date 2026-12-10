@@ -6,6 +6,7 @@ import (
 
 	"aurago/internal/wasbas/ast"
 	"aurago/internal/wasbas/lexer"
+	"aurago/internal/wasbas/qbwords"
 )
 
 // The QB graphics statements of P4c Part F (F.3). Each one becomes an
@@ -20,6 +21,7 @@ func init() {
 	qbStmtWords["paint"] = parseQBPaint
 	qbStmtWords["draw"] = parseQBDraw
 	qbStmtWords["palette"] = parseQBPalette
+	qbStmtWords["wait"] = parseQBWait // only the frame sync WAIT &H3DA, 8 (CR-F18)
 }
 
 // qbCall returns the QBCallStmt of the QB word t: a call of the private
@@ -275,4 +277,32 @@ func parseQBPalette(p *parser) ast.Stmt {
 	}
 	rgb := p.parseExpr()
 	return p.qbCall(t, "qbscreen", "__QbPalette", ast.QBNeedScreen, []ast.Expr{attr, rgb, qbConst(t, 0)})
+}
+
+// parseQBWait parses WAIT &H3DA, 8[, x], the VGA vertical-retrace idiom, as a
+// frame sync (CR-F18): a call of qbscreen.__QbWait(x), x 0 when omitted. The
+// port and the mask must be these integer literals in any spelling (986 is
+// &H3DA). Every other WAIT form keeps its qbwords entry (WB4101).
+func parseQBWait(p *parser) ast.Stmt {
+	t := p.cur()
+	if qbIntIs(p.peekTok(1), 0x3DA) && p.peekTok(2).Kind == lexer.COMMA && qbIntIs(p.peekTok(3), 8) {
+		for i := 0; i < 4; i++ {
+			p.next()
+		}
+		if p.kind() == lexer.COMMA || p.isEOS() {
+			var x ast.Expr
+			if p.got(lexer.COMMA) {
+				x = p.parseExpr()
+			}
+			return p.qbCall(t, "qbscreen", "__QbWait", ast.QBNeedScreen, []ast.Expr{qbOr(x, t, 0)})
+		}
+	}
+	w, _ := qbwords.Statement("wait")
+	return p.reject(t, t, w)
+}
+
+// qbIntIs reports whether t is the integer literal v in any spelling.
+func qbIntIs(t lexer.Token, v uint64) bool {
+	n, ok := lexer.IntValue(t.Text)
+	return t.Kind == lexer.INT && ok && n == v
 }

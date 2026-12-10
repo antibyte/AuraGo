@@ -1,0 +1,6 @@
+default aspect: 1 1 1 1 0 0 | 1 1 0 | 14 14 0
+errors: 5 5
+circle: 2 2 2 2 2 0 0
+arc: 3 3 3 0 0 0
+pie: 4 4 4 0 0 0
+aspect, step, radius 0: 5 5 0 5 0 6 0

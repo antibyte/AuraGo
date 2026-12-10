@@ -30,3 +30,47 @@ func TestQBFlush(t *testing.T) {
 		}
 	}
 }
+
+// TestQBPalette checks what POINT cannot read back (P4c F.2, CR-F19): the
+// default palettes of modes 1 and 13, the 6-bit PALETTE conversion, PALETTE
+// without arguments, and black entries beyond the mode's colour count.
+func TestQBPalette(t *testing.T) {
+	progs := []struct {
+		src  string
+		want map[int]string // palette entry: R, G, B
+	}{
+		{joinLines("'$DIALECT: QB", "SCREEN 1", "PALETTE 2, &H3F0010", "PSET (0, 0), 2"),
+			map[int]string{1: "\x55\xff\xff", 2: "\x41\x00\xff", 3: "\xff\xff\xff", 4: "\x00\x00\x00"}},
+		{joinLines("'$DIALECT: QB", "SCREEN 13", "PALETTE 3, 0", "PALETTE", "PSET (0, 0), 40"),
+			map[int]string{3: "\x00\xaa\xaa", 15: "\xff\xff\xff", 20: "\x44\x44\x44", 33: "\x3f\x00\xff", 40: "\xff\x00\x00", 128: "\x38\x38\x71", 248: "\x00\x00\x00"}},
+	}
+	for _, p := range progs {
+		for i, r := range mediaRuns(t, p.src, Options{}) {
+			if r.Stop != StopDone || len(r.QBFrame.Pal) != 768 {
+				t.Errorf("run %d: stop %s, %d palette bytes, internal %q", i, r.Stop, len(r.QBFrame.Pal), r.Internal)
+				continue
+			}
+			for e, rgb := range p.want {
+				if got := string(r.QBFrame.Pal[3*e : 3*e+3]); got != rgb {
+					t.Errorf("run %d: palette entry %d = % x, want % x", i, e, got, rgb)
+				}
+			}
+		}
+	}
+}
+
+// TestQBWait checks the frame sync WAIT &H3DA, 8 (CR-F18): it presents the
+// frame and counts toward the frame limit like Flip, and WAIT &H3DA, 8, 8
+// returns at once, so the classic pair costs one frame.
+func TestQBWait(t *testing.T) {
+	src := joinLines("'$DIALECT: QB", "SCREEN 13", "FOR i = 1 TO 9", "PSET (i, 0), 4", "WAIT &H3DA, 8, 8", "WAIT &H3DA, 8", "NEXT")
+	for i, r := range mediaRuns(t, src, Options{MaxFrames: 3}) {
+		if r.Stop != StopFrameLimit || r.Commands["wb_gfx.flip"] != 4 || r.Commands["wb_gfx.qb_present"] != 4 {
+			t.Errorf("run %d: stop %s flips %d presents %d internal %q", i, r.Stop, r.Commands["wb_gfx.flip"], r.Commands["wb_gfx.qb_present"], r.Internal)
+			continue
+		}
+		if p := r.QBFrame.Pix; len(p) != 64000 || p[4] != 4 || p[5] != 0 {
+			t.Errorf("run %d: the last frame does not end at x = 4", i)
+		}
+	}
+}

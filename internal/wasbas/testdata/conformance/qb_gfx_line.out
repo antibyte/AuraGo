@@ -1,0 +1,6 @@
+bresenham: 0 0 1 1 1 2 2
+omitted first point: 0 15 5 5 0 15 0
+style: 6 6 0 0 6 6 0 0
+boxes: 7 7 7 7 7 0 0 | 8 8 8 0
+step: 0 9 9 0
+clipped: 10 12 12 13
