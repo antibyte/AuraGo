@@ -49,7 +49,7 @@ func compileL2(t *testing.T, path string, p ir.Profile) *ir.Module {
 func TestChaosAgainstL0(t *testing.T) {
 	stdin := map[string][]string{"chaos_input": {"3", "hey"}}
 	files, err := filepath.Glob(filepath.Join("..", "testdata", "l2", "chaos_*.bas"))
-	if err != nil || len(files) != 4 {
+	if err != nil || len(files) != 5 {
 		t.Fatalf("chaos programs: %v, %v", files, err)
 	}
 	for _, path := range files {

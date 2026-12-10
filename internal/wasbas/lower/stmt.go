@@ -27,6 +27,9 @@ func (fs *fnState) statement(s ast.Stmt) {
 	if fs.proc != nil && fs.proc.BaseStmt != nil && s == fs.proc.BaseStmt {
 		return
 	}
+	if fs.onStmt(s) {
+		return
+	}
 	if id, ok := fs.l.stmtIDs[s]; ok {
 		fs.mark(id)
 	}
@@ -84,6 +87,10 @@ func (fs *fnState) statement(s ast.Stmt) {
 		fs.tryStmt(s)
 	case *ast.ThrowStmt:
 		fs.throwStmt(s)
+	case *ast.OnErrorStmt:
+		fs.onErrorStmt(s)
+	case *ast.ResumeStmt:
+		fs.resumeStmt(s)
 	default:
 		fs.qbStmt(s)
 	}

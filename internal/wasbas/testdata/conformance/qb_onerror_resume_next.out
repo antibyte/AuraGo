@@ -1,0 +1,9 @@
+set 1
+set 2
+skip 9
+set 3
+skip 9
+set 4
+skip 9
+in if
+sum 30

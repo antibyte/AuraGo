@@ -1,0 +1,10 @@
+plain in
+main trap 11
+after plain
+guarded in
+inner trap 11
+guarded out
+after guarded
+plain in
+plain out 5
+end

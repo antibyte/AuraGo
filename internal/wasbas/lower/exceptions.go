@@ -29,6 +29,9 @@ type excProg struct {
 	rtCtor *sema.Proc
 	// errNumber and errText are @exceptions.__ErrNumber and __ErrText.
 	errNumber, errText *sema.Proc
+	// erl is $wb_erl, the ERL of the last error a handler took; nil unless
+	// the program reads ERL (P4b).
+	erl *ir.Global
 }
 
 // excFn is the exception state of one function in catchable mode.
@@ -41,6 +44,8 @@ type excFn struct {
 	fins []*finCtx
 	// caught holds the exception of each enclosing Catch, for a bare Throw.
 	caught []*ir.Value
+	// on is the On Error state of a procedure with ON ERROR (onerror.go).
+	on *onFn
 }
 
 // declareExc creates the exception globals and finds the prelude members that
@@ -84,6 +89,9 @@ func (l *lowerer) declareExc() {
 	if len(l.info.ErrUses) > 0 {
 		x.errNum = l.m.AddGlobal("$wb_errnum", ir.I32)
 		x.errDesc = l.m.AddGlobal("$wb_errdesc", ir.Ref(l.str))
+	}
+	if l.prog.Erl {
+		x.erl = l.m.AddGlobal("$wb_erl", ir.I32)
 	}
 }
 
@@ -218,6 +226,9 @@ func (fs *fnState) raiseTarget() *ir.Block {
 	if n := len(fs.exc.targets); n > 0 {
 		return fs.exc.targets[n-1]
 	}
+	if fs.exc.on != nil {
+		return fs.onRaise()
+	}
 	return fs.exc.unwind
 }
 
@@ -276,6 +287,9 @@ func (fs *fnState) setErr(e *ir.Value) {
 // errExpr lowers Err.Number and Err.Description (P4a-13, Part E change
 // request 3): reads of the globals that each entered Catch sets.
 func (fs *fnState) errExpr(e ast.Expr) (*ir.Value, types.Type, bool) {
+	if v, ok := fs.erlExpr(e); ok {
+		return v, types.TInteger, true
+	}
 	sel, ok := e.(*ast.SelectorExpr)
 	if !ok {
 		return nil, nil, false

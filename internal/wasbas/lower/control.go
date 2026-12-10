@@ -146,12 +146,18 @@ func (fs *fnState) forStmt(s *ast.ForStmt) {
 		step = fs.convert(fs.i32(1), types.TInteger, vt)
 	}
 	down := fs.v(ir.OpLt, ir.I32, step, fs.zeroIR(it))
+	// end, step and down are SSA variables: the head and the next block are
+	// reached from the On Error resume switches too, not only from here.
+	endVar, stepVar, downVar := &tempVar{t: vt}, &tempVar{t: vt}, &tempVar{t: types.TBoolean}
+	fs.writeVar(endVar, end)
+	fs.writeVar(stepVar, step)
+	fs.writeVar(downVar, down)
 	fs.store(sym, start)
 	head, body, next, done := fs.f.NewBlock(), fs.f.NewBlock(), fs.f.NewBlock(), fs.f.NewBlock()
 	fs.jump(head)
 	fs.b = head
 	i := fs.load(sym)
-	over := fs.v(ir.OpSelect, ir.I32, down, fs.v(ir.OpLt, ir.I32, i, end), fs.v(ir.OpGt, ir.I32, i, end))
+	over := fs.v(ir.OpSelect, ir.I32, fs.readVar(downVar), fs.v(ir.OpLt, ir.I32, i, fs.readVar(endVar)), fs.v(ir.OpGt, ir.I32, i, fs.readVar(endVar)))
 	fs.branch(over, done, body)
 	fs.start(body)
 	fs.push(ast.BlockFor, done, next)
@@ -162,12 +168,12 @@ func (fs *fnState) forStmt(s *ast.ForStmt) {
 	fs.sid = id
 	iv := fs.load(sym)
 	if types.IsSmallInt(vt) {
-		fs.store(sym, fs.fitSmall(fs.v(ir.OpAdd, it, iv, step), vt))
+		fs.store(sym, fs.fitSmall(fs.v(ir.OpAdd, it, iv, fs.readVar(stepVar)), vt))
 	} else {
 		if it.IsInt() && fs.l.checked {
-			fs.check(ir.ArithAdd, iv, step)
+			fs.check(ir.ArithAdd, iv, fs.readVar(stepVar))
 		}
-		fs.store(sym, fs.v(ir.OpAdd, it, iv, step))
+		fs.store(sym, fs.v(ir.OpAdd, it, iv, fs.readVar(stepVar)))
 	}
 	fs.jump(head)
 	fs.seal(head)
@@ -269,6 +275,7 @@ func (fs *fnState) label(s *ast.LabelStmt) {
 }
 
 func (fs *fnState) finishLabels() {
+	fs.onFinish()
 	for _, b := range fs.flow.labelOrder {
 		fs.seal(b)
 	}
