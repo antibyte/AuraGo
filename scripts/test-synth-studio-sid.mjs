@@ -2014,10 +2014,49 @@ async function p4EngineMd5() {
     p4Assert.deepEqual([r.source, r.lengths, r.hvscPath], ['hvsc', [3000, 62000], '/MUSICIANS/X/p4.sid']);
 }
 
+async function p4PlayerHelpers() {
+    const Player = p4Load('ui/js/desktop/apps/synth-studio-sid-player.js');
+    const Abi = p4Load('ui/js/desktop/apps/synth-studio-sid-abi.js');
+    p4Assert.equal(Player.MAX_SECONDS, 900);
+    p4Assert.equal(Player.DEFAULT_SECONDS, 180);
+    const H = Player.helpers;
+    p4Assert.deepEqual(H.normalizePrefs(null), { model: 0, clock: 0, filter: 1, curve6581: 500, range6581: 500, curve8580: 500, digiboost: 0, loop: false, seconds: 180, folder: '', tab: 'classics' });
+    const n = H.normalizePrefs({ model: '2', clock: 7, filter: 0, curve6581: -5, range6581: 2000, curve8580: '', digiboost: 1, loop: true, seconds: 5000, folder: 'Music/HVSC', tab: 'nope' });
+    p4Assert.deepEqual(n, { model: 2, clock: 2, filter: 0, curve6581: 0, range6581: 1000, curve8580: 500, digiboost: 1, loop: true, seconds: 900, folder: 'Music/HVSC', tab: 'classics' });
+    const C = Abi.CTL;
+    p4Assert.deepEqual(H.settingsCtl(n, C), [[C.MODEL, 2], [C.CLOCK, 2], [C.FILTER, 0], [C.CURVE_6581, 0], [C.RANGE_6581, 1000], [C.CURVE_8580, 500], [C.DIGI_BOOST, 1]]);
+    p4Assert.equal(H.lengthMsFor([3000, 0], 0, 180), 3000);
+    p4Assert.equal(H.lengthMsFor([3000, 0], 1, 180), 180000);
+    p4Assert.equal(H.lengthMsFor([], 0, 30), 30000);
+    p4Assert.equal(H.lengthMsFor([2000000], 0, 30), 900000, 'capped at SD_MAX_MS');
+    p4Assert.equal(H.lengthKnown([3000], 0), true);
+    p4Assert.equal(H.lengthKnown([3000], 1), false);
+    p4Assert.equal(H.exportName('Commando.sid', 0, 1), 'Commando.wav');
+    p4Assert.equal(H.exportName('Commando.sid', 2, 3), 'Commando-3.wav');
+    p4Assert.equal(H.exportName('', 0, 1), 'tune.wav');
+    p4Assert.equal(H.stateOf({ busy: true, loaded: true, phase: 'playing' }), 'loading');
+    p4Assert.equal(H.stateOf({ loaded: false, failed: false }), 'idle');
+    p4Assert.equal(H.stateOf({ loaded: false, failed: true }), 'error');
+    p4Assert.equal(H.stateOf({ loaded: true, phase: 'playing' }), 'playing');
+    p4Assert.equal(H.stateOf({ loaded: true, phase: 'ended' }), 'ended');
+    p4Assert.equal(H.stateOf({ loaded: true, phase: 'stopped' }), 'paused');
+    p4Assert.equal(H.addresses({ loadAddr: 0x1000, initAddr: 0x1000, playAddr: 0x1003 }), '$1000 / $1000 / $1003');
+    // Open in Editor matches demos by SHA-256; crypto.subtle is missing on insecure origins, so the
+    // script version must agree with node:crypto across the padding edges.
+    for (const len of [0, 55, 56, 64, 1000]) {
+        const b = new Uint8Array(len);
+        for (let i = 0; i < len; i++) b[i] = (i * 31 + 7) & 255;
+        p4Assert.equal(H.sha256Js(b), p4Crypto.createHash('sha256').update(b).digest('hex'), 'sha256Js length ' + len);
+    }
+    const small = new Uint8Array([1, 2, 3]);
+    p4Assert.equal(await H.sha256Hex(small), p4Crypto.createHash('sha256').update(small).digest('hex'));
+}
+
 async function p4Player() {
     await p4LibraryHelpers();
     await p4FilesContract();
     await p4EngineMd5();
+    await p4PlayerHelpers();
     // p4 checks end
 }
 
