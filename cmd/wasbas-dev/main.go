@@ -7,6 +7,7 @@
 //	wasbas-dev dump [--tokens | --ast] PATH
 //	wasbas-dev build-suite --out DIR [--suite DIR] [--profiles debug,ide,release] [--filter REGEX]
 //	wasbas-dev numcorpus --out FILE [--seed N]
+//	wasbas-dev qbshot [--scale N] [--frames N] [--steps N] PATH OUT.png
 //	wasbas-dev reference
 //	wasbas-dev diagnostics
 //

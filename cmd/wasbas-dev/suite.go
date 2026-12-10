@@ -44,12 +44,16 @@ type suiteCase struct {
 	Builds   map[string]suiteBuild `json:"builds"`
 }
 
+// suiteOutcome is expect or interp of a case. Pix is the pixel hash (P4c
+// F.8): the .pix file in expect (null without one), the L1 run's PixelHash
+// in interp ("" without a QB screen).
 type suiteOutcome struct {
 	Stop     string      `json:"stop"`
 	ExitCode int         `json:"exit_code"`
 	Stdout   string      `json:"stdout"`
 	Screen   *string     `json:"screen"`
 	Error    *suiteError `json:"error"`
+	Pix      *string     `json:"pix"`
 }
 
 type suiteError struct {
@@ -161,7 +165,7 @@ func buildCase(c *conformance.Case, outDir string, profiles []ir.Profile, stderr
 	ctx := context.Background()
 	p := project.Single(filepath.Base(c.Path), c.Source)
 	sc := suiteCase{Name: c.Name, Source: repoRelative(c.Path), Stdin: nonNilStrings(c.Stdin), Keys: c.Keys, Endless: c.Endless, MaxSteps: c.MaxSteps}
-	sc.Expect = suiteOutcome{Stop: c.Stop, ExitCode: c.ExitCode, Stdout: c.Stdout, Screen: c.Screen}
+	sc.Expect = suiteOutcome{Stop: c.Stop, ExitCode: c.ExitCode, Stdout: c.Stdout, Screen: c.Screen, Pix: c.Pix}
 	if c.Error != nil {
 		sc.Expect.Error = &suiteError{Number: c.Error.Number, Line: c.Error.Line}
 	}
@@ -175,8 +179,8 @@ func buildCase(c *conformance.Case, outDir string, profiles []ir.Profile, stderr
 			ok = false
 		} else {
 			r := interp.Run(ctx, res.Module, interp.Options{Stdin: c.Stdin, Keys: c.Keys, MaxSteps: c.MaxSteps})
-			screen := r.Screen
-			sc.Interp = &suiteOutcome{Stop: string(r.Stop), ExitCode: r.ExitCode, Stdout: r.Stdout, Screen: &screen}
+			screen, pix := r.Screen, r.PixelHash
+			sc.Interp = &suiteOutcome{Stop: string(r.Stop), ExitCode: r.ExitCode, Stdout: r.Stdout, Screen: &screen, Pix: &pix}
 			if r.Error != nil {
 				sc.Interp.Error = &suiteError{Number: r.Error.Number, Line: r.Error.Line}
 			}

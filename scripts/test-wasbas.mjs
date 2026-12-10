@@ -104,11 +104,13 @@ function compareRun(c, r) {
   if (e.screen !== null && e.screen !== undefined && r.screen !== e.screen) {
     problems.push('screen differs from .screen:\n' + lineDiff(e.screen, r.screen));
   }
+  if (typeof e.pix === 'string' && r.pix !== e.pix) problems.push(`pix: want ${e.pix}, got ${r.pix || '""'}`);
   const i = c.interp;
   if (i) {
     if (r.stdout !== i.stdout) problems.push('stdout differs from interp:\n' + lineDiff(i.stdout, r.stdout));
     if (errorText(i.error) !== errorText(r.error)) problems.push(`error: interp ${errorText(i.error)}, wasm ${errorText(r.error)}`);
     if (r.exitCode !== i.exit_code) problems.push(`exit code: interp ${i.exit_code}, wasm ${r.exitCode}`);
+    if (r.pix !== (i.pix ?? '')) problems.push(`pix: interp ${i.pix || '""'}, wasm ${r.pix || '""'}`);
   }
   return problems;
 }

@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"image/png"
 	"os"
 	"path/filepath"
 	"slices"
@@ -369,6 +370,34 @@ func TestBuildSuite(t *testing.T) {
 	}
 	if code, _, _ := runCLI(t, "build-suite", "--suite", suite); code != 2 {
 		t.Fatalf("missing --out: exit %d, want 2", code)
+	}
+}
+
+// TestQBShot writes the QB screen shown at the end of a run as a PNG (P4c
+// F.8): 320x200 at --scale 1, palette entry 4 (AA0000) at (1, 0). A run
+// without a QB screen exits 1.
+func TestQBShot(t *testing.T) {
+	src := program(t, "'$DIALECT: QB\nSCREEN 13\nPSET (1, 0), 4\n")
+	out := filepath.Join(t.TempDir(), "shot.png")
+	if code, _, stderr := runCLI(t, "qbshot", "--scale", "1", src, out); code != 0 {
+		t.Fatalf("exit %d stderr %q", code, stderr)
+	}
+	f, err := os.Open(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	img, err := png.Decode(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, g, b, _ := img.At(1, 0).RGBA()
+	r0, g0, b0, _ := img.At(0, 0).RGBA()
+	if img.Bounds().Dx() != 320 || img.Bounds().Dy() != 200 || r>>8 != 0xAA || g != 0 || b != 0 || r0|g0|b0 != 0 {
+		t.Fatalf("bounds %v, (1, 0) = %d %d %d, (0, 0) = %d %d %d", img.Bounds(), r>>8, g>>8, b>>8, r0>>8, g0>>8, b0>>8)
+	}
+	if code, _, _ := runCLI(t, "qbshot", program(t, "'$DIALECT: QB\nPRINT 1\n"), out); code != 1 {
+		t.Fatalf("a run without a QB screen: exit %d, want 1", code)
 	}
 }
 

@@ -83,19 +83,24 @@ func TestLoadAcceptsP4aPrefixes(t *testing.T) {
 	}
 }
 
-// TestLoadAcceptsQBPrefixes loads one qb_ and one qbc_ case (P4b-24) and pins
-// the lint's line limits: 200 for qbc_, 80 for every other prefix.
+// TestLoadAcceptsQBPrefixes loads one qb_ and one qbc_ case (P4b-24), reads
+// a .pix written with CRLF (P4c F.8, CR-F21) and pins the lint's line
+// limits: 200 for qbc_, 80 for every other prefix.
 func TestLoadAcceptsQBPrefixes(t *testing.T) {
 	var pairs []string
 	for _, p := range []string{"qb_", "qbc_"} {
 		pairs = append(pairs, p+"probe.bas", "'$DIALECT: QB\n' "+p+"probe: prefix check\nPRINT 1\n", p+"probe.out", " 1\n")
 	}
+	pairs = append(pairs, "qb_probe.pix", "0123456789abcdef\r\n")
 	cases, err := Load(writeCaseFiles(t, pairs...))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(cases) != 2 || Prefix(cases[0].Name) != "qb_" || Prefix(cases[1].Name) != "qbc_" {
 		t.Fatalf("loaded %d cases with the wrong prefixes", len(cases))
+	}
+	if p := cases[0].Pix; p == nil || *p != "0123456789abcdef" || cases[1].Pix != nil {
+		t.Error("qb_probe.pix was not read as the hash 0123456789abcdef")
 	}
 	if lineLimit("qbc_probe") != 200 || lineLimit("qb_probe") != 80 || lineLimit("fmt_probe") != 80 {
 		t.Error("the lint allows 200 lines for qbc_ and 80 for every other prefix")
@@ -122,6 +127,9 @@ func TestLoadRejectsBadCorpus(t *testing.T) {
 		{"unexpected file", []string{"notes.txt", "x"}, "unexpected file"},
 		{"bad max-steps", []string{"fmt_aa.bas", "' c\n' wasbas: max-steps=0\nPrint 1\n", "fmt_aa.out", " 1\n"}, "max-steps needs"},
 		{"bad expect-stop", []string{"io_aa.bas", "' c\n' expect-stop: done\nPrint 1\n", "io_aa.out", " 1\n"}, "expect-stop supports"},
+		{"upper-case pix", []string{"fmt_aa.bas", "' c\nPrint 1\n", "fmt_aa.out", " 1\n", "fmt_aa.pix", "0123456789ABCDEF\n"}, "16 lowercase hex digits"},
+		{"empty pix", []string{"fmt_aa.bas", "' c\nPrint 1\n", "fmt_aa.out", " 1\n", "fmt_aa.pix", "\n"}, "16 lowercase hex digits"},
+		{"endless with pix", []string{"yield_aa.bas", "' c\n' wasbas: endless\nDo: Loop\n", "yield_aa.pix", "0123456789abcdef\n"}, "must not have yield_aa.pix"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -208,6 +216,17 @@ func TestCheckComparesOutcome(t *testing.T) {
 	noScreen := &Case{Name: "fmt_y", Stdout: "z\n", Stop: "done"}
 	if err := noScreen.Check(Outcome{Stop: "done", Stdout: "z\n", Screen: "ignored\n"}); err != nil {
 		t.Errorf("screen compared without a .screen file: %v", err)
+	}
+	hash := "0123456789abcdef"
+	withPix := &Case{Name: "qb_p", Stdout: "z\n", Stop: "done", Pix: &hash}
+	if err := withPix.Check(Outcome{Stop: "done", Stdout: "z\n", Pix: hash}); err != nil {
+		t.Errorf("matching pixel hash rejected: %v", err)
+	}
+	if err := withPix.Check(Outcome{Stop: "done", Stdout: "z\n"}); err == nil || !strings.Contains(err.Error(), `pix = "", want "0123456789abcdef"`) {
+		t.Errorf("a run without a QB screen matched a .pix: %v", err)
+	}
+	if err := noScreen.Check(Outcome{Stop: "done", Stdout: "z\n", Pix: hash}); err != nil {
+		t.Errorf("pix compared without a .pix file: %v", err)
 	}
 }
 

@@ -2,7 +2,9 @@ package conformance
 
 import (
 	"context"
+	"flag"
 	"fmt"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -19,6 +21,11 @@ const runnerFuel = 10_000
 
 // endlessMaxSteps is the step limit for endless cases (Part 0 section 8.1).
 const endlessMaxSteps = 200_000
+
+// updatePix makes TestConformance write each missing .pix file from the L0
+// run of a finite case that ends with a QB screen shown (P4c F.8). It never
+// overwrites a file: delete the .pix first to regenerate it.
+var updatePix = flag.Bool("update-pix", false, "write missing .pix files from the L0 run")
 
 // runSpec is one interpreter run of a case.
 type runSpec struct {
@@ -100,7 +107,10 @@ func runCase(t *testing.T, c *Case, spec runSpec, maxSteps int64) {
 		opts.Seed = spec.seed
 	}
 	r := interp.Run(ctx, res.Module, opts)
-	o := Outcome{Stop: string(r.Stop), ExitCode: r.ExitCode, Stdout: r.Stdout, Screen: r.Screen}
+	o := Outcome{Stop: string(r.Stop), ExitCode: r.ExitCode, Stdout: r.Stdout, Screen: r.Screen, Pix: r.PixelHash}
+	if *updatePix && spec.level == ir.L0 && !c.Endless && c.Pix == nil && r.PixelHash != "" {
+		writePix(t, c, r.PixelHash)
+	}
 	if r.Error != nil {
 		o.ErrorNumber = r.Error.Number
 		o.ErrorLine = r.Error.Line
@@ -112,6 +122,17 @@ func runCase(t *testing.T, c *Case, spec runSpec, maxSteps int64) {
 		}
 		t.Errorf("%s: %v%s", spec.label, err, detail)
 	}
+}
+
+// writePix writes <name>.pix next to the case: the hash and one newline.
+func writePix(t *testing.T, c *Case, hash string) {
+	t.Helper()
+	path := strings.TrimSuffix(c.Path, ".bas") + ".pix"
+	if err := os.WriteFile(path, []byte(hash+"\n"), 0o644); err != nil {
+		t.Errorf("write %s: %v", path, err)
+		return
+	}
+	t.Logf("wrote %s.pix (%s)", c.Name, hash)
 }
 
 // buildCase compiles the case to wasm for one profile and validates it again.

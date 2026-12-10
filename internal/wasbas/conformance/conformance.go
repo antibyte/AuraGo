@@ -21,6 +21,7 @@ var (
 	nameRE      = regexp.MustCompile(`^[a-z][a-z0-9_]{2,47}$`)
 	directiveRE = regexp.MustCompile(`^(wasbas|expect(?:-[a-z]+)?)[[:blank:]]*:`)
 	errorSpecRE = regexp.MustCompile(`^([0-9]+)[[:blank:]]*@[[:blank:]]*([0-9]+)$`)
+	pixRE       = regexp.MustCompile(`^[0-9a-f]{16}\n$`)
 )
 
 // ExpectedError is the runtime error a case must stop with.
@@ -35,6 +36,7 @@ type Case struct {
 	Keys     string
 	Stdout   string  // expected .out (CRLF → LF); "" if Endless
 	Screen   *string // .screen if present
+	Pix      *string // .pix hash if present: 16 lowercase hex digits (P4c F.8)
 	Error    *ExpectedError
 	ExitCode int
 	Stop     string // "done" | "error" | "input_exhausted" | "step_limit" (Endless)
@@ -50,6 +52,7 @@ type Outcome struct {
 	Screen      string
 	ErrorNumber int // 0 if none
 	ErrorLine   int
+	Pix         string // the run's PixelHash; "" without a QB screen (P4c F.8)
 }
 
 // DefaultDir returns the absolute path of internal/wasbas/testdata/conformance.
@@ -116,9 +119,9 @@ func Load(dir string) ([]*Case, error) {
 		switch ext := filepath.Ext(n); ext {
 		case ".bas":
 			names = append(names, strings.TrimSuffix(n, ext))
-		case ".out", ".in", ".screen":
+		case ".out", ".in", ".screen", ".pix":
 		default:
-			problems = append(problems, n+": unexpected file (allowed: .bas .out .in .screen)")
+			problems = append(problems, n+": unexpected file (allowed: .bas .out .in .screen .pix)")
 			continue
 		}
 		present[n] = true
@@ -188,6 +191,20 @@ func loadCase(dir, name string, present map[string]bool) (*Case, error) {
 			return nil, err
 		}
 		c.Screen = &text
+	}
+	if present[name+".pix"] {
+		if c.Endless {
+			return nil, fmt.Errorf("%s.bas: an endless case must not have %s.pix", name, name)
+		}
+		text, err := readText(filepath.Join(dir, name+".pix"))
+		if err != nil {
+			return nil, err
+		}
+		if !pixRE.MatchString(text) {
+			return nil, fmt.Errorf("%s.pix: must be one line of 16 lowercase hex digits (P4c F.8)", name)
+		}
+		hash := strings.TrimSuffix(text, "\n")
+		c.Pix = &hash
 	}
 	if c.Error != nil {
 		if n := lineCount(src); c.Error.Line > n {
@@ -317,7 +334,8 @@ func (c *Case) parseDirectives() error {
 
 // Check compares o with the expectations; the error message includes a line
 // diff of stdout. Endless cases check only o.Stop == "step_limit". The exit
-// code is compared only for runs that end with stop "done".
+// code is compared only for runs that end with stop "done". The pixel hash
+// is compared when the case has a .pix file (P4c F.8).
 func (c *Case) Check(o Outcome) error {
 	if c.Endless {
 		if o.Stop != "step_limit" {
@@ -344,6 +362,9 @@ func (c *Case) Check(o Outcome) error {
 	}
 	if c.Screen != nil && o.Screen != *c.Screen {
 		probs = append(probs, "screen differs:\n"+lineDiff(*c.Screen, o.Screen))
+	}
+	if c.Pix != nil && o.Pix != *c.Pix {
+		probs = append(probs, fmt.Sprintf("pix = %q, want %q", o.Pix, *c.Pix))
 	}
 	if len(probs) == 0 {
 		return nil
