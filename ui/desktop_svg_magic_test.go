@@ -64,9 +64,11 @@ const svgMagicBrowserFixture = `<!doctype html><meta charset="utf-8"><meta name=
 <script>
 const plainFetch = fetch;
 window.setup = plainFetch('/lang/svg_magic/en.json').then(r => r.json()).then(messages => {
+    window.messages = messages;
     window.fetch = async (url, opts) => {
         if (!String(url).endsWith('/convert')) return plainFetch(url, opts);
         window.requestBody = opts.body;
+        window.convertCalls = (window.convertCalls || 0) + 1;
         if (window.waitForCancellation) {
             return new Promise((resolve, reject) => opts.signal.addEventListener('abort', () => {
                 window.cancelled = true;
@@ -143,6 +145,10 @@ const svgMagicBrowserChecks = `async () => {
         !diagnostics.textContent.includes('AMD Radeon Graphics') || !diagnostics.textContent.includes('7 of')) {
         throw new Error('The first status refresh did not show the current VRAM shortage');
     }
+    const failure = document.querySelector('.svg-magic-failure');
+    if (failure.hidden || failure.textContent !== window.messages['svg_magic.state.vram_busy']) {
+        throw new Error('The result plate did not explain the VRAM failure');
+    }
     window.vramBusy = false;
     await until(() => !convert.disabled);
     convert.click();
@@ -159,7 +165,93 @@ const svgMagicBrowserChecks = `async () => {
     await until(() => !cancel.hidden);
     cancel.click();
     await until(() => window.cancelled && !convert.disabled);
-    if (document.documentElement.scrollWidth > document.documentElement.clientWidth) throw new Error('Window overflows horizontally');
+
+    const root = document.querySelector('.svg-magic');
+    const statusTitle = document.querySelector('.svg-magic-status-title');
+    const messages = window.messages;
+    const label = key => messages['svg_magic.' + key];
+    const [sourceView, resultView] = root.querySelectorAll('.svg-magic-view');
+    const overflows = () => document.documentElement.scrollWidth > document.documentElement.clientWidth;
+
+    // Ctrl+Enter starts the next conversion
+    window.waitForCancellation = false;
+    const conversions = window.convertCalls;
+    root.dispatchEvent(new KeyboardEvent('keydown', {key:'Enter', ctrlKey:true, bubbles:true, cancelable:true}));
+    await until(() => window.convertCalls === conversions + 1);
+    await until(() => !save.disabled);
+
+    // Compare: both plates share one cell, the divider moves with the keyboard and stays inside the window
+    const compare = find('Compare');
+    const divider = root.querySelector('.svg-magic-divider');
+    if (compare.disabled || root.dataset.compare !== 'off') throw new Error('Compare is not ready after a conversion');
+    compare.click();
+    if (root.dataset.compare !== 'on' || getComputedStyle(divider).display === 'none') throw new Error('Compare mode did not start');
+    divider.dispatchEvent(new KeyboardEvent('keydown', {key:'ArrowLeft', bubbles:true, cancelable:true}));
+    if (divider.getAttribute('aria-valuenow') !== '48') throw new Error('Compare divider ignored the arrow keys');
+    divider.dispatchEvent(new KeyboardEvent('keydown', {key:'End', bubbles:true, cancelable:true}));
+    const right = Number(divider.getAttribute('aria-valuenow'));
+    const windowBox = root.getBoundingClientRect();
+    const endBox = divider.getBoundingClientRect();
+    divider.dispatchEvent(new KeyboardEvent('keydown', {key:'Home', bubbles:true, cancelable:true}));
+    const left = Number(divider.getAttribute('aria-valuenow'));
+    const homeBox = divider.getBoundingClientRect();
+    if (right <= left || endBox.right > windowBox.right || homeBox.left < windowBox.left || overflows()) {
+        throw new Error('Compare divider did not stay inside the window');
+    }
+    compare.click();
+    if (root.dataset.compare !== 'off') throw new Error('Compare mode did not switch off');
+
+    // Zoom: both plates scale, their scroll positions stay in sync and fit resets them
+    const zoomIn = root.querySelector('button[aria-label="' + label('zoom_in') + '"]');
+    const zoomOut = root.querySelector('button[aria-label="' + label('zoom_out') + '"]');
+    const zoomFit = root.querySelector('button[aria-label="' + label('zoom_fit') + '"]');
+    if (!zoomOut.disabled || !zoomFit.disabled) throw new Error('Zoom controls are not idle at 100 %');
+    zoomIn.click();
+    if (root.style.getPropertyValue('--svgm-zoom') !== '2' || zoomOut.disabled || zoomFit.disabled ||
+        resultView.scrollWidth <= resultView.clientWidth) throw new Error('Zoom in did not enlarge the preview');
+    resultView.scrollLeft = 0;
+    await until(() => sourceView.scrollLeft === 0);
+    zoomFit.click();
+    if (root.style.getPropertyValue('--svgm-zoom') !== '1' || !zoomOut.disabled || !zoomFit.disabled) {
+        throw new Error('Zoom fit did not reset the preview');
+    }
+
+    // Background: three swatches drive the backdrop of both plates
+    const swatches = root.querySelectorAll('.svg-magic-swatch');
+    if (swatches.length !== 3 || root.dataset.bg !== 'checker') throw new Error('Background swatches are missing');
+    swatches[1].click();
+    if (root.dataset.bg !== 'light' || swatches[1].getAttribute('aria-pressed') !== 'true' ||
+        swatches[0].getAttribute('aria-pressed') !== 'false') throw new Error('Background switch did not update the plates');
+    swatches[0].click();
+
+    // Copy: the clipboard API first, the selection fallback when it is refused
+    const copy = root.querySelector('button[aria-label="' + label('copy') + '"]');
+    let written = '';
+    Object.defineProperty(navigator, 'clipboard', {configurable:true, value:{writeText: async text => { written = text; }}});
+    copy.click();
+    await until(() => written.includes('<rect') && statusTitle.textContent === label('state.copied'));
+    let fallback = 0;
+    Object.defineProperty(navigator, 'clipboard', {configurable:true, value:{writeText: async () => { throw new Error('denied'); }}});
+    document.execCommand = () => { fallback++; return true; };
+    copy.click();
+    await until(() => fallback === 1 && statusTitle.textContent === label('state.copied'));
+
+    // Drop veil: appears while a file is dragged over the window and leaves with it
+    const drag = new DataTransfer();
+    drag.items.add(new File([new Uint8Array([0x89,0x50,0x4e,0x47])],'example.png',{type:'image/png'}));
+    root.dispatchEvent(new DragEvent('dragenter',{dataTransfer:drag,bubbles:true,cancelable:true}));
+    if (root.dataset.dragging !== 'true') throw new Error('Drop veil did not appear');
+    root.dispatchEvent(new DragEvent('dragleave',{dataTransfer:drag,bubbles:true,cancelable:true}));
+    if (root.dataset.dragging) throw new Error('Drop veil stayed after the drag left the window');
+
+    // The second export label follows the window width
+    const contentWidth = root.clientWidth - 2 * parseFloat(getComputedStyle(root).paddingLeft);
+    const downloadLabel = find('Download SVG').querySelector('.svg-magic-btn-text');
+    if ((getComputedStyle(downloadLabel).position === 'static') !== (contentWidth >= 900)) {
+        throw new Error('Export label does not follow the window width');
+    }
+
+    if (overflows()) throw new Error('Window overflows horizontally');
     SVGMagicApp.dispose('svg-window');
 }`
 

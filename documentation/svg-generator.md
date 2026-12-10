@@ -18,12 +18,29 @@ and SVG Magic waits for the GPU check to pass again.
    Config and SVG Magic show the current step, selected backend and the transferred
    bytes for each download. A failed step shows its reason and the next retry
    when another attempt can help. AuraGo reuses verified files after a restart.
-3. Open **SVG Magic** from the Creative category. Pick an image, drop it on the
-   window, or use **Open with → SVG Magic** in File Manager.
+3. Open **SVG Magic** from the Creative category. Drop a PNG or JPEG on the
+   window, click the source plate, use **Open image** or **From desktop**, or pick
+   **Open with → SVG Magic** in File Manager.
 4. Convert it and use **Download SVG** or **Save to desktop**. A new
    conversion starts after the current process stops. The output budget is
    14,000 tokens, or 30,000 with at least 8 GiB of free VRAM. Dense photographs
    can exceed that budget and return an output-limit error.
+
+The window keeps the runtime state in the status capsule at the top, the source
+and the result on two plates, and the conversion in the action bar at the
+bottom. The result plate narrates the conversion phases and names a failure;
+the status capsule reports readiness and the saved or copied result. Narrow
+windows stack the plates and collapse secondary buttons to icons with
+tooltips.
+
+- **Compare** overlays both plates. Drag the divider, move it with the arrow
+  keys, or jump to an edge with `Home` and `End`.
+- **Zoom** (`−`, `%`, `+`) scales both plates up to 400 % and keeps their
+  scroll positions in sync; the percentage fits them back into the window.
+- **Background** switches both plates between transparency grid, light and dark.
+- **Copy** puts the SVG on the clipboard.
+- Shortcuts: `Ctrl+Enter` converts, `Ctrl+S` saves, `Ctrl+O` opens an image and
+  `Esc` cancels a running conversion.
 
 ## Runtime delivery
 
@@ -57,7 +74,9 @@ the referenced tag and asset bytes available for older AuraGo builds.
 
 `go test ./internal/svggen ./internal/llamacpp ./internal/chibisensei/chatrt`
 covers the backend and shared process API. `TestDesktopSVGMagicBrowser` checks
-setup diagnostics in Config and SVG Magic as well as upload, export and cancellation. Set
+setup diagnostics in Config and SVG Magic as well as upload, export and
+cancellation, and covers the compare divider, zoom, background, clipboard and
+drag veil at 960 and 430 pixels. Set
 `AURAGO_SVG_SMOKE_DATA` to an installed data directory and run
 `go test ./internal/svggen -run '^TestRealSVGMagicGPU$' -v -count=1 -timeout 8m`
 to test the actual model and local GPU.
