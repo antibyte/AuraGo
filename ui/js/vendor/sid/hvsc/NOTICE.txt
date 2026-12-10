@@ -1,0 +1,87 @@
+HVSC selection for AuraGo Synth Studio SID Studio
+
+These 50 files are unchanged copies from the High Voltage SID Collection (HVSC) #85,
+downloaded from https://www.hvsc.c64.org/download/C64Music. index.json also carries their entries from the HVSC
+documents Songlengths.md5 and STIL.txt.
+All tunes are copyrighted by their authors. HVSC grants no licence for them. AuraGo ships this
+selection at the request of the project owner (decision of 2026-12-05).
+
+Composers:
+  Anders Andréen (ATOO)
+  Ben Daglish
+  Ben Daglish & Anthony Lees
+  Charles Deenen
+  Chris Hülsbeck
+  Chris Hülsbeck & Ramiro Vaca
+  David Whittaker
+  Fred Gray
+  Jeroen Tel
+  Jonathan Dunn
+  Kamil Wolnikowski (Jammer)
+  Linus Åkesson (lft)
+  Mark Cooksey
+  Martin Galway
+  Martin Walker
+  Matt Gray
+  Matt Gray & Martin Walker
+  Reyn Ouwehand
+  Richard Joseph
+  Rob Hubbard
+  Russell Lieblich
+  Steve Rowlands
+  Steven Diemer (A-Man)
+  Thomas E. Petersen (Laxity)
+  Thomas Mogensen (DRAX)
+  Tim Follin
+
+Files:
+  musicians__h__hubbard_rob__commando.sid  /MUSICIANS/H/Hubbard_Rob/Commando.sid  "Commando" by Rob Hubbard (1985 Elite), PSID v2, 19 subtunes
+  musicians__h__hubbard_rob__monty_on_the_run.sid  /MUSICIANS/H/Hubbard_Rob/Monty_on_the_Run.sid  "Monty on the Run" by Rob Hubbard (1985 Gremlin Graphics), PSID v2, 19 subtunes
+  musicians__h__hubbard_rob__thing_on_a_spring.sid  /MUSICIANS/H/Hubbard_Rob/Thing_on_a_Spring.sid  "Thing on a Spring" by Rob Hubbard (1985 Gremlin Graphics), PSID v2, 17 subtunes
+  musicians__h__hubbard_rob__sanxion.sid  /MUSICIANS/H/Hubbard_Rob/Sanxion.sid  "Sanxion" by Rob Hubbard (1986 Thalamus), PSID v2, 2 subtunes
+  musicians__h__hubbard_rob__lightforce.sid  /MUSICIANS/H/Hubbard_Rob/Lightforce.sid  "Lightforce" by Rob Hubbard (1986 Faster Than Light (FTL)), PSID v2, 1 subtune
+  musicians__h__hubbard_rob__delta.sid  /MUSICIANS/H/Hubbard_Rob/Delta.sid  "Delta" by Rob Hubbard (1987 Thalamus), PSID v2, 13 subtunes
+  musicians__g__galway_martin__comic_bakery.sid  /MUSICIANS/G/Galway_Martin/Comic_Bakery.sid  "Comic Bakery" by Martin Galway (1986 Imagine), PSID v2, 14 subtunes
+  musicians__g__galway_martin__parallax.sid  /MUSICIANS/G/Galway_Martin/Parallax.sid  "Parallax" by Martin Galway (1986 Ocean), PSID v2, 5 subtunes
+  musicians__g__galway_martin__green_beret.sid  /MUSICIANS/G/Galway_Martin/Green_Beret.sid  "Green Beret" by Martin Galway (1986 Imagine/Konami), PSID v2, 21 subtunes
+  musicians__g__galway_martin__wizball.sid  /MUSICIANS/G/Galway_Martin/Wizball.sid  "Wizball" by Martin Galway (1987 Ocean), PSID v2, 9 subtunes
+  musicians__g__galway_martin__arkanoid.sid  /MUSICIANS/G/Galway_Martin/Arkanoid.sid  "Arkanoid" by Martin Galway (1987 Imagine), RSID v2, 20 subtunes
+  musicians__g__galway_martin__ocean_loader_2.sid  /MUSICIANS/G/Galway_Martin/Ocean_Loader_2.sid  "Ocean Loader 2" by Martin Galway (1985 Ocean), PSID v2, 1 subtune
+  musicians__d__daglish_ben__gauntlet.sid  /MUSICIANS/D/Daglish_Ben/Gauntlet.sid  "Gauntlet" by Ben Daglish (1986 Gremlin Graphics/US Gold), PSID v2, 3 subtunes
+  musicians__d__daglish_ben__trap.sid  /MUSICIANS/D/Daglish_Ben/Trap.sid  "Trap" by Ben Daglish (1986 Alligata), PSID v2, 2 subtunes
+  musicians__d__daglish_ben__deflektor.sid  /MUSICIANS/D/Daglish_Ben/Deflektor.sid  "Deflektor" by Ben Daglish (1987 Gremlin Graphics), PSID v2, 1 subtune
+  musicians__d__daglish_ben__last_ninja.sid  /MUSICIANS/D/Daglish_Ben/Last_Ninja.sid  "The Last Ninja" by Ben Daglish & Anthony Lees (1987 System 3), PSID v2, 11 subtunes
+  musicians__t__tel_jeroen__cybernoid.sid  /MUSICIANS/T/Tel_Jeroen/Cybernoid.sid  "Cybernoid" by Jeroen Tel (1988 Hewson), PSID v2, 2 subtunes
+  musicians__t__tel_jeroen__hawkeye.sid  /MUSICIANS/T/Tel_Jeroen/Hawkeye.sid  "Hawkeye" by Jeroen Tel (1988 Thalamus), PSID v2, 12 subtunes
+  musicians__t__tel_jeroen__myth.sid  /MUSICIANS/T/Tel_Jeroen/Myth.sid  "Myth" by Jeroen Tel (1989 System 3), RSID v2, 3 subtunes
+  musicians__t__tel_jeroen__supremacy.sid  /MUSICIANS/T/Tel_Jeroen/Supremacy.sid  "Supremacy" by Jeroen Tel (1991 Virgin), PSID v2, 3 subtunes
+  musicians__f__follin_tim__agent_x_ii_the_mad_profs_back.sid  /MUSICIANS/F/Follin_Tim/Agent_X_II_The_Mad_Profs_Back.sid  "Agent X II: The Mad Prof's Back" by Tim Follin (1987 Mastertronic), PSID v2, 6 subtunes
+  musicians__f__follin_tim__l_e_d_storm.sid  /MUSICIANS/F/Follin_Tim/L_E_D_Storm.sid  "L.E.D. Storm" by Tim Follin (1989 GO!/Capcom), PSID v2, 7 subtunes
+  musicians__f__follin_tim__ghouls_n_ghosts.sid  /MUSICIANS/F/Follin_Tim/Ghouls_n_Ghosts.sid  "Ghouls 'n' Ghosts" by Tim Follin (1989 US Gold/Capcom), PSID v2, 32 subtunes
+  musicians__f__follin_tim__bionic_commando.sid  /MUSICIANS/F/Follin_Tim/Bionic_Commando.sid  "Bionic Commando" by Tim Follin (1988 GO!/Capcom), PSID v2, 10 subtunes
+  musicians__h__huelsbeck_chris__great_giana_sisters.sid  /MUSICIANS/H/Huelsbeck_Chris/Great_Giana_Sisters.sid  "The Great Giana Sisters" by Chris Hülsbeck (1987 Time Warp), RSID v2, 23 subtunes
+  musicians__h__huelsbeck_chris__to_be_on_top.sid  /MUSICIANS/H/Huelsbeck_Chris/To_be_on_Top.sid  "To be on Top" by Chris Hülsbeck (1987 Rainbow Arts), RSID v2, 19 subtunes
+  musicians__h__huelsbeck_chris__r-type.sid  /MUSICIANS/H/Huelsbeck_Chris/R-Type.sid  "R-Type" by Chris Hülsbeck & Ramiro Vaca (1988 Activision), PSID v2, 14 subtunes
+  musicians__g__gray_matt__driller.sid  /MUSICIANS/G/Gray_Matt/Driller.sid  "Driller" by Matt Gray (1987 Incentive), PSID v2, 2 subtunes
+  musicians__g__gray_matt__hunters_moon.sid  /MUSICIANS/G/Gray_Matt/Hunters_Moon.sid  "Hunter's Moon" by Matt Gray & Martin Walker (1987 Thalamus), PSID v2, 20 subtunes
+  musicians__g__gray_matt__last_ninja_2.sid  /MUSICIANS/G/Gray_Matt/Last_Ninja_2.sid  "Last Ninja 2" by Matt Gray (1988 System 3), PSID v2, 13 subtunes
+  musicians__w__whittaker_david__lazy_jones.sid  /MUSICIANS/W/Whittaker_David/Lazy_Jones.sid  "Lazy Jones" by David Whittaker (1984 Terminal Software), PSID v2, 21 subtunes
+  musicians__c__cooksey_mark__ghosts_n_goblins.sid  /MUSICIANS/C/Cooksey_Mark/Ghosts_n_Goblins.sid  "Ghosts'n Goblins" by Mark Cooksey (1986 Elite), PSID v2, 2 subtunes
+  musicians__l__lieblich_russell__ghostbusters.sid  /MUSICIANS/L/Lieblich_Russell/Ghostbusters.sid  "Ghostbusters" by Russell Lieblich (1984 Activision), RSID v2, 5 subtunes
+  musicians__d__dunn_jonathan__platoon.sid  /MUSICIANS/D/Dunn_Jonathan/Platoon.sid  "Platoon" by Jonathan Dunn (1988 Ocean), PSID v2, 9 subtunes
+  musicians__g__gray_fred__mutants.sid  /MUSICIANS/G/Gray_Fred/Mutants.sid  "Mutants" by Fred Gray (1987 Ocean), PSID v2, 2 subtunes
+  musicians__w__walker_martin__armalyte.sid  /MUSICIANS/W/Walker_Martin/Armalyte.sid  "Armalyte" by Martin Walker (1988 Thalamus), PSID v2, 4 subtunes
+  musicians__o__ouwehand_reyn__flimbos_quest_2_demo.sid  /MUSICIANS/O/Ouwehand_Reyn/Flimbos_Quest_2_demo.sid  "Flimbo's Quest 2 (demo)" by Reyn Ouwehand (1990 Reyn Ouwehand), PSID v2, 4 subtunes
+  musicians__o__ouwehand_reyn__last_ninja_3.sid  /MUSICIANS/O/Ouwehand_Reyn/Last_Ninja_3.sid  "Last Ninja 3" by Reyn Ouwehand (1991 System 3), PSID v2, 10 subtunes
+  musicians__r__rowlands_steve__creatures.sid  /MUSICIANS/R/Rowlands_Steve/Creatures.sid  "Creatures" by Steve Rowlands (1990 Thalamus), PSID v2, 18 subtunes
+  musicians__r__rowlands_steve__mayhem_in_monsterland.sid  /MUSICIANS/R/Rowlands_Steve/Mayhem_in_Monsterland.sid  "Mayhem in Monsterland" by Steve Rowlands (1993 Apex Computer Productions), PSID v2, 24 subtunes
+  musicians__d__deenen_charles__zamzara.sid  /MUSICIANS/D/Deenen_Charles/Zamzara.sid  "Zamzara" by Charles Deenen (1989 Rack-It), PSID v2, 3 subtunes
+  musicians__j__joseph_richard__barbarian.sid  /MUSICIANS/J/Joseph_Richard/Barbarian.sid  "Barbarian" by Richard Joseph (1987 Palace), PSID v2, 12 subtunes
+  musicians__l__laxity__alibi.sid  /MUSICIANS/L/Laxity/Alibi.sid  "The Alibi" by Thomas E. Petersen (Laxity) (1990 Maniacs of Noise), PSID v2, 1 subtune
+  musicians__d__drax__natural_cause_of_death.sid  /MUSICIANS/D/DRAX/Natural_Cause_of_Death.sid  "Natural Cause of Death" by Thomas Mogensen (DRAX) (2004 Maniacs of Noise), PSID v2, 1 subtune
+  musicians__j__jammer__3_6-not_great_not_terrible.sid  /MUSICIANS/J/Jammer/3_6-Not_Great_Not_Terrible.sid  "3.6 - Not Great Not Terrible" by Kamil Wolnikowski (Jammer) (2020 EXON/MSL/Samar), PSID v2, 1 subtune
+  musicians__l__lft__a_chipful_of_love_for_you.sid  /MUSICIANS/L/Lft/A_Chipful_of_Love_for_You.sid  "A Chipful of Love for You" by Linus Åkesson (lft) (2013 lft), PSID v2, 1 subtune
+  musicians__a__atoo__music_expansion_demo_basic.sid  /MUSICIANS/A/ATOO/Music_Expansion_Demo_BASIC.sid  "Music Expansion Demo" by Anders Andréen (ATOO) (1987 Anders Andréen), RSID v2, 1 subtune
+  musicians__a__a-man__phat_frog_2sid.sid  /MUSICIANS/A/A-Man/Phat_Frog_2SID.sid  "Phat Frog" by Steven Diemer (A-Man) (2007 Xenon), PSID v3, 1 subtune
+  musicians__h__hubbard_rob__crazy_comets.sid  /MUSICIANS/H/Hubbard_Rob/Crazy_Comets.sid  "Crazy Comets" by Rob Hubbard (1985 Martech), PSID v2, 17 subtunes
+  musicians__h__hubbard_rob__international_karate.sid  /MUSICIANS/H/Hubbard_Rob/International_Karate.sid  "International Karate" by Rob Hubbard (1986 System 3), PSID v2, 1 subtune

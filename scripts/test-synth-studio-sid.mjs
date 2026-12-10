@@ -2204,9 +2204,52 @@ async function p5Roms() {
   console.log('p5 roms ok');
 }
 
+async function p5Hvsc() {
+  const { lib, assert, fs, path } = await p5Env();
+  const { createHash } = await import('node:crypto');
+  const M = lib.Model;
+  const dir = path.join(lib.ROOT, lib.VENDOR, 'hvsc');
+  const index = JSON.parse(fs.readFileSync(path.join(dir, 'index.json'), 'utf8'));
+  const src = JSON.parse(fs.readFileSync(path.join(lib.ROOT, 'tools/sid-content/sources.json'), 'utf8'));
+  assert.equal(index.schema, 1);
+  assert.equal(index.hvsc, '#85');
+  assert.equal(index.tunes.length, 50);
+  assert.deepEqual(index.tunes.map((t) => t.path), src.hvsc.tunes.map((t) => t.path));
+  for (const t of index.tunes) {
+      const buf = fs.readFileSync(path.join(dir, t.file));
+      assert.equal(t.file, M.hvscFileName(t.path));
+      assert.equal(buf.length, t.bytes, t.path);
+      assert.ok(buf.length <= 65536, t.path + ' is over 64 KiB');
+      assert.equal(lib.sha256(buf), t.sha256, t.path);
+      assert.equal(createHash('md5').update(buf).digest('hex'), t.md5, t.path);
+      const h = M.parseSidHeader(buf);
+      assert.equal(h.magic, t.format, t.path);
+      assert.equal(h.songs, t.subtunes, t.path);
+      assert.equal(h.title, t.title, t.path);
+      assert.equal(t.lengths.length, t.subtunes, t.path);
+      assert.ok(t.startSubtune >= 0 && t.startSubtune < t.subtunes, t.path);
+  }
+  const rsid = index.tunes.filter((t) => t.format === 'RSID' && !t.basic);
+  const basic = index.tunes.filter((t) => t.basic);
+  const two = index.tunes.filter((t) => t.sids === 2);
+  assert.ok(rsid.length >= 2 && basic.length >= 1 && two.length >= 1, 'role tunes missing');
+  const notice = fs.readFileSync(path.join(dir, 'NOTICE.txt'), 'utf8').replace(/\r\n/g, '\n');
+  for (const t of index.tunes) assert.ok(notice.includes(t.author) && notice.includes(t.path), 'NOTICE misses ' + t.path);
+  // The Player paths: RSID, BASIC and 2SID tunes play with the ROMs (5 s; BASIC 15 s, it types RUN first).
+  const roms = lib.loadRoms();
+  for (const t of [rsid[0], rsid[1], basic[0], two[0]]) {
+      const r = lib.renderSid(fs.readFileSync(path.join(dir, t.file)), t.basic ? 15000 : 5000, { subtune: t.startSubtune, name: t.file, roms });
+      assert.ok(lib.peakOfWav(r.wav) > 300, t.path + ' renders silence');
+      assert.equal(r.info.subtunes, t.subtunes, t.path);
+      assert.equal(r.info.sids, t.sids, t.path);
+  }
+  console.log('p5 hvsc ok');
+}
+
 async function p5Content() {
   await p5Pipeline();
   await p5Roms();
+  await p5Hvsc();
   // ---- p5Content end ----
 }
 
