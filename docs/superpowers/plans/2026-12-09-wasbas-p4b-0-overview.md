@@ -1820,3 +1820,57 @@ Before execution, every part plan was applied to a scratch copy of main at 24f6e
   - An error raised by a tail test reports the line of the DO or FOR statement in RuntimeError.Line, though ERL is correct.
   - The rank-7 error 7 reports line 0, because it is raised in the prologue.
   - The minor review notes, kept in C:/disposable/wasbas/p4b/review/.
+
+## 20. P4c planning (wave 3)
+
+### 20.1 Base
+
+P4b landed on main and is pushed (origin 86394f1e1, §19). The P4c part writers read the real code. Where §1–§16 describe P4b code, the code on main wins: name the difference in a change request.
+
+State at the start of P4c:
+- **Conformance.** 373 programs: 357 outside `qbc_`, 16 `qbc_`, 47 `qb_`. The P4c exit (§2) therefore needs at least 43 new programs outside `qbc_` and at least 14 new `qbc_` programs. `conformance/coverage_test.go` pins the P4b minimums (350 / 15); L1 raises them to 400 / 30.
+- **Host registry.** 79 rows (0..78); `host_test.go` pins 79.
+- **Handbook.** `manual.json` says `"coverage": "complete"`. F0 switches it to `"partial"`, and L3 sets it back to complete with the full build (P4b-23). `scripts/wasbas-manual/pdf.mjs` allows up to 1500 pages.
+- **Review fixes.** 15310f835 changed `lower/control.go` (`forStmt` and `doStmt` use `onTail`), `lower/onerror.go` (`onTail`, `erlAt`), `lower/exceptions.go` (`raiseTo`: constant 7 and 28 are fatal), `lower/qb_arrays.go` and `lower/qb_stmts.go` (`errorStmt` folds a constant). Anchor on the code as it is now.
+
+### 20.2 Plan files and waves
+
+| Part | Plan file (`docs/superpowers/plans/`) | Wave | Reads first |
+|---|---|---|---|
+| F | `2026-12-10-wasbas-p4c-f-screen.md` | 3a | the real code |
+| J | `2026-12-10-wasbas-p4c-j-files.md` | 3b | F |
+| H | `2026-12-10-wasbas-p4c-h-sound.md` | 3b | F |
+| G | `2026-12-10-wasbas-p4c-g-runner.md` | 3b | F |
+| K | `2026-12-10-wasbas-p4c-k-save.md` | 3c | F, J |
+| L | `2026-12-10-wasbas-p4c-l-corpus-docs.md` | 3c | F, G, H, J, K (as far as written) |
+
+**Shared files.** Several files are edited by more than one part in different batches:
+- `host/registry.go`, `host/host_test.go`, `host/js_sync_test.go`, `interp/media.go`, `scripts/wasbas/node-host.mjs` and `scripts/wasbas/test-runtime-unit.mjs`: F1 (batch 8), then J1 (batch 9);
+- `parser/qb_stmt.go`: F2 (batch 9), then J2 (batch 10) and H1 (batch 11);
+- `prelude/prelude.go`: F3 (batch 10), then H1 (batch 11);
+- `builtins/qb.go`: F2, then J2;
+- `ui/js/wasbas/runtime/runner.js`: K2 (batch 11), then G1 (batch 12).
+
+A later writer bases its Old texts on the earlier part's New text and anchors only on lines that part leaves unchanged.
+
+### 20.3 Format lessons from the P4b dry run (binding)
+
+- Edit headers are exactly `Edit: \`path\`` and new files exactly `File: \`path\``, each on its own line. `Edit \`path\`:` is not parsed.
+- **Commit lines.**
+  - A commit line names every path explicitly. A generated set may be added only with a path-scoped expansion that includes new files: `$(git status --porcelain --untracked-files=all -- ui/wasbas-manual | cut -c4-)`.
+  - A commit line never contains a path-less expansion and never a placeholder such as `<each path …>`.
+- **Generator steps** (`-update`, `-update-pix`, `--html-only`, `npm run build:wasbas-manual`, and copy loops over `ui/lang/wasbas/*.json`) each stand in their own `bash` block. The step title starts with "Generate".
+- **One impact command per symbol.** A loop over symbols is allowed.
+- A change to `qb.bas` regenerates every `testdata/ir/qb_*` golden (CR-C7). The same applies to any prelude module that QB programs include unconditionally.
+
+### 20.4 Open items from P4b review (decided)
+
+The following are not P4c work. L3 lists them in the handbook's differences appendix (`appendix/e-differences.md`):
+- `1 / 0` in a QB file gives an infinity, where QBasic raises error 11;
+- READ of a non-number gives error 13, where QBasic may give 2;
+- for an error in a loop's tail test, `RuntimeError.Line` names the DO or FOR line (ERL is exact);
+- the rank-7 implicit array raises error 7 at line 0.
+
+### 20.5 Execution model
+
+P4c will be executed like P4b. A script applies each task's File/Edit blocks in order, runs the task's Generate steps, then runs the task's own commit line. Afterwards a combined review runs for each ★ batch, plus the security review of J1, K1 and K2. So every code change must be in a File/Edit block, every generated file must come from a Generate step, and each commit line must list exactly the task's files.
