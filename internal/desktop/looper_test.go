@@ -228,6 +228,32 @@ func openLooperTestStore(t *testing.T) *LooperPresetStore {
 	return store
 }
 
+func TestBuiltinLooperPresetsKeepFilesWhereTheirToolsLook(t *testing.T) {
+	t.Parallel()
+	byKey := map[string]LooperPreset{}
+	for _, p := range DefaultLooperPresets() {
+		byKey[p.BuiltinKey] = p
+	}
+	readme, ok := byKey["project_readme"]
+	if !ok {
+		t.Fatal("project_readme preset missing")
+	}
+	for _, want := range []string{"filesystem", "virtual_desktop_files", "Documents/Looper/README.md", "virtual_desktop_apps open_in_app"} {
+		if !strings.Contains(readme.Finish, want) {
+			t.Errorf("project_readme Finish missing %q: %s", want, readme.Finish)
+		}
+	}
+	py, ok := byKey["python_tool"]
+	if !ok {
+		t.Fatal("python_tool preset missing")
+	}
+	for _, want := range []string{"virtual_desktop_files", "execute_python", "unittest", "temporary directory"} {
+		if !strings.Contains(py.Work, want) {
+			t.Errorf("python_tool Work missing %q: %s", want, py.Work)
+		}
+	}
+}
+
 func TestLooperPresetStoreSeedsV2Builtins(t *testing.T) {
 	t.Parallel()
 	store := openLooperTestStore(t)
