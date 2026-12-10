@@ -14,8 +14,19 @@ type FileSet struct{ Files []*File }
 func NewFileSet() *FileSet { return &FileSet{} }
 
 // Add appends a file. path is project-relative with forward slashes ("main.bas", "src/main.bas").
+// The file's dialect comes from a '$DIALECT line 1 (DetectDialect) and is modern otherwise.
 func (fs *FileSet) Add(path, text string) *File {
-	f := &File{ID: len(fs.Files), Path: path, Text: text}
+	return fs.AddWithDialect(path, text, DialectModern)
+}
+
+// AddWithDialect appends a file like Add. def is the dialect when line 1 has no
+// valid '$DIALECT metacommand; sema passes the manifest default (P4b-3).
+func (fs *FileSet) AddWithDialect(path, text string, def Dialect) *File {
+	d, ok := DetectDialect(text)
+	if !ok {
+		d = def
+	}
+	f := &File{ID: len(fs.Files), Path: path, Text: text, Dialect: d}
 	f.buildLines()
 	fs.Files = append(fs.Files, f)
 	return f
@@ -38,11 +49,13 @@ func (fs *FileSet) Path(id int) string {
 }
 
 // File is one source file. Text is the original UTF-8 text (line endings preserved).
+// Dialect is the file's dialect (P4b-3), set by Add or AddWithDialect.
 type File struct {
-	ID    int
-	Path  string
-	Text  string
-	lines []lineInfo
+	ID      int
+	Path    string
+	Text    string
+	Dialect Dialect
+	lines   []lineInfo
 }
 
 // lineInfo describes one line: bytes [start, end) are its content, its terminator

@@ -15,7 +15,7 @@ import (
 // open parentheses or braces; a block comment that spans lines yields one
 // zero-width NEWLINE.
 func Tokenize(f *source.File) ([]Token, []diag.Diagnostic) {
-	lx := &lexer{f: f, src: f.Text, lineStart: true}
+	lx := &lexer{f: f, src: f.Text, lineStart: true, qb: f.Dialect == source.DialectQB}
 	lx.run()
 	lx.promote()
 	return lx.toks, lx.diags
@@ -30,6 +30,7 @@ type lexer struct {
 	toks      []Token
 	diags     []diag.Diagnostic
 	soft      []softBreak // line breaks inside brackets, for promote (softbreak.go)
+	qb        bool        // a QB file (P4b-3): the rules of qb.go apply
 }
 
 func (lx *lexer) run() {
@@ -116,8 +117,8 @@ func (lx *lexer) metacommand(start, end int, body string) {
 	for n < len(body) && isASCIILetter(body[n]) {
 		n++
 	}
-	switch strings.ToUpper(body[:n]) {
-	case "$DIALECT", "$DYNAMIC", "$STATIC":
+	switch name := strings.ToUpper(body[:n]); {
+	case name == "$DIALECT", name == "$DYNAMIC", name == "$STATIC", name == "$INCLUDE" && lx.qb:
 		lx.emit(METACMD, start, end, strings.TrimSpace(body), 0)
 	default:
 		lx.errorAt(start, end, "WB1006", "name", body[:n])
@@ -202,13 +203,16 @@ func (lx *lexer) ident() {
 		lx.pos = lx.lineEnd(i)
 		return
 	}
-	if k, ok := keywords[lower]; ok {
+	if k, ok := keywords[lower]; ok && !(lx.qb && qbIdentWords[k]) {
+		if lx.qb && lx.qbKeyword(k, start, i) {
+			return
+		}
 		lx.pos = i
 		lx.emit(k, start, i, word, 0)
 		return
 	}
 	var suffix byte
-	if c := lx.at(i); c == '$' || c == '%' || c == '!' || c == '#' {
+	if c := lx.at(i); c == '$' || c == '%' || c == '!' || c == '#' || (c == '&' && lx.qb) {
 		suffix = c
 		i++
 	}
@@ -240,6 +244,11 @@ func (lx *lexer) punct() {
 			}
 		}
 		lx.emit(k, start, lx.pos, lx.src[start:lx.pos], 0)
+		return
+	}
+	if lx.qb && lx.src[start] == '#' {
+		lx.pos++
+		lx.emit(HASH, start, lx.pos, "#", 0)
 		return
 	}
 	r, size := utf8.DecodeRuneInString(lx.src[start:])

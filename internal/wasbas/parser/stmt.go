@@ -138,9 +138,7 @@ func (p *parser) metacommand() {
 	}
 	value := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(upper[len("$DIALECT"):]), ":"))
 	switch value {
-	case "QB":
-		p.errorAt(t.Span, "WB4001", "feature", "QB dialect")
-	case "", "DEFAULT":
+	case "", "DEFAULT", "MODERN", "QB":
 	default:
 		p.errorAt(t.Span, "WB1006", "name", t.Text)
 	}

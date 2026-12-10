@@ -47,7 +47,7 @@ func TestStatementErrors(t *testing.T) {
 		{"= 5", "WB1011@1:1"},
 		{"Print 1 )", "WB1012@1:9"},
 		{"GoSub 10", "WB4001@1:1"},
-		{"'$DIALECT: QB", "WB4001@1:1"},
+		{"'$DIALECT: QB", ""},
 		{"Line 1, 2, 3, 4, 5", ""},
 		{"Option Strict", "WB1025@1:8"},
 		{"x = 1\nOption Explicit Off", "WB1026@2:1"},
@@ -74,7 +74,6 @@ func TestErrorMessages(t *testing.T) {
 		{"x = 1 +", "Expected expression, found end of file"},
 		{"Print 1 )", "Expected end of statement, found ')'"},
 		{"GoSub 10", "'GoSub' is not supported in this version of WasBas"},
-		{"'$DIALECT: QB", "'QB dialect' is not supported in this version of WasBas"},
 	}
 	for _, c := range cases {
 		_, ds := parse(c.src)

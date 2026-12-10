@@ -13,8 +13,8 @@ type Kind uint16
 
 // Token kinds. String() returns the matching kindNames entry: "EOF", "NEWLINE",
 // "IDENT", "INT", "FLOAT", "STRING", "METACMD", operator spellings ("+", "<=",
-// "+=", "{", ":=") and keyword names in upper case. The order here and in
-// kindNames must match.
+// "+=", "{", ":=", "#"), "DATATEXT" and keyword names in upper case. The order
+// here and in kindNames must match.
 const (
 	EOF Kind = iota
 	NEWLINE
@@ -52,6 +52,10 @@ const (
 	LBRACE
 	RBRACE
 	COLONEQ
+	// HASH and DATATEXT occur in QB files only (P4b Part 0 section 4.1): a '#'
+	// that is not a suffix, and an unquoted DATA item.
+	HASH
+	DATATEXT
 	keywordBeg
 	AND
 	ANDALSO
@@ -142,7 +146,7 @@ var kindNames = []string{
 	"=", "<>", "<", "<=", ">", ">=",
 	"(", ")", ",", ";", ":", ".",
 	"+=", "-=", "*=", "/=", "\x5c=", "^=", "&=",
-	"{", "}", ":=",
+	"{", "}", ":=", "#", "DATATEXT",
 	"",
 	"AND", "ANDALSO", "AS", "BYREF", "BYVAL", "CALL", "CASE", "CATCH", "CLASS", "CONST",
 	"CONTINUE", "CTYPE", "DATA", "DIM", "DIRECTCAST", "DO", "ELSE", "ELSEIF", "END", "ENUM",
@@ -184,7 +188,8 @@ func Keyword(word string) (Kind, bool) {
 
 // Token is one lexical token. Text is the source text as written (keywords keep
 // their spelling; strings hold the decoded value; numbers exclude the suffix;
-// METACMD holds the comment text after the quote, trimmed). Suffix is 0 or one of
+// METACMD holds the comment text after the quote, trimmed; DATATEXT holds the
+// trimmed raw item). Suffix is 0 or one of
 // '%', '&', '!', '#', '$'; Span covers the suffix.
 type Token struct {
 	Kind   Kind

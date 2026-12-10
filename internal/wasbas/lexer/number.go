@@ -72,8 +72,19 @@ func (lx *lexer) finishNumber(start, end int, text string, suffix byte, float, m
 	case malformed:
 		lx.errorAt(start, end, "WB1003", "text", lit)
 	case kind == INT:
-		limit, typ := intLimit(strings.HasPrefix(text, "&"), suffix)
-		if v, ok := IntValue(text); !ok || v > limit {
+		based := strings.HasPrefix(text, "&")
+		limit, typ := intLimit(based, suffix)
+		if lx.qb {
+			limit, typ = qbIntLimit(based, suffix)
+		}
+		v, ok := IntValue(text)
+		if !ok && lx.qb && !based && suffix == 0 {
+			if _, fok := FloatValue(text); fok {
+				kind = FLOAT // P4b-8: a QB whole number beyond 64 bits is a Double
+				break
+			}
+		}
+		if !ok || v > limit {
 			lx.errorAt(start, end, "WB1004", "text", lit, "type", typ)
 		}
 	default:
