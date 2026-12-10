@@ -1801,3 +1801,22 @@ Before execution, every part plan was applied to a scratch copy of main at 24f6e
 - `git reset --hard` in a worktree with `core.autocrlf=false` alone checks files out with CRLF, which breaks the ui CSS guard. Use `git -c core.autocrlf=false -c core.eol=lf`. The main checkout is not affected, because nobody resets it.
 - A task that changes `qb.bas` regenerates every `testdata/ir/qb_*` golden (CR-C7).
 - The handbook PDF of E3c is about 34 MB with 1008 pages, and the commit takes it through the porcelain expansion.
+
+## 19. Execution (2026-12-10)
+
+- The 20 tasks ran on local main as commits 7d5bde30f..e4b182299, applied from the final plans by the dry-run applier, with each task's generator steps and its own commit line. Every impact check ran before the first edit. 13 checks came back HIGH or CRITICAL, all inside WasBas: ParseFile, inspectStmt, inspectP4a, parseStmt, IsNumeric, resolveType, coerce, irType, lowerProc, fnState, declareExc, and createParser in wasbas-lang.js.
+- Compared with the dry checkpoints, batches 1-4 matched in 225 of 225 files and batch 5 in 62 of 62. E matched in 116 of 118. The two exceptions are the PDF bytes and `pdf.sha256` in `build.json`, while the inputHash and the 1008 pages are the same.
+- The final checks on main were green: gofmt, `--check`, the four manual tests, every wasbas package, the ui guards, the agent manual, and npm at 370 cases, 2269 runs and 19 demos.
+- One review covered batch 4 and one covered batch 5. Neither found anything Critical. 15310f835 fixed the Important findings:
+  - F1: a modern FOR with a small-int counter did not end at the type maximum.
+  - F2: an implicit array of rank 7 or more caused an internal compiler error. It now raises error 7.
+  - F3: a RESUME on a LOOP UNTIL/WHILE test or on a FOR increment retries only that test. RESUME NEXT there leaves the loop.
+  - F4: a constant ERROR 7 or 28 is fatal under ON ERROR.
+  - A PRINT USING crash at C3 was already gone after E1.
+  After the fixes npm ran 373 cases, 2287 runs and 19 demos.
+- Still open, candidates for P4c:
+  - `1 / 0` in a QB file gives Inf, where QBasic raises error 11.
+  - READ of a non-number gives 13, where QBasic may give 2.
+  - An error raised by a tail test reports the line of the DO or FOR statement in RuntimeError.Line, though ERL is correct.
+  - The rank-7 error 7 reports line 0, because it is raised in the prologue.
+  - The minor review notes, kept in C:/disposable/wasbas/p4b/review/.
