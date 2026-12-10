@@ -821,6 +821,93 @@ check('a sound call with a suspended audio context posts wb:audio-blocked once p
   assert.deepEqual(types(env), ['wb:started', 'wb:audio-blocked', 'wb:exit']);
 });
 
+// --- runner.js P4c: the QB screen (P4c Part G) ---
+
+// The fake program yields after every 9 ms of fake clock, asks for an Input line when ask is set and Flips once when
+// flip is set (WAIT &H3DA, 8 runs __QbFlush, then Flip). Its wb_qb_flush stands in for qbscreen.__QbFlush: it
+// presents a side × side frame of index 0, or hides the QB screen when side is 0.
+check('QB screen: wb_qb_flush runs at most once per animation frame until the first Flip and once at exit; a QB Flip paints no gfx2d frame; the 4:3 canvas shows, gives way to Input and hides after SCREEN 0', async () => {
+  const seen = [];
+  let flushes = 0;
+  let side = 2;
+  let ask = false;
+  let flip = false;
+  const env = fakeEnv();
+  env.gfxDevice = fakeDevice({ now: () => env.clock });
+  env.qbDevice = { present: (w, h, rgba) => seen.push('present ' + w + 'x' + h + ' ' + (rgba ? rgba.length : 'null')) };
+  env.showQb = (visible) => seen.push('qb ' + visible);
+  const program = fakeInstantiate((wb, io, imports) => {
+    const loop = () => {
+      if (ask) {
+        ask = false;
+        return wb.input_line();
+      }
+      if (flip) {
+        flip = false;
+        return imports.wb_gfx.flip();
+      }
+      for (;;) {
+        if (wb.slice() === 1) return 1;
+        env.clock += 3;
+      }
+    };
+    return { main: loop, resume: loop };
+  });
+  env.instantiate = async (bytes, imports) => {
+    const instance = await program(bytes, imports);
+    instance.exports.wb_qb_flush = () => {
+      flushes++;
+      imports.wb_gfx.qb_present(16, side * side, side, side, 1024, side > 0 ? 768 : 0);
+    };
+    return instance;
+  };
+  const session = R.createRunnerSession(env);
+  await session.handle(runMsg('q1'));
+  for (let i = 0; i < 3; i++) env.ticks.at(-1).fn();
+  assert.equal(flushes, 0, 'yields alone do not flush');
+  assert.equal(fireFrames(env), 1);
+  assert.equal(flushes, 1, 'one flush for the one animation frame after four yields');
+  env.ticks.at(-1).fn();
+  env.ticks.at(-1).fn();
+  assert.equal(fireFrames(env), 1);
+  ask = true;
+  env.ticks.at(-1).fn();
+  assert.equal(fireFrames(env), 1);
+  assert.equal(session.keydown(key('Enter')), true);
+  assert.equal(fireFrames(env), 1);
+  side = 0;
+  env.ticks.at(-1).fn();
+  assert.equal(fireFrames(env), 1);
+  side = 2;
+  flip = true;
+  env.ticks.at(-1).fn();
+  assert.equal(fireFrames(env), 2, 'the render frame, which still flushes, and the Flip wait');
+  assert.equal(flushes, 6);
+  env.ticks.at(-1).fn();
+  env.ticks.at(-1).fn();
+  assert.equal(fireFrames(env), 1);
+  assert.equal(flushes, 6, 'no flush at yields after the first completed Flip');
+  assert.equal(env.gfxDevice.calls.present, undefined, 'a Flip without an open gfx2d screen presents no gfx2d frame');
+  session.handle({ type: 'wb:stop', runId: 'q1' });
+  assert.deepEqual(env.posted.filter((m) => m.type === 'wb:exit'), [{ type: 'wb:exit', runId: 'q1', status: 'stopped', exitCode: 0, error: null, detail: '' }]);
+  assert.equal(fireFrames(env), 0);
+  assert.equal(flushes, 7, 'six animation frames and the exit');
+  assert.deepEqual(seen, [
+    'qb false',
+    'present 2x2 16', 'qb true',
+    'present 2x2 16',
+    'present 2x2 16', 'qb false',
+    'present 2x2 16', 'qb true',
+    'present 0x0 null', 'qb false',
+    'present 2x2 16', 'qb true',
+    'present 2x2 16',
+  ]);
+  assert.equal(typeof R.createQbDevice, 'function');
+  const css = readFileSync(path.join(REPO_ROOT, 'ui', 'css', 'wasbas-runner.css'), 'utf8');
+  assert.match(css, /\.wb-qb \{[^}]*width: min\(100vw, calc\(100vh \* 4 \/ 3\)\);\s*height: min\(100vh, calc\(100vw \* 3 \/ 4\)\);\s*image-rendering: pixelated;/);
+  assert.match(css, /\.wb-qb\[hidden\] \{\s*display: none;/);
+});
+
 // --- P4c Part K: the program store (wb:run store in, wb:store out) ---
 
 check('a run starts from the wb:run store and posts wb:store at most every 500 ms at yields and after CLOSE 0 at exit', async () => {

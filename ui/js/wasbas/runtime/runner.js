@@ -216,9 +216,36 @@
       if (!r.flipped && !r.flipping && env.gfxDevice) env.gfxDevice.present();
     }
 
+    // qbFlush calls the wb_qb_flush export (P4c Part 0 section 8.5), which presents the QB framebuffer when it
+    // changed: from requestFrame at most once per animation frame while the program yields, until the first Flip
+    // (CR-G4), and from finish unless the run trapped. It returns '' or, when the flush threw, the trap detail.
+    function qbFlush(r) {
+      const ex = r.host.exports;
+      if (!ex || typeof ex.wb_qb_flush !== 'function') return '';
+      try {
+        ex.wb_qb_flush();
+      } catch (err) {
+        return ('wb_qb_flush: ' + errorText(err)).slice(0, DETAIL_MAX);
+      }
+      return '';
+    }
+
+    // showQb shows the QB canvas through the optional env.showQb(visible) while host.qbScreen is in a graphics
+    // mode (P4c Part G), and the console after SCREEN 0. A pending Input shows the console too, so its line
+    // editor stays usable; the canvas returns with the next render after Enter. start hands the optional
+    // env.qbDevice (R.createQbDevice) to qb-screen.js.
+    function showQb(r) {
+      const qb = r.host.qbScreen;
+      const visible = !!qb && qb.w > 0 && !r.input;
+      if (visible === (r.qbShown === true)) return;
+      r.qbShown = visible;
+      if (env.showQb) env.showQb(visible);
+    }
+
     function renderNow(r) {
       cancelFrame();
       showGraphics(r);
+      showQb(r);
       if (!env.view || !r.host.console) return;
       try {
         env.view.render(r.host.console, r.input ? { text: r.input.text, cursor: r.input.cursor } : null);
@@ -234,6 +261,11 @@
         frameCancel = null;
         const r = run;
         if (!r || r.ended) return;
+        const qbError = r.flipped ? '' : qbFlush(r);
+        if (qbError) {
+          finish(r, { status: 'trap', detail: qbError });
+          return;
+        }
         renderNow(r);
         flushStdout(r);
       });
@@ -278,6 +310,8 @@
     function finish(r, info) {
       if (r.ended) return;
       r.ended = true;
+      const qbError = info.status === 'trap' ? '' : qbFlush(r);
+      if (qbError) info = { status: 'trap', detail: qbError };
       cancelPending(r);
       r.input = null;
       renderNow(r);
@@ -398,7 +432,8 @@
       r.flipped = true;
       r.lastPresent = now;
       showGraphics(r);
-      if (env.gfxDevice) env.gfxDevice.present();
+      // A QB frame sync (WAIT &H3DA, 8; CR-G4) also Flips; only an open gfx2d screen has a back buffer to show.
+      if (env.gfxDevice && r.host.gfx && r.host.gfx.open) env.gfxDevice.present();
       resume(r);
     }
 
@@ -474,6 +509,7 @@
         storeChanges: 0, storeAt: now - STORE_POST_MS,
       };
       if (env.showCanvas) env.showCanvas(false);
+      if (env.showQb) env.showQb(false);
       if (env.audioDevice) env.audioDevice.reset();
       const host = R.createHost({
         fuel: msg.fuel,
@@ -482,6 +518,7 @@
         },
         recordCommands: false,
         gfxDevice: env.gfxDevice || null,
+        qbDevice: env.qbDevice || null,
         audioDevice: env.audioDevice || null,
         gamepads: env.gamepads || null,
         store: msg.store,
@@ -642,18 +679,37 @@
     canvas.hidden = true;
     canvas.tabIndex = 0;
     element.after(canvas);
+    // The QB screen (P4c Part G) has a canvas of its own, which .wb-qb shows at 4:3. At most one of the text grid,
+    // the P3 canvas and the QB canvas is visible; the QB canvas comes first.
+    const qbCanvas = document.createElement('canvas');
+    qbCanvas.className = 'wb-qb';
+    qbCanvas.hidden = true;
+    qbCanvas.tabIndex = 0;
+    canvas.after(qbCanvas);
+    const shown = { gfx: false, qb: false };
     const focusScreen = function () {
-      (canvas.hidden ? element : canvas).focus({ preventScroll: true });
+      (shown.qb ? qbCanvas : shown.gfx ? canvas : element).focus({ preventScroll: true });
+    };
+    const layout = function () {
+      const active = document.activeElement;
+      const focused = active === canvas || active === qbCanvas || active === element;
+      qbCanvas.hidden = !shown.qb;
+      canvas.hidden = shown.qb || !shown.gfx;
+      element.hidden = shown.qb || shown.gfx;
+      if (focused) focusScreen();
     };
     const session = createRunnerSession({
       gfxDevice: R.createCanvasDevice(canvas),
+      qbDevice: R.createQbDevice(qbCanvas),
       audioDevice: R.createAudioDevice(),
       gamepads: () => (navigator.getGamepads ? navigator.getGamepads() : []),
       showCanvas: function (visible) {
-        const focused = document.activeElement === canvas || document.activeElement === element;
-        canvas.hidden = !visible;
-        element.hidden = visible;
-        if (focused) focusScreen();
+        shown.gfx = visible;
+        layout();
+      },
+      showQb: function (visible) {
+        shown.qb = visible;
+        layout();
       },
       post: function (msg) {
         window.parent.postMessage(msg, parentOrigin);
@@ -698,6 +754,7 @@
       session.blur();
     });
     element.addEventListener('pointerdown', focusScreen);
+    qbCanvas.addEventListener('pointerdown', focusScreen);
     const onPointer = function (kind) {
       return function (event) {
         if (kind === 'down') {

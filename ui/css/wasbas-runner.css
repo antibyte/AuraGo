@@ -64,8 +64,25 @@ body {
     touch-action: none;
 }
 
+/* P4c QB screen (P4b-26, P4c Part G): the canvas has the QB mode's size in pixels and is stretched to the largest
+   4:3 box that fits the viewport, centred and pixelated, so QB circles look round in every mode. While it shows,
+   the text grid and the P3 canvas are hidden; the [hidden] rule below covers it too. */
+.wb-qb {
+    position: fixed;
+    inset: 0;
+    display: block;
+    margin: auto;
+    width: min(100vw, calc(100vh * 4 / 3));
+    height: min(100vh, calc(100vw * 3 / 4));
+    image-rendering: pixelated;
+    background: var(--wb-c0);
+    outline: none;
+    cursor: default;
+}
+
 .wb-screen[hidden],
-.wb-canvas[hidden] {
+.wb-canvas[hidden],
+.wb-qb[hidden] {
     display: none;
 }
 

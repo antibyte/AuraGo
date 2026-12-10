@@ -4,6 +4,7 @@
 // the font size so the grid fills the viewport and draws a pending Input line over the grid with a block
 // cursor. The pure helpers (keyCodeUnits, lineEditKey, rowRuns, inputOverlay, attrClass, fitFontSize) touch
 // no DOM, so scripts/wasbas/test-runner-unit.mjs tests them in Node; runner.js uses the two key helpers.
+// P4c Part G: createQbDevice(canvas) shows the RGBA frames of qb-screen.js on the runner's QB canvas.
 (function () {
   'use strict';
 
@@ -283,6 +284,24 @@
     return { render: render, palette: PALETTE, measure: measure, fit: fit };
   }
 
+  // createQbDevice(canvas) is the runner's QB screen device (P4c Part 0 section 8.5, Part F contract F.7).
+  // qb-screen.js calls present(w, h, rgba) with a fresh RGBA frame of w × h pixels: the canvas bitmap takes that
+  // size, and .wb-qb in wasbas-runner.css stretches it to a 4:3 box, pixelated, whatever w and h are.
+  // present(0, 0, null) (SCREEN 0) keeps the last picture; runner.js hides the canvas. Browser only.
+  function createQbDevice(canvas) {
+    const ctx = canvas.getContext('2d');
+    return {
+      present: function (w, h, rgba) {
+        if (!(w > 0 && h > 0) || !rgba) return;
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+        ctx.putImageData(new ImageData(rgba, w, h), 0, 0);
+      },
+    };
+  }
+
   R.keyCodeUnits = keyCodeUnits;
   R.lineEditKey = lineEditKey;
   R.attrClass = attrClass;
@@ -291,4 +310,5 @@
   R.fitFontSize = fitFontSize;
   R.screenPalette = PALETTE;
   R.createScreenView = createScreenView;
+  R.createQbDevice = createQbDevice;
 })();
