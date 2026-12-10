@@ -123,6 +123,9 @@ log/
 !ui/js/vendor/sid/
 !ui/js/vendor/sid/**/
 !ui/js/vendor/sid/**/*.bin
+!ui/js/vendor/speech/
+!ui/js/vendor/speech/**/
+!ui/js/vendor/speech/**/*.bin
 
 # Audit reports
 CODE_AUDIT_REPORT.md

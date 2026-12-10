@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "abiVersion": 1,
+  "engineVersion": 1,
+  "emsdk": "7.0.1",
+  "mame": "ff00703ad65a44f4f4a5762bf5495f78423fdf56",
+  "wasm": {
+    "file": "speech.wasm",
+    "bytes": 60664,
+    "sha256": "b05657fade80fe1e5461da4ca56ba58b876c4c6aed1f360702cb6ff1172a6240"
+  },
+  "imports": [
+    "env.emscripten_notify_memory_growth"
+  ],
+  "exports": [
+    "memory",
+    "_initialize",
+    "rs_abi_version",
+    "rs_version",
+    "rs_alloc",
+    "rs_free",
+    "rs_create",
+    "rs_destroy",
+    "rs_load_rom",
+    "rs_set_clock",
+    "rs_play",
+    "rs_render",
+    "rs_ti99_tables",
+    "rs_get"
+  ],
+  "sourceTreeSha256": "c0574756402eddc9be2978a30f59cf7e566e7d91c3cdc0945c23766922b044a2",
+  "flags": {
+    "compile": [
+      "-O3",
+      "-std=c++20",
+      "-fno-exceptions",
+      "-fno-rtti",
+      "-DNDEBUG",
+      "-Wall",
+      "-Wno-unused-const-variable",
+      "-Wno-unused-private-field",
+      "-Wno-unused-variable",
+      "-ffile-prefix-map=<src>=speech-src",
+      "-I<src>/mame",
+      "-I<src>/aurago"
+    ],
+    "link": [
+      "-O3",
+      "-fno-exceptions",
+      "-fno-rtti",
+      "-sSTANDALONE_WASM=1",
+      "--no-entry",
+      "-sALLOW_MEMORY_GROWTH=1",
+      "-sINITIAL_MEMORY=2097152",
+      "-sMAXIMUM_MEMORY=67108864",
+      "-sSTACK_SIZE=262144",
+      "-sERROR_ON_UNDEFINED_SYMBOLS=1",
+      "-sEXPORTED_FUNCTIONS=_rs_abi_version,_rs_version,_rs_alloc,_rs_free,_rs_create,_rs_destroy,_rs_load_rom,_rs_set_clock,_rs_play,_rs_render,_rs_ti99_tables,_rs_get"
+    ]
+  }
+}

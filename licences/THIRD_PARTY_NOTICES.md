@@ -245,6 +245,30 @@ HVSC at runtime.
 (`player.s`, whose header says "Use it, or song binaries created from it freely for any purpose,
 commercial or noncommercial"), relocated by `goatexport.wasm` (see the SID engines section above).
 
+## Synth Studio Retro Speech — speech chip engines (MAME cores)
+
+`ui/js/vendor/speech/speech.wasm` contains speech chip emulation adapted from MAME
+(https://github.com/mamedev/mame, commit ff00703ad65a44f4f4a5762bf5495f78423fdf56), licensed
+BSD-3-Clause: `tms5220.cpp` and `tms5220.h` (copyright Frank Palazzolo, Aaron Giles, Jonathan
+Gevaryahu, Raphael Nabet, Couriersud, Michael Zapf), `tms5110r.hxx` (Frank Palazzolo, Couriersud,
+Jonathan Gevaryahu), `votrax.cpp` and `votrax.h` (Olivier Galibert), and `sp0256.cpp` and `sp0256.h`
+(Joseph Zbiciak, Tim Lindner). AuraGo replaced the MAME framework with a small shim and added pitch
+override paths, utterance resets and the AL2 cut. The adapted sources and their provenance are in
+`tools/speech-wasm/`; `scripts/build-speech-vendor.mjs` builds the engine. The full BSD-3-Clause text
+is in `ui/js/vendor/speech/NOTICE.txt`. AuraGo's own glue in `tools/speech-wasm/src/aurago/` is MIT.
+
+## Synth Studio Retro Speech — ROMs
+
+`ui/js/vendor/speech/roms/` holds two ROM images. `sp0256a-al2.bin` (2048 bytes) is the SP0256-AL2
+ROM, (c) Microchip Technology Inc., distributed under Microchip's permission, which grants a
+"non-exclusive worldwide right to distribute this ROM as long as I acknowledge this copyright". Its
+bytes were taken from the data array in https://github.com/GmEsoft/SP0256_CTS256A-AL2 at commit
+7d10f77af79be549429b3371b9945b91bc1d5b49; no code from that repository is shipped or compiled.
+`sc01a.bin` (512 bytes) is the Votrax SC-01A internal ROM, copyright Federal Screw Works (Votrax),
+from https://github.com/badvision/jace at commit 935697d0ee9d6972be5356be38fbc904bc4a0c6a. The source
+carries no licence statement for it; it is shipped at the project owner's request. URLs, sizes and
+hashes are pinned in `tools/speech-content/sources.json`, and `roms/NOTICE.txt` repeats this notice.
+
 ## Browser Linux (unkernel)
 
 The Linux (unkernel) desktop app ships unkernel `v0.3.0-261130-3ef745b` (commit

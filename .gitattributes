@@ -78,6 +78,11 @@ ui/js/vendor/sid/roms/*.bin binary
 ui/js/vendor/sid/hvsc/*.sid binary
 ui/js/desktop/apps/sid-demos/*.sng binary
 ui/js/desktop/apps/sid-demos/*.sid binary
+tools/speech-wasm/** text eol=lf
+tools/speech-content/** text eol=lf
+ui/js/vendor/speech/*.wasm binary
+ui/js/vendor/speech/*.bin binary
+ui/js/vendor/speech/roms/*.bin binary
 internal/desktop/bundled_apps/nasscad/** text=auto eol=lf -whitespace
 internal/gamemaker/runtime/three-*.min.js text eol=lf -whitespace
 

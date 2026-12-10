@@ -1,0 +1,15 @@
+ROM images for Synth Studio Retro Speech
+
+sp0256a-al2.bin (2048 bytes, SHA-1 e60fcb5fa16ff3f3b69d36c7a6e955744d3feafc)
+  SP0256-AL2 ROM image (c) Microchip Technology Inc.
+  Distributed under Microchip's permission, which grants a "non-exclusive worldwide right to
+  distribute this ROM as long as I acknowledge this copyright."
+  The bytes were taken from the data array in https://github.com/GmEsoft/SP0256_CTS256A-AL2 at
+  7d10f77af79be549429b3371b9945b91bc1d5b49 (SP0256/sp0256_al2.cpp, offset 0, not bit-reversed).
+  Only the ROM bytes are used. No code from that repository is shipped or compiled.
+
+sc01a.bin (512 bytes, SHA-1 1d6da90b1807a01b5e186ef08476119a862b5e6d)
+  Votrax SC-01A internal ROM, copyright Federal Screw Works (Votrax).
+  Shipped at the AuraGo user's request. The source carries no licence statement for the ROM.
+  Source: https://github.com/badvision/jace at 935697d0ee9d6972be5356be38fbc904bc4a0c6a
+  (src/main/resources/jace/data/sc01a.bin).

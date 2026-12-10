@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "roms": {
+    "sc01": {
+      "url": "https://raw.githubusercontent.com/badvision/jace/935697d0ee9d6972be5356be38fbc904bc4a0c6a/src/main/resources/jace/data/sc01a.bin",
+      "bytes": 512,
+      "sha256": "854f7d07fa0cd09afb06dc86216456f47e1a07bbd03810b4161dba2e49055dc4",
+      "out": "roms/sc01a.bin",
+      "outSha1": "1d6da90b1807a01b5e186ef08476119a862b5e6d"
+    },
+    "al2": {
+      "url": "https://raw.githubusercontent.com/GmEsoft/SP0256_CTS256A-AL2/7d10f77af79be549429b3371b9945b91bc1d5b49/SP0256/sp0256_al2.cpp",
+      "bytes": 12419,
+      "sha256": "fe47ade0dda380b983e4c37334c0b6d00475f2adaaf0ef9ba87ad62663e23959",
+      "convert": {
+        "array": "mask",
+        "offset": 0,
+        "length": 2048,
+        "bitReverse": false
+      },
+      "out": "roms/sp0256a-al2.bin",
+      "outSha1": "e60fcb5fa16ff3f3b69d36c7a6e955744d3feafc",
+      "outSha256": "98c280fd082169c54081e503dfe7d7d9a6fd46d4ffcc973e199ea0e1d9bc1ac9"
+    }
+  }
+}
