@@ -1,0 +1,35 @@
+'$DIALECT: QB
+' qb_stmt: the QB statements of Part 0 sections 4.2, 4.5 and 4.6 (P4b A3).
+10 GOSUB 100
+GOSUB Sub1
+ON n GOTO 10, Sub1
+ON n + 1 GOSUB 100, 200
+ON ERROR GOTO Handler
+ON LOCAL ERROR GOTO 0
+ON ERROR RESUME NEXT
+IF a THEN 10 ELSE 20
+IF a THEN PRINT 1 ELSE 20
+IF a GOTO 10
+FOR i = 1 TO 2: FOR j = 1 TO 2
+NEXT j, i
+Again: PRINT ERR
+? "x"; 1
+PRINT USING "##.#"; x; y, z;
+SWAP a, b
+MID$(s$, 2, 1) = "x"
+MID$(s$, 2) = t$
+WRITE 1, "a"
+WRITE
+KEY ON
+KEY OFF
+ERROR 5
+x = ERR + Err.Number
+y$ = INPUT$(1)
+20 SYSTEM
+Sub1: RETURN
+100 RETURN
+200 RETURN Again
+Handler: RESUME NEXT
+RESUME
+RESUME 0
+RESUME Again

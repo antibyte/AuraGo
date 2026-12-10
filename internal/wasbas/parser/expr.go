@@ -141,6 +141,9 @@ func (p *parser) parsePrimary() ast.Expr {
 		p.next()
 		return &ast.BoolLit{Base: ast.Base{S: t.Span}, Value: t.Kind == lexer.TRUE}
 	case lexer.IDENT:
+		if p.qb && isWord(t, "err") && p.peekKind(1) != lexer.DOT {
+			return errNumber(p.next())
+		}
 		return p.parsePostfixName()
 	case lexer.LPAREN:
 		p.next()

@@ -1,0 +1,183 @@
+File @1:1-36:1 dialect=qb
+  Body:
+    LabelStmt @3:1-3:3 name="10" number=true
+    GoSubStmt @3:4-3:13
+      Label:
+        Ident @3:10-3:13 name="100"
+    GoSubStmt @4:1-4:11
+      Label:
+        Ident @4:7-4:11 name="Sub1"
+    OnGoToStmt @5:1-5:19
+      Index:
+        Ident @5:4-5:5 name="n"
+      Labels:
+        Ident @5:11-5:13 name="10"
+        Ident @5:15-5:19 name="Sub1"
+    OnGoToStmt @6:1-6:24 goSub=true
+      Index:
+        BinaryExpr @6:4-6:9 op=add
+          X:
+            Ident @6:4-6:5 name="n"
+          Y:
+            IntLit @6:8-6:9 value=1 text="1"
+      Labels:
+        Ident @6:16-6:19 name="100"
+        Ident @6:21-6:24 name="200"
+    OnErrorStmt @7:1-7:22
+      Label:
+        Ident @7:15-7:22 name="Handler"
+    OnErrorStmt @8:1-8:22
+    OnErrorStmt @9:1-9:21 resumeNext=true
+    IfStmt @10:1-10:21 hasElse=true singleLine=true
+      Cond:
+        Ident @10:4-10:5 name="a"
+      Then:
+        GoToStmt @10:11-10:13
+          Label:
+            Ident @10:11-10:13 name="10"
+      Else:
+        GoToStmt @10:19-10:21
+          Label:
+            Ident @10:19-10:21 name="20"
+    IfStmt @11:1-11:26 hasElse=true singleLine=true
+      Cond:
+        Ident @11:4-11:5 name="a"
+      Then:
+        PrintStmt @11:11-11:18
+          Items:
+            PrintItem @11:17-11:18
+              Value:
+                IntLit @11:17-11:18 value=1 text="1"
+      Else:
+        GoToStmt @11:24-11:26
+          Label:
+            Ident @11:24-11:26 name="20"
+    IfStmt @12:1-12:13 singleLine=true
+      Cond:
+        Ident @12:4-12:5 name="a"
+      Then:
+        GoToStmt @12:6-12:13
+          Label:
+            Ident @12:11-12:13 name="10"
+    ForStmt @13:1-14:10
+      Var:
+        Ident @13:5-13:6 name="i"
+      Start:
+        IntLit @13:9-13:10 value=1 text="1"
+      End:
+        IntLit @13:14-13:15 value=2 text="2"
+      Body:
+        ForStmt @13:17-14:7
+          Var:
+            Ident @13:21-13:22 name="j"
+          Start:
+            IntLit @13:25-13:26 value=1 text="1"
+          End:
+            IntLit @13:30-13:31 value=2 text="2"
+          NextVar:
+            Ident @14:6-14:7 name="j"
+      NextVar:
+        Ident @14:9-14:10 name="i"
+    LabelStmt @15:1-15:7 name="Again"
+    PrintStmt @15:8-15:17
+      Items:
+        PrintItem @15:14-15:17
+          Value:
+            SelectorExpr @15:14-15:17
+              X:
+                Ident @15:14-15:17 name="Err"
+              Sel:
+                Ident @15:14-15:17 name="Number"
+    PrintStmt @16:1-16:9
+      Items:
+        PrintItem @16:3-16:7 sep=;
+          Value:
+            StringLit @16:3-16:6 value="x"
+        PrintItem @16:8-16:9
+          Value:
+            IntLit @16:8-16:9 value=1 text="1"
+    PrintStmt @17:1-17:29
+      Using:
+        StringLit @17:13-17:19 value="##.#"
+      Items:
+        PrintItem @17:21-17:23 sep=;
+          Value:
+            Ident @17:21-17:22 name="x"
+        PrintItem @17:24-17:26 sep=,
+          Value:
+            Ident @17:24-17:25 name="y"
+        PrintItem @17:27-17:29 sep=;
+          Value:
+            Ident @17:27-17:28 name="z"
+    SwapStmt @18:1-18:10
+      A:
+        Ident @18:6-18:7 name="a"
+      B:
+        Ident @18:9-18:10 name="b"
+    MidAssignStmt @19:1-19:21
+      Target:
+        Ident @19:6-19:8 name="s" suffix=$
+      Start:
+        IntLit @19:10-19:11 value=2 text="2"
+      Length:
+        IntLit @19:13-19:14 value=1 text="1"
+      Value:
+        StringLit @19:18-19:21 value="x"
+    MidAssignStmt @20:1-20:17
+      Target:
+        Ident @20:6-20:8 name="s" suffix=$
+      Start:
+        IntLit @20:10-20:11 value=2 text="2"
+      Value:
+        Ident @20:15-20:17 name="t" suffix=$
+    WriteStmt @21:1-21:13
+      Items:
+        IntLit @21:7-21:8 value=1 text="1"
+        StringLit @21:10-21:13 value="a"
+    WriteStmt @22:1-22:6
+    ErrorStmt @25:1-25:8
+      Number:
+        IntLit @25:7-25:8 value=5 text="5"
+    AssignStmt @26:1-26:21 op=assign
+      Target:
+        Ident @26:1-26:2 name="x"
+      Value:
+        BinaryExpr @26:5-26:21 op=add
+          X:
+            SelectorExpr @26:5-26:8
+              X:
+                Ident @26:5-26:8 name="Err"
+              Sel:
+                Ident @26:5-26:8 name="Number"
+          Y:
+            SelectorExpr @26:11-26:21
+              X:
+                Ident @26:11-26:14 name="Err"
+              Sel:
+                Ident @26:15-26:21 name="Number"
+    AssignStmt @27:1-27:15 op=assign
+      Target:
+        Ident @27:1-27:3 name="y" suffix=$
+      Value:
+        CallExpr @27:6-27:15
+          Fun:
+            Ident @27:6-27:12 name="INPUT" suffix=$
+          Args:
+            IntLit @27:13-27:14 value=1 text="1"
+    LabelStmt @28:1-28:3 name="20" number=true
+    EndStmt @28:4-28:10
+    LabelStmt @29:1-29:6 name="Sub1"
+    GoSubReturnStmt @29:7-29:13
+    LabelStmt @30:1-30:4 name="100" number=true
+    GoSubReturnStmt @30:5-30:11
+    LabelStmt @31:1-31:4 name="200" number=true
+    GoSubReturnStmt @31:5-31:17
+      Label:
+        Ident @31:12-31:17 name="Again"
+    LabelStmt @32:1-32:9 name="Handler"
+    ResumeStmt @32:10-32:21 next=true
+    ResumeStmt @33:1-33:7
+    ResumeStmt @34:1-34:9
+    ResumeStmt @35:1-35:13
+      Label:
+        Ident @35:8-35:13 name="Again"

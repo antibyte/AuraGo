@@ -25,9 +25,8 @@ func init() {
 	stmtParsers[lexer.OPTION] = parseOption
 	stmtParsers[lexer.LET] = parseLet
 	stmtParsers[lexer.CALL] = parseCall
-	for _, k := range []lexer.Kind{lexer.GOSUB, lexer.ON} {
-		stmtParsers[k] = parseUnsupported
-	}
+	stmtParsers[lexer.GOSUB] = parseGoSub
+	stmtParsers[lexer.ON] = parseOn
 }
 
 // parseStmt parses one statement at the current token. It returns nil for
@@ -45,7 +44,7 @@ func (p *parser) parseStmt() ast.Stmt {
 			return &ast.LabelStmt{Base: ast.Base{S: t.Span}, Name: t.Text, Number: true}
 		}
 		if t.Kind == lexer.IDENT && t.Suffix == 0 && p.peekKind(1) == lexer.COLON &&
-			(p.peekKind(2) == lexer.NEWLINE || p.peekKind(2) == lexer.EOF) {
+			(p.peekKind(2) == lexer.NEWLINE || p.peekKind(2) == lexer.EOF || p.qbLabel(t)) {
 			p.next()
 			colon := p.next()
 			return &ast.LabelStmt{Base: ast.Base{S: source.Span{Start: t.Span.Start, End: colon.Span.End}}, Name: t.Text}
@@ -72,6 +71,9 @@ func (p *parser) parseStmt() ast.Stmt {
 		return fn(p)
 	}
 	if t.Kind == lexer.IDENT {
+		if s, ok := p.qbStmt(); ok {
+			return s
+		}
 		return p.parseSimple()
 	}
 	p.errorAt(t.Span, "WB1011", "found", describe(t))
@@ -130,17 +132,16 @@ func (p *parser) strayCloser(name string) ast.Stmt {
 	return p.bad(t)
 }
 
+// metacommand checks a metacommand line: '$DIALECT (dialectLine) and, in QB
+// files, '$INCLUDE (WB4103, CR-A11). '$DYNAMIC and '$STATIC do nothing.
 func (p *parser) metacommand() {
 	t := p.next()
 	upper := strings.ToUpper(t.Text)
-	if !strings.HasPrefix(upper, "$DIALECT") {
-		return
-	}
-	value := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(upper[len("$DIALECT"):]), ":"))
-	switch value {
-	case "", "DEFAULT", "MODERN", "QB":
-	default:
-		p.errorAt(t.Span, "WB1006", "name", t.Text)
+	switch {
+	case strings.HasPrefix(upper, "$DIALECT"):
+		p.dialectLine(t)
+	case strings.HasPrefix(upper, "$INCLUDE"):
+		p.includeLine(t)
 	}
 }
 
@@ -259,6 +260,11 @@ func parseLet(p *parser) ast.Stmt {
 
 func parseCall(p *parser) ast.Stmt {
 	t := p.next()
+	if p.qb && p.kind() == lexer.IDENT {
+		if s, ok := p.callWord(t); ok {
+			return s
+		}
+	}
 	if p.kind() != lexer.IDENT {
 		p.expect(lexer.IDENT, "procedure name")
 		p.skipToEOS()
@@ -284,6 +290,12 @@ func parseCall(p *parser) ast.Stmt {
 func parsePrint(p *parser) ast.Stmt {
 	t := p.next()
 	s := &ast.PrintStmt{}
+	if p.qb && p.kind() == lexer.HASH {
+		return p.fileStmt(t, "PRINT #")
+	}
+	if p.qb && isWord(p.cur(), "using") {
+		return p.parsePrintUsing(t, s)
+	}
 	for !p.isEOS() {
 		start := p.cur().Span.Start
 		item := &ast.PrintItem{}
@@ -332,6 +344,9 @@ func (p *parser) parseTarget() ast.Expr {
 
 func parseInput(p *parser) ast.Stmt {
 	t := p.next()
+	if p.qb && p.kind() == lexer.HASH {
+		return p.fileStmt(t, "INPUT #")
+	}
 	s := &ast.InputStmt{}
 	s.Prompt, s.PromptSep = p.parsePrompt()
 	s.Targets = append(s.Targets, p.parseTarget())
@@ -345,6 +360,9 @@ func parseInput(p *parser) ast.Stmt {
 func parseLine(p *parser) ast.Stmt {
 	t := p.next()
 	if t.Kind == lexer.LINE {
+		if p.qb && p.kind() != lexer.INPUT {
+			return p.lineGraphics(t)
+		}
 		if p.kind() != lexer.INPUT {
 			// Line graphics (P3): a call of the builtin Sub Line, the AST "Foo a, b" gets.
 			name := &ast.Ident{Base: ast.Base{S: t.Span}, Name: t.Text}
@@ -352,6 +370,9 @@ func parseLine(p *parser) ast.Stmt {
 			return &ast.CallStmt{Base: ast.Base{S: p.span(t.Span.Start)}, Name: name, Args: args}
 		}
 		p.next()
+	}
+	if p.qb && p.kind() == lexer.HASH {
+		return p.fileStmt(t, "LINE INPUT #")
 	}
 	s := &ast.LineInputStmt{}
 	s.Prompt, s.PromptSep = p.parsePrompt()
@@ -393,6 +414,9 @@ func parseRestore(p *parser) ast.Stmt {
 
 func parseEnd(p *parser) ast.Stmt {
 	t := p.next()
+	if p.qb && isWord(p.cur(), "def") {
+		return p.defEnd(t)
+	}
 	if f := p.endFeature(); f != "" {
 		p.next()
 		p.errorAt(t.Span, "WB4001", "feature", "End "+f)
@@ -433,6 +457,9 @@ func exitKind(k lexer.Kind) (ast.BlockKind, bool) {
 
 func parseExit(p *parser) ast.Stmt {
 	t := p.next()
+	if p.qb && isWord(p.cur(), "def") {
+		return p.defEnd(t)
+	}
 	kind, ok := exitKind(p.kind())
 	if !ok {
 		p.errorAt(p.cur().Span, "WB1010", "expected", "For, Do, While, Sub, Function, Select or Try", "found", describe(p.cur()))
@@ -464,6 +491,9 @@ func parseContinue(p *parser) ast.Stmt {
 }
 
 func parseReturn(p *parser) ast.Stmt {
+	if p.qb {
+		return parseGoSubReturn(p)
+	}
 	t := p.next()
 	s := &ast.ReturnStmt{}
 	if !p.isEOS() {

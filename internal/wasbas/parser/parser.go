@@ -44,13 +44,18 @@ type parser struct {
 	codeSeen   bool   // a statement other than Option/Import has started (labels count)
 	outerDepth int    // open blocks of the procedures around a multi-line lambda body
 	container  string // WB1031 container text of the member list being parsed; "" outside
+	qb         bool   // a QB file (P4b-3): qb_stmt.go and qb_decl.go apply
 }
 
 // ParseFile parses one file. It always returns a non-nil *ast.File (with BadStmt/BadExpr
 // nodes on errors). The diagnostics (lexer and parser) are sorted.
 func ParseFile(f *source.File) (*ast.File, []diag.Diagnostic) {
 	toks, lexDiags := lexer.Tokenize(f)
-	p := &parser{f: f, toks: toks, errAt: map[int]bool{}}
+	qb := f.Dialect == source.DialectQB
+	if qb {
+		toks = splitNext(toks)
+	}
+	p := &parser{f: f, toks: toks, errAt: map[int]bool{}, qb: qb}
 	p.diags = append(p.diags, lexDiags...)
 	file := &ast.File{Source: f, Dialect: f.Dialect}
 	file.Body = p.parseBlock()

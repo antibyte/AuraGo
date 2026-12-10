@@ -18,7 +18,7 @@ func init() {
 func parseIf(p *parser) ast.Stmt {
 	t := p.next()
 	s := &ast.IfStmt{Cond: p.parseExpr()}
-	if _, ok := p.expect(lexer.THEN, "'Then'"); !ok {
+	if !p.thenWord() {
 		p.skipToEOS()
 		s.S = p.span(t.Span.Start)
 		return s
@@ -26,10 +26,10 @@ func parseIf(p *parser) ast.Stmt {
 	if k := p.kind(); k != lexer.NEWLINE && k != lexer.EOF {
 		s.SingleLine = true
 		p.singleLine++
-		s.Then = p.singleLineStmts()
+		s.Then = p.lineBranch()
 		if p.got(lexer.ELSE) {
 			s.HasElse = true
-			s.Else = p.singleLineStmts()
+			s.Else = p.lineBranch()
 		}
 		p.singleLine--
 	} else {
