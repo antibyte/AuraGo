@@ -1,0 +1,11 @@
+n= 1 steps= 0 peak=  1
+n= 2 steps= 1 peak=  2
+n= 3 steps= 7 peak= 16
+n= 4 steps= 2 peak=  4
+n= 5 steps= 5 peak= 16
+n= 6 steps= 8 peak= 16
+n= 7 steps=16 peak= 52
+n= 8 steps= 3 peak=  8
+n= 9 steps=19 peak= 52
+n=10 steps= 6 peak= 16
+Longest: 9 with 19 steps

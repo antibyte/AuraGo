@@ -238,7 +238,7 @@ func TestQBLists(t *testing.T) {
 			names = append(names, b.Name)
 		}
 	}
-	if got, want := strings.Join(names, " "), "Chr Asc String CInt CLng Sqr Sin Cos Tan Atn Exp Log Rnd Randomize Input Sleep Cls Locate Color"; got != want {
+	if got, want := strings.Join(names, " "), "Str Chr Asc String CInt CLng Sqr Sin Cos Tan Atn Exp Log Rnd Randomize Input Sleep Cls Locate Color"; got != want {
 		t.Errorf("entries with a QB list = %s, want %s", got, want)
 	}
 	for name, result := range map[string]types.Type{"CInt": types.TShort, "CLng": types.TInteger} {
@@ -271,6 +271,7 @@ func TestQBLists(t *testing.T) {
 		"Rnd": "rt_qbrnd rt_qbrnd_arg", "Randomize": "rt_qbrnd_timer rt_qbrnd_seed", "Chr": "rt_qb_chr", "Asc": "rt_qb_asc",
 		"String": "qb.__QbString qb.__QbStringS", "Input": "qb.__QbInputChars", "Sleep": "qb.__QbSleep",
 		"Cls": "qb.__QbCls", "Locate": "qb.__QbLocate", "Color": "qb.__QbColor",
+		"Str": "qb.__QbStrI qb.__QbStrL qb.__QbStrS qb.__QbStrD qb.__QbStrB",
 	} {
 		if got := qbTargets(name); got != want {
 			t.Errorf("%s QB targets = %q, want %q", name, got, want)

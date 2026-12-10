@@ -44,7 +44,7 @@ func qbBuiltins() []*Builtin {
 //   - the QBasic generator for Rnd and Randomize (P4b-19);
 //   - CP437 for Chr and Asc;
 //   - the qb prelude procedures for String, Input, Sleep, Cls, Locate and
-//     Color (P4b-18).
+//     Color (P4b-18), and for Str (QBasic's sign space, P4b E2).
 //
 // collect calls it once, after every entry exists.
 func attachQBLists(all []*Builtin) {
@@ -73,6 +73,13 @@ func attachQBLists(all []*Builtin) {
 	byName["Randomize"].QB = []Overload{ov(BindRtlib, "rt_qbrnd_timer", tV), ov(BindRtlib, "rt_qbrnd_seed", tV, arg("seed", tD))}
 	byName["Chr"].QB = []Overload{withStmt(ov(BindRtlib, "rt_qb_chr", tStr, arg("code", tI)))}
 	byName["Asc"].QB = []Overload{withStmt(ov(BindRtlib, "rt_qb_asc", tI, arg("s", tStr)))}
+	byName["Str"].QB = []Overload{
+		ov(BindPrelude, "qb.__QbStrI", tStr, arg("x", tI)),
+		ov(BindPrelude, "qb.__QbStrL", tStr, arg("x", tL)),
+		ov(BindPrelude, "qb.__QbStrS", tStr, arg("x", tS)),
+		ov(BindPrelude, "qb.__QbStrD", tStr, arg("x", tD)),
+		ov(BindPrelude, "qb.__QbStrB", tStr, arg("x", tB)),
+	}
 	byName["String"].QB = []Overload{
 		ov(BindPrelude, "qb.__QbString", tStr, arg("count", tI), arg("code", tI)),
 		ov(BindPrelude, "qb.__QbStringS", tStr, arg("count", tI), arg("s", tStr)),

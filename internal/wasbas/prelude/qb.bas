@@ -1,6 +1,6 @@
 ' qb.bas: the QB console forms, the QB number text and PRINT USING of the
 ' prelude (P4b-18, P4b-20, CR-C8, Part 0 section 4.6). Sema binds CLS, COLOR,
-' LOCATE, SLEEP, INPUT$ and STRING$ in QB files to these procedures
+' LOCATE, SLEEP, INPUT$, STRING$ and STR$ in QB files to these procedures
 ' (builtins.BindPrelude); lowering calls __QbNum and the __QbUsing procedures.
 ' The file is modern BASIC: every procedure is Private and uses only __Raise
 ' and modern builtins.
@@ -482,4 +482,39 @@ Private Function __QbUsingExp(u As __QbUsing, a As Double, sg As String, tail As
     If Len(ex) < u.Carets - 2 Then ex = String(u.Carets - 2 - Len(ex), "0") & ex
     If Len(sg) + m > w OrElse Len(ex) > u.Carets - 2 Then Return "%" & body & ex & tail
     Return body & ex & tail
+End Function
+
+' __QbStr is STR$ of a Single (digits 7) or a Double (digits 16) in a QB file
+' (P4b E2): a space for a value that is not negative, else a minus sign, then
+' the QB number text of the absolute value.
+Private Function __QbStr(x As Double, digits As Integer) As String
+    If x < 0 Then Return "-" & __QbNum(-x, digits)
+    Return " " & __QbNum(x, digits)
+End Function
+
+' STR$ in QB files binds by argument type to one of these procedures (the Str
+' QB list of builtins). Whole numbers keep all their digits after the sign
+' position.
+Private Function __QbStrI(x As Integer) As String
+    If x < 0 Then Return Str(x)
+    Return " " & Str(x)
+End Function
+
+Private Function __QbStrL(x As Long) As String
+    If x < 0 Then Return Str(x)
+    Return " " & Str(x)
+End Function
+
+Private Function __QbStrS(x As Single) As String
+    Return __QbStr(x, 7)
+End Function
+
+Private Function __QbStrD(x As Double) As String
+    Return __QbStr(x, 16)
+End Function
+
+' A Boolean shows as -1 or 0, the values of a QB comparison.
+Private Function __QbStrB(b As Boolean) As String
+    If b Then Return "-1"
+    Return " 0"
 End Function

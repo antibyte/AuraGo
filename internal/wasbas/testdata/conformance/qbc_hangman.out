@@ -1,0 +1,13 @@
+Word: --------
+E: ------E-  misses: 0
+A: ------E-  misses: 1
+O: -O----E-  misses: 1
+X: -O----E-  misses: 2
+C: CO----E-  misses: 2
+I: CO--I-E-  misses: 2
+Z: CO--I-E-  misses: 3
+P: CO-PI-E-  misses: 3
+L: CO-PILE-  misses: 3
+M: COMPILE-  misses: 3
+R: COMPILER  misses: 3
+Solved with 3 misses.

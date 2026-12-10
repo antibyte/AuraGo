@@ -1,0 +1,6 @@
+ 17 \ 5 = 3
+Error 11 in line 40
+ 32000 \ 3 = 10666
+Error 6 in line 40
+ 100 \-7 =-14
+Errors trapped: 2

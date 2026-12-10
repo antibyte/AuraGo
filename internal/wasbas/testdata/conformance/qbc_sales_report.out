@@ -1,0 +1,9 @@
+Regions: 4
+Region     Units      Revenue
+North        120    $1,500.00
+South         85      $361.25
+East        1500    $1,125.00
+West          42   $10,500.00
+-----------------------------
+Total       1747   $13,486.25
+Average per region   $3,371.56

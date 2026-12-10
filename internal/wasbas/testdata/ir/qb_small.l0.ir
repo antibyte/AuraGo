@@ -57,6 +57,8 @@ string #36 = "_"
 string #37 = "%"
 string #38 = "$"
 string #39 = "*"
+string #40 = "-1"
+string #41 = " 0"
 
 stmt #0 = main.bas:2:1-2:11
 stmt #1 = main.bas:3:1-3:20
@@ -395,6 +397,20 @@ stmt #333 = @prelude/qb.bas:482:36-482:81
 stmt #334 = @prelude/qb.bas:483:5-483:88
 stmt #335 = @prelude/qb.bas:483:59-483:88
 stmt #336 = @prelude/qb.bas:484:5-484:28
+stmt #337 = @prelude/qb.bas:491:5-491:51
+stmt #338 = @prelude/qb.bas:491:19-491:51
+stmt #339 = @prelude/qb.bas:492:5-492:36
+stmt #340 = @prelude/qb.bas:499:5-499:32
+stmt #341 = @prelude/qb.bas:499:19-499:32
+stmt #342 = @prelude/qb.bas:500:5-500:24
+stmt #343 = @prelude/qb.bas:504:5-504:32
+stmt #344 = @prelude/qb.bas:504:19-504:32
+stmt #345 = @prelude/qb.bas:505:5-505:24
+stmt #346 = @prelude/qb.bas:509:5-509:25
+stmt #347 = @prelude/qb.bas:513:5-513:26
+stmt #348 = @prelude/qb.bas:518:5-518:26
+stmt #349 = @prelude/qb.bas:518:15-518:26
+stmt #350 = @prelude/qb.bas:519:5-519:16
 
 func @$main() -> () kind=main
 b0():
@@ -3037,6 +3053,113 @@ b30():
   jump b31(v143)
 b31(v144: i32):
   if v144 then b28() else b29()
+
+func @@qb.__QbStr(f64, i32) -> (ref $str) kind=user
+b0(v0: f64, v1: i32):
+  stmt #337
+  v2: i32 = const.i32 0
+  v3: f64 = i2f v2
+  v4: i32 = lt v0, v3
+  v5: i32 = neg v4
+  if v5 then b3() else b4()
+b1(v6: ref $str):
+  return v6
+b2():
+  stmt #339
+  v7: ref $str = const.str #2
+  v8: ref $str = call @@qb.__QbNum(v0, v1)
+  v9: ref $str = call @$rt_str_concat(v7, v8)
+  jump b1(v9)
+b3():
+  stmt #338
+  v10: ref $str = const.str #23
+  v11: f64 = neg v0
+  v12: ref $str = call @@qb.__QbNum(v11, v1)
+  v13: ref $str = call @$rt_str_concat(v10, v12)
+  jump b1(v13)
+b4():
+  jump b2()
+
+func @@qb.__QbStrI(i32) -> (ref $str) kind=user
+b0(v0: i32):
+  stmt #340
+  v1: i32 = const.i32 0
+  v2: i32 = lt v0, v1
+  v3: i32 = neg v2
+  if v3 then b3() else b4()
+b1(v4: ref $str):
+  return v4
+b2():
+  stmt #342
+  v5: ref $str = const.str #2
+  v6: ref $str = call @$rt_str_i32(v0)
+  v7: ref $str = call @$rt_str_concat(v5, v6)
+  jump b1(v7)
+b3():
+  stmt #341
+  v8: ref $str = call @$rt_str_i32(v0)
+  jump b1(v8)
+b4():
+  jump b2()
+
+func @@qb.__QbStrL(i64) -> (ref $str) kind=user
+b0(v0: i64):
+  stmt #343
+  v1: i32 = const.i32 0
+  v2: i64 = extend.s v1
+  v3: i32 = lt v0, v2
+  v4: i32 = neg v3
+  if v4 then b3() else b4()
+b1(v5: ref $str):
+  return v5
+b2():
+  stmt #345
+  v6: ref $str = const.str #2
+  v7: ref $str = call @$rt_str_i64(v0)
+  v8: ref $str = call @$rt_str_concat(v6, v7)
+  jump b1(v8)
+b3():
+  stmt #344
+  v9: ref $str = call @$rt_str_i64(v0)
+  jump b1(v9)
+b4():
+  jump b2()
+
+func @@qb.__QbStrS(f32) -> (ref $str) kind=user
+b0(v0: f32):
+  stmt #346
+  v1: f64 = f2f v0
+  v2: i32 = const.i32 7
+  v3: ref $str = call @@qb.__QbStr(v1, v2)
+  jump b1()
+b1():
+  return v3
+
+func @@qb.__QbStrD(f64) -> (ref $str) kind=user
+b0(v0: f64):
+  stmt #347
+  v1: i32 = const.i32 16
+  v2: ref $str = call @@qb.__QbStr(v0, v1)
+  jump b1()
+b1():
+  return v2
+
+func @@qb.__QbStrB(i32) -> (ref $str) kind=user
+b0(v0: i32):
+  stmt #348
+  if v0 then b3() else b4()
+b1(v1: ref $str):
+  return v1
+b2():
+  stmt #350
+  v2: ref $str = const.str #41
+  jump b1(v2)
+b3():
+  stmt #349
+  v3: ref $str = const.str #40
+  jump b1(v3)
+b4():
+  jump b2()
 
 func @@qb.__QbUsing.New(ref $C_@qb.__QbUsing) -> () kind=user
 b0(v0: ref $C_@qb.__QbUsing):

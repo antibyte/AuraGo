@@ -398,8 +398,8 @@ func TestMatchPatterns(t *testing.T) {
 }
 
 // TestCorpusCounts enforces the per-prefix minimums of P1 Part 0 section 13,
-// the P4a group minimums and the P4a corpus size (P4a Part 0 section 2, exit
-// criterion 2: >= 300 programs).
+// the P4a group minimums, the P4b groups qb_ (>= 40) and qbc_ (>= 15) and the
+// P4b corpus size: >= 350 programs outside qbc_ (P4b Part 0 section 11).
 func TestCorpusCounts(t *testing.T) {
 	cases, err := Load(DefaultDir())
 	if err != nil {
@@ -430,6 +430,8 @@ func TestCorpusCounts(t *testing.T) {
 		{[]string{"fn_"}, 20},
 		{[]string{"gen_"}, 25},
 		{[]string{"exc_"}, 22},
+		{[]string{"qb_"}, 40},
+		{[]string{"qbc_"}, 15},
 	}
 	for _, g := range groups {
 		n := 0
@@ -443,8 +445,8 @@ func TestCorpusCounts(t *testing.T) {
 	if gotos < 2 {
 		t.Errorf("ctl_goto_*: %d cases, need >= 2 (irreducible control flow)", gotos)
 	}
-	if n := len(cases) - count["qbc_"]; n < 300 {
-		t.Errorf("corpus has %d cases outside qbc_, need >= 300", n)
+	if n := len(cases) - count["qbc_"]; n < 350 {
+		t.Errorf("corpus has %d cases outside qbc_, need >= 350", n)
 	}
 }
 
