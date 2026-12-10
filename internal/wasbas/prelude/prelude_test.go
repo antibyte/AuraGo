@@ -38,6 +38,13 @@ var uses = map[string]string{
 		"Dim x As Exception = New Exception(\"m\")\n" +
 		"Dim r As RuntimeError = New RuntimeError(9)\n" +
 		"Print r.Number; r.Message; x.Message\n",
+	"qb": "'$DIALECT: QB\n" +
+		"CLS\n" +
+		"COLOR 20, 1\n" +
+		"LOCATE 2, 3\n" +
+		"SLEEP 1\n" +
+		"RANDOMIZE 3\n" +
+		"PRINT STRING$(2, 219); STRING$(2, \"ab\"); INPUT$(1); CHR$(200); ASC(\"x\"); RND; RND(0)\n",
 	"vec": "Dim a As Vec2 = Vec2(3, 4)\n" +
 		"Dim b As Vec2 = -a + a * 2.0 - 2.0 * a / 2.0\n" +
 		"Print a.Length(); a.Normalized().X; a.Dot(b); a = b; a <> b\n" +
