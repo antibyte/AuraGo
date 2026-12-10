@@ -29,8 +29,27 @@ type qbTarget struct{ module, proc, host string }
 // qbPieces maps the Builtin.Name of a BindPrelude console builtin to its piece.
 var qbPieces = map[string]qbPiece{"Cls": qbCls, "Color": qbColor, "Locate": qbLocate}
 
-// qbRedirect is the redirect table. In P4b every piece goes to the text console.
+// qbRedirect is the redirect table. A program that includes the qbscreen
+// prelude module (P4c F.4) sends every piece to its qbscreen procedure,
+// which draws on the QB screen in a graphics mode and forwards to the text
+// console in SCREEN 0. Any other program sends every piece to the text
+// console (P4b). The Cls, Color and Locate targets take the parameters of
+// their qb counterparts, because preludeTarget only swaps the callee of the
+// call that sema bound to qb.__QbCls, qb.__QbColor or qb.__QbLocate.
 func (l *lowerer) qbRedirect(p qbPiece) qbTarget {
+	if l.hasPrelude("qbscreen") {
+		switch p {
+		case qbCls:
+			return qbTarget{module: "qbscreen", proc: "__QbScrCls"}
+		case qbColor:
+			return qbTarget{module: "qbscreen", proc: "__QbScrColor"}
+		case qbLocate:
+			return qbTarget{module: "qbscreen", proc: "__QbScrLocate"}
+		case qbPrintZone:
+			return qbTarget{module: "qbscreen", proc: "__QbPrintZone"}
+		}
+		return qbTarget{module: "qbscreen", proc: "__QbPrint"}
+	}
 	switch p {
 	case qbCls:
 		return qbTarget{module: "qb", proc: "__QbCls"}

@@ -30,6 +30,18 @@ Private __qbCols As Integer
 Private __qbRow As Integer
 Private __qbCol As Integer
 
+' The font of the text (F3b): __qbFont holds one unit per glyph row, 8 per
+' glyph, and __qbFontMap the 20 units of glyphs 95-114; both stay "" until
+' the first glyph is drawn. __qbDrawS, __qbDrawA, __qbDrawT and __qbDrawC
+' are the DRAW scale, angle, turn angle and colour (-1: the foreground);
+' every SCREEN resets them (CR-F20).
+Private __qbFont As String
+Private __qbFontMap As String
+Private __qbDrawS As Integer
+Private __qbDrawA As Integer
+Private __qbDrawT As Integer
+Private __qbDrawC As Integer
+
 ' SCREEN m: 0 is the text console; 1, 2, 7, 9, 12 and 13 are the graphics
 ' modes of F.2. Any other mode raises error 5. SCREEN 0 after a graphics mode
 ' hides the QB screen; SCREEN 0 in SCREEN 0 does nothing.
@@ -84,6 +96,10 @@ Private Sub __QbSetMode(m As Integer, w As Integer, h As Integer, colours As Int
     __qbBack = 0
     __qbRow = 1
     __qbCol = 1
+    __qbDrawS = 4
+    __qbDrawA = 0
+    __qbDrawT = 0
+    __qbDrawC = -1
     __qbLastX = w \ 2
     __qbLastY = h \ 2
     __qbDirty = True
@@ -451,9 +467,187 @@ Private Sub __QbPaint(x As Single, y As Single, c As Integer, border As Integer,
     __qbDirty = True
 End Sub
 
-' DRAW s: F3b replaces this stub with the command list of section 4.8.
+' DRAW s (F.2, CR-F20): the command list of section 4.8. Letters may be in
+' either case; spaces and semicolons between commands are skipped.
+'   U D L R E F G H [n]   move n units (default 1): up, down, left, right,
+'                         up-right, down-right, down-left, up-left
+'   M x,y                 move to (x, y), or by (x, y) when x has a sign
+'   B, N                  prefixes of the next move: move without drawing;
+'                         draw, then return to the start
+'   C n                   the DRAW colour
+'   S n                   the scale, 1-255: a unit is n / 4 pixels
+'   A n, TA n             the angle in quarter turns (0-3) and the turn
+'                         angle in degrees (-360 to 360), added and applied
+'                         counter-clockwise to every move but an absolute M
+'   P c,b                 PAINT from the pen with colour c up to border b
+' The pen is the last point. S, A, TA and C stay set until the next SCREEN.
+' X (a substring, which needs VARPTR$), = and every other letter raise
+' error 5, and so does a missing or out-of-range number.
 Private Sub __QbDraw(s As String)
-    __Raise(5)
+    If __qbMode = 0 Then __Raise(5)
+    Dim i As Integer = 0
+    Dim u As Integer, dx As Integer, dy As Integer, k As Integer, mx As Integer, my As Integer
+    Dim blank As Boolean = False
+    Dim ret As Boolean = False
+    Dim rel As Boolean
+    Do While i < Len(s)
+        u = __PixGet(s, i)
+        i = i + 1
+        If u >= 97 AndAlso u <= 122 Then u = u - 32
+        dx = 0
+        dy = 0
+        Select Case u
+            Case 32, 59
+                ' a separator
+            Case 66
+                blank = True
+            Case 78
+                ret = True
+            Case 85
+                dy = -1
+            Case 68
+                dy = 1
+            Case 76
+                dx = -1
+            Case 82
+                dx = 1
+            Case 69
+                dx = 1
+                dy = -1
+            Case 70
+                dx = 1
+                dy = 1
+            Case 71
+                dx = -1
+                dy = 1
+            Case 72
+                dx = -1
+                dy = -1
+            Case 77
+                k = __QbDrawPeek(s, i)
+                rel = (k = 43 OrElse k = 45)
+                mx = __QbDrawNum(s, i, True, -1)
+                If __QbDrawPeek(s, i) <> 44 Then __Raise(5)
+                i = i + 1
+                my = __QbDrawNum(s, i, True, -1)
+                If rel Then
+                    __QbDrawRel(mx, my, blank, ret)
+                Else
+                    __QbDrawTo(mx, my, blank, ret)
+                End If
+                blank = False
+                ret = False
+            Case 67
+                __qbDrawC = __QbInk(__QbDrawNum(s, i, False, -1), 0)
+            Case 83
+                k = __QbDrawNum(s, i, False, -1)
+                If k < 1 OrElse k > 255 Then __Raise(5)
+                __qbDrawS = k
+            Case 65
+                k = __QbDrawNum(s, i, False, -1)
+                If k > 3 Then __Raise(5)
+                __qbDrawA = k
+            Case 84
+                If i >= Len(s) OrElse (__PixGet(s, i) Or 32) <> 97 Then __Raise(5)
+                i = i + 1
+                k = __QbDrawNum(s, i, True, -1)
+                If k < -360 OrElse k > 360 Then __Raise(5)
+                __qbDrawT = k
+            Case 80
+                k = __QbDrawNum(s, i, False, -1)
+                If __QbDrawPeek(s, i) <> 44 Then __Raise(5)
+                i = i + 1
+                __QbPaint(__qbLastX, __qbLastY, k, __QbDrawNum(s, i, False, -1), 0)
+            Case Else
+                __Raise(5)
+        End Select
+        If dx <> 0 OrElse dy <> 0 Then
+            k = __QbDrawNum(s, i, False, 1)
+            __QbDrawRel(dx * k, dy * k, blank, ret)
+            blank = False
+            ret = False
+        End If
+    Loop
+End Sub
+
+' __QbDrawPeek skips the spaces of s from the 0-based index i and returns
+' the unit there, or -1 at the end of s.
+Private Function __QbDrawPeek(s As String, ByRef i As Integer) As Integer
+    Do While i < Len(s)
+        If __PixGet(s, i) <> 32 Then Return __PixGet(s, i)
+        i = i + 1
+    Loop
+    Return -1
+End Function
+
+' __QbDrawNum reads a DRAW number at the 0-based index i of s after spaces:
+' an optional sign when signed, then decimal digits (at most 32767), and
+' moves i past it. Without digits it returns dflt; it raises error 5 when a
+' sign has no digits or dflt is -1 (the number is required).
+Private Function __QbDrawNum(s As String, ByRef i As Integer, signed As Boolean, dflt As Integer) As Integer
+    Dim u As Integer = __QbDrawPeek(s, i)
+    Dim sg As Boolean = False
+    Dim neg As Boolean = False
+    If signed AndAlso (u = 43 OrElse u = 45) Then
+        sg = True
+        neg = (u = 45)
+        i = i + 1
+    End If
+    Dim v As Integer = 0
+    Dim d As Integer = 0
+    Do While i < Len(s)
+        u = __PixGet(s, i)
+        If u < 48 OrElse u > 57 Then Exit Do
+        v = v * 10 + u - 48
+        If v > 32767 Then __Raise(5)
+        d = d + 1
+        i = i + 1
+    Loop
+    If d = 0 Then
+        If sg OrElse dflt = -1 Then __Raise(5)
+        Return dflt
+    End If
+    If neg Then Return -v
+    Return v
+End Function
+
+' __QbDrawRel moves the pen by (ux, uy) units: turned counter-clockwise by
+' A * 90 + TA degrees (quarter turns exactly, other angles with Cos and
+' Sin), scaled by S / 4 and rounded half to even (CR-F20).
+Private Sub __QbDrawRel(ux As Integer, uy As Integer, blank As Boolean, ret As Boolean)
+    Dim deg As Integer = (__qbDrawA * 90 + __qbDrawT) Mod 360
+    If deg < 0 Then deg = deg + 360
+    Dim rx As Double = ux
+    Dim ry As Double = uy
+    Dim t As Double
+    Select Case deg
+        Case 0
+            ' no turn
+        Case 90
+            rx = uy
+            ry = -ux
+        Case 180
+            rx = -ux
+            ry = -uy
+        Case 270
+            rx = -uy
+            ry = ux
+        Case Else
+            t = deg * 3.141592653589793 / 180
+            rx = ux * Cos(t) + uy * Sin(t)
+            ry = uy * Cos(t) - ux * Sin(t)
+    End Select
+    __QbDrawTo(__qbLastX + CInt(rx * __qbDrawS / 4), __qbLastY + CInt(ry * __qbDrawS / 4), blank, ret)
+End Sub
+
+' __QbDrawTo moves the pen to (x, y): with a solid line in the DRAW colour
+' (the foreground when C was not given) unless blank, and back to the
+' start when ret.
+Private Sub __QbDrawTo(x As Integer, y As Integer, blank As Boolean, ret As Boolean)
+    If Not blank Then __QbSeg(__qbLastX, __qbLastY, x, y, __QbInk(__qbDrawC, __qbFore), 65535)
+    If ret Then Exit Sub
+    __qbLastX = x
+    __qbLastY = y
 End Sub
 
 ' PALETTE attr, rgb sets one entry from &H00BBGGRR with 6-bit components;
@@ -500,6 +694,228 @@ Private Sub __QbWait(x As Integer)
     __QbFlush()
     Flip
 End Sub
+
+' The text of the graphics modes (F.2, CR-F20). When the program includes
+' this module, lowering sends CLS, COLOR, LOCATE and the PRINT pieces here
+' (lower/qb_redirect.go). In SCREEN 0 each procedure forwards to the
+' console with the rules of qb.bas; this file is not a QB file, so its
+' Print, Cls, Color and Locate go straight to the console imports.
+' __QbScrCls, __QbScrColor and __QbScrLocate take the parameters of
+' qb.__QbCls, __QbColor and __QbLocate.
+
+' CLS [n]: -1 means omitted; 0, 1 and 2 all clear, any other value raises
+' error 5. A graphics mode fills the screen with the background and puts
+' the text cursor at row 1, column 1.
+Private Sub __QbScrCls(mode As Integer)
+    If mode < -1 OrElse mode > 2 Then __Raise(5)
+    If __qbMode = 0 Then
+        Cls
+        Exit Sub
+    End If
+    __PixFill(__qbPix, 0, __qbW * __qbH, __qbBack)
+    __qbRow = 1
+    __qbCol = 1
+    __qbDirty = True
+End Sub
+
+' COLOR [f][, b]: -1 keeps a colour. On the console f 16-31 is f - 16. In
+' a graphics mode both must lie in 0 to the colour count - 1 (error 5,
+' checked before either changes); the foreground is also the default
+' colour of the drawing statements.
+Private Sub __QbScrColor(fore As Integer, back As Integer)
+    Dim f As Integer = fore
+    If __qbMode = 0 Then
+        If f >= 16 AndAlso f <= 31 Then f = f - 16
+        Color f, back
+        Exit Sub
+    End If
+    f = __QbInk(fore, __qbFore)
+    Dim b As Integer = __QbInk(back, __qbBack)
+    __qbFore = f
+    __qbBack = b
+End Sub
+
+' LOCATE [row][, col]: 0 (omitted) keeps the coordinate (CR-C5). In a
+' graphics mode a given row or column outside the text grid raises error 5.
+Private Sub __QbScrLocate(row As Integer, col As Integer)
+    Dim r As Integer = row
+    Dim c As Integer = col
+    If __qbMode = 0 Then
+        If r = 0 Then r = -1
+        If c = 0 Then c = -1
+        Locate r, c
+        Exit Sub
+    End If
+    If r <> 0 AndAlso (r < 1 OrElse r > __qbRows) Then __Raise(5)
+    If c <> 0 AndAlso (c < 1 OrElse c > __qbCols) Then __Raise(5)
+    If r <> 0 Then __qbRow = r
+    If c <> 0 Then __qbCol = c
+End Sub
+
+' PRINT text. On the console it is printed as it is. In a graphics mode
+' each unit of s is a glyph at the text cursor; a line feed (10) starts the
+' next line, a carriage return (13) goes to column 1 and a tab (9) moves on
+' to the next multiple of 8 columns (Part 0 section 6.5).
+Private Sub __QbPrint(s As String)
+    If __qbMode = 0 Then
+        Print s;
+        Exit Sub
+    End If
+    Dim i As Integer, u As Integer
+    For i = 0 To Len(s) - 1
+        u = __PixGet(s, i)
+        Select Case u
+            Case 10
+                __QbNewline()
+            Case 13
+                __qbCol = 1
+            Case 9
+                __QbPutChar(32)
+                Do While (__qbCol - 1) Mod 8 <> 0
+                    __QbPutChar(32)
+                Loop
+            Case Else
+                __QbPutChar(u)
+        End Select
+    Next
+End Sub
+
+' PRINT's comma: spaces up to the next 14-column zone, or a new line when
+' that zone starts beyond the last column (Part 0 section 6.5).
+Private Sub __QbPrintZone()
+    If __qbMode = 0 Then
+        Print ,
+        Exit Sub
+    End If
+    Dim nx As Integer = ((__qbCol - 1) \ 14 + 1) * 14 + 1
+    If nx > __qbCols Then
+        __QbNewline()
+        Exit Sub
+    End If
+    Do While __qbCol < nx
+        __QbPutChar(32)
+    Loop
+End Sub
+
+' __QbNewline moves the text cursor to column 1 of the next row. Past the
+' last row the screen scrolls up one cell row, in place (no new String),
+' and the new last row is filled with the background.
+Private Sub __QbNewline()
+    __qbCol = 1
+    __qbRow = __qbRow + 1
+    If __qbRow <= __qbRows Then Exit Sub
+    __qbRow = __qbRows
+    Dim cell As Integer = __qbCellH * __qbW
+    Dim keep As Integer = (__qbRows - 1) * cell
+    Dim i As Integer
+    For i = 0 To keep - 1
+        __PixSet(__qbPix, i, __PixGet(__qbPix, i + cell))
+    Next
+    __PixFill(__qbPix, keep, cell, __qbBack)
+    __qbDirty = True
+End Sub
+
+' __QbPutChar draws the unit u in the cell at the text cursor, in the
+' foreground on the background, and moves the cursor one column on. A
+' cursor past the last column (pending wrap) first moves to the next line.
+' Row r of the cell shows glyph row r * 8 \ cell height (F.2).
+Private Sub __QbPutChar(u As Integer)
+    If __qbCol > __qbCols Then __QbNewline()
+    If Len(__qbFont) = 0 Then __QbFontInit()
+    Dim g As Integer = __QbGlyph(u) * 8
+    Dim p As Integer = (__qbRow - 1) * __qbCellH * __qbW + (__qbCol - 1) * 8
+    Dim r As Integer, k As Integer, bits As Integer, m As Integer
+    For r = 0 To __qbCellH - 1
+        bits = __PixGet(__qbFont, g + (r * 8) \ __qbCellH)
+        m = 128
+        For k = 0 To 7
+            If (bits And m) <> 0 Then
+                __PixSet(__qbPix, p + k, __qbFore)
+            Else
+                __PixSet(__qbPix, p + k, __qbBack)
+            End If
+            m = m \ 2
+        Next
+        p = p + __qbW
+    Next
+    __qbCol = __qbCol + 1
+    __qbDirty = True
+End Sub
+
+' __QbGlyph is the glyph index of the unit u: 0-94 for 32-126, 95-114 for
+' the units of __qbFontMap, 115 (the hollow box) for every other unit.
+Private Function __QbGlyph(u As Integer) As Integer
+    If u >= 32 AndAlso u <= 126 Then Return u - 32
+    If u < 9472 OrElse u > 9632 Then Return 115
+    Dim k As Integer
+    For k = 0 To 19
+        If __PixGet(__qbFontMap, k) = u Then Return 95 + k
+    Next
+    Return 115
+End Function
+
+' __QbFontInit decodes the font into __qbFont and __qbFontMap. The font is
+' an original 8x8 bitmap font drawn for WasBas by hand; it is not copied
+' from or derived from the IBM PC or VGA ROM fonts, a code page 437 font
+' file or any other font. Each glyph is 16 hex digits: 8 rows from top to
+' bottom, the bit &H80 the leftmost pixel. Letters use columns 1-5; box and
+' block glyphs reach the cell edges so they join. Each line holds 4
+' glyphs: the units 32-126, then the 20 units of m (code page 437 176-178,
+' 179, 180, 191-197, 217-223 and 254), then the hollow box.
+Private Sub __QbFontInit()
+    Dim t As String = "00000000000000001010101010001000282800000000000028287C287C282800"
+    t = t & "103C50381478100060640810204C0C0030485020544834001010200000000000"
+    t = t & "0810202020100800201008080810200000105438541000000010107C10100000"
+    t = t & "00000000001010200000007C0000000000000000000010000408081020204000"
+    t = t & "38444C54644438001030501010107C003844041820407C007804043804047800"
+    t = t & "081828487C0808007C4078040444380018204078444438007C04081010202000"
+    t = t & "38444438444438003844443C0408300000001000001000000000100000101020"
+    t = t & "000810201008000000007C007C00000000201008102000003844040810001000"
+    t = t & "38445C545C403C00102844447C44440078444478444478003C40404040403C00"
+    t = t & "70484444444870007C40407840407C007C404078404040003C40405C44443800"
+    t = t & "4444447C4444440038101010101038001C080808084830004448506050484400"
+    t = t & "4040404040407C00446C545444444400446464544C4C44003844444444443800"
+    t = t & "7844447840404000384444445448340078444478504844003C40403804047800"
+    t = t & "7C101010101010004444444444443800444444442828100044444454546C4400"
+    t = t & "444428102844440044442810101010007C04081020407C003820202020203800"
+    t = t & "402020100808040038080808080838001028440000000000000000000000007C"
+    t = t & "2010000000000000000038043C443C00404078444444780000003C4040403C00"
+    t = t & "04043C4444443C00000038447C403C00182078202020200000003C44443C0438"
+    t = t & "4040784444444400100030101010380008001808080848304040485060504800"
+    t = t & "3010101010103800000068545454540000007844444444000000384444443800"
+    t = t & "000078444478404000003C44443C0404000058644040400000003C4038047800"
+    t = t & "20207820202018000000444444443C0000004444282810000000445454542800"
+    t = t & "000044281028440000004444443C043800007C0810207C000C10102010100C00"
+    t = t & "1010101010101000601010081010600000000034480000008822882288228822"
+    t = t & "AA55AA55AA55AA5577DD77DD77DD77DD1010101010101010101010F010101010"
+    t = t & "000000F0101010101010101F00000000101010FF00000000000000FF10101010"
+    t = t & "1010101F10101010000000FF00000000101010FF10101010101010F000000000"
+    t = t & "0000001F10101010FFFFFFFFFFFFFFFF00000000FFFFFFFFF0F0F0F0F0F0F0F0"
+    t = t & "0F0F0F0F0F0F0F0FFFFFFFFF0000000000003C3C3C3C0000007C444444447C00"
+    Dim m As String = "25912592259325022524251025142534252C251C2500253C2518250C25882584258C2590258025A0"
+    Dim n As Integer = Len(t) \ 2
+    Dim i As Integer
+    __qbFont = __PixNew(n)
+    For i = 0 To n - 1
+        __PixSet(__qbFont, i, __QbHex(t, 2 * i, 2))
+    Next
+    __qbFontMap = __PixNew(20)
+    For i = 0 To 19
+        __PixSet(__qbFontMap, i, __QbHex(m, 4 * i, 4))
+    Next
+End Sub
+
+' __QbHex reads n upper-case hex digits of t from the 0-based index i.
+Private Function __QbHex(t As String, i As Integer, n As Integer) As Integer
+    Dim v As Integer = 0
+    Dim k As Integer, u As Integer
+    For k = 0 To n - 1
+        u = __PixGet(t, i + k)
+        If u > 57 Then u = u - 7
+        v = v * 16 + u - 48
+    Next
+    Return v
+End Function
 
 ' The export wb_qb_flush calls this once after the run, and WAIT calls it
 ' before each frame: it shows the frame when something changed since the

@@ -1,0 +1,7 @@
+square: 15 2 2 2 2 0
+diagonals: 3 3 3 3 3 0 0
+scale, N: 4 0 4 4 0
+turns: 5 0 6 0
+paint: 8 8 8 7 0
+M, case, pen: 9 9 10 10 10 11
+errors: 5 5 5 5 5 5 5 5 5
