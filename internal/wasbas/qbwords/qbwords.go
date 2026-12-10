@@ -68,7 +68,9 @@ func init() {
 	// The file forms of P4c that WasBas does not support (WB4102); OPEN, CLOSE
 	// and KILL are parser statements (P4c J2).
 	add(statements, files, "GET", "PUT", "FIELD", "LSET", "RSET", "SEEK", "LOCK", "UNLOCK")
-	add(statements, later, "SOUND", "PLAY")
+	// SOUND and PLAY are parsed by parser/qb_sound.go (P4c H1). The PLAY(n)
+	// function stays out of P4 (Part 0 section 1), so sema rejects the name.
+	names["play"] = Word{later, "PLAY(n)"}
 	// "GET#1" lexes as the name GET with the suffix '#'; so do the other file
 	// words. CLOSE# and WRITE# are parser statements.
 	for _, w := range []string{"GET", "PUT", "FIELD", "SEEK", "LOCK", "UNLOCK"} {
@@ -103,6 +105,7 @@ func Name(key string) (Word, bool) {
 func Statements() []string {
 	out := []string{"resume", "error", "defint", "deflng", "defsng", "defdbl", "defstr", "def", "declare",
 		"common", "swap", "mid$", "write", "system", "key"}
+	out = append(out, "sound", "play")
 	out = append(out, "screen", "pset", "preset", "circle", "paint", "draw", "palette") // P4c F2
 	out = append(out, "open", "close", "kill")
 	return out

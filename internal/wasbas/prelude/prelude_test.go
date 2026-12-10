@@ -49,6 +49,9 @@ var uses = map[string]string{
 		"SCREEN 13\n" +
 		"PSET (1, 2), 3\n" +
 		"PRINT POINT(1, 2)\n",
+	"qbsound": "'$DIALECT: QB\n" +
+		"SOUND 440, 2\n" +
+		"PLAY \"MB CDE\"\n",
 	"vec": "Dim a As Vec2 = Vec2(3, 4)\n" +
 		"Dim b As Vec2 = -a + a * 2.0 - 2.0 * a / 2.0\n" +
 		"Print a.Length(); a.Normalized().X; a.Dot(b); a = b; a <> b\n" +

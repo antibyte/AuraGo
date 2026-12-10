@@ -36,6 +36,9 @@ var qbText string
 //go:embed qbscreen.bas
 var qbscreenText string
 
+//go:embed qbsound.bas
+var qbsoundText string
+
 // Modules returns the prelude modules in their fixed order (exceptions,
 // collections, vec, qb). Every call returns a fresh slice. The qb module has
 // no Public names: sema includes it whenever a user file is QB (P4b-20).
@@ -46,5 +49,6 @@ func Modules() []Module {
 		{Name: "vec", Path: "@prelude/vec.bas", Text: vecText, Names: []string{"Vec2", "Vec3"}},
 		{Name: "qb", Path: "@prelude/qb.bas", Text: qbText, AnyQB: true},
 		{Name: "qbscreen", Path: "@prelude/qbscreen.bas", Text: qbscreenText, Need: ast.QBNeedScreen},
+		{Name: "qbsound", Path: "@prelude/qbsound.bas", Text: qbsoundText, Need: ast.QBNeedSound},
 	}
 }

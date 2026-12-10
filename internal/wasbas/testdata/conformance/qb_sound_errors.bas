@@ -1,0 +1,21 @@
+'$DIALECT: QB
+' qb_sound_errors: bad SOUND arguments and bad MML raise error 5 at the PLAY or SOUND line; ERL and RESUME NEXT work there
+ON ERROR GOTO 900
+10 SOUND 36, 1
+20 SOUND 440, -1
+30 SOUND 440, 65536
+40 PLAY "O7"
+50 PLAY "L65"
+60 PLAY "T31"
+70 PLAY "N85"
+80 PLAY "P0"
+90 PLAY "C0"
+100 PLAY "O0 C-"
+110 PLAY "O6 B+"
+120 PLAY "L"
+130 PLAY "MQ"
+140 PLAY "C X"
+150 PRINT "done at" + STR$(TIMER)
+END
+900 PRINT "error" + STR$(ERR) + " in" + STR$(ERL)
+RESUME NEXT
