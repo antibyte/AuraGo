@@ -30,7 +30,15 @@ func (fs *fnState) implicitArray(t *types.ArrayType, base int) *ir.Value {
 		total *= n
 	}
 	if total > rtlib.MaxLen {
-		panic(internalf("an implicit array of rank %d is too large", t.Rank))
+		// Out of memory (7), as an oversized explicit DIM raises it.
+		bad, ok := fs.f.NewBlock(), fs.f.NewBlock()
+		fs.cur().SetIf(fs.i32(1), ir.Edge{To: bad}, ir.Edge{To: ok})
+		fs.seal(bad)
+		fs.seal(ok)
+		fs.b = bad
+		fs.raise(fs.i32(7))
+		fs.b = ok
+		total = 1
 	}
 	return fs.arrayObj(t, fs.newData(t, fs.i32(total)), lbs, lens)
 }

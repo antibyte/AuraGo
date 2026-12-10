@@ -6,6 +6,7 @@ import (
 	"aurago/internal/wasbas/ast"
 	"aurago/internal/wasbas/ir"
 	"aurago/internal/wasbas/sema"
+	"aurago/internal/wasbas/source"
 )
 
 // On Error lowering (Part 0 P4b section 7.3, CR-D1, CR-D6). In a procedure
@@ -353,4 +354,41 @@ func (fs *fnState) erlExpr(e ast.Expr) (*ir.Value, bool) {
 		return nil, false
 	}
 	return fs.gget(x.erl), true
+}
+
+// onTail lowers the tail test of statement s (LOOP UNTIL/WHILE condition, FOR
+// increment and exit test) in a site of its own: RESUME retries just the tail
+// and RESUME NEXT continues at done, after the loop. Without On Error body
+// runs as it is. The ERL is that of the statement's last line.
+func (fs *fnState) onTail(s ast.Stmt, done *ir.Block, body func()) {
+	on := fs.onState()
+	if on == nil {
+		body()
+		return
+	}
+	site := &onSite{start: fs.f.NewBlock(), erl: on.erlAt(s.Span().End)}
+	on.sites = append(on.sites, site)
+	fs.jump(site.start)
+	fs.b = site.start
+	outer := on.cur
+	on.cur = site
+	body()
+	on.cur = outer
+	site.after = fs.f.NewBlock()
+	saved := fs.b
+	fs.b = site.after
+	fs.jump(done)
+	fs.b = saved
+}
+
+// erlAt is the last line number at or before position p in its file, or 0.
+func (on *onFn) erlAt(p source.Pos) int64 {
+	var num int64
+	best := -1
+	for _, ln := range on.lines {
+		if ln.file == p.File && ln.offset <= p.Offset && ln.offset > best {
+			num, best = ln.num, ln.offset
+		}
+	}
+	return num
 }

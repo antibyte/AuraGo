@@ -98,6 +98,15 @@ func (fs *fnState) writeStmt(s *ast.WriteStmt) {
 // errorStmt lowers ERROR n: it raises n, or 5 when n is outside 1..255.
 func (fs *fnState) errorStmt(s *ast.ErrorStmt) {
 	n := fs.intExpr(s.Number)
+	if n.Op == ir.OpConstI32 {
+		// A constant 7 or 28 must reach raiseTo as a constant: it is fatal.
+		code := n.AuxInt
+		if code < 1 || code > 255 {
+			code = 5
+		}
+		fs.raise(fs.i32(code))
+		return
+	}
 	bad := fs.v(ir.OpGtU, ir.I32, fs.v(ir.OpSub, ir.I32, n, fs.i32(1)), fs.i32(254))
 	fs.raise(fs.v(ir.OpSelect, ir.I32, bad, fs.i32(5), n))
 }

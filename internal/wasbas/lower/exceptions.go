@@ -214,7 +214,16 @@ func checkNumber(op ir.Op) int {
 // raiseTo raises runtime error num at the current statement in catchable mode:
 // $wb_rterr stores a new RuntimeError, then control goes to the innermost
 // handler or the unwind exit.
+// A constant 7 or 28 is fatal and never caught (unwind.go raiseSite).
 func (fs *fnState) raiseTo(num *ir.Value) {
+	if num.Op == ir.OpConstI32 && (num.AuxInt == 7 || num.AuxInt == 28) {
+		st := fs.stmtVal()
+		b := fs.cur()
+		b.NewValue(ir.OpRaise, ir.Void, num, st)
+		b.SetUnreachable()
+		fs.b = nil
+		return
+	}
 	st := fs.stmtVal()
 	fs.v(ir.OpCall, ir.Void, num, st).Func = fs.l.rterrFunc()
 	fs.jump(fs.raiseTarget())

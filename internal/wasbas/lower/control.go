@@ -149,6 +149,13 @@ func (fs *fnState) forStmt(s *ast.ForStmt) {
 	// end, step and down are SSA variables: the head and the next block are
 	// reached from the On Error resume switches too, not only from here.
 	endVar, stepVar, downVar := &tempVar{t: vt}, &tempVar{t: vt}, &tempVar{t: types.TBoolean}
+	// wrapExit: a small counter that wraps unchecked ends the loop on the
+	// unwrapped sum, so a limit at the type maximum or minimum still ends it.
+	wrapExit := types.IsSmallInt(vt) && !fs.l.checked
+	exitVar := &tempVar{t: types.TBoolean}
+	if wrapExit {
+		fs.writeVar(exitVar, fs.i32(0))
+	}
 	fs.writeVar(endVar, end)
 	fs.writeVar(stepVar, step)
 	fs.writeVar(downVar, down)
@@ -158,6 +165,9 @@ func (fs *fnState) forStmt(s *ast.ForStmt) {
 	fs.b = head
 	i := fs.load(sym)
 	over := fs.v(ir.OpSelect, ir.I32, fs.readVar(downVar), fs.v(ir.OpLt, ir.I32, i, fs.readVar(endVar)), fs.v(ir.OpGt, ir.I32, i, fs.readVar(endVar)))
+	if wrapExit {
+		over = fs.v(ir.OpOr, ir.I32, over, fs.readVar(exitVar))
+	}
 	fs.branch(over, done, body)
 	fs.start(body)
 	fs.push(ast.BlockFor, done, next)
@@ -166,16 +176,23 @@ func (fs *fnState) forStmt(s *ast.ForStmt) {
 	fs.jump(next)
 	fs.start(next)
 	fs.sid = id
-	iv := fs.load(sym)
-	if types.IsSmallInt(vt) {
-		fs.store(sym, fs.fitSmall(fs.v(ir.OpAdd, it, iv, fs.readVar(stepVar)), vt))
-	} else {
-		if it.IsInt() && fs.l.checked {
-			fs.check(ir.ArithAdd, iv, fs.readVar(stepVar))
+	fs.onTail(s, done, func() {
+		iv := fs.load(sym)
+		if types.IsSmallInt(vt) {
+			sum := fs.v(ir.OpAdd, it, iv, fs.readVar(stepVar))
+			if wrapExit {
+				ev := fs.readVar(endVar)
+				fs.writeVar(exitVar, fs.v(ir.OpSelect, ir.I32, fs.readVar(downVar), fs.v(ir.OpLt, ir.I32, sum, ev), fs.v(ir.OpGt, ir.I32, sum, ev)))
+			}
+			fs.store(sym, fs.fitSmall(sum, vt))
+		} else {
+			if it.IsInt() && fs.l.checked {
+				fs.check(ir.ArithAdd, iv, fs.readVar(stepVar))
+			}
+			fs.store(sym, fs.v(ir.OpAdd, it, iv, fs.readVar(stepVar)))
 		}
-		fs.store(sym, fs.v(ir.OpAdd, it, iv, fs.readVar(stepVar)))
-	}
-	fs.jump(head)
+		fs.jump(head)
+	})
 	fs.seal(head)
 	fs.start(done)
 }
@@ -208,7 +225,7 @@ func (fs *fnState) doStmt(s *ast.DoStmt) {
 	fs.start(latch)
 	fs.sid = id
 	if s.Test == ast.DoPost {
-		fs.loopTest(s.Cond, s.Until, head, done)
+		fs.onTail(s, done, func() { fs.loopTest(s.Cond, s.Until, head, done) })
 	} else {
 		fs.jump(head)
 	}
