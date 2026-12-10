@@ -414,94 +414,77 @@ stmt #350 = @prelude/qb.bas:519:5-519:16
 
 func @$main() -> () kind=main
 b0():
-  v0: i32 = global.get @g_b
   stmt #1
   stmt #2
-  v1: i32 = const.i32 1
-  v2: i32 = const.i32 2
-  v3: i32 = const.i32 1
-  jump b1(v1, v0)
-b1(v4: i32, v5: i32):
-  v6: i32 = gt v4, v2
-  if v6 then b3() else b2()
-b2():
   stmt #3
-  v7: i32 = const.i32 300
-  v8: i32 = mul v4, v7
-  v9: i32 = const.i32 1
-  v10: i32 = add v8, v9
-  v11: i32 = add v4, v3
-  jump b1(v11, v10)
-b3():
+  stmt #3
   stmt #4
-  v12: ref $str = const.str #1
-  v13: i32 = const.i32 3
-  v14: i32 = const.i32 32
-  v15: ref $str = data.new $str(v13, v14)
-  v16: i32 = const.i32 0
-  v17: i32 = const.i32 0
-  v18: i32 = data.len $str v12
-  v19: i32 = lt v18, v13
-  v20: i32 = select v19, v18, v13
-  data.copy $str v15, v16, v12, v17, v20
+  v0: ref $str = const.str #1
+  v1: i32 = const.i32 3
+  v2: i32 = const.i32 32
+  v3: ref $str = data.new $str(v1, v2)
+  v4: i32 = const.i32 0
+  v5: i32 = const.i32 0
+  v6: i32 = data.len $str v0
+  v7: i32 = lt v6, v1
+  v8: i32 = select v7, v6, v1
+  data.copy $str v3, v4, v0, v5, v8
   stmt #5
-  v21: i64 = extend.s v5
-  v22: ref $str = call @$rt_str_i64(v21)
-  v23: i32 = data.len $str v22
-  v24: i32 = const.i32 0
-  v25: i32 = gt v23, v24
-  if v25 then b4() else b5()
+  v9: i64 = const.i64 601
+  v10: ref $str = call @$rt_str_i64(v9)
+  v11: i32 = data.len $str v10
+  v12: i32 = const.i32 0
+  v13: i32 = gt v11, v12
+  if v13 then b1() else b2()
+b1():
+  v14: i32 = const.i32 0
+  v15: i32 = data.get $str v10, v14
+  jump b3(v15)
+b2():
+  v16: i32 = const.i32 0
+  jump b3(v16)
+b3(v17: i32):
+  v18: i32 = const.i32 45
+  v19: i32 = eq v17, v18
+  if v19 then b5(v10) else b4()
 b4():
-  v26: i32 = const.i32 0
-  v27: i32 = data.get $str v22, v26
-  jump b6(v27)
-b5():
-  v28: i32 = const.i32 0
-  jump b6(v28)
-b6(v29: i32):
-  v30: i32 = const.i32 45
-  v31: i32 = eq v29, v30
-  if v31 then b8(v22) else b7()
+  v20: ref $str = const.str #2
+  v21: ref $str = call @$rt_str_concat(v20, v10)
+  jump b5(v21)
+b5(v22: ref $str):
+  call.host wb.print_str(v22)
+  v23: ref $str = const.str #2
+  call.host wb.print_str(v23)
+  v24: i64 = const.i64 0
+  v25: ref $str = call @$rt_str_i64(v24)
+  v26: i32 = data.len $str v25
+  v27: i32 = const.i32 0
+  v28: i32 = gt v26, v27
+  if v28 then b6() else b7()
+b6():
+  v29: i32 = const.i32 0
+  v30: i32 = data.get $str v25, v29
+  jump b8(v30)
 b7():
-  v32: ref $str = const.str #2
-  v33: ref $str = call @$rt_str_concat(v32, v22)
-  jump b8(v33)
-b8(v34: ref $str):
-  call.host wb.print_str(v34)
-  v35: ref $str = const.str #2
-  call.host wb.print_str(v35)
-  v36: i32 = gt v4, v5
-  v37: i32 = neg v36
-  v38: i64 = extend.s v37
-  v39: ref $str = call @$rt_str_i64(v38)
-  v40: i32 = data.len $str v39
-  v41: i32 = const.i32 0
-  v42: i32 = gt v40, v41
-  if v42 then b9() else b10()
+  v31: i32 = const.i32 0
+  jump b8(v31)
+b8(v32: i32):
+  v33: i32 = const.i32 45
+  v34: i32 = eq v32, v33
+  if v34 then b10(v25) else b9()
 b9():
-  v43: i32 = const.i32 0
-  v44: i32 = data.get $str v39, v43
-  jump b11(v44)
-b10():
-  v45: i32 = const.i32 0
-  jump b11(v45)
-b11(v46: i32):
-  v47: i32 = const.i32 45
-  v48: i32 = eq v46, v47
-  if v48 then b13(v39) else b12()
-b12():
-  v49: ref $str = const.str #2
-  v50: ref $str = call @$rt_str_concat(v49, v39)
-  jump b13(v50)
-b13(v51: ref $str):
-  call.host wb.print_str(v51)
-  v52: ref $str = const.str #2
-  call.host wb.print_str(v52)
-  call.host wb.print_str(v15)
-  v53: ref $str = const.str #3
-  call.host wb.print_str(v53)
-  v54: ref $str = const.str #4
-  call.host wb.print_str(v54)
+  v35: ref $str = const.str #2
+  v36: ref $str = call @$rt_str_concat(v35, v25)
+  jump b10(v36)
+b10(v37: ref $str):
+  call.host wb.print_str(v37)
+  v38: ref $str = const.str #2
+  call.host wb.print_str(v38)
+  call.host wb.print_str(v3)
+  v39: ref $str = const.str #3
+  call.host wb.print_str(v39)
+  v40: ref $str = const.str #4
+  call.host wb.print_str(v40)
   return
 
 func @@qb.__QbSleep(i32) -> () kind=user
