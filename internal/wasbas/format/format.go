@@ -32,6 +32,10 @@ func Source(path, text string) Result {
 	if diag.HasErrors(ds) {
 		return Result{Text: text, FileSet: fs, Diagnostics: ds}
 	}
+	if f.Dialect == source.DialectQB {
+		// P4b-3: a QB file comes back unchanged.
+		return Result{Text: text, OK: true, FileSet: fs}
+	}
 	toks, _ := lexer.Tokenize(f)
 	return finish(path, text, norm, layout(norm, toks, declaredNames(file), blockMarks(file)), fs)
 }

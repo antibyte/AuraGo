@@ -457,7 +457,12 @@ func (p *parser) memberFields(ml *memberList, mods ast.Mods) {
 // line.
 func (p *parser) parseProperty(mods ast.Mods, abstract bool) *ast.PropertyDecl {
 	t := p.next()
-	d := &ast.PropertyDecl{Mods: mods, Abstract: abstract, Name: p.declName("Property")}
+	d := &ast.PropertyDecl{Mods: mods, Abstract: abstract}
+	if p.kind() == lexer.LINE {
+		d.Name = p.lineName()
+	} else {
+		d.Name = p.declName("Property")
+	}
 	if p.got(lexer.LPAREN) {
 		d.Params = p.parseParams()
 	}

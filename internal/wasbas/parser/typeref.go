@@ -25,6 +25,10 @@ func (p *parser) typeRef(rank bool) *ast.TypeRef {
 		tr.Func = p.parseFuncType()
 	case lexer.IDENT:
 		tr.Name = p.ident()
+		if fixed, ok := p.fixedString(tr.Name); ok {
+			tr.Fixed = fixed
+			break
+		}
 		if p.kind() == lexer.DOT && p.peekKind(1) == lexer.IDENT {
 			p.next()
 			tr.Qual, tr.Name = tr.Name, p.ident()

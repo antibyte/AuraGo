@@ -512,6 +512,9 @@ func parseReturn(p *parser) ast.Stmt {
 }
 
 func parseData(p *parser) ast.Stmt {
+	if p.qb {
+		return parseRawData(p)
+	}
 	t := p.next()
 	s := &ast.DataStmt{}
 	for {
@@ -559,6 +562,9 @@ func parseRead(p *parser) ast.Stmt {
 
 func parseOption(p *parser) ast.Stmt {
 	t := p.next()
+	if p.qb && isWord(p.cur(), "base") {
+		return p.parseOptionBase(t)
+	}
 	if p.seenCode || p.proc != nil {
 		p.errorAt(t.Span, "WB1026")
 	}

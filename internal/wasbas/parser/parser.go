@@ -45,6 +45,7 @@ type parser struct {
 	outerDepth int    // open blocks of the procedures around a multi-line lambda body
 	container  string // WB1031 container text of the member list being parsed; "" outside
 	qb         bool   // a QB file (P4b-3): qb_stmt.go and qb_decl.go apply
+	optionBase int    // the first OPTION BASE value plus one; 0 before it (A4)
 }
 
 // ParseFile parses one file. It always returns a non-nil *ast.File (with BadStmt/BadExpr

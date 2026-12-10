@@ -251,3 +251,12 @@ func TestLineEndsAndWhitespace(t *testing.T) {
 		}
 	}
 }
+
+// TestQBFileUnchanged: a QB file comes back as it is, line ends included (P4b-3).
+func TestQBFileUnchanged(t *testing.T) {
+	in := "'$DIALECT: QB\r\nif x then   print 1\r\n"
+	r := Source("t.bas", in)
+	if !r.OK || r.Changed || r.Text != in {
+		t.Errorf("QB file: OK=%v Changed=%v Text=%q", r.OK, r.Changed, r.Text)
+	}
+}

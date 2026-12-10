@@ -210,9 +210,12 @@ func isGenericBase(x ast.Expr) bool {
 	return false
 }
 
-// memberName reads the name after "."; the keyword New counts as a name
-// (MyBase.New). nil after WB1010.
+// memberName reads the name after "."; the keywords New (MyBase.New) and Line
+// (e.Line, P4b-17) count as names. nil after WB1010.
 func (p *parser) memberName() *ast.Ident {
+	if p.kind() == lexer.LINE {
+		return p.lineName()
+	}
 	if p.kind() == lexer.NEW {
 		t := p.next()
 		return &ast.Ident{Base: ast.Base{S: t.Span}, Name: "New"}

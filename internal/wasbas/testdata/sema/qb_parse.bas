@@ -12,3 +12,6 @@ KEY(1) ON ' expect: WB4104 @11:1
 EXIT DEF ' expect: WB4107 @12:1
 END DEF ' expect: WB4107 @13:1
 LPRINT "x" ' expect: WB4108 @14:1
+OPTION BASE 2 ' expect: WB1033 @15:13
+OPTION BASE 0
+OPTION BASE 1 ' expect: WB1033 @17:13

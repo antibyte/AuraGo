@@ -71,7 +71,9 @@ func parseDim(p *parser) ast.Stmt {
 			break
 		}
 	}
-	shareTypes(d.Vars)
+	if !p.qb {
+		shareTypes(d.Vars)
+	}
 	d.S = p.span(t.Span.Start)
 	return d
 }
@@ -259,6 +261,8 @@ func (p *parser) procDecl(abstract bool) *ast.ProcDecl {
 	switch {
 	case p.kind() == lexer.IDENT:
 		d.Name = p.ident()
+	case p.kind() == lexer.LINE && p.container != "":
+		d.Name = p.lineName()
 	case p.kind() == lexer.NEW && !d.Function:
 		n := p.next()
 		d.Name = &ast.Ident{Base: ast.Base{S: n.Span}, Name: "New"}
@@ -282,6 +286,9 @@ func (p *parser) procDecl(abstract bool) *ast.ProcDecl {
 	}
 	if d.Function && p.got(lexer.AS) {
 		d.Result = p.parseTypeRef()
+	}
+	if p.qb && p.got(lexer.STATIC) {
+		d.Static = true
 	}
 	d.HeaderSpan = p.span(t.Span.Start)
 	p.handles()
@@ -342,6 +349,11 @@ func (p *parser) parseParam() *ast.Param {
 			p.next()
 			prm.Mode = ast.ModeByRef
 		case lexer.IDENT:
+			if p.qb && isWord(p.cur(), "seg") && p.peekKind(1) == lexer.IDENT {
+				// DECLARE ... (SEG x): SEG is dropped (C.4).
+				p.next()
+				continue
+			}
 			done = !isWord(p.cur(), "paramarray") || p.peekKind(1) != lexer.IDENT
 			if !done {
 				p.next()
@@ -365,7 +377,7 @@ func (p *parser) parseParam() *ast.Param {
 		}
 		p.expect(lexer.RPAREN, "')'")
 	}
-	if p.got(lexer.AS) {
+	if p.got(lexer.AS) && !p.anyType() {
 		prm.Type = p.parseTypeRef()
 	}
 	if p.got(lexer.EQ) {
