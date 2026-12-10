@@ -257,7 +257,9 @@ func (r *rewriter) fill() {
 	for _, rp := range r.rps {
 		s := rp.state
 		for _, x := range rp.live {
-			g := s.NewValue(ir.OpStructGet, x.Type, r.fr)
+			// rp.live was computed before split, and split retypes a suspending host call with a
+			// result to the i32 mode result. The frame slot keeps the value's real type.
+			g := s.NewValue(ir.OpStructGet, r.layout.slots[r.layout.slotOf[x]], r.fr)
 			g.Heap = r.frame
 			g.AuxInt = int64(r.layout.slotOf[x] + 1)
 		}
