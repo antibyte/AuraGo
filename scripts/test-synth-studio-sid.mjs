@@ -2734,6 +2734,46 @@ function p6Handoff() {
   p6assert.ok(p6Text('ui/js/desktop/bundles/synth-studio-tracker.bundle.js').includes('aurago:synth-studio-open-sid'), 'the tracker bundle carries the hand-off');
 }
 
+// Keys whose text may equal the English text in some languages (the usual word there).
+// Technical terms that synth and C64 users keep in English in several languages (audit 2026-12-10):
+// the ADSR stage names, "Digi boost" (libsidplayfp's feature name), "Envelope" and the 6502 "Zero page".
+const P6_SAME_OK = new Set(['sd_demo_menu', 'sd_arr_subtune', 'sd_ins_ad', 'sd_ins_sr', 'sd_ins_adsr_times', 'sd_pl_digiboost', 'sd_reg_adsr', 'sd_zero_page']);
+
+// Plan 6 i18n audit: every sd_* key the SID UI code uses exists in all 16 languages, keeps its
+// placeholders and is translated; no synthStudio string still names Alt+1-7 (plan 2b moved it to 1-8).
+function p6I18nAudit() {
+  const dir = 'ui/js/desktop/apps/';
+  const files = ['synth-studio.js', 'synth-studio-tracker-player.js', 'synth-studio-sid.js',
+    ...p6fs.readdirSync(p6path.join(P6_ROOT, dir)).filter((f) => /^synth-studio-sid-(files|regs|keys|editor|instruments|library|player|arrange)\.js$/.test(f))]
+    .map((f) => dir + f);
+  const notKeys = new Set([...p6Text(dir + 'synth-studio-sid-abi.js').matchAll(/['"](sd_[a-z0-9_]+)['"]/g)].map((m) => m[1]));
+  const used = new Set();
+  for (const f of files) for (const m of p6Text(f).matchAll(/'(sd_[a-z0-9_]*[a-z0-9])'/g)) if (!notKeys.has(m[1])) used.add(m[1]);
+  for (const k of P6_KEYS) p6assert.ok(used.has(k), 'the code uses ' + k);
+  const tables = Object.fromEntries(P6_LANGS.map((l) => [l, JSON.parse(p6Text('ui/lang/desktop/' + l + '.json'))]));
+  const en = tables.en;
+  const words = (s) => (s.match(/[A-Za-z]{3,}/g) || []).length;
+  const problems = [];
+  for (const k of [...used].sort()) {
+    const name = 'synthStudio.' + k;
+    if (typeof en[name] !== 'string' || !en[name].trim()) { problems.push('en misses ' + name); continue; }
+    const ph = en[name].match(/\{[a-z]+\}/g) || [];
+    for (const l of P6_LANGS) {
+      const v = tables[l][name];
+      if (typeof v !== 'string' || !v.trim()) { problems.push(l + ' misses ' + name); continue; }
+      for (const p of ph) if (!v.includes(p)) problems.push(l + ' ' + name + ' lost ' + p);
+      if (l !== 'en' && v === en[name] && words(en[name]) >= 2 && !P6_SAME_OK.has(k)) problems.push(l + ' copies the English text of ' + name);
+    }
+  }
+  const alt7 = new RegExp('Alt\\+1[' + String.fromCodePoint(0x2013) + '-]7(?![0-9])');
+  for (const l of P6_LANGS) {
+    for (const [k, v] of Object.entries(tables[l])) {
+      if (k.startsWith('synthStudio.') && typeof v === 'string' && alt7.test(v)) problems.push(l + ' ' + k + ' still names Alt+1-7');
+    }
+  }
+  p6assert.deepEqual(problems, [], 'SID i18n audit (' + used.size + ' keys)');
+}
+
 async function p6Arrange() {
   p6Keys();
   await p6Host();
@@ -2741,6 +2781,7 @@ async function p6Arrange() {
   await p6Payloads();
   p6Wiring();
   p6Handoff();
+  p6I18nAudit();
 }
 
 async function main() {
