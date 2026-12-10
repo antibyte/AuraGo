@@ -2366,6 +2366,22 @@ async function p5Demos() {
   console.log('p5 demos ok');
 }
 
+async function p5Notices() {
+  const { lib, assert, fs, path } = await p5Env();
+  const read = (f) => fs.readFileSync(path.join(lib.ROOT, f), 'utf8').replace(/\r\n/g, '\n');
+  const web = JSON.parse(read('assets/web-assets.json'));
+  const ui = web.roots.find((r) => r.source === 'ui');
+  for (const ext of ['.sid', '.sng', '.bin', '.json', '.txt']) assert.ok(ui.extensions.includes(ext), 'web-assets.json misses ' + ext);
+  const notices = read('licences/THIRD_PARTY_NOTICES.md');
+  const at = notices.indexOf('## Synth Studio SID — C64 ROMs and HVSC selection');
+  assert.ok(at >= 0, 'THIRD_PARTY_NOTICES.md misses the ROM and HVSC section');
+  assert.ok(at < notices.indexOf('## Browser Linux (unkernel)'), 'the section must sit above Browser Linux');
+  const section = notices.slice(at, notices.indexOf('\n## ', at + 1));
+  for (const s of ['901227-03', '901226-01', 'ef0debabd190f1f29892fad624dfd16f55755950', 'Commodore', 'Cloanto', 'HVSC', '#85',
+      'tools/sid-content/sources.json', 'hvsc/NOTICE.txt', 'player.s']) assert.ok(section.includes(s), 'the section misses ' + s);
+  console.log('p5 notices ok');
+}
+
 async function p5Content() {
   await p5Pipeline();
   await p5Roms();
@@ -2373,6 +2389,7 @@ async function p5Content() {
   await p5DemoLib();
   await p5DemoSpecs();
   await p5Demos();
+  await p5Notices();
   // ---- p5Content end ----
 }
 

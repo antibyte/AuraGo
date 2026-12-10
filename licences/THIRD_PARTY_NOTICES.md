@@ -216,6 +216,35 @@ Exported `.sid`/`.prg` files embed GoatTracker's playroutine (`player.s`,
 under the GPL license! Use it, or song binaries created from it freely for any
 purpose, commercial or noncommercial."
 
+## Synth Studio SID — C64 ROMs and HVSC selection
+
+**C64 ROMs.** `ui/js/vendor/sid/roms/` holds the C64 KERNAL (`kernal-901227-03.bin`, part
+901227-03) and BASIC V2 (`basic-901226-01.bin`, part 901226-01) ROM images, 8 KiB each, unchanged
+from the VICE source tree (https://github.com/VICE-Team/svn-mirror at commit
+ef0debabd190f1f29892fad624dfd16f55755950, files `vice/data/C64/kernal-901227-03.bin` and
+`vice/data/C64/basic`). They are copyright Commodore Business Machines. According to Cloanto, the
+current rights holder, they are distributed only under licence
+(https://www.c64forever.com/kb/13-122). They are shipped by the project owner's decision of
+2026-12-05, the same as RB-338's `Standard.rbm` and the Tracker's ST sample disks. The SID Player
+uses them only to play RSID and BASIC tunes. The character ROM is not shipped. URLs, sizes and
+SHA-256 hashes are pinned in `tools/sid-content/sources.json`; `roms/NOTICE.txt` repeats this
+notice.
+
+**HVSC selection.** `ui/js/vendor/sid/hvsc/` holds 50 unchanged `.sid` files from the High Voltage
+SID Collection (HVSC) #85 (https://www.hvsc.c64.org/), downloaded one by one from
+`https://www.hvsc.c64.org/download/C64Music/<path>`, and `index.json` with their entries from the
+HVSC documents `Songlengths.md5` and `STIL.txt`. All tunes are copyrighted by their authors; HVSC
+grants no licence for them. They are shipped by the project owner's decision of 2026-12-05.
+`hvsc/NOTICE.txt` names HVSC and lists every tune with its HVSC path and every composer, and
+`index.json` carries the same names. `scripts/build-sid-content.mjs` pins every URL, size and
+SHA-256 in `tools/sid-content/sources.json` and runs only at build time; the app never fetches
+HVSC at runtime.
+
+**Demo songs.** `ui/js/desktop/apps/sid-demos/` holds five original songs written for AuraGo
+(`scripts/sid-demos/*.mjs`, MIT). Their `.sid` exports embed the GoatTracker 2 playroutine
+(`player.s`, whose header says "Use it, or song binaries created from it freely for any purpose,
+commercial or noncommercial"), relocated by `goatexport.wasm` (see the SID engines section above).
+
 ## Browser Linux (unkernel)
 
 The Linux (unkernel) desktop app ships unkernel `v0.3.0-261130-3ef745b` (commit
