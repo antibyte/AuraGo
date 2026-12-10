@@ -55,11 +55,15 @@ Debug at level 2 never optimizes, so only `fuelthin` matters there. Level 0 igno
 
 | | Debug | IDE-Run | Release |
 |---|---|---|---|
-| IR | L0, then resume | L1, then resume | L1, then resume |
+| IR | L0, then resume | L1 (all passes, inline ≤ 30), then resume | L1 (all passes, inline ≤ 60, single call ≤ 200), then resume |
 | Fuel checks | yes | yes | no |
+| Fuel | local counter, thinning | local counter, thinning | none |
 | Name section | yes | yes | no |
 | Debug map | full P1 map | full P1 map | full P1 map |
 | Semantics | identical | identical | identical |
+
+- **Passes.** `wasbas-dev passes` lists the optimizer passes and the profiles that run them. The inline limits count the IR values of the callee: IDE-Run inlines a callee of at most 30 values; Release inlines one of at most 60 values, or of at most 200 values when the module calls it from one place only. Recursive functions are never inlined. Debug runs no optimizer. At level 1, `wasbas-dev ir` and `run` use the Release set with `--profile release` and the IDE-Run set otherwise.
+- **Fuel.** A function that checks fuel keeps the counter in a wasm local. It loads `$wb_fuel` on entry and after every call, and stores it back before every call and return. An innermost counted loop with a constant trip count of at most 256 and no calls has no fuel check of its own: the check of the enclosing loop, or one check after the loop, pays for its iterations (`fuelthin`, on by default).
 
 ### Runtime ABI v1 (P1)
 
@@ -412,3 +416,71 @@ Checked 2026-12-05, **per upstream documentation, not tested here**:
 ### Interpreter throughput
 
 The target from the design spec is at least 30M IR ops/s. Measured 2026-12-05 on the development machine (Go 1.27.4): 185.3M IR ops/s (BenchmarkInterpLoop, 11th Gen Intel(R) Core(TM) i7-11700B @ 3.20GHz). Re-measure with `go test ./internal/wasbas/interp/ -run '^$' -bench '^BenchmarkInterpLoop$' -benchtime 2s -count 1` (Part B, B14).
+
+## Performance
+
+WasBas measures its speed with a benchmark suite that runs in Node and with two Go compile benchmarks. The numbers are measurements, not CI gates: no test fails on a time or a ratio. This section shows the state after P5a, which added the optimizer passes `promote`, `sccp`, `gvn`, `licm`, `range`, `strbuild`, `inline` and `unroll` (`wasbas-dev passes` lists them), the fuel counter in a local and fuel-check thinning. P5b continues with packed arrays, scalar replacement, wasm peepholes and the WebGL2 sprite batcher.
+
+### Benchmarks
+
+`npm run bench:wasbas -- --go` runs `scripts/wasbas/bench.mjs`:
+- It builds every program in `internal/wasbas/testdata/bench` with `wasbas-dev build` in the Release, IDE-Run and Debug profiles.
+- It runs each build in Node through `scripts/wasbas/node-host.mjs`, with a fuel refill of 1,000,000 for IDE-Run and Debug. Each time is the best of 5 runs after one warm-up.
+- It times the JS reference of each kernel (`scripts/wasbas/bench/`, idiomatic hand-written JS) the same way in the same process. Every run must stop normally and print the checksum of the JS reference; otherwise the script exits 1.
+- Other options: `--kernel NAME[,NAME…]`, `--runs N`, `--passes LIST`, `--json FILE` and `--fill FILE`. A run with `--passes default,-NAME` shows what one pass is worth.
+
+Release / JS below 1.00x means that the Release build is faster than the JS reference. IDE-Run vs Release is the extra time of the IDE-Run build (fuel checks and resumable code) over the Release build. Debug / Release compares the Debug build, which runs no optimizer.
+
+| Kernel | JS ms | Release ms | Release / JS | IDE-Run ms | IDE-Run vs Release | Debug / Release | Release size (B) |
+|---|---|---|---|---|---|---|---|
+| `nbody` | 76.7 | 65.1 | 0.85x | 87.3 | +34% | 4.15x | 5,265 |
+| `mandelbrot` | 105.6 | 107.3 | 1.02x | 109.6 | +2% | 1.00x | 1,775 |
+| `spectralnorm` | 171.7 | 117.7 | 0.69x | 151.7 | +29% | 1.74x | 2,561 |
+| `fannkuch` | 153.2 | 129.0 | 0.84x | 333.7 | +159% | 2.95x | 2,616 |
+| `sieve` | 91.2 | 87.7 | 0.96x | 152.3 | +74% | 2.61x | 1,627 |
+| `strings` | 5.9 | 23.4 | 4.00x | 21.5 | -8% | 20.00x | 3,014 |
+
+What the kernels exercise:
+- `nbody`: five bodies in a module-level array of a `TYPE Body`, used in Subs; Double arithmetic.
+- `mandelbrot`: escape counts in a Function with Double locals.
+- `spectralnorm`: Double arrays passed to Subs, with one call per matrix element.
+- `fannkuch`: integer arrays, permutations and prefix flips.
+- `sieve`: the sieve of Eratosthenes as module-level code, outside any Sub or Function.
+- `strings`: an `s = s + x` loop in a Function, then `InStr`, `Mid$` and `Len` work.
+
+Three more programs:
+- Hello world (`hello.bas`, size only): Release 724 B, IDE-Run 991 B.
+- Sprites (`sprites.bas`): each frame draws every sprite with `DrawSprite` and ends with `Flip`. Release 0.41 ms, IDE-Run 0.42 ms per frame. Node runs it headless, so no pixels are drawn; the time covers the program and the runtime's checks, not drawing. Its JS reference only gives the checksum and is not timed.
+- Suspend and resume at call depth 5 (`suspend5.bas`, `Sleep 0` 20,000 times): IDE-Run 0.2 µs, Release 0.2 µs per suspend and resume. The value is the time of the whole run divided by its yields, so it includes the loop and the Node host.
+
+Machine: Node v24.11.1, 11th Gen Intel(R) Core(TM) i7-11700B @ 3.20GHz, 2026-12-11, commit b06622a5f.
+
+### Targets (spec §17)
+
+The P5 plan sets these targets for P5a from spec §17; P5b reports the full §17 list. A target is met when the value printed here is within it. A miss names the dominant cost seen in the level 2 IR (`wasbas-dev ir --level 2`) or in a CPU profile. The interpreter target (at least 30M IR ops/s) is in § Interpreter throughput.
+
+| # | Target | Measured | Met | Cause |
+|---|---|---|---|---|
+| a | `sieve` (module-level code): Release ≤ 1.10× JS | 0.96x | met | - |
+| b | `mandelbrot` and a sieve inside a Function: Release ≤ 1.05× JS | `mandelbrot` 1.02x; the Function sieve is not measured | met (mandelbrot only) | - |
+| c | `strings`: Release ≤ 3× JS | 4.00x | missed | The Build loop calls a string slice runtime routine that allocates a new string and two rt_sb_add calls per word, so the loop stays call-bound. |
+| d | IDE-Run vs Release ≤ +25% on `nbody`, `mandelbrot`, `spectralnorm`, `fannkuch` and `sieve` | `nbody` +34%, `mandelbrot` +2%, `spectralnorm` +29%, `fannkuch` +159%, `sieve` +74% | missed | Fuel checks and wb.slice polls on every inner-loop back edge in nbody, spectralnorm, fannkuch and sieve, which Release does not emit. |
+| d (goal) | The same five kernels ≤ +10% (the spec §17 goal) | as in row d | missed | Fuel checks and wb.slice polls on every inner-loop back edge in nbody, spectralnorm, fannkuch and sieve, which Release does not emit. |
+| e | Debug ≤ 10× Release on all six kernels | `nbody` 4.15x, `mandelbrot` 1.00x, `spectralnorm` 1.74x, `fannkuch` 2.95x, `sieve` 2.61x, `strings` 20.00x | missed | The Debug build has no optimizer, so in strings the Build loop calls rt_str_concat twice per word and copies the whole text each time, where Release uses rt_sb_add. |
+| f | Hello world: Release ≤ 4 KB (4,096 B) | 724 B | met | - |
+| g | 10k-line program, Go benchmarks in process: Check ≤ 150 ms and Release build ≤ 1.5 s | Check 118.7 ms, Release build 1319.8 ms | met | - |
+| h | Suspend and resume at call depth 5 ≤ 20 µs | IDE-Run 0.2 µs, Release 0.2 µs | met | - |
+
+### Compile time
+
+`go test ./internal/wasbas/compiler -run '^$' -bench '^(BenchmarkCheck10k|BenchmarkBuildRelease10k)$' -benchtime 5x -count 1` is what `--go` runs. Both benchmarks compile a generated program of about 10,000 lines in the Go process, so process start is not included. The generator `gen10k` (`internal/wasbas/compiler/bench_test.go`) writes 500 functions with `For`, `If`, `Select Case` and string work, and 500 calls from the main program.
+- `Check` (front end, diagnostics and symbol index): 118.7 ms.
+- Release build (every stage, wasm validation included): 1319.8 ms.
+
+### Not measured yet
+
+- **WebGL2 sprites.** The spec §17 target of 10,000 batched sprites at 60 fps needs the WebGL2 sprite batcher of P5b. The Sprite Swarm note under Graphics, input and sound still applies.
+- **SIMD128 and JS String Builtins.** P5b measures both and decides whether WasBas uses them.
+- **Export sizes.** The single-HTML console export (spec target 60 KB) and the 2D game skeleton (200 KB without assets) come with the export in P9.
+- **A sieve inside a Function** (the second half of target b). The suite has no such kernel; only the module-level `sieve` is measured.
+- **Browsers.** The suite runs in Node only, while spec §17 states the kernel targets for Chrome.
