@@ -1,8 +1,6 @@
 package codegen
 
 import (
-	"math"
-
 	"aurago/internal/wasbas/ir"
 	"aurago/internal/wasbas/wasm"
 )
@@ -42,12 +40,6 @@ func (fc *fctx) testCond(v *ir.Value) {
 	case ir.OpTestF2I:
 		fc.f2iCond(v)
 	case ir.OpTestNarrow:
-		fc.get(v.Args[0])
-		a.I64Const(math.MinInt32)
-		a.Op(wasm.OpI64LtS)
-		fc.get(v.Args[0])
-		a.I64Const(math.MaxInt32)
-		a.Op(wasm.OpI64GtS)
-		a.Op(wasm.OpI32Or)
+		fc.narrowCond(v)
 	}
 }

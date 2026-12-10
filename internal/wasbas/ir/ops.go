@@ -1,6 +1,9 @@
 package ir
 
-import "fmt"
+import (
+	"fmt"
+	"math"
+)
 
 // Op is an IR operation. The order and the mnemonics are frozen by Part 0 §4.8.
 type Op uint16
@@ -212,6 +215,65 @@ func (k ArithKind) String() string {
 		return "abs"
 	}
 	return fmt.Sprintf("arith(%d)", int64(k))
+}
+
+// NarrowKind is the AuxInt of OpCheckNarrow and OpTestNarrow (P4b section 7.1).
+// NarrowI32 checks an I64 operand against the int32 range; the small kinds check
+// an I32 operand against their own range. The check yields no value: the
+// operand itself is the narrowed value (kind 0 is still followed by OpWrap).
+type NarrowKind int64
+
+const (
+	NarrowI32 NarrowKind = 0
+	NarrowS8  NarrowKind = 1
+	NarrowU8  NarrowKind = 2
+	NarrowS16 NarrowKind = 3
+	NarrowU16 NarrowKind = 4
+)
+
+// String returns the printer suffix: "" for NarrowI32, else "s8", "u8", "s16"
+// or "u16".
+func (k NarrowKind) String() string {
+	switch k {
+	case NarrowI32:
+		return ""
+	case NarrowS8:
+		return "s8"
+	case NarrowU8:
+		return "u8"
+	case NarrowS16:
+		return "s16"
+	case NarrowU16:
+		return "u16"
+	}
+	return fmt.Sprintf("narrow(%d)", int64(k))
+}
+
+// Valid reports whether k is one of the five kinds.
+func (k NarrowKind) Valid() bool { return k >= NarrowI32 && k <= NarrowU16 }
+
+// Operand is the operand type of the check: I64 for NarrowI32, I32 otherwise.
+func (k NarrowKind) Operand() Type {
+	if k == NarrowI32 {
+		return I64
+	}
+	return I32
+}
+
+// Range returns the inclusive bounds of the kind. An invalid kind gives the
+// int32 range; the verifier rejects it anyway.
+func (k NarrowKind) Range() (lo, hi int64) {
+	switch k {
+	case NarrowS8:
+		return -128, 127
+	case NarrowU8:
+		return 0, 255
+	case NarrowS16:
+		return -32768, 32767
+	case NarrowU16:
+		return 0, 65535
+	}
+	return math.MinInt32, math.MaxInt32
 }
 
 // Values of $wb_mode (AuxInt of OpModeCheck/OpModeSet).

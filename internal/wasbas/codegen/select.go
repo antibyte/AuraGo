@@ -216,13 +216,7 @@ func (fc *fctx) value(v *ir.Value) {
 	case ir.OpCheckF2I:
 		fc.checkF2I(v)
 	case ir.OpCheckNarrow:
-		fc.get(v.Args[0])
-		a.I64Const(math.MinInt32)
-		a.Op(wasm.OpI64LtS)
-		fc.get(v.Args[0])
-		a.I64Const(math.MaxInt32)
-		a.Op(wasm.OpI64GtS)
-		a.Op(wasm.OpI32Or)
+		fc.narrowCond(v)
 		fc.raiseIf(6, v.Args[1])
 	case ir.OpRefCast:
 		fc.refCast(v)

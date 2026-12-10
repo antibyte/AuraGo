@@ -329,7 +329,7 @@ func (it *interp) run(cf *cfunc, fr *frame, caller *frame, dsts []reg) {
 				it.raise(6, int(I[in.c]))
 			}
 		case opCheckNarrow:
-			if !fits32(I[in.a]) {
+			if !narrowFits(in.e, I[in.a]) {
 				it.raise(6, int(I[in.c]))
 			}
 		case opRaise:

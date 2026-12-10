@@ -316,6 +316,11 @@ func (p *funcPrinter) opText(v *Value) string {
 		return "check.overflow." + ArithKind(v.AuxInt).String() + " " + args
 	case OpCheckF2I:
 		return "check.f2i." + Type{Kind: Kind(v.AuxInt)}.String() + " " + args
+	case OpCheckNarrow, OpTestNarrow:
+		// Kind 0 falls through to the plain form below, as before P4b.
+		if k := NarrowKind(v.AuxInt); k != NarrowI32 {
+			return v.Op.String() + "." + k.String() + " " + args
+		}
 	case OpRefCast:
 		return "ref.cast " + heapRef(v.Heap) + " " + args
 	case OpTestOverflow:

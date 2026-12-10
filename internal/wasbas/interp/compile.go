@@ -416,7 +416,7 @@ func (c *compiler) value(v *ir.Value) (instr, error) {
 		}
 		return instr{op: op, a: a(0), c: a(1)}, nil
 	case ir.OpCheckNarrow:
-		return instr{op: opCheckNarrow, a: a(0), c: a(1)}, nil
+		return instr{op: opCheckNarrow, a: a(0), c: a(1), e: int32(v.AuxInt)}, nil
 	case ir.OpRaise:
 		return instr{op: opRaise, a: a(0), b: a(1)}, nil
 	case ir.OpStmtMark:

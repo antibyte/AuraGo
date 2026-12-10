@@ -560,7 +560,7 @@ func (v *verifier) value(x *Value) {
 		v.result(x, Void)
 	case OpCheckNarrow:
 		v.want(x, 2)
-		v.arg(x, 0, I64)
+		v.narrowKind(x)
 		v.arg(x, 1, I32)
 		v.result(x, Void)
 	case OpRaise:

@@ -384,7 +384,8 @@ func passes(v *ir.Value) bool {
 	case ir.OpCheckDivZero:
 		return isConst(a[0]) && a[0].AuxInt != 0
 	case ir.OpCheckNarrow:
-		return isConst(a[0]) && a[0].AuxInt == int64(int32(a[0].AuxInt))
+		lo, hi := ir.NarrowKind(v.AuxInt).Range()
+		return isConst(a[0]) && a[0].AuxInt >= lo && a[0].AuxInt <= hi
 	case ir.OpCheckF2I:
 		if !isConst(a[0]) || math.IsNaN(a[0].AuxF) {
 			return false

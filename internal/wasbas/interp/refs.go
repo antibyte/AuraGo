@@ -21,7 +21,7 @@ func (c *compiler) refOp(v *ir.Value) (instr, bool) {
 	if !ok {
 		return instr{}, false
 	}
-	in := instr{op: opTest, a: arg(0), d: d, imm: int64(testCheck(chk, v))}
+	in := instr{op: opTest, a: arg(0), d: d, e: int32(v.AuxInt), imm: int64(testCheck(chk, v))}
 	if len(v.Args) > 1 {
 		in.b = arg(1)
 	}
@@ -100,9 +100,17 @@ func testHolds(op opcode, in *instr, I []int64, F []float64, R []any) bool {
 		x := F[in.a]
 		return !(x >= -9223372036854775808.0 && x < 9223372036854775808.0)
 	case opCheckNarrow:
-		return !fits32(I[in.a])
+		return !narrowFits(in.e, I[in.a])
 	}
 	return false
+}
+
+// narrowFits reports whether x lies in the range of narrow kind k (P4b section
+// 7.1). I32 registers hold sign-extended values, so one compare serves every
+// kind; kind 0 is the int32 range, as fits32.
+func narrowFits(k int32, x int64) bool {
+	lo, hi := ir.NarrowKind(k).Range()
+	return x >= lo && x <= hi
 }
 
 // refCast passes null and every object whose class derives from the target layout's class.

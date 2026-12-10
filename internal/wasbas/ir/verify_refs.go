@@ -82,10 +82,18 @@ func (v *verifier) refOp(x *Value) bool {
 		v.result(x, I32)
 	case OpTestNarrow:
 		v.want(x, 1)
-		v.arg(x, 0, I64)
+		v.narrowKind(x)
 		v.result(x, I32)
 	default:
 		return false
 	}
 	return true
+}
+
+// narrowKind checks the AuxInt of check.narrow and test.narrow and the operand
+// type it implies (P4b section 7.1).
+func (v *verifier) narrowKind(x *Value) {
+	k := NarrowKind(x.AuxInt)
+	v.check(x, k.Valid(), "unknown narrow kind")
+	v.arg(x, 0, k.Operand())
 }
