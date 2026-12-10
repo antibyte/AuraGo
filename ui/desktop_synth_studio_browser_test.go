@@ -778,6 +778,48 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 	sdWait("playback stops", `()=>!synthInstance().sid().isPlaying()`)
 	sdKey("Escape", "Escape", 27, 0)
 	check("Esc leaves edit mode", `()=>document.querySelector('.ss-sd [data-sd-action=record]').getAttribute('aria-pressed')==='false'`)
+	// Plan 4: the Player opens a .sid that goatexport.wasm exported from an editor song at runtime,
+	// libsidplayfp plays it, and the player's own analyser peak proves the signal (plan 0 h).
+	{
+		for _, asset := range []string{"/js/vendor/sid/sidplay.wasm", "/js/vendor/sid/goatexport.wasm", "/js/desktop/apps/synth-studio-sid-worker.js"} {
+			res, err := http.Get(srv.URL + asset)
+			if err != nil {
+				t.Fatalf("GET %s: %v", asset, err)
+			}
+			res.Body.Close()
+			if res.StatusCode != http.StatusOK {
+				t.Fatalf("GET %s: status %d", asset, res.StatusCode)
+			}
+		}
+		sdPlWait := func(name, cond string) {
+			t.Helper()
+			check(name, `async()=>{const ok=()=>{try{return !!(`+cond+`)}catch(e){return false}};const end=Date.now()+30000;while(Date.now()<end){if(ok())return true;await new Promise(r=>setTimeout(r,50))}return ok()}`)
+		}
+		check("the player and its library are in the SID bundle", `()=>typeof SynthStudioSidPlayer==='object'&&typeof SynthStudioSidPlayer.create==='function'&&SynthStudioSidPlayer.MAX_SECONDS===900&&typeof SynthStudioSidLibrary==='object'`)
+		page.MustElement("[data-work-tab=sid]").MustClick()
+		sdPlWait("the SID panel is ready", `!!document.querySelector('.ss-sd[data-sd-ready]')`)
+		page.MustEval(`async()=>{
+			const M=SynthStudioSidModel,s=M.emptySong();
+			s.name='P4 export';
+			Object.assign(s.instruments[1],{ad:0,sr:0xF0,wave:1,name:'saw'});
+			s.tables[0].left[0]=0x21;s.tables[0].right[0]=0;s.tables[0].left[1]=0xFF;s.tables[0].right[1]=0;
+			s.patterns[0][0]=0x90;s.patterns[0][1]=1;
+			const sid=await SynthStudioSidHost.renderer().exportSong({bytes:M.serialize(s),format:'sid',settings:M.DEFAULT_SETTINGS});
+			if(!SynthStudioSidAbi.isSidBytes(sid))throw new Error('the export is not a PSID/RSID file');
+			await synthInstance().sid().openBytes(sid,'p4-export.sid',{view:'player'});
+		}`)
+		sdPlWait("the player opens the exported tune", `document.querySelector('.ss-sd-player').dataset.sdPlState==='paused'`)
+		check("the info panel shows the exported PSID", `()=>{const p=document.querySelector('.ss-sd-player'),q=k=>p.querySelector('[data-sd-pl-info='+k+']').textContent;return document.querySelector('.ss-sd').dataset.sdView==='player'&&q('title')==='P4 export'&&q('format').includes('PSID')&&q('subtunes')==='1'&&q('sids')==='1'&&p.querySelector('[data-sd-action=pl-open-editor]').hidden}`)
+		page.MustEval(`()=>{const b=document.querySelector('.ss-sd-player [data-sd-action=pl-loop]');if(b.getAttribute('aria-pressed')!=='true')b.click()}`)
+		page.MustElement(".ss-sd-player [data-sd-action=pl-play]").MustClick()
+		sdPlWait("the exported tune is audible in the player", `document.querySelector('.ss-sd-player').dataset.sdPeak==='1'&&document.querySelector('.ss-sd-player').dataset.sdPlState==='playing'`)
+		page.MustElement(".ss-sd-player [data-sd-action=pl-stop]").MustClick()
+		sdPlWait("stop ends player playback", `document.querySelector('.ss-sd-player').dataset.sdPlState==='paused'`)
+		check("the Classics list shows tunes or its empty note", `()=>{const l=document.querySelector('.ss-sd-player [data-sd-pl-list=classics]');return !!l&&(l.querySelectorAll('[data-sd-hvsc-item]').length>0||!!l.querySelector('.ss-sd-pl-empty'))}`)
+		page.MustElement(".ss-sd [data-sd-action=view-editor]").MustClick()
+		sdPlWait("the editor view is back", `document.querySelector('.ss-sd').dataset.sdView==='editor'`)
+		check("the player check leaves no browser errors", `()=>fixtureErrors.length===0`)
+	}
 	// ---- SID end ----
 	page.MustElement("[data-work-tab=notes]").MustClick()
 	page.MustEval(`()=>{const w=document.querySelector('[data-app-id="synth-studio"]');w.classList.remove('maximized');w.style.width='420px';w.style.height='800px';w.style.left='8px';w.style.top='8px';}`)
