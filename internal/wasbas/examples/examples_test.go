@@ -38,8 +38,8 @@ var galleryIDs = []string{"mandelbrot", "primes", "life", "hanoi", "queens", "so
 const wantDemos = 27
 
 // pendingDemos are gallery demos whose folders a later task adds; the gallery
-// checks skip them. P4c L2a lists the four demos of L2b, and L2b empties the map.
-var pendingDemos = map[string]bool{"qb-metaballs": true, "qb-ripples": true, "qb-julia": true, "qb-vector": true}
+// checks skip them. P4c L2b leaves this map empty.
+var pendingDemos = map[string]bool{}
 
 // maxFrames is the largest frames value of an expect.json (Part 0 section 9.3).
 const maxFrames = 6000

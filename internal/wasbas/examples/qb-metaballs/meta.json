@@ -1,0 +1,13 @@
+{
+  "id": "qb-metaballs",
+  "order": 24,
+  "tags": ["qbasic", "graphics", "performance", "demoscene"],
+  "title": {
+    "en": "Metaballs",
+    "de": "Metabälle"
+  },
+  "description": {
+    "en": "A QBasic SCREEN 13 demo: glowing blobs drift, merge and split. Every frame adds the fields of up to six balls for all 64,000 pixels from distance tables and an inverse-square table, and the sum picks a dark background, a glowing rim or a molten inside whose colours flow with PALETTE. Keys: + and - change the ball count, Space pauses, H hides the HUD, Esc quits.",
+    "de": "Eine QBasic-Demo in SCREEN 13: leuchtende Kleckse treiben, verschmelzen und trennen sich. Jedes Bild addiert für alle 64.000 Pixel die Felder von bis zu sechs Bällen aus Abstandstabellen und einer Tabelle für 1/d²; die Summe wählt einen dunklen Hintergrund, einen leuchtenden Rand oder ein glühendes Inneres, dessen Farben mit PALETTE fließen. Tasten: + und - ändern die Zahl der Bälle, Leertaste pausiert, H blendet das HUD aus, Esc beendet."
+  }
+}

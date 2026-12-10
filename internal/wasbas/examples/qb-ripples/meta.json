@@ -1,0 +1,13 @@
+{
+  "id": "qb-ripples",
+  "order": 25,
+  "tags": ["qbasic", "graphics", "simulation", "demoscene"],
+  "title": {
+    "en": "Rain Pond",
+    "de": "Regenteich"
+  },
+  "description": {
+    "en": "A QBasic SCREEN 13 demo: rain falls on a pond while two swimmers pull wakes. Every frame runs the wave equation on all 64,000 cells with two height buffers and shades the water by its slope, with a shimmer of the sky in each row. Keys: + and - change the cell size, Space pauses, H hides the HUD, Esc quits.",
+    "de": "Eine QBasic-Demo in SCREEN 13: Regen fällt auf einen Teich, während zwei Schwimmer Bugwellen ziehen. Jedes Bild rechnet die Wellengleichung für alle 64.000 Zellen mit zwei Höhenpuffern und schattiert das Wasser nach seiner Neigung, mit einem Himmelsschimmer in jeder Zeile. Tasten: + und - ändern die Zellgröße, Leertaste pausiert, H blendet das HUD aus, Esc beendet."
+  }
+}

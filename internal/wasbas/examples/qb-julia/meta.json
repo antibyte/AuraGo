@@ -1,0 +1,13 @@
+{
+  "id": "qb-julia",
+  "order": 26,
+  "tags": ["qbasic", "math", "performance", "demoscene"],
+  "title": {
+    "en": "Julia Morph",
+    "de": "Julia-Verwandlung"
+  },
+  "description": {
+    "en": "A QBasic SCREEN 13 demo: a Julia set that morphs as its constant c circles the Mandelbrot set. Every frame iterates z = z² + c in Long fixed-point maths for half the screen and mirrors each pixel through the centre; the colours flow and the HUD counts million iterations per second. Keys: + and - change the iteration cap, Space pauses, H hides the HUD, Esc quits.",
+    "de": "Eine QBasic-Demo in SCREEN 13: eine Julia-Menge, die sich verwandelt, während ihre Konstante c die Mandelbrot-Menge umkreist. Jedes Bild iteriert z = z² + c in Long-Festkommarechnung für die halbe Bildfläche und spiegelt jedes Pixel am Mittelpunkt; die Farben fließen, und das HUD zählt Millionen Iterationen pro Sekunde. Tasten: + und - ändern die Iterationsgrenze, Leertaste pausiert, H blendet das HUD aus, Esc beendet."
+  }
+}

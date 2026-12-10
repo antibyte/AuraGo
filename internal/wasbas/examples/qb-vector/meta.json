@@ -1,0 +1,13 @@
+{
+  "id": "qb-vector",
+  "order": 27,
+  "tags": ["qbasic", "graphics", "polygons", "demoscene"],
+  "title": {
+    "en": "Vector Cubes",
+    "de": "Vektorwürfel"
+  },
+  "description": {
+    "en": "A QBasic SCREEN 13 demo: a ring of spinning, flat-shaded cubes over a synthwave floor. Every frame culls back faces by their normals, sorts the rest far to near and fills them as LINE spans, under a pulsing PALETTE sky, a slit sun and a checkerboard that scrolls toward you. Keys: + and - change the cube count, Space pauses, H hides the HUD, Esc quits.",
+    "de": "Eine QBasic-Demo in SCREEN 13: ein Ring sich drehender, flach schattierter Würfel über einem Synthwave-Boden. Jedes Bild verwirft Rückseiten anhand ihrer Normalen, sortiert den Rest von hinten nach vorn und füllt ihn als LINE-Spannen, unter einem pulsierenden PALETTE-Himmel, einer gestreiften Sonne und einem Schachbrett, das auf dich zuläuft. Tasten: + und - ändern die Zahl der Würfel, Leertaste pausiert, H blendet das HUD aus, Esc beendet."
+  }
+}
