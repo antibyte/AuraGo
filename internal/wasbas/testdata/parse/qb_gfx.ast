@@ -15,18 +15,14 @@ File @1:1-26:1 dialect=qb qBNeeds=1
         UnaryExpr @5:14-5:16 op=neg
           X:
             IntLit @5:15-5:16 value=1 text="1"
-        UnaryExpr @5:1-5:5 op=neg
-          X:
-            IntLit @5:1-5:5 value=1 text="1"
-        IntLit @5:1-5:5 value=1 text="1"
+        IntLit @5:1-5:5 text="0"
+        IntLit @5:1-5:5 value=5 text="5"
     QBCallStmt @6:1-6:14 word="PRESET" module="qbscreen" proc="__QbPSet"
       Args:
         IntLit @6:9-6:10 value=3 text="3"
         IntLit @6:12-6:13 value=4 text="4"
-        UnaryExpr @6:1-6:7 op=neg
-          X:
-            IntLit @6:1-6:7 value=1 text="1"
-        IntLit @6:1-6:7 value=2 text="2"
+        IntLit @6:1-6:7 text="0"
+        IntLit @6:1-6:7 value=6 text="6"
     QBCallStmt @7:1-7:27 word="LINE" module="qbscreen" proc="__QbLine"
       Args:
         IntLit @7:7-7:8 text="0"
@@ -45,28 +41,24 @@ File @1:1-26:1 dialect=qb qBNeeds=1
         IntLit @8:1-8:5 text="0"
         IntLit @8:8-8:9 value=5 text="5"
         IntLit @8:11-8:12 value=6 text="6"
-        UnaryExpr @8:1-8:5 op=neg
-          X:
-            IntLit @8:1-8:5 value=1 text="1"
+        IntLit @8:1-8:5 text="0"
         IntLit @8:1-8:5 text="0"
         UnaryExpr @8:1-8:5 op=neg
           X:
             IntLit @8:1-8:5 value=1 text="1"
-        IntLit @8:1-8:5 value=1 text="1"
+        IntLit @8:1-8:5 value=9 text="9"
     QBCallStmt @9:1-9:33 word="LINE" module="qbscreen" proc="__QbLine"
       Args:
         IntLit @9:11-9:12 value=1 text="1"
         IntLit @9:14-9:15 value=1 text="1"
         IntLit @9:22-9:23 value=2 text="2"
         IntLit @9:25-9:26 value=2 text="2"
-        UnaryExpr @9:1-9:5 op=neg
-          X:
-            IntLit @9:1-9:5 value=1 text="1"
+        IntLit @9:1-9:5 text="0"
         IntLit @9:1-9:5 value=2 text="2"
         UnaryExpr @9:1-9:5 op=neg
           X:
             IntLit @9:1-9:5 value=1 text="1"
-        IntLit @9:1-9:5 value=6 text="6"
+        IntLit @9:1-9:5 value=14 text="14"
     QBCallStmt @10:1-10:33 word="LINE" module="qbscreen" proc="__QbLine"
       Args:
         IntLit @10:7-10:8 text="0"
@@ -82,13 +74,11 @@ File @1:1-26:1 dialect=qb qBNeeds=1
         IntLit @11:9-11:12 value=160 text="160"
         IntLit @11:14-11:17 value=100 text="100"
         IntLit @11:20-11:22 value=50 text="50"
-        UnaryExpr @11:1-11:7 op=neg
-          X:
-            IntLit @11:1-11:7 value=1 text="1"
         IntLit @11:1-11:7 text="0"
         IntLit @11:1-11:7 text="0"
         IntLit @11:1-11:7 text="0"
         IntLit @11:1-11:7 text="0"
+        IntLit @11:1-11:7 value=16 text="16"
     QBCallStmt @12:1-12:38 word="CIRCLE" module="qbscreen" proc="__QbCircle"
       Args:
         IntLit @12:13-12:14 text="0"
@@ -110,13 +100,9 @@ File @1:1-26:1 dialect=qb qBNeeds=1
       Args:
         IntLit @14:12-14:13 value=1 text="1"
         IntLit @14:15-14:16 value=1 text="1"
-        UnaryExpr @14:1-14:6 op=neg
-          X:
-            IntLit @14:1-14:6 value=1 text="1"
-        UnaryExpr @14:1-14:6 op=neg
-          X:
-            IntLit @14:1-14:6 value=1 text="1"
-        IntLit @14:1-14:6 value=1 text="1"
+        IntLit @14:1-14:6 text="0"
+        IntLit @14:1-14:6 text="0"
+        IntLit @14:1-14:6 value=7 text="7"
     QBCallStmt @15:1-15:15 word="DRAW" module="qbscreen" proc="__QbDraw"
       Args:
         StringLit @15:6-15:15 value="U10 R10"

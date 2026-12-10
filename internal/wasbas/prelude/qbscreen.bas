@@ -181,8 +181,20 @@ Private Function __QbInk(c As Integer, dflt As Integer) As Integer
     Return c
 End Function
 
+' __QbInkArg is the colour argument c of a graphics statement: dflt when the
+' statement omitted it (given is False, the value of c is ignored), else c. In
+' SCREEN 0 and for a given colour outside 0 to the colour count - 1 it raises
+' error 5, so an explicit -1 is an error and not "omitted".
+Private Function __QbInkArg(c As Integer, dflt As Integer, given As Boolean) As Integer
+    If __qbMode = 0 Then __Raise(5)
+    If Not given Then Return dflt
+    If c < 0 OrElse c >= __qbColours Then __Raise(5)
+    Return c
+End Function
+
 ' PSET and PRESET [STEP](x, y)[, c], the hot path of pixel demos (CR-F18).
-' Flags: 1 STEP, 2 PRESET (an omitted colour is the background). Without
+' Flags: 1 STEP, 2 PRESET (an omitted colour is the background), 4 colour
+' omitted. Without
 ' flags and with a colour in range it costs two roundings, three tests, two
 ' stores of the last point, four bound tests and one store; STEP, PRESET, an
 ' omitted or bad colour and SCREEN 0 (where __qbColours is 0) take the slow
@@ -198,9 +210,9 @@ Private Sub __QbPSet(x As Single, y As Single, c As Integer, flags As Integer)
             py = py + __qbLastY
         End If
         If (flags And 2) <> 0 Then
-            col = __QbInk(c, __qbBack)
+            col = __QbInkArg(c, __qbBack, (flags And 4) = 0)
         Else
-            col = __QbInk(c, __qbFore)
+            col = __QbInkArg(c, __qbFore, (flags And 4) = 0)
         End If
     End If
     __qbLastX = px
@@ -223,8 +235,8 @@ End Sub
 ' first point is omitted (the last point is used), 2 STEP on the first point
 ' (relative to the last point), 4 STEP on the second point (relative to the
 ' first). box: 0 a line, 1 B (four edges, each with its own style counter,
-' CR-F19), 2 BF (filled, no style). style -1 (omitted) is solid. The second
-' point becomes the last point.
+' CR-F19), 2 BF (filled, no style). style -1 (omitted) is solid. Flag 8: the
+' colour is omitted. The second point becomes the last point.
 Private Sub __QbLine(x1 As Single, y1 As Single, x2 As Single, y2 As Single, c As Integer, box As Integer, style As Integer, flags As Integer)
     If __qbMode = 0 Then __Raise(5)
     Dim fx As Integer = __qbLastX
@@ -243,7 +255,7 @@ Private Sub __QbLine(x1 As Single, y1 As Single, x2 As Single, y2 As Single, c A
         tx = tx + fx
         ty = ty + fy
     End If
-    Dim col As Integer = __QbInk(c, __qbFore)
+    Dim col As Integer = __QbInkArg(c, __qbFore, (flags And 8) = 0)
     Dim st As Integer = style And 65535
     __qbLastX = tx
     __qbLastY = ty
@@ -307,7 +319,7 @@ Private Sub __QbBox(x1 As Integer, y1 As Integer, x2 As Integer, y2 As Integer, 
 End Sub
 
 ' CIRCLE [STEP](x, y), r[, [c][, [start][, [end][, aspect]]]]. Flags: 1 STEP,
-' 2 start given, 4 end given, 8 aspect given. The default aspect is
+' 2 start given, 4 end given, 8 aspect given, 16 colour omitted. The default aspect is
 ' (4/3)(h/w) (CR-F16). The outline (CR-F19) has the semi-axes a = CInt(rx)
 ' and b = CInt(ry): for each column i in 0..a the row CInt(b * Sqr(a^2 - i^2)
 ' / a), and for each row j in 0..b the column CInt(a * Sqr(b^2 - j^2) / b),
@@ -322,7 +334,7 @@ Private Sub __QbCircle(x As Single, y As Single, r As Single, c As Integer, star
         cx = cx + __qbLastX
         cy = cy + __qbLastY
     End If
-    Dim col As Integer = __QbInk(c, __qbFore)
+    Dim col As Integer = __QbInkArg(c, __qbFore, (flags And 16) = 0)
     If r < 0 Then __Raise(5)
     Dim asp As Double = (4 * __qbH) / (3 * __qbW)
     If (flags And 8) <> 0 Then
@@ -405,7 +417,8 @@ Private Function __QbInArc(t As Double, s As Double, e As Double) As Boolean
     Return (t >= s AndAlso t <= e) OrElse (t = 0 AndAlso e >= 6.283185307179586)
 End Function
 
-' PAINT [STEP](x, y)[, [c][, border]]. Flags: 1 STEP. It fills the 4-connected
+' PAINT [STEP](x, y)[, [c][, border]]. Flags: 1 STEP, 2 colour omitted, 4
+' border omitted. It fills the 4-connected
 ' region around the point whose pixels have neither the border colour
 ' (default: the paint colour) nor the paint colour (CR-F19), with an explicit
 ' stack of pixel indexes. Nothing happens when the start pixel is off the
@@ -418,8 +431,8 @@ Private Sub __QbPaint(x As Single, y As Single, c As Integer, border As Integer,
         px = px + __qbLastX
         py = py + __qbLastY
     End If
-    Dim col As Integer = __QbInk(c, __qbFore)
-    Dim bd As Integer = __QbInk(border, col)
+    Dim col As Integer = __QbInkArg(c, __qbFore, (flags And 2) = 0)
+    Dim bd As Integer = __QbInkArg(border, col, (flags And 4) = 0)
     __qbLastX = px
     __qbLastY = py
     If px < 0 OrElse px >= __qbW OrElse py < 0 OrElse py >= __qbH Then Exit Sub

@@ -120,7 +120,8 @@ func parseQBScreen(p *parser) ast.Stmt {
 }
 
 // parseQBPSet parses PSET and PRESET [STEP](x, y)[, c]. Flags: 1 STEP,
-// 2 PRESET (the omitted colour is the background).
+// 2 PRESET (the omitted colour is the background), 4 colour omitted (its value
+// is 0).
 func parseQBPSet(p *parser) ast.Stmt {
 	t := p.next()
 	x, y, step, ok := p.qbPoint()
@@ -138,13 +139,16 @@ func parseQBPSet(p *parser) ast.Stmt {
 	if strings.EqualFold(t.Text, "preset") {
 		flags |= 2
 	}
-	return p.qbCall(t, "qbscreen", "__QbPSet", ast.QBNeedScreen, []ast.Expr{x, y, qbOr(c, t, -1), qbConst(t, flags)})
+	if c == nil {
+		flags |= 4
+	}
+	return p.qbCall(t, "qbscreen", "__QbPSet", ast.QBNeedScreen, []ast.Expr{x, y, qbOr(c, t, 0), qbConst(t, flags)})
 }
 
 // qbLine parses [[STEP](x1, y1)]-[STEP](x2, y2)[, [c][, [B|BF][, style]]]
 // after the word t (LINE, already consumed). Flags: 1 the first point is
 // omitted, 2 STEP on the first point, 4 STEP on the second. box is 0, 1 (B)
-// or 2 (BF).
+// or 2 (BF). Flag 8: the colour is omitted (its value is 0).
 func (p *parser) qbLine(t lexer.Token) ast.Stmt {
 	var x1, y1 ast.Expr
 	flags := int64(0)
@@ -191,12 +195,15 @@ func (p *parser) qbLine(t lexer.Token) ast.Stmt {
 			}
 		}
 	}
+	if c == nil {
+		flags |= 8
+	}
 	return p.qbCall(t, "qbscreen", "__QbLine", ast.QBNeedScreen, []ast.Expr{qbOr(x1, t, 0), qbOr(y1, t, 0), x2, y2,
-		qbOr(c, t, -1), qbConst(t, box), qbOr(style, t, -1), qbConst(t, flags)})
+		qbOr(c, t, 0), qbConst(t, box), qbOr(style, t, -1), qbConst(t, flags)})
 }
 
 // parseQBCircle parses CIRCLE [STEP](x, y), r[, [c][, [start][, [end][, aspect]]]].
-// Flags: 1 STEP, 2 start given, 4 end given, 8 aspect given.
+// Flags: 1 STEP, 2 start given, 4 end given, 8 aspect given, 16 colour omitted.
 func parseQBCircle(p *parser) ast.Stmt {
 	t := p.next()
 	x, y, step, ok := p.qbPoint()
@@ -224,12 +231,16 @@ func parseQBCircle(p *parser) ast.Stmt {
 	if opt[3] != nil {
 		flags |= 8
 	}
+	if opt[0] == nil {
+		flags |= 16
+	}
 	return p.qbCall(t, "qbscreen", "__QbCircle", ast.QBNeedScreen, []ast.Expr{x, y, r,
-		qbOr(opt[0], t, -1), qbOr(opt[1], t, 0), qbOr(opt[2], t, 0), qbOr(opt[3], t, 0), qbConst(t, flags)})
+		qbOr(opt[0], t, 0), qbOr(opt[1], t, 0), qbOr(opt[2], t, 0), qbOr(opt[3], t, 0), qbConst(t, flags)})
 }
 
 // parseQBPaint parses PAINT [STEP](x, y)[, [c][, border]]. A third argument
-// (a background for tile patterns) is WB4105; sema rejects a String c.
+// (a background for tile patterns) is WB4105; sema rejects a String c. Flags:
+// 1 STEP, 2 colour omitted, 4 border omitted (omitted values are 0).
 func parseQBPaint(p *parser) ast.Stmt {
 	t := p.next()
 	x, y, step, ok := p.qbPoint()
@@ -250,7 +261,13 @@ func parseQBPaint(p *parser) ast.Stmt {
 	if step {
 		flags |= 1
 	}
-	return p.qbCall(t, "qbscreen", "__QbPaint", ast.QBNeedScreen, []ast.Expr{x, y, qbOr(c, t, -1), qbOr(border, t, -1), qbConst(t, flags)})
+	if c == nil {
+		flags |= 2
+	}
+	if border == nil {
+		flags |= 4
+	}
+	return p.qbCall(t, "qbscreen", "__QbPaint", ast.QBNeedScreen, []ast.Expr{x, y, qbOr(c, t, 0), qbOr(border, t, 0), qbConst(t, flags)})
 }
 
 // parseQBDraw parses DRAW s.
