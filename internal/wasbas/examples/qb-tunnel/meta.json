@@ -1,0 +1,13 @@
+{
+  "id": "qb-tunnel",
+  "order": 23,
+  "tags": ["qbasic", "graphics", "music", "demoscene"],
+  "title": {
+    "en": "Tunnel Run",
+    "de": "Tunnelflug"
+  },
+  "description": {
+    "en": "A QBasic SCREEN 13 demo: fly down a twisting tunnel. Angle, depth and light tables for one screen quarter are built once with ATN and SQR and mirrored into all four quarters every frame; an XOR texture in eight hues streams toward you while PLAY MB drives a bass line. Keys: + and - change the pixel size, Space pauses, H hides the HUD, Esc quits.",
+    "de": "Eine QBasic-Demo in SCREEN 13: Flug durch einen sich windenden Tunnel. Winkel-, Tiefen- und Lichttabellen für ein Bildschirmviertel entstehen einmal mit ATN und SQR und werden jedes Bild in alle vier Viertel gespiegelt; eine XOR-Textur in acht Farbtönen strömt auf dich zu, während PLAY MB eine Basslinie spielt. Tasten: + und - ändern die Pixelgröße, Leertaste pausiert, H blendet das HUD aus, Esc beendet."
+  }
+}

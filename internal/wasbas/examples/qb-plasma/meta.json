@@ -1,0 +1,13 @@
+{
+  "id": "qb-plasma",
+  "order": 21,
+  "tags": ["qbasic", "graphics", "performance", "demoscene"],
+  "title": {
+    "en": "Neon Plasma",
+    "de": "Neon-Plasma"
+  },
+  "description": {
+    "en": "A QBasic SCREEN 13 demo: up to five sine layers, among them rings around a wandering centre, are summed for all 64,000 pixels every frame from small tables, while PALETTE turns and morphs a wheel of 254 colours. The HUD shows frames and megapixels per second. Keys: + and - change the layer count, Space pauses, H hides the HUD, Esc quits.",
+    "de": "Eine QBasic-Demo in SCREEN 13: Bis zu fünf Sinusschichten, darunter Ringe um ein wanderndes Zentrum, werden jedes Bild für alle 64.000 Pixel aus kleinen Tabellen addiert, während PALETTE ein Farbrad mit 254 Farben dreht und verwandelt. Das HUD zeigt Bilder und Megapixel pro Sekunde. Tasten: + und - ändern die Zahl der Schichten, Leertaste pausiert, H blendet das HUD aus, Esc beendet."
+  }
+}

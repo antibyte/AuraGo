@@ -29,22 +29,29 @@ import (
 
 var update = flag.Bool("update", false, "rewrite expect.out, expect.screen and expect.log from the L1 interpreter run")
 
-// galleryIDs is the order of the demo gallery (Part 0 section 9.1).
-var galleryIDs = []string{"mandelbrot", "primes", "life", "hanoi", "queens", "sortlab", "pidigits", "calc", "adventure", "snake", "catcher", "breaker", "cave", "swarm", "raytracer", "zxspectrum", "voxelflight", "glowdigger", "stargarden"}
+// galleryIDs is the order of the demo gallery (Part 0 section 9.1; P4c CR-L1
+// appends the eight QB demos).
+var galleryIDs = []string{"mandelbrot", "primes", "life", "hanoi", "queens", "sortlab", "pidigits", "calc", "adventure", "snake", "catcher", "breaker", "cave", "swarm", "raytracer", "zxspectrum", "voxelflight", "glowdigger", "stargarden", "qb-starlight", "qb-plasma", "qb-inferno", "qb-tunnel", "qb-metaballs", "qb-ripples", "qb-julia", "qb-vector"}
 
 // wantDemos is the size of the gallery (Part 0 section 9.3; P4a Part 0
-// section 11.2 adds Star Garden as demo 19).
-const wantDemos = 19
+// section 11.2 adds Star Garden as demo 19; P4c CR-L1 adds the QB demos 20-27).
+const wantDemos = 27
 
-// pendingDemos are gallery demos whose folders a later task of the P3 Part E
-// plan adds; the gallery checks skip them. E3 leaves this map empty.
-var pendingDemos = map[string]bool{}
+// pendingDemos are gallery demos whose folders a later task adds; the gallery
+// checks skip them. P4c L2a lists the four demos of L2b, and L2b empties the map.
+var pendingDemos = map[string]bool{"qb-metaballs": true, "qb-ripples": true, "qb-julia": true, "qb-vector": true}
 
 // maxFrames is the largest frames value of an expect.json (Part 0 section 9.3).
 const maxFrames = 6000
 
-// stepBudget is the L1 step limit of every demo (Part 0 section 9.2).
+// stepBudget is the L1 step limit of a demo without max_steps (Part 0
+// section 9.2).
 const stepBudget = 30_000_000
+
+// maxDemoSteps caps max_steps in expect.json. A full-screen QB demo costs
+// millions of steps per frame (P4c CR-L3); its expect.json sets max_steps to
+// 1.5 times its logged L1 steps, rounded up to a million.
+const maxDemoSteps = 120_000_000
 
 // l2StepFactor gives the L2 run, which adds fuel checks and resume code, room.
 const l2StepFactor = 4
@@ -334,7 +341,7 @@ func runDetail(r interp.Result) string {
 	case r.Internal != "":
 		return " (internal: " + r.Internal + ")"
 	case r.Stop == interp.StopStepLimit:
-		return fmt.Sprintf(" (after %d steps; Part 0 section 9.2 allows %d at L1)", r.Steps, stepBudget)
+		return fmt.Sprintf(" (stopped at the step limit after %d steps; the default limit is %d at L1, and expect.json may set max_steps up to %d, P4c CR-L3)", r.Steps, stepBudget, maxDemoSteps)
 	}
 	return ""
 }
@@ -382,8 +389,8 @@ func readInput(t *testing.T, id string) demoInput {
 	if err := dec.Decode(&in); err != nil {
 		t.Fatalf("%s/expect.json: %v", id, err)
 	}
-	if in.MaxSteps < 0 || in.MaxSteps > stepBudget {
-		t.Fatalf("%s/expect.json: max_steps %d is outside 0..%d", id, in.MaxSteps, stepBudget)
+	if in.MaxSteps < 0 || in.MaxSteps > maxDemoSteps {
+		t.Fatalf("%s/expect.json: max_steps %d is outside 0..%d", id, in.MaxSteps, maxDemoSteps)
 	}
 	if in.Frames < 0 || in.Frames > maxFrames {
 		t.Fatalf("%s/expect.json: frames %d is outside 0..%d", id, in.Frames, maxFrames)
@@ -492,7 +499,8 @@ func TestDemoMeta(t *testing.T) {
 			if n := len(strings.Split(strings.TrimSuffix(src, "\n"), "\n")); n > maxLines {
 				t.Errorf("%s/%s: %d lines, the limit is %d", id, f.Name(), n, maxLines)
 			}
-			if !strings.HasPrefix(src, "' ") {
+			// A QB demo starts with its dialect line (P4c CR-L2).
+			if !strings.HasPrefix(src, "' ") && !strings.HasPrefix(src, "'$DIALECT: QB\n' ") {
 				t.Errorf("%s/%s does not start with its header comment", id, f.Name())
 			}
 		}

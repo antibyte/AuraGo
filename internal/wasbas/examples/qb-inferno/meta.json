@@ -1,0 +1,13 @@
+{
+  "id": "qb-inferno",
+  "order": 22,
+  "tags": ["qbasic", "graphics", "simulation", "demoscene"],
+  "title": {
+    "en": "Inferno",
+    "de": "Inferno"
+  },
+  "description": {
+    "en": "A QBasic SCREEN 13 demo: a fire simulation that updates all 64,000 cells every frame. Each cell averages three cells of the row below, bent by a wind table and cooled by a noise table; the word INFERNO is printed once, read back with POINT and then burns as a heat source. Keys: + and - change the flame height, Space pauses, H hides the HUD, Esc quits.",
+    "de": "Eine QBasic-Demo in SCREEN 13: eine Feuersimulation, die jedes Bild alle 64.000 Zellen neu berechnet. Jede Zelle mittelt drei Zellen der Zeile darunter, von einer Windtabelle gebogen und von einer Rauschtabelle gekühlt; das Wort INFERNO wird einmal gedruckt, mit POINT zurückgelesen und brennt dann als Wärmequelle. Tasten: + und - ändern die Flammenhöhe, Leertaste pausiert, H blendet das HUD aus, Esc beendet."
+  }
+}

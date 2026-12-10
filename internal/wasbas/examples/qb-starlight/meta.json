@@ -1,0 +1,13 @@
+{
+  "id": "qb-starlight",
+  "order": 20,
+  "tags": ["qbasic", "graphics", "music", "demoscene"],
+  "title": {
+    "en": "Starlight",
+    "de": "Sternenlicht"
+  },
+  "description": {
+    "en": "A QBasic SCREEN 13 demo: warp through a 3D starfield under a waving aurora. Every frame recolours the sky with PALETTE and redraws it from 2,560 LINE boxes; a ship drawn with DRAW and filled with PAINT banks across the stars, PLAY MB keeps a melody going and PRINT USING shows warp and distance. Keys: + and - change the star count, Space pauses, H hides the HUD, Esc quits.",
+    "de": "Eine QBasic-Demo in SCREEN 13: Warpflug durch ein 3D-Sternenfeld unter wehenden Polarlichtern. Jedes Bild färbt den Himmel mit PALETTE um und zeichnet ihn aus 2.560 LINE-Rechtecken neu; ein mit DRAW gezeichnetes und mit PAINT gefülltes Schiff legt sich in die Kurven, PLAY MB spielt eine Melodie im Hintergrund und PRINT USING zeigt Warp und Strecke. Tasten: + und - ändern die Zahl der Sterne, Leertaste pausiert, H blendet das HUD aus, Esc beendet."
+  }
+}
