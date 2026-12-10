@@ -44,7 +44,7 @@ const p3Input = "KeyDown KeyHit MouseX MouseY MouseZ MouseDown MouseHit JoyCount
 const p3Sound = "LoadSound PlaySound StopSound FreeSound Sound Beep"
 
 // p4bOrder is the P4b part of the table order (Phase 4, builtins/qb.go).
-const p4bOrder = "CByte CSByte CShort CUShort Point Erl"
+const p4bOrder = "CByte CSByte CShort CUShort Point Eof Lof FreeFile SaveData LoadData DeleteData Erl"
 
 // p3Order is the P3 part of the table order: graphics, input with one KEY_
 // constant per host.Keys row, then sound.
@@ -83,13 +83,13 @@ func TestLookup(t *testing.T) {
 }
 
 func TestRegistryInvariants(t *testing.T) {
-	cats := map[string]bool{"string": true, "math": true, "console": true, "array": true, "data": true, "control": true, "constant": true, "graphics": true, "input": true, "sound": true}
+	cats := map[string]bool{"string": true, "math": true, "console": true, "array": true, "data": true, "control": true, "constant": true, "graphics": true, "input": true, "sound": true, "storage": true}
 	known := map[string]bool{}
 	for _, n := range strings.Fields(hostNames) {
 		known["wb."+n] = true
 	}
 	for _, imp := range host.Registry {
-		if imp.Phase == 3 {
+		if imp.Phase == 3 || imp.Module == "wb_io" {
 			known[imp.Module+"."+imp.Name] = true
 		}
 	}

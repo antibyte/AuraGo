@@ -28,6 +28,12 @@ func (fs *fnState) qbStmt(s ast.Stmt) {
 		fs.midAssign(s)
 	case *ast.WriteStmt:
 		fs.writeStmt(s)
+	case *ast.OpenStmt:
+		fs.openStmt(s)
+	case *ast.CloseStmt:
+		fs.closeStmt(s)
+	case *ast.KillStmt:
+		fs.killStmt(s)
 	case *ast.SharedStmt, *ast.DefTypeStmt, *ast.DeclareStmt:
 	default:
 		panic(internalf("statement %T is not lowered", s))
@@ -72,10 +78,11 @@ func (fs *fnState) midAssign(s *ast.MidAssignStmt) {
 
 // writeStmt lowers WRITE: items separated by commas, strings in quotes,
 // numbers as qbNumText (no sign space, no trailing space), then a newline.
-// WRITE # is J2's.
+// WRITE # goes to fileWrite (qb_files.go).
 func (fs *fnState) writeStmt(s *ast.WriteStmt) {
 	if s.File != nil {
-		panic(internalf("file output is not lowered"))
+		fs.fileWrite(s)
+		return
 	}
 	for i, e := range s.Items {
 		if i > 0 {

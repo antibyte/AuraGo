@@ -39,6 +39,12 @@ func qbBuiltins() []*Builtin {
 		conv("CShort", types.TShort, "Converts x to Short (-32768 to 32767), rounding half to even; out of range raises error 6."),
 		conv("CUShort", types.TUShort, "Converts x to UShort (0 to 65535), rounding half to even; out of range raises error 6."),
 		point,
+		storageFn("Eof", "Returns -1 when the INPUT file n is at its end, else 0.", true, withStmt(ov(BindHost, "wb_io.eof", tI, arg("n", tI)))),
+		storageFn("Lof", "Returns the length of the open file n in UTF-16 units.", true, withStmt(ov(BindHost, "wb_io.lof", tI, arg("n", tI)))),
+		storageFn("FreeFile", "Returns the lowest file number from 1 to 255 that is not open.", true, withStmt(ov(BindHost, "wb_io.freefile", tI))),
+		storageFn("SaveData", "Stores the text value under key (1 to 64 characters) in the program's store.", false, withStmt(ov(BindHost, "wb_io.save_data", tV, arg("key", tStr), arg("value", tStr)))),
+		storageFn("LoadData", "Returns the text stored under key, or an empty String when there is none.", false, ov(BindHost, "wb_io.load_data", tStr, arg("key", tStr))),
+		storageFn("DeleteData", "Removes key and its text from the program's store; a missing key is no error.", false, withStmt(ov(BindHost, "wb_io.delete_data", tV, arg("key", tStr)))),
 		erl,
 	}
 }

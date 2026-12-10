@@ -9,6 +9,10 @@ import (
 
 // input lowers Input (P0-21): the prompt, one line from the host (which echoes it), one field per target.
 func (fs *fnState) input(s *ast.InputStmt) {
+	if s.File != nil {
+		fs.fileInput(s) // INPUT #: qb_files.go
+		return
+	}
 	if s.Prompt != nil {
 		p, _ := fs.exprT(s.Prompt)
 		fs.host("wb.print_str", p)
@@ -30,6 +34,10 @@ func (fs *fnState) input(s *ast.InputStmt) {
 
 // lineInput prints the prompt verbatim and stores the whole line.
 func (fs *fnState) lineInput(s *ast.LineInputStmt) {
+	if s.File != nil {
+		fs.fileLineInput(s) // LINE INPUT #: qb_files.go
+		return
+	}
 	if s.Prompt != nil {
 		p, _ := fs.exprT(s.Prompt)
 		fs.host("wb.print_str", p)

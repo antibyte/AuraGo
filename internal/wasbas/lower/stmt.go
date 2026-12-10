@@ -229,12 +229,13 @@ func (fs *fnState) callStmt(s *ast.CallStmt) {
 
 // print lowers PRINT (Part 0 §6.4): ';' writes nothing, ',' advances a zone, no trailing separator writes "\n".
 func (fs *fnState) print(s *ast.PrintStmt) {
-	if s.Using != nil {
-		fs.printUsing(s) // PRINT USING: qb_using.go
+	if s.File != nil {
+		fs.filePrint(s) // PRINT #: qb_files.go
 		return
 	}
-	if s.File != nil {
-		panic(internalf("file output is not lowered"))
+	if s.Using != nil {
+		fs.printUsing(s, func(v *ir.Value) { fs.printStr(s, v) }) // PRINT USING: qb_using.go
+		return
 	}
 	newline := true
 	for _, item := range s.Items {

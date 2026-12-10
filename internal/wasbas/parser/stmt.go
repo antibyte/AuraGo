@@ -293,6 +293,12 @@ func parsePrint(p *parser) ast.Stmt {
 	if p.qb && p.kind() == lexer.HASH {
 		return p.fileStmt(t, "PRINT #")
 	}
+	return p.printRest(t, s)
+}
+
+// printRest parses the items of a Print, and PRINT USING in a QB file. t is
+// PRINT; s carries the file of PRINT # (P4c J2).
+func (p *parser) printRest(t lexer.Token, s *ast.PrintStmt) ast.Stmt {
 	if p.qb && isWord(p.cur(), "using") {
 		return p.parsePrintUsing(t, s)
 	}

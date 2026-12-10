@@ -18,6 +18,7 @@ func (c *checker) execStmt(s ast.Stmt) bool {
 	case *ast.PrintStmt:
 		c.printStmt(s)
 	case *ast.InputStmt:
+		c.qbInt(s.File) // INPUT # (P4c J2)
 		if s.Prompt != nil {
 			c.expr(s.Prompt)
 		}
@@ -202,6 +203,7 @@ func (c *checker) fieldTarget(x ast.Expr, what string) {
 
 // lineInput checks Line Input; the target must be a String (WB2104).
 func (c *checker) lineInput(s *ast.LineInputStmt) {
+	c.qbInt(s.File) // LINE INPUT # (P4c J2)
 	if s.Prompt != nil {
 		c.expr(s.Prompt)
 	}

@@ -1,0 +1,119 @@
+File @1:1-29:1 dialect=qb
+  Body:
+    OpenStmt @3:1-3:30 mode=2
+      Name:
+        StringLit @3:6-3:13 value="a.txt"
+      Number:
+        IntLit @3:29-3:30 value=1 text="1"
+    OpenStmt @4:1-4:23 mode=1
+      Name:
+        Ident @4:6-4:8 name="f" suffix=$
+      Number:
+        IntLit @4:22-4:23 value=2 text="2"
+    OpenStmt @5:1-5:27 mode=3
+      Name:
+        StringLit @5:6-5:9 value="b"
+      Number:
+        Ident @5:25-5:27 name="n" suffix=%
+    PrintStmt @6:1-6:21
+      File:
+        IntLit @6:8-6:9 value=1 text="1"
+      Items:
+        PrintItem @6:11-6:15 sep=,
+          Value:
+            StringLit @6:11-6:14 value="x"
+        PrintItem @6:16-6:18 sep=;
+          Value:
+            IntLit @6:16-6:17 value=1 text="1"
+        PrintItem @6:19-6:21 sep=;
+          Value:
+            IntLit @6:19-6:20 value=2 text="2"
+    PrintStmt @7:1-7:24
+      File:
+        IntLit @7:8-7:9 value=1 text="1"
+      Using:
+        StringLit @7:17-7:21 value="##"
+      Items:
+        PrintItem @7:23-7:24
+          Value:
+            IntLit @7:23-7:24 value=5 text="5"
+    PrintStmt @8:1-8:10
+      File:
+        IntLit @8:8-8:9 value=1 text="1"
+    WriteStmt @9:1-9:16
+      File:
+        IntLit @9:8-9:9 value=1 text="1"
+      Items:
+        Ident @9:11-9:12 name="a"
+        Ident @9:14-9:16 name="b" suffix=$
+    WriteStmt @10:1-10:11
+      File:
+        IntLit @10:7-10:8 value=1 text="1"
+      Items:
+        IntLit @10:10-10:11 value=3 text="3"
+    InputStmt @11:1-11:16
+      File:
+        IntLit @11:8-11:9 value=2 text="2"
+      Targets:
+        Ident @11:11-11:12 name="a"
+        Ident @11:14-11:16 name="b" suffix=$
+    LineInputStmt @12:1-12:18
+      File:
+        IntLit @12:13-12:14 value=2 text="2"
+      Target:
+        Ident @12:16-12:18 name="l" suffix=$
+    CloseStmt @13:1-13:6
+    CloseStmt @14:1-14:12
+      Numbers:
+        IntLit @14:8-14:9 value=1 text="1"
+        IntLit @14:11-14:12 value=2 text="2"
+    CloseStmt @15:1-15:8
+      Numbers:
+        IntLit @15:7-15:8 value=3 text="3"
+    KillStmt @16:1-16:13
+      Name:
+        StringLit @16:6-16:13 value="a.txt"
+    AssignStmt @17:1-17:31 op=assign
+      Target:
+        Ident @17:1-17:2 name="x"
+      Value:
+        BinaryExpr @17:5-17:31 op=add
+          X:
+            BinaryExpr @17:5-17:20 op=add
+              X:
+                CallExpr @17:5-17:11
+                  Fun:
+                    Ident @17:5-17:8 name="EOF"
+                  Args:
+                    IntLit @17:9-17:10 value=2 text="2"
+              Y:
+                CallExpr @17:14-17:20
+                  Fun:
+                    Ident @17:14-17:17 name="LOF"
+                  Args:
+                    IntLit @17:18-17:19 value=2 text="2"
+          Y:
+            Ident @17:23-17:31 name="FREEFILE"
+    BadStmt @18:1-18:26
+    BadStmt @19:1-19:26
+    BadStmt @20:1-20:37
+    BadStmt @21:1-21:32
+    BadStmt @22:1-22:35
+    BadStmt @23:1-23:18
+    BadStmt @24:1-24:30
+    BadStmt @25:1-25:11
+    BadStmt @26:1-26:13
+    BadStmt @27:1-27:14
+    BadStmt @28:1-28:27
+Diagnostics:
+  WB4102 @18:1 'FOR RANDOM' is not supported in QB mode; open text files FOR INPUT, OUTPUT or APPEND
+  WB4102 @19:1 'FOR BINARY' is not supported in QB mode; open text files FOR INPUT, OUTPUT or APPEND
+  WB4102 @20:1 'ACCESS' is not supported in QB mode; open text files FOR INPUT, OUTPUT or APPEND
+  WB4102 @21:1 'SHARED' is not supported in QB mode; open text files FOR INPUT, OUTPUT or APPEND
+  WB4102 @22:1 'LEN =' is not supported in QB mode; open text files FOR INPUT, OUTPUT or APPEND
+  WB4102 @23:1 'OPEN mode, #n, name' is not supported in QB mode; open text files FOR INPUT, OUTPUT or APPEND
+  WB4102 @24:1 'OPEN "COM1:"' is not supported in QB mode; open text files FOR INPUT, OUTPUT or APPEND
+  WB4102 @25:1 'KILL "a:b"' is not supported in QB mode; open text files FOR INPUT, OUTPUT or APPEND
+  WB4102 @26:1 'GET' is not supported in QB mode; open text files FOR INPUT, OUTPUT or APPEND
+  WB4102 @27:1 'LSET' is not supported in QB mode; open text files FOR INPUT, OUTPUT or APPEND
+  WB1010 @28:14 Expected INPUT, OUTPUT or APPEND, found 'READING'

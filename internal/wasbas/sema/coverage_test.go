@@ -24,13 +24,8 @@ func needsExpect(code diag.Code) bool {
 	return false
 }
 
-// pending lists the P4c codes whose sema expectations arrive with later tasks
-// (P4b Part 0 section 10.1): F2 removes WB4105, and J2 removes WB4102 and
-// deletes the set.
-var pending = map[diag.Code]bool{"WB4102": true}
-
 // TestCoverage requires every WB1-WB4 catalog code to appear in an expectation
-// of some testdata/sema program (Part 0 section 8.2), except the pending ones.
+// of some testdata/sema program (Part 0 section 8.2).
 func TestCoverage(t *testing.T) {
 	seen := map[diag.Code]bool{}
 	for _, path := range expectFiles(t) {
@@ -44,7 +39,7 @@ func TestCoverage(t *testing.T) {
 	}
 	var missing []string
 	for _, e := range diag.Catalog {
-		if needsExpect(e.Code) && !seen[e.Code] && !pending[e.Code] {
+		if needsExpect(e.Code) && !seen[e.Code] {
 			missing = append(missing, string(e.Code))
 		}
 	}

@@ -18,6 +18,7 @@ type Word struct{ Code, Feature string }
 // P4b rejects (CR-A14).
 const (
 	hardware = "WB4101"
+	files    = "WB4102"
 	dos      = "WB4103"
 	events   = "WB4104"
 	screen   = "WB4105"
@@ -64,14 +65,16 @@ func init() {
 	statements["put("] = Word{screen, "PUT (graphics)"}
 	add(names, screen, "PMAP")
 
-	add(statements, later, "OPEN", "CLOSE", "KILL", "GET", "PUT", "FIELD", "LSET", "RSET", "SEEK", "LOCK", "UNLOCK")
+	// The file forms of P4c that WasBas does not support (WB4102); OPEN, CLOSE
+	// and KILL are parser statements (P4c J2).
+	add(statements, files, "GET", "PUT", "FIELD", "LSET", "RSET", "SEEK", "LOCK", "UNLOCK")
 	add(statements, later, "SOUND", "PLAY")
-	// "WRITE#1" lexes as the name WRITE with the suffix '#'; so do the other file words.
-	for _, w := range []string{"CLOSE", "GET", "PUT", "FIELD", "SEEK", "LOCK", "UNLOCK", "WRITE"} {
-		statements[strings.ToLower(w)+"#"] = Word{later, w + " #"}
+	// "GET#1" lexes as the name GET with the suffix '#'; so do the other file
+	// words. CLOSE# and WRITE# are parser statements.
+	for _, w := range []string{"GET", "PUT", "FIELD", "SEEK", "LOCK", "UNLOCK"} {
+		statements[strings.ToLower(w)+"#"] = Word{files, w + " #"}
 	}
-	add(names, later, "EOF", "LOF", "FREEFILE", "LOC", "MKI$", "MKL$", "MKS$", "MKD$",
-		"CVI", "CVL", "CVS", "CVD")
+	add(names, files, "LOC", "MKI$", "MKL$", "MKS$", "MKD$", "CVI", "CVL", "CVS", "CVD")
 }
 
 // add enters each feature under its lower-case spelling.
@@ -101,5 +104,6 @@ func Statements() []string {
 	out := []string{"resume", "error", "defint", "deflng", "defsng", "defdbl", "defstr", "def", "declare",
 		"common", "swap", "mid$", "write", "system", "key"}
 	out = append(out, "screen", "pset", "preset", "circle", "paint", "draw", "palette") // P4c F2
+	out = append(out, "open", "close", "kill")
 	return out
 }

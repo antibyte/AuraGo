@@ -45,7 +45,7 @@ func (c *checker) qbStmt(s ast.Stmt) bool {
 	case *ast.MidAssignStmt:
 		c.midAssign(s)
 	case *ast.WriteStmt:
-		// File is nil in P4b; J2 checks WRITE #.
+		c.qbInt(s.File)
 		for _, x := range s.Items {
 			c.printItem(x)
 		}
@@ -192,9 +192,11 @@ func (c *checker) printItem(x ast.Expr) {
 	}
 }
 
-// printUsing types the PRINT USING format as String (B.4). The items are
-// checked by printStmt as for every Print. PRINT # (File) is J2's.
+// printUsing converts the PRINT # file number to Integer (P4c J2) and types
+// the PRINT USING format as String (B.4). The items are checked by printStmt
+// as for every Print.
 func (c *checker) printUsing(s *ast.PrintStmt) {
+	c.qbInt(s.File)
 	if s.Using == nil {
 		return
 	}

@@ -103,6 +103,28 @@ type QBCallStmt struct {
 	Args   []Expr
 }
 
+// OpenStmt is OPEN name FOR mode AS [#]number (QB, P4c J2). Mode is the
+// wb_io.open mode: 1 INPUT, 2 OUTPUT, 3 APPEND.
+type OpenStmt struct {
+	Base
+	Name   Expr
+	Mode   int
+	Number Expr
+}
+
+// CloseStmt is CLOSE [[#]n {, [#]n}] (QB, P4c J2). No Numbers closes every
+// file.
+type CloseStmt struct {
+	Base
+	Numbers []Expr
+}
+
+// KillStmt is KILL name (QB, P4c J2).
+type KillStmt struct {
+	Base
+	Name Expr
+}
+
 // QBNeed bits of File.QBNeeds (P4c): QBNeedScreen for SCREEN, PSET, PRESET,
 // graphics LINE, CIRCLE, PAINT, DRAW, PALETTE and POINT; QBNeedSound for
 // SOUND and PLAY.
@@ -136,6 +158,12 @@ func (*MidAssignStmt) stmtNode() {}
 func (*WriteStmt) stmtNode() {}
 
 func (*QBCallStmt) stmtNode() {}
+
+func (*OpenStmt) stmtNode() {}
+
+func (*CloseStmt) stmtNode() {}
+
+func (*KillStmt) stmtNode() {}
 
 // inspectQB visits the children of the QB nodes in declaration order.
 func inspectQB(n Node, f func(Node) bool) {
@@ -171,6 +199,13 @@ func inspectQB(n Node, f func(Node) bool) {
 		each(n.Items, f)
 	case *QBCallStmt:
 		each(n.Args, f)
+	case *OpenStmt:
+		Inspect(n.Name, f)
+		Inspect(n.Number, f)
+	case *CloseStmt:
+		each(n.Numbers, f)
+	case *KillStmt:
+		Inspect(n.Name, f)
 	}
 }
 

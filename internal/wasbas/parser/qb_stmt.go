@@ -408,11 +408,26 @@ func (p *parser) parsePrintUsing(t lexer.Token, s *ast.PrintStmt) ast.Stmt {
 	return s
 }
 
-// fileStmt rejects PRINT #, INPUT #, WRITE # and LINE INPUT # until P4c
-// (§4.10). t is the statement's first token; the current token is the HASH.
+// fileStmt parses the file forms PRINT #, INPUT #, LINE INPUT # and WRITE #
+// (P4c J2, J.12; the forms are in qb_files.go): the number and its comma,
+// then the rest of the form. t is the statement's first token; the current
+// token is the HASH, or the number after the word WRITE#. feature names the
+// form.
 func (p *parser) fileStmt(t lexer.Token, feature string) ast.Stmt {
-	p.errorAt(t.Span, "WB4001", "feature", feature)
-	return p.skipBad(t)
+	p.got(lexer.HASH)
+	file := p.parseExpr()
+	if _, ok := p.expect(lexer.COMMA, "','"); !ok {
+		return p.skipBad(t)
+	}
+	switch feature {
+	case "PRINT #":
+		return p.printRest(t, &ast.PrintStmt{File: file})
+	case "INPUT #":
+		return p.fileInput(t, file)
+	case "LINE INPUT #":
+		return p.fileLineInput(t, file)
+	}
+	return p.fileWrite(t, file)
 }
 
 // lineGraphics parses QB LINE graphics (§4.8, P4c F2). t is LINE.
