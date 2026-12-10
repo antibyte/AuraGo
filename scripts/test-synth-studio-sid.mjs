@@ -2069,12 +2069,30 @@ async function p4Wiring() {
     p4Assert.ok(panel.includes('SynthStudioSidPlayer'), 'the panel creates the Player (plan 2b hook, plan 0 g)');
 }
 
+async function p4I18nKeys() {
+    const src = ['ui/js/desktop/apps/synth-studio-sid-library.js', 'ui/js/desktop/apps/synth-studio-sid-player.js']
+        .map((f) => p4Fs.readFileSync(f, 'utf8')).join('\n');
+    const keys = [...new Set([...src.matchAll(/'(sd_pl_[a-z0-9_]+)'/g)].map((m) => m[1]))].sort();
+    p4Assert.equal(keys.length, 66, 'player i18n keys: ' + keys.join(','));
+    const holes = (s) => (String(s).match(/\{[a-z]+\}/g) || []).sort().join();
+    const en = JSON.parse(p4Fs.readFileSync('ui/lang/desktop/en.json', 'utf8'));
+    for (const lang of ['cs', 'da', 'de', 'el', 'en', 'es', 'fr', 'hi', 'it', 'ja', 'nl', 'no', 'pl', 'pt', 'sv', 'zh']) {
+        const words = JSON.parse(p4Fs.readFileSync('ui/lang/desktop/' + lang + '.json', 'utf8'));
+        for (const k of keys) {
+            const text = String(words['synthStudio.' + k] || '');
+            p4Assert.ok(text.trim(), lang + ' lacks synthStudio.' + k);
+            p4Assert.equal(holes(text), holes(en['synthStudio.' + k]), lang + ' placeholders of ' + k);
+        }
+    }
+}
+
 async function p4Player() {
     await p4LibraryHelpers();
     await p4FilesContract();
     await p4EngineMd5();
     await p4PlayerHelpers();
     await p4Wiring();
+    await p4I18nKeys();
     // p4 checks end
 }
 
