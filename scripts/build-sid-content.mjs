@@ -220,7 +220,8 @@ function offlineDocuments(hvsc) {
 }
 
 function releaseOf(text) {
-  const m = /HVSC[^\n#]{0,24}#\s*(\d{2,3})\b/.exec(text.slice(0, 4096));
+  const head = text.slice(0, 4096);
+  const m = /HVSC[^\n#]{0,24}#\s*(\d{2,3})\b/.exec(head) || /\bSTIL v(\d{2,3})\b/.exec(head);
   return m ? '#' + m[1] : null;
 }
 
