@@ -1991,3 +1991,62 @@ The browser check (≥ 50 fps in the HUD) could not run during planning, because
   - the eight demos in the browser at ≥ 50 fps;
   - the IDE and handbook checks of L3;
   - the save checks of Part K (counter, reopen, QB append).
+
+## 22. P4c execution (2026-12-10)
+
+- **Execution.** The 17 tasks ran on local main as commits ff6cba76a..b4b5c8771.
+  - A script applied each task from the final plans with the dry-run applier, ran its generator steps and its own commit block, and ran detect-changes first.
+  - Impact ran for every task before the first edit: 106 calls.
+  - 13 came back HIGH or CRITICAL. All are WasBas symbols or ambiguous name matches across the repo: runModule, ParseFile, ProgramContext, LowerContext, NewMachine, checkRunnerMessage, and print, Load, runCase, requestFrame, renderNow and shoot.
+  - detect-changes was PARTIAL throughout. The causes are foreign dirty files of other sessions (`.cursor` hooks, the theme-fx bundle) and an index 199 commits old.
+- **Comparison with the dry replay** (file blobs):
+
+  | Batch | Files that match |
+  |---|---|
+  | 8 | 41 of 41 |
+  | 9 | 46 of 46 |
+  | 10 | 62 of 62 |
+  | 11 | 77 of 77 |
+  | 12 | 88 of 88 |
+  | 13 | 75 of 77 |
+
+  The two exceptions in batch 13 are the PDF bytes and `pdf.sha256` in `build.json`. Both trees have 1034 pages and the same inputHash.
+- **Final checks on main.** All green:
+  - gofmt;
+  - `--check`, and the four manual tests;
+  - every wasbas package and `cmd/wasbas-dev`;
+  - the server, ui guards and agent manual;
+  - npm: runtime unit 48, runner unit 30, editor unit 25, and 431 cases, 2659 runs and 27 demos.
+- **Reviews.** Batches 9, 10 and 13 each had a combined review (test-agent). J0, J1, K1 and K2 had a security review (security-agent).
+  - Nothing was Critical.
+  - The security review found nothing Critical or High, which meets §2 P4c exit 6.
+  - Go and Node agreed on every probe. All eight demos ran 60–90 frames and long virtual runs without an error.
+- **Fixes:**
+  - **d61c231e3 (batch 9, Important).** An explicit or computed colour -1 in PSET, PRESET, LINE, CIRCLE or PAINT counted as "omitted" and drew in the default colour, instead of raising error 5 (§F.2).
+    - Omitted colours are now flag bits: PSET 4, LINE 8, CIRCLE 16, PAINT 2 and 4.
+    - A new `__QbInkArg` checks the colour.
+    - The PSET hot path is unchanged.
+    - New case `qb_gfx_colour_errors`. It prints 0 everywhere on the old build and 5 where expected on the new build.
+  - **f58e7ddf5 (security, Medium).** `run()` in `wasbas-run.js` read the project root after the build. If the user opened another project during a build, the run used that project's store and assets. The root is now captured before the build. A runner unit check fails without the fix.
+  - **efcfdbedd (batch 13, Minor).** The `#` of file numbers was marked invalid in QB files. It is now punctuation in QB files only. The editor unit test checks it, and checks that `WAIT` and `KILL` are not keywords in a default file.
+
+  After the fixes: npm 432 cases, 2665 runs and 27 demos; runner unit 31; every other check above is unchanged and green.
+- **Not fixed (follow-up candidates):**
+  - **Sentinels.**
+    - `LOCATE 0, n` and `CLS -1` in graphics modes are accepted (the console-consistent sentinels of CR-C5).
+    - Graphics statements bound their loops by the arguments and not by the screen. A `CIRCLE` with radius 2,000,000 uses up the step budget.
+  - **Storage keys and names.**
+    - A data key with a lone surrogate collides with U+FFFD on save.
+    - A reserved name with an extension, such as `nul.txt`, passes the save-root check. There is no escape and no device write.
+  - **Store mirroring.**
+    - An unsaved kept copy is dropped when another project runs.
+    - The store is mirrored only at yields and at exit.
+  - **File statements.**
+    - LINE INPUT # also drops a CR at the end of the file with no LF after it. QBasic treats a lone CR as a line end.
+    - `PRINT #n` and `WRITE #n` without a comma give WB1010.
+    - INPUT # of text into a numeric variable gives 0.
+  - **Other.**
+    - `Close#1` is highlighted as a name.
+    - Rain Pond may show a one-frame glitch after a +/- toggle.
+    - The parser gap of §21.8.
+- **Not pushed** (§19 rule: push only on the user's yes). Not deployed.
