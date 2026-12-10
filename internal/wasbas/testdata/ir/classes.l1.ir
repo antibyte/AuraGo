@@ -44,145 +44,122 @@ stmt #15 = main.bas:35:1-35:31
 
 func @$main() -> () kind=main
 b0():
-  v0: ref $C_Animal = const.null $C_Animal
-  global.set @g_a, v0
-  v1: ref $Object = const.null $Object
-  global.set @g_n, v1
-  v2: ref $C_Cat = const.null $C_Cat
-  global.set @g_c, v2
-  v3: ref $C_Dog = const.null $C_Dog
-  global.set @g_d, v3
   stmt #4
-  v4: ref $C_Dog = call @$new_C_Dog()
-  call @Dog.New(v4)
-  v5: ref $C_Animal = ref.cast $C_Animal v4
-  global.set @g_a, v5
+  v0: ref $C_Dog = call @$new_C_Dog()
+  call @Dog.New(v0)
+  v1: ref $C_Animal = ref.cast $C_Animal v0
   stmt #5
-  v6: ref $C_Animal = global.get @g_a
-  v7: ref $Object = ref.cast $Object v6
-  global.set @g_n, v7
+  v2: ref $Object = ref.cast $Object v1
   stmt #6
-  v8: ref $C_Animal = global.get @g_a
-  v9: i32 = const.i32 6
-  check.null v8, v9
-  v10: ref $str = call @$virt_Animal.Noise(v8)
-  v11: ref $str = const.str #0
-  v12: ref $str = call @$rt_str_concat(v10, v11)
-  v13: ref $Object = global.get @g_n
-  v14: i32 = const.i32 6
-  check.null v13, v14
-  v15: ref $str = call @$iface_INamed.Name(v13)
-  v16: ref $str = call @$rt_str_concat(v12, v15)
-  call.host wb.print_str(v16)
-  v17: ref $str = const.str #1
-  call.host wb.print_str(v17)
+  v3: i32 = const.i32 6
+  check.null v1, v3
+  v4: ref $str = call @$virt_Animal.Noise(v1)
+  v5: ref $str = const.str #0
+  v6: ref $str = call @$rt_str_concat(v4, v5)
+  v7: i32 = const.i32 6
+  check.null v2, v7
+  v8: ref $str = call @$iface_INamed.Name(v2)
+  v9: ref $str = call @$rt_str_concat(v6, v8)
+  call.host wb.print_str(v9)
+  v10: ref $str = const.str #1
+  call.host wb.print_str(v10)
   stmt #7
-  v18: ref $C_Animal = global.get @g_a
-  v19: i32 = const.i32 0
-  v20: i32 = test.null v18
-  if v20 then b4(v19) else b3()
+  v11: i32 = const.i32 0
+  v12: i32 = test.null v1
+  if v12 then b4(v11) else b3()
 b1():
   stmt #9
-  v21: ref $C_Animal = global.get @g_a
-  v22: i32 = const.i32 0
-  v23: i32 = test.null v21
-  if v23 then b8(v22) else b7()
+  v13: i32 = const.i32 0
+  v14: i32 = test.null v1
+  if v14 then b8(v13) else b7()
 b2():
   stmt #8
-  v24: ref $str = const.str #2
+  v15: ref $str = const.str #2
+  call.host wb.print_str(v15)
+  v16: ref $str = const.str #1
+  call.host wb.print_str(v16)
+  jump b1()
+b3():
+  v17: i32 = struct.get $Object.cid v1
+  v18: i32 = const.i32 1
+  v19: i32 = eq v17, v18
+  v20: i32 = neg v19
+  jump b4(v20)
+b4(v21: i32):
+  if v21 then b2() else b1()
+b5():
+  stmt #11
+  v22: ref $C_Cat = const.null $C_Cat
+  v23: i32 = test.null v1
+  if v23 then b9() else b11()
+b6():
+  stmt #10
+  v24: ref $str = const.str #3
   call.host wb.print_str(v24)
   v25: ref $str = const.str #1
   call.host wb.print_str(v25)
-  jump b1()
-b3():
-  v26: i32 = struct.get $Object.cid v18
-  v27: i32 = const.i32 1
-  v28: i32 = eq v26, v27
-  v29: i32 = neg v28
-  jump b4(v29)
-b4(v30: i32):
-  if v30 then b2() else b1()
-b5():
-  stmt #11
-  v31: ref $C_Animal = global.get @g_a
-  v32: ref $C_Cat = const.null $C_Cat
-  v33: i32 = test.null v31
-  if v33 then b9() else b11()
-b6():
-  stmt #10
-  v34: ref $str = const.str #3
-  call.host wb.print_str(v34)
-  v35: ref $str = const.str #1
-  call.host wb.print_str(v35)
   jump b5()
 b7():
-  v36: i32 = struct.get $Object.cid v21
-  v37: i32 = call @$isa_INamed(v36)
-  v38: i32 = neg v37
-  jump b8(v38)
-b8(v39: i32):
-  if v39 then b6() else b5()
+  v26: i32 = struct.get $Object.cid v1
+  v27: i32 = call @$isa_INamed(v26)
+  v28: i32 = neg v27
+  jump b8(v28)
+b8(v29: i32):
+  if v29 then b6() else b5()
 b9():
-  v40: ref $C_Cat = ref.cast $C_Cat v31
-  jump b10(v40)
-b10(v41: ref $C_Cat):
-  global.set @g_c, v41
+  v30: ref $C_Cat = ref.cast $C_Cat v1
+  jump b10(v30)
+b10(v31: ref $C_Cat):
   stmt #12
-  v42: ref $str = const.str #4
-  v43: ref $C_Cat = global.get @g_c
-  v44: ref $Object = const.null $Object
-  v45: i32 = ref.eq v43, v44
-  v46: i32 = neg v45
-  v47: ref $str = call @$rt_str_bool(v46)
-  v48: ref $str = call @$rt_str_concat(v42, v47)
-  call.host wb.print_str(v48)
-  v49: ref $str = const.str #1
-  call.host wb.print_str(v49)
+  v32: ref $str = const.str #4
+  v33: ref $Object = const.null $Object
+  v34: i32 = ref.eq v31, v33
+  v35: i32 = neg v34
+  v36: ref $str = call @$rt_str_bool(v35)
+  v37: ref $str = call @$rt_str_concat(v32, v36)
+  call.host wb.print_str(v37)
+  v38: ref $str = const.str #1
+  call.host wb.print_str(v38)
   stmt #13
-  v50: ref $C_Animal = global.get @g_a
-  v51: i32 = test.null v50
-  if v51 then b12() else b14()
+  v39: i32 = test.null v1
+  if v39 then b12() else b14()
 b11():
-  v52: i32 = struct.get $Object.cid v31
-  v53: i32 = const.i32 2
-  v54: i32 = eq v52, v53
-  if v54 then b9() else b10(v32)
+  v40: i32 = struct.get $Object.cid v1
+  v41: i32 = const.i32 2
+  v42: i32 = eq v40, v41
+  if v42 then b9() else b10(v22)
 b12():
-  v55: ref $C_Dog = ref.cast $C_Dog v50
-  global.set @g_d, v55
+  v43: ref $C_Dog = ref.cast $C_Dog v1
   stmt #14
-  v56: ref $C_Dog = global.get @g_d
-  v57: i32 = const.i32 14
-  check.null v56, v57
-  v58: i32 = const.i32 4
-  struct.set $C_Animal.Legs v56, v58
+  v44: i32 = const.i32 14
+  check.null v43, v44
+  v45: i32 = const.i32 4
+  struct.set $C_Animal.Legs v43, v45
   stmt #15
-  v59: ref $C_Dog = global.get @g_d
-  v60: i32 = const.i32 15
-  check.null v59, v60
-  v61: ref $str = call @Dog.Noise(v59)
-  v62: ref $str = const.str #0
-  v63: ref $str = call @$rt_str_concat(v61, v62)
-  v64: ref $C_Animal = global.get @g_a
-  v65: i32 = const.i32 15
-  check.null v64, v65
-  v66: i32 = struct.get $C_Animal.Legs v64
-  v67: ref $str = call @$rt_str_i32(v66)
-  v68: ref $str = call @$rt_str_concat(v63, v67)
-  call.host wb.print_str(v68)
-  v69: ref $str = const.str #1
-  call.host wb.print_str(v69)
+  v46: i32 = const.i32 15
+  check.null v43, v46
+  v47: ref $str = call @Dog.Noise(v43)
+  v48: ref $str = const.str #0
+  v49: ref $str = call @$rt_str_concat(v47, v48)
+  v50: i32 = const.i32 15
+  check.null v1, v50
+  v51: i32 = struct.get $C_Animal.Legs v1
+  v52: ref $str = call @$rt_str_i32(v51)
+  v53: ref $str = call @$rt_str_concat(v49, v52)
+  call.host wb.print_str(v53)
+  v54: ref $str = const.str #1
+  call.host wb.print_str(v54)
   return
 b13():
-  v70: i32 = const.i32 13
-  v71: i32 = const.i32 13
-  raise v70, v71
+  v55: i32 = const.i32 13
+  v56: i32 = const.i32 13
+  raise v55, v56
   unreachable
 b14():
-  v72: i32 = struct.get $Object.cid v50
-  v73: i32 = const.i32 1
-  v74: i32 = eq v72, v73
-  if v74 then b12() else b13()
+  v57: i32 = struct.get $Object.cid v1
+  v58: i32 = const.i32 1
+  v59: i32 = eq v57, v58
+  if v59 then b12() else b13()
 
 func @Animal.Noise(ref $C_Animal) -> (ref $str) kind=user
 b0(v0: ref $C_Animal):
