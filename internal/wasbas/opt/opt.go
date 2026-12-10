@@ -1,6 +1,7 @@
-// Package opt turns WasBas IR L0 into L1: constant folding, copy propagation,
-// dead-code elimination and CFG simplification. Every pass keeps the exact
-// semantics of Part 0 §4.8, including statement marks and checks that can raise.
+// Package opt turns WasBas IR L0 into L1. registry.go holds the pass table, the pass sets of
+// the profiles and the --passes grammar; this file runs the pipeline of P5 Part 0 P5-7. Every
+// pass keeps the exact semantics of Part 0 §4.8, including statement marks and checks that
+// can raise.
 package opt
 
 import (
@@ -8,24 +9,34 @@ import (
 	"errors"
 	"fmt"
 
+	"aurago/internal/wasbas/analysis"
 	"aurago/internal/wasbas/ir"
 )
 
-// Options select the passes.
-type Options struct{ ConstFold, CopyProp, DCE, SimplifyCFG bool }
+// passCtx is what a pass sees besides the function.
+type passCtx struct {
+	ctx context.Context
+	m   *ir.Module
+	o   Options
+	eff *analysis.Effects // nil until effects() is called; reset before every pass run
+}
 
-// DefaultOptions enables every pass.
-func DefaultOptions() Options {
-	return Options{ConstFold: true, CopyProp: true, DCE: true, SimplifyCFG: true}
+// effects returns analysis.Analyze(pc.m), computed once per pass run.
+func (pc *passCtx) effects() *analysis.Effects {
+	if pc.eff == nil {
+		pc.eff = analysis.Analyze(pc.m)
+	}
+	return pc.eff
 }
 
 type pass struct {
-	name string
-	on   bool
-	run  func(f *ir.Func) bool
+	name   string
+	on     bool
+	run    func(pc *passCtx, f *ir.Func) bool // per function with blocks, in m.Funcs order
+	module func(pc *passCtx) bool             // whole-module pass (inline); run is nil then
 }
 
-// maxRounds bounds the pipeline; programs usually reach the fixed point in two rounds.
+// maxRounds bounds a fixpoint loop; programs usually reach the fixed point in two rounds.
 const maxRounds = 8
 
 // Run turns L0 into L1 in place (m.Level = L1) and verifies after each pass.
@@ -35,7 +46,7 @@ func Run(m *ir.Module, o Options) error {
 }
 
 // RunContext is Run with cooperative cancellation: it looks at ctx before every
-// round of the fixpoint loop, every pass and every function, and returns ctx.Err()
+// round of a fixpoint loop, every pass and every function, and returns ctx.Err()
 // (context.Canceled or context.DeadlineExceeded) once ctx has ended. The module is
 // then partly optimized and must be discarded.
 func RunContext(ctx context.Context, m *ir.Module, o Options) error {
@@ -46,53 +57,127 @@ func RunContext(ctx context.Context, m *ir.Module, o Options) error {
 		return errors.New("opt: L2 modules cannot be optimized")
 	}
 	m.Level = ir.L1
-	passes := []pass{
-		{"constfold", o.ConstFold, constFold},
-		{"copyprop", o.CopyProp, copyProp},
-		{"dce", o.DCE, dce},
-		{"simplifycfg", o.SimplifyCFG, simplifyCFG},
+	_, err := pipeline(ctx, m, o)
+	return err
+}
+
+// pipeline runs the passes in the order of P5-7. Round 0 runs promote and inline once. The
+// fixpoint loop follows, then strbuild and unroll once (late). The fixpoint loop runs again
+// when a late pass changed the module. pipeline returns the largest number of rounds a
+// fixpoint loop ran.
+func pipeline(ctx context.Context, m *ir.Module, o Options) (int, error) {
+	pc := &passCtx{ctx: ctx, m: m, o: o}
+	early := []pass{
+		{name: "promote", on: o.Promote, run: promote},
+		{name: "inline", on: o.Inline, module: inline},
 	}
+	fix := []pass{
+		{name: "sccp", on: o.SCCP, run: sccp},
+		{name: "constfold", on: o.ConstFold, run: func(_ *passCtx, f *ir.Func) bool { return constFold(f) }},
+		{name: "copyprop", on: o.CopyProp, run: func(_ *passCtx, f *ir.Func) bool { return copyProp(f) }},
+		{name: "gvn", on: o.GVN, run: gvn},
+		{name: "licm", on: o.LICM, run: licm},
+		{name: "range", on: o.Range, run: rangeChecks},
+		{name: "dce", on: o.DCE, run: func(_ *passCtx, f *ir.Func) bool { return dce(f) }},
+		{name: "simplifycfg", on: o.SimplifyCFG, run: func(_ *passCtx, f *ir.Func) bool { return simplifyCFG(f) }},
+	}
+	late := []pass{
+		{name: "strbuild", on: o.StrBuild, run: strBuild},
+		{name: "unroll", on: o.Unroll, run: unroll},
+	}
+	if _, err := runOnce(pc, early); err != nil {
+		return 0, err
+	}
+	rounds, err := fixpoint(pc, fix, true)
+	if err != nil {
+		return rounds, err
+	}
+	changed, err := runOnce(pc, late)
+	if err != nil || !changed {
+		return rounds, err
+	}
+	again, err := fixpoint(pc, fix, false)
+	return max(rounds, again), err
+}
+
+// fixpoint runs the passes of fix in rounds until a round changes nothing, at most maxRounds
+// rounds, and returns the number of rounds it ran. first marks the first fixpoint loop of the
+// pipeline: its round 0 verifies after every enabled pass, as P1 did.
+func fixpoint(pc *passCtx, fix []pass, first bool) (int, error) {
 	for round := 0; round < maxRounds; round++ {
-		if err := ctx.Err(); err != nil {
-			return err
+		if err := pc.ctx.Err(); err != nil {
+			return round, err
 		}
 		changed := false
-		for _, p := range passes {
-			if !p.on {
-				continue
-			}
-			if err := ctx.Err(); err != nil {
-				return err
-			}
-			c, err := runPass(ctx, m, p)
+		for _, p := range fix {
+			c, err := runStep(pc, p, first && round == 0)
 			if err != nil {
-				return err
-			}
-			if c || round == 0 {
-				if verr := ir.Verify(m); verr != nil {
-					return fmt.Errorf("%s: %v", p.name, verr)
-				}
+				return round + 1, err
 			}
 			changed = changed || c
 		}
 		if !changed {
-			break
+			return round + 1, nil
 		}
 	}
-	return nil
+	return maxRounds, nil
 }
 
-func runPass(ctx context.Context, m *ir.Module, p pass) (changed bool, err error) {
+// runOnce runs each pass of ps once and reports whether any of them changed the module.
+func runOnce(pc *passCtx, ps []pass) (bool, error) {
+	changed := false
+	for _, p := range ps {
+		c, err := runStep(pc, p, false)
+		if err != nil {
+			return changed, err
+		}
+		changed = changed || c
+	}
+	return changed, nil
+}
+
+// runStep runs p when it is on. It verifies the module when the pass changed it, and also when
+// always is set.
+func runStep(pc *passCtx, p pass, always bool) (bool, error) {
+	if !p.on {
+		return false, nil
+	}
+	if err := pc.ctx.Err(); err != nil {
+		return false, err
+	}
+	c, err := runPass(pc, p)
+	if err != nil {
+		return c, err
+	}
+	if c || always {
+		if verr := ir.Verify(pc.m); verr != nil {
+			return c, fmt.Errorf("%s: %v", p.name, verr)
+		}
+	}
+	return c, nil
+}
+
+// runPass runs p once over the module.
+//
+// A per-function pass sees the functions that have blocks, in m.Funcs order, and ctx is checked
+// before each of them. A module pass is called once, and ctx is checked after it. Effects are
+// recomputed for every run. A panic becomes "<pass>: internal error: <panic>".
+func runPass(pc *passCtx, p pass) (changed bool, err error) {
 	defer func() {
 		if r := recover(); r != nil {
 			err = fmt.Errorf("%s: internal error: %v", p.name, r)
 		}
 	}()
-	for _, f := range m.Funcs {
-		if cerr := ctx.Err(); cerr != nil {
+	pc.eff = nil
+	if p.module != nil {
+		changed = p.module(pc)
+		return changed, pc.ctx.Err()
+	}
+	for _, f := range pc.m.Funcs {
+		if cerr := pc.ctx.Err(); cerr != nil {
 			return changed, cerr
 		}
-		if len(f.Blocks) > 0 && p.run(f) {
+		if len(f.Blocks) > 0 && p.run(pc, f) {
 			changed = true
 		}
 	}
