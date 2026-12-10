@@ -314,6 +314,7 @@ costs the effect, not the game: run the linter.
   `py -3.13 scripts/build-aura-saga-art.py gen <story> [ids] [--force [ids]]` (one image per Codex call, four at a time,
   reuses raws that exist), `... build <story>` (crop, scale, clean alpha, encode WebP, check everything before writing),
   `... contact <story>` (contact sheets in `contact/`).
+- Codex often places the figure at a different x in the cells of a sheet, which makes idle figures hop. `"align": "feet"` on a sheet lines the frames up by the centre of the figure's lowest band (the feet) before cropping; use it for standing people, not for things that move on purpose (boats rocking, wheels, flames).
 - Water level: draw it into the picture and use a variant picture per level (the probe's `ufer` and `ufer_flut`); the
   waterline fx (`type: "waterline"` in story.json `fx`, conventionally named `pegel`, bound to a meter) is for places without a picture (lint warns about it on a place or variant that has one). It is a stage fx, not an effect.
 - Judge the contact sheets before building: no people on place pictures, nothing the player can take, no text or logos,

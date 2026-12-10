@@ -31,12 +31,12 @@
       "sourceSha256": "4656a5234e36c5ec944741047849eb4a69a431d5b472a20292e316514acf9bdd"
     },
     {
-      "bytes": 127594,
+      "bytes": 131726,
       "file": "brannoch.webp",
       "kind": "sheet",
       "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. A sprite sheet: exactly 4 frames of the same subject in a regular 2×2 grid of equal cells, on a genuinely transparent alpha background (not a painted checkerboard, no ground, no shadow plate). The subject is the same size and in the same position in every cell and fills about 80 % of the cell height. No text, no grid lines. A broad, stocky boatbuilder and ferryman from the coast: a cap pulled deep over his forehead, weathered face with a short dark beard, tar in every line of his hands, a thick wool smock, sleeves rolled up over strong forearms, canvas trousers, tall rubber boots. He is whittling a wooden thole pin with a short knife in his hands at waist height, listening without looking up. Full figure from cap to boots, seen from the front at a slight three-quarter angle. Between the frames only his hands and the knife move a little; body, face, clothes and feet stay exactly the same.",
       "ref": null,
-      "sha256": "fc025b2a956ba8c49436bb2ba66f153ba0b2d3ce31d712b8d002259f186ff80e",
+      "sha256": "502d776d0804a34f5485666f6ed108f0f37995365592dd09c3f60e658557bd6e",
       "source": "brannoch.png",
       "sourceSha256": "08d181ab78f7e1fef365e7fb170fad33f0e4e7bd3e68b1662f0378eec3b4a2cb"
     },
@@ -201,12 +201,12 @@
       "sourceSha256": "7111af65da29f5a0f273b20c50e62e877c62ade6916d717c670a038f3033ffdb"
     },
     {
-      "bytes": 199072,
+      "bytes": 198494,
       "file": "gwyll.webp",
       "kind": "sheet",
       "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. A sprite sheet: exactly 4 frames of the same subject in a regular 2×2 grid of equal cells, on a genuinely transparent alpha background (not a painted checkerboard, no ground, no shadow plate). The subject is the same size and in the same position in every cell and fills about 80 % of the cell height. No text, no grid lines. An old weather-beaten woman, the elder of the highland herders: deep lines, sharp kind eyes, grey braids under a patched wool shawl, layers of worn patched wool clothing, strong boots. A walking staff of hawthorn is gripped in her fist. She hums, her lips slightly parted, and gazes out over the heads of the viewer down into a valley as if counting it. Full figure from head to boots, seen from the front at a slight three-quarter angle. Between the frames only her head tilts a little and the knuckles on the staff shift; body, clothes and feet stay exactly the same.",
       "ref": null,
-      "sha256": "1be54e993c286dbe4cdeedcd8e368bbaac371018c142e8011216c2af0430216d",
+      "sha256": "f5b94c0ffcde3b7a59175c8029a60b585c7179837f02865f2b4dfc229da8ca89",
       "source": "gwyll.png",
       "sourceSha256": "190c48c9e85eb8fbf701c7ece22b06e3b0ca076b34b2e502eb963bc2b35362d4"
     },
@@ -271,22 +271,22 @@
       "sourceSha256": "6fa7fd84f33c0e98d7a876a1585424d61637130c2f369dc9a45d541e166ca834"
     },
     {
-      "bytes": 59224,
+      "bytes": 59608,
       "file": "lir.webp",
       "kind": "sheet",
       "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. A sprite sheet: exactly 4 frames of the same subject in a regular 2×2 grid of equal cells, on a genuinely transparent alpha background (not a painted checkerboard, no ground, no shadow plate). The subject is the same size and in the same position in every cell and fills about 80 % of the cell height. No text, no grid lines. An ordinary human girl of about eight, standing, seen from the front at a slight three-quarter angle: natural light skin, cold-reddened at the nose and hands, round ordinary human ears, no gills, no webbing, no scales. Wet dark hair stuck to her face and head, a thin small frame, silt under her fingernails, bare feet. She wears a plain dark wool smock, too thin for the weather. Around her neck on a plain cord hangs a thumb-sized disc of milky salt glass with scratched marks. She wraps her arms around herself and shivers, watching with wary eyes. Full figure from hair to bare feet. Between the frames only a small shiver of her shoulders and arms moves; body, face, clothes and feet stay exactly the same.",
       "ref": null,
-      "sha256": "026eb87dc51dbf94cd544abee2416ef1659e20a7e1405c007289aac7f9ce392e",
+      "sha256": "afae6daac55066b453b92e249ec8c361a7b8aedd680830addac01317f446ba0e",
       "source": "lir.png",
       "sourceSha256": "9ba84406f579c619a19f34f9b8c136a24c262b97714fd6221b114863675aa7ae"
     },
     {
-      "bytes": 59736,
+      "bytes": 60352,
       "file": "lir_singt.webp",
       "kind": "sheet",
       "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. A sprite sheet: exactly 4 frames of the same subject in a regular 2×2 grid of equal cells, on a genuinely transparent alpha background (not a painted checkerboard, no ground, no shadow plate). The subject is the same size and in the same position in every cell and fills about 80 % of the cell height. No text, no grid lines. The same ordinary human girl, same face, same wet dark hair, same plain dark wool smock, same cord with the salt-glass disc, bare feet. She stands upright with her face slightly raised, her mouth a little open as if humming one low tone, eyes half closed, arms loosely at her sides. Round human ears, natural skin, no gills, no webbing, no scales. Full figure from hair to bare feet. Between the frames only her chin and her throat move a little; body, face, clothes and feet stay exactly the same.",
       "ref": "lir",
-      "sha256": "8b21652019fea504e74e0382e9663444d85363503f31516a8b005fb0ce680cbb",
+      "sha256": "3a93561ea68978a1922e27668c6def757f66e1ebf5ff015a4666332fc4f5e805",
       "source": "lir_singt.png",
       "sourceSha256": "bbef0aa4176e609847dcbee1f3f9f8261de0e36694eb48be5b62fc70fad6026e"
     },
@@ -351,12 +351,12 @@
       "sourceSha256": "1d9e5182f22aafef6ef1e1a053fa048a71facdc65aab5f472d9c7e3c7cabbd66"
     },
     {
-      "bytes": 115416,
+      "bytes": 117196,
       "file": "odalys.webp",
       "kind": "sheet",
       "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. A sprite sheet: exactly 4 frames of the same subject in a regular 2×2 grid of equal cells, on a genuinely transparent alpha background (not a painted checkerboard, no ground, no shadow plate). The subject is the same size and in the same position in every cell and fills about 80 % of the cell height. No text, no grid lines. A woman of about fifty, the miller master and head of the mill council: very straight in the back, grey-streaked dark hair tied back tightly, strong calm face with measuring eyes, a dark teal wool dress with a long apron, flour dust in the folds of her sleeves, sturdy leather shoes. In her left hand she holds a wax tablet crowded with fine scratched tally marks, her right hand rests steady at her side. She looks straight at the viewer as if counting them. Full figure from hair to shoes, seen from the front at a slight three-quarter angle. Between the frames only her eyes blink and her right hand makes a small movement; body, face, clothes and feet stay exactly the same.",
       "ref": null,
-      "sha256": "bf7561f1c2a2ac1516cf7a85f4f5474ce08246a6519d2992dcd36e62e01ccae6",
+      "sha256": "abf5fd2e5624a7c25232920adc51fe33b2f06253e9e0205e4426bb69f4c0da1d",
       "source": "odalys.png",
       "sourceSha256": "e5d4ee3c98ef915ce18814c71da0c7e6ca9dd60a04811f2d6d6aa1730010cb78"
     },
@@ -461,12 +461,12 @@
       "sourceSha256": "06281842404ab4a90640ea92a8473fd205e5a4cef883d40688046e9696d188b2"
     },
     {
-      "bytes": 102360,
+      "bytes": 105656,
       "file": "sela.webp",
       "kind": "sheet",
       "prompt": "Painterly book illustration in luminous watercolour and gouache with fine dark ink linework and visible soft brush strokes. A northern tidal valley by a grey sea, wet coastal light, quiet and wistful. Limited palette: deep ink teal (#1f3a3d) for line work and the darkest shadows, warm paper cream (#efe6d0) for plaster, light and highlights, ochre amber (#c8873a) for lamp light, wood and dry reeds, shade teal (#3f6f6a) for mid shadows and water, and a pale cold glow turquoise (#8fe3d6) for luminous water and the light under water. Turquoise, ochre and reed green dominate. No text, no letters, no numbers, no runes, no signature, no logo, no frame, no border. A sprite sheet: exactly 4 frames of the same subject in a regular 2×2 grid of equal cells, on a genuinely transparent alpha background (not a painted checkerboard, no ground, no shadow plate). The subject is the same size and in the same position in every cell and fills about 80 % of the cell height. No text, no grid lines. A young woman of eighteen, a dike draughtswoman: slim, restless, ink stains on her thumb, linen drawing rolls under one arm, a pencil behind her ear and another stuck in her hair knot, sleeves rolled up, a linen smock with an ochre apron and practical boots. Her gaze flicks sideways towards a door as if someone could come in any moment. Full figure from hair to boots, seen from the front at a slight three-quarter angle. Between the frames only her head turns a little and her free hand fidgets; body, clothes and feet stay exactly the same.",
       "ref": null,
-      "sha256": "7c9c87eba4b65ac4abcdd965d3f7924503f22ce29187ec48288b7f1fd12be750",
+      "sha256": "abfa2c06ab57d77ae135cfabee5fc1cd15062b2e5d3ea7419cd383e8c2f96354",
       "source": "sela.png",
       "sourceSha256": "ad7c3903b3a470e0bc7516bb3c898fd5045519d3cf8a09bd52fdb55ca2f41a82"
     },
