@@ -1,0 +1,14 @@
+C64 ROMs for AuraGo Synth Studio SID Studio
+
+kernal-901227-03.bin  C64 KERNAL, revision 3 (part 901227-03)
+basic-901226-01.bin   C64 BASIC V2 (part 901226-01)
+
+Copyright (c) Commodore Business Machines. All rights reserved.
+According to Cloanto, the current rights holder, these ROMs are distributed only under licence
+(https://www.c64forever.com/kb/13-122). AuraGo ships them at the request of the project owner
+(decision of 2026-12-05), the same way as the RB-338 Standard.rbm sample set. The character ROM
+is not shipped. The SID Player uses these ROMs only to play RSID and BASIC tunes.
+
+Source: https://github.com/VICE-Team/svn-mirror at commit ef0debabd190f1f29892fad624dfd16f55755950, unchanged:
+  vice/data/C64/kernal-901227-03.bin -> kernal-901227-03.bin  sha256 83c60d47047d7beab8e5b7bf6f67f80daa088b7a6a27de0d7e016f6484042721
+  vice/data/C64/basic -> basic-901226-01.bin  sha256 89878cea0a268734696de11c4bae593eaaa506465d2029d619c0e0cbccdfa62d

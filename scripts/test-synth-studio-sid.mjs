@@ -2186,8 +2186,27 @@ async function p5Pipeline() {
   console.log('p5 pipeline ok');
 }
 
+async function p5Roms() {
+  const { lib, assert, fs, path } = await p5Env();
+  const src = JSON.parse(fs.readFileSync(path.join(lib.ROOT, 'tools/sid-content/sources.json'), 'utf8'));
+  const pins = Object.fromEntries(src.roms.files.map((f) => [f.out, f]));
+  const roms = lib.loadRoms();
+  assert.equal(lib.sha256(roms.kernal), pins['kernal-901227-03.bin'].sha256);
+  assert.equal(lib.sha256(roms.basic), pins['basic-901226-01.bin'].sha256);
+  assert.equal(Buffer.from(roms.basic.subarray(4, 12)).toString('latin1'), 'CBMBASIC');
+  assert.deepEqual([roms.kernal[0x1ffc], roms.kernal[0x1ffd]], [0xe2, 0xfc]);
+  const eng = lib.freshEngine('sidplay');
+  const h = eng.create(lib.RATE);
+  try { eng.setRoms(h, roms.kernal, roms.basic); } finally { eng.destroy(h); }
+  const sid = lib.exportSid(lib.Model.serialize(p5TinySong(lib.Model)), {});
+  const r = lib.renderSid(sid, 1000, { name: 'tiny.sid', roms });
+  assert.ok(lib.peakOfWav(r.wav) > 300, 'render with ROMs is silent');
+  console.log('p5 roms ok');
+}
+
 async function p5Content() {
   await p5Pipeline();
+  await p5Roms();
   // ---- p5Content end ----
 }
 

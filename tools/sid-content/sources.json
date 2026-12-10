@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "roms": {
+    "repo": "https://github.com/VICE-Team/svn-mirror",
+    "commit": "ef0debabd190f1f29892fad624dfd16f55755950",
+    "raw": "https://raw.githubusercontent.com/VICE-Team/svn-mirror/",
+    "files": [
+      {"path":"vice/data/C64/kernal-901227-03.bin","out":"kernal-901227-03.bin","bytes":8192,"sha256":"83c60d47047d7beab8e5b7bf6f67f80daa088b7a6a27de0d7e016f6484042721"},
+      {"path":"vice/data/C64/basic","out":"basic-901226-01.bin","bytes":8192,"sha256":"89878cea0a268734696de11c4bae593eaaa506465d2029d619c0e0cbccdfa62d"}
+    ]
+  },
+  "hvsc": {
+    "release": "#85",
+    "base": "https://www.hvsc.c64.org/download/C64Music",
+    "documents": [
+      {"path":"/DOCUMENTS/Songlengths.md5","bytes":0,"sha256":""},
+      {"path":"/DOCUMENTS/STIL.txt","bytes":0,"sha256":""}
+    ],
+    "tunes": [
+
+    ]
+  }
+}
