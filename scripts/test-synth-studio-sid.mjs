@@ -2052,11 +2052,29 @@ async function p4PlayerHelpers() {
     p4Assert.equal(await H.sha256Hex(small), p4Crypto.createHash('sha256').update(small).digest('hex'));
 }
 
+async function p4Wiring() {
+    const build = p4Fs.readFileSync('scripts/build-ui-bundles.js', 'utf8').replace(/\r\n/g, '\n');
+    const at = (f) => build.indexOf("'ui/js/desktop/apps/" + f + "'");
+    for (const f of ['synth-studio-sid-instruments.js', 'synth-studio-sid-library.js', 'synth-studio-sid-player.js', 'synth-studio-sid.js']) {
+        p4Assert.ok(at(f) > 0, f + ' is not a bundle part');
+    }
+    p4Assert.ok(at('synth-studio-sid-instruments.js') < at('synth-studio-sid-library.js')
+        && at('synth-studio-sid-library.js') < at('synth-studio-sid-player.js')
+        && at('synth-studio-sid-player.js') < at('synth-studio-sid.js'), 'bundle order: instruments, library, player, panel');
+    const bundle = p4Fs.readFileSync('ui/js/desktop/bundles/synth-studio-sid.bundle.js', 'utf8');
+    const libAt = bundle.indexOf('root.SynthStudioSidLibrary = api');
+    const playerAt = bundle.indexOf('root.SynthStudioSidPlayer = api');
+    p4Assert.ok(libAt > 0 && playerAt > libAt, 'the bundle carries the library before the player (npm run build:ui)');
+    const panel = p4Fs.readFileSync('ui/js/desktop/apps/synth-studio-sid.js', 'utf8');
+    p4Assert.ok(panel.includes('SynthStudioSidPlayer'), 'the panel creates the Player (plan 2b hook, plan 0 g)');
+}
+
 async function p4Player() {
     await p4LibraryHelpers();
     await p4FilesContract();
     await p4EngineMd5();
     await p4PlayerHelpers();
+    await p4Wiring();
     // p4 checks end
 }
 

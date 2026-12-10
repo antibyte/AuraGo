@@ -2271,14 +2271,1608 @@
 ;
 /* ui/js/desktop/apps/synth-studio-sid-library.js */
 // SPDX-License-Identifier: MIT
-// placeholder, replaced by plan 4
-(function () {})();
+// SID Studio Player library (plan 4). The Classics, Demos, Folder and Recent lists beside the Player,
+// the HVSC folder browser over the user's desktop files, and the lookups for a loaded tune: the shipped
+// HVSC entry (hvsc/index.json, plan 5), a shipped demo (sid-demos/demos.json, plan 5), and the user's own
+// DOCUMENTS/Songlengths.md5 and STIL.txt. Loaded before synth-studio-sid-player.js in the SID bundle.
+// Contract (new in plan 4): SynthStudioSidLibrary.create(viewCtx, container, {open, say, prefs, savePrefs, changed})
+// -> {el, ready, render(), resolve(keys), extensions(), uploadAccept(), hvscPathFor(path), partnerFor(path),
+//     openFolder(path, quiet), pickFolder(), recentChanged(), dispose()}.
+(function (root, factory) {
+  const api = factory(root);
+  if (typeof module === 'object' && module && module.exports) module.exports = api;
+  else root.SynthStudioSidLibrary = api;
+})(typeof globalThis !== 'undefined' ? globalThis : window, function (root) {
+  'use strict';
+
+  const LIST_LIMIT = 400;            // rows per folder listing or list tab
+  const SEARCH_LIMIT = 200;          // rows per search result
+  const HEADER_BATCH = 40;           // PSID headers read per folder view
+  const HEADER_CACHE = 4000;
+  const DOC_MAX = 32 * 1024 * 1024;  // Songlengths.md5 and STIL.txt
+  const TUNE_MAX = 1048576;          // SD_IO_BYTES
+  const SEARCH_DELAY_MS = 200;
+  const FALLBACK_EXTENSIONS = ['sid', 'psid', 'rsid', 'mus', 'str', 'prg', 'p00'];
+  const HEADER_EXTENSIONS = ['sid', 'psid', 'rsid'];
+  const TABS = ['classics', 'demos', 'folder', 'recent'];
+  const TAB_KEYS = { classics: 'sd_pl_classics', demos: 'sd_pl_demos', folder: 'sd_pl_folder_tab', recent: 'sd_pl_recent' };
+  const DOT = ' ' + String.fromCodePoint(0xb7) + ' ';
+
+  const baseName = (p) => String(p || '').split('/').pop() || '';
+  const dirName = (p) => String(p || '').split('/').slice(0, -1).join('/');
+  const extOf = (name) => { const n = baseName(name).toLowerCase(); const i = n.lastIndexOf('.'); return i > 0 ? n.slice(i + 1) : ''; };
+  const stemOf = (name) => { const n = baseName(name).toLowerCase(); const i = n.lastIndexOf('.'); return i > 0 ? n.slice(0, i) : n; };
+  const isPlayable = (name, exts) => (Array.isArray(exts) && exts.length ? exts : FALLBACK_EXTENSIONS).includes(extOf(name));
+  const normText = (s) => String(s || '').toLowerCase().replace(/_/g, ' ');
+  const words = (query) => normText(query).split(/\s+/).filter(Boolean);
+
+  // ---- pure helpers (Node-tested: scripts/test-synth-studio-sid.mjs, p4LibraryHelpers) ----------------
+
+  // Songlengths.md5 names every tune in a comment line ("; /MUSICIANS/H/Hubbard_Rob/Commando.sid") directly
+  // above its "<md5>=<lengths>" line. The Player uses it for the HVSC-wide search and to find the STIL entry
+  // of a file that was opened from somewhere else.
+  function parseSonglengthIndex(text) {
+      const pathByMd5 = new Map();
+      const paths = [];
+      let pending = '';
+      for (const raw of String(text || '').replace(/\r\n?/g, '\n').split('\n')) {
+          const line = raw.trim();
+          if (!line) continue;
+          if (line[0] === ';') {
+              const p = line.slice(1).trim();
+              pending = p[0] === '/' ? p : '';
+              continue;
+          }
+          const m = /^([0-9a-fA-F]{32})=/.exec(line);
+          if (m && pending) {
+              pathByMd5.set(m[1].toLowerCase(), pending);
+              paths.push(pending);
+          }
+          pending = '';
+      }
+      return { pathByMd5, paths };
+  }
+
+  // Every search word must occur; "_" counts as a space (HVSC file names use underscores).
+  function matchText(text, query) {
+      const list = words(query);
+      if (!list.length) return true;
+      const hay = normText(text);
+      return list.every((w) => hay.includes(w));
+  }
+
+  function searchPaths(paths, query, limit) {
+      const list = words(query);
+      const max = limit > 0 ? limit : SEARCH_LIMIT;
+      const items = [];
+      let total = 0;
+      if (!list.length) return { items, total };
+      for (const p of paths || []) {
+          const hay = normText(p);
+          if (!list.every((w) => hay.includes(w))) continue;
+          total++;
+          if (items.length < max) items.push(p);
+      }
+      return { items, total };
+  }
+
+  // The HVSC root is the folder named C64Music, or its C64Music child folder (case-insensitive, spec 6).
+  function hvscRootOf(folder, entries) {
+      const f = String(folder || '').replace(/\/+$/, '');
+      if (baseName(f).toLowerCase() === 'c64music') return f;
+      const child = (entries || []).find((e) => e && e.isDir && String(e.name).toLowerCase() === 'c64music');
+      return child ? String(child.path || (f ? f + '/' : '') + child.name) : null;
+  }
+
+  // Desktop path under the HVSC root -> HVSC path ("/MUSICIANS/..."), else null.
+  function hvscPathOf(rootPath, path) {
+      const r = String(rootPath || '').replace(/\/+$/, '');
+      const p = String(path || '');
+      if (!r || p.length <= r.length + 1) return null;
+      if (p.slice(0, r.length + 1).toLowerCase() !== (r + '/').toLowerCase()) return null;
+      return '/' + p.slice(r.length + 1);
+  }
+
+  // MUS+STR (Compute!'s Sidplayer stereo pairs) travel together: the glue stores the companion as
+  // "<stem>.str" (plan 0 a). For anything else the first playable file wins.
+  function pairMusStr(list, exts) {
+      const files = (Array.isArray(list) ? list : []).filter((f) => f && f.name);
+      if (!files.length) return { main: null, companion: null };
+      const mus = files.find((f) => extOf(f.name) === 'mus');
+      if (mus) {
+          const strs = files.filter((f) => extOf(f.name) === 'str');
+          const str = strs.find((f) => stemOf(f.name) === stemOf(mus.name)) || strs[0] || null;
+          return { main: mus, companion: str };
+      }
+      return { main: files.find((f) => isPlayable(f.name, exts)) || files[0], companion: null };
+  }
+
+  function lowerKeys(map) {
+      const out = new Map();
+      if (map && typeof map.forEach === 'function') map.forEach((value, key) => out.set(String(key).toLowerCase(), value));
+      return out;
+  }
+
+  // STIL text for an HVSC path: the file entry, then the comment of its directory (keys end in "/").
+  function stilText(map, hvscPath) {
+      if (!map || !hvscPath) return null;
+      const p = String(hvscPath).toLowerCase();
+      const file = map.get(p) || null;
+      const dirKey = p.slice(0, p.lastIndexOf('/') + 1);
+      const dir = dirKey ? map.get(dirKey) || null : null;
+      const parts = [file, dir].filter((s) => s && String(s).trim());
+      return parts.length ? parts.join('\n\n') : null;
+  }
+
+  function indexTables(index, demos) {
+      const shippedByMd5 = new Map();
+      for (const t of index && Array.isArray(index.tunes) ? index.tunes : []) {
+          if (t && t.md5) shippedByMd5.set(String(t.md5).toLowerCase(), t);
+      }
+      const demosBySha = new Map();
+      for (const d of Array.isArray(demos) ? demos : []) {
+          if (d && d.sha256Sid) demosBySha.set(String(d.sha256Sid).toLowerCase(), d);
+      }
+      return { shippedByMd5, demosBySha };
+  }
+
+  // Where a loaded tune's lengths and STIL text come from, in this order: the shipped HVSC entry, a shipped
+  // demo, the user's Songlengths.md5, nothing (the Player then uses its seconds field, spec 6).
+  function resolveTune(tables, keys) {
+      const t = tables || {};
+      const k = keys || {};
+      const md5 = k.md5 ? String(k.md5).toLowerCase() : '';
+      const sha = k.sha256 ? String(k.sha256).toLowerCase() : '';
+      const out = { lengths: [], source: 'none', stil: null, hvscPath: k.hvscPath || null, demo: null };
+      const shipped = k.shipped || (md5 && t.shippedByMd5 ? t.shippedByMd5.get(md5) || null : null);
+      const demo = sha && t.demosBySha ? t.demosBySha.get(sha) || null : null;
+      if (shipped) {
+          out.lengths = Array.isArray(shipped.lengths) ? shipped.lengths.slice() : [];
+          out.source = 'shipped';
+          out.hvscPath = shipped.path || out.hvscPath;
+          out.stil = shipped.stil || null;
+      } else if (demo) {
+          out.lengths = [];
+          out.lengths[demo.subtune | 0] = demo.lengthMs | 0;
+          out.source = 'demo';
+      } else if (md5 && t.songDb && t.songDb.has(md5)) {
+          out.lengths = t.songDb.get(md5).slice();
+          out.source = 'hvsc';
+      }
+      out.demo = demo;
+      if (!out.hvscPath && md5 && t.pathByMd5) out.hvscPath = t.pathByMd5.get(md5) || null;
+      if (!out.stil) out.stil = stilText(t.stil, out.hvscPath);
+      return out;
+  }
+
+  // ---- the lists ---------------------------------------------------------------------------------------
+
+  function create(viewCtx, container, hooks) {
+      const v = viewCtx;
+      const tr = v.tr;
+      const esc = v.esc;
+      const fmt = (key, vars) => (typeof v.fmt === 'function' ? v.fmt(key, vars) : tr(key, vars));
+      const h = hooks || {};
+      const host = v.host;
+      const files = v.files;
+      const Model = () => v.model || root.SynthStudioSidModel;
+      const prefs = h.prefs || {};
+      const say = (text, tone) => { if (typeof h.say === 'function') h.say(text, tone); };
+      const persist = () => { if (typeof h.savePrefs === 'function') h.savePrefs(); };
+      const changed = () => { if (typeof h.changed === 'function') h.changed(); };
+      const life = new AbortController();
+      const headers = new Map();        // desktop path -> {title, author, released} | null (unreadable)
+      let disposed = false;
+      let tab = TABS.includes(prefs.tab) ? prefs.tab : 'classics';
+      let index = null;
+      let demos = [];
+      let exts = FALLBACK_EXTENSIONS.slice();
+      let songDb = null;
+      let pathIndex = null;
+      let stilMap = null;
+      let tables = indexTables(null, []);
+      let base = '';                    // the folder the user opened, or its C64Music child
+      let hvscRoot = null;              // set when base is an HVSC C64Music folder
+      let dir = '';                     // the folder shown
+      let entries = [];
+      let listToken = 0;
+      let headerToken = 0;
+      let docToken = 0;
+      let restored = false;
+      let query = '';
+      let searchTimer = 0;
+
+      const T = (key) => esc(tr(key));
+      const on = (target, type, fn) => target.addEventListener(type, fn, { signal: life.signal });
+      const el = document.createElement('section');
+      el.className = 'ss-sd-pl-lib';
+      el.setAttribute('aria-label', tr('sd_pl_lists'));
+      el.innerHTML = '<div class="ss-sd-pl-tabs" role="tablist">'
+          + TABS.map((id) => '<button type="button" role="tab" class="ss-sd-pl-tab" data-sd-pl-tab="' + id + '" aria-selected="false">' + T(TAB_KEYS[id]) + '</button>').join('')
+          + '</div>'
+          + '<input type="search" class="ss-sd-pl-search" data-sd-pl="search" placeholder="' + T('sd_pl_search') + '" aria-label="' + T('sd_pl_search') + '">'
+          + '<nav class="ss-sd-pl-crumbs" data-sd-pl-crumbs hidden></nav>'
+          + TABS.map((id) => '<div class="ss-sd-pl-list" role="tabpanel" data-sd-pl-list="' + id + '" hidden></div>').join('');
+      container.appendChild(el);
+      const listEl = (id) => el.querySelector('[data-sd-pl-list="' + id + '"]');
+      const searchEl = el.querySelector('[data-sd-pl="search"]');
+      const crumbsEl = el.querySelector('[data-sd-pl-crumbs]');
+
+      // Names and header strings are untrusted: textContent only.
+      function item(attrs, title, sub) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'ss-sd-pl-item';
+          for (const name of Object.keys(attrs)) b.setAttribute(name, attrs[name]);
+          const t = document.createElement('b');
+          t.textContent = title;
+          b.appendChild(t);
+          if (sub) {
+              const s = document.createElement('small');
+              s.textContent = sub;
+              b.appendChild(s);
+          }
+          return b;
+      }
+
+      function emptyNote(text) {
+          const p = document.createElement('p');
+          p.className = 'ss-sd-pl-empty';
+          p.textContent = text;
+          return p;
+      }
+
+      function fileItem(path, name, fallbackSub) {
+          const head = headers.get(path);
+          if (head && head.title) return item({ 'data-sd-hvsc-item': path }, head.title, [head.author, name].filter(Boolean).join(DOT));
+          return item({ 'data-sd-hvsc-item': path }, name, fallbackSub || '');
+      }
+
+      function refreshTables() {
+          const t = indexTables(index, demos);
+          t.songDb = songDb;
+          t.pathByMd5 = pathIndex ? pathIndex.pathByMd5 : null;
+          t.stil = stilMap;
+          tables = t;
+      }
+
+      function resolve(keys) {
+          const k = Object.assign({}, keys || {});
+          if (!k.hvscPath && k.path) k.hvscPath = hvscPathOf(hvscRoot, k.path);
+          return resolveTune(tables, k);
+      }
+
+      function renderClassics() {
+          const box = listEl('classics');
+          box.textContent = '';
+          const tunes = index && Array.isArray(index.tunes) ? index.tunes : [];
+          if (!tunes.length) { box.appendChild(emptyNote(tr('sd_pl_classics_empty'))); return; }
+          const hits = tunes.filter((t) => matchText([t.title, t.author, t.released, t.path].join(' '), query));
+          if (!hits.length) { box.appendChild(emptyNote(tr('sd_pl_no_match'))); return; }
+          for (const t of hits.slice(0, LIST_LIMIT)) {
+              box.appendChild(item({ 'data-sd-hvsc-item': String(t.path) }, t.title || baseName(t.path), [t.author, t.released].filter(Boolean).join(DOT)));
+          }
+      }
+
+      function renderDemos() {
+          const box = listEl('demos');
+          box.textContent = '';
+          if (!demos.length) { box.appendChild(emptyNote(tr('sd_pl_demos_empty'))); return; }
+          const hits = demos.filter((d) => matchText([d.title, d.style, d.id].join(' '), query));
+          if (!hits.length) { box.appendChild(emptyNote(tr('sd_pl_no_match'))); return; }
+          for (const d of hits) {
+              const length = d.lengthMs > 0 ? Model().formatMs(d.lengthMs) : '';
+              box.appendChild(item({ 'data-sd-pl-demo': String(d.id) }, d.title || d.id, [d.style, length].filter(Boolean).join(DOT)));
+          }
+      }
+
+      function renderRecent() {
+          const box = listEl('recent');
+          box.textContent = '';
+          const list = files.recent.list();
+          if (!list.length) { box.appendChild(emptyNote(tr('sd_pl_recent_empty'))); return; }
+          let shown = 0;
+          list.forEach((r, i) => {
+              const name = r.name || baseName(r.path);
+              if (!matchText(name + ' ' + r.path, query)) return;
+              box.appendChild(item({ 'data-sd-pl-recent': String(i) }, name, dirName(r.path)));
+              shown++;
+          });
+          if (!shown) box.appendChild(emptyNote(tr('sd_pl_no_match')));
+          const clear = document.createElement('button');
+          clear.type = 'button';
+          clear.className = 'ss-sd-pl-clear';
+          clear.setAttribute('data-sd-pl-recent-clear', '');
+          clear.textContent = tr('sd_pl_recent_clear');
+          box.appendChild(clear);
+      }
+
+      function renderCrumbs() {
+          crumbsEl.textContent = '';
+          const show = tab === 'folder' && !!base;
+          crumbsEl.hidden = !show;
+          if (!show) return;
+          const add = (label, path) => {
+              const b = document.createElement('button');
+              b.type = 'button';
+              b.className = 'ss-sd-pl-crumb';
+              b.setAttribute('data-sd-pl-crumb', path);
+              b.textContent = label;
+              crumbsEl.appendChild(b);
+          };
+          add(baseName(base) || base, base);
+          let path = base;
+          const rest = dir.length > base.length ? dir.slice(base.length + 1).split('/').filter(Boolean) : [];
+          for (const part of rest) {
+              path = path + '/' + part;
+              add(part, path);
+          }
+      }
+
+      function renderFolder() {
+          const box = listEl('folder');
+          box.textContent = '';
+          renderCrumbs();
+          if (!base) { box.appendChild(emptyNote(tr('sd_pl_folder_empty'))); return; }
+          if (query) { renderFolderSearch(box); return; }
+          if (dir && dir !== base) box.appendChild(item({ 'data-sd-pl-dir': dirName(dir) }, '..', tr('sd_pl_up')));
+          const dirs = entries.filter((e) => e.isDir);
+          const tunes = entries.filter((e) => !e.isDir && isPlayable(e.name, exts));
+          const shownDirs = dirs.slice(0, LIST_LIMIT);
+          const shownTunes = tunes.slice(0, LIST_LIMIT);
+          for (const d of shownDirs) box.appendChild(item({ 'data-sd-pl-dir': d.path }, d.name + '/', ''));
+          for (const f of shownTunes) box.appendChild(fileItem(f.path, f.name, ''));
+          if (!dirs.length && !tunes.length) box.appendChild(emptyNote(tr('sd_pl_folder_none')));
+          const hidden = dirs.length - shownDirs.length + tunes.length - shownTunes.length;
+          if (hidden > 0) box.appendChild(emptyNote(fmt('sd_pl_more', { n: hidden })));
+          readHeaders(shownTunes);
+      }
+
+      // Search in the Folder tab: the shown folder (name, title, author), every header read so far, and,
+      // with an HVSC root and Songlengths.md5, all HVSC paths (spec 6).
+      function renderFolderSearch(box) {
+          const seen = new Set();
+          const hits = [];
+          const add = (path) => { if (!seen.has(path)) { seen.add(path); hits.push(path); } };
+          for (const e of entries) {
+              if (e.isDir || !isPlayable(e.name, exts)) continue;
+              const head = headers.get(e.path);
+              if (matchText(e.name + ' ' + (head ? head.title + ' ' + head.author : ''), query)) add(e.path);
+          }
+          headers.forEach((head, path) => {
+              if (head && matchText(baseName(path) + ' ' + head.title + ' ' + head.author, query)) add(path);
+          });
+          let more = 0;
+          if (hvscRoot && pathIndex && query.length >= 2) {
+              const found = searchPaths(pathIndex.paths, query, SEARCH_LIMIT);
+              for (const p of found.items) add(hvscRoot + p);
+              more = found.total - found.items.length;
+          }
+          if (!hits.length) { box.appendChild(emptyNote(tr('sd_pl_no_match'))); return; }
+          const shown = hits.slice(0, SEARCH_LIMIT);
+          for (const path of shown) {
+              const folder = dirName(path);
+              box.appendChild(fileItem(path, baseName(path), folder.length > base.length ? folder.slice(base.length + 1) : ''));
+          }
+          more += hits.length - shown.length;
+          if (more > 0) box.appendChild(emptyNote(fmt('sd_pl_more', { n: more })));
+      }
+
+      function render() {
+          if (disposed) return;
+          renderCrumbs();
+          if (tab === 'classics') renderClassics();
+          else if (tab === 'demos') renderDemos();
+          else if (tab === 'folder') renderFolder();
+          else renderRecent();
+      }
+
+      function setTab(id, save) {
+          if (!TABS.includes(id) || disposed) return;
+          tab = id;
+          if (save !== false) { prefs.tab = id; persist(); }
+          for (const b of el.querySelectorAll('[data-sd-pl-tab]')) {
+              const sel = b.getAttribute('data-sd-pl-tab') === id;
+              b.setAttribute('aria-selected', sel ? 'true' : 'false');
+              b.classList.toggle('is-on', sel);
+          }
+          for (const name of TABS) listEl(name).hidden = name !== id;
+          if (id === 'folder' && !base && prefs.folder && !restored) {
+              restored = true;
+              openFolder(prefs.folder, true);
+          }
+          render();
+      }
+
+      function clearSearch() {
+          root.clearTimeout(searchTimer);
+          query = '';
+          searchEl.value = '';
+      }
+
+      function remember(path, head) {
+          if (headers.size >= HEADER_CACHE) headers.delete(headers.keys().next().value);
+          headers.set(path, head);
+      }
+
+      // Titles and authors come from the PSID headers, read on demand (spec 6), one file at a time.
+      async function readHeaders(list) {
+          const token = ++headerToken;
+          const todo = list.filter((f) => HEADER_EXTENSIONS.includes(extOf(f.name)) && !headers.has(f.path)).slice(0, HEADER_BATCH);
+          for (const f of todo) {
+              if (disposed || token !== headerToken) return;
+              let head = null;
+              try {
+                  const parsed = Model().parseSidHeader(await files.read(f.path, { maxBytes: TUNE_MAX }));
+                  if (parsed) head = { title: String(parsed.title || ''), author: String(parsed.author || ''), released: String(parsed.released || '') };
+              } catch (_err) {
+                  head = null;
+              }
+              if (disposed || token !== headerToken) return;
+              remember(f.path, head);
+              if (tab !== 'folder' || query) continue;
+              for (const b of listEl('folder').querySelectorAll('[data-sd-hvsc-item]')) {
+                  if (b.getAttribute('data-sd-hvsc-item') === f.path) { b.replaceWith(fileItem(f.path, f.name, '')); break; }
+              }
+          }
+      }
+
+      function sortEntries(list) {
+          return list.filter((e) => e && e.name && e.name[0] !== '.').slice().sort((a, b) => {
+              if (!!a.isDir !== !!b.isDir) return a.isDir ? -1 : 1;
+              return String(a.name).localeCompare(String(b.name), undefined, { sensitivity: 'base', numeric: true });
+          });
+      }
+
+      async function showDir(path, listed) {
+          const token = ++listToken;
+          let list = listed || null;
+          if (!list) {
+              try { list = await files.list(path); } catch (_err) { list = null; }
+          }
+          if (disposed || token !== listToken) return;
+          if (!list) { say(fmt('sd_pl_err_read', { name: path }), 'error'); return; }
+          dir = path;
+          entries = sortEntries(list);
+          if (tab === 'folder') renderFolder();
+      }
+
+      async function openFolder(path, quiet) {
+          const target = String(path || '').replace(/\/+$/, '');
+          if (!target || disposed) return false;
+          restored = true;
+          let listed;
+          try {
+              listed = await files.list(target);
+          } catch (_err) {
+              if (!quiet) say(fmt('sd_pl_err_read', { name: target }), 'error');
+              return false;
+          }
+          if (disposed) return false;
+          hvscRoot = hvscRootOf(target, listed);
+          base = hvscRoot || target;
+          songDb = null;
+          pathIndex = null;
+          stilMap = null;
+          refreshTables();
+          prefs.folder = target;
+          persist();
+          clearSearch();
+          if (tab !== 'folder') setTab('folder');
+          await showDir(base, base === target ? listed : null);
+          if (hvscRoot) loadDocuments(hvscRoot, quiet);
+          else changed();
+          return true;
+      }
+
+      async function pickFolder() {
+          let path = null;
+          try { path = await files.pickFolder({ title: tr('sd_pl_folder_title') }); } catch (_err) { path = null; }
+          if (path && !disposed) await openFolder(path, false);
+      }
+
+      // DOCUMENTS/Songlengths.md5 and DOCUMENTS/STIL.txt of the HVSC root (spec 6 and 11). Both files are
+      // Latin-1 text. Without Songlengths.md5 the browser still works and lengths use the seconds field.
+      async function loadDocuments(rootPath, quiet) {
+          const token = ++docToken;
+          const find = (list, name, wantDir) => (list || []).find((e) => !!e.isDir === wantDir && String(e.name).toLowerCase() === name);
+          let docs = null;
+          try {
+              const top = await files.list(rootPath);
+              const d = find(top, 'documents', true);
+              docs = d ? await files.list(d.path) : null;
+          } catch (_err) {
+              docs = null;
+          }
+          if (disposed || token !== docToken) return;
+          const lengthsEntry = find(docs, 'songlengths.md5', false);
+          const stilEntry = find(docs, 'stil.txt', false);
+          const latin1 = new TextDecoder('latin1');
+          if (lengthsEntry) {
+              try {
+                  const text = latin1.decode(await files.read(lengthsEntry.path, { maxBytes: DOC_MAX }));
+                  if (disposed || token !== docToken) return;
+                  songDb = Model().parseSonglengths(text);
+                  pathIndex = parseSonglengthIndex(text);
+              } catch (_err) {
+                  songDb = null;
+                  pathIndex = null;
+              }
+          }
+          if (stilEntry) {
+              try {
+                  const text = latin1.decode(await files.read(stilEntry.path, { maxBytes: DOC_MAX }));
+                  if (disposed || token !== docToken) return;
+                  stilMap = lowerKeys(Model().parseStil(text));
+              } catch (_err) {
+                  stilMap = null;
+              }
+          }
+          refreshTables();
+          if (!quiet) {
+              if (!songDb) say(tr('sd_pl_hvsc_no_docs'));
+              else say(fmt('sd_pl_hvsc_found', { n: songDb.size }) + (stilMap ? ' ' + tr('sd_pl_hvsc_stil') : ''));
+          }
+          changed();
+      }
+
+      // The partner of a .mus or .str file from the same desktop folder, matched by stem.
+      async function partnerFor(path) {
+          const ext = extOf(path);
+          if (!path || (ext !== 'mus' && ext !== 'str')) return null;
+          const want = ext === 'mus' ? 'str' : 'mus';
+          let list;
+          try { list = await files.list(dirName(path)); } catch (_err) { return null; }
+          const hit = (list || []).find((e) => !e.isDir && extOf(e.name) === want && stemOf(e.name) === stemOf(path));
+          if (!hit) return null;
+          try {
+              return { name: String(hit.name), path: String(hit.path), bytes: await files.read(hit.path, { maxBytes: TUNE_MAX }) };
+          } catch (_err) {
+              return null;
+          }
+      }
+
+      async function loadExtensions() {
+          try {
+              const res = await root.fetch(host.versioned(host.ASSETS.manifest));
+              const m = res && res.ok ? await res.json() : null;
+              const list = m && m.engines && m.engines.sidplay && m.engines.sidplay.extensions;
+              if (Array.isArray(list) && list.length) exts = list.map((e) => String(e).toLowerCase().replace(/^\./, '')).filter(Boolean);
+          } catch (_err) {
+              /* keep FALLBACK_EXTENSIONS */
+          }
+      }
+
+      async function openClassic(path) {
+          const t = (index && Array.isArray(index.tunes) ? index.tunes : []).find((x) => x.path === path);
+          if (!t) return;
+          let bytes;
+          try { bytes = await host.fetchBytes(host.ASSETS.hvsc + t.file); } catch (_err) { say(fmt('sd_pl_err_read', { name: t.title || t.file }), 'error'); return; }
+          if (!disposed) await h.open(bytes, baseName(t.path), { subtune: t.startSubtune | 0, shipped: t });
+      }
+
+      async function openDemo(id) {
+          const d = demos.find((x) => String(x.id) === id);
+          if (!d) return;
+          let bytes;
+          try { bytes = await host.fetchBytes(host.ASSETS.demos + d.sid); } catch (_err) { say(fmt('sd_pl_err_read', { name: d.sid }), 'error'); return; }
+          if (!disposed) await h.open(bytes, d.sid, { subtune: d.subtune | 0 });
+      }
+
+      async function openPath(path, name) {
+          let bytes;
+          try {
+              bytes = await files.read(path, { maxBytes: TUNE_MAX });
+          } catch (err) {
+              say(fmt(err && err.code === 'file_too_large' ? 'sd_pl_err_too_large' : 'sd_pl_err_read', { name }), 'error');
+              return;
+          }
+          if (!disposed) await h.open(bytes, name, { path });
+      }
+
+      function openRecent(i) {
+          const entry = files.recent.list()[i];
+          if (entry && entry.path) openPath(entry.path, entry.name || baseName(entry.path));
+      }
+
+      on(el, 'click', (e) => {
+          const b = e.target.closest('button');
+          if (!b || !el.contains(b) || b.disabled) return;
+          if (b.hasAttribute('data-sd-pl-tab')) setTab(b.getAttribute('data-sd-pl-tab'));
+          else if (b.hasAttribute('data-sd-pl-crumb')) { clearSearch(); showDir(b.getAttribute('data-sd-pl-crumb')); }
+          else if (b.hasAttribute('data-sd-pl-dir')) { clearSearch(); showDir(b.getAttribute('data-sd-pl-dir')); }
+          else if (b.hasAttribute('data-sd-pl-demo')) openDemo(b.getAttribute('data-sd-pl-demo'));
+          else if (b.hasAttribute('data-sd-pl-recent-clear')) { files.recent.clear(); renderRecent(); }
+          else if (b.hasAttribute('data-sd-pl-recent')) openRecent(Number(b.getAttribute('data-sd-pl-recent')));
+          else if (b.hasAttribute('data-sd-hvsc-item')) {
+              const path = b.getAttribute('data-sd-hvsc-item');
+              if (b.closest('[data-sd-pl-list="classics"]')) openClassic(path);
+              else openPath(path, baseName(path));
+          }
+      });
+      on(searchEl, 'input', () => {
+          root.clearTimeout(searchTimer);
+          searchTimer = root.setTimeout(() => { query = searchEl.value.trim(); render(); }, SEARCH_DELAY_MS);
+      });
+      on(searchEl, 'keydown', (e) => {
+          if (e.key !== 'Escape' || !searchEl.value) return;
+          e.preventDefault();
+          e.stopPropagation();
+          clearSearch();
+          render();
+      });
+
+      const ready = Promise.all([
+          Promise.resolve().then(() => host.hvscIndex()).catch(() => null),
+          Promise.resolve().then(() => host.demos()).catch(() => []),
+          loadExtensions()
+      ]).then(([idx, list]) => {
+          if (disposed) return;
+          index = idx && Array.isArray(idx.tunes) ? idx : null;
+          demos = Array.isArray(list) ? list.filter((d) => d && d.id && d.sid) : [];
+          refreshTables();
+          render();
+          changed();
+      });
+
+      function dispose() {
+          if (disposed) return;
+          disposed = true;
+          root.clearTimeout(searchTimer);
+          listToken++;
+          headerToken++;
+          docToken++;
+          life.abort();
+          el.remove();
+      }
+
+      setTab(tab, false);
+      return {
+          el,
+          ready,
+          render,
+          resolve,
+          extensions: () => exts.slice(),
+          uploadAccept: () => exts.map((e) => '.' + e).join(','),
+          hvscPathFor: (path) => hvscPathOf(hvscRoot, path),
+          partnerFor,
+          openFolder,
+          pickFolder,
+          recentChanged: () => { if (tab === 'recent') renderRecent(); },
+          dispose
+      };
+  }
+
+  return {
+      create,
+      TABS,
+      LIST_LIMIT,
+      SEARCH_LIMIT,
+      HEADER_BATCH,
+      DOC_MAX,
+      helpers: { parseSonglengthIndex, matchText, searchPaths, hvscRootOf, hvscPathOf, pairMusStr, isPlayable, extOf, lowerKeys, stilText, indexTables, resolveTune }
+  };
+});
 
 ;
 /* ui/js/desktop/apps/synth-studio-sid-player.js */
 // SPDX-License-Identifier: MIT
-// placeholder, replaced by plan 4
-(function () {})();
+// SID Studio Player view (plan 4). Adapted from synth-studio-tracker-player.js.
+// Plays every file libsidplayfp reads (PSID, RSID, MUS/STR, PRG, P00) on the panel's 'player' LiveEngine
+// (sidplay.wasm): tune info, subtunes, settings, voice mutes, the register view (plan 3, when loaded),
+// STIL text, WAV export of the current subtune through the render Worker, and Open in Editor for the
+// shipped demos. Lists and song-length lookups: synth-studio-sid-library.js (the bundle part before this one).
+// Contract (plan 0, g): SynthStudioSidPlayer.create(viewCtx, container) -> {open(bytes, name, {path, subtune}?),
+// stop(), current(), render(), keydown, dispose()}; statics MAX_SECONDS = 900, DEFAULT_SECONDS = 180.
+(function (root, factory) {
+  const api = factory(root);
+  if (typeof module === 'object' && module && module.exports) module.exports = api;
+  else root.SynthStudioSidPlayer = api;
+})(typeof globalThis !== 'undefined' ? globalThis : window, function (root) {
+  'use strict';
+
+  const MAX_SECONDS = 900;           // SD_MAX_MS / 1000
+  const DEFAULT_SECONDS = 180;       // spec 6: duration field default
+  const MAX_FILE_BYTES = 1048576;    // SD_IO_BYTES
+  const PEAK_LEVEL = 0.01;           // plan 0 h: data-sd-peak semantics
+  const PEAK_HOLD_MS = 100;
+  const SILENCE_MS = 4000;           // an RSID/BASIC tune silent this long gets the C64 note (spec 11)
+  const PREFS_KEY = 'aurago:synth-studio:sid-player:1';
+  const TABS = ['classics', 'demos', 'folder', 'recent'];
+  const FALLBACK_EXTENSIONS = ['sid', 'psid', 'rsid', 'mus', 'str', 'prg', 'p00'];
+  const SLIDERS = [['curve6581', 'CURVE_6581'], ['range6581', 'RANGE_6581'], ['curve8580', 'CURVE_8580']];
+  const DOT = ' ' + String.fromCodePoint(0xb7) + ' ';
+  const PREV = String.fromCodePoint(0x2039);
+  const NEXT = String.fromCodePoint(0x203a);
+  const INFO = [['title', 'sd_pl_title'], ['author', 'sd_pl_author'], ['released', 'sd_pl_released'], ['format', 'sd_pl_format'],
+      ['addresses', 'sd_pl_addresses'], ['model', 'sd_pl_model'], ['clock', 'sd_pl_clock'], ['sids', 'sd_pl_sids'],
+      ['subtunes', 'sd_pl_subtunes'], ['duration', 'sd_pl_duration']];
+
+  const abi = () => root.SynthStudioSidAbi;
+  const Library = () => root.SynthStudioSidLibrary;
+  const copy = (b) => (b instanceof Uint8Array ? b.slice() : new Uint8Array(b || 0).slice());
+  const baseName = (p) => String(p || '').split('/').pop() || '';
+  const extOf = (name) => { const n = baseName(name).toLowerCase(); const i = n.lastIndexOf('.'); return i > 0 ? n.slice(i + 1) : ''; };
+
+  // ---- SHA-256 (adapted from pixel-ora.js; crypto.subtle only exists on secure origins) ---------------
+
+  const SHA_K = new Uint32Array([
+      0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+      0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+      0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+      0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+      0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+      0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+      0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+      0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+  ]);
+
+  function sha256Js(input) {
+      const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
+      const state = new Uint32Array([0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19]);
+      const w = new Uint32Array(64);
+      const block = (view, at) => {
+          for (let i = 0; i < 16; i++) w[i] = view.getUint32(at + i * 4);
+          for (let i = 16; i < 64; i++) {
+              const a = w[i - 15], b = w[i - 2];
+              const s0 = ((a >>> 7) | (a << 25)) ^ ((a >>> 18) | (a << 14)) ^ (a >>> 3);
+              const s1 = ((b >>> 17) | (b << 15)) ^ ((b >>> 19) | (b << 13)) ^ (b >>> 10);
+              w[i] = w[i - 16] + s0 + w[i - 7] + s1;
+          }
+          let a = state[0], b = state[1], c = state[2], d = state[3], e = state[4], f = state[5], g = state[6], h = state[7];
+          for (let i = 0; i < 64; i++) {
+              const big1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+              const choose = (e & f) ^ (~e & g);
+              const t1 = (h + big1 + choose + SHA_K[i] + w[i]) | 0;
+              const big0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+              const majority = (a & b) ^ (a & c) ^ (b & c);
+              const t2 = (big0 + majority) | 0;
+              h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+          }
+          state[0] += a; state[1] += b; state[2] += c; state[3] += d; state[4] += e; state[5] += f; state[6] += g; state[7] += h;
+      };
+      const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      const full = Math.floor(bytes.length / 64);
+      for (let i = 0; i < full; i++) block(view, i * 64);
+      const rest = bytes.length - full * 64;
+      const tail = new Uint8Array(rest < 56 ? 64 : 128);
+      tail.set(bytes.subarray(full * 64));
+      tail[rest] = 0x80;
+      const tv = new DataView(tail.buffer);
+      tv.setUint32(tail.length - 8, Math.floor(bytes.length / 0x20000000));
+      tv.setUint32(tail.length - 4, (bytes.length * 8) % 0x100000000);
+      for (let i = 0; i < tail.length; i += 64) block(tv, i);
+      return Array.from(state, (word) => word.toString(16).padStart(8, '0')).join('');
+  }
+
+  async function sha256Hex(input) {
+      const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
+      const subtle = root.crypto && root.crypto.subtle;
+      if (subtle && typeof subtle.digest === 'function') {
+          try {
+              const digest = new Uint8Array(await subtle.digest('SHA-256', bytes));
+              return Array.from(digest, (b) => b.toString(16).padStart(2, '0')).join('');
+          } catch (_err) { /* fall back to the script version */ }
+      }
+      return sha256Js(bytes);
+  }
+
+  // ---- pure helpers (Node-tested: scripts/test-synth-studio-sid.mjs, p4PlayerHelpers) ------------------
+
+  function clampInt(value, lo, hi, fallback) {
+      if (value === null || value === undefined || value === '') return fallback;
+      const n = Math.round(Number(value));
+      if (!isFinite(n)) return fallback;
+      return Math.min(hi, Math.max(lo, n));
+  }
+
+  // Player prefs (storage key aurago:synth-studio:sid-player:1, plan 0 h). Engine control ranges: plan 0 a.
+  function normalizePrefs(p) {
+      const s = p && typeof p === 'object' ? p : {};
+      return {
+          model: clampInt(s.model, 0, 2, 0),
+          clock: clampInt(s.clock, 0, 2, 0),
+          filter: clampInt(s.filter, 0, 1, 1),
+          curve6581: clampInt(s.curve6581, 0, 1000, 500),
+          range6581: clampInt(s.range6581, 0, 1000, 500),
+          curve8580: clampInt(s.curve8580, 0, 1000, 500),
+          digiboost: clampInt(s.digiboost, 0, 1, 0),
+          loop: s.loop === true,
+          seconds: clampInt(s.seconds, 1, MAX_SECONDS, DEFAULT_SECONDS),
+          folder: typeof s.folder === 'string' ? s.folder.slice(0, 1024) : '',
+          tab: TABS.includes(s.tab) ? s.tab : 'classics'
+      };
+  }
+
+  // The controls the live engine and the WAV export share. LENGTH_MS is sent on its own: the Worker sets it
+  // after the load (plan 0 d step 5), the live engine gets it after every load and subtune change.
+  function settingsCtl(p, CTL) {
+      const C = CTL || abi().CTL;
+      return [[C.MODEL, p.model], [C.CLOCK, p.clock], [C.FILTER, p.filter], [C.CURVE_6581, p.curve6581],
+          [C.RANGE_6581, p.range6581], [C.CURVE_8580, p.curve8580], [C.DIGI_BOOST, p.digiboost]];
+  }
+
+  function lengthKnown(lengths, subtune) {
+      return Array.isArray(lengths) && Number(lengths[subtune]) > 0;
+  }
+
+  function lengthMsFor(lengths, subtune, seconds) {
+      const ms = lengthKnown(lengths, subtune) ? Math.round(Number(lengths[subtune])) : clampInt(seconds, 1, MAX_SECONDS, DEFAULT_SECONDS) * 1000;
+      return Math.min(MAX_SECONDS * 1000, Math.max(1, ms));
+  }
+
+  function exportName(name, subtune, subtunes) {
+      const base = String(name || 'tune').replace(/\.[^.]*$/, '') || 'tune';
+      return base + (subtunes > 1 ? '-' + (subtune + 1) : '') + '.wav';
+  }
+
+  // data-sd-pl-state (plan 0 h). A loaded tune that is stopped shows as 'paused'.
+  function stateOf(s) {
+      if (s.busy) return 'loading';
+      if (!s.loaded) return s.failed ? 'error' : 'idle';
+      if (s.phase === 'playing' || s.phase === 'ended') return s.phase;
+      return 'paused';
+  }
+
+  const hex4 = (n) => '$' + ((Number(n) >>> 0) & 0xffff).toString(16).toUpperCase().padStart(4, '0');
+
+  function addresses(info) {
+      return [info.loadAddr, info.initAddr, info.playAddr].map(hex4).join(' / ');
+  }
+
+  function loadPrefs() {
+      try { return normalizePrefs(JSON.parse(root.localStorage.getItem(PREFS_KEY) || 'null')); } catch (_err) { return normalizePrefs(null); }
+  }
+
+  function storePrefs(p) {
+      try { root.localStorage.setItem(PREFS_KEY, JSON.stringify(normalizePrefs(p))); } catch (_err) { /* private mode or quota: keep in memory */ }
+  }
+
+  // Used only if the library part is missing (a bundle built between plan 4 Tasks 2 and 3).
+  function noLibrary() {
+      return {
+          el: null, ready: Promise.resolve(), render() {},
+          resolve: () => ({ lengths: [], source: 'none', stil: null, hvscPath: null, demo: null }),
+          extensions: () => FALLBACK_EXTENSIONS.slice(),
+          uploadAccept: () => FALLBACK_EXTENSIONS.map((e) => '.' + e).join(','),
+          hvscPathFor: () => null, partnerFor: async () => null, openFolder: async () => false,
+          pickFolder: async () => {}, recentChanged() {}, dispose() {}
+      };
+  }
+
+  // ---- the view ----------------------------------------------------------------------------------------
+
+  function create(viewCtx, container) {
+      const v = viewCtx;
+      const tr = v.tr;
+      const esc = v.esc;
+      const fmt = (key, vars) => (typeof v.fmt === 'function' ? v.fmt(key, vars) : tr(key, vars));
+      const host = v.host;
+      const files = v.files;
+      const Model = () => v.model || root.SynthStudioSidModel;
+      const CTL = () => abi().CTL;
+      const life = new AbortController();
+      const offs = [];
+      const prefs = loadPrefs();
+      const muted = new Set();          // "<sid>:<voice>"
+      let disposed = false;
+      let current = null;               // {bytes, name, path, companion, info, version, sha256, shipped, lookup, demo, subtune, lengthMs}
+      let owns = false;                 // the panel's 'player' LiveEngine holds current
+      let phase = 'stopped';            // 'stopped' | 'playing' | 'paused' | 'ended'
+      let busy = false;
+      let failed = false;
+      let exporting = false;
+      let leaveAfterLoad = false;
+      let lengthDirty = false;
+      let romsMissing = false;
+      let silent = false;
+      let heard = false;
+      let playStart = 0;
+      let raf = 0;
+      let lastLoud = 0;
+      let peakBuf = null;
+      let regs = null;
+      let regsAnalyser = null;
+
+      const T = (key) => esc(tr(key));
+      const on = (target, type, fn) => target.addEventListener(type, fn, { signal: life.signal });
+      const slider = (name, key) => '<label class="ss-sd-pl-field ss-sd-pl-slider">' + T(key)
+          + '<input type="range" data-sd-pl="' + name + '" min="0" max="1000" step="10"><output data-sd-pl-out="' + name + '"></output></label>';
+      const el = document.createElement('div');
+      el.className = 'ss-sd-player';
+      el.dataset.sdPlState = 'idle';
+      el.dataset.sdPeak = '0';
+      el.innerHTML = `
+          <div class="ss-sd-pl-bar">
+              <button type="button" class="ss-sd-pl-key" data-sd-action="pl-open">${T('sd_pl_open')}</button>
+              <button type="button" class="ss-sd-pl-key" data-sd-action="pl-upload">${T('sd_pl_upload')}</button>
+              <button type="button" class="ss-sd-pl-key" data-sd-action="pl-folder">${T('sd_pl_folder')}</button>
+              <span class="ss-sd-pl-sep" aria-hidden="true"></span>
+              <button type="button" class="ss-sd-pl-key" data-sd-action="pl-prev" title="${T('sd_pl_prev')}" aria-label="${T('sd_pl_prev')}">${PREV}</button>
+              <button type="button" class="ss-sd-pl-key" data-sd-action="pl-play"><span class="ss-sd-pl-led" aria-hidden="true"></span>${T('sd_pl_play')}</button>
+              <button type="button" class="ss-sd-pl-key" data-sd-action="pl-pause">${T('sd_pl_pause')}</button>
+              <button type="button" class="ss-sd-pl-key" data-sd-action="pl-stop">${T('sd_pl_stop')}</button>
+              <button type="button" class="ss-sd-pl-key" data-sd-action="pl-next" title="${T('sd_pl_next')}" aria-label="${T('sd_pl_next')}">${NEXT}</button>
+              <span class="ss-sd-pl-sep" aria-hidden="true"></span>
+              <button type="button" class="ss-sd-pl-key" data-sd-action="pl-loop" aria-pressed="false"><span class="ss-sd-pl-led" aria-hidden="true"></span>${T('sd_pl_loop')}</button>
+              <span class="ss-sd-pl-sep" aria-hidden="true"></span>
+              <button type="button" class="ss-sd-pl-key" data-sd-action="pl-export">${T('sd_pl_export')}</button>
+              <button type="button" class="ss-sd-pl-key" data-sd-action="pl-open-editor" hidden>${T('sd_pl_open_editor')}</button>
+          </div>
+          <p class="ss-sd-pl-status" data-sd-pl="status" role="status" aria-live="polite">${T('sd_pl_drop')}</p>
+          <div class="ss-sd-pl-main">
+              <aside class="ss-sd-pl-side" data-sd-pl-side></aside>
+              <section class="ss-sd-pl-panel ss-sd-pl-deck">
+                  <div class="ss-sd-pl-readout">
+                      <span data-sd-pl="time">--:-- / --:--</span>
+                      <label class="ss-sd-pl-field">${T('sd_pl_subtune')}<select data-sd-pl="subtune"></select></label>
+                  </div>
+                  <div class="ss-sd-pl-mutes" data-sd-pl-mutes role="group" aria-label="${T('sd_pl_voices')}"></div>
+                  <div class="ss-sd-pl-regs" data-sd-pl-regs></div>
+                  <div class="ss-sd-pl-settings">
+                      <label class="ss-sd-pl-field">${T('sd_pl_model')}<select data-sd-pl="model"><option value="0">${T('sd_pl_auto')}</option><option value="1">6581</option><option value="2">8580</option></select></label>
+                      <label class="ss-sd-pl-field">${T('sd_pl_clock')}<select data-sd-pl="clock"><option value="0">${T('sd_pl_auto')}</option><option value="1">PAL</option><option value="2">NTSC</option></select></label>
+                      <label class="ss-sd-pl-check"><input type="checkbox" data-sd-pl="filter">${T('sd_pl_filter')}</label>
+                      <label class="ss-sd-pl-check"><input type="checkbox" data-sd-pl="digiboost">${T('sd_pl_digiboost')}</label>
+                      ${slider('curve6581', 'sd_pl_curve6581')}
+                      ${slider('range6581', 'sd_pl_range6581')}
+                      ${slider('curve8580', 'sd_pl_curve8580')}
+                      <label class="ss-sd-pl-field">${T('sd_pl_seconds')}<input type="number" data-sd-pl="seconds" min="1" max="${MAX_SECONDS}" step="1"></label>
+                  </div>
+              </section>
+              <section class="ss-sd-pl-panel ss-sd-pl-infopanel">
+                  <dl class="ss-sd-pl-info">${INFO.map(([k, key]) => '<dt>' + T(key) + '</dt><dd data-sd-pl-info="' + k + '">-</dd>').join('')}</dl>
+                  <p class="ss-sd-pl-note" data-sd-pl-note hidden>${T('sd_pl_needs_c64')}</p>
+                  <h4 data-sd-pl-stil-title hidden>${T('sd_pl_stil')}</h4>
+                  <pre class="ss-sd-pl-stil" data-sd-pl-info="stil" hidden></pre>
+              </section>
+          </div>`;
+      container.appendChild(el);
+      const pl = (name) => el.querySelector('[data-sd-pl="' + name + '"]');
+      const infoEl = (name) => el.querySelector('[data-sd-pl-info="' + name + '"]');
+      const act = (name) => el.querySelector('[data-sd-action="' + name + '"]');
+      const outEl = (name) => el.querySelector('[data-sd-pl-out="' + name + '"]');
+      const noteEl = el.querySelector('[data-sd-pl-note]');
+      const lib = Library() && typeof Library().create === 'function'
+          ? Library().create(v, el.querySelector('[data-sd-pl-side]'), { open: (b, n, o) => open(b, n, o), say, prefs, savePrefs: () => storePrefs(prefs), changed: () => relookup() })
+          : noLibrary();
+      const pair = (list, exts) => (Library() ? Library().helpers.pairMusStr(list, exts) : { main: (list || [])[0] || null, companion: null });
+
+      function say(text, tone) {
+          const s = el.querySelector('[data-sd-pl="status"]');
+          if (!s) return;
+          s.textContent = text || '';
+          if (tone) s.dataset.tone = tone;
+          else delete s.dataset.tone;
+      }
+
+      function liveIfOwned() {
+          return owns ? v.live('player') : null;
+      }
+
+      function applyCtl(pairs) {
+          const live = liveIfOwned();
+          if (live) live.setCtls(pairs);
+      }
+
+      function sync() {
+          if (disposed) return;
+          if (phase === 'playing' && !liveIfOwned()) phase = 'stopped';
+          const has = !!current;
+          const count = has ? Math.max(1, current.info.subtunes | 0) : 0;
+          el.dataset.sdPlState = stateOf({ busy, loaded: has, failed, phase });
+          act('pl-open').disabled = busy;
+          act('pl-upload').disabled = busy;
+          act('pl-folder').disabled = busy;
+          act('pl-play').disabled = !has || busy || phase === 'playing';
+          act('pl-play').classList.toggle('is-on', phase === 'playing');
+          act('pl-pause').disabled = !has || busy || phase !== 'playing';
+          act('pl-stop').disabled = !has || busy;
+          act('pl-prev').disabled = !has || busy || current.subtune <= 0;
+          act('pl-next').disabled = !has || busy || current.subtune >= count - 1;
+          act('pl-export').disabled = !has || busy || exporting;
+          act('pl-open-editor').hidden = !(has && current.demo);
+          act('pl-open-editor').disabled = busy;
+          act('pl-loop').classList.toggle('is-on', prefs.loop);
+          act('pl-loop').setAttribute('aria-pressed', prefs.loop ? 'true' : 'false');
+          pl('subtune').disabled = !has || busy || count <= 1;
+          for (const b of el.querySelectorAll('[data-sd-pl-mute]')) b.disabled = !has || busy;
+      }
+
+      function settle() {
+          busy = false;
+          sync();
+          if (leaveAfterLoad && !disposed) {
+              leaveAfterLoad = false;
+              release();
+          }
+      }
+
+      // The register view and oscilloscope are plan 3's module; the Player has its own instance (plan 0 g).
+      function attachRegs(live) {
+          const Regs = root.SynthStudioSidRegs;
+          if (!Regs || typeof Regs.create !== 'function' || !live) return;
+          if (regs && regsAnalyser === live.analyser) return;
+          if (regs) { try { regs.dispose(); } catch (_err) { /* already gone */ } }
+          regs = Regs.create(el.querySelector('[data-sd-pl-regs]'), { tr: v.tr, esc: v.esc, analyser: live.analyser });
+          regsAnalyser = live.analyser;
+      }
+
+      // Loads entry into the panel's 'player' LiveEngine; resolves the live SidInfo.
+      async function loadLive(entry) {
+          owns = false;
+          const live = await v.ensureLive('sidplay', { owner: 'player' });
+          await live.ready;
+          if (disposed) return null;
+          const info = await live.load(copy(entry.bytes), {
+              name: entry.name, companion: entry.companion ? copy(entry.companion) : undefined,
+              subtune: entry.subtune, play: false, ctl: settingsCtl(prefs, CTL())
+          });
+          live.setCtls([[CTL().LENGTH_MS, entry.lengthMs]]);
+          live.setLoop(prefs.loop);
+          for (const key of muted) { const [s, vo] = key.split(':').map(Number); live.mute(s, vo, true); }
+          owns = true;
+          lengthDirty = false;
+          phase = 'stopped';
+          attachRegs(live);
+          try { const a = await host.assets('sidplay'); romsMissing = !a || !a.roms; } catch (_err) { romsMissing = true; }
+          return info;
+      }
+
+      function clearMutes() {
+          const live = v.live('player');
+          if (live) for (const key of muted) { const [s, vo] = key.split(':').map(Number); live.mute(s, vo, false); }
+          muted.clear();
+      }
+
+      async function open(bytes, name, opts) {
+          if (disposed || busy) return false;
+          const o = opts || {};
+          let data = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || 0);
+          let label = String(name || 'tune.sid');
+          let path = String(o.path || '');
+          if (data.length > MAX_FILE_BYTES) { say(fmt('sd_pl_err_too_large', { name: label }), 'error'); return false; }
+          if (!data.length) { say(fmt('sd_pl_err_read', { name: label }), 'error'); return false; }
+          if (abi().isGoatSong(data)) return v.openBytes(data, label, { view: 'editor', path: path || undefined });
+          busy = true;
+          sync();
+          if (v.view() !== 'player') v.setView('player');
+          say(fmt('sd_pl_loading', { name: label }));
+          try {
+              let companion = o.companion && o.companion.bytes ? o.companion : null;
+              if (!companion && path) companion = await lib.partnerFor(path);
+              if (companion && extOf(label) === 'str' && extOf(companion.name) === 'mus') {
+                  const str = { name: label, bytes: data, path };
+                  data = companion.bytes;
+                  label = companion.name;
+                  path = String(companion.path || '');
+                  companion = str;
+              }
+              if (companion && extOf(label) !== 'mus') companion = null;
+              const companionBytes = companion ? companion.bytes : null;
+              // Validate in the render Worker first: a failed load must leave the playing tune alone (spec 11).
+              let info;
+              try {
+                  info = await host.renderer().info({ engine: 'sidplay', bytes: copy(data), name: label, companion: companionBytes ? copy(companionBytes) : undefined });
+              } catch (err) {
+                  if (!disposed) say(err && err.code === 10 ? tr('sd_pl_err_engine') : fmt('sd_pl_err_format', { name: label, reason: String((err && err.message) || '-') }), 'error');
+                  failed = !current;
+                  return false;
+              }
+              if (disposed) return false;
+              let version = 0;
+              if (abi().isSidBytes(data)) {
+                  try { const head = Model().parseSidHeader(data); version = head ? head.version | 0 : 0; } catch (_err) { version = 0; }
+              }
+              const sha256 = await sha256Hex(data);
+              const lookup = lib.resolve({ md5: info.md5, sha256, path, shipped: o.shipped || null });
+              const count = Math.max(1, info.subtunes | 0);
+              const wanted = o.subtune === undefined || o.subtune === null ? info.startSubtune | 0 : o.subtune | 0;
+              const subtune = Math.min(count - 1, Math.max(0, wanted));
+              if (phase === 'playing') stop();
+              clearMutes();
+              const entry = {
+                  bytes: data, name: label, path, companion: companionBytes, info, version, sha256,
+                  shipped: o.shipped || null, lookup, demo: lookup.demo, subtune,
+                  lengthMs: lengthMsFor(lookup.lengths, subtune, prefs.seconds)
+              };
+              const liveInfo = await loadLive(entry);
+              if (disposed || !liveInfo) return false;
+              entry.info = Object.assign({}, info, liveInfo, { md5: liveInfo.md5 || info.md5 });
+              current = entry;
+              failed = false;
+              silent = false;
+              if (path) { files.recent.add(path, label); lib.recentChanged(); }
+              renderAll();
+              say(label);
+              return true;
+          } catch (_err) {
+              if (!disposed) say(tr('sd_pl_err_engine'), 'error');
+              failed = !current;
+              return false;
+          } finally {
+              settle();
+          }
+      }
+
+      // Back in the Player view: reload the tune only if the player's engine was lost (crash or close).
+      async function reclaim() {
+          if (!current || owns || busy || disposed) return;
+          busy = true;
+          sync();
+          try {
+              const info = await loadLive(current);
+              if (info && current) { current.info = Object.assign({}, current.info, info); renderAll(); }
+          } catch (_err) {
+              if (!disposed && current) say(tr('sd_pl_err_engine'), 'error');
+          } finally {
+              settle();
+          }
+      }
+
+      // Leaving the Player view stops the player's engine (as the Tracker does); the tune stays loaded.
+      function release() {
+          if (!owns || disposed) return;
+          const live = v.live('player');
+          if (live) live.stop();
+          phase = 'stopped';
+          if (current) renderTime(0);
+          sync();
+      }
+
+      function onView() {
+          if (v.view() === 'player') {
+              if (regs && typeof regs.refresh === 'function') regs.refresh();
+              leaveAfterLoad = false;
+              if (!v.live('player')) owns = false;
+              reclaim();
+          } else if (busy) leaveAfterLoad = true;
+          else release();
+      }
+
+      async function play() {
+          if (!current || busy) return;
+          if (!v.live('player')) { owns = false; await reclaim(); }
+          const live = liveIfOwned();
+          if (!live || !current) return;
+          if (typeof v.beforePlay === 'function') v.beforePlay();
+          if (lengthDirty) { live.setCtls([[CTL().LENGTH_MS, current.lengthMs]]); lengthDirty = false; }
+          live.play();
+          phase = 'playing';
+          playStart = root.performance.now();
+          heard = false;
+          sync();
+          startPeak();
+      }
+
+      function pause() {
+          const live = liveIfOwned();
+          if (live) live.pause();
+          if (phase === 'playing') phase = 'paused';
+          sync();
+      }
+
+      function stop() {
+          const live = liveIfOwned();
+          if (live) {
+              live.stop();
+              if (current) live.setCtls([[CTL().LENGTH_MS, current.lengthMs]]);
+          }
+          lengthDirty = false;
+          phase = 'stopped';
+          if (current) renderTime(0);
+          sync();
+      }
+
+      function selectSubtune(n) {
+          if (!current || busy) return;
+          const count = Math.max(1, current.info.subtunes | 0);
+          const target = Math.min(count - 1, Math.max(0, n | 0));
+          if (target === current.subtune) return;
+          current.subtune = target;
+          current.lengthMs = lengthMsFor(current.lookup.lengths, target, prefs.seconds);
+          lengthDirty = false;
+          const live = liveIfOwned();
+          if (live) {
+              live.setCtls([[CTL().LENGTH_MS, current.lengthMs]]);
+              live.selectSubtune(target);
+          }
+          if (phase === 'ended') phase = 'stopped';
+          pl('subtune').value = String(target);
+          renderDuration();
+          renderTime(0);
+          sync();
+      }
+
+      function setLoop(onOff) {
+          prefs.loop = !!onOff;
+          storePrefs(prefs);
+          const live = liveIfOwned();
+          if (live) live.setLoop(prefs.loop);
+          sync();
+      }
+
+      // The worklet posts a snapshot with ended:true before 'ended' when the loop is off (plan 0 c).
+      function onSnap(s, owner) {
+          if (owner !== 'player' || !owns || !s || !current || disposed) return;
+          const was = phase;
+          if (s.playing) phase = 'playing';
+          else if (s.ended) phase = 'ended';
+          else if (phase === 'playing') phase = 'paused';
+          const n = s.subtune | 0;
+          if (n !== current.subtune && n >= 0 && n < Math.max(1, current.info.subtunes | 0)) {
+              current.subtune = n;
+              current.lengthMs = lengthMsFor(current.lookup.lengths, n, prefs.seconds);
+              pl('subtune').value = String(n);
+              renderDuration();
+          }
+          renderTime(s.ms);
+          if (regs && s.regs) regs.update(s.regs, s.clock);
+          if (was !== phase) {
+              sync();
+              if (phase === 'playing') startPeak();
+          }
+      }
+
+      // The player's own peak (plan 0 h data-sd-peak), plus the silence watch for RSID/BASIC tunes.
+      function startPeak() {
+          if (raf || disposed) return;
+          const tick = () => {
+              raf = 0;
+              if (disposed) return;
+              const live = liveIfOwned();
+              const now = root.performance.now();
+              if (live && live.analyser) {
+                  const a = live.analyser;
+                  if (!peakBuf || peakBuf.length !== a.fftSize) peakBuf = new Float32Array(a.fftSize);
+                  a.getFloatTimeDomainData(peakBuf);
+                  let peak = 0;
+                  for (let i = 0; i < peakBuf.length; i++) { const x = Math.abs(peakBuf[i]); if (x > peak) peak = x; }
+                  if (peak > PEAK_LEVEL) { lastLoud = now; heard = true; }
+              }
+              const loud = now - lastLoud <= PEAK_HOLD_MS;
+              el.dataset.sdPeak = loud ? '1' : '0';
+              if (phase === 'playing' && !live) { phase = 'stopped'; sync(); }
+              if (phase === 'playing' && !heard && !silent && now - playStart > SILENCE_MS) { silent = true; renderNote(); }
+              if (phase === 'playing' || loud) raf = root.requestAnimationFrame(tick);
+          };
+          raf = root.requestAnimationFrame(tick);
+      }
+
+      // ---- rendering ------------------------------------------------------------------------------------
+
+      function modelText(m) { return m === 1 ? '6581' : m === 2 ? '8580' : m === 3 ? tr('sd_pl_any') : tr('sd_pl_unknown'); }
+      function clockText(c) { return c === 1 ? 'PAL' : c === 2 ? 'NTSC' : c === 3 ? tr('sd_pl_any') : tr('sd_pl_unknown'); }
+
+      function renderTime(ms) {
+          const M = Model();
+          pl('time').textContent = current ? M.formatMs(Math.max(0, ms | 0)) + ' / ' + M.formatMs(current.lengthMs) : '--:-- / --:--';
+      }
+
+      function renderDuration() {
+          if (!current) { infoEl('duration').textContent = '-'; return; }
+          const text = Model().formatMs(current.lengthMs);
+          infoEl('duration').textContent = lengthKnown(current.lookup.lengths, current.subtune) ? text : fmt('sd_pl_len_default', { time: text });
+      }
+
+      function renderSubtunes() {
+          const sel = pl('subtune');
+          sel.textContent = '';
+          if (!current) return;
+          const count = Math.max(1, current.info.subtunes | 0);
+          for (let i = 0; i < count; i++) {
+              const opt = document.createElement('option');
+              opt.value = String(i);
+              opt.textContent = String(i + 1) + (lengthKnown(current.lookup.lengths, i) ? DOT + Model().formatMs(current.lookup.lengths[i]) : '');
+              sel.appendChild(opt);
+          }
+          sel.value = String(current.subtune);
+      }
+
+      function renderMutes() {
+          const box = el.querySelector('[data-sd-pl-mutes]');
+          box.textContent = '';
+          const sids = current ? Math.max(1, Math.min(3, current.info.sids | 0)) : 1;
+          for (let s = 0; s < sids; s++) {
+              for (let vo = 0; vo < 3; vo++) {
+                  const key = s + ':' + vo;
+                  const b = document.createElement('button');
+                  b.type = 'button';
+                  b.className = 'ss-sd-pl-mute';
+                  b.setAttribute('data-sd-pl-mute', key);
+                  b.setAttribute('aria-pressed', muted.has(key) ? 'true' : 'false');
+                  b.title = fmt('sd_pl_mute_voice', { sid: s + 1, voice: vo + 1 });
+                  b.setAttribute('aria-label', b.title);
+                  b.textContent = sids > 1 ? (s + 1) + '.' + (vo + 1) : String(vo + 1);
+                  box.appendChild(b);
+              }
+          }
+      }
+
+      function renderNote() {
+          const info = current && current.info;
+          noteEl.hidden = !(info && (info.compat | 0) >= 2 && (romsMissing || silent));
+      }
+
+      function renderInfo() {
+          const set = (k, text) => { infoEl(k).textContent = text; };
+          const stilTitle = el.querySelector('[data-sd-pl-stil-title]');
+          const stilEl = infoEl('stil');
+          if (!current) {
+              for (const [k] of INFO) set(k, '-');
+              stilTitle.hidden = true;
+              stilEl.hidden = true;
+              stilEl.textContent = '';
+              return;
+          }
+          const info = current.info;
+          set('title', info.title || current.name);
+          set('author', info.author || '-');
+          set('released', info.released || '-');
+          set('format', (info.format || '-') + (current.version ? ', v' + current.version : ''));
+          set('addresses', addresses(info));
+          set('model', fmt('sd_pl_file_used', { file: modelText((info.models || [])[0] | 0), used: modelText(info.effModel | 0) }));
+          set('clock', fmt('sd_pl_file_used', { file: clockText(info.clock | 0), used: clockText(info.effClock | 0) }));
+          set('sids', String(Math.max(1, info.sids | 0)));
+          set('subtunes', String(Math.max(1, info.subtunes | 0)));
+          renderDuration();
+          const stil = current.lookup.stil;
+          stilTitle.hidden = !stil;
+          stilEl.hidden = !stil;
+          stilEl.textContent = stil || '';
+      }
+
+      function renderAll() {
+          renderInfo();
+          renderSubtunes();
+          renderMutes();
+          renderTime(0);
+          renderNote();
+          if (regs && current && typeof regs.setSidCount === 'function') regs.setSidCount(Math.max(1, current.info.sids | 0));
+          sync();
+      }
+
+      // The library found new lookups (index/demos loaded, HVSC documents read): refresh lengths and STIL.
+      function relookup() {
+          if (!current || disposed) return;
+          current.lookup = lib.resolve({ md5: current.info.md5, sha256: current.sha256, path: current.path, shipped: current.shipped });
+          current.demo = current.lookup.demo;
+          refreshLength();
+          renderInfo();
+          renderSubtunes();
+          sync();
+      }
+
+      // LENGTH_MS restarts the position (plan 0 a), so a playing tune gets it at the next stop or play.
+      function refreshLength() {
+          if (!current) return;
+          const ms = lengthMsFor(current.lookup.lengths, current.subtune, prefs.seconds);
+          if (ms === current.lengthMs) return;
+          current.lengthMs = ms;
+          if (phase === 'playing') lengthDirty = true;
+          else { applyCtl([[CTL().LENGTH_MS, ms]]); renderTime(0); }
+          renderDuration();
+      }
+
+      // MODEL and CLOCK change the effective values the info panel shows.
+      async function refreshInfo() {
+          const live = liveIfOwned();
+          if (!live || !current) return;
+          try {
+              const info = await live.info();
+              if (current && owns) { current.info = Object.assign({}, current.info, info); renderInfo(); }
+          } catch (_err) { /* keep the shown info */ }
+      }
+
+      function toggleMute(key) {
+          if (!current) return;
+          const [s, vo] = key.split(':').map(Number);
+          const mute = !muted.has(key);
+          if (mute) muted.add(key);
+          else muted.delete(key);
+          const live = liveIfOwned();
+          if (live) live.mute(s, vo, mute);
+          const b = el.querySelector('[data-sd-pl-mute="' + key + '"]');
+          if (b) b.setAttribute('aria-pressed', mute ? 'true' : 'false');
+      }
+
+      function showPrefs() {
+          pl('model').value = String(prefs.model);
+          pl('clock').value = String(prefs.clock);
+          pl('filter').checked = prefs.filter === 1;
+          pl('digiboost').checked = prefs.digiboost === 1;
+          for (const [name] of SLIDERS) { pl(name).value = String(prefs[name]); outEl(name).textContent = String(prefs[name]); }
+          pl('seconds').value = String(prefs.seconds);
+      }
+
+      // ---- files, export, editor hand-over ---------------------------------------------------------------
+
+      async function pickDesktop() {
+          const exts = lib.extensions();
+          let list = null;
+          try {
+              list = await files.pickOpen({ multiple: true, extensions: exts, filterLabel: tr('sd_pl_tunes') });
+          } catch (_err) {
+              say(fmt('sd_pl_err_read', { name: '-' }), 'error');
+              return;
+          }
+          if (!list || !list.length || disposed) return;
+          const { main, companion } = pair(list, exts);
+          if (main) await open(main.bytes, main.name, { path: main.path, companion: companion ? { name: companion.name, bytes: companion.bytes, path: companion.path } : null });
+      }
+
+      async function pickUpload() {
+          let list = null;
+          try { list = await files.upload({ multiple: true, accept: lib.uploadAccept() }); } catch (_err) { list = null; }
+          if (!list || !list.length || disposed) return;
+          const { main, companion } = pair(list, lib.extensions());
+          if (main) await open(main.bytes, main.name, { companion });
+      }
+
+      async function exportWav() {
+          if (!current || exporting || busy) return;
+          const entry = current;
+          const subtune = entry.subtune;
+          exporting = true;
+          sync();
+          say(tr('sd_pl_exporting'));
+          try {
+              const out = await host.renderer().render({
+                  engine: 'sidplay', bytes: copy(entry.bytes), name: entry.name,
+                  companion: entry.companion ? copy(entry.companion) : undefined,
+                  subtune, lengthMs: entry.lengthMs, skipMs: 0, ctl: settingsCtl(prefs, CTL())
+              });
+              const wav = new Uint8Array(out.wav);
+              const fileName = exportName(entry.name, subtune, entry.info.subtunes | 0);
+              if (v.readonly()) {
+                  files.download(fileName, wav, 'audio/wav');
+                  say(fmt('sd_pl_exported', { name: fileName }));
+              } else {
+                  const target = await files.pickSave({ defaultName: fileName, extension: 'wav' });
+                  if (!target) { say(entry.name); return; }
+                  await files.write(target, wav);
+                  say(fmt('sd_pl_exported', { name: baseName(target) }));
+              }
+          } catch (_err) {
+              if (!disposed) say(tr('sd_pl_err_export'), 'error');
+          } finally {
+              exporting = false;
+              sync();
+          }
+      }
+
+      // Only the shipped demos have their .sng (spec 6); the match is the file's SHA-256 (plan 0 i).
+      async function openInEditor() {
+          if (!current || !current.demo || busy) return;
+          const d = current.demo;
+          let bytes;
+          try { bytes = await host.fetchBytes(host.ASSETS.demos + d.sng); } catch (_err) { say(fmt('sd_pl_err_read', { name: d.sng }), 'error'); return; }
+          if (disposed) return;
+          stop();
+          const ok = await v.openBytes(bytes, d.sng, { view: 'editor' });
+          if (ok && d.settings && typeof d.settings === 'object') v.settings.set(d.settings);
+      }
+
+      function keydown(e) {
+          if (!current || busy || disposed || e.ctrlKey || e.metaKey || e.altKey) return false;
+          const t = e.target;
+          if (t && typeof t.closest === 'function' && t.closest('input, select, textarea, [contenteditable="true"]')) return false;
+          if (e.code === 'Space' || e.key === ' ') {
+              e.preventDefault();
+              if (phase === 'playing') pause();
+              else play();
+              return true;
+          }
+          if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+              e.preventDefault();
+              selectSubtune(current.subtune + (e.key === 'ArrowLeft' ? -1 : 1));
+              return true;
+          }
+          return false;
+      }
+
+      // ---- wiring ------------------------------------------------------------------------------------------
+
+      on(el, 'click', (e) => {
+          const mute = e.target.closest('[data-sd-pl-mute]');
+          if (mute && el.contains(mute)) { if (!mute.disabled) toggleMute(mute.getAttribute('data-sd-pl-mute')); return; }
+          const b = e.target.closest('[data-sd-action]');
+          if (!b || !el.contains(b) || b.disabled) return;
+          const a = b.dataset.sdAction;
+          if (a === 'pl-open') pickDesktop();
+          else if (a === 'pl-upload') pickUpload();
+          else if (a === 'pl-folder') lib.pickFolder();
+          else if (a === 'pl-play') play();
+          else if (a === 'pl-pause') pause();
+          else if (a === 'pl-stop') stop();
+          else if (a === 'pl-prev') { if (current) selectSubtune(current.subtune - 1); }
+          else if (a === 'pl-next') { if (current) selectSubtune(current.subtune + 1); }
+          else if (a === 'pl-loop') setLoop(!prefs.loop);
+          else if (a === 'pl-export') exportWav();
+          else if (a === 'pl-open-editor') openInEditor();
+      });
+      on(pl('subtune'), 'change', () => selectSubtune(Number(pl('subtune').value)));
+      on(pl('model'), 'change', () => {
+          prefs.model = clampInt(pl('model').value, 0, 2, 0);
+          storePrefs(prefs);
+          applyCtl([[CTL().MODEL, prefs.model]]);
+          refreshInfo();
+      });
+      on(pl('clock'), 'change', () => {
+          prefs.clock = clampInt(pl('clock').value, 0, 2, 0);
+          storePrefs(prefs);
+          applyCtl([[CTL().CLOCK, prefs.clock]]);
+          refreshInfo();
+      });
+      on(pl('filter'), 'change', () => {
+          prefs.filter = pl('filter').checked ? 1 : 0;
+          storePrefs(prefs);
+          applyCtl([[CTL().FILTER, prefs.filter]]);
+      });
+      on(pl('digiboost'), 'change', () => {
+          prefs.digiboost = pl('digiboost').checked ? 1 : 0;
+          storePrefs(prefs);
+          applyCtl([[CTL().DIGI_BOOST, prefs.digiboost]]);
+      });
+      for (const [name, ctl] of SLIDERS) {
+          on(pl(name), 'input', () => {
+              prefs[name] = clampInt(pl(name).value, 0, 1000, 500);
+              outEl(name).textContent = String(prefs[name]);
+              applyCtl([[CTL()[ctl], prefs[name]]]);
+          });
+          on(pl(name), 'change', () => storePrefs(prefs));
+      }
+      on(pl('seconds'), 'change', () => {
+          prefs.seconds = clampInt(pl('seconds').value, 1, MAX_SECONDS, DEFAULT_SECONDS);
+          pl('seconds').value = String(prefs.seconds);
+          storePrefs(prefs);
+          refreshLength();
+      });
+      // A drop on the Player is the Player's: the panel's own drop handler (editor) must not see it too.
+      on(el, 'drop', (e) => e.stopPropagation());
+      const offDrop = files.onDrop(el, (list) => {
+          if (!list || !list.length || disposed) return;
+          const { main, companion } = pair(list, lib.extensions());
+          if (main) open(main.bytes, main.name, { companion });
+      });
+      offs.push(v.on('snapshot', onSnap));
+      offs.push(v.on('view', onView));
+
+      function currentInfo() {
+          if (!current) return null;
+          return { bytes: current.bytes.slice(), name: current.name, subtune: current.subtune, info: current.info, lengthMs: current.lengthMs };
+      }
+
+      function dispose() {
+          if (disposed) return;
+          if (owns) { const live = v.live('player'); if (live) live.stop(); }
+          disposed = true;
+          if (raf) root.cancelAnimationFrame(raf);
+          raf = 0;
+          life.abort();
+          for (const off of offs) if (typeof off === 'function') off();
+          if (typeof offDrop === 'function') offDrop();
+          if (regs) { try { regs.dispose(); } catch (_err) { /* already gone */ } regs = null; }
+          lib.dispose();
+          owns = false;
+          current = null;
+          el.remove();
+      }
+      if (v.signal) v.signal.addEventListener('abort', dispose, { once: true });
+
+      showPrefs();
+      renderAll();
+      return { open, stop, current: currentInfo, render: () => { renderAll(); lib.render(); }, keydown, dispose };
+  }
+
+  return {
+      create,
+      MAX_SECONDS,
+      DEFAULT_SECONDS,
+      PREFS_KEY,
+      helpers: { normalizePrefs, settingsCtl, lengthMsFor, lengthKnown, exportName, stateOf, addresses, sha256Js, sha256Hex }
+  };
+});
 
 ;
 /* ui/js/desktop/apps/synth-studio-sid-arrange.js */
