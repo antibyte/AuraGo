@@ -2140,6 +2140,57 @@ async function p4Player() {
     // p4 checks end
 }
 
+// ---- plan 5: content (ROMs, HVSC selection, demo songs) -------------------------------------
+let p5EnvCache = null;
+async function p5Env() {
+  if (!p5EnvCache) {
+      p5EnvCache = {
+          lib: await import(new URL('./sid-demos/lib.mjs', import.meta.url).href),
+          assert: (await import('node:assert/strict')).default,
+          fs: (await import('node:fs')).default,
+          path: (await import('node:path')).default
+      };
+  }
+  return p5EnvCache;
+}
+
+// One pulse instrument, C-4 on row 0 of pattern 0, default tempo 6, 64 rows: 7.68 s.
+function p5TinySong(M) {
+  const song = M.emptySong();
+  song.name = 'p5 tiny';
+  Object.assign(song.instruments[1], { ad: 0x09, sr: 0xA9, wave: 1, pulse: 1, gateTimer: 2, firstWave: 0x09, name: 'tiny' });
+  const [wave, pulse] = song.tables;
+  wave.left[0] = 0x41; wave.right[0] = 0x00; wave.left[1] = 0xff; wave.right[1] = 0x00;
+  pulse.left[0] = 0x88; pulse.right[0] = 0x00; pulse.left[1] = 0xff; pulse.right[1] = 0x00;
+  song.patterns[0][0] = 0x60 + 48;
+  song.patterns[0][1] = 1;
+  return song;
+}
+
+async function p5Pipeline() {
+  const { lib, assert } = await p5Env();
+  const sng = lib.Model.serialize(p5TinySong(lib.Model));
+  const sid = lib.exportSid(sng, {});
+  const header = lib.Model.parseSidHeader(sid);
+  assert.equal(header.magic, 'PSID');
+  assert.equal(header.songs, 1);
+  assert.equal(header.title, 'p5 tiny');
+  const ms = lib.songLength(sng, {}, 0);
+  assert.ok(Math.abs(ms - 7680) <= 100, 'tiny song length ' + ms);
+  const a = lib.renderSid(sid, 1000, { name: 'tiny.sid' });
+  const b = lib.renderSid(sid, 1000, { name: 'tiny.sid' });
+  assert.equal(a.frames, 44100);
+  assert.equal(a.wav.length, 44 + 44100 * 4);
+  assert.ok(lib.peakOfWav(a.wav) > 300, 'tiny render is silent');
+  assert.equal(lib.sha256(a.wav), lib.sha256(b.wav), 'renders are not deterministic');
+  console.log('p5 pipeline ok');
+}
+
+async function p5Content() {
+  await p5Pipeline();
+  // ---- p5Content end ----
+}
+
 async function main() {
     await p1Engines();
     await p2aRuntime();
@@ -2147,6 +2198,7 @@ async function main() {
     if (p2aSkipped) console.log('synth-studio-sid: ' + p2aSkipped + ' section(s) skipped');
     await p3Instruments();
     await p4Player();
+    await p5Content();
     console.log('synth-studio-sid: all checks passed');
 }
 
