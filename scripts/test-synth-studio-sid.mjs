@@ -1843,12 +1843,191 @@ async function p3Instruments() {
   console.log('sid p3: instruments, tables, registers ok');
 }
 
+// ---- plan 4: player ----
+import p4Assert from 'node:assert/strict';
+import * as p4Fs from 'node:fs';
+import * as p4Crypto from 'node:crypto';
+
+// UMD files are loaded as CommonJS function bodies (plan 0 b: never require()).
+function p4Load(file) {
+    const mod = { exports: {} };
+    new Function('module', 'exports', p4Fs.readFileSync(file, 'utf8'))(mod, mod.exports);
+    return mod.exports;
+}
+
+// PSID v2, 0x7C-byte header (big-endian), load address in the first two data bytes ($1000).
+// init $1000: LDA #$0F, STA $D418, RTS; play $1006: RTS.
+function p4Psid(title, songs) {
+    const head = new Uint8Array(0x7c);
+    const dv = new DataView(head.buffer);
+    head.set([0x50, 0x53, 0x49, 0x44]);
+    dv.setUint16(4, 2);
+    dv.setUint16(6, 0x7c);
+    dv.setUint16(8, 0);
+    dv.setUint16(10, 0x1000);
+    dv.setUint16(12, 0x1006);
+    dv.setUint16(14, songs);
+    dv.setUint16(16, 1);
+    dv.setUint32(18, 0);
+    for (let i = 0; i < title.length; i++) head[0x16 + i] = title.charCodeAt(i);
+    for (let i = 0; i < 4; i++) head[0x36 + i] = 'AURA'.charCodeAt(i);
+    dv.setUint16(0x76, 0x0014);
+    const data = [0x00, 0x10, 0xa9, 0x0f, 0x8d, 0x18, 0xd4, 0x60, 0x60];
+    const out = new Uint8Array(head.length + data.length);
+    out.set(head);
+    out.set(data, head.length);
+    return out;
+}
+
+async function p4LibraryHelpers() {
+    const L = p4Load('ui/js/desktop/apps/synth-studio-sid-library.js');
+    const H = L.helpers;
+    const db = [
+        '[Database]',
+        '; /MUSICIANS/H/Hubbard_Rob/Commando.sid',
+        '0123456789abcdef0123456789abcdef=3:31',
+        '; /MUSICIANS/G/Galway_Martin/Ocean_Loader_2.sid',
+        'FEDCBA9876543210FEDCBA9876543210=5:58 0:12.500',
+        'stray=1:00',
+        '; not a path',
+        'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa=0:10'
+    ].join('\r\n');
+    const idx = H.parseSonglengthIndex(db);
+    p4Assert.deepEqual(idx.paths, ['/MUSICIANS/H/Hubbard_Rob/Commando.sid', '/MUSICIANS/G/Galway_Martin/Ocean_Loader_2.sid']);
+    p4Assert.equal(idx.pathByMd5.get('fedcba9876543210fedcba9876543210'), '/MUSICIANS/G/Galway_Martin/Ocean_Loader_2.sid');
+    p4Assert.equal(idx.pathByMd5.has('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'), false, 'a comment that is not a path names nothing');
+
+    p4Assert.deepEqual(H.searchPaths(idx.paths, 'ocean loader', 10), { items: ['/MUSICIANS/G/Galway_Martin/Ocean_Loader_2.sid'], total: 1 });
+    p4Assert.deepEqual(H.searchPaths(idx.paths, 'musicians', 1), { items: ['/MUSICIANS/H/Hubbard_Rob/Commando.sid'], total: 2 });
+    p4Assert.deepEqual(H.searchPaths(idx.paths, '   ', 10), { items: [], total: 0 });
+    p4Assert.equal(H.matchText('Ocean_Loader_2 Martin Galway', 'galway loader'), true);
+    p4Assert.equal(H.matchText('Commando', 'galway'), false);
+
+    p4Assert.equal(H.hvscRootOf('Music/C64Music', []), 'Music/C64Music');
+    p4Assert.equal(H.hvscRootOf('Music/HVSC', [{ name: 'c64music', path: 'Music/HVSC/c64music', isDir: true }]), 'Music/HVSC/c64music');
+    p4Assert.equal(H.hvscRootOf('Music/HVSC', [{ name: 'C64Music', path: 'Music/HVSC/C64Music', isDir: false }]), null);
+    p4Assert.equal(H.hvscPathOf('Music/HVSC/C64Music', 'Music/HVSC/C64Music/MUSICIANS/H/Hubbard_Rob/Commando.sid'), '/MUSICIANS/H/Hubbard_Rob/Commando.sid');
+    p4Assert.equal(H.hvscPathOf('Music/HVSC/C64Music', 'Music/Other/x.sid'), null);
+    p4Assert.equal(H.hvscPathOf(null, 'Music/x.sid'), null);
+
+    const f = (name) => ({ name, bytes: new Uint8Array([1]) });
+    const exts = ['sid', 'psid', 'rsid', 'mus', 'str', 'prg', 'p00'];
+    let p = H.pairMusStr([f('Tune.STR'), f('other.str'), f('tune.mus')], exts);
+    p4Assert.deepEqual([p.main.name, p.companion.name], ['tune.mus', 'Tune.STR']);
+    p = H.pairMusStr([f('a.mus'), f('b.str')], exts);
+    p4Assert.deepEqual([p.main.name, p.companion.name], ['a.mus', 'b.str']);
+    p = H.pairMusStr([f('readme.txt'), f('x.prg')], exts);
+    p4Assert.deepEqual([p.main.name, p.companion], ['x.prg', null]);
+    p4Assert.deepEqual(H.pairMusStr([], exts), { main: null, companion: null });
+    p4Assert.equal(H.isPlayable('A.SID', exts), true);
+    p4Assert.equal(H.isPlayable('song.sng', exts), false);
+    p4Assert.equal(H.extOf('dir.v2/tune'), '');
+
+    const stil = H.lowerKeys(new Map([
+        ['/MUSICIANS/H/Hubbard_Rob/', 'Rob Hubbard directory'],
+        ['/MUSICIANS/H/Hubbard_Rob/Commando.sid', 'COMMENT: Arcade conversion']
+    ]));
+    p4Assert.equal(H.stilText(stil, '/musicians/h/hubbard_rob/Commando.sid'), 'COMMENT: Arcade conversion\n\nRob Hubbard directory');
+    p4Assert.equal(H.stilText(stil, '/MUSICIANS/H/Hubbard_Rob/Other.sid'), 'Rob Hubbard directory');
+    p4Assert.equal(H.stilText(stil, '/GAMES/x.sid'), null);
+    p4Assert.equal(H.stilText(null, '/GAMES/x.sid'), null);
+
+    // Lookup order: shipped HVSC entry > shipped demo > user Songlengths.md5 > nothing.
+    const shipped = { path: '/MUSICIANS/H/Hubbard_Rob/Commando.sid', md5: 'AB'.repeat(16), lengths: [211000], stil: 'shipped STIL', startSubtune: 0 };
+    const demo = { id: 'jingle', sid: 'jingle.sid', sng: 'jingle.sng', subtune: 0, lengthMs: 12000, sha256Sid: 'CD'.repeat(32) };
+    const tables = H.indexTables({ tunes: [shipped] }, [demo]);
+    tables.songDb = new Map([['ab'.repeat(16), [1000]], ['ef'.repeat(16), [5000, 6000]]]);
+    tables.pathByMd5 = new Map([['ef'.repeat(16), '/MUSICIANS/H/Hubbard_Rob/Commando.sid']]);
+    tables.stil = stil;
+    let r = H.resolveTune(tables, { md5: 'ab'.repeat(16), sha256: 'cd'.repeat(32) });
+    p4Assert.deepEqual([r.source, r.lengths, r.stil, r.hvscPath, r.demo && r.demo.id], ['shipped', [211000], 'shipped STIL', '/MUSICIANS/H/Hubbard_Rob/Commando.sid', 'jingle']);
+    r = H.resolveTune(tables, { md5: '00'.repeat(16), sha256: 'cd'.repeat(32) });
+    p4Assert.deepEqual([r.source, r.lengths[0], r.demo.id], ['demo', 12000, 'jingle']);
+    r = H.resolveTune(tables, { md5: 'ef'.repeat(16), sha256: '11'.repeat(32) });
+    p4Assert.deepEqual([r.source, r.lengths, r.hvscPath, r.stil, r.demo], ['hvsc', [5000, 6000], '/MUSICIANS/H/Hubbard_Rob/Commando.sid', 'COMMENT: Arcade conversion\n\nRob Hubbard directory', null]);
+    r = H.resolveTune(tables, { md5: '22'.repeat(16), sha256: '', hvscPath: '/MUSICIANS/H/Hubbard_Rob/New.sid' });
+    p4Assert.deepEqual([r.source, r.lengths, r.stil], ['none', [], 'Rob Hubbard directory']);
+    r = H.resolveTune(tables, { md5: 'ef'.repeat(16), shipped });
+    p4Assert.equal(r.source, 'shipped', 'an explicit shipped entry (Classics list) wins over the user database');
+    r = H.resolveTune(H.indexTables(null, []), { md5: 'ab'.repeat(16), sha256: 'cd'.repeat(32) });
+    p4Assert.deepEqual([r.source, r.lengths, r.stil, r.demo], ['none', [], null, null], 'before plan 5 nothing is shipped');
+}
+
+// The 2a files module must read the real desktop listing ({files:[{name, path, type:'directory'|'file'}]},
+// internal/desktop/types.go FileEntry) and the folder dialog result (file-dialog-runtime.js 426-430).
+async function p4FilesContract() {
+    const saved = globalThis.SynthStudioTrackerFiles;
+    globalThis.SynthStudioTrackerFiles = { create: () => ({ pickOpen: async () => [], pickSave: async () => null, read: async () => new Uint8Array(0), write: async () => ({}), upload: async () => [], download: () => {} }) };
+    try {
+        const Files = p4Load('ui/js/desktop/apps/synth-studio-sid-files.js');
+        const calls = [];
+        let dialog = { canceled: false, path: 'Music/HVSC', folder: { path: 'Music/HVSC', name: 'HVSC' } };
+        const ctx = {
+            api: async (url) => {
+                calls.push(url);
+                return { files: [
+                    { name: 'C64Music', path: 'Music/HVSC/C64Music', type: 'directory', size: 0 },
+                    { name: 'Commando.sid', path: 'Music/HVSC/Commando.sid', type: 'file', size: 4400 }
+                ] };
+            },
+            openFileDialog: async (o) => { calls.push(o); return dialog; }
+        };
+        const files = Files.create({ ctx, signal: new AbortController().signal });
+        const list = await files.list('Music/HVSC');
+        p4Assert.equal(calls[0], '/api/desktop/files?path=' + encodeURIComponent('Music/HVSC'));
+        p4Assert.deepEqual(list.map((e) => [e.name, e.path, e.isDir]), [['C64Music', 'Music/HVSC/C64Music', true], ['Commando.sid', 'Music/HVSC/Commando.sid', false]]);
+        p4Assert.equal(await files.pickFolder({ title: 'x' }), 'Music/HVSC');
+        p4Assert.equal(calls[1].mode, 'select-folder');
+        p4Assert.ok(!calls[1].multiple, 'a folder pick must not set multiple (file-dialog-runtime.js 184-188 turns it into open-files)');
+        dialog = { canceled: true };
+        p4Assert.equal(await files.pickFolder({}), null);
+    } finally {
+        if (saved === undefined) delete globalThis.SynthStudioTrackerFiles;
+        else globalThis.SynthStudioTrackerFiles = saved;
+    }
+}
+
+// SD_STR_MD5 is libsidplayfp's full-file MD5 (PSID.cpp 423-440 createMD5New), the key of the HVSC
+// Songlengths.md5 database (SidDatabase.cpp 155-217). The comment line above an entry names the HVSC path.
+async function p4EngineMd5() {
+    const Abi = p4Load('ui/js/desktop/apps/synth-studio-sid-abi.js');
+    const Model = p4Load('ui/js/desktop/apps/synth-studio-sid-model.js');
+    const L = p4Load('ui/js/desktop/apps/synth-studio-sid-library.js');
+    const file = p4Psid('P4 md5', 2);
+    const md5 = p4Crypto.createHash('md5').update(file).digest('hex');
+    const eng = await Abi.instantiate(new Uint8Array(p4Fs.readFileSync('ui/js/vendor/sid/sidplay.wasm')));
+    const h = eng.create(44100);
+    let info;
+    try {
+        eng.load(h, file, { name: 'p4.sid' });
+        info = Abi.readInfo(eng, h);
+    } finally {
+        eng.destroy(h);
+    }
+    p4Assert.equal(info.md5, md5, 'SD_STR_MD5 is the full-file MD5');
+    p4Assert.deepEqual([info.title, info.author, info.subtunes, info.startSubtune], ['P4 md5', 'AURA', 2, 0]);
+    const text = ['[Database]', '; /MUSICIANS/X/p4.sid', md5 + '=0:03 1:02'].join('\r\n') + '\r\n';
+    const tables = L.helpers.indexTables(null, []);
+    tables.songDb = Model.parseSonglengths(text);
+    tables.pathByMd5 = L.helpers.parseSonglengthIndex(text).pathByMd5;
+    const r = L.helpers.resolveTune(tables, { md5: info.md5, sha256: '' });
+    p4Assert.deepEqual([r.source, r.lengths, r.hvscPath], ['hvsc', [3000, 62000], '/MUSICIANS/X/p4.sid']);
+}
+
+async function p4Player() {
+    await p4LibraryHelpers();
+    await p4FilesContract();
+    await p4EngineMd5();
+    // p4 checks end
+}
+
 async function main() {
     await p1Engines();
     await p2aRuntime();
     await p2bWiring();
     if (p2aSkipped) console.log('synth-studio-sid: ' + p2aSkipped + ' section(s) skipped');
     await p3Instruments();
+    await p4Player();
     console.log('synth-studio-sid: all checks passed');
 }
 
