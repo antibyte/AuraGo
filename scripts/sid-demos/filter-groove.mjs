@@ -45,14 +45,14 @@ export default {
   settings: {},
   framesPerRow: 6,
   instruments: [
-      { name: 'Filter Bass', ad: 0x08, sr: 0xA9, wave: 'saw' },
+      { name: 'Filter Bass', ad: 0x08, sr: 0xF9, wave: 'saw' },
       { name: 'Kick', ad: 0x08, sr: 0x00, wave: 'kick', pulse: 'square' },
       { name: 'Snare', ad: 0x08, sr: 0x00, wave: 'snare', pulse: 'square' },
       { name: 'Closed Hat', ad: 0x03, sr: 0x00, wave: 'hatClosed' },
       { name: 'Open Hat', ad: 0x07, sr: 0x00, wave: 'hatOpen' },
-      { name: 'Min7 Stab', ad: 0x06, sr: 0x00, wave: 'min7', pulse: 'stabPw' },
-      { name: 'Major Stab', ad: 0x06, sr: 0x00, wave: 'major', pulse: 'stabPw' },
-      { name: 'Funk Lead', ad: 0x08, sr: 0xB9, wave: 'plain', pulse: 'leadPwm', speed: 'vib', vibDelay: 0x10 }
+      { name: 'Min7 Stab', ad: 0x06, sr: 0xA0, wave: 'min7', pulse: 'stabPw' },
+      { name: 'Major Stab', ad: 0x06, sr: 0xA0, wave: 'major', pulse: 'stabPw' },
+      { name: 'Funk Lead', ad: 0x08, sr: 0xF9, wave: 'plain', pulse: 'leadPwm', speed: 'vib', vibDelay: 0x10 }
   ],
   tables: {
       wave: {
@@ -68,8 +68,8 @@ export default {
           leadPwm: [pw(0x200), pmod(0x30, 0x20), pmod(0x30, -0x20), ['jump', 1]]
       },
       filter: {
-          sweepLP: [filt(FILTER.LP, 0xC, 4), cut(0x10), fmod(0x30, 2), fmod(0x30, -2), ['jump', 2]],
-          wahBP: [filt(FILTER.BP, 0xF, 4), cut(0x20), fmod(0x18, 4), fmod(0x18, -4), ['jump', 2]],
+          sweepLP: [filt(FILTER.LP, 0xC, 4), cut(0x30), fmod(0x30, 2), fmod(0x30, -2), ['jump', 2]],
+          wahBP: [filt(FILTER.BP, 0xF, 4), cut(0x40), fmod(0x18, 4), fmod(0x18, -4), ['jump', 2]],
           openLP: [filt(FILTER.LP, 0x8, 4), cut(0x30), fmod(0x7F, 1), 'stop']
       },
       speed: { vib: [vib(6, 4)] }

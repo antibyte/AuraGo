@@ -2330,12 +2330,49 @@ async function p5DemoSpecs() {
   console.log('p5 demo specs ok');
 }
 
+async function p5Demos() {
+  const { lib, assert, fs, path } = await p5Env();
+  const M = lib.Model;
+  const dir = path.join(lib.ROOT, 'ui/js/desktop/apps/sid-demos');
+  const demos = JSON.parse(fs.readFileSync(path.join(dir, 'demos.json'), 'utf8'));
+  const ids = ['title-theme', 'demo-intro', 'chip-ballad', 'filter-groove', 'jingle'];
+  assert.deepEqual(demos.map((d) => d.id), ids);
+  assert.deepEqual(fs.readdirSync(dir).sort(), ['demos.json', ...ids.flatMap((id) => [id + '.sid', id + '.sng'])].sort());
+  const roms = lib.loadRoms();
+  for (const d of demos) {
+      assert.equal(d.sng, d.id + '.sng');
+      assert.equal(d.sid, d.id + '.sid');
+      assert.equal(d.subtune, 0);
+      const sng = new Uint8Array(fs.readFileSync(path.join(dir, d.sng)));
+      const sid = new Uint8Array(fs.readFileSync(path.join(dir, d.sid)));
+      assert.deepEqual(M.serialize(M.parse(sng)), sng, d.id + ' model round trip');
+      const eng = lib.freshEngine('goat');
+      const h = eng.create(lib.RATE);
+      let saved;
+      try { eng.loadSong(h, sng); saved = eng.saveSong(h); } finally { eng.destroy(h); }
+      assert.deepEqual(new Uint8Array(saved), sng, d.id + ' goat.wasm save oracle');
+      assert.equal(lib.sha256(sid), d.sha256Sid, d.id + ' sid hash');
+      const header = M.parseSidHeader(sid);
+      assert.equal(header.magic, 'PSID');
+      assert.equal(header.title, d.title);
+      assert.equal(header.songs, 1);
+      assert.ok(d.lengthMs >= 20000 && d.lengthMs <= 60000, d.id + ' length ' + d.lengthMs);
+      assert.ok(Math.abs(d.lufs + 16) <= 1 && d.truePeak <= -1, d.id + ' gate ' + d.lufs + ' / ' + d.truePeak);
+  }
+  // Lean suite: the render golden of the shortest demo only. `build-sid-demos.mjs --check` re-renders all five.
+  const short = demos.reduce((a, b) => (b.lengthMs < a.lengthMs ? b : a));
+  const r = lib.renderSid(new Uint8Array(fs.readFileSync(path.join(dir, short.sid))), short.lengthMs, { subtune: short.subtune, name: short.sid, roms });
+  assert.equal(lib.sha256(r.wav), short.sha256Render, short.id + ' render golden');
+  console.log('p5 demos ok');
+}
+
 async function p5Content() {
   await p5Pipeline();
   await p5Roms();
   await p5Hvsc();
   await p5DemoLib();
   await p5DemoSpecs();
+  await p5Demos();
   // ---- p5Content end ----
 }
 
