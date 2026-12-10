@@ -33,6 +33,9 @@ func stateBlocks(f *ir.Func) ([]*ir.Block, error) {
 // It returns the body and the statement marks (relative offset, stmt id).
 func (g *gen) emitFunction(f *ir.Func) (wasm.FuncBody, [][2]int, error) {
 	fc := newFctx(g, f)
+	// The fuel local is loaded before the region dispatch loop, so a rewind re-entry
+	// reads the refilled $wb_fuel before it jumps to its state.
+	fc.fuelLoad()
 	var fixed []*ir.Block
 	if f.Resumable {
 		states, err := stateBlocks(f)

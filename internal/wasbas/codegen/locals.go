@@ -23,11 +23,17 @@ type fctx struct {
 	temps   map[string][]uint32
 	marks   [][2]int
 	err     error
+	// fuel is the i32 local that caches $wb_fuel; hasFuel is set when f has an OpFuelDec
+	// (P5 Part 0 §6.1).
+	fuel    uint32
+	hasFuel bool
 }
 
 // newFctx assigns locals: entry params are the wasm params, other block
 // params and escaping values get their own local, block-local values share
 // per-type pools, tuples get one local per element, unused values none.
+// A function with an OpFuelDec gets one more i32 local, allocated last, that
+// caches $wb_fuel (P5 Part 0 §6.1).
 func newFctx(g *gen, f *ir.Func) *fctx {
 	fc := &fctx{g: g, f: f, local: map[*ir.Value]uint32{}, tuple: map[*ir.Value][]uint32{}, uses: map[*ir.Value]int{}, temps: map[string][]uint32{}}
 	fc.nParams = uint32(len(f.Params))
@@ -47,6 +53,9 @@ func newFctx(g *gen, f *ir.Func) *fctx {
 	}
 	for _, b := range f.Blocks {
 		for j, v := range b.Values {
+			if v.Op == ir.OpFuelDec {
+				fc.hasFuel = true
+			}
 			for _, x := range v.Args {
 				note(x, b, j)
 			}
@@ -117,6 +126,9 @@ func newFctx(g *gen, f *ir.Func) *fctx {
 			release(x)
 		}
 	}
+	if fc.hasFuel {
+		fc.fuel = fc.newLocal(wasm.I32)
+	}
 	return fc
 }
 
@@ -181,11 +193,30 @@ func (fc *fctx) edge(e ir.Edge) {
 	}
 }
 
+// ret stores the cached fuel and returns args.
 func (fc *fctx) ret(args []*ir.Value) {
+	fc.fuelStore()
 	for _, x := range args {
 		fc.get(x)
 	}
 	fc.a.Return()
+}
+
+// fuelLoad copies $wb_fuel into the fuel local: at function entry and right after every call,
+// because callees spend fuel, wb.slice refills it and wb_stop zeroes it.
+func (fc *fctx) fuelLoad() {
+	if fc.hasFuel {
+		fc.a.GlobalGet(fc.g.gFuel)
+		fc.a.LocalSet(fc.fuel)
+	}
+}
+
+// fuelStore copies the fuel local back to $wb_fuel, right before every call and every return.
+func (fc *fctx) fuelStore() {
+	if fc.hasFuel {
+		fc.a.LocalGet(fc.fuel)
+		fc.a.GlobalSet(fc.g.gFuel)
+	}
 }
 
 // values emits every value of b in order (not the terminator).

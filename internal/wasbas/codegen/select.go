@@ -236,10 +236,14 @@ func (fc *fctx) value(v *ir.Value) {
 		fc.get(v.Args[0])
 		a.GlobalSet(uint32(v.Global.Index))
 	case ir.OpCall:
+		fc.fuelStore()
 		fc.args(v)
 		a.Call(g.funcBase + uint32(v.Func.Index))
+		fc.fuelLoad()
 	case ir.OpCallHost:
+		fc.fuelStore()
 		fc.callHost(v)
+		fc.fuelLoad()
 	case ir.OpExtract:
 		ls := fc.tuple[v.Args[0]]
 		if int(v.AuxInt) >= len(ls) {
@@ -288,11 +292,12 @@ func (fc *fctx) value(v *ir.Value) {
 		a.I32Const(int32(v.AuxInt))
 		a.GlobalSet(g.gMode)
 	case ir.OpFuelDec:
-		a.GlobalGet(g.gFuel)
+		// The fuel local caches $wb_fuel (P5 Part 0 §6.1); newFctx allocates it in every
+		// function that has an OpFuelDec.
+		a.LocalGet(fc.fuel)
 		a.I32Const(int32(v.AuxInt))
 		a.Op(wasm.OpI32Sub)
-		a.GlobalSet(g.gFuel)
-		a.GlobalGet(g.gFuel)
+		a.LocalTee(fc.fuel)
 		a.I32Const(0)
 		a.Op(wasm.OpI32LtS)
 	case ir.OpSaveFrame:
