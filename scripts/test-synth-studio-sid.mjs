@@ -2297,11 +2297,45 @@ async function p5DemoLib() {
   console.log('p5 demo lib ok');
 }
 
+const P5_SPEC_IDS = ['title-theme', 'demo-intro'];
+const p5UsesCmd = (song, cmd) => song.patterns.some((p) => { for (let i = 2; i < p.length; i += 4) if (p[i] === cmd) return true; return false; });
+const p5Jumps = (table) => { let n = 0; for (let i = 0; i < 255; i++) if (table.left[i] === 0xff && table.right[i] !== 0) n++; return n; };
+// Each demo shows its own SID feature; these checks prove the data really uses it.
+const P5_FEATURES = {
+  'title-theme': (s) => s.tables[1].left.some((l) => l >= 1 && l <= 0x7f) && s.instruments.some((i) => i.vibDelay > 0),
+  'demo-intro': (s) => s.tables[0].left.includes(0x23),
+  'chip-ballad': (s) => p5Jumps(s.tables[0]) >= 3,
+  'filter-groove': (s) => s.tables[2].left.some((l) => l >= 0x80 && l !== 0xff) && p5UsesCmd(s, 0x0a),
+  jingle: (s) => p5UsesCmd(s, 0x03) && p5UsesCmd(s, 0x0e)
+};
+
+async function p5DemoSpecs() {
+  const { lib, assert } = await p5Env();
+  const features = new Set();
+  for (const id of P5_SPEC_IDS) {
+      const spec = (await import(new URL('./sid-demos/' + id + '.mjs', import.meta.url).href)).default;
+      assert.equal(spec.id, id);
+      assert.ok(spec.title && spec.style && spec.feature, id + ' needs title, style and feature');
+      assert.ok(!features.has(spec.feature), id + ' repeats a feature');
+      features.add(spec.feature);
+      const built = lib.buildSong(spec);
+      assert.ok(P5_FEATURES[id](built.song), id + ' does not use its feature');
+      const seconds = lib.nominalSeconds(spec, built.rows);
+      assert.ok(seconds >= 20 && seconds <= 60, id + ' nominal ' + seconds + ' s');
+      const sng = lib.Model.serialize(built.song);
+      assert.deepEqual(lib.Model.serialize(lib.Model.parse(sng)), sng, id + ' round trip');
+      const ms = lib.songLength(sng, spec.settings, 0);
+      assert.ok(Math.abs(ms - seconds * 1000) <= 2000, id + ': goat.wasm measures ' + ms + ' ms, nominal ' + seconds + ' s');
+  }
+  console.log('p5 demo specs ok');
+}
+
 async function p5Content() {
   await p5Pipeline();
   await p5Roms();
   await p5Hvsc();
   await p5DemoLib();
+  await p5DemoSpecs();
   // ---- p5Content end ----
 }
 
