@@ -183,6 +183,18 @@ check('real 3D: parseMesh gives lit-cube.glb as one MeshStandardMaterial mesh an
   await assert.rejects(R.g3dAssets.parseMesh(fixture('draco-required.glb'), 'glb'), (err) => err.number === 73 && /KHR_draco_mesh_compression/.test(err.detail));
 });
 
+check('real 3D: CameraPick through the screen centre hits a cube 5 m ahead; PickedZ is its front face (C4)', () => {
+  loadReal3d(['gfx3d-scene.js', 'gfx3d.js', 'gfx3d-render.js', 'gfx3d-assets.js', 'gfx3d-fx.js']);
+  const host = R.createHost({ g3dModel: false });
+  const g3d = host.imports.wb_g3d;
+  const cam = g3d.create_camera(60, 0);
+  const cube = g3d.create_cube(0);
+  g3d.position_entity(cube, 0, 0, -5, 0, 0);
+  assert.equal(g3d.camera_pick(cam, host.gfx.width / 2, host.gfx.height / 2, 0), cube, 'the cube handle');
+  assert.equal(g3d.picked_entity(), cube);
+  assert.ok(Math.abs(g3d.picked_z() + 4.5) < 0.01, 'PickedZ ' + g3d.picked_z());
+});
+
 // Later tasks add their checks above this line (P6 Part A contract).
 
 let failed = 0;
