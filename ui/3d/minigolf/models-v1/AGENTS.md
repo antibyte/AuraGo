@@ -1,0 +1,45 @@
+# AuraGolf model pack
+
+## Purpose
+
+Tripo-built GLBs that replace seven props of the Pirate Bay and Jungle Temple kits at runtime.
+
+## Ownership
+
+- The pack holds seven GLBs (`pirate-shell.glb`, `pirate-skullrock.glb`, `pirate-rock.glb`,
+  `temple-bush.glb`, `temple-rock.glb`, `temple-pebble.glb`, `temple-islet.glb`), `manifest.json`
+  and `NOTICE.txt`.
+- Writer: `assets/minigolf/models/build.py` (GLBs and `manifest.json`). The authoring guide is
+  `assets/minigolf/models/README.md`.
+- `NOTICE.txt` is maintained by hand. The models are not MIT; the licence of
+  `assets/minigolf/LICENSE` does not apply.
+- Runtime owner: `ui/js/desktop/apps/minigolf-models.js` (loading, node swap);
+  `ui/js/desktop/apps/minigolf-scene.js` keeps the kit cache and reports `stats().pack`.
+
+## Local Contracts
+
+- Never edit a GLB or `manifest.json` by hand. Rebuild with the script above; the manifest holds the
+  bytes, SHA-256 and triangle count of every file, and the test compares them.
+- Every model: one mesh with one primitive, the node `prop-<look>-<prop>` untransformed at the
+  origin, `COLOR_0` and a material with the extra `aurago_kind`. No textures, no UVs, no skins.
+- glTF frame: Y up, metres, the base on y = 0, the smallest enclosing plan circle centred on the
+  origin. The footprint radius never exceeds the kit radius and the height stays within 1.5 times
+  the kit height, so the placement rules of the courses stay valid.
+- Budgets: pack 3 MiB; a model stays within 10 % above its triangle budget in
+  `assets/minigolf/models/models.json`.
+- Each model has a `generation.json` in `assets/minigolf/models/<id>/` with its provenance.
+- No downloads, signed URLs or raw Tripo files in this folder.
+
+## Work Guidance
+
+Rebuild the whole pack together and run `node scripts/test-minigolf-models.mjs` afterwards.
+Commit the pack together with the script and roster that produced it.
+
+## Verification
+
+`node scripts/test-minigolf-models.mjs` and
+`$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test ./ui -run '^TestDesktopMinigolfModelsBrowser$' -count=1 -v`.
+
+## Child DOX Index
+
+None.

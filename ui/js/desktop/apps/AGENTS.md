@@ -1121,10 +1121,19 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   (open disc and the `water-shore` material), `minigolf-props.js` (kit materials
   from glTF extras, `buildProps()` instancing, the shared shader clock) and
   `minigolf-fx.js` (fixed particle pools, ball trail, rings, fireworks).
-  `minigolf-scene.js` stays the owner: it fetches and caches kits and environments,
+  `minigolf-scene.js` stays the owner: it caches kits and environments (fetched through
+  `minigolf-models.js` together with the optional model pack),
   loads courses, runs the composer and exposes the public API. New modules import
   only `three`, `minigolf-shared.js` and each other; the pure parts are covered by
   `scripts/test-minigolf-look.mjs`.
+- Optional model pack (`ui/3d/minigolf/models-v1/`, not written by `generate.py`; see
+  `assets/minigolf/models/`): `minigolf-models.js` fetches a props kit and the models of its look
+  together (`createKitLoader()`) and swaps the kit node `prop-<look>-<prop>` for the pack node of
+  the same name (`applyModelPack()` keeps the kit's `aurago_prop` tags, radius and spin, with the
+  height and triangle count of the pack manifest). `kitFor(id)` in `minigolf-scene.js` is the cache,
+  `stats().pack` counts the swapped props, and a missing pack or a model that fails to load leaves
+  the kit prop in place. Verified by `scripts/test-minigolf-models.mjs` (part of
+  `npm run test:minigolf`) and `TestDesktopMinigolfModelsBrowser`.
 - Moon sky effects are data-driven from `LOOKS.moon.sky` (`stars`, `galaxy`, `bandPole`,
   `galaxyCore`, `meteors`, `earth`). The whole sky freezes with `golfTime`; `setReduced(true)`
   additionally hides the shooting stars, and the `low` tier keeps the static sky without

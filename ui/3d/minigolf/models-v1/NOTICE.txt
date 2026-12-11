@@ -1,0 +1,31 @@
+AuraGo AuraGolf model pack (models-v1)
+
+These models are NOT covered by the MIT license that applies to the AuraGolf courses and prop kits
+in ui/3d/minigolf/ (see assets/minigolf/LICENSE).
+
+Provenance
+
+- Models: each model is a text-to-3D mesh with its own texture, generated with Tripo Studio on a
+  personal account (HD v3.5, triangles, 2K texture, no PBR). Prompt, task ID, model ID, the options
+  and the SHA-256 of the raw download are kept in assets/minigolf/models/<id>/generation.json.
+- Processing: assets/minigolf/models/build.py fits the raw model to the footprint of the kit prop it
+  replaces, samples its texture into the kit's vertex colours, bakes the kit's ambient occlusion and
+  exports the GLB with the kit material contract. The raw downloads stay outside the repository.
+
+Models
+
+- pirate-shell.glb replaces prop-pirate-shell
+- pirate-skullrock.glb replaces prop-pirate-skullrock
+- pirate-rock.glb replaces prop-pirate-rock
+- temple-bush.glb replaces prop-temple-bush
+- temple-rock.glb replaces prop-temple-rock
+- temple-pebble.glb replaces prop-temple-pebble
+- temple-islet.glb replaces prop-temple-islet
+
+Terms
+
+No open-source license is granted for these files. The Tripo Studio terms of the generating account
+apply. Check those terms before the models are distributed outside this repository.
+
+The GLBs and manifest.json are built by the script above. Do not edit the built files by hand; this
+notice is maintained by hand.

@@ -14,6 +14,7 @@ import { readColliders } from './minigolf-collision.js';
 import { createSky, createEnvironment } from './minigolf-sky.js';
 import { createWater } from './minigolf-water.js';
 import { buildProps, createShaderState, patchMaterial } from './minigolf-props.js';
+import { createKitLoader } from './minigolf-models.js';
 import { createPetDecor, createPetLoader, propBoundsOf } from './minigolf-pet-decor.js';
 import { createFx } from './minigolf-fx.js';
 import { createPirateSeaLife } from './minigolf-sealife.js';
@@ -303,12 +304,10 @@ export function createScene(host, options) {
     let ballColorKey = null, fxColorKey = null;
     const introPosition = [0, 0, 0], introTarget = [0, 0, 0];
     // Props kits are fetched once per look; a failed fetch resolves to null so a course still plays without props.
+    // The optional model pack swaps single props for their Tripo-built models while the kit loads (stats().pack counts them).
+    const kitLoader = createKitLoader({ assetURL: options.assetURL });
     function kitFor(id) {
-        if (!kits.has(id)) kits.set(id, fetch(options.assetURL(`/3d/minigolf/props-${id}.glb`))
-            .then(response => { if (!response.ok) throw Error('kit'); return response.arrayBuffer(); })
-            .then(bytes => new GLTFLoader().parseAsync(bytes, ''))
-            .then(gltf => gltf.scene)
-            .catch(() => { kits.delete(id); return null; }));
+        if (!kits.has(id)) kits.set(id, kitLoader.load(id).catch(() => { kits.delete(id); return null; }));
         return kits.get(id);
     }
 
@@ -1078,7 +1077,7 @@ export function createScene(host, options) {
         stats() { const effects = fx.stats(); return { fps: governor.fps, triangles: renderer.info.render.triangles, calls: renderer.info.render.calls, particles: effects.particles, quality, tier: tier(), geometries: renderer.info.memory.geometries, preview: preview?.points?.length || 0,
             post: { fxaa: fxaa.enabled, grade: grade.enabled, bloom: bloom.enabled, bloomScale: cfg().bloomScale },
             shadows: { enabled: renderer.shadowMap.enabled, size: renderer.shadowMap.enabled ? sun.shadow.mapSize.x : 0, radius: sun.shadow.radius },
-            look: lookId, props: props?.instances || 0, env: !!scene.environment, intro: !!intro, trail: effects.trail,
+            look: lookId, props: props?.instances || 0, pack: kitLoader.replaced, env: !!scene.environment, intro: !!intro, trail: effects.trail,
             mascots: petDecor?.stats() || null,
             aimDots: aimDots.visible ? aimCount : 0, cupGlow: cupGlow.visible, flagLift, orbit: !!orbit, tween: !!camTween, userZoomed, shake: shakeRest, ballScale, putterSwing: !reduced && swingTime < SWING_DURATION, cancelZone: inCancelZone,
             seaLife: seaLife.stats(), sky: sky?.stats?.(), weather: weather.stats(),

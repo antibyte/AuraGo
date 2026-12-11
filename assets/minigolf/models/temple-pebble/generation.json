@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "model": "temple-pebble",
+  "date": "2026-12-11",
+  "tripo": {
+    "tool": "tripo_text_to_model",
+    "family": "hd",
+    "model_version": "v3.5-20261108",
+    "quad": false,
+    "face_limit": 2000,
+    "texture": true,
+    "texture_quality": "standard",
+    "pbr": false,
+    "prompt_text": "A small cluster of five smooth river stones of different sizes lying close together, flat and low, rounded pebbles in warm beige, tan and grey-brown, two of them with a cap of bright green moss. Stylized chunky toy-like game prop for a family minigolf diorama. Smooth clean surfaces, flat matte hand-painted colours, no gloss. The stones touch each other in one tight group, isolated on a plain background: no ground plane, no base, no pedestal, no cast shadow, no text.",
+    "negative_prompt": "ground plane, base, pedestal, grass, floor, sand, water, cast shadow, scenery, background, text, watermark, logo, people, animals, humans, glossy, metallic, photorealistic",
+    "state": "success",
+    "task_id": "01a262e9-c58f-7a3f-ba2e-fe2c3a093166",
+    "model_id": "01a262ea-e27b-76b3-8f44-f447e527942f",
+    "export": {
+      "tool": "tripo_export_model",
+      "format": "glb",
+      "task_id": "01a262eb-0932-7249-8e13-b968f1351093",
+      "export_id": "01a262eb-1659-7797-b8a3-5d9ab75d0a8a",
+      "file_name": "temple_pebble.glb"
+    },
+    "raw_mesh_sha256": "f8b63061af5404d761d25715979d3dd3aae217a7229eb78de654da91eb4d542b",
+    "raw_mesh_bytes": 531864,
+    "_note": "One text-to-3D task and one export per model, no silent re-runs. The raw download is the signed Tripo export; it stays outside the repository.",
+    "terms": "The model was generated on a personal Tripo Studio account. No open-source licence is granted by AuraGo for it; the Tripo Studio terms of that account apply."
+  },
+  "processing": {
+    "script": "assets/minigolf/models/build.py",
+    "roster": "assets/minigolf/models/models.json"
+  }
+}

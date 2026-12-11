@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "note": "Tripo-generated replacements for kit props. The build fits every model to the footprint radius of the kit prop it replaces (read from ui/3d/minigolf/manifest.json), samples its texture into the kit palette and bakes the kit's ambient occlusion. 'rotate' is an XYZ Euler rotation in degrees applied before 'yaw', which turns the model about the vertical axis in degrees before the fit.",
+  "models": [
+    {
+      "id": "pirate-shell",
+      "look": "pirate",
+      "prop": "shell",
+      "raw": "pirate_shell.glb",
+      "triangles": 1200,
+      "kind": "matte",
+      "ao": 0.55,
+      "rotate": [0, -90, 0],
+      "yaw": 0
+    },
+    {
+      "id": "pirate-skullrock",
+      "look": "pirate",
+      "prop": "skullrock",
+      "raw": "pirate_skullrock.glb",
+      "triangles": 6000,
+      "kind": "matte",
+      "ao": 0.7,
+      "yaw": 90
+    },
+    {
+      "id": "pirate-rock",
+      "look": "pirate",
+      "prop": "rock",
+      "raw": "pirate_rock.glb",
+      "triangles": 2500,
+      "kind": "matte",
+      "ao": 0.7,
+      "yaw": 0
+    },
+    {
+      "id": "temple-bush",
+      "look": "temple",
+      "prop": "bush",
+      "raw": "temple_bush.glb",
+      "triangles": 3000,
+      "kind": "matte",
+      "ao": 0.7,
+      "yaw": 0
+    },
+    {
+      "id": "temple-rock",
+      "look": "temple",
+      "prop": "rock",
+      "raw": "temple_rock.glb",
+      "triangles": 2500,
+      "kind": "matte",
+      "ao": 0.7,
+      "yaw": 0
+    },
+    {
+      "id": "temple-pebble",
+      "look": "temple",
+      "prop": "pebble",
+      "raw": "temple_pebble.glb",
+      "triangles": 2000,
+      "kind": "matte",
+      "ao": 0.6,
+      "yaw": 0
+    },
+    {
+      "id": "temple-islet",
+      "look": "temple",
+      "prop": "islet",
+      "raw": "temple_islet.glb",
+      "triangles": 6000,
+      "kind": "matte",
+      "ao": 0.7,
+      "yaw": 0
+    }
+  ]
+}

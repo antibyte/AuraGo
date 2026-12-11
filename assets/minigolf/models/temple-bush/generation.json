@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "model": "temple-bush",
+  "date": "2026-12-11",
+  "tripo": {
+    "tool": "tripo_text_to_model",
+    "family": "hd",
+    "model_version": "v3.5-20261108",
+    "quad": false,
+    "face_limit": 3000,
+    "texture": true,
+    "texture_quality": "standard",
+    "pbr": false,
+    "prompt_text": "A single low tropical jungle bush: a rounded clump of big broad leaves layered like a rosette, deep green with lighter green tips, a few small pink flowers on the surface. Wide and low, no trunk. Stylized chunky toy-like game prop for a family minigolf diorama. Smooth clean surfaces, flat matte hand-painted colours, no gloss. One single closed solid object, isolated on a plain background: no ground plane, no base, no pedestal, no cast shadow, no text.",
+    "negative_prompt": "ground plane, base, pedestal, grass, floor, sand, water, cast shadow, scenery, background, text, watermark, logo, people, animals, humans, glossy, metallic, photorealistic",
+    "state": "success",
+    "task_id": "01a262e3-486a-7e69-add1-058e538e525c",
+    "model_id": "01a262e4-a093-746a-9afc-7baffcbddd7a",
+    "export": {
+      "tool": "tripo_export_model",
+      "format": "glb",
+      "task_id": "01a262e5-5977-752d-87f6-3d09aee8ec44",
+      "export_id": "01a262e5-65b9-76ff-978e-0f9eaa0b3348",
+      "file_name": "temple_bush.glb"
+    },
+    "raw_mesh_sha256": "739286ce55b189e3ddd769a0c568d4d8bda2af62d7340a4bd0c32a9785f92718",
+    "raw_mesh_bytes": 759344,
+    "_note": "One text-to-3D task and one export per model, no silent re-runs. The raw download is the signed Tripo export; it stays outside the repository.",
+    "terms": "The model was generated on a personal Tripo Studio account. No open-source licence is granted by AuraGo for it; the Tripo Studio terms of that account apply."
+  },
+  "processing": {
+    "script": "assets/minigolf/models/build.py",
+    "roster": "assets/minigolf/models/models.json"
+  }
+}

@@ -407,6 +407,7 @@ Blender 5.2.2 LTS generates the original scenes, props and collision data from
 - `props-pirate.glb`, `props-temple.glb` and `props-moon.glb`, one prop kit per world,
 - `previews/<look>.webp`, one menu preview per world,
 - `manifest.json`, the compact course, kit and world index,
+- `models-v1/`, the optional Tripo model pack (seven GLBs, `manifest.json`, `NOTICE.txt`),
 - the audio pack under `audio/`.
 
 Authoring scenes are not included in the web resource archive. All models use
@@ -425,6 +426,22 @@ one `scenery-<material>` node per material. A course has at most 32 mesh nodes.
 Placed props are not in the course GLB. They come from the world's kit: the
 manifest lists each course's placements as `[name, x, y, z, yaw, scale]`, and the
 game draws each primitive of a prop with one `InstancedMesh`.
+
+### Model pack (Tripo)
+
+Seven props of the Pirate Bay and Jungle Temple kits are replaced by Tripo-built
+models from the optional pack `ui/3d/minigolf/models-v1/`: the pirate shell, skull
+rock and rock, and the temple bush, rock, pebble cluster and islet. Each GLB carries
+the kit node name and the kit material contract, so the game loads the pack beside
+the kit and swaps the node of the same name; the kit's prop info (tags, spin,
+radius) is handed over to the replacement. The models are fitted to the footprint of
+the prop they replace (the radius is never larger, the height at most 1.5 times),
+so the placement rules and the collision of the courses do not change. The moon
+keeps its kit props. Without the pack, or when a model fails to load, the kit prop
+stays; `stats().pack` reports how many props the pack replaced. The models are not
+MIT, their provenance is in `assets/minigolf/models/`.
+`TestDesktopMinigolfModelsBrowser` (with `AURAGO_RUN_BROWSER_SMOKE=1`) loads Pirate
+Bay, the Jungle Temple and the Moon with the pack and then a course without it.
 
 The temple waterfall is a prop of the temple kit: a mossy rock wall with a
 carved channel, a translucent sheet of water with many overlapping streaks,
@@ -493,7 +510,8 @@ The generator fails earlier for primitive and material limits.
 
 | Item | Limit | Last full build |
 |---|---|---|
-| Runtime package (everything under `ui/3d/minigolf/`) | ≤ 32 MiB | 23,318,031 bytes |
+| Runtime package (everything under `ui/3d/minigolf/`) | ≤ 32 MiB | 24,079,863 bytes |
+| Model pack (`models-v1/`) | ≤ 3 MiB (checked by `scripts/test-minigolf-models.mjs`) | 781,584 bytes |
 | Course GLB | ≤ 1.25 MiB and ≤ 36,000 triangles | largest 1,203,448 bytes (moon-18), most triangles 33,877 (temple-12); 494,664 triangles in all |
 | Mesh nodes per course GLB | ≤ 32 | enforced |
 | Manifest (`manifest.json`) | ≤ 256 KB | 132,124 bytes |
@@ -547,8 +565,11 @@ npm run test:synth-studio
 node scripts/build-ui-bundles.js --check
 ```
 
-`npm run test:minigolf` runs the model, look, sea-life, UI, physics, collision,
-asset, course and audio checks, all without environment variables. The look test
+`npm run test:minigolf` runs the model, model pack, look, sea-life, UI, physics, collision,
+asset, course and audio checks, all without environment variables. The model pack test
+(`scripts/test-minigolf-models.mjs`) checks the manifest filter, the node swap and the kit
+loader, and the pack files against the manifest (bytes, SHA-256, triangles, node name,
+material extras). The look test
 (`scripts/test-minigolf-look.mjs`) checks the look table, that the world id is the
 look (and that an old world id is not mapped), the quality tiers, the placement
 matrix and the intro flight; `scripts/test-minigolf-sealife.mjs` checks Pirate

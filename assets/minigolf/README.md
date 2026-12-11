@@ -30,6 +30,14 @@ manifest (version 2) is compact JSON; pretty-print it for inspection with
 Sound effects and music are not part of this Blender pack. Their sources,
 provenance and rebuild steps are in [`audio/README.md`](audio/README.md).
 
+## Tripo model pack (not part of the generator)
+
+`models/` holds a second, optional set of props: seven Tripo-built models that replace kit props of
+Pirate Bay and the Jungle Temple at runtime (`ui/3d/minigolf/models-v1/`). `generate.py` does not
+write them, and they are not covered by the MIT License in this directory; see
+[`models/README.md`](models/README.md) and `ui/3d/minigolf/models-v1/NOTICE.txt`. The kit props
+stay in the kits, so a course plays with or without the pack.
+
 ## Module map
 
 `generate.py` is the CLI. All logic is in the `kit/` package:
@@ -123,7 +131,8 @@ compare the SHA-256 of every course GLB and of the manifest between the two runs
 | `manifest.json` | 132,124 bytes (version 2, no collider arrays) |
 | Three prop kits | 5,029,080 bytes (pirate 1,771,100, temple 1,768,908, moon 1,489,072) |
 | Three previews | 89,892 bytes (pirate-04 23,932, temple-09 32,320, moon-18 33,640) |
-| Whole `ui/3d/minigolf/` package, including audio and previews | 23,318,031 bytes |
+| Model pack `models-v1/` (seven GLBs, manifest, notice, AGENTS.md) | 781,584 bytes |
+| Whole `ui/3d/minigolf/` package, including audio, previews and the model pack | 24,079,863 bytes |
 
 The asset test enforces the budgets (course at most 1.25 MiB, 36,000 triangles and
 32 mesh nodes; manifest at most 256 KB; kit at most 3 MiB and 60,000 triangles;

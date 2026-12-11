@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "model": "pirate-shell",
+  "date": "2026-12-11",
+  "tripo": {
+    "tool": "tripo_text_to_model",
+    "family": "hd",
+    "model_version": "v3.5-20261108",
+    "quad": false,
+    "face_limit": 1500,
+    "texture": true,
+    "texture_quality": "standard",
+    "pbr": false,
+    "prompt_text": "A single large scallop seashell lying flat on its back, wide fan shape with thick rounded radial ridges, slightly domed, cream white with soft pink and peach bands, the hinge at the back. Stylized chunky toy-like game prop for a family minigolf diorama. Smooth clean surfaces, flat matte hand-painted colours, no gloss. One single closed solid object, isolated on a plain background: no ground plane, no base, no pedestal, no cast shadow, no text.",
+    "negative_prompt": "ground plane, base, pedestal, grass, floor, sand, water, cast shadow, scenery, background, text, watermark, logo, people, animals, humans, glossy, metallic, photorealistic",
+    "state": "success",
+    "task_id": "01a262d9-21be-74f7-97b6-3758a12fa3f5",
+    "model_id": "01a262da-acd1-70d3-bd34-7fde7e81e151",
+    "export": {
+      "tool": "tripo_export_model",
+      "format": "glb",
+      "task_id": "01a262dc-2515-7aa4-b412-e01d7018fb62",
+      "export_id": "01a262dc-3582-702d-aaf2-357d2ac4283d",
+      "file_name": "pirate_shell.glb"
+    },
+    "raw_mesh_sha256": "83216e8f4aa9bd1e9ce912227dfc71af496cd5e30f8a6d81f125fdd8b3dc74fe",
+    "raw_mesh_bytes": 489352,
+    "_note": "One text-to-3D task and one export per model, no silent re-runs. The raw download is the signed Tripo export; it stays outside the repository.",
+    "terms": "The model was generated on a personal Tripo Studio account. No open-source licence is granted by AuraGo for it; the Tripo Studio terms of that account apply."
+  },
+  "processing": {
+    "script": "assets/minigolf/models/build.py",
+    "roster": "assets/minigolf/models/models.json"
+  }
+}

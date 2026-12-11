@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "model": "temple-rock",
+  "date": "2026-12-11",
+  "tripo": {
+    "tool": "tripo_text_to_model",
+    "family": "hd",
+    "model_version": "v3.5-20261108",
+    "quad": false,
+    "face_limit": 2500,
+    "texture": true,
+    "texture_quality": "standard",
+    "pbr": false,
+    "prompt_text": "A single mossy jungle boulder, wide and low, rounded with soft chiselled facets, warm brown-grey stone with thick bright green moss covering the top and one side, a few small cracks. Stylized chunky toy-like game prop for a family minigolf diorama. Smooth clean surfaces, flat matte hand-painted colours, no gloss. One single closed solid object, isolated on a plain background: no ground plane, no base, no pedestal, no cast shadow, no text.",
+    "negative_prompt": "ground plane, base, pedestal, grass, floor, sand, water, cast shadow, scenery, background, text, watermark, logo, people, animals, humans, glossy, metallic, photorealistic",
+    "state": "success",
+    "task_id": "01a262e7-72f8-767e-a58c-0eb0975b28c2",
+    "model_id": "01a262e8-b15b-76c4-b470-3afd61497ce6",
+    "export": {
+      "tool": "tripo_export_model",
+      "format": "glb",
+      "task_id": "01a262e8-f460-73af-84f9-770782ecce50",
+      "export_id": "01a262e9-09d6-7d13-bbf8-f979627fc0b8",
+      "file_name": "temple_rock.glb"
+    },
+    "raw_mesh_sha256": "4e26d413944743e0901ad8dcac04bc1230b6589c94ce65f3219dd0b48915c0dd",
+    "raw_mesh_bytes": 444964,
+    "_note": "One text-to-3D task and one export per model, no silent re-runs. The raw download is the signed Tripo export; it stays outside the repository.",
+    "terms": "The model was generated on a personal Tripo Studio account. No open-source licence is granted by AuraGo for it; the Tripo Studio terms of that account apply."
+  },
+  "processing": {
+    "script": "assets/minigolf/models/build.py",
+    "roster": "assets/minigolf/models/models.json"
+  }
+}

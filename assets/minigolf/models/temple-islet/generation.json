@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "model": "temple-islet",
+  "date": "2026-12-11",
+  "tripo": {
+    "tool": "tripo_text_to_model",
+    "family": "hd",
+    "model_version": "v3.5-20261108",
+    "quad": false,
+    "face_limit": 6000,
+    "texture": true,
+    "texture_quality": "standard",
+    "pbr": false,
+    "prompt_text": "A small rocky jungle islet: a tall stack of rounded weathered sandstone boulders, wider at the bottom, topped with a thick cap of bright green moss and a small leafy shrub, warm beige stone with darker crevices. Stylized chunky toy-like game prop for a family minigolf diorama. Smooth clean surfaces, flat matte hand-painted colours, no gloss. One single closed solid object, isolated on a plain background: no ground plane, no base, no pedestal, no cast shadow, no text.",
+    "negative_prompt": "ground plane, base, pedestal, grass, floor, sand, water, cast shadow, scenery, background, text, watermark, logo, people, animals, humans, glossy, metallic, photorealistic",
+    "state": "success",
+    "task_id": "01a262eb-a1eb-7537-9623-b25e71e13c4d",
+    "model_id": "01a262ec-d647-7058-8831-2b07137f15c3",
+    "export": {
+      "tool": "tripo_export_model",
+      "format": "glb",
+      "task_id": "01a262ed-9445-716b-894c-e6c6178fd50b",
+      "export_id": "01a262ed-a1b4-7536-8263-50d2dfa442d0",
+      "file_name": "temple_islet.glb"
+    },
+    "raw_mesh_sha256": "fcc544b0b137f4367e6b177452f8a90d6693b75abe17027d36e3886f62a21bf4",
+    "raw_mesh_bytes": 603940,
+    "_note": "One text-to-3D task and one export per model, no silent re-runs. The raw download is the signed Tripo export; it stays outside the repository.",
+    "terms": "The model was generated on a personal Tripo Studio account. No open-source licence is granted by AuraGo for it; the Tripo Studio terms of that account apply."
+  },
+  "processing": {
+    "script": "assets/minigolf/models/build.py",
+    "roster": "assets/minigolf/models/models.json"
+  }
+}
