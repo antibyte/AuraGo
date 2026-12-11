@@ -44,7 +44,10 @@ func LowerContext(ctx context.Context, m *ir.Module, o Options) error {
 				return err
 			}
 			if fuelled(f) {
-				insertLoopFuel(m, f, o.Thin)
+				checks, _ := loopFuel(m, f, o.Thin)
+				if o.Loops {
+					wrapFuelHeaders(f, checks)
+				}
 			}
 		}
 	}

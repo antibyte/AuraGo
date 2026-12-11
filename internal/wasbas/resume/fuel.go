@@ -75,15 +75,22 @@ func fuelCheckWeight(m *ir.Module, c *ir.Block, to *ir.Block, args []*ir.Value, 
 
 // insertBackEdgeFuel splits every back-edge with a fuel check and returns how many it split.
 func insertBackEdgeFuel(m *ir.Module, f *ir.Func) int {
+	return len(backEdgeFuel(m, f))
+}
+
+// backEdgeFuel splits every back-edge with a fuel check and returns the check blocks in edge order.
+func backEdgeFuel(m *ir.Module, f *ir.Func) []*ir.Block {
 	edges := backEdges(f)
+	checks := make([]*ir.Block, 0, len(edges))
 	for _, e := range edges {
 		old := e.b.Term.Succs[e.i]
 		c := f.NewBlock()
 		fuelCheck(m, c, old.To, old.Args)
 		e.b.Term.Succs[e.i] = ir.Edge{To: c}
+		checks = append(checks, c)
 	}
 	f.ComputePreds()
-	return len(edges)
+	return checks
 }
 
 // insertEntryFuel puts a fuel check at the entry: the entry keeps its params,
@@ -120,12 +127,20 @@ const fuelThinMax = 256
 // An exit edge of a loop without a parent is never a back edge, so no edge is split twice.
 // Loops, Trip and the back edges are computed before any block changes.
 func insertLoopFuel(m *ir.Module, f *ir.Func, thin bool) int {
+	back, exits := loopFuel(m, f, thin)
+	return len(back) + exits
+}
+
+// loopFuel is insertLoopFuel that returns the check blocks it put on back edges, in the order it
+// made them, and the number of thin-loop exit checks. H2 (wrap.go) wraps the headers of the
+// back-edge checks.
+func loopFuel(m *ir.Module, f *ir.Func, thin bool) ([]*ir.Block, int) {
 	if !thin || len(f.Blocks) == 0 {
-		return insertBackEdgeFuel(m, f)
+		return backEdgeFuel(m, f), 0
 	}
 	fo := analysis.Loops(f)
 	if fo.Irreducible {
-		return insertBackEdgeFuel(m, f)
+		return backEdgeFuel(m, f), 0
 	}
 	thinHeader := map[*ir.Block]bool{}
 	extra := map[*ir.Block]int64{}
@@ -147,23 +162,21 @@ func insertLoopFuel(m *ir.Module, f *ir.Func, thin bool) int {
 		}
 	}
 	if len(thinHeader) == 0 {
-		return insertBackEdgeFuel(m, f)
+		return backEdgeFuel(m, f), 0
 	}
-	n := 0
+	var back []*ir.Block
 	for _, e := range backEdges(f) {
 		h := e.b.Term.Succs[e.i].To
 		if thinHeader[h] {
 			continue
 		}
-		fuelSplit(m, f, e, fuelWeight+extra[h])
-		n++
+		back = append(back, fuelSplit(m, f, e, fuelWeight+extra[h]))
 	}
 	for i, e := range exits {
 		fuelSplit(m, f, e, exitTrips[i])
-		n++
 	}
 	f.ComputePreds()
-	return n
+	return back, len(exits)
 }
 
 // fuelThinTrips returns the trip count T of l when l is thin: it has no inner loop, no OpCall or
@@ -186,10 +199,11 @@ func fuelThinTrips(f *ir.Func, l *analysis.Loop) (int64, bool) {
 	return c.N, true
 }
 
-// fuelSplit splits edge e with a fuel check of weight w.
-func fuelSplit(m *ir.Module, f *ir.Func, e edgeRef, w int64) {
+// fuelSplit splits edge e with a fuel check of weight w and returns the check block.
+func fuelSplit(m *ir.Module, f *ir.Func, e edgeRef, w int64) *ir.Block {
 	old := e.b.Term.Succs[e.i]
 	c := f.NewBlock()
 	fuelCheckWeight(m, c, old.To, old.Args, w)
 	e.b.Term.Succs[e.i] = ir.Edge{To: c}
+	return c
 }
