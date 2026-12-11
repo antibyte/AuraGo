@@ -36,7 +36,7 @@
         const ctx = canvas.getContext('2d');
         const r = {
             canvas: canvas, world: null, tile: 0, tile0: 0, zoom: 1, panX: 0, panY: 0, ox: 0, oy: 0, dpr: 1, cw: 0, ch: 0,
-            layer: null, layerTile: 0, layerKey: '', seaKey: '', water: [], shore: [], sea: null, zooming: false, zoomTimer: 0,
+            layer: null, layerTile: 0, layerKey: '', seaKey: '', water: [], shore: [], landLoops: [], sea: null, zooming: false, zoomTimer: 0,
             // The tile the agent stands on; a change of it moves the view while a zoom level is active.
             agentX: -1, agentY: -1
         };
@@ -228,13 +228,101 @@
             return { nx: nx, ny: ny };
         }
 
-        function nearestLandTerrain(w, x, y) {
-            const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]];
-            for (let i = 0; i < dirs.length; i++) {
-                const t = world.terrainAt(w, x + dirs[i][0], y + dirs[i][1]);
-                if (t > TERRAIN.SHALLOW) return t;
+        const BEACH_FRAMES = Object.freeze([0, 2, 3, 4]);
+
+        function pointInPoly(pts, x, y) {
+            let inside = false;
+            for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+                const xi = pts[i].x, yi = pts[i].y;
+                const xj = pts[j].x, yj = pts[j].y;
+                if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / ((yj - yi) || 1e-9) + xi)) {
+                    inside = !inside;
+                }
             }
-            return TERRAIN.SAND;
+            return inside;
+        }
+
+        function pointInLoops(loops, x, y) {
+            let inside = false;
+            for (let i = 0; i < loops.length; i++) {
+                if (pointInPoly(loops[i], x, y)) inside = !inside;
+            }
+            return inside;
+        }
+
+        function nearestShoreInfo(loops, x, y) {
+            let bestD2 = Infinity;
+            let bestDx = 0;
+            let bestDy = 0;
+            for (let li = 0; li < loops.length; li++) {
+                const pts = loops[li];
+                const n = pts.length;
+                if (n < 2) continue;
+                for (let i = 0; i < n; i++) {
+                    const a = pts[i];
+                    const b = pts[(i + 1) % n];
+                    const vx = b.x - a.x;
+                    const vy = b.y - a.y;
+                    const len2 = vx * vx + vy * vy;
+                    let t = len2 > 1e-9 ? ((x - a.x) * vx + (y - a.y) * vy) / len2 : 0;
+                    if (t < 0) t = 0;
+                    else if (t > 1) t = 1;
+                    const qx = a.x + vx * t;
+                    const qy = a.y + vy * t;
+                    const dx = x - qx;
+                    const dy = y - qy;
+                    const d2 = dx * dx + dy * dy;
+                    if (d2 < bestD2) {
+                        bestD2 = d2;
+                        bestDx = dx;
+                        bestDy = dy;
+                    }
+                }
+            }
+            const dist = Math.sqrt(bestD2);
+            const len = dist > 1e-6 ? dist : 1;
+            return {
+                dist: dist,
+                dx: bestDx / len,
+                dy: bestDy / len,
+                inside: pointInLoops(loops, x, y)
+            };
+        }
+
+        function signedWaterDist(loops, x, y) {
+            if (!loops.length) return Infinity;
+            const info = nearestShoreInfo(loops, x, y);
+            return info.inside ? -info.dist : info.dist;
+        }
+
+        function drawTerrainTiled(c, terrainIdx, x0, y0, x, y, tile, alpha) {
+            const flipX = (x & 1) ? -1 : 1;
+            const flipY = (y & 1) ? -1 : 1;
+            c.save();
+            c.globalAlpha = alpha;
+            c.translate(x0 + tile * 0.5, y0 + tile * 0.5);
+            c.scale(flipX, flipY);
+            const ok = art.drawCell(c, 'terrain', terrainIdx, -tile * 0.5, -tile * 0.5, tile);
+            c.restore();
+            return ok;
+        }
+
+        function hasLandOrthCount(w, x, y) {
+            let count = 0;
+            if (world.terrainAt(w, x + 1, y) > TERRAIN.SHALLOW) count++;
+            if (world.terrainAt(w, x - 1, y) > TERRAIN.SHALLOW) count++;
+            if (world.terrainAt(w, x, y + 1) > TERRAIN.SHALLOW) count++;
+            if (world.terrainAt(w, x, y - 1) > TERRAIN.SHALLOW) count++;
+            return count;
+        }
+
+        function hasNeighbourMatching(w, x, y, pred) {
+            for (let dy = -1; dy <= 1; dy++) {
+                for (let dx = -1; dx <= 1; dx++) {
+                    if (pred(x + dx, y + dy)) return true;
+                }
+            }
+            return false;
         }
 
         function buildLayer() {
@@ -247,6 +335,7 @@
             lctx.imageSmoothingEnabled = true;
             r.water = [];
             r.shore = [];
+            r.landLoops = [];
 
             const isShallowOrLand = function (x, y) {
                 return world.terrainAt(w, x, y) >= TERRAIN.SHALLOW;
@@ -255,17 +344,14 @@
                 return world.terrainAt(w, x, y) > TERRAIN.SHALLOW;
             };
 
-            // 1. Deep ocean base across the whole layer.
+            // 1. Deep ocean base across the whole layer with mirror-flipped texture to prevent grid seams.
+            lctx.globalAlpha = 1;
+            lctx.fillStyle = BASE[TERRAIN.DEEP];
+            lctx.fillRect(0, 0, tile * w.width, tile * w.height);
             for (let y = 0; y < w.height; y++) {
                 for (let x = 0; x < w.width; x++) {
                     const t = world.terrainAt(w, x, y);
-                    const x0 = x * tile;
-                    const y0 = y * tile;
-                    lctx.globalAlpha = 1;
-                    lctx.fillStyle = BASE[TERRAIN.DEEP];
-                    lctx.fillRect(x0, y0, tile, tile);
-                    lctx.globalAlpha = 0.35;
-                    art.drawCell(lctx, 'terrain', TERRAIN.DEEP, x0, y0, tile);
+                    drawTerrainTiled(lctx, TERRAIN.DEEP, x * tile, y * tile, x, y, tile, 0.26);
                     if (t <= TERRAIN.SHALLOW) {
                         r.water.push({ x: x, y: y, deep: t === TERRAIN.DEEP });
                     }
@@ -275,88 +361,39 @@
 
             // 2. Smooth organic shallow-water lagoon clipped to dual-grid Chaikin curves.
             const shallowLoops = extractContours(w, isShallowOrLand).map(function (pts, idx) {
-                return smoothLoop(pts, 2, (w.seed ^ 0x51a110) + idx, 0.045);
+                return smoothLoop(pts, 2, (w.seed ^ 0x51a110) + idx, 0.032);
             });
             if (shallowLoops.length) {
                 lctx.save();
                 traceLoops(lctx, shallowLoops, tile);
                 lctx.clip();
+                lctx.fillStyle = BASE[TERRAIN.SHALLOW];
+                lctx.fillRect(0, 0, tile * w.width, tile * w.height);
                 for (let y = 0; y < w.height; y++) {
                     for (let x = 0; x < w.width; x++) {
-                        const x0 = x * tile;
-                        const y0 = y * tile;
-                        lctx.globalAlpha = 1;
-                        lctx.fillStyle = BASE[TERRAIN.SHALLOW];
-                        lctx.fillRect(x0 - 0.5, y0 - 0.5, tile + 1, tile + 1);
-                        lctx.globalAlpha = 0.35;
-                        art.drawCell(lctx, 'terrain', TERRAIN.SHALLOW, x0, y0, tile);
+                        if (!hasNeighbourMatching(w, x, y, isShallowOrLand)) continue;
+                        drawTerrainTiled(lctx, TERRAIN.SHALLOW, x * tile, y * tile, x, y, tile, 0.22);
                     }
                 }
                 lctx.restore();
                 lctx.save();
                 traceLoops(lctx, shallowLoops, tile);
-                lctx.strokeStyle = 'rgba(31, 122, 156, 0.32)';
-                lctx.lineWidth = Math.max(1.5, tile * 0.35);
+                lctx.strokeStyle = 'rgba(31, 122, 156, 0.28)';
+                lctx.lineWidth = Math.max(1.5, tile * 0.34);
                 lctx.lineJoin = 'round';
                 lctx.stroke();
                 lctx.restore();
             }
             lctx.globalAlpha = 1;
 
-            // 3. Smooth organic island land clipped to dual-grid Chaikin curves.
+            // 3. Smooth island contour, coastal shallows and surf UNDER the land clip so beach edges stay sharp and clean.
             const landLoops = extractContours(w, isLand).map(function (pts, idx) {
-                return smoothLoop(pts, 2, (w.seed ^ 0x1a4d77) + idx, 0.04);
+                return smoothLoop(pts, 2, (w.seed ^ 0x1a4d77) + idx, 0.025);
             });
-            if (landLoops.length) {
-                lctx.save();
-                traceLoops(lctx, landLoops, tile);
-                lctx.clip();
-                for (let y = 0; y < w.height; y++) {
-                    for (let x = 0; x < w.width; x++) {
-                        const rawT = world.terrainAt(w, x, y);
-                        const t = rawT > TERRAIN.SHALLOW ? rawT : nearestLandTerrain(w, x, y);
-                        const x0 = x * tile;
-                        const y0 = y * tile;
-                        lctx.globalAlpha = 1;
-                        lctx.fillStyle = BASE[t] || BASE[TERRAIN.SAND];
-                        lctx.fillRect(x0 - 0.5, y0 - 0.5, tile + 1, tile + 1);
-                        lctx.globalAlpha = t === TERRAIN.MOUNTAIN ? 0.8 : 0.45;
-                        if (!art.drawCell(lctx, 'terrain', t, x0, y0, tile)) {
-                            lctx.globalAlpha = 1;
-                        }
-                        if (rawT > TERRAIN.SHALLOW) {
-                            // Soft interior transitions between neighbouring land grounds.
-                            const strip = Math.max(2, tile * 0.42);
-                            const edges = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-                            for (let i = 0; i < edges.length; i++) {
-                                const nx = x + edges[i][0];
-                                const ny = y + edges[i][1];
-                                const n = world.terrainAt(w, nx, ny);
-                                if (n === rawT || n <= TERRAIN.SHALLOW) continue;
-                                let grad;
-                                if (edges[i][0] === 1) grad = lctx.createLinearGradient(x0 + tile - strip, 0, x0 + tile, 0);
-                                else if (edges[i][0] === -1) grad = lctx.createLinearGradient(x0 + strip, 0, x0, 0);
-                                else if (edges[i][1] === 1) grad = lctx.createLinearGradient(0, y0 + tile - strip, 0, y0 + tile);
-                                else grad = lctx.createLinearGradient(0, y0 + strip, 0, y0);
-                                grad.addColorStop(0, 'rgba(0,0,0,0)');
-                                grad.addColorStop(1, BASE[n] || BASE[TERRAIN.SAND]);
-                                lctx.globalAlpha = 0.55;
-                                lctx.fillStyle = grad;
-                                if (edges[i][0] !== 0) lctx.fillRect(edges[i][0] === 1 ? x0 + tile - strip : x0, y0, strip, tile);
-                                else lctx.fillRect(x0, edges[i][1] === 1 ? y0 + tile - strip : y0, tile, strip);
-                            }
-                        }
-                        lctx.globalAlpha = 1;
-                    }
-                }
-                lctx.restore();
-            }
-            lctx.globalAlpha = 1;
-
-            // 4. Stamp the 3 Nano Banana coastline sprite sheets tangent-aligned along the smooth curve.
+            r.landLoops = landLoops;
             const samples = [];
             for (let li = 0; li < landLoops.length; li++) {
-                const pts = resampleLoop(landLoops[li], 0.85);
+                const pts = resampleLoop(landLoops[li], 0.52);
                 for (let si = 0; si < pts.length; si++) {
                     const pt = pts[si];
                     const n = outwardNormal(w, pt.x, pt.y, pt.tx, pt.ty, isLand);
@@ -365,47 +402,174 @@
                     const ly = Math.floor(pt.y - n.ny * 0.45);
                     const lt = world.terrainAt(w, lx, ly);
                     const rocky = lt === TERRAIN.ROCK || lt === TERRAIN.CLIFF || lt === TERRAIN.MOUNTAIN;
-                    const v = Math.floor(core.hash3(w.seed, Math.round(pt.x * 10), Math.round(pt.y * 10)) * art.COAST_FRAMES);
-                    samples.push({ x: pt.x, y: pt.y, nx: n.nx, ny: n.ny, angle: angle, rocky: rocky, v: v });
+                    const h = core.hash3(w.seed, Math.round(pt.x * 10), Math.round(pt.y * 10));
+                    samples.push({ x: pt.x, y: pt.y, nx: n.nx, ny: n.ny, angle: angle, rocky: rocky, h: h });
+                }
+                const sprayPts = resampleLoop(landLoops[li], 0.85);
+                for (let si = 0; si < sprayPts.length; si++) {
+                    const pt = sprayPts[si];
+                    const n = outwardNormal(w, pt.x, pt.y, pt.tx, pt.ty, isLand);
+                    const angle = Math.atan2(n.ny, n.nx) - Math.PI / 2;
                     r.shore.push({
                         x: pt.x, y: pt.y, nx: n.nx, ny: n.ny, angle: angle,
                         p: core.hash3(w.seed ^ 0x3f2a, Math.round(pt.x * 10), Math.round(pt.y * 10))
                     });
                 }
             }
-            // Seaward shallows & foam ribbons first, then rocky/sandy shore ledges over them.
-            lctx.globalAlpha = 0.78;
-            for (let i = 0; i < samples.length; i++) {
-                const s = samples[i];
-                art.drawSpriteCentered(
-                    lctx, 'coast-shallows', s.v,
-                    (s.x + s.nx * 0.16) * tile, (s.y + s.ny * 0.16) * tile,
-                    tile * 1.45, s.angle
-                );
+
+            if (landLoops.length) {
+                lctx.save();
+                traceLoops(lctx, landLoops, tile);
+                lctx.strokeStyle = 'rgba(92, 194, 212, 0.32)';
+                lctx.lineWidth = Math.max(2, tile * 0.56);
+                lctx.lineJoin = 'round';
+                lctx.stroke();
+                lctx.restore();
+
+                lctx.globalAlpha = 0.48;
+                for (let i = 0; i < samples.length; i++) {
+                    const s = samples[i];
+                    const frame = Math.floor(s.h * art.COAST_FRAMES);
+                    art.drawSpriteCentered(
+                        lctx, 'coast-shallows', frame,
+                        (s.x + s.nx * 0.14) * tile, (s.y + s.ny * 0.14) * tile,
+                        tile * 0.98, s.angle
+                    );
+                }
+
+                lctx.save();
+                traceLoops(lctx, landLoops, tile);
+                lctx.strokeStyle = 'rgba(232, 248, 252, 0.52)';
+                lctx.lineWidth = Math.max(1.5, tile * 0.18);
+                lctx.lineJoin = 'round';
+                lctx.stroke();
+                lctx.restore();
             }
-            lctx.globalAlpha = 0.92;
-            for (let i = 0; i < samples.length; i++) {
-                const s = samples[i];
-                art.drawSpriteCentered(
-                    lctx, s.rocky ? 'coast-rocks' : 'coast-beach', s.v,
-                    (s.x - s.nx * 0.04) * tile, (s.y - s.ny * 0.04) * tile,
-                    tile * 1.32, s.angle
-                );
+            lctx.globalAlpha = 1;
+
+            function paintBiomeLayer(pred, terrainIdx, seedSalt, wobble, texAlpha, edgeAlpha) {
+                const loops = extractContours(w, pred).map(function (pts, idx) {
+                    return smoothLoop(pts, 2, (w.seed ^ seedSalt) + idx, wobble);
+                });
+                if (!loops.length) return;
+                lctx.save();
+                traceLoops(lctx, loops, tile);
+                lctx.globalAlpha = edgeAlpha;
+                lctx.strokeStyle = BASE[terrainIdx];
+                lctx.lineWidth = Math.max(1.5, tile * 0.28);
+                lctx.lineJoin = 'round';
+                lctx.stroke();
+                lctx.globalAlpha = 1;
+                lctx.clip();
+                lctx.fillStyle = BASE[terrainIdx];
+                lctx.fillRect(0, 0, tile * w.width, tile * w.height);
+                for (let y = 0; y < w.height; y++) {
+                    for (let x = 0; x < w.width; x++) {
+                        if (!hasNeighbourMatching(w, x, y, pred)) continue;
+                        drawTerrainTiled(lctx, terrainIdx, x * tile, y * tile, x, y, tile, texAlpha);
+                    }
+                }
+                lctx.restore();
+                lctx.globalAlpha = 1;
+            }
+
+            // 4. Smooth organic island land + smooth interior biome contours clipped to landLoops.
+            if (landLoops.length) {
+                lctx.save();
+                traceLoops(lctx, landLoops, tile);
+                lctx.clip();
+
+                lctx.fillStyle = BASE[TERRAIN.SAND];
+                lctx.fillRect(0, 0, tile * w.width, tile * w.height);
+                for (let y = 0; y < w.height; y++) {
+                    for (let x = 0; x < w.width; x++) {
+                        if (!hasNeighbourMatching(w, x, y, isLand)) continue;
+                        drawTerrainTiled(lctx, TERRAIN.SAND, x * tile, y * tile, x, y, tile, 0.36);
+                    }
+                }
+                lctx.globalAlpha = 1;
+
+                paintBiomeLayer(function (x, y) {
+                    const t = world.terrainAt(w, x, y);
+                    return t === TERRAIN.GRASS || t === TERRAIN.JUNGLE || t === TERRAIN.SPRING;
+                }, TERRAIN.GRASS, 0x31a55, 0.028, 0.34, 0.36);
+                paintBiomeLayer(function (x, y) {
+                    return world.terrainAt(w, x, y) === TERRAIN.JUNGLE;
+                }, TERRAIN.JUNGLE, 0x41a66, 0.028, 0.36, 0.36);
+                paintBiomeLayer(function (x, y) {
+                    const t = world.terrainAt(w, x, y);
+                    return t === TERRAIN.ROCK || t === TERRAIN.CLIFF || t === TERRAIN.MOUNTAIN;
+                }, TERRAIN.ROCK, 0x51a77, 0.022, 0.42, 0.32);
+                paintBiomeLayer(function (x, y) {
+                    const t = world.terrainAt(w, x, y);
+                    return t === TERRAIN.CLIFF || t === TERRAIN.MOUNTAIN;
+                }, TERRAIN.CLIFF, 0x61a88, 0.018, 0.45, 0.30);
+                paintBiomeLayer(function (x, y) {
+                    return world.terrainAt(w, x, y) === TERRAIN.MOUNTAIN;
+                }, TERRAIN.MOUNTAIN, 0x71a99, 0.018, 0.78, 0.28);
+                paintBiomeLayer(function (x, y) {
+                    return world.terrainAt(w, x, y) === TERRAIN.SPRING;
+                }, TERRAIN.SPRING, 0x81aaa, 0.020, 0.35, 0.40);
+
+                // Painterly sandy beach strips clipped inside landLoops so no jagged tabs protrude into the sea.
+                lctx.globalAlpha = 0.42;
+                for (let i = 0; i < samples.length; i++) {
+                    const s = samples[i];
+                    if (s.rocky) continue;
+                    const frame = BEACH_FRAMES[Math.floor(s.h * BEACH_FRAMES.length)];
+                    art.drawSpriteCentered(
+                        lctx, 'coast-beach', frame,
+                        (s.x + s.nx * 0.14) * tile, (s.y + s.ny * 0.14) * tile,
+                        tile * 1.10, s.angle
+                    );
+                }
+
+                // Continuous wet-sand shoreline bevel inside the beach clip.
+                traceLoops(lctx, landLoops, tile);
+                lctx.strokeStyle = 'rgba(176, 140, 86, 0.42)';
+                lctx.lineWidth = Math.max(1.5, tile * 0.22);
+                lctx.lineJoin = 'round';
+                lctx.stroke();
+
+                traceLoops(lctx, landLoops, tile);
+                lctx.strokeStyle = 'rgba(146, 112, 66, 0.35)';
+                lctx.lineWidth = Math.max(1, tile * 0.08);
+                lctx.lineJoin = 'round';
+                lctx.stroke();
+
+                lctx.restore();
+                lctx.globalAlpha = 1;
+
+                // 5. Rocky ledges and cliff bases along rocky coastline segments.
+                lctx.globalAlpha = 0.92;
+                for (let i = 0; i < samples.length; i++) {
+                    const s = samples[i];
+                    if (!s.rocky) continue;
+                    const frame = Math.floor(s.h * art.COAST_FRAMES);
+                    art.drawSpriteCentered(
+                        lctx, 'coast-rocks', frame,
+                        (s.x - s.nx * 0.06) * tile, (s.y - s.ny * 0.06) * tile,
+                        tile * 1.06, s.angle
+                    );
+                }
             }
             lctx.globalAlpha = 1;
         }
 
-        // One deep-water tile as a repeating pattern: the area around the map is open sea, not a dark band.
+        // One mirrored 2x2 deep-water pattern so the surrounding sea matches the ocean layer seamlessly.
         function buildSea() {
             const size = Math.max(1, Math.round(r.tile * r.dpr));
-            sea.width = size;
-            sea.height = size;
+            sea.width = size * 2;
+            sea.height = size * 2;
             sctx.setTransform(1, 0, 0, 1, 0, 0);
             sctx.globalAlpha = 1;
             sctx.fillStyle = BASE[TERRAIN.DEEP];
-            sctx.fillRect(0, 0, size, size);
-            sctx.globalAlpha = 0.35;
-            if (!art.drawCell(sctx, 'terrain', TERRAIN.DEEP, 0, 0, size)) sctx.globalAlpha = 1;
+            sctx.fillRect(0, 0, size * 2, size * 2);
+            for (let sy = 0; sy < 2; sy++) {
+                for (let sx = 0; sx < 2; sx++) {
+                    drawTerrainTiled(sctx, TERRAIN.DEEP, sx * size, sy * size, sx, sy, size, 0.26);
+                }
+            }
             sctx.globalAlpha = 1;
             r.sea = ctx.createPattern(sea, 'repeat');
         }
@@ -672,9 +836,8 @@
             ctx.fillRect(cx - size * 0.05, by - size * 0.5, size * 0.08, size * 0.36);
         }
 
-        // The tiles that carry a shark: the shallow water within the range of the wreck, and only
-        // those of them that hold a fin. The map draws them and the pointer finds them, so both
-        // take the list from here.
+        // The tiles that carry a shark: the shallow water within the range of the wreck, excluding
+        // narrow beach pockets (>= 2 orthogonal land neighbours) or tiles too close to the smooth shoreline.
         function sharkTiles() {
             const w = r.world;
             if (!w) return [];
@@ -689,25 +852,78 @@
                     const x = wreck.x + dx;
                     const y = wreck.y + dy;
                     if (world.terrainAt(w, x, y) !== TERRAIN.SHALLOW) continue;
+                    const orthLand = hasLandOrthCount(w, x, y);
+                    if (orthLand >= 2) continue;
+                    if (r.landLoops.length && signedWaterDist(r.landLoops, x + 0.5, y + 0.5) < 0.24) continue;
                     const h = core.hash3(w.seed, x, y);
                     // Not every tile of the range carries a shark.
                     if (h > 0.6) continue;
-                    out.push({ x: x, y: y, h: h });
+                    out.push({ x: x, y: y, h: h, orthLand: orthLand });
                 }
             }
             return out;
         }
 
-        // The sharks around the wreck: a fin on the water of their range, circling slowly.
+        function sharkWorldPos(tile, now, still) {
+            const w = r.world;
+            if (!w) return null;
+            let pushX = 0;
+            let pushY = 0;
+            for (let dy = -1; dy <= 1; dy++) {
+                for (let dx = -1; dx <= 1; dx++) {
+                    if (!dx && !dy) continue;
+                    if (world.terrainAt(w, tile.x + dx, tile.y + dy) <= TERRAIN.SHALLOW) continue;
+                    const weight = (!dx || !dy) ? 0.18 : 0.08;
+                    pushX -= dx * weight;
+                    pushY -= dy * weight;
+                }
+            }
+            const pushLen = Math.hypot(pushX, pushY);
+            if (pushLen > 0.22) {
+                pushX = pushX * 0.22 / pushLen;
+                pushY = pushY * 0.22 / pushLen;
+            }
+            const orthLand = tile.orthLand || 0;
+            const ampX = orthLand ? 0.07 : 0.15;
+            const ampY = orthLand ? 0.05 : 0.10;
+            const phase = (still ? 0 : now / 1400) + tile.h * 6.283;
+            let wx = tile.x + 0.5 + pushX + Math.cos(phase) * ampX;
+            let wy = tile.y + 0.5 + pushY + Math.sin(phase * 0.8) * ampY;
+            if (r.landLoops.length) {
+                const origX = wx;
+                const origY = wy;
+                const info = nearestShoreInfo(r.landLoops, wx, wy + 0.16);
+                if (info.inside || info.dist < 0.26) {
+                    const sign = info.inside ? -1 : 1;
+                    const need = info.inside ? info.dist + 0.28 : 0.28 - info.dist;
+                    wx += sign * info.dx * need;
+                    wy += sign * info.dy * need;
+                    const shiftX = wx - origX;
+                    const shiftY = wy - origY;
+                    const shiftLen = Math.hypot(shiftX, shiftY);
+                    if (shiftLen > 0.38) {
+                        wx = origX + shiftX * 0.38 / shiftLen;
+                        wy = origY + shiftY * 0.38 / shiftLen;
+                    }
+                }
+                const checkBase = nearestShoreInfo(r.landLoops, wx, wy + 0.16);
+                const checkTop = nearestShoreInfo(r.landLoops, wx, wy - 0.06);
+                if (checkBase.inside || checkBase.dist < 0.18 || checkTop.inside || checkTop.dist < 0.16) {
+                    return null;
+                }
+            }
+            return { x: wx, y: wy };
+        }
+
+        // The sharks around the wreck: a fin on the water of their range, circling strictly in open shallow water.
         function drawSharks(now, still) {
             const tiles = sharkTiles();
             const frame = frameOf(art.WRECK, 'fin');
             for (let i = 0; i < tiles.length; i++) {
-                const tile = tiles[i];
-                const phase = now / 1400 + tile.h * 6.283;
-                // The fin swims in its own tile and wanders a little around it.
-                const cx = px(tile.x) + Math.cos(phase) * r.tile * 0.22;
-                const cy = py(tile.y) + Math.sin(phase * 0.8) * r.tile * 0.14;
+                const pos = sharkWorldPos(tiles[i], now, still);
+                if (!pos) continue;
+                const cx = r.ox + pos.x * r.tile;
+                const cy = r.oy + (pos.y + 0.18) * r.tile;
                 const size = r.tile * 0.75;
                 if (frame >= 0 && art.drawSprite(ctx, 'wreck', frame, cx, cy, size)) continue;
                 ctx.fillStyle = '#3d5566';
@@ -1261,7 +1477,7 @@
         return {
             state: r, resize: resize, setWorld: setWorld, draw: draw,
             zoomAt: zoomAt, panBy: panBy, resetView: resetView, setZoom: setZoom, centerOnAgent: centerOnAgent,
-            pick: pick, agentAnchor: agentAnchor,
+            pick: pick, agentAnchor: agentAnchor, sharkTiles: sharkTiles, sharkWorldPos: sharkWorldPos,
             destroy: stopZoomTimer,
             // The pixel position of a tile centre, for the caption.
             tileCenter: function (x, y) {

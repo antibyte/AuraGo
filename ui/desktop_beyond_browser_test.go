@@ -320,6 +320,15 @@ func beyondBrowserSharkTile(script *beyondBrowserScript) (int, int, bool) {
 			if script.world.At(x, y) != robinson.ShallowWater {
 				continue
 			}
+			orthLand := 0
+			for _, d := range [][2]int{{1, 0}, {-1, 0}, {0, 1}, {0, -1}} {
+				if script.world.At(x+d[0], y+d[1]) > robinson.ShallowWater {
+					orthLand++
+				}
+			}
+			if orthLand >= 2 {
+				continue
+			}
 			if beyondBrowserHash3(int(script.seed), x, y) > 0.6 {
 				continue
 			}
@@ -2257,6 +2266,20 @@ func TestDesktopBeyondBrowser(t *testing.T) {
 			}
 		}
 		out.coast = coast;
+		// Every rendered shark fin sits over open shallow water, never on sand.
+		const sharkTiles = r.sharkTiles();
+		let sharkDry = 0;
+		let sharkChecked = 0;
+		for (const st of sharkTiles) {
+			const pos = r.sharkWorldPos(st, 0, true);
+			if (!pos) continue;
+			sharkChecked++;
+			const px0 = Math.max(0, Math.min(s.layer.width - 1, Math.round(pos.x * lt)));
+			const py0 = Math.max(0, Math.min(s.layer.height - 1, Math.round(pos.y * lt)));
+			const pyBase = Math.max(0, Math.min(s.layer.height - 1, Math.round((pos.y + 0.16) * lt)));
+			if (!sea(px0, py0) || !sea(px0, pyBase)) sharkDry++;
+		}
+		out.sharkWater = { checked: sharkChecked, dry: sharkDry };
 		// The spray at the shore: the foam breaks and falls back. The water moves on its own, the
 		// spray adds its own movement to it.
 		out.shoreTiles = s.shore.length;
@@ -2347,6 +2370,10 @@ func TestDesktopBeyondBrowser(t *testing.T) {
 			Blue int `json:"blue"`
 			Land int `json:"land"`
 		} `json:"coast"`
+		SharkWater struct {
+			Checked int `json:"checked"`
+			Dry     int `json:"dry"`
+		} `json:"sharkWater"`
 		ShoreTiles int    `json:"shoreTiles"`
 		Reduced    bool   `json:"reduced"`
 		SprayMoved int    `json:"sprayMoved"`
@@ -2411,6 +2438,10 @@ func TestDesktopBeyondBrowser(t *testing.T) {
 	if mapState.Coast.Blue < 6 || mapState.Coast.Land != 0 {
 		t.Fatalf("Robinson: the coast of the island is not round: %d pixels of the water in the corner of the land, %d in its middle",
 			mapState.Coast.Blue, mapState.Coast.Land)
+	}
+	if mapState.SharkWater.Checked < 1 || mapState.SharkWater.Dry != 0 {
+		t.Fatalf("Robinson: shark fins placed on non-water ground: %d dry of %d checked",
+			mapState.SharkWater.Dry, mapState.SharkWater.Checked)
 	}
 	if mapState.ShoreTiles < 1 {
 		t.Fatal("Robinson: the island of the test has no shore for the spray")
