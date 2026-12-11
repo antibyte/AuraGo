@@ -1,7 +1,8 @@
 // WasBas physics module wb_phys (P6 Part 0 §5.2). Classic script, loaded on demand after gfx3d.js: the 16 imports of
 // module "wb_phys" and host.phys (P6 Part B contract B.6). Every mode records the bodies; the model mode
-// (host.g3dModel, Part 0 §6.3) stores velocities and never simulates. Part D1 replaces the body of createSim with the
-// Rapier world of Part 0 §8.1; until then the real mode records the bodies as the model does.
+// (host.g3dModel, Part 0 §6.3) stores velocities and never simulates. The real mode runs the Rapier world of Part 0
+// §8.1 (createSim, globalThis.WasBasRapier): colliders from the entity geometry, a fixed 1/60 s step, the dynamic
+// poses copied to their entities and the contact starts of the last PhysicsStep.
 (function () {
   'use strict';
 
@@ -17,9 +18,342 @@
     throw new R.WasBasRuntimeError(n, stmt);
   }
 
-  // createSim returns the simulation of host.phys p (contract B.6), or null for none. D1 replaces this body.
+  // Rapier bridge (Part 0 §8.1, Part D1). The comments cite node_modules/@dimforge/rapier3d-compat 0.21.0:
+  // dist/pipeline/world.d.ts, dist/pipeline/event_queue.d.ts, dist/dynamics/rigid_body.d.ts and
+  // dist/geometry/collider.d.ts. STEP is the fixed step; a PhysicsStep runs at most STEPS_MAX of them and drops a
+  // larger backlog (change request D5). MIN_HALF keeps a flat entity such as CreatePlane a 1 cm slab.
+  const STEP = 1 / 60;
+  const STEP_EPS = 1e-9;
+  const STEPS_MAX = 5;
+  const COLLISIONS_MAX = 64;
+  const MIN_HALF = 0.005;
+
+  // live is the simulation of the current run. A page or a Node process runs one program at a time, so a new
+  // simulation first frees the world of the previous run (change request D2).
+  let live = null;
+
+  // shapeMeshes lists the meshes whose geometry makes rec's collider. A primitive or a built mesh is its own object;
+  // a loaded model is its node tree without the entities a program parented below it (its FindChild nodes stay).
+  function shapeMeshes(g, rec) {
+    if (rec.kind !== 'model') return rec.obj.isMesh ? [rec.obj] : [];
+    const out = [];
+    const walk = function (o) {
+      const h = g.handleOf.get(o);
+      const other = o !== rec.obj && h !== undefined ? g.entities.get(h) : undefined;
+      if (other && other.kind !== 'child') return;
+      if (o.isMesh) out.push(o);
+      for (const c of o.children) walk(c);
+    };
+    walk(rec.obj);
+    return out;
+  }
+
+  // bodyGeometry returns rec's vertices in its body's frame as {pos: [x, y, z, ...], idx: [i, j, k, ...]}, or null
+  // without any: each mesh's vertices through the local matrices below the entity, times the entity's scale. A body
+  // belongs to a top-level entity (add_body), so that scale is its world scale (Part 0 §8.1). g.flush() first
+  // rebuilds a dirty built mesh (contract B.2).
+  function bodyGeometry(g, rec) {
+    const THREE = g.three;
+    const root = rec.obj;
+    g.flush();
+    root.updateWorldMatrix(false, true);
+    const m = new THREE.Matrix4();
+    const v = new THREE.Vector3();
+    const s = root.scale;
+    const pos = [];
+    const idx = [];
+    for (const mesh of shapeMeshes(g, rec)) {
+      const attr = mesh.geometry ? mesh.geometry.getAttribute('position') : undefined;
+      if (!attr || attr.count === 0) continue;
+      m.identity();
+      for (let o = mesh; o !== root; o = o.parent) m.premultiply(o.matrix);
+      const base = pos.length / 3;
+      for (let i = 0; i < attr.count; i++) {
+        v.fromBufferAttribute(attr, i).applyMatrix4(m);
+        pos.push(v.x * s.x, v.y * s.y, v.z * s.z);
+      }
+      const index = mesh.geometry.index;
+      const n = index ? index.count : attr.count;
+      for (let k = 0; k < n; k++) idx.push(base + (index ? index.getX(k) : k));
+    }
+    return pos.length > 0 ? { pos: pos, idx: idx } : null;
+  }
+
+  // colliderDesc returns the ColliderDesc of shape for geo (Part 0 §8.1), or null when geo cannot make one. The
+  // primitive shapes use the bounding box and sit at its centre; a capsule whose Y half extent is not above its radius
+  // becomes a ball of that radius.
+  function colliderDesc(RAPIER, shape, geo) {
+    const p = geo.pos;
+    if (shape === 'hull') return p.length >= 12 ? RAPIER.ColliderDesc.convexHull(new Float32Array(p)) : null; // collider.d.ts:824
+    if (shape === 'mesh') {
+      const n = geo.idx.length - (geo.idx.length % 3);
+      return n >= 3 ? RAPIER.ColliderDesc.trimesh(new Float32Array(p), Uint32Array.from(geo.idx.slice(0, n))) : null; // collider.d.ts:760
+    }
+    let x0 = Infinity;
+    let y0 = Infinity;
+    let z0 = Infinity;
+    let x1 = -Infinity;
+    let y1 = -Infinity;
+    let z1 = -Infinity;
+    for (let i = 0; i < p.length; i += 3) {
+      x0 = Math.min(x0, p[i]);
+      x1 = Math.max(x1, p[i]);
+      y0 = Math.min(y0, p[i + 1]);
+      y1 = Math.max(y1, p[i + 1]);
+      z0 = Math.min(z0, p[i + 2]);
+      z1 = Math.max(z1, p[i + 2]);
+    }
+    if (!Number.isFinite(x0 + x1 + y0 + y1 + z0 + z1)) return null;
+    const hx = Math.max((x1 - x0) / 2, MIN_HALF);
+    const hy = Math.max((y1 - y0) / 2, MIN_HALF);
+    const hz = Math.max((z1 - z0) / 2, MIN_HALF);
+    const r = Math.max(hx, hz);
+    let desc;
+    if (shape === 'box') desc = RAPIER.ColliderDesc.cuboid(hx, hy, hz); // collider.d.ts:768
+    else if (shape === 'sphere') desc = RAPIER.ColliderDesc.ball(Math.max(hx, hy, hz)); // collider.d.ts:700
+    else if (shape === 'capsule') desc = hy > r ? RAPIER.ColliderDesc.capsule(hy - r, r) : RAPIER.ColliderDesc.ball(r); // collider.d.ts:707
+    else if (shape === 'cylinder') desc = RAPIER.ColliderDesc.cylinder(hy, r); // collider.d.ts:794
+    else desc = RAPIER.ColliderDesc.cone(hy, r); // collider.d.ts:809
+    return desc.setTranslation((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); // collider.d.ts:875
+  }
+
+  // createSim returns the Rapier simulation of host.phys p (contract B.6, Part 0 §8.1): one World per run with p's
+  // gravity, a rigid body and one collider per AddBody, a fixed 1/60 s step, the dynamic poses copied to their
+  // entities and the contact starts of the last PhysicsStep in p.collisions. installPhysics never calls it in the
+  // model mode.
   function createSim(host, p) {
-    return null;
+    const RAPIER = globalThis.WasBasRapier;
+    if (!RAPIER || typeof RAPIER.World !== 'function') throw new Error('wasbas: WasBasRapier is not loaded');
+    if (live) live.dispose();
+    const pg = p.gravity;
+    const start = Number.isFinite(pg.x + pg.y + pg.z) ? { x: pg.x, y: pg.y, z: pg.z } : { x: 0, y: -9.81, z: 0 };
+    const world = new RAPIER.World(start); // world.d.ts:44
+    world.timestep = STEP; // world.d.ts:106
+    const queue = new RAPIER.EventQueue(true); // event_queue.d.ts:75
+    const byCollider = new Map(); // collider handle (collider.d.ts:117) -> body
+    const byRigid = new Map(); // rigid-body handle (rigid_body.d.ts:52) -> body
+    const dynamic = new Set();
+    const kinematic = new Set();
+    const tv = { x: 0, y: 0, z: 0 };
+    const tq = { x: 0, y: 0, z: 0, w: 1 };
+    let acc = 0;
+    let stamp = 0;
+    let dead = false;
+
+    // pose reads obj's world position and orientation into tv and tq: a top-level entity's own fields, else its
+    // decomposed world matrix (g.pose). It returns false when a value is not finite.
+    function pose(obj) {
+      const g = host.g3d;
+      if (obj.parent === g.scene) {
+        tv.x = obj.position.x;
+        tv.y = obj.position.y;
+        tv.z = obj.position.z;
+        tq.x = obj.quaternion.x;
+        tq.y = obj.quaternion.y;
+        tq.z = obj.quaternion.z;
+        tq.w = obj.quaternion.w;
+      } else {
+        const w = g.pose(obj);
+        tv.x = w.position[0];
+        tv.y = w.position[1];
+        tv.z = w.position[2];
+        tq.x = w.quaternion[0];
+        tq.y = w.quaternion[1];
+        tq.z = w.quaternion[2];
+        tq.w = w.quaternion[3];
+      }
+      return Number.isFinite(tv.x + tv.y + tv.z + tq.x + tq.y + tq.z + tq.w);
+    }
+
+    // keep stores b's linear velocity before the coming world step, for CollisionSpeed (change request D1).
+    function keep(b) {
+      const v = b.rb.linvel(tv); // rigid_body.d.ts:299
+      b.pvx = v.x;
+      b.pvy = v.y;
+      b.pvz = v.z;
+      b.pstamp = stamp;
+    }
+
+    function keepActive(rb) {
+      const b = byRigid.get(rb.handle);
+      if (b) keep(b);
+    }
+
+    // closing is |v_a - v_b| before the step that reported the contact; a body not kept for that step (fixed, or
+    // asleep before it) was at rest.
+    function closing(a, b) {
+      const dx = (a.pstamp === stamp ? a.pvx : 0) - (b.pstamp === stamp ? b.pvx : 0);
+      const dy = (a.pstamp === stamp ? a.pvy : 0) - (b.pstamp === stamp ? b.pvy : 0);
+      const dz = (a.pstamp === stamp ? a.pvz : 0) - (b.pstamp === stamp ? b.pvz : 0);
+      return Math.sqrt(dx * dx + dy * dy + dz * dz);
+    }
+
+    // onCollision keeps the first COLLISIONS_MAX contact starts in Rapier's drain order; contact stops are dropped.
+    function onCollision(h1, h2, started) {
+      if (!started || p.collisions.length >= COLLISIONS_MAX) return;
+      const a = byCollider.get(h1);
+      const b = byCollider.get(h2);
+      if (a && b) p.collisions.push({ a: a.h, b: b.h, speed: closing(a, b) });
+    }
+
+    // copyPose writes a dynamic body's pose to its entity while the entity is top-level; a body that stays asleep is
+    // written once.
+    function copyPose(b) {
+      const obj = b.rec.obj;
+      if (obj.parent !== host.g3d.scene) return;
+      const asleep = b.rb.isSleeping(); // rigid_body.d.ts:438
+      if (asleep && b.rested) return;
+      b.rested = asleep;
+      const t = b.rb.translation(tv); // rigid_body.d.ts:193
+      obj.position.set(t.x, t.y, t.z);
+      const q = b.rb.rotation(tq); // rigid_body.d.ts:200
+      obj.quaternion.set(q.x, q.y, q.z, q.w);
+    }
+
+    const sim = {
+      // add makes b's rigid body and collider from rec at its current pose. An entity without usable geometry raises
+      // 5 (Part 0 §5.2 row 177, real-only).
+      add: function (rec, b, stmt) {
+        if (dead) return;
+        const geo = bodyGeometry(host.g3d, rec);
+        const desc = geo ? colliderDesc(RAPIER, b.shape, geo) : null;
+        if (!desc) fail(5, stmt);
+        desc.setFriction(b.friction).setRestitution(b.bounce); // collider.d.ts:954, :946
+        desc.setActiveEvents(RAPIER.ActiveEvents.COLLISION_EVENTS); // collider.d.ts:1003, event_queue.d.ts:13
+        if (b.kind === 'dynamic') desc.setMass(b.mass); // collider.d.ts:924
+        let bodyDesc;
+        if (b.kind === 'dynamic') bodyDesc = RAPIER.RigidBodyDesc.dynamic(); // rigid_body.d.ts:622
+        else if (b.kind === 'kinematic') bodyDesc = RAPIER.RigidBodyDesc.kinematicPositionBased(); // rigid_body.d.ts:626
+        else bodyDesc = RAPIER.RigidBodyDesc.fixed(); // rigid_body.d.ts:634
+        if (pose(rec.obj)) bodyDesc.setTranslation(tv.x, tv.y, tv.z).setRotation(tq); // rigid_body.d.ts:689, :695
+        bodyDesc.setLinearDamping(b.linear).setAngularDamping(b.angular); // rigid_body.d.ts:792, :801
+        const rb = world.createRigidBody(bodyDesc); // world.d.ts:175
+        let col;
+        try {
+          col = world.createCollider(desc, rb); // world.d.ts:230
+        } catch (err) {
+          // A hull or triangle mesh that Rapier rejects has no shape; rapier.mjs throws before entering the wasm.
+          world.removeRigidBody(rb); // world.d.ts:336
+          if (b.shape === 'hull' || b.shape === 'mesh') fail(5, stmt);
+          throw err;
+        }
+        b.rb = rb;
+        b.col = col;
+        b.handle = rb.handle;
+        b.rec = rec;
+        b.rested = false;
+        b.pvx = 0;
+        b.pvy = 0;
+        b.pvz = 0;
+        b.pstamp = -1;
+        byRigid.set(rb.handle, b);
+        byCollider.set(col.handle, b);
+        if (b.kind === 'dynamic') dynamic.add(b);
+        else if (b.kind === 'kinematic') kinematic.add(b);
+      },
+      // remove deletes b's rigid body with its collider (RemoveBody, FreeEntity, ClearWorld).
+      remove: function (b) {
+        if (!b.rb) return;
+        byRigid.delete(b.rb.handle);
+        byCollider.delete(b.col.handle);
+        dynamic.delete(b);
+        kinematic.delete(b);
+        if (!dead) world.removeRigidBody(b.rb); // world.d.ts:336
+        b.rb = null;
+        b.col = null;
+        b.handle = null;
+      },
+      material: function (b) {
+        if (dead || !b.col) return;
+        b.col.setFriction(b.friction); // collider.d.ts:213
+        b.col.setRestitution(b.bounce); // collider.d.ts:205
+      },
+      damping: function (b) {
+        if (dead || !b.rb) return;
+        b.rb.setLinearDamping(b.linear); // rigid_body.d.ts:468
+        b.rb.setAngularDamping(b.angular); // rigid_body.d.ts:515
+      },
+      // impulse and velocity act on a dynamic body only and wake it.
+      impulse: function (b, x, y, z) {
+        if (dead || !b.rb || b.kind !== 'dynamic' || !Number.isFinite(x + y + z)) return;
+        b.rb.applyImpulse({ x: x, y: y, z: z }, true); // rigid_body.d.ts:541
+        b.rested = false;
+      },
+      velocity: function (b, x, y, z) {
+        if (dead || !b.rb || b.kind !== 'dynamic' || !Number.isFinite(x + y + z)) return;
+        b.rb.setLinvel({ x: x, y: y, z: z }, true); // rigid_body.d.ts:237
+        b.rested = false;
+      },
+      readVelocity: function (b) {
+        if (dead || !b.rb) return { x: b.vx, y: b.vy, z: b.vz };
+        const v = b.rb.linvel(tv); // rigid_body.d.ts:299
+        return { x: v.x, y: v.y, z: v.z };
+      },
+      // sleeping: a static body always rests.
+      sleeping: function (b) {
+        if (dead || !b.rb) return false;
+        return b.kind === 'static' || b.rb.isSleeping(); // rigid_body.d.ts:438
+      },
+      gravity: function (x, y, z) {
+        if (dead || !Number.isFinite(x + y + z)) return;
+        world.gravity = { x: x, y: y, z: z }; // world.d.ts:20
+        for (const b of dynamic) {
+          b.rb.wakeUp(); // rigid_body.d.ts:401
+          b.rested = false;
+        }
+      },
+      // moved: a transform setter changed rec. A dynamic or static body jumps there and wakes (Part 0 §8.1); a
+      // kinematic body follows its entity at the next step.
+      moved: function (rec, b) {
+        if (dead || !b.rb || b.kind === 'kinematic' || !pose(rec.obj)) return;
+        b.rb.setTranslation(tv, true); // rigid_body.d.ts:230
+        b.rb.setRotation(tq, true); // rigid_body.d.ts:261
+        b.rested = false;
+      },
+      // step is PhysicsStep dt (Part 0 §8.1, change requests D1 and D5).
+      step: function (dt) {
+        p.collisions = [];
+        if (dead) return;
+        if (dt > 0 && dt < Infinity) acc += dt;
+        for (const b of kinematic) {
+          if (!pose(b.rec.obj)) continue;
+          b.rb.setNextKinematicTranslation(tv); // rigid_body.d.ts:280
+          b.rb.setNextKinematicRotation(tq); // rigid_body.d.ts:292
+        }
+        let n = 0;
+        while (acc + STEP_EPS >= STEP && n < STEPS_MAX) {
+          stamp++;
+          world.forEachActiveRigidBody(keepActive); // world.d.ts:386
+          for (const b of kinematic) keep(b);
+          world.step(queue); // world.d.ts:75
+          queue.drainCollisionEvents(onCollision); // event_queue.d.ts:89
+          acc -= STEP;
+          n++;
+        }
+        if (acc + STEP_EPS >= STEP) acc = 0;
+        for (const b of dynamic) copyPose(b);
+      },
+      // dispose frees the world and its event queue; the simulation then ignores every call (change request D2).
+      dispose: function () {
+        if (dead) return;
+        dead = true;
+        if (live === sim) live = null;
+        for (const b of byRigid.values()) {
+          b.rb = null;
+          b.col = null;
+          b.handle = null;
+        }
+        byRigid.clear();
+        byCollider.clear();
+        dynamic.clear();
+        kinematic.clear();
+        p.collisions = [];
+        queue.free(); // event_queue.d.ts:79
+        world.free(); // world.d.ts:43
+      },
+    };
+    live = sim;
+    return sim;
   }
 
   function installPhysics(host) {

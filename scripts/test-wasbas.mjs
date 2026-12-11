@@ -266,6 +266,46 @@ async function runDemos(exe, tmp, failures) {
   return { demos: ids.length, runs };
 }
 
+// The physics drop stage (P6 Part 0 §8.1, exit 3; change request D4). DROP_PROGRAM drops DROP_BOXES boxes on a static
+// floor in the real Node runtime (three and Rapier) and steps 1/60 s per frame. It runs twice in this process. Both
+// runs must settle, the floor must see at least one contact start per box, the fastest impact must reach
+// DROP_MIN_IMPACT mm/s (so a world that never moves fails), and stdout and the command logs must be identical.
+const DROP_PROGRAM = path.join('scripts', 'wasbas', 'testdata', 'g3d-drop.bas');
+const DROP_FRAMES = 600;
+const DROP_BOXES = 20;
+const DROP_MIN_IMPACT = 2000;
+
+async function runDropStage(exe, tmp, failures) {
+  const wasmFile = path.join(tmp, 'g3d-drop.wasm');
+  const built = runTool(exe, ['build', '--profile', 'ide', '-o', wasmFile, DROP_PROGRAM]);
+  if (built.status !== 0) {
+    failures.push(`physics drop: wasbas-dev build exited ${built.status}:\n${built.stderr}`);
+    return;
+  }
+  const module = await WebAssembly.compile(readFileSync(wasmFile));
+  const runs = [];
+  for (let i = 0; i < 2; i++) runs.push(await runModule(module, { g3dModel: false, recordCommands: true, maxFrames: DROP_FRAMES }));
+  const [first, second] = runs;
+  const problems = [];
+  runs.forEach((r, i) => {
+    if (r.stop !== 'done' || r.detail || r.error) problems.push(`run ${i + 1}: stop ${r.stop}, error ${errorText(r.error)}${r.detail ? ': ' + r.detail : ''}`);
+  });
+  const settled = first.stdout.match(/^settled (\d+)$/m);
+  const floorHits = Number((first.stdout.match(/^floor hits (\d+)$/m) || [])[1]);
+  const fastest = Number((first.stdout.match(/^fastest (\d+)$/m) || [])[1]);
+  if (!settled) problems.push('the boxes never settled:\n' + first.stdout);
+  if (!(floorHits >= DROP_BOXES)) problems.push(`floor hits: want at least ${DROP_BOXES}, got ${floorHits}`);
+  if (!(fastest >= DROP_MIN_IMPACT)) problems.push(`fastest impact: want at least ${DROP_MIN_IMPACT} mm/s, got ${fastest}`);
+  if (second.stdout !== first.stdout) problems.push('stdout differs between the two runs:\n' + lineDiff(first.stdout, second.stdout));
+  const log = (r) => ({ frames: r.frames, counts: r.commands.counts, last: r.commands.last });
+  if (!sameJSON(log(first), log(second))) problems.push('command log differs between the two runs:\n' + logDiff(log(first), log(second)));
+  if (problems.length > 0) {
+    failures.push(`physics drop (${DROP_PROGRAM}):\n  ${problems.join('\n  ')}`);
+    return;
+  }
+  console.log(`wasbas: physics drop settled at frame ${settled[1]}, both runs identical`);
+}
+
 async function runAll(tmp, failures) {
   const exe = path.join(tmp, process.platform === 'win32' ? 'wasbas-dev.exe' : 'wasbas-dev');
   const build = runTool('go', ['build', '-o', exe, './cmd/wasbas-dev'], { stdio: 'inherit' });
@@ -284,6 +324,7 @@ async function runAll(tmp, failures) {
   }
   const { cases, runs } = await runSuite(suiteDir, failures);
   const demo = await runDemos(exe, tmp, failures);
+  await runDropStage(exe, tmp, failures);
   return { values, cases, runs: runs + demo.runs, demos: demo.demos };
 }
 
