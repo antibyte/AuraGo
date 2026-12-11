@@ -328,8 +328,21 @@
       if (info.status !== 'done' && env.audioDevice) env.audioDevice.reset();
       // Every end commits open files (CLOSE 0, P4b-30) and sends a changed store before wb:exit (CR-J8).
       if (r.host && r.host.storage) r.host.storage.closeAll();
+      disposeG3d(r);
       postStore(r, true);
       post({ type: 'wb:exit', runId: r.id, status: info.status, exitCode: info.exitCode | 0, error: info.error || null, detail: info.detail || '' });
+    }
+
+    // disposeG3d frees the GPU resources of the run's real 3D scene (P6 Part 0 §7.2) when the run ends and when a new
+    // run drops it. A failure here never keeps the run from ending.
+    function disposeG3d(r) {
+      const g = r.host ? r.host.g3d : null;
+      if (!g || g.model || !R.g3dRender) return;
+      try {
+        R.g3dRender.dispose(g);
+      } catch (err) {
+        console.warn('wasbas: freeing the 3D scene failed', err);
+      }
     }
 
     // drop ends a run without wb:exit: a new wb:run replaces it silently.
@@ -337,7 +350,10 @@
       if (!r || r.ended) return;
       r.ended = true;
       cancelPending(r);
-      if (r.host) r.host.requestStop();
+      if (r.host) {
+        r.host.requestStop();
+        disposeG3d(r);
+      }
     }
 
     function takeKey() {
