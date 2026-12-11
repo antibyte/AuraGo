@@ -19283,12 +19283,18 @@ function updateTaskbarSystemButtonsForMobile() {
    every CAMERA_WIDGET_ROTATE_MS; the hold toggle stops it, so the current
    camera stays on screen until the toggle is released again. The camera list
    comes from the same go2rtc app state the Network Cameras app reads, so both
-   views stay in sync. Camera names are rendered as text, never as markup. */
+   views stay in sync. Camera names are rendered as text, never as markup.
+   When the thumbnail stream breaks, an analog-TV static picture fills the
+   stage at the camera image's size until a frame loads again; the frame
+   refresh keeps retrying every CAMERA_WIDGET_FRAME_MS during the outage. */
 const CAMERA_WIDGET_ROTATE_MS = 10000;
 const CAMERA_WIDGET_FRAME_MS = 2500;
 const CAMERA_WIDGET_LIST_POLL_MS = 30000;
 const CAMERA_WIDGET_THUMBNAIL_WIDTH = 640;
 const CAMERA_WIDGET_THUMBNAIL_HEIGHT = 360;
+const CAMERA_WIDGET_STATIC_WIDTH = 192;
+const CAMERA_WIDGET_STATIC_HEIGHT = 108;
+const CAMERA_WIDGET_STATIC_FRAME_MS = 85;
 
 function renderNetworkCamerasWidget(container, widget) {
     container.innerHTML = `
@@ -19299,8 +19305,9 @@ function renderNetworkCamerasWidget(container, widget) {
                 <span class="vd-cam-counter" data-cam="counter"></span>
                 <button type="button" class="vd-cam-hold" data-cam="hold" aria-pressed="false"></button>
             </div>
-            <div class="vd-cam-stage">
+            <div class="vd-cam-stage" data-cam="stage">
                 <img class="vd-cam-image" data-cam="image" alt="" decoding="async">
+                <canvas class="vd-cam-static" data-cam="static" width="192" height="108" hidden aria-hidden="true"></canvas>
                 <div class="vd-cam-placeholder" data-cam="placeholder" hidden></div>
             </div>
             <div class="vd-cam-bar">
@@ -19312,9 +19319,11 @@ function renderNetworkCamerasWidget(container, widget) {
 
     const refs = {
         root: container.querySelector('.vd-cam'),
+        stage: container.querySelector('[data-cam="stage"]'),
         name: container.querySelector('[data-cam="name"]'),
         counter: container.querySelector('[data-cam="counter"]'),
         image: container.querySelector('[data-cam="image"]'),
+        static: container.querySelector('[data-cam="static"]'),
         placeholder: container.querySelector('[data-cam="placeholder"]'),
         hold: container.querySelector('[data-cam="hold"]'),
         prev: container.querySelector('[data-cam="prev"]'),
@@ -19329,6 +19338,7 @@ function renderNetworkCamerasWidget(container, widget) {
         held: config.camera_held === true,
         heldId: String(config.camera_id || ''),
         loading: true,
+        frameFailed: false,
         disposed: false
     };
 
@@ -19336,6 +19346,7 @@ function renderNetworkCamerasWidget(container, widget) {
     let frameTimer = 0;
     let listTimer = 0;
     let refreshTimer = 0;
+    let staticTimer = 0;
     let refreshing = false;
 
     refs.prev.setAttribute('aria-label', t('desktop.widget_cameras_prev'));
@@ -19362,13 +19373,98 @@ function renderNetworkCamerasWidget(container, widget) {
             '&cache=1&t=' + Date.now();
     }
 
+    // Analog-TV static: a low-resolution noise canvas scaled up by CSS to
+    // the stage size, so the outage picture fills exactly the same rectangle
+    // as the camera image. One rolling hum band, scanline darkening, an
+    // occasional dark tear row and a few coloured speckles sell the look.
+    // The timer only runs while the static is on screen; reduced motion and
+    // disabled desktop animations get a single still noise frame.
+    const staticCtx = refs.static && typeof refs.static.getContext === 'function' ? refs.static.getContext('2d') : null;
+    let staticImage = null;
+    let staticFrameCount = 0;
+
+    function animationsDisabled() {
+        if (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return true;
+        return !!(document.body && document.body.dataset && document.body.dataset.animations === 'false');
+    }
+
+    function drawStaticFrame() {
+        if (!staticCtx) return;
+        const w = CAMERA_WIDGET_STATIC_WIDTH;
+        const h = CAMERA_WIDGET_STATIC_HEIGHT;
+        if (!staticImage) staticImage = staticCtx.createImageData(w, h);
+        const data = staticImage.data;
+        staticFrameCount++;
+        const bandY = (staticFrameCount * 3) % (h + 24) - 12;
+        const tearY = Math.floor(Math.random() * h);
+        for (let y = 0; y < h; y++) {
+            const band = Math.abs(y - bandY) < 3 ? 36 : 0;
+            const tear = y === tearY ? 0.45 : 1;
+            const scanline = y % 3 === 2 ? 0.82 : 1;
+            for (let x = 0; x < w; x++) {
+                const i = (y * w + x) * 4;
+                let v = (52 + Math.random() * 168 + band) * tear * scanline;
+                if (v > 255) v = 255;
+                if (Math.random() < 0.05) {
+                    data[i] = Math.max(0, Math.min(255, v + (Math.random() - 0.5) * 90));
+                    data[i + 1] = v;
+                    data[i + 2] = Math.max(0, Math.min(255, v + (Math.random() - 0.5) * 90));
+                } else {
+                    data[i] = v;
+                    data[i + 1] = v;
+                    data[i + 2] = v;
+                }
+                data[i + 3] = 255;
+            }
+        }
+        staticCtx.putImageData(staticImage, 0, 0);
+    }
+
+    function stopStaticTimer() {
+        if (staticTimer) clearInterval(staticTimer);
+        staticTimer = 0;
+    }
+
+    function startStatic() {
+        stopStaticTimer();
+        if (!staticCtx || state.disposed) return;
+        drawStaticFrame();
+        if (animationsDisabled()) return;
+        staticTimer = setInterval(() => {
+            if (state.disposed || document.hidden || !refs.static || refs.static.hidden) {
+                stopStaticTimer();
+                return;
+            }
+            drawStaticFrame();
+        }, CAMERA_WIDGET_STATIC_FRAME_MS);
+    }
+
+    function hideStatic() {
+        stopStaticTimer();
+        if (refs.static) refs.static.hidden = true;
+        if (refs.stage) refs.stage.classList.remove('has-static');
+    }
+
+    function showStatic() {
+        refs.image.hidden = true;
+        if (refs.static) refs.static.hidden = false;
+        if (refs.stage) refs.stage.classList.add('has-static');
+        refs.placeholder.textContent = t('desktop.widget_cameras_unavailable');
+        refs.placeholder.hidden = false;
+        startStatic();
+    }
+
     function showPlaceholder(text) {
+        state.frameFailed = false;
+        hideStatic();
         refs.placeholder.textContent = text;
         refs.placeholder.hidden = false;
         refs.image.hidden = true;
     }
 
     function showFrame() {
+        state.frameFailed = false;
+        hideStatic();
         refs.placeholder.hidden = true;
         refs.image.hidden = false;
     }
@@ -19426,7 +19522,9 @@ function renderNetworkCamerasWidget(container, widget) {
 
     function refreshFrame() {
         const camera = currentCamera();
-        if (!camera || camera.enabled === false || refs.image.hidden) return;
+        if (!camera || camera.enabled === false) return;
+        // Deliberately also runs while the static outage picture shows, so
+        // the widget recovers within one frame cycle once the stream returns.
         refs.image.src = thumbnailURL(camera);
     }
 
@@ -19548,14 +19646,31 @@ function renderNetworkCamerasWidget(container, widget) {
         if (typeof openApp === 'function') openApp('network-cameras');
     });
     refs.image.addEventListener('error', () => {
+        if (state.disposed) return;
         const camera = currentCamera();
-        showPlaceholder(camera && camera.enabled === false ? t('desktop.widget_cameras_disabled') : t('desktop.widget_cameras_unavailable'));
+        if (!camera) return;
+        if (camera.enabled === false) {
+            showPlaceholder(t('desktop.widget_cameras_disabled'));
+            return;
+        }
+        state.frameFailed = true;
+        showStatic();
+    });
+    refs.image.addEventListener('load', () => {
+        if (state.disposed) return;
+        const camera = currentCamera();
+        if (!camera || camera.enabled === false) return;
+        state.frameFailed = false;
+        hideStatic();
+        refs.placeholder.hidden = true;
+        refs.image.hidden = false;
     });
 
     const onVisible = () => {
         if (document.hidden) return;
         scheduleListRefresh(0);
         refreshFrame();
+        if (state.frameFailed) startStatic();
     };
     document.addEventListener('visibilitychange', onVisible);
 
@@ -19569,6 +19684,7 @@ function renderNetworkCamerasWidget(container, widget) {
 
     registerWidgetCleanup(() => {
         state.disposed = true;
+        stopStaticTimer();
         document.removeEventListener('visibilitychange', onVisible);
         clearTimeout(rotateTimer);
         clearTimeout(frameTimer);

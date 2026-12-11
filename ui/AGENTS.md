@@ -807,6 +807,19 @@ New app-scoped prefixes must contain no `ad` substring; verify
   releases timers, observer and listeners on disposal. Its pager, polling and i18n
   contract lives in `js/desktop/apps/AGENTS.md`. Verify with
   `go test ./ui -run TestDesktopFritzBoxWidget`.
+- The opt-in `builtin-network-cameras` widget lives in
+  `js/desktop/core/widget-network-cameras-runtime.js` with styles in
+  `css/desktop-widget-cameras.css` (both in the shell bundles). It rotates the
+  configured go2rtc cameras by 640×360 thumbnails; while a stream is
+  interrupted, a low-resolution analog-TV static canvas fills the stage at
+  exactly the camera image's size (with the translated unavailable label over
+  it) until a frame loads again, and the 2.5 s frame refresh keeps retrying
+  during the outage. Disabled cameras keep the text placeholder. The static
+  timer stops on recovery, hidden tabs and disposal, and reduced motion or
+  disabled animations paint one still noise frame. Camera names render as
+  text only. Verify `node scripts/test-widget-network-cameras.mjs`,
+  `node --check` on the runtime, rebuilt bundles (`npm run build:ui`) and
+  `go test ./ui -run TestDesktopNetworkCamerasWidget`.
 
 - Operational pages share one canonical skeleton inside `main.pw-page-frame`:
   a page heading (`pw-page-heading` with `pw-page-heading-copy` and

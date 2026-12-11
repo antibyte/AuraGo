@@ -31,6 +31,11 @@ func TestDesktopNetworkCamerasWidgetRuntimeIsRegistered(t *testing.T) {
 		"openApp('network-cameras')",
 		"refs.name.textContent = camera ? cameraName(camera) : ''",
 		"document.removeEventListener('visibilitychange', onVisible)",
+		"vd-cam-static",
+		"function showStatic()",
+		"createImageData",
+		"addEventListener('load'",
+		"CAMERA_WIDGET_STATIC_FRAME_MS = 85",
 	} {
 		if !strings.Contains(runtime, want) {
 			t.Fatalf("network cameras widget runtime missing marker %q", want)
@@ -151,6 +156,9 @@ func TestDesktopNetworkCamerasWidgetRuntimeIsBundled(t *testing.T) {
 	if !strings.Contains(bundle, "function renderNetworkCamerasWidget(container, widget)") {
 		t.Fatal("main desktop bundle does not contain the network cameras widget runtime (run npm run build:ui)")
 	}
+	if !strings.Contains(bundle, "function showStatic()") {
+		t.Fatal("main desktop bundle does not contain the network cameras static fallback (run npm run build:ui)")
+	}
 	css := readDesktopAssetText(t, "css/desktop-shell.bundle.css")
 	if !strings.Contains(css, ".vd-cam-hold") {
 		t.Fatal("desktop shell bundle does not contain the network cameras widget styles (run npm run build:ui)")
@@ -172,6 +180,8 @@ func TestDesktopNetworkCamerasWidgetStyles(t *testing.T) {
 		".vd-cam-hold",
 		".vd-cam-nav",
 		".vd-cam-open",
+		".vd-cam-static",
+		".vd-cam-stage.has-static",
 		"var(--vd-accent)",
 	} {
 		if !strings.Contains(css, want) {

@@ -8670,7 +8670,8 @@
    Rotates through the cameras configured in the Network Cameras app, one picture
    at a time, with a hold toggle that keeps the current camera on screen and
    previous/next buttons for the camera list. Token-based so both desktop themes
-   render it; the frame fades in with the theme animations setting only. */
+   render it; the frame fades in with the theme animations setting only. While a
+   stream is interrupted, analog-TV static fills the picture rectangle instead. */
 
 .vd-cam,
 .vd-cam *,
@@ -8790,6 +8791,39 @@
     background: transparent;
 }
 
+.vd-cam-image[hidden] {
+    display: none;
+}
+
+/* Analog-TV static shown while the stream is interrupted. The canvas is
+   painted at a low internal resolution and scaled up by the stage, filling
+   exactly the rectangle the camera image would occupy. */
+.vd-cam-static {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.vd-cam-static[hidden] {
+    display: none;
+}
+
+.vd-cam-stage.has-static::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: repeating-linear-gradient(0deg, rgb(0 0 0 / .14) 0 1px, transparent 1px 3px);
+}
+
+.vd-cam-stage.has-static .vd-cam-placeholder {
+    color: #fff;
+    font-weight: 600;
+    text-shadow: 0 1px 2px rgb(0 0 0 / .95), 0 0 10px rgb(0 0 0 / .85);
+}
+
 .desktop-body:not([data-animations="false"]) .vd-cam-image {
     animation: vd-cam-fade-in 260ms ease-out both;
 }
@@ -8801,6 +8835,7 @@
 
 .vd-cam-placeholder {
     position: absolute;
+    z-index: 1;
     inset: 0;
     display: flex;
     align-items: center;
