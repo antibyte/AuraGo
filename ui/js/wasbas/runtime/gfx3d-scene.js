@@ -102,15 +102,26 @@
       if (host.snd && typeof host.snd.freeEntity === 'function') host.snd.freeEntity(h);
     }
 
-    // free removes rec's subtree from the scene and frees every handle in it (FreeEntity, §5.1).
+    // free removes rec's subtree from the scene and frees every handle in it (FreeEntity, §5.1). In real mode it also
+    // disposes the subtree's geometries and materials that owned holds, except geoCache's shared primitive geometries;
+    // textures stay, because an image may be shared. A disposed resource stays in owned: a live copy that still shares
+    // it is uploaded again at its next draw, and the run end disposes it once more. Loaded meshes, emitters and point
+    // clouds join owned at their first frame (R.g3dRender.own); one freed before that is freed by that frame instead.
     g.free = function (rec) {
       const handles = [];
+      const gpu = new Set();
       rec.obj.traverse(function (o) {
         const h = g.handleOf.get(o);
         if (h !== undefined) handles.push(h);
+        if (model) return;
+        if (o.geometry) gpu.add(o.geometry);
+        if (o.material) for (const m of Array.isArray(o.material) ? o.material : [o.material]) gpu.add(m);
       });
       rec.obj.removeFromParent();
       for (const h of handles) forget(h);
+      if (gpu.size === 0) return;
+      const primitives = new Set(g.geoCache.values());
+      for (const res of gpu) if (owned.has(res) && !primitives.has(res)) res.dispose();
     };
 
     // clear frees every entity and texture (ClearWorld); the handle counters and the world settings stay.
@@ -357,20 +368,27 @@
       }
     };
 
-    // copy clones rec's object for CopyEntity: children come along without handles, materials stay shared
-    // until their first write, and a built mesh gets its own geometry.
+    // copy clones rec's object for CopyEntity: children come along without handles, and a built mesh gets its own
+    // geometry. The materials stay shared until their first write: the source gives up owning them, so that write,
+    // from either side, copies the material first, and neither the copy nor the source shows the other's paint (§5.1).
     g.copy = function (rec) {
       if (rec.kind === 'built' && !model) g.flush();
       const obj = rec.obj.clone();
-      if (rec.kind === 'built' && !model) {
+      if (model) return obj;
+      if (rec.kind === 'built') {
         obj.geometry = obj.geometry.clone();
         owned.add(obj.geometry);
       }
+      rec.obj.traverse(function (o) {
+        if (!o.isMesh || !o.material) return;
+        for (const m of Array.isArray(o.material) ? o.material : [o.material]) g.matOwner.delete(m);
+      });
       return obj;
     };
 
-    // materials calls fn(material) for every mesh material in rec's subtree. A material that another mesh
-    // owns is copied first, so a copy never repaints its source (§5.1). Model mode keeps no materials.
+    // materials calls fn(material) for every mesh material in rec's subtree. A material the mesh does not own (a
+    // loaded one, or one that CopyEntity left shared) is copied first, so a copy and its source never repaint each
+    // other (§5.1). Model mode keeps no materials.
     g.materials = function (rec, fn) {
       if (model) return;
       rec.obj.traverse(function (o) {

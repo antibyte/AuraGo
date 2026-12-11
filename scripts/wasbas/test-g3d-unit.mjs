@@ -287,6 +287,92 @@ check('EmitSound plays an HRTF voice at its entity; RenderWorld moves it and the
   assert.equal(made.sources[0].stopped, true, 'FreeEntity stops the looping voice');
 });
 
+// --- review 1: CopyEntity materials, looped voices at a normal end ---
+
+check('real 3D: a copy keeps its colour when its source is painted later (review 1)', () => {
+  loadReal3d(['gfx3d-scene.js', 'gfx3d.js']);
+  const host = R.createHost({ g3dModel: false });
+  const g3d = host.imports.wb_g3d;
+  // hex is the colour of the entity's first mesh material as six hex digits.
+  const hex = (h) => {
+    let mesh = null;
+    host.g3d.entities.get(h).obj.traverse((o) => {
+      if (!mesh && o.isMesh) mesh = o;
+    });
+    return mesh.material.color.getHexString();
+  };
+  const source = g3d.create_cube(0);
+  g3d.entity_color(source, 0xff0000, 0);
+  const copy = g3d.copy_entity(source, 0);
+  g3d.entity_color(source, 0x0000ff, 0);
+  assert.equal(hex(source), '0000ff', 'the source turns blue');
+  assert.equal(hex(copy), 'ff0000', 'the copy stays red, got ' + hex(copy));
+});
+
+check('runner: a normal end stops the looped EmitSound voice and lets the one-shot voice play out (review 1)', async () => {
+  loadReal3d(['gfx3d-scene.js', 'gfx3d.js']);
+  // A fake Web Audio context that keeps its buffer sources; stop() marks a source stopped.
+  const sources = [];
+  const node = (fields) => Object.assign({ connect() {} }, fields);
+  class FakeAudioContext {
+    constructor() {
+      this.state = 'running';
+      this.destination = node({});
+    }
+    createGain() {
+      return node({ gain: { value: 0 } });
+    }
+    createPanner() {
+      return node({ positionX: { value: 0 }, positionY: { value: 0 }, positionZ: { value: 0 } });
+    }
+    createBufferSource() {
+      const src = node({ playbackRate: { value: 0 }, loop: false, stopped: false, start() {} });
+      src.stop = () => {
+        src.stopped = true;
+      };
+      sources.push(src);
+      return src;
+    }
+  }
+  const saved = globalThis.AudioContext;
+  globalThis.AudioContext = FakeAudioContext;
+  let audioDevice;
+  try {
+    audioDevice = R.createAudioDevice();
+  } finally {
+    if (saved === undefined) delete globalThis.AudioContext;
+    else globalThis.AudioContext = saved;
+  }
+  // The program makes a cube, emits a looped and a one-shot voice from it, and returns 0: a normal end.
+  let host = null;
+  const env = sessionEnv({
+    audioDevice,
+    instantiate: async (bytes, imports) => ({
+      exports: {
+        memory: new WebAssembly.Memory({ initial: 1 }),
+        wb_set_fuel() {},
+        wb_main() {
+          const box = imports.wb_g3d.create_cube(1);
+          const snd = host.snd.addSound({});
+          imports.wb_snd.emit_sound(snd, box, 1, 1, -1, 1);
+          imports.wb_snd.emit_sound(snd, box, 1, 1, 0, 1);
+          return 0;
+        },
+        wb_resume: () => 0,
+      },
+    }),
+  });
+  const createHost = R.createHost;
+  R.createHost = (opts) => (host = createHost(opts));
+  try {
+    await R.createRunnerSession(env).handle(runMessage('v1', wasmImporting([['wb', 'print_str']])));
+  } finally {
+    R.createHost = createHost;
+  }
+  assert.equal(env.posted.at(-1).status, 'done', 'a normal end');
+  assert.deepEqual(sources.map((s) => [s.loop, s.stopped]), [[true, true], [false, false]], 'the looped voice stops at the end; the one-shot voice plays out');
+});
+
 // Later tasks add their checks above this line (P6 Part A contract).
 
 let failed = 0;

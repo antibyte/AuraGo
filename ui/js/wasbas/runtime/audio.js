@@ -154,7 +154,7 @@
   // createAudioDevice() is the runner's Web Audio device, or null without Web Audio. The context is created on
   // first use. A fresh context reports "suspended" until it starts, so blocked() is true only while it is still
   // suspended BLOCKED_AFTER_MS after its creation; resume() (a key or pointer press in the runner) resumes it.
-  // reset() stops every voice and tone. Browser only: Node never calls it.
+  // reset() stops every voice and tone, stopLooped() only the looping voices. Browser only: Node never calls it.
   function createAudioDevice() {
     const Ctx = globalThis.AudioContext || globalThis.webkitAudioContext;
     if (typeof Ctx !== 'function') return null;
@@ -305,6 +305,11 @@
       // stopEntity stops the looping voices of entity h (FreeEntity, ClearWorld); its one-shot voices play out.
       stopEntity: function (h) {
         for (const voice of voices.slice()) if (voice.entity === h && voice.src.loop) stopVoice(voice);
+      },
+      // stopLooped stops every voice whose source loops, whatever started it; the runner calls it when a run ends
+      // normally, so a looped EmitSound does not outlive its program while one-shot voices and tones play out.
+      stopLooped: function () {
+        for (const voice of voices.slice()) if (voice.src.loop) stopVoice(voice);
       },
       // place moves every positional voice to posOf(entity) (null: the entity was freed and the voice keeps its last
       // position) and the listener to pose (null: unchanged). host.snd.spatial calls it in every RenderWorld.

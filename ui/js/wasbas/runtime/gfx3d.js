@@ -399,25 +399,23 @@
       host.pending = { kind: 'asset', type: 'mesh', path: path, stmt: stmt };
       return 1;
     });
+    // FindChild (row 128): the node below h whose name matches, ignoring case, else an empty placeholder child under
+    // h that a program can still move, so the result is never 0; model mode always makes the placeholder. Results are
+    // memoised per (entity, lower-case name), and a new handle needs room under the entity cap.
     def('find_child', 'ist', function (h, name, stmt) {
       const g = scene();
       const rec = entity(h, stmt);
       const key = h + ':' + name.toLowerCase();
       const known = g.memo.get(key);
       if (known !== undefined && g.entities.has(known)) return known;
-      let child;
-      if (g.model) {
-        child = g.register('child', g.placeholder(name), rec.obj);
-      } else {
-        const obj = R.g3dAssets.findChild(rec, name);
-        if (!obj) return 0;
-        const had = g.handleOf.get(obj);
-        if (had !== undefined) {
-          g.memo.set(key, had);
-          return had;
-        }
-        child = g.register('child', obj, null);
+      const obj = g.model ? null : R.g3dAssets.findChild(rec, name);
+      const had = obj ? g.handleOf.get(obj) : undefined;
+      if (had !== undefined) {
+        g.memo.set(key, had);
+        return had;
       }
+      g.room(stmt);
+      const child = obj ? g.register('child', obj, null) : g.register('child', g.placeholder(name), rec.obj);
       g.memo.set(key, child.h);
       return child.h;
     });

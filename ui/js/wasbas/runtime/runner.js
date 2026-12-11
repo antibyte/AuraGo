@@ -308,8 +308,9 @@
       post({ type: 'wb:store', runId: r.id, store: storage.snapshot() });
     }
 
-    // finish ends a run with wb:exit. Any end except done also silences the run's sounds and queued tones. A run that
-    // ends while its on-demand scripts load has no host yet (P6 Part 0 §4.3) and only says wb:exit.
+    // finish ends a run with wb:exit. Any end except done also silences the run's sounds and queued tones; done stops
+    // only the looping voices, so one-shot sounds and tones play out. A run that ends while its on-demand scripts load
+    // has no host yet (P6 Part 0 §4.3) and only says wb:exit.
     function finish(r, info) {
       if (r.ended) return;
       r.ended = true;
@@ -325,7 +326,10 @@
       renderNow(r);
       flushStdout(r);
       checkAudio(r);
-      if (info.status !== 'done' && env.audioDevice) env.audioDevice.reset();
+      if (env.audioDevice) {
+        if (info.status !== 'done') env.audioDevice.reset();
+        else if (typeof env.audioDevice.stopLooped === 'function') env.audioDevice.stopLooped();
+      }
       // Every end commits open files (CLOSE 0, P4b-30) and sends a changed store before wb:exit (CR-J8).
       if (r.host && r.host.storage) r.host.storage.closeAll();
       disposeG3d(r);
@@ -333,9 +337,18 @@
       post({ type: 'wb:exit', runId: r.id, status: info.status, exitCode: info.exitCode | 0, error: info.error || null, detail: info.detail || '' });
     }
 
-    // disposeG3d frees the GPU resources of the run's real 3D scene (P6 Part 0 §7.2) when the run ends and when a new
-    // run drops it. A failure here never keeps the run from ending.
+    // disposeG3d frees the run's Rapier world (P6 Part D, change request D2) and the GPU resources of its real 3D scene
+    // (P6 Part 0 §7.2) when the run ends and when a new run drops it. A run can have a world without a scene, and a
+    // disposed world ignores a second dispose. A failure here never keeps the run from ending.
     function disposeG3d(r) {
+      const phys = r.host ? r.host.phys : null;
+      if (phys && phys.sim) {
+        try {
+          phys.sim.dispose();
+        } catch (err) {
+          console.warn('wasbas: freeing the physics world failed', err);
+        }
+      }
       const g = r.host ? r.host.g3d : null;
       if (!g || g.model || !R.g3dRender) return;
       try {
@@ -557,12 +570,15 @@
       // P6 (P6 Part 0 §4.3): a module that imports wb_g3d or wb_phys first loads the runtime files and vendor bundles
       // that R.ON_DEMAND lists for it, in state loading. Console and 2D modules need none and start as before. r.host
       // stays null until the load ends; a wb:stop or a new wb:run in between ends this run.
-      const need = R.scriptsFor(R.importModules(msg.wasm) || [], true);
-      if (need.length > 0) {
-        setState(r, 'loading');
+      // A wb_phys module whose scripts an earlier run loaded still awaits R.initVendor, so a Rapier init that failed
+      // then is tried again; only a load shows the state loading.
+      const modules = R.importModules(msg.wasm) || [];
+      const need = R.scriptsFor(modules, true);
+      if (need.length > 0 || modules.indexOf('wb_phys') >= 0) {
+        if (need.length > 0) setState(r, 'loading');
         let failed = '';
         try {
-          await loadScripts(need);
+          if (need.length > 0) await loadScripts(need);
           await R.initVendor();
         } catch (err) {
           failed = err && err.message ? err.message : String(err);
