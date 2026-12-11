@@ -381,6 +381,84 @@ P4c adds QBasic's graphics, sound and file statements to QB files. For programme
   - `expect.json` sets `frames: 1` and a `max_steps` up to `maxDemoSteps` (120M).
   - In a Node release build, a frame takes about 1 to 3.5 ms.
 
+### 3D, physics and positional sound (P6)
+
+P6 adds a 3D world, rigid-body physics and sounds that come from a place in that world. For programmers, Part V of the handbook, "3D worlds" (chapters 41 to 44), and its reference describe them. This section covers how they are built.
+
+- **Host rows.** P6 adds 101 rows to `internal/wasbas/host/registry.go`:
+  - indexes 93 to 175, import module `wb_g3d` (`gfx3d.js`): the world, cameras, entities, shapes, models, looks, lights, particles, picking and animation;
+  - indexes 176 to 191, import module `wb_phys` (`physics.js`): bodies, the step and the contacts;
+  - indexes 192 and 193, import module `wb_snd` (`audio.js`): `EmitSound` and `SoundListener`.
+  - The BASIC side has 101 builtins and the prelude classes `Entity`, `Mesh`, `Camera3D`, `Light`, `Material` and `Texture` in `internal/wasbas/prelude/g3d.bas`.
+- **Conventions.**
+  - Angles are degrees and distances are metres. Gravity starts at (0, −9.81, 0).
+  - The Euler order is YXZ: the yaw about Y, then the pitch about the turned X axis, then the roll about the turned Z axis. Every object that gets a handle is reordered to YXZ at that moment, so a loaded child keeps its pose.
+  - Forward is −Z for every entity, as in three. Y is up.
+  - Colours are `RGB()` integers, read as sRGB.
+  - Entity and texture handles have separate counters. They start at 1, count up per run and are never reused. Handle 0 means none: the current camera, the scene as parent, or no texture.
+- **On-demand loading** (`core.js`). A console or 2D program loads nothing new.
+  - `R.importModules(bytes)` reads the import section of the wasm module. `R.ON_DEMAND` lists the vendor bundles and runtime files of `wb_g3d` and `wb_phys`. `R.scriptsFor(modules, real)` returns them in load order and leaves out files that are already loaded.
+  - `wb_g3d` needs `three-core.iife.js`, `gfx3d-scene.js` and `gfx3d.js`. The real runtime adds `three-loaders.iife.js`, `gfx3d-render.js`, `gfx3d-assets.js` and `gfx3d-fx.js`.
+  - `wb_phys` needs `wb_g3d` and `physics.js`. The real runtime adds `rapier.iife.js`, and `R.initVendor()` awaits Rapier's `init()`.
+  - The runner adds the files as scripts from `/js/vendor/wasbas/` and `/js/wasbas/runtime/` and shows the state `loading` while they load. Node (`scripts/wasbas/node-host.mjs`) loads them with `vm`.
+- **Vendor bundles** (`ui/js/vendor/wasbas/`). `scripts/build-wasbas-vendor.mjs` builds them with esbuild 0.28.2 from three 0.186.1 and `@dimforge/rapier3d-compat` 0.21.0. It refuses any other installed version; `npm ci` restores the pins.
+  - `three-core.iife.js` (global `WasBasThree`): three plus `Sky`, `OutputShader`, `UnrealBloomPass` and `FullScreenQuad`.
+  - `three-loaders.iife.js` (global `WasBasThreeLoaders`): `GLTFLoader`, `MeshoptDecoder`, `OBJLoader`, `MTLLoader` and `STLLoader`. They are built against the global three, so a page holds one copy of three. P6 reads no MTL file yet.
+  - `rapier.iife.js` (global `WasBasRapier`): Rapier with its wasm embedded as base64, so it needs no fetch.
+  - `manifest.json` records the pins and the bytes and SHA-256 of each file. `LICENSES.md` holds the licenses: three MIT, Rapier Apache-2.0 and meshoptimizer MIT.
+  - Size caps catch an unexpected dependency: 1.25 MiB for the core, 512 KiB for the loaders and 6 MiB for Rapier.
+  - `npm run build:wasbas-vendor` writes the five files. `npm run check:wasbas-vendor` (`--check`) rebuilds them in memory and fails if any byte differs. `npm run test:wasbas` runs the check first. The vendor files are outside the JS line budget.
+- **Rendering** (`gfx3d-render.js`).
+  - The WebGL2 device (P5b) gains `context()`, `beginExternal()`, `endExternal()` and `drawLayer(tex, w, h)`.
+  - `RenderWorld` calls three's `renderer.resetState()` before and after each render, because the device changes GL state between three's frames. `endExternal()` then restores the device's own state.
+  - The scene renders into a multisampled HalfFloat target, or an UnsignedByte target when `EXT_color_buffer_float` is missing. Bloom adds to that target when its strength is above 0. Then three's `OutputShader` (ACES filmic, exposure, sRGB) writes an RGBA8 target, and the device draws it as one full-screen layer. 2D drawing after `RenderWorld` lands on top.
+  - Without WebGL2, on the Canvas2D device, every `wb_g3d` row that takes a statement id raises runtime error 73 with the detail `3D graphics need WebGL2`.
+- **Model and real runtime** (P6-10).
+  - The Go interpreter (`internal/wasbas/host/g3d.go`, `g3dphys.go` and `g3dmath.go`) and the Node model mode (`runModule` with `g3dModel` true, the default) keep handles, transforms, the hierarchy and the world settings. They check every call and log every `wb_g3d`, `wb_phys` and positional `wb_snd` call.
+  - An f64 argument of those calls is logged as `floor(v × 1e6 + 0.5) / 1e6` (P6-11), because Go and V8 may differ in the last bit of a result.
+  - Picking, physics, mesh parsing, animation and particles are not modelled, and their results are fixed:
+    - `CameraPick` and the picked and projected values are 0.
+    - `PhysicsStep`, `PhysicsGravity` and `ApplyImpulse` do nothing. `SetVelocity` stores a value that `VelocityX` reads back.
+    - `BodySleeping` is False, and `CollisionCount` and `AnimationCount` are 0.
+    - `LoadMesh` makes an empty model once it finds the file.
+  - The real runtime is the browser, and Node with `g3dModel: false`, which uses three, the loaders and Rapier. Errors that depend on unmodelled state are real-only:
+    - 73 when WebGL2 is missing, when a glTF needs an extension that the runtime lacks, or for a `.gltf` with external files;
+    - 53 for an asset that does not decode.
+  - In Node, `runModule` takes an `assets` option, a map from path to bytes. `LoadMesh`, `LoadTexture` and `LoadSound` find their files there. `LoadImage` still fails with error 53, as in P3.
+- **Physics** (`physics.js`, Rapier).
+  - `PhysicsStep dt` runs fixed steps of 1/60 s, at most 5 per call. Any time still owed after the fifth step is dropped. A negative `dt` uses `DeltaTime`.
+  - The contact list resets at each `PhysicsStep`. It holds at most 64 contacts that started during that call.
+  - `SetVelocity` and `ApplyImpulse` act on dynamic bodies only. `PhysicsGravity` wakes the dynamic bodies.
+  - A transform command moves a dynamic or static body at once and wakes it. A kinematic body follows at the next step.
+  - The drop stage of `npm run test:wasbas` runs `scripts/wasbas/testdata/g3d-drop.bas` twice in the real Node runtime. In it, 20 boxes fall on a floor for up to 600 frames. Both runs must settle, and their stdout and command logs must be identical.
+- **Positional sound** (`audio.js`).
+  - `EmitSound` plays a loaded sound as a voice at an entity, through an HRTF `PannerNode`. Each `RenderWorld` moves the voices and the listener.
+  - Positional voices count towards the 32 voices of `PlaySound`.
+  - The listener is the camera of the last `RenderWorld` until `SoundListener` names an entity. When that entity is freed, the camera listens again.
+- **Mesh formats** (P6-14).
+  - `LoadMesh` reads `.glb`, a self-contained `.gltf` (only `data:` URIs), `.obj` (MTL lines are ignored) and `.stl` (binary or ASCII). Meshopt compression works.
+  - Any other extension raises error 52. A literal path with another extension is WB6006 at compile time.
+- **Demo assets** (P6-15).
+  - A gallery demo may have an `assets/` folder of `.glb` and `.wav` files. A name matches `^[a-z0-9][a-z0-9_-]{0,63}\.(glb|wav)$`. A file holds at most 512 KiB, and a demo at most 1 MiB in at most 32 files.
+  - `internal/wasbas/examples/examples.go` embeds them, and the example detail JSON carries them as base64.
+  - Opening a demo copies it to a new project, and the IDE writes the assets through `POST /api/desktop/upload`.
+  - `TestDemos` and the Node demo stage pass the same files as assets.
+  - `node scripts/wasbas/make-g3d-assets.mjs --fixtures` writes the test fixtures `internal/wasbas/testdata/g3d/lit-cube.glb` and `draco-required.glb`, and `--demos` writes the demo assets.
+  - The script uses only our own code: a GLB writer, a PNG encoder, glTF animation channels and a WAV synthesizer.
+- **Tests.**
+  - `npm run test:wasbas` runs the vendor check, the Node unit tests of the 3D runtime (`scripts/wasbas/test-g3d-unit.mjs`), the demos with their assets and the physics drop stage.
+  - The browser exit test `internal/server/wasbas_g3d_browser_test.go` runs the real IDE and runner in Chrome with SwiftShader WebGL. It loads the lit, textured fixture cube and checks the colours of its texture. It also checks that `CameraPick` returns the mesh at the screen centre and under a real click. Run it with `AURAGO_RUN_BROWSER_SMOKE=1 go test ./internal/server -run TestWasBasG3dBrowser -count=1 -timeout 15m`.
+- **Demos.** Gallery demos 28 to 30 are the 3D showcase demos.
+  - 28, Domino Cascade (`cascade`): a steel ball topples 377 dominoes, and a gong answers with a pour of 48 glass marbles; about 440 Rapier bodies, low-sun shadows, bloom and positional impact sounds.
+  - 29, Brass Orrery (`orrery`): a generated brass GLB whose clip turns the planet arms and gears, lit by a spot key light with dust and haze. A tick loops, and clicking a planet plays a chime (`CameraPick` with `FindChild` names).
+  - 30, Neon City (`neoncity`): a 60 s flyover of 576 towers with glowing windows, neon crowns, blinking aviation lights and holographic billboards; wet streets, violet haze, 3,200 stars, bloom, 61 flying cars with light trails, 5,400 raindrops, and a city hum, whooshes and a siren in 3D sound.
+- **Known limits.**
+  - **Gallery previews.** A read-only workspace opens a gallery example as a preview without a project folder. There, `LoadMesh` and `LoadSound` of the demo's assets stop with error 53. The 3D demos need a writable workspace, where opening a demo copies its assets.
+  - **Later formats.** Draco and KTX2/basisu compression, MTL files and `.gltf` files with external buffers or images move to P7. Their decoders need fetches and blob workers, and the runner's `connect-src` has no `'self'`. A model that uses Draco raises runtime error 73 with the detail `glTF extension KHR_draco_mesh_compression is not supported`.
+  - **Skinned copies.** A `CopyEntity` copy of a skinned model keeps its skin bound to the bones of the original, so it bends only where the original bends. Load the model again for a second figure.
+  - **Images as textures.** `CreateTexture` copies the pixels of a loaded image or of a `SetPixel` image. Drawing 2D commands into an image moves to P7.
+  - **Lost WebGL context.** three and the device have listeners for it, but no test covers it.
+
 ### Number formatting
 
 `Str`, `Val`, `Print` of numbers and numeric `Input` fields use one algorithm (Part 0 §6.6). It is implemented twice: in Go `internal/wasbas/numfmt` for the interpreter and in `core.js` for wasm.

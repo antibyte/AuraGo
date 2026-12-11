@@ -6,6 +6,10 @@ summary: The terms of the handbook, each with a short definition and the place t
 
 This glossary lists the terms that the handbook introduces in italics, and a few words that a beginner may look up. Each entry gives a short definition and the place where the handbook explains the term in full.
 
+## 0–9
+
+**3D world.** The space in which a 3D program places its shapes, lights and cameras. X and Z run along the ground, and Y is the height. [[RenderWorld]] draws what a camera sees. See [[3d-scenes]] and [[RenderWorld]].
+
 ## A
 
 **Access level.** The setting of a class member that says where code may use it. The handbook describes the three levels in its chapter on classes. See [[classes]].
@@ -30,7 +34,11 @@ This glossary lists the terms that the handbook introduces in italics, and a few
 
 **Base class.** The class that another class inherits from. See [[inheritance]] and [[Inherits]].
 
+**Bloom.** A glow around the very bright parts of the 3D picture, such as a sun disc or a gleam on metal. See [[3d-look]] and [[WorldBloom]].
+
 **Body.** The statements between For and Next, which run once in each pass of the loop. See [[loops]] and [[For]].
+
+**Body (physics).** The part of an entity that the physics engine moves. A body is dynamic, static or kinematic, and each [[PhysicsStep]] moves the bodies by the laws of motion. See [[physics]] and [[AddBody]].
 
 **Boolean.** A type whose values are True and False. Conditions are tests that give a Boolean result. See [[types]] and [[Boolean]].
 
@@ -62,6 +70,8 @@ This glossary lists the terms that the handbook introduces in italics, and a few
 
 **Collection.** A group of values that a class holds and gives operations on. WasBas ships several collections in its prelude, such as [[List]], [[Map]], [[Set]], [[Queue]] and [[Stack]]. See [[collections]].
 
+**Collider.** The simple shape, such as a box or a ball, that the physics engine uses for a body. It is made from the shape of the entity's meshes when the body is added. See [[physics]] and [[AddBody]].
+
 **Comment.** Text that explains the program to the reader. A comment starts with an apostrophe. See [[ide]].
 
 **Comparison function.** The function that [[List.Sort]] takes. It receives two items and returns an Integer that tells their order. See [[collections]].
@@ -73,6 +83,8 @@ This glossary lists the terms that the handbook introduces in italics, and a few
 **Constant.** A named value that is declared with [[Const]] and cannot be changed. See [[variables]] and [[Const]].
 
 **Constructor.** The Sub New of a class. WasBas runs it once for every New, after the object exists. See [[classes]] and [[New]].
+
+**Contact.** A pair of bodies that began to touch during the last physics step. See [[physics]] and [[CollisionCount]].
 
 **Counter.** The numeric variable of a For loop, which holds the current value of the loop. See [[loops]] and [[For]].
 
@@ -96,6 +108,8 @@ This glossary lists the terms that the handbook introduces in italics, and a few
 
 **Endless loop.** A loop whose condition never changes, so the loop never ends. See [[loops]], [[Do]] and [[While]].
 
+**Entity.** A thing in a 3D world, such as a camera, a light, a shape, a loaded model or an invisible point that holds other entities. An Integer handle names it. See [[3d-scenes]] and [[Entity]].
+
 **Entry file.** The file that starts a project, named in the project's settings file. See [[ide]] and [[modules]].
 
 **Entry module.** The module whose statements run when the program starts. It is usually called main.bas. See [[modules]].
@@ -113,6 +127,8 @@ This glossary lists the terms that the handbook introduces in italics, and a few
 ## F
 
 **Field.** A named part of a user-defined type or of a class, which holds data. See [[user-types]], [[classes]] and [[Type]].
+
+**Field of view.** The angle that a camera sees from the bottom to the top of the picture, in degrees. A small angle zooms in. See [[3d-scenes]] and [[CameraFOV]].
 
 **Fixed step.** An update that runs at a fixed rate, so that a game plays at the same speed on every display. See [[complete-game]] and [[FixedStep]].
 
@@ -132,7 +148,7 @@ This glossary lists the terms that the handbook introduces in italics, and a few
 
 ## H
 
-**Handle.** An Integer that [[CreateImage]] and [[LoadImage]] return to name an image. See [[images]].
+**Handle.** An Integer that names an image, a sound, an entity or a texture. For example, [[LoadImage]] returns the handle of an image, and [[CreateCube]] the handle of an entity. See [[images]] and [[3d-scenes]].
 
 **Hash.** The computation of a number from a key, which a [[Map]] or a [[Set]] uses to find the place where the key is stored. See [[collections]].
 
@@ -168,11 +184,15 @@ This glossary lists the terms that the handbook introduces in italics, and a few
 
 **Lambda.** A function that has no name and is written where it is needed. A lambda is a value, so you can store it, pass it and return it. See [[lambdas]].
 
+**Listener.** The entity whose place and direction decide how the positional voices sound. It is the camera unless the program chooses another entity. See [[3d-sound]] and [[SoundListener]].
+
 **Literal.** A value that you write directly in the program, such as 5 or a text in quotation marks. Its type comes from its form. See [[types]].
 
 **Loop.** A group of statements that the program repeats. WasBas has loops such as [[For]], [[Do]] and [[While]]. See [[loops]].
 
 ## M
+
+**Material.** The description of how a surface looks: its colour, metalness, roughness, glow and transparency. Several entities can share one material. See [[3d-look]] and [[Material]].
 
 **Method.** A procedure that belongs to a class and works on the data of its objects. See [[classes]].
 
@@ -202,9 +222,19 @@ This glossary lists the terms that the handbook introduces in italics, and a few
 
 **Pad.** A gamepad. WasBas can read up to four pads, which are numbered 1 to 4, and each pad has buttons and sticks. See [[input-devices]] and [[JoyCount]].
 
+**Particle.** A small glowing dot that an emitter sends out, for sparks, smoke or rain. Each particle lives for a set time and then fades out. See [[3d-look]] and [[CreateEmitter]].
+
 **Pass.** One run through the body of a loop. See [[loops]].
 
+**Picking.** Finding the entity under a point of the screen, such as the mouse. See [[physics]] and [[CameraPick]].
+
+**Pitch.** The angle that raises or lowers the front of an entity. It turns the entity about the X axis. See [[3d-scenes]] and [[RotateEntity]].
+
 **Pixel.** One of the small dots that a picture is made of. WasBas lets you set each pixel with [[SetPixel]]. See [[drawing]].
+
+**Point cloud.** A set of fixed dots, such as stars, that move with their entity. See [[3d-look]] and [[CreatePoints]].
+
+**Positional voice.** A sound that plays from the place of an entity and follows it. It gets quieter with the distance from the listener. See [[3d-sound]] and [[EmitSound]].
 
 **Precedence.** The fixed order in which the operators of an expression are worked out. See [[variables]] and [[operators]].
 
@@ -227,6 +257,8 @@ This glossary lists the terms that the handbook introduces in italics, and a few
 ## R
 
 **Reference.** The value that a variable of a class type holds. It refers to an object and is not the object itself, and a variable with no New refers to [[Nothing]]. See [[classes]].
+
+**Roll.** The angle that tilts an entity to the side. It turns the entity about the Z axis. See [[3d-scenes]] and [[RotateEntity]].
 
 **Runner.** The pane of the IDE that shows the text screen and the graphics screen of a running program. See [[ide]].
 
@@ -262,6 +294,8 @@ This glossary lists the terms that the handbook introduces in italics, and a few
 
 **Text screen.** The screen on which the program prints text. It has 25 rows and 80 columns. See [[ide]] and [[Print]].
 
+**Texture.** A picture on the faces of a shape. Textures have their own handles, apart from the entities. See [[3d-look]] and [[LoadTexture]].
+
 **Tone.** A sound that the program makes itself with [[Beep]] or [[Sound]], at a given pitch and for a given time. See [[sound]].
 
 **Touch.** One finger on a touch screen. [[TouchCount]] returns the number of fingers. See [[input-devices]].
@@ -285,6 +319,10 @@ This glossary lists the terms that the handbook introduces in italics, and a few
 **WebAssembly.** The compact code format into which WasBas turns your program. See [[welcome]].
 
 **World.** The coordinate space of a game. Each coordinate is a point of the world, and the camera maps it to a pixel. See [[camera]].
+
+## Y
+
+**Yaw.** The angle that turns an entity to the left or the right. It turns the entity about the Y axis, and a positive yaw turns it to the left, seen from above. See [[3d-scenes]] and [[TurnEntity]].
 
 ## Z
 

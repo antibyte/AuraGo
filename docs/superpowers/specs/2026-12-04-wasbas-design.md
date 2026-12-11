@@ -474,13 +474,14 @@ The runner iframe may share the desktop's main thread; process isolation of sand
   | `wb` | core: console, time, math, suspend results, errors, slice |
   | `wb_gfx` | 2D graphics |
   | `wb_g3d` | 3D graphics |
-  | `wb_snd` | sound |
+  | `wb_phys` | physics: Rapier rigid bodies; loaded only when imported |
+  | `wb_snd` | sound; positional voices (P6) |
   | `wb_in` | input |
   | `wb_fs` | assets, storage |
   | `wb_dbg` | debugger |
 
 - Every import is declared once in `internal/wasbas/host/registry.go` with: module, name, wasm signature, `suspends`, phase, JS module file, and interpreter stub kind.
-- Codegen emits only imports still referenced after DCE. The build response lists the required runtime modules (e.g. `["core","console","gfx2d","audio"]`). The runner lazy-loads only those, and exports bundle only those.
+- Codegen emits only imports still referenced after DCE. The build response lists the required runtime modules (e.g. `["core","console","gfx2d","audio"]`). The runner reads the module's import section and loads only the needed runtime files and vendor bundles (P6: `R.importModules`, `R.ON_DEMAND` and `R.scriptsFor` in `core.js`), and exports bundle only those.
 - Exports:
   - `wb_main`, `wb_resume`, `wb_set_fuel`, `wb_stop`;
   - `wb_str_out/in`, `memory`;
@@ -507,12 +508,14 @@ The runner iframe may share the desktop's main thread; process isolation of sand
   - A sprite batcher on WebGL2 with a Canvas2D fallback.
   - Camera2D with viewport and zoom; TileMap rendering; `ImageBuffer` pixel access.
   - QB `SCREEN` modes are emulated on an indexed 8-bit framebuffer in linear memory with a 256-entry palette, scaled pixelated. For example, `SCREEN 13` is 320×200×256; `PALETTE` changes take effect on the next present.
-- **gfx3d (P6):** three.js scene and entity API.
-  - Host side uses handles. BASIC side has prelude classes (`Entity`, `Camera3D`, `Light`, `Mesh`, `Material`, `Texture`) plus Blitz-style procedural aliases (`PositionEntity e, x, y, z`, `TurnEntity`, `MoveEntity`, `RenderWorld`).
-  - Cameras (perspective/ortho); ambient, directional, point and spot lights; PBR `MeshStandardMaterial`; textures.
-  - glTF animation via `AnimationMixer`.
-  - Raycast picking (`CameraPick`, `EntityPick`), fog, shadows (directional/spot, opt-in), points/sprite particles, skybox/HDR environment.
-  - `RenderWorld` draws into the shared canvas; 2D drawing overlays on top.
+- **gfx3d (P6):** three.js scene and entity API in `gfx3d-scene.js` and `gfx3d.js`, plus `gfx3d-render.js`, `gfx3d-assets.js` and `gfx3d-fx.js` in the real runtime.
+  - The API is P6 Part 0 §5: 101 builtins over handles, and the prelude classes `Entity`, `Mesh`, `Camera3D`, `Light`, `Material` and `Texture` in `internal/wasbas/prelude/g3d.bas`. The procedural names follow Blitz3D (`PositionEntity e, x, y, z`, `TurnEntity`, `MoveEntity`, `RenderWorld`).
+  - Conventions: degrees and metres; Euler order YXZ; forward is −Z; entity and texture handles count up from 1 per run, are never reused, and 0 means none.
+  - Perspective and orthographic cameras; ambient, hemisphere, directional, point and spot lights; PBR `MeshStandardMaterial`; textures from images; built shapes and `CreateMesh` meshes.
+  - `LoadMesh` models (GLB, self-contained glTF, OBJ, STL) with their glTF animation clips through `AnimationMixer`.
+  - Raycast picking (`CameraPick`) and screen projection (`CameraProject`); linear and exponential fog; a gradient sky or a physical sun sky with environment light; opt-in shadow maps; exposure and bloom; particle emitters and point clouds. `EntityPick`, skyboxes and HDR environment maps are not in P6.
+  - `RenderWorld` draws into the shared canvas through the WebGL2 device; 2D drawing overlays on top. Without WebGL2, every 3D call that takes a statement id raises runtime error 73.
+  - Model note (P6-10): the Go interpreter and the Node model mode keep the entity transforms, validate every call and log every `wb_g3d`, `wb_phys` and positional `wb_snd` call. Picking, physics, mesh parsing, animation and particle simulation are not modelled and give fixed results. No error depends on unmodelled state, except the real-only errors of P6 Part 0 §9.
 - **audio:**
   - one `AudioContext`; sound effects (`PlaySound snd, vol, pan, pitch`, channels);
   - streaming music (`HTMLAudioElement` for MP3/OGG via blob URL, or decoded);
@@ -526,8 +529,8 @@ The runner iframe may share the desktop's main thread; process isolation of sand
 - **time/random:** `Timer` (seconds since midnight, QB) and `Millisecs()`. `Randomize [seed]` and `Rnd` are deterministic in rtlib. `Randomize Timer` uses the host clock, which is virtual in the interpreter.
 
 ### 6.4 Physics, networking, storage
-- **Physics (P6, optional):** Rapier 3D (`@dimforge/rapier3d-compat` 0.21.0, `package.json:98`; the compat build embeds its wasm, which suits single-HTML). Bodies are attached to entities: `AddBody e, "dynamic", "box"`, `PhysicsStep`. Rapier is bundled only when used.
-- **Networking (decision):** none in v1. `permissions.network` in the manifest is reserved and must be empty (WB6005). The runner CSP blocks all network.
+- **Physics (P6, optional):** Rapier 3D (`@dimforge/rapier3d-compat` 0.21.0, `package.json:106`; the compat build embeds its wasm, which suits single-HTML). It runs in the import module `wb_phys` (`physics.js`), which loads only when a program imports it. Bodies are attached to entities: `AddBody e, "dynamic", "box"`, `PhysicsStep`. Rapier is bundled only when used.
+- **Networking (decision):** none in v1. `permissions.network` in the manifest is reserved and must be empty (WB6007, reserved). The runner CSP blocks all network.
 - **Storage:**
   - BASIC API: `SaveData key, value`, `LoadData(key)`, `DeleteData key`, plus QB `OPEN` for text files (P4). Limit 1 MB per program.
   - IDE runs: message to the IDE, which writes to `WasBas/<project>/.wasbas/save/`.
@@ -561,10 +564,11 @@ The runner iframe may share the desktop's main thread; process isolation of sand
 
 - `.gltf` with external buffers or images is packed into GLB at import time in Go (`internal/wasbas/assets/gltfpack.go`), so loading needs no URL resolution.
 - Audio mixing: the tracker and MIDI mixers run in an AudioWorklet loaded from a `blob:` URL where CSP allows it (runner, HTML/ZIP exports). A buffer-queue driver (render about 100 ms ahead into `AudioBufferSourceNode`s) is the automatic fallback.
-- **Vendor bundle:** `ui/js/vendor/wasbas/`, built by `scripts/build-wasbas-vendor.mjs` with esbuild 0.28.2 (`package.json:127`).
-  - Output: `three-core.iife.js` (global `WasBasThree`, three 0.186.1, the same version as minigolf per `ui/js/vendor/minigolf/manifest.json:2` and `package.json:144`), one IIFE per addon group (`three-gltf.iife.js` with Draco/meshopt/KTX2, `three-obj.iife.js`, `three-fbx.iife.js`, …) with three mapped to the global, and `rapier.iife.js`.
-  - Records: `manifest.json` (versions, bytes, SHA-256 per file), `LICENSES.md`, and `--check` (rebuild in memory and compare).
-  - The script entry `build:wasbas-vendor` / `check:wasbas-vendor` goes in `package.json`.
+- **Vendor bundle:** `ui/js/vendor/wasbas/`, built by `scripts/build-wasbas-vendor.mjs` with esbuild 0.28.2 (`package.json:135`).
+  - Output (P6-4): `three-core.iife.js` (global `WasBasThree`, three 0.186.1, the same version as minigolf per `ui/js/vendor/minigolf/manifest.json:2` and `package.json:152`, plus `Sky`, `OutputShader`, `UnrealBloomPass` and `FullScreenQuad`), `three-loaders.iife.js` (global `WasBasThreeLoaders`: `GLTFLoader`, `MeshoptDecoder`, `OBJLoader`, `MTLLoader` and `STLLoader`, with three mapped to the global), and `rapier.iife.js` (global `WasBasRapier`, its wasm embedded).
+  - P6 reads GLB, self-contained glTF (`data:` URIs only), OBJ and STL, with meshopt. Draco, KTX2/basisu, MTL files and `.gltf` files with external buffers or images move to P7: their decoders fetch files or start blob workers, and the runner's `connect-src` has no `'self'`. The other addon loaders of the table above follow in P7.
+  - Records: `manifest.json` (versions, bytes, SHA-256 per file), `LICENSES.md`, and `--check` (rebuild in memory and compare byte for byte).
+  - The script entries `build:wasbas-vendor` and `check:wasbas-vendor` are in `package.json`. `npm run test:wasbas` runs the check first.
 - **Asset manager (P7):** thumbnails, size, format, duration/frames, "used by" (from compile references to literal paths), import via `dialogs.importFiles`-equivalent upload, and a rename that updates literal paths through the `rename` endpoint.
 
 ## 8. IDE (desktop app)
@@ -670,6 +674,7 @@ Option (i), a srcdoc/blob document, is rejected:
   - virtual clock (`Sleep` and `Flip` advance it instantly; `Flip` adds 1/60 s); seeded `Randomize Timer`;
   - in-memory assets with real decoding of image dimensions and audio duration headers only;
   - graphics/audio/3D/input calls recorded into a command log (counts per import, the last 64 entries with arguments);
+  - P6: every `wb_g3d`, `wb_phys` and positional `wb_snd` call is logged, with f64 arguments rounded to 6 decimals. Entity handles, transforms and the hierarchy are modelled. Picking, physics simulation, mesh parsing, animation and particles are not, and their results are fixed (`CameraPick` 0, `CollisionCount` 0, `BodySleeping` False);
   - input scripts (key presses per frame) for tests.
 - Limits: max steps (IR instructions), wall time, heap bytes (allocation accounting), call depth (default 10,000 → error 28), output bytes, frames.
 - Stop reasons: `done`, `error`, `step_limit`, `time_limit`, `memory_limit`, `frame_limit`, `input_exhausted`.
@@ -801,7 +806,7 @@ Gates and policy:
   1. The dev CLI (`cmd/wasbas-dev build-suite`; match the repo's existing `cmd/` layout in P1) compiles the whole conformance suite in one call for the Debug, IDE-Run and Release profiles.
   2. Node instantiates each module with `scripts/wasbas/node-host.mjs` (it loads `ui/js/wasbas/runtime/core.js` and `console.js`), drives `wb_main`/`wb_resume` with a fake scheduler that also forces random suspends, and compares stdout with `.out` and with the interpreter (differential).
   - CI uses Node 22 (`.github/workflows/security-gates.yml:33`, `release.yml:78`, `docker-publish.yml:50`). `package.json` has no `engines` and the repo root has no `.nvmrc`. WasmGC should be on by default in Node 22's V8; exnref may need `--experimental-wasm-exnref` or the legacy-EH flag (verify in P1). The harness passes the needed V8 flags explicitly.
-- **Rod browser smoke, one per phase:** `ui/desktop_wasbas_browser_test.go`, run as `go test ./ui -run TestDesktopWasBasBrowser -timeout 30m`.
+- **Rod browser smoke, one per phase:** `internal/server/wasbas_*_browser_test.go`, gated by `AURAGO_RUN_BROWSER_SMOKE=1`. P6: `internal/server/wasbas_g3d_browser_test.go`, run as `AURAGO_RUN_BROWSER_SMOKE=1 go test ./internal/server -run TestWasBasG3dBrowser -count=1 -timeout 15m`.
   - P2: type, run, console text.
   - P3: canvas pixel probe plus key input.
   - P6: 3D render nonblank.
@@ -827,7 +832,7 @@ Gates and policy:
 - **UI strings:** `ui/lang/wasbas/<locale>.json` with keys `wasbas.*`. Per-app folders already exist, e.g. `ui/lang/chibi_sensei/` and `ui/lang/startrader/`.
 - **Locales (16):** cs, da, de, el, en, es, fr, hi, it, ja, nl, no, pl, pt, sv, zh (from `ui/lang/desktop/`).
 - **App name:** `desktop.app_wasbas` in all `ui/lang/desktop/*.json`, next to `desktop.app_ecalc` (`ui/lang/desktop/en.json:997`).
-- **Diagnostics and runtime errors:** `wasbas.diag.WBnnnn` and `wasbas.rt.<n>` in all 16 locales by P9 (EN+DE from P2).
+- **Diagnostics and runtime errors:** `wasbas.diag.WBnnnn` and `wasbas.rt.<n>` in all 16 locales by P9 (EN+DE from P2). P6 adds `wasbas.rt.73` ("Advanced feature unavailable", real runtime only), `wasbas.diag.WB2501` and `wasbas.diag.WB6006` in all 16 locales.
 - **Player strings** (sound overlay, `file://` notice, error overlay, "browser too old"): `wasbas.player.*`. The export embeds the selected locale.
 - **Docs:**
   - `documentation/wasbas.md` (guide, language reference, generated builtin appendix).
@@ -928,12 +933,12 @@ Gates and policy:
 - The differential suite is green at L1 vs L0 for every pass, with each pass toggleable via the CLI.
 
 ### P6 — 3D + physics
-**Scope.** gfx3d per section 6.3, glTF/OBJ/STL loaders (rest in P7), Rapier physics, positional audio, vendor build script, 2 examples.
+**Scope.** gfx3d per section 6.3, glTF/OBJ/STL loaders (rest in P7), Rapier physics, positional audio, vendor build script, 3 showcase demos (floor 2).
 
 **Exit criteria.**
 - `node scripts/build-wasbas-vendor.mjs --check` is green.
 - A rod test renders a lit, textured GLB, the canvas is nonblank, and `CameraPick` returns the entity.
-- A physics drop test settles deterministically in the interpreter command log.
+- A physics drop test settles deterministically in the headless (Node) runtime command log, identically on two runs.
 
 ### P7 — assets
 **Scope.**

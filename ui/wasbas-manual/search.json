@@ -12986,6 +12986,14 @@
       "words": ""
     },
     {
+      "id": "glossary--0-9",
+      "chapter": "glossary",
+      "kind": "section",
+      "title": "0–9",
+      "text": "3D world. The space in which a 3D program places its shapes, lights and cameras. X and Z run along the ground, and Y is the height. RenderWorld draws what a camera sees. See 3d-scenes and RenderWorld.",
+      "words": ""
+    },
+    {
       "id": "glossary--a",
       "chapter": "glossary",
       "kind": "section",
@@ -12998,8 +13006,8 @@
       "chapter": "glossary",
       "kind": "section",
       "title": "B",
-      "text": "Banker's rounding. The rule that rounds a number lying exactly halfway between two whole numbers to the even one. It keeps the totals of many rounded values from drifting up or down. See math, CInt and CLng. Base class. The class that another class inherits from. See inheritance and Inherits. Body.…",
-      "words": "statements for next which run once in each pass loop loops boolean type whose are true false conditions tests give result types branch parts an if statement runs program continues after end decisions build profile setting chooses how is built profiles debug ide release choice changes not what prints performance"
+      "text": "Banker's rounding. The rule that rounds a number lying exactly halfway between two whole numbers to the even one. It keeps the totals of many rounded values from drifting up or down. See math, CInt and CLng. Base class. The class that another class inherits from. See inheritance and Inherits. Bloom…",
+      "words": "glow around very bright parts 3d picture such as sun disc gleam on metal look worldbloom body statements for next which run once in each pass loop loops physics part an entity engine moves is dynamic static kinematic physicsstep bodies by laws motion addbody boolean type whose are true false conditions tests give result types branch if statement runs program continues after end decisions build profile setting chooses how built profiles debug ide release choice changes not what prints performance"
     },
     {
       "id": "glossary--c",
@@ -13007,7 +13015,7 @@
       "kind": "section",
       "title": "C",
       "text": "Callback. A function value that a procedure receives as a parameter and calls, so that the caller decides what happens. See lambdas. Callback slot. A field of a Sub type in a class. It holds a callback that the class calls when one is set, and the class does nothing while the field is Nothing. See…",
-      "words": "callout box beside text gives short note handbook has four kinds tip warning qbasic welcome camera part graphics maps point world to pixel screen lets be larger than captured variable local or lambda uses lives on for long refers its share cast conversion an object from base derived wasbas offers three casts ctype directcast trycast inheritance character code unit utf 16 encoding most characters take outside first 65 536 codes takes two strings asc chr plan objects describes fields each methods work them classes closure which was written keeps alive counts size string counted units types collection group values operations ships several collections prelude such list map queue stack comment explains program reader starts with apostrophe ide comparison sort items returns integer tells their order compile error compiler finds before form wb followed by digits wb1010 errors condition test true false branch runs you write comparisons combine conditions not decisions if constant named declared const cannot changed variables constructor new once every after exists counter numeric loop current loops cross reference name can look up link"
+      "words": "callout box beside text gives short note handbook has four kinds tip warning qbasic welcome camera part graphics maps point world to pixel screen lets be larger than captured variable local or lambda uses lives on for long refers its share cast conversion an object from base derived wasbas offers three casts ctype directcast trycast inheritance character code unit utf 16 encoding most characters take outside first 65 536 codes takes two strings asc chr plan objects describes fields each methods work them classes closure which was written keeps alive counts size string counted units types collection group values operations ships several collections prelude such list map queue stack collider simple shape ball physics engine body made entity s meshes added addbody comment explains program reader starts with apostrophe ide comparison sort items returns integer tells their order compile error compiler finds before form wb followed by digits wb1010 errors condition test true false branch runs you write comparisons combine conditions not decisions if constant named declared const cannot changed variables constructor new once every after exists contact pair bodies began touch during last step collisioncount counter numeric loop current loops cross reference name can look up link"
     },
     {
       "id": "glossary--d",
@@ -13022,16 +13030,16 @@
       "chapter": "glossary",
       "kind": "section",
       "title": "E",
-      "text": "Endless loop. A loop whose condition never changes, so the loop never ends. See loops, Do and While. Entry file. The file that starts a project, named in the project's settings file. See ide and modules. Entry module. The module whose statements run when the program starts. It is usually called mai…",
-      "words": "main bas enumeration set of values declared with enum such as low medium high can then write name instead bare number enums operators event something happens at one moment key press held state an input devices keyhit example short title box around code prints anything followed by output block welcome exception error object raises on purpose throw or runtime catches try errors exceptions expression combination variables wasbas works out to value"
+      "text": "Endless loop. A loop whose condition never changes, so the loop never ends. See loops, Do and While. Entity. A thing in a 3D world, such as a camera, a light, a shape, a loaded model or an invisible point that holds other entities. An Integer handle names it. See 3d-scenes and Entity. Entry file. T…",
+      "words": "starts project named s settings ide modules module statements run when program is usually called main bas enumeration set of values declared with enum low medium high can then write name instead bare number enums operators event something happens at one moment key press held state input devices keyhit example short title box around code prints anything followed by output block welcome exception error object raises on purpose throw runtime catches try errors exceptions expression combination variables wasbas works out to value"
     },
     {
       "id": "glossary--f",
       "chapter": "glossary",
       "kind": "section",
       "title": "F",
-      "text": "Field. A named part of a user-defined type or of a class, which holds data. See user-types, classes and Type. Fixed step. An update that runs at a fixed rate, so that a game plays at the same speed on every display. See complete-game and FixedStep. Frame. One pass of the game loop. In each frame th…",
-      "words": "program clears screen draws picture for moment moving pictures flip fuel check counter compiled code updates entry into recursive procedure when out stops with limit error performance function value it says how many parameters takes what returns is written as t1 t2 r sub lambdas"
+      "text": "Field. A named part of a user-defined type or of a class, which holds data. See user-types, classes and Type. Field of view. The angle that a camera sees from the bottom to the top of the picture, in degrees. A small angle zooms in. See 3d-scenes and CameraFOV. Fixed step. An update that runs at a…",
+      "words": "rate so game plays same speed on every display complete fixedstep frame one pass loop each program clears screen draws for moment moving pictures flip fuel check counter compiled code updates entry into recursive procedure when out stops with limit error performance function value it says how many parameters takes what returns is written as t1 t2 r sub lambdas"
     },
     {
       "id": "glossary--g",
@@ -13046,8 +13054,8 @@
       "chapter": "glossary",
       "kind": "section",
       "title": "H",
-      "text": "Handle. An Integer that CreateImage and LoadImage return to name an image. See images. Hash. The computation of a number from a key, which a Map or a Set uses to find the place where the key is stored. See collections. Headers only. The form of the members of an interface. A member has a name and i…",
-      "words": "its parameters type but no code interfaces held function tells you whether button down right now such as keydown it returns true for every frame while stays input devices hit been pressed since last asked keyhit once each press"
+      "text": "Handle. An Integer that names an image, a sound, an entity or a texture. For example, LoadImage returns the handle of an image, and CreateCube the handle of an entity. See images and 3d-scenes. Hash. The computation of a number from a key, which a Map or a Set uses to find the place where the key i…",
+      "words": "is stored collections headers only form members interface member has name its parameters type but no code interfaces held function tells you whether button down right now such as keydown it true every frame while stays input devices hit been pressed since last asked keyhit once each press"
     },
     {
       "id": "glossary--i",
@@ -13070,16 +13078,16 @@
       "chapter": "glossary",
       "kind": "section",
       "title": "L",
-      "text": "Lambda. A function that has no name and is written where it is needed. A lambda is a value, so you can store it, pass it and return it. See lambdas. Literal. A value that you write directly in the program, such as 5 or a text in quotation marks. Its type comes from its form. See types. Loop. A grou…",
-      "words": "group of statements repeats wasbas loops for do while"
+      "text": "Lambda. A function that has no name and is written where it is needed. A lambda is a value, so you can store it, pass it and return it. See lambdas. Listener. The entity whose place and direction decide how the positional voices sound. It is the camera unless the program chooses another entity. See…",
+      "words": "3d soundlistener literal write directly in such as 5 or text quotation marks its type comes from form types loop group of statements repeats wasbas loops for do while"
     },
     {
       "id": "glossary--m",
       "chapter": "glossary",
       "kind": "section",
       "title": "M",
-      "text": "Method. A procedure that belongs to a class and works on the data of its objects. See classes. Module. One file of a program. A program can be spread over several modules. See modules and Import. MustInherit. The marker of an abstract class. You cannot create an object from it, and each class that…",
-      "words": "inherits must supply members marked mustoverride inheritance"
+      "text": "Material. The description of how a surface looks: its colour, metalness, roughness, glow and transparency. Several entities can share one material. See 3d-look and Material. Method. A procedure that belongs to a class and works on the data of its objects. See classes. Module. One file of a program.…",
+      "words": "be spread over modules import mustinherit marker an abstract you cannot create object from it each inherits must supply members marked mustoverride inheritance"
     },
     {
       "id": "glossary--n",
@@ -13102,16 +13110,16 @@
       "chapter": "glossary",
       "kind": "section",
       "title": "P",
-      "text": "Pad. A gamepad. WasBas can read up to four pads, which are numbered 1 to 4, and each pad has buttons and sticks. See input-devices and JoyCount. Pass. One run through the body of a loop. See loops. Pixel. One of the small dots that a picture is made of. WasBas lets you set each pixel with SetPixel.…",
-      "words": "drawing precedence fixed order in operators an expression worked out variables prelude modules language provides without any file your own collections preview example opens only workspace runs but its changes cannot be saved ide print zone column block 14 columns wide comma between two items moves second item next first program procedure named statements call from several places sub does job returns nothing function gives back value procedures list computer carries welcome project folder files keeps every called prompt text quotation marks shows before it waits for answer optional property member looks like field outside code when or written full get accessor classes"
+      "text": "Pad. A gamepad. WasBas can read up to four pads, which are numbered 1 to 4, and each pad has buttons and sticks. See input-devices and JoyCount. Particle. A small glowing dot that an emitter sends out, for sparks, smoke or rain. Each particle lives for a set time and then fades out. See 3d-look and…",
+      "words": "createemitter pass one run through the body of loop loops picking finding entity under point screen such as mouse physics camerapick pitch angle raises lowers front it turns about x axis scenes rotateentity pixel dots picture is made lets you with setpixel drawing cloud fixed stars move their createpoints positional voice sound plays from place follows gets quieter distance listener emitsound precedence order in operators expression worked variables prelude modules language provides without any file your own collections preview example opens only workspace runs but its changes cannot be saved ide print zone column block 14 columns wide comma between two items moves second item next first program procedure named statements call several places sub does job returns nothing function gives back value procedures list computer carries welcome project folder files keeps every called prompt text quotation marks shows before waits answer optional property member looks like field outside code when written full get accessor classes"
     },
     {
       "id": "glossary--r",
       "chapter": "glossary",
       "kind": "section",
       "title": "R",
-      "text": "Reference. The value that a variable of a class type holds. It refers to an object and is not the object itself, and a variable with no New refers to Nothing. See classes. Runner. The pane of the IDE that shows the text screen and the graphics screen of a running program. See ide. Runtime error. An…",
-      "words": "happens while runs stops at line where errors"
+      "text": "Reference. The value that a variable of a class type holds. It refers to an object and is not the object itself, and a variable with no New refers to Nothing. See classes. Roll. The angle that tilts an entity to the side. It turns the entity about the Z axis. See 3d-scenes and RotateEntity. Runner.…",
+      "words": "pane ide shows text screen graphics running program runtime error happens while runs stops at line where errors"
     },
     {
       "id": "glossary--s",
@@ -13126,8 +13134,8 @@
       "chapter": "glossary",
       "kind": "section",
       "title": "T",
-      "text": "Target. The place where a lambda gets its types from, such as a variable declaration with a function type. See lambdas. Text screen. The screen on which the program prints text. It has 25 rows and 80 columns. See ide and Print. Tone. A sound that the program makes itself with Beep or Sound, at a gi…",
-      "words": "given pitch for time touch one finger touchcount returns number of fingers input devices kind value may hold amount memory needs variables parameter name generic class procedure writes after in form generics"
+      "text": "Target. The place where a lambda gets its types from, such as a variable declaration with a function type. See lambdas. Text screen. The screen on which the program prints text. It has 25 rows and 80 columns. See ide and Print. Texture. A picture on the faces of a shape. Textures have their own han…",
+      "words": "handles apart entities 3d look loadtexture tone sound that makes itself beep or at given pitch for time touch one finger touchcount returns number fingers input devices kind value may hold amount memory needs variables parameter name generic class procedure writes after in form generics"
     },
     {
       "id": "glossary--u",
@@ -13151,6 +13159,14 @@
       "kind": "section",
       "title": "W",
       "text": "WebAssembly. The compact code format into which WasBas turns your program. See welcome. World. The coordinate space of a game. Each coordinate is a point of the world, and the camera maps it to a pixel. See camera.",
+      "words": ""
+    },
+    {
+      "id": "glossary--y",
+      "chapter": "glossary",
+      "kind": "section",
+      "title": "Y",
+      "text": "Yaw. The angle that turns an entity to the left or the right. It turns the entity about the Y axis, and a positive yaw turns it to the left, seen from above. See 3d-scenes and TurnEntity.",
       "words": ""
     },
     {

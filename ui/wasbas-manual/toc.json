@@ -3,7 +3,7 @@
   "title": "WasBas Handbook",
   "subtitle": "The complete guide to the WasBas BASIC language",
   "edition": "First edition",
-  "language": "WasBas P4c",
+  "language": "WasBas P6",
   "parts": [
     {
       "id": "start",
@@ -8469,6 +8469,11 @@
           "file": "chapters/glossary.html",
           "sections": [
             {
+              "id": "glossary--0-9",
+              "title": "0–9",
+              "level": 2
+            },
+            {
               "id": "glossary--a",
               "title": "A",
               "level": 2
@@ -8571,6 +8576,11 @@
             {
               "id": "glossary--w",
               "title": "W",
+              "level": 2
+            },
+            {
+              "id": "glossary--y",
+              "title": "Y",
               "level": 2
             },
             {
