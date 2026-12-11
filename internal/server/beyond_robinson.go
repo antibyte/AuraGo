@@ -4,8 +4,10 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/binary"
+	"errors"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/sashabaranov/go-openai"
 
@@ -14,6 +16,8 @@ import (
 	"aurago/internal/config"
 	"aurago/internal/llm"
 )
+
+const beyondRobinsonCallDeadline = 2 * time.Minute
 
 // beyondRobinsonStartRequest is the body of POST robinson/start.
 type beyondRobinsonStartRequest struct {
@@ -216,9 +220,32 @@ func (s *Server) beyondRobinsonGo(rt *beyondRuntime, run *beyond.Run, cfg *confi
 	return nil
 }
 
-// runBeyondRobinson drives the island with at most one world tool per step. A cut answer gets one retry
-// when the route has room for a larger output allowance. The run stops when its steps are used up; the
-// island is kept, so that the steps can be filled up and the run can go on.
+// waitBeyondRobinsonRetry gives a transient provider failure a bounded, cancellable backoff.
+func waitBeyondRobinsonRetry(ctx context.Context, err error) bool {
+	switch llm.ClassifyError(err) {
+	case llm.ErrCategoryRateLimit, llm.ErrCategoryTemporaryTransport:
+	case llm.ErrCategoryContextDeadline:
+		if !errors.Is(err, context.DeadlineExceeded) {
+			return false
+		}
+	default:
+		return false
+	}
+	delay := max(time.Second, llm.GetRetryAfter(err))
+	if delay > beyondRobinsonCallDeadline || ctx.Err() != nil {
+		return false
+	}
+	select {
+	case <-ctx.Done():
+		return false
+	case <-time.After(delay):
+		return ctx.Err() == nil
+	}
+}
+
+// runBeyondRobinson drives the island with at most one world tool per step. Each step can retry one
+// transient provider failure or one cut answer with room for a larger output allowance.
+// The island is kept when the step budget is used up so the run can continue with more steps.
 func (s *Server) runBeyondRobinson(ctx context.Context, cancel context.CancelFunc, run *beyond.Run, rt *beyondRuntime, cfg *config.Config, sess *beyondRobinsonSession) {
 	defer cancel()
 	defer func() {
@@ -278,14 +305,14 @@ func (s *Server) runBeyondRobinson(ctx context.Context, cancel context.CancelFun
 		reason, err := s.beyondCall(ctx, rt, cfg, &meta, complete)
 		if reason == beyond.ReasonCut && meta.output.limit < meta.output.room && ctx.Err() == nil {
 			retry = beyondRetry{expand: true, afterCut: meta.output.limit}
-			meta.attempt++
-			reason, err = s.beyondCall(ctx, rt, cfg, &meta, complete)
 		}
-		if err != nil && ctx.Err() != nil {
-			if end, done := beyondEndReason(ctx, run); done {
-				finish(beyond.StatusStopped, end)
-				return
-			}
+		if retry.expand || (reason == beyond.ReasonProvider && waitBeyondRobinsonRetry(ctx, err)) {
+			meta.attempt++
+			reason, _ = s.beyondCall(ctx, rt, cfg, &meta, complete)
+		}
+		if end, done := beyondEndReason(ctx, run); done {
+			finish(beyond.StatusStopped, end)
+			return
 		}
 		if reason != "" {
 			finish(beyond.StatusFailed, reason)

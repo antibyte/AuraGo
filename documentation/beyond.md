@@ -123,6 +123,13 @@ The steps of the run are counted in the HUD. A run that has used them up ends
 with the reason "limit" and keeps its island: the button that fills the steps
 up asks the server for 500 more steps, and the run goes on where it stopped.
 
+Each Robinson model attempt has up to two minutes to finish. A timeout,
+temporary provider outage or rate limit can trigger one retry of the same step.
+If the provider rate-limits the call and supplies `Retry-After`, Robinson waits
+for that delay and ends the run when it exceeds two minutes. The AI budget and
+daily call limit also apply to the retry. Only a successful answer advances the
+island.
+
 The diary tells in plain text what the agent did: below its thought stands the
 action of the same step — "gräbt ein Loch bei 12,14", "macht Feuer", "nimmt eine
 Kokosnuss auf". The sentence comes from the tool and its arguments and follows the
@@ -402,6 +409,7 @@ the limits of the server loop were measured before a campfire needed wind to spa
 | The start buttons stay disabled, a banner names the reason | Beyond off, no model, budget or daily limit | Check `beyond.enabled`, `max_calls_per_day`, the model route and the budget |
 | A start is refused as "busy" | `max_parallel_runs` is reached | Stop a running experiment or raise the limit |
 | Robinson ends at once with "no tools" | The selected model cannot call tools | Pick a model with tool calling |
+| Robinson ends with a provider error | The provider rejected the request or the retry failed | Look for `provider_category` and `provider_http_status` in the server's `[Beyond] model call` entry. Check the selected provider account or pick another configured model with tool calling |
 | The discussion ends with "invalid" | The model did not answer in the required form twice | Try another model |
 | The experiment ends with "cut" | The output reached the token limit, and the retry either reached its limit or could not increase the allowance | Check the fitted limit and reported reasoning usage. A model with lower reasoning demand can leave more room for the reply |
 | The discussion ends with "unusable" | The model answered with nothing the experiment can use, twice | Try another model |

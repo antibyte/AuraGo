@@ -372,6 +372,8 @@ type beyondCallMeta struct {
 func (s *Server) beyondCall(ctx context.Context, rt *beyondRuntime, cfg *config.Config, meta *beyondCallMeta, call func(context.Context, *beyondRoute) error) (string, error) {
 	start := time.Now()
 	code := "ok"
+	var providerCategory llm.ErrorCategory
+	var providerHTTPStatus int
 	meta.output = beyondOutput{}
 	defer func() {
 		if s.Logger == nil {
@@ -387,6 +389,12 @@ func (s *Server) beyondCall(ctx context.Context, rt *beyondRuntime, cfg *config.
 		}
 		if details := meta.output.usage.CompletionTokensDetails; details != nil {
 			args = append(args, "reasoning_tokens", details.ReasoningTokens)
+		}
+		if providerCategory != "" {
+			args = append(args, "provider_category", string(providerCategory))
+		}
+		if providerHTTPStatus > 0 {
+			args = append(args, "provider_http_status", providerHTTPStatus)
 		}
 		s.Logger.Info("[Beyond] model call", args...)
 	}()
@@ -418,7 +426,11 @@ func (s *Server) beyondCall(ctx context.Context, rt *beyondRuntime, cfg *config.
 		return beyond.ReasonNoModel, err
 	}
 	defer route.release()
-	callCtx, cancel := context.WithTimeout(ctx, beyondCallDeadline)
+	deadline := beyondCallDeadline
+	if meta.kind == beyond.KindRobinson {
+		deadline = beyondRobinsonCallDeadline
+	}
+	callCtx, cancel := context.WithTimeout(ctx, deadline)
 	defer cancel()
 	err = call(callCtx, route)
 	meta.output = route.output
@@ -427,7 +439,7 @@ func (s *Server) beyondCall(ctx context.Context, rt *beyondRuntime, cfg *config.
 		reached = true
 		return "", nil
 	case ctx.Err() != nil:
-		reached = true
+		reached = meta.output.limit > 0
 		code = "cancelled"
 		return "", ctx.Err()
 	case errors.Is(err, errBeyondWithheld):
@@ -454,6 +466,15 @@ func (s *Server) beyondCall(ctx context.Context, rt *beyondRuntime, cfg *config.
 	default:
 		reached = true
 		code = beyond.ReasonProvider
+		providerCategory = llm.ClassifyError(err)
+		var apiErr *openai.APIError
+		var requestErr *openai.RequestError
+		switch {
+		case errors.As(err, &apiErr) && apiErr.HTTPStatusCode != 0:
+			providerHTTPStatus = apiErr.HTTPStatusCode
+		case errors.As(err, &requestErr):
+			providerHTTPStatus = requestErr.HTTPStatusCode
+		}
 		return beyond.ReasonProvider, err
 	}
 }

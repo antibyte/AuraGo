@@ -17,6 +17,7 @@ import (
 	"sync"
 	"testing"
 	"testing/fstest"
+	"testing/synctest"
 	"time"
 
 	"github.com/sashabaranov/go-openai"
@@ -31,12 +32,12 @@ import (
 	"aurago/ui"
 )
 
-// beyondFakeLLM answers from respond and records every request. A non-nil wait blocks the call until the
-// channel is closed or the context ends; a non-nil fail answers that error instead of a response.
+// beyondFakeLLM records every request and can script responses and errors, or block until wait closes or the context ends.
 type beyondFakeLLM struct {
 	mu       sync.Mutex
 	requests []openai.ChatCompletionRequest
 	respond  func(req openai.ChatCompletionRequest) openai.ChatCompletionResponse
+	attempt  func(context.Context, openai.ChatCompletionRequest) (openai.ChatCompletionResponse, error)
 	wait     <-chan struct{}
 	fail     error
 }
@@ -44,7 +45,7 @@ type beyondFakeLLM struct {
 func (f *beyondFakeLLM) CreateChatCompletion(ctx context.Context, req openai.ChatCompletionRequest) (openai.ChatCompletionResponse, error) {
 	f.mu.Lock()
 	f.requests = append(f.requests, req)
-	respond, wait, fail := f.respond, f.wait, f.fail
+	respond, attempt, wait, fail := f.respond, f.attempt, f.wait, f.fail
 	f.mu.Unlock()
 	if wait != nil {
 		select {
@@ -55,6 +56,9 @@ func (f *beyondFakeLLM) CreateChatCompletion(ctx context.Context, req openai.Cha
 	}
 	if fail != nil {
 		return openai.ChatCompletionResponse{}, fail
+	}
+	if attempt != nil {
+		return attempt(ctx, req)
 	}
 	if respond != nil {
 		return respond(req), nil
@@ -909,6 +913,98 @@ func TestBeyondRobinsonCutAnswer(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestBeyondRobinsonProviderRecovery(t *testing.T) {
+	const privateMessage = "fixture provider response body"
+	rateLimit := &openai.APIError{HTTPStatusCode: http.StatusTooManyRequests, Message: privateMessage}
+	for _, tc := range []struct {
+		name        string
+		err         error
+		persistent  bool
+		wantCalls   int
+		wantActions int
+		logField    string
+	}{
+		{"timeout_recovers", context.DeadlineExceeded, false, 11, 10, "provider_category=context_deadline"},
+		{"overload_retries_once", &openai.APIError{HTTPStatusCode: http.StatusServiceUnavailable, Message: privateMessage}, true, 3, 1, "provider_http_status=503"},
+		{"bad_request_fails_immediately", &openai.RequestError{HTTPStatusCode: http.StatusBadRequest, Body: []byte(privateMessage)}, false, 2, 1, "provider_http_status=400"},
+		{"long_retry_after_is_respected", &llm.RateLimitError{LLMError: llm.WrapError(llm.ErrCategoryRateLimit, rateLimit, "rate limited"), RetryAfterSeconds: 300}, false, 2, 1, "provider_http_status=429"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			e := beyondFixture(t)
+			e.s.Cfg.Beyond.Robinson.MaxSteps = 10
+			var log bytes.Buffer
+			e.s.Logger = slog.New(slog.NewTextHandler(&log, nil))
+			var firstCallTimeLeft time.Duration
+			e.fake.attempt = func(ctx context.Context, _ openai.ChatCompletionRequest) (openai.ChatCompletionResponse, error) {
+				call := len(e.fake.seen())
+				if call == 1 {
+					deadline, _ := ctx.Deadline()
+					firstCallTimeLeft = time.Until(deadline)
+				}
+				if call == 2 || (call == 3 && tc.persistent) {
+					return beyondToolAnswer(privateMessage, "wait", `{"minutes":120}`), tc.err
+				}
+				return beyondToolAnswer("", "look", `{}`), nil
+			}
+			runID := e.startRobinson(t, `{"locale":"de","persona":"servant","seed":7}`)
+			ans := e.waitRun(t, runID)
+			wantStatus, wantReason := beyond.StatusFailed, beyond.ReasonProvider
+			if tc.wantActions == 10 {
+				wantStatus, wantReason = beyond.StatusFinished, beyond.ReasonLimit
+			}
+			actions := 0
+			for _, ev := range ans.Events {
+				if ev.Type == "action" {
+					actions++
+					if ev.Data["tool"] != "look" {
+						t.Fatalf("executed a tool from a failed response: %+v", ev)
+					}
+				}
+			}
+			requests := e.fake.seen()
+			if ans.Status != wantStatus || ans.Reason != wantReason || actions != tc.wantActions || len(requests) != tc.wantCalls {
+				t.Fatalf("run ended with %s/%s, %d actions and %d calls", ans.Status, ans.Reason, actions, len(requests))
+			}
+			if len(requests) > 2 && (requests[1].Messages[1].Content != requests[2].Messages[1].Content || requests[1].MaxTokens != requests[2].MaxTokens) {
+				t.Fatal("the provider retry must send the same step at the same token limit")
+			}
+			if firstCallTimeLeft <= beyondCallDeadline || firstCallTimeLeft > 2*time.Minute {
+				t.Fatalf("Robinson call deadline = %s, want more than one minute and at most two", firstCallTimeLeft)
+			}
+			if !strings.Contains(log.String(), tc.logField) || strings.Contains(log.String(), privateMessage) {
+				t.Fatalf("expected %s and no provider body in the model-call log", tc.logField)
+			}
+			rt, err := e.s.acquireBeyond()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if used := e.s.Cfg.Beyond.MaxCallsPerDay - rt.counter().Left(e.s.Cfg.Beyond.MaxCallsPerDay); used != tc.wantCalls {
+				t.Fatalf("daily usage = %d, want %d", used, tc.wantCalls)
+			}
+		})
+	}
+}
+
+func TestBeyondRobinsonRetryWait(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		responseErr := &openai.APIError{HTTPStatusCode: http.StatusTooManyRequests}
+		err := &llm.RateLimitError{LLMError: llm.WrapError(llm.ErrCategoryRateLimit, responseErr, "rate limited"), RetryAfterSeconds: 3}
+		start := time.Now()
+		if !waitBeyondRobinsonRetry(t.Context(), err) || time.Since(start) != 3*time.Second {
+			t.Fatal("the retry must wait for the provider's Retry-After")
+		}
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
+		retry := make(chan bool, 1)
+		go func() { retry <- waitBeyondRobinsonRetry(ctx, err) }()
+		synctest.Wait()
+		cancel()
+		if <-retry {
+			t.Fatal("a cancelled run must not retry")
+		}
+	})
 }
 
 func TestBeyondRobinsonErrorsAndGiveUp(t *testing.T) {
