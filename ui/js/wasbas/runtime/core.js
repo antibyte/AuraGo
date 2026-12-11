@@ -364,11 +364,156 @@
     host.result.error = { number: 53, stmt: request.stmt };
   }
 
+  // P6 on-demand loading (P6 Part 0 §4.2, P6-5). The runner (runner.js start) and the Node host (node-host.mjs
+  // runModule) read a module's import section, ask scriptsFor which runtime files and vendor bundles it needs and
+  // load them before createHost, so the installers of those files exist when createHost calls R.modules.
+  const WASM_HEAD = [0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00];
+  const SCRIPT_DIRS = ['vendor', 'runtime'];
+
+  function deepFreeze(value) {
+    if (value !== null && typeof value === 'object') {
+      for (const key of Object.keys(value)) deepFreeze(value[key]);
+      Object.freeze(value);
+    }
+    return value;
+  }
+
+  // ON_DEMAND is the load table in load order: per import module the modules it needs first (requires), its vendor
+  // bundles (ui/js/vendor/wasbas/) and its runtime files (ui/js/wasbas/runtime/). A realOnly file serves only the
+  // real runtime (the browser, and Node with g3dModel false). These fixed names are the only scripts the runner adds
+  // to its page.
+  const ON_DEMAND = deepFreeze({
+    wb_g3d: {
+      requires: [],
+      vendor: [
+        { file: 'three-core.iife.js', realOnly: false },
+        { file: 'three-loaders.iife.js', realOnly: true },
+      ],
+      runtime: [
+        { file: 'gfx3d-scene.js', realOnly: false },
+        { file: 'gfx3d.js', realOnly: false },
+        { file: 'gfx3d-render.js', realOnly: true },
+        { file: 'gfx3d-assets.js', realOnly: true },
+        { file: 'gfx3d-fx.js', realOnly: true },
+      ],
+    },
+    wb_phys: {
+      requires: ['wb_g3d'],
+      vendor: [{ file: 'rapier.iife.js', realOnly: true }],
+      runtime: [{ file: 'physics.js', realOnly: false }],
+    },
+  });
+
+  // importModules reads the import section of a wasm module (an ArrayBuffer or a typed array, a Node Buffer too) and
+  // returns its import module names, sorted and distinct, or [] without an import section. Bytes it cannot parse and
+  // any import that is not a function give null: WasBas emits function imports only.
+  function importModules(bytes) {
+    let u8 = null;
+    if (Object.prototype.toString.call(bytes) === '[object ArrayBuffer]') u8 = new Uint8Array(bytes);
+    else if (ArrayBuffer.isView(bytes)) u8 = new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    if (!u8 || u8.length < WASM_HEAD.length) return null;
+    for (let i = 0; i < WASM_HEAD.length; i++) if (u8[i] !== WASM_HEAD[i]) return null;
+    let pos = WASM_HEAD.length;
+    // u32 reads an unsigned LEB128 of at most 5 bytes; -1 when it is cut off or too large.
+    const u32 = function () {
+      let value = 0;
+      for (let shift = 0; shift < 35; shift += 7) {
+        if (pos >= u8.length) return -1;
+        const b = u8[pos++];
+        value += (b & 0x7f) * Math.pow(2, shift);
+        if (b < 0x80) return value <= 0xffffffff ? value : -1;
+      }
+      return -1;
+    };
+    const decoder = new TextDecoder('utf-8', { fatal: true });
+    // name reads a length-prefixed UTF-8 name that ends by end; null when it does not.
+    const name = function (end) {
+      const n = u32();
+      if (n < 0 || pos + n > end) return null;
+      pos += n;
+      try {
+        return decoder.decode(u8.subarray(pos - n, pos));
+      } catch (err) {
+        return null;
+      }
+    };
+    while (pos < u8.length) {
+      const id = u8[pos++];
+      const size = u32();
+      if (size < 0 || pos + size > u8.length) return null;
+      const end = pos + size;
+      if (id !== 2) {
+        pos = end;
+        continue;
+      }
+      const count = u32();
+      if (count < 0 || count * 4 > end - pos) return null;
+      const names = new Set();
+      for (let i = 0; i < count; i++) {
+        const module = name(end);
+        if (module === null || name(end) === null || pos >= end || u8[pos++] !== 0 || u32() < 0 || pos > end) return null;
+        names.add(module);
+      }
+      return pos === end ? Array.from(names).sort() : null;
+    }
+    return [];
+  }
+
+  // scriptsFor returns the scripts that modules (import module names) need as [{dir: 'vendor' | 'runtime', file}]:
+  // required modules included, every vendor bundle before every runtime file, each in table order, without
+  // duplicates, without realOnly files unless real, and without the files in R.loadedScripts. Names that are not
+  // keys of ON_DEMAND (wb, wb_gfx and the like) need nothing.
+  function scriptsFor(modules, real) {
+    const wanted = new Set();
+    const want = function (name) {
+      if (typeof name !== 'string' || !Object.prototype.hasOwnProperty.call(ON_DEMAND, name) || wanted.has(name)) return;
+      wanted.add(name);
+      for (const dep of ON_DEMAND[name].requires) want(dep);
+    };
+    if (Array.isArray(modules)) for (const name of modules) want(name);
+    const list = [];
+    const seen = new Set();
+    for (const dir of SCRIPT_DIRS) {
+      for (const name of Object.keys(ON_DEMAND)) {
+        if (!wanted.has(name)) continue;
+        for (const entry of ON_DEMAND[name][dir]) {
+          const key = dir + '/' + entry.file;
+          if ((entry.realOnly && !real) || seen.has(key) || R.loadedScripts.has(key)) continue;
+          seen.add(key);
+          list.push({ dir: dir, file: entry.file });
+        }
+      }
+    }
+    return list;
+  }
+
+  // initVendor resolves when the loaded vendor globals are ready. Rapier's compat build needs init(), which decodes the
+  // wasm embedded in rapier.iife.js and instantiates it (no fetch). It runs once per page or process; after a failed
+  // init the next call tries again.
+  let rapierReady = null;
+  function initVendor() {
+    const rapier = globalThis.WasBasRapier;
+    if (!rapier || typeof rapier.init !== 'function') return Promise.resolve();
+    if (!rapierReady) {
+      rapierReady = Promise.resolve()
+        .then(function () {
+          return rapier.init();
+        })
+        .catch(function (err) {
+          rapierReady = null;
+          throw err;
+        });
+    }
+    return rapierReady;
+  }
+
   // createHost returns the host state with its import object host.imports (module "wb" is host.wb). Options:
   // stdin (array of lines), keys (InKey queue), fuel (refill amount), sliceSuspends (function returning true
   // when wb.slice must suspend instead of refilling fuel at once); P3: maxFrames (0 = no limit), keyEvents
-  // (headless key script), recordCommands (command log on), gfxDevice, audioDevice and gamepads (browser only).
-  // Every R.modules installer is called as installer(host, options).
+  // (headless key script), recordCommands (command log on), gfxDevice, audioDevice and gamepads (browser only);
+  // P6: assets (function path → Uint8Array or null, the headless asset files, host.assetBytes) and g3dModel (true:
+  // the 3D model mode of P6 Part 0 §6.3, host.g3dModel). Every R.modules installer is called as
+  // installer(host, options).
   function createHost(options) {
     const opts = options || {};
     const host = {
@@ -395,15 +540,19 @@
       assetsMissing: [],
       performers: {},
       assetPerformers: {},
+      assetKinds: {},
+      assetBytes: typeof opts.assets === 'function' ? opts.assets : null,
+      g3dModel: opts.g3dModel === true,
     };
-    host.imports = { wb: host.wb, wb_gfx: {}, wb_in: {}, wb_snd: {} };
+    host.imports = { wb: host.wb, wb_gfx: {}, wb_in: {}, wb_snd: {}, wb_g3d: {}, wb_phys: {} };
 
-    // A load request {kind: 'asset', type, path, stmt} goes to the performer that gfx2d.js ('image') or
-    // audio.js ('sound') registered for its type.
+    // A load request {kind: 'asset', type, path, stmt} goes to the performer that gfx2d.js ('image'), audio.js
+    // ('sound') or gfx3d.js ('mesh', 'texture'; P6) registered for its type. Its result is returned, so the Node host
+    // can await a performer that returns a Promise (P6 Part 0 §4.4). host.assetKinds holds the runner's decoders.
     host.performers.asset = function (request) {
       const perform = host.assetPerformers[request.type];
       if (typeof perform !== 'function') throw new Error('wasbas: no performer for asset type ' + request.type);
-      perform(request);
+      return perform(request);
     };
 
     host.bind = function (exports) {
@@ -455,6 +604,7 @@
 
     // perform carries out the pending request before the scheduler calls wb_resume. sleep, input and slice are
     // core's; any other kind goes to host.performers[kind](request) (P3: flip, asset); an unknown kind throws.
+    // It returns what that performer returns (P6: a Promise for a real-mode asset in Node).
     host.perform = function () {
       const request = host.pending;
       host.pending = null;
@@ -474,7 +624,7 @@
       if (request.kind === 'slice') return;
       const perform = host.performers[request.kind];
       if (typeof perform !== 'function') throw new Error('wasbas: unknown suspend request ' + request.kind);
-      perform(request);
+      return perform(request);
     };
 
     for (const name of Object.keys(R.modules)) R.modules[name](host, opts);
@@ -544,7 +694,8 @@
           host.errTaken = error.number;
           return 0;
         }
-        throw new WasBasRuntimeError(error.number, error.stmt);
+        // P6: a failed load may carry a detail (the reason of error 73, P6 Part 0 §4.2).
+        throw new WasBasRuntimeError(error.number, error.stmt, error.detail);
       }
       return host.result.i32 | 0;
     };
@@ -575,5 +726,10 @@
   R.wellFormed = wellFormed;
   R.mathPow = goPow;
   R.createHost = createHost;
+  R.importModules = importModules;
+  R.ON_DEMAND = ON_DEMAND;
+  R.scriptsFor = scriptsFor;
+  R.loadedScripts = new Set();
+  R.initVendor = initVendor;
   R.modules.core = installCore;
 })();

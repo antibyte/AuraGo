@@ -75,8 +75,15 @@
       sounds.set(id, { buffer: buffer || null });
       return id;
     };
+    // The headless LoadSound (P6 Part 0 §4.2): with an asset loader (host.assetBytes) a sound that exists gets a
+    // silent handle, as Go's LoadSound with an asset loader does; otherwise the fetch raises 53.
     host.assetPerformers.sound = function (request) {
-      R.assetMissing(host, request);
+      const bytes = typeof host.assetBytes === 'function' ? host.assetBytes(request.path) : null;
+      if (!bytes) {
+        R.assetMissing(host, request);
+        return;
+      }
+      host.result.i32 = s.addSound(null);
     };
 
     def('load_sound', 'st', function (path, stmt) {
