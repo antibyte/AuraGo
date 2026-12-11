@@ -8,6 +8,7 @@ func init() {
 	register("rt_sb_new", "s>b", buildSBNew)
 	register("rt_sb_add", "bs>", buildSBAdd)
 	register("rt_sb_str", "b>s", buildSBStr)
+	register("rt_sb_add_slice", "bsiii>", buildSBAddSlice)
 }
 
 // SBType returns the string builder struct "$sb" = {buf: ref $str, len: i32}, creating it on first use.
@@ -72,4 +73,29 @@ func buildSBStr(g *fn) {
 	r := g.snew(l, g.i32(0))
 	g.scopy(r, g.i32(0), g.sbGet(b, sbBuf, g.strT()), g.i32(0), l)
 	g.ret(r)
+}
+
+// buildSBAddSlice: rt_sb_add_slice(b, s, start, n, stmt) appends Mid$(s, start, n) without
+// building the slice (P5b Part 0 section 17.8). It raises what rt_str_mid3 followed by rt_sb_add
+// raises, in the same order: 5 at stmt for start < 1, 5 at stmt for n < 0, then 7 when the total
+// passes MaxLen. The source range is that of slice; growth and copy are those of buildSBAdd.
+func buildSBAddSlice(g *fn) {
+	b, s, start, n, stmt := g.p(0), g.p(1), g.p(2), g.p(3), g.p(4)
+	g.raiseIf(g.cmp(ir.OpLt, start, g.i32(1)), 5, stmt)
+	g.raiseIf(g.cmp(ir.OpLt, n, g.i32(0)), 5, stmt)
+	off, lx := g.sliceRange(start, n, g.slen(s))
+	l := g.sbGet(b, sbLen, ir.I32)
+	total := g.add(l, lx)
+	g.raiseIf(g.cmp(ir.OpGt, total, g.i32(MaxLen)), 7, g.i32(-1))
+	buf := g.sbGet(b, sbBuf, g.strT())
+	room := g.slen(buf)
+	cur := g.ifElse(g.cmp(ir.OpGt, total, room), []ir.Type{g.strT()}, func() vals {
+		grown := g.snew(g.min(g.max(g.mul(room, g.i32(2)), total), g.i32(MaxLen)), g.i32(0))
+		g.scopy(grown, g.i32(0), buf, g.i32(0), l)
+		g.sbSet(b, sbBuf, grown)
+		return vals{grown}
+	}, func() vals { return vals{buf} })
+	g.scopy(cur[0], l, s, off, lx)
+	g.sbSet(b, sbLen, total)
+	g.ret()
 }

@@ -2,6 +2,9 @@ package opt
 
 import (
 	"context"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 	"unicode/utf16"
 
@@ -78,5 +81,31 @@ func TestStrBuildRuntime(t *testing.T) {
 	r := interp.Run(context.Background(), m, interp.Options{})
 	if r.Stop != interp.StopDone || r.Stdout != "abc" {
 		t.Fatalf("run: %s %q %+v %s", r.Stop, r.Stdout, r.Error, r.Internal)
+	}
+}
+
+// TestStrBuildSlice: after the Release pass set the strings bench kernel appends its Mid$ slices
+// through $rt_sb_add_slice and reads Asc(Mid$(s, k, 1)) through $rt_str_code_at, so no function
+// of the program calls $rt_str_mid3 or $rt_str_asc any more (P5b Part 0 section 17.9 K1).
+func TestStrBuildSlice(t *testing.T) {
+	src, err := os.ReadFile(filepath.Join("..", "testdata", "bench", "strings.bas"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := lowerSrc(t, strings.ReplaceAll(string(src), "\r\n", "\n"))
+	if err := Run(m, ForProfile(ir.ProfileRelease)); err != nil {
+		t.Fatal(err)
+	}
+	calls := map[string]int{}
+	for _, f := range m.Funcs {
+		if f.Kind != ir.FuncUser && f.Kind != ir.FuncMain {
+			continue
+		}
+		for _, name := range []string{"$rt_sb_add_slice", "$rt_str_code_at", "$rt_str_mid3", "$rt_str_asc"} {
+			calls[name] += strBuildCalls(f, name)
+		}
+	}
+	if calls["$rt_sb_add_slice"] == 0 || calls["$rt_str_code_at"] == 0 || calls["$rt_str_mid3"] != 0 || calls["$rt_str_asc"] != 0 {
+		t.Fatalf("calls %v: want $rt_sb_add_slice and $rt_str_code_at, and no $rt_str_mid3 or $rt_str_asc:\n%s", calls, ir.Print(m))
 	}
 }

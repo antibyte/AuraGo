@@ -20,6 +20,7 @@ func init() {
 	register("rt_str_rtrim", "s>s", func(g *fn) { buildTrim(g, false, true) })
 	register("rt_str_chr", "ii>s", buildChr)
 	register("rt_str_asc", "si>i", buildAsc)
+	register("rt_str_code_at", "sii>i", buildCodeAt)
 	register("rt_str_string_n", "iii>s", buildStringN)
 	register("rt_str_string_s", "isi>s", buildStringS)
 	register("rt_str_space", "ii>s", buildSpace)
@@ -73,10 +74,17 @@ func buildCmp(g *fn) {
 // slice returns the substring of s that starts at the 1-based position start
 // (>= 1) and has at most n units; l is len(s). Out-of-range parts give "".
 func (g *fn) slice(s, start, n, l *ir.Value) *ir.Value {
-	avail := g.add(g.sub(l, start), g.i32(1))
-	cnt := g.max(g.min(n, avail), g.i32(0))
-	off := g.sel(g.cmp(ir.OpEq, cnt, g.i32(0)), g.i32(0), g.sub(start, g.i32(1)))
+	off, cnt := g.sliceRange(start, n, l)
 	return g.substr(s, off, cnt)
+}
+
+// sliceRange returns the 0-based offset and the unit count of that substring, both 0
+// when it is empty. rt_sb_add_slice copies the same range (P5b Part 0 section 17.8).
+func (g *fn) sliceRange(start, n, l *ir.Value) (off, cnt *ir.Value) {
+	avail := g.add(g.sub(l, start), g.i32(1))
+	cnt = g.max(g.min(n, avail), g.i32(0))
+	off = g.sel(g.cmp(ir.OpEq, cnt, g.i32(0)), g.i32(0), g.sub(start, g.i32(1)))
+	return off, cnt
 }
 
 func buildMid2(g *fn) {
@@ -187,6 +195,17 @@ func buildAsc(g *fn) {
 	s, stmt := g.p(0), g.p(1)
 	g.raiseIf(g.cmp(ir.OpEq, g.slen(s), g.i32(0)), 5, stmt)
 	g.ret(g.sget(s, g.i32(0)))
+}
+
+// buildCodeAt: rt_str_code_at(s, k, stmt) is Asc(Mid$(s, k, 1)) without the one-unit string; the
+// strbuild pass fuses the pair (P5b Part 0 section 17.8). It raises 5 at stmt for k < 1 (the
+// start check of rt_str_mid3), then 5 at stmt for k > len(s) (rt_str_asc on the empty slice),
+// and returns the code unit at the 1-based position k.
+func buildCodeAt(g *fn) {
+	s, k, stmt := g.p(0), g.p(1), g.p(2)
+	g.raiseIf(g.cmp(ir.OpLt, k, g.i32(1)), 5, stmt)
+	g.raiseIf(g.cmp(ir.OpGt, k, g.slen(s)), 5, stmt)
+	g.ret(g.sget(s, g.sub(k, g.i32(1))))
 }
 
 func buildStringN(g *fn) {
