@@ -140,6 +140,49 @@ check('loadVendorNode runs three-core.iife.js in this context and defines WasBas
   assert.ok(R.loadedScripts.has('vendor/three-core.iife.js'));
 });
 
+// --- the real 3D runtime in Node (C3, C4; P6 Part C contract C-C5) ---
+
+const G3D_FIXTURES = path.join(RUNTIME_DIR, '..', '..', '..', '..', 'internal', 'wasbas', 'testdata', 'g3d');
+
+// loadReal3d loads both vendor bundles and then the named runtime files into this context, each once per process
+// (R.loadedScripts), as the runner does for a real-mode wb_g3d module.
+function loadReal3d(files) {
+  loadVendorNode(['three-core.iife.js', 'three-loaders.iife.js']);
+  for (const file of files) {
+    const key = 'runtime/' + file;
+    if (R.loadedScripts.has(key)) continue;
+    const filename = path.join(RUNTIME_DIR, file);
+    vm.runInThisContext(readFileSync(filename, 'utf8'), { filename });
+    R.loadedScripts.add(key);
+  }
+}
+
+// quietly awaits fn with console.error silenced: in Node, GLTFLoader cannot decode images and logs each one, and
+// the textures stay null (P6 Part 0 §7.4).
+async function quietly(fn) {
+  const error = console.error;
+  console.error = () => {};
+  try {
+    return await fn();
+  } finally {
+    console.error = error;
+  }
+}
+
+check('real 3D: parseMesh gives lit-cube.glb as one MeshStandardMaterial mesh and rejects draco-required.glb with 73 (C3)', async () => {
+  loadReal3d(['gfx3d-render.js', 'gfx3d-assets.js']);
+  const fixture = (name) => readFileSync(path.join(G3D_FIXTURES, name));
+  const decoded = await quietly(() => R.g3dAssets.parseMesh(fixture('lit-cube.glb'), 'glb'));
+  const meshes = [];
+  decoded.root.traverse((o) => {
+    if (o.isMesh) meshes.push(o);
+  });
+  assert.equal(meshes.length, 1, 'one mesh');
+  assert.equal(meshes[0].material.isMeshStandardMaterial, true, 'a MeshStandardMaterial');
+  assert.deepEqual(decoded.clips, [], 'no clips');
+  await assert.rejects(R.g3dAssets.parseMesh(fixture('draco-required.glb'), 'glb'), (err) => err.number === 73 && /KHR_draco_mesh_compression/.test(err.detail));
+});
+
 // Later tasks add their checks above this line (P6 Part A contract).
 
 let failed = 0;
