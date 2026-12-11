@@ -692,11 +692,121 @@ check('wb_io keeps the store: files, items, data, every error number and the quo
   assert.equal(R.storeFileName('.x'), null);
 });
 
-check('loadRuntime loads the runtime files once; each registers its module in load order', () => {
-  assert.deepEqual(RUNTIME_FILES, ['core.js', 'console.js', 'gfx2d.js', 'input.js', 'audio.js', 'qb-screen.js', 'storage.js']);
+// --- gfx-webgl.js: the WebGL2 device against a recording fake context (P5b Part 0 §17.7, §17.9 J1) ---
+
+// fakeGLCanvas returns a canvas of a tiny fake document and the drawArrays calls of its WebGL2 context, each with the
+// texture bound at that time. The context answers every GL constant with a number of its own, every create* and get*
+// call with a fresh object (getParameter with 4), the status queries with success and any other call with nothing.
+// With webgl2 false, getContext('webgl2') gives null; getContext('2d') always gives an empty object.
+function fakeGLCanvas(webgl2) {
+  const draws = [];
+  const consts = new Map();
+  let bound = null;
+  const own = {
+    bindTexture(target, texture) {
+      bound = texture;
+    },
+    drawArrays(mode, first, count) {
+      draws.push({ texture: bound, count });
+    },
+    getParameter: () => 4,
+    getShaderParameter: () => true,
+    getProgramParameter: () => true,
+    checkFramebufferStatus: () => gl.FRAMEBUFFER_COMPLETE,
+  };
+  const gl = new Proxy(own, {
+    get(target, name) {
+      if (typeof name !== 'string' || name in target) return target[name];
+      if (/^[A-Z0-9_]+$/.test(name)) {
+        if (!consts.has(name)) consts.set(name, consts.size + 1);
+        return consts.get(name);
+      }
+      return /^(create|get)/.test(name) ? () => ({ name }) : () => {};
+    },
+  });
+  const canvas = {
+    ownerDocument: { createElement: () => fakeGLCanvas(false).canvas },
+    parentNode: {},
+    attributes: [{ name: 'class', value: 'wb-canvas' }],
+    attrs: {},
+    asked: [],
+    replacedBy: null,
+    width: 300,
+    height: 150,
+    setAttribute(name, value) {
+      canvas.attrs[name] = value;
+    },
+    replaceWith(other) {
+      canvas.replacedBy = other;
+    },
+    addEventListener() {},
+    getContext(type) {
+      canvas.asked.push(type);
+      if (type === '2d') return {};
+      return type === 'webgl2' && webgl2 ? gl : null;
+    },
+  };
+  return { canvas, draws };
+}
+
+// webglWithImage returns a WebGL2 device on a fake canvas, its draw list and an uploaded 8 x 8 image.
+function webglWithImage() {
+  const { canvas, draws } = fakeGLCanvas(true);
+  const dev = R.createWebGLDevice(canvas);
+  assert.ok(dev, 'the fake context gives a device');
+  const img = dev.newImage(8, 8);
+  dev.upload(img, new Int32Array(64).fill(0xff00ff), 8, 8);
+  return { dev, draws, img };
+}
+
+check('gfx-webgl: 10,000 sprites of one image and blend mode are one draw; SetAlpha and Camera changes do not split it', () => {
+  const { dev, draws, img } = webglWithImage();
+  for (let i = 0; i < 10000; i++) {
+    if (i % 100 === 0) dev.style(i % 200 === 0 ? 0.5 : 1, 0, 1);
+    if (i === 5000) dev.camera([2, 0, 0, 2, 10, 10]);
+    dev.sprite(img, 0, 0, 8, 8, i % 640, i % 360, i % 90, 1);
+  }
+  assert.equal(draws.length, 0, 'nothing is drawn before present');
+  dev.present();
+  assert.deepEqual(draws.map((d) => d.count), [60000]);
+});
+
+check('gfx-webgl: a Rect between two sprite runs ends the first run and is drawn between them', () => {
+  const { dev, draws, img } = webglWithImage();
+  for (let i = 0; i < 3; i++) dev.sprite(img, 0, 0, 8, 8, 10 + i, 10, 0, 1);
+  dev.rect(0, 0, 4, 4, 0x00ff00, true);
+  dev.sprite(img, 0, 0, 8, 8, 20, 20, 0, 1);
+  dev.present();
+  assert.deepEqual(draws.map((d) => d.count), [18, 6, 6]);
+  assert.ok(draws[0].texture === draws[2].texture && draws[1].texture !== draws[0].texture, 'image, white shape texture, image');
+});
+
+check('gfx-webgl: createGfxDevice falls back to the 2D device on a fresh canvas when getContext(webgl2) is null; mode 2d never asks for WebGL2', () => {
+  const glCanvas = fakeGLCanvas(true).canvas;
+  const webgl = R.createGfxDevice(glCanvas, 'auto');
+  assert.ok(webgl.kind === 'webgl2' && webgl.canvas === glCanvas && glCanvas.replacedBy === null, 'WebGL2 keeps the canvas');
+  for (const mode of ['auto', 'webgl2']) {
+    const { canvas } = fakeGLCanvas(false);
+    const got = R.createGfxDevice(canvas, mode);
+    assert.equal(got.kind, '2d', mode);
+    assert.deepEqual(canvas.asked, ['webgl2'], mode);
+    assert.ok(got.canvas !== canvas && canvas.replacedBy === got.canvas, mode + ': a fresh canvas takes its place');
+    assert.equal(got.canvas.attrs.class, 'wb-canvas', mode + ': with the same attributes');
+    assert.deepEqual(Object.keys(got.device).sort(), Object.keys(webgl.device).sort(), mode + ': the same 18 methods');
+  }
+  const { canvas } = fakeGLCanvas(false);
+  const plain = R.createGfxDevice(canvas, '2d');
+  assert.ok(plain.kind === '2d' && plain.canvas === canvas && canvas.replacedBy === null, 'mode 2d keeps the canvas');
+  assert.deepEqual(canvas.asked, ['2d']);
+  assert.equal(Object.keys(plain.device).length, 18);
+});
+
+check('loadRuntime loads the runtime files once; each except the WebGL2 device registers its module in load order', () => {
+  assert.deepEqual(RUNTIME_FILES, ['core.js', 'console.js', 'gfx2d.js', 'gfx-webgl.js', 'input.js', 'audio.js', 'qb-screen.js', 'storage.js']);
   assert.equal(loadRuntime(), R);
   assert.equal(R, globalThis.WasBasRuntime);
-  assert.deepEqual(Object.keys(R.modules), RUNTIME_FILES.map((name) => name.slice(0, -3)));
+  // gfx-webgl.js holds a device, not a host module (P5b Part 0 §17.7).
+  assert.deepEqual(Object.keys(R.modules), RUNTIME_FILES.filter((name) => name !== 'gfx-webgl.js').map((name) => name.slice(0, -3)));
 });
 
 let failed = 0;

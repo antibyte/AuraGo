@@ -426,7 +426,7 @@ check('a session says wb:ready, ignores junk and reports a module that does not 
   assert.equal(env.posted[2].status, 'trap');
   assert.ok(env.posted[2].detail.startsWith('instantiate: '), env.posted[2].detail);
   assert.equal(env.posted[2].error, null);
-  assert.deepEqual(Object.keys(R.modules), RUNTIME_FILES.map((name) => name.slice(0, -3)), 'browser files register no host module');
+  assert.deepEqual(Object.keys(R.modules), RUNTIME_FILES.filter((name) => name !== 'gfx-webgl.js').map((name) => name.slice(0, -3)), 'browser files and the WebGL2 device register no host module');
 });
 
 // --- wasbas-runner.css (Task C4) ---
