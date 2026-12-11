@@ -76,7 +76,7 @@ type Result struct {
 	QBFrame       host.QBFrame
 }
 
-var runtimeMessages = map[int]string{3: "Return without GoSub", 4: "Out of DATA", 5: "Illegal function call", 6: "Overflow", 7: "Out of memory", 9: "Subscript out of range", 11: "Division by zero", 13: "Type mismatch", 20: "Resume without error", 28: "Out of stack space", 52: "Bad file name or number", 53: "File not found", 54: "Bad file mode", 55: "File already open", 61: "Disk full", 62: "Input past end of file", 64: "Bad file name", 67: "Too many files", 91: "Object variable not set", 1000: "Unhandled exception"}
+var runtimeMessages = map[int]string{3: "Return without GoSub", 4: "Out of DATA", 5: "Illegal function call", 6: "Overflow", 7: "Out of memory", 9: "Subscript out of range", 11: "Division by zero", 13: "Type mismatch", 20: "Resume without error", 28: "Out of stack space", 52: "Bad file name or number", 53: "File not found", 54: "Bad file mode", 55: "File already open", 61: "Disk full", 62: "Input past end of file", 64: "Bad file name", 67: "Too many files", 73: "Advanced feature unavailable", 91: "Object variable not set", 1000: "Unhandled exception"}
 
 // runtimeMessage mirrors diag.RuntimeMessage (interp may not import diag).
 func runtimeMessage(n int) string {

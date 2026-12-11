@@ -424,6 +424,7 @@ func (c *checker) builtinCall(name *ast.Ident, b *builtins.Builtin, args []ast.E
 		c.internal(name.S, "ambiguous overload of "+b.Name)
 		return nil
 	}
+	c.g3dArgs(b, args)
 	res := &Call{Kind: CallBuiltin, Builtin: b, Overload: o, Result: o.Result}
 	res.Args = make([]ast.Expr, len(o.Params))
 	res.Defaults = make([]*types.ConstValue, len(o.Params))

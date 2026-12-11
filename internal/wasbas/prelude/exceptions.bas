@@ -78,6 +78,8 @@ Private Function __RuntimeText(number As Integer) As String
             Return "Bad file name"
         Case 67
             Return "Too many files"
+        Case 73
+            Return "Advanced feature unavailable"
         Case 91
             Return "Object variable not set"
         Case 1000

@@ -140,6 +140,7 @@ func TestRuntimeMessage(t *testing.T) {
 		{52, "Bad file name or number"},
 		{53, "File not found"},
 		{62, "Input past end of file"},
+		{73, "Advanced feature unavailable"},
 		{91, "Object variable not set"},
 		{1000, "Unhandled exception"},
 		{1234, "Runtime error 1234"},

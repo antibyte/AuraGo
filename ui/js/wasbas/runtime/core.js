@@ -44,6 +44,7 @@
     [62, 'Input past end of file'],
     [64, 'Bad file name'],
     [67, 'Too many files'],
+    [73, 'Advanced feature unavailable'],
     [91, 'Object variable not set'],
     [1000, 'Unhandled exception'],
   ]);

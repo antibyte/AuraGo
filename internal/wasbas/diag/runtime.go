@@ -42,6 +42,8 @@ func RuntimeMessage(number int) string {
 		return "Bad file name"
 	case 67:
 		return "Too many files"
+	case 73:
+		return "Advanced feature unavailable"
 	case 91:
 		return "Object variable not set"
 	case 1000:

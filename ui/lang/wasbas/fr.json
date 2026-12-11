@@ -167,6 +167,7 @@
   "wasbas.rt.62": "Input past end of file",
   "wasbas.rt.64": "Bad file name",
   "wasbas.rt.67": "Too many files",
+  "wasbas.rt.73": "Advanced feature unavailable",
   "wasbas.rt.91": "Object variable not set",
   "wasbas.rt.1000": "Unhandled exception",
   "wasbas.diag.WB1001": "Invalid character '{char}'",
@@ -281,6 +282,7 @@
   "wasbas.diag.WB2403": "Cannot jump into or out of a Try, Catch or Finally block",
   "wasbas.diag.WB2404": "Cannot leave a Finally block with '{stmt}'",
   "wasbas.diag.WB2405": "'{stmt}' needs 'On Error GoTo' in the same procedure",
+  "wasbas.diag.WB2501": "'{value}' is not a valid {what}; use {choices}",
   "wasbas.diag.WB3001": "Variable '{name}' is declared but never used",
   "wasbas.diag.WB3002": "Unreachable code",
   "wasbas.diag.WB3003": "Function '{name}' does not return a value on all code paths",
@@ -311,6 +313,7 @@
   "wasbas.diag.WB6003": "wasbas.json: unknown field '{field}'",
   "wasbas.diag.WB6004": "Entry file '{path}' was not found",
   "wasbas.diag.WB6005": "Module '{name}' was not found (expected {path})",
+  "wasbas.diag.WB6006": "Mesh file '{path}' has an unsupported format; use .glb, .gltf, .obj or .stl",
   "wasbas.diag.WB9001": "Internal compiler error: {detail}. Please report this bug.",
   "wasbas.diag.WB9002": "Internal compiler error: IR verification failed after {pass}: {detail}. Please report this bug.",
   "wasbas.diag.WB9003": "Internal compiler error: wasm validation failed: {detail}. Please report this bug."

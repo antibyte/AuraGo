@@ -167,6 +167,7 @@
   "wasbas.rt.62": "Eingabe hinter dem Dateiende",
   "wasbas.rt.64": "Ungültiger Dateiname",
   "wasbas.rt.67": "Zu viele Dateien",
+  "wasbas.rt.73": "Erweiterte Funktion nicht verfügbar",
   "wasbas.rt.91": "Objektvariable nicht gesetzt",
   "wasbas.rt.1000": "Unbehandelte Ausnahme",
   "wasbas.diag.WB1001": "Ungültiges Zeichen '{char}'",
@@ -281,6 +282,7 @@
   "wasbas.diag.WB2403": "Sprünge in einen oder aus einem Try-, Catch- oder Finally-Block sind nicht möglich",
   "wasbas.diag.WB2404": "Ein Finally-Block kann nicht mit '{stmt}' verlassen werden",
   "wasbas.diag.WB2405": "'{stmt}' braucht 'On Error GoTo' in derselben Prozedur",
+  "wasbas.diag.WB2501": "'{value}' ist kein gültiger Wert für {what}; erlaubt: {choices}",
   "wasbas.diag.WB3001": "Die Variable '{name}' ist deklariert, wird aber nie verwendet",
   "wasbas.diag.WB3002": "Nicht erreichbarer Code",
   "wasbas.diag.WB3003": "Die Function '{name}' gibt nicht auf allen Codepfaden einen Wert zurück",
@@ -311,6 +313,7 @@
   "wasbas.diag.WB6003": "wasbas.json: unbekanntes Feld '{field}'",
   "wasbas.diag.WB6004": "Die Einstiegsdatei '{path}' wurde nicht gefunden",
   "wasbas.diag.WB6005": "Das Modul '{name}' wurde nicht gefunden (erwartet: {path})",
+  "wasbas.diag.WB6006": "Die Mesh-Datei '{path}' hat ein nicht unterstütztes Format; verwende .glb, .gltf, .obj oder .stl",
   "wasbas.diag.WB9001": "Interner Compilerfehler: {detail}. Bitte melde diesen Fehler.",
   "wasbas.diag.WB9002": "Interner Compilerfehler: IR-Prüfung nach {pass} fehlgeschlagen: {detail}. Bitte melde diesen Fehler.",
   "wasbas.diag.WB9003": "Interner Compilerfehler: Wasm-Validierung fehlgeschlagen: {detail}. Bitte melde diesen Fehler."

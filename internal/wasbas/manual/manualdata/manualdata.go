@@ -14,7 +14,7 @@ import (
 
 // RuntimeErrors lists the runtime error numbers the handbook documents, in
 // ascending order. DiagnosticsJSON and the coverage test both use it.
-var RuntimeErrors = []int{3, 4, 5, 6, 7, 9, 11, 13, 20, 28, 52, 53, 54, 55, 61, 62, 64, 67, 91, 1000}
+var RuntimeErrors = []int{3, 4, 5, 6, 7, 9, 11, 13, 20, 28, 52, 53, 54, 55, 61, 62, 64, 67, 73, 91, 1000}
 
 // diagnosticJSON is one catalog entry of DiagnosticsJSON.
 type diagnosticJSON struct {
