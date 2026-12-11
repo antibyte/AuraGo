@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "model": "frost-glacier",
+  "date": "2026-12-11",
+  "tripo": {
+    "tool": "tripo_text_to_model",
+    "family": "hd",
+    "model_version": "v3.5-20261108",
+    "quad": false,
+    "face_limit": 2500,
+    "texture": true,
+    "texture_quality": "standard",
+    "pbr": false,
+    "prompt_text": "A small glacier block with visible ice layers and a snow cap on top, pale blue ice with white snow, chunky faceted ice walls rising to a flat snowy top. Stylized chunky toy-like game prop for a family minigolf diorama. Smooth clean surfaces, flat matte hand-painted colours, no gloss. One single closed solid object, isolated on a plain background: no ground plane, no base, no pedestal, no cast shadow, no text.",
+    "negative_prompt": "ground plane, base, pedestal, grass, floor, sand, water, cast shadow, scenery, background, text, watermark, logo, people, animals, humans, glossy, metallic, photorealistic",
+    "state": "success",
+    "task_id": "01a265f4-8fdf-75a9-8ca7-e50adb16e176",
+    "model_id": "01a265f6-2b4c-791c-8eeb-800942151bba",
+    "export": {
+      "tool": "tripo_export_model",
+      "format": "glb",
+      "task_id": "01a265f7-8556-7425-bfe6-ec7de2e64973",
+      "export_id": "01a265f8-4c4e-7697-94c2-00d759325596",
+      "file_name": "frost_glacier.glb"
+    },
+    "raw_mesh_sha256": "3d81643081689df07183abc72ba90a25add9ec30b56f81ed92162cf8cb7d8fff",
+    "raw_mesh_bytes": 474524,
+    "_note": "One text-to-3D task and one export per model, no silent re-runs. The raw download is the signed Tripo export; it stays outside the repository.",
+    "terms": "The model was generated on a personal Tripo Studio account. No open-source licence is granted by AuraGo for it; the Tripo Studio terms of that account apply."
+  },
+  "processing": {
+    "script": "assets/minigolf/models/build.py",
+    "roster": "assets/minigolf/models/models.json"
+  }
+}

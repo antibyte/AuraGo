@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "model": "frost-igloo",
+  "date": "2026-12-11",
+  "tripo": {
+    "tool": "tripo_text_to_model",
+    "family": "hd",
+    "model_version": "v3.5-20261108",
+    "quad": false,
+    "face_limit": 2500,
+    "texture": true,
+    "texture_quality": "standard",
+    "pbr": false,
+    "prompt_text": "A small snow igloo with a dark entrance tunnel: a rounded white snow dome with visible block seams and a low arched doorway. Stylized chunky toy-like game prop for a family minigolf diorama. Smooth clean surfaces, flat matte hand-painted colours, no gloss. One single closed solid object, isolated on a plain background: no ground plane, no base, no pedestal, no cast shadow, no text.",
+    "negative_prompt": "ground plane, base, pedestal, grass, floor, sand, water, cast shadow, scenery, background, text, watermark, logo, people, animals, humans, glossy, metallic, photorealistic",
+    "state": "success",
+    "task_id": "01a26605-c466-73a3-9f2f-0266c13556a4",
+    "model_id": "01a26606-e9fc-70b1-a395-f259363a7f35",
+    "export": {
+      "tool": "tripo_export_model",
+      "format": "glb",
+      "task_id": "01a26609-96e9-7073-ae64-8dcd8177ec3e",
+      "export_id": "01a26609-b5f8-7526-9a84-f4537c423818",
+      "file_name": "frost_igloo.glb"
+    },
+    "raw_mesh_sha256": "d9e7e7e0145b91067496f05bb00263f66121ddb44faa95adba97ab845d0a0bda",
+    "raw_mesh_bytes": 456624,
+    "_note": "One text-to-3D task and one export per model, no silent re-runs. The raw download is the signed Tripo export; it stays outside the repository.",
+    "terms": "The model was generated on a personal Tripo Studio account. No open-source licence is granted by AuraGo for it; the Tripo Studio terms of that account apply."
+  },
+  "processing": {
+    "script": "assets/minigolf/models/build.py",
+    "roster": "assets/minigolf/models/models.json"
+  }
+}

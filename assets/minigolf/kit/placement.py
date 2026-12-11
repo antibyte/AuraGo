@@ -40,7 +40,7 @@ TOLERANCE = 0.005  # metres: slack of the rim check for scales rounded to millim
 SETTLE_STEP, SETTLE_STEPS = 0.05, 40  # a fixed special that reaches over the rim moves inwards in these steps (metres)
 
 # front direction of the kit props per look (+1: front towards +Y, -1: towards -Y)
-FRONT = {"pirate": 1.0, "temple": -1.0, "moon": -1.0, "volcano": -1.0}
+FRONT = {"pirate": 1.0, "temple": -1.0, "moon": -1.0, "volcano": -1.0, "frost": -1.0}
 # how a prop is turned: "lane" = front towards the nearest lane point, "camera" = front towards the viewer,
 # "along" = front along the lane direction (to the cup); everything else gets a random yaw
 FACING = {"chest": "lane", "cannon": "lane", "totem": "lane", "idol": "lane", "waterfall": "camera", "solar": "camera",
@@ -52,12 +52,14 @@ YAW_NOISE = {"chest": 0.2, "cannon": 0.2, "totem": 0.25, "idol": 0.25, "waterfal
 SHORE = {"seaweed": (0.3, 1.0), "shell": (0.3, 1.6), "starfish": (0.3, 1.3), "crab": (0.3, 1.8)}
 # share of the radius that is solid for other props / needs room at the island rim (leaves overhang, thin props do not)
 SOLID = {"fern": 0.38, "bush": 0.4, "tuft": 0.5, "seaweed": 0.5, "pebble": 0.6, "crate": 0.7, "crater": 0.5, "liana": 0.6,
-         "waterfall": 0.8, "chest": 0.7, "cannon": 0.7, "ashbush": 0.45, "pumice": 0.7, "ember": 0.6}
+         "waterfall": 0.8, "chest": 0.7, "cannon": 0.7, "ashbush": 0.45, "pumice": 0.7, "ember": 0.6,
+         "pine": 0.5, "pine2": 0.45, "igloo": 0.7, "snowdrift": 0.5, "icecrystal": 0.4, "icearch": 0.6}
 SPREAD = 2.2  # centre distance between two medium props of the same kind
 HERO_RIM = 0.85  # a hero's rigging or brow may overhang the rim a little
 TALL_RIM = 0.6  # fronds and tops overhang, the foot stays on the island
 RIM = {"fern": 0.5, "bush": 0.5, "tuft": 0.5, "seaweed": 0.4, "shell": 0.6, "crab": 0.6, "starfish": 0.6}
-EXTRA_SINK = {"boulder": 0.1, "rock": 0.05, "crystal": 0.03, "islet": 0.1, "basalt": 0.05, "lavarock": 0.06, "pumice": 0.03}
+EXTRA_SINK = {"boulder": 0.1, "rock": 0.05, "crystal": 0.03, "islet": 0.1, "basalt": 0.05, "lavarock": 0.06, "pumice": 0.03,
+              "snowboulder": 0.08, "frozenrock": 0.05, "snowdrift": 0.04, "icecrystal": 0.03}
 FLOATING = ("lilypad",)  # props that ride the water surface of a pond (``water`` of ``place``) instead of standing on its bottom
 
 FOOTPRINT = {"gate": ((-1.9, 0.0, 1.1), (1.9, 0.0, 1.1))}  # (x, y, radius) circles in prop space
@@ -78,6 +80,10 @@ PLANS = {
                 "medium": [("basalt", 1), ("lavarock", 2), ("obsidian", 1), ("geyser", 1), ("brazier", 1), ("pumice", 1),
                            ("vent", 1), ("torch", 2), ("sign", 1), ("post", 1)],
                 "scatter": [("ashbush", 3), ("ember", 5), ("crater", 2), ("pebble", 8)]},
+    "frost": {"hero": "glacier",
+              "medium": [("pine", 2), ("pine2", 2), ("igloo", 1), ("icearch", 1), ("snowman", 1), ("frozenrock", 1),
+                         ("snowboulder", 1), ("lantern", 2), ("sign", 1), ("post", 1)],
+              "scatter": [("snowdrift", 4), ("pebble", 10), ("icecrystal", 3), ("icicle", 3)]},
 }
 
 

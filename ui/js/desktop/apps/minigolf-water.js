@@ -9,7 +9,7 @@ void main() {
     gl_Position = projectionMatrix * mvPosition;
     #include <fog_vertex>
 }`;
-const OPEN_FRAG = `uniform vec3 shallow; uniform vec3 deep; uniform vec3 foam; uniform vec3 skyColor; uniform float inner; uniform float outer; uniform float glints; uniform float uLava;
+const OPEN_FRAG = `uniform vec3 shallow; uniform vec3 deep; uniform vec3 foam; uniform vec3 skyColor; uniform float inner; uniform float outer; uniform float glints; uniform float uLava; uniform float uIce;
 uniform float golfTime; uniform float golfMotion; uniform float golfWaterMotion;
 uniform vec2 uIslandCenter; uniform vec2 uIslandHalf; uniform float uIslandPower; uniform vec3 uSunDir; uniform vec3 uSunColor; uniform float uHasIsland;
 varying vec3 vGolfWorld;
@@ -52,6 +52,12 @@ void main() {
         float seam = 1.0 - smoothstep(0.0, 0.6, abs(crust));
         color = (mix(deep, shallow, seam * seam) + foam * pow(seam, 6.0) * 0.6) * (0.92 + 0.08 * sin(golfTime * golfMotion * 1.3 + crust * 4.0));
     }
+    if (uIce > 0.5) {
+        // Ice water: milky plates with white frost ridges, no sky mirror and no sun glint.
+        float plates = waterField(wp * 0.6 + 1.3, t * 0.12);
+        float ridge = 1.0 - smoothstep(0.0, 0.5, abs(plates));
+        color = mix(deep, shallow, 0.5 + 0.5 * ridge) + foam * pow(ridge, 5.0) * 0.35;
+    }
     gl_FragColor = vec4(color, 1.0);
 #include <fog_fragment>
 #include <tonemapping_fragment>
@@ -84,8 +90,8 @@ void main() {
 #include <colorspace_fragment>
 }`;
 
-// Open water disc plus the course's shore strip; the moon look has no water and the lava look
-// draws glowing crust instead of a mirror. radius is the disc radius in
+// Open water disc plus the course's shore strip; the moon look has no water, the lava look
+// draws glowing crust and the ice look milky frost plates instead of a mirror. radius is the disc radius in
 // metres (60 for the small P2 islands); the shallow-to-deep gradient scales with it.
 export function createWater(look, cfg, state, radius = 60, island = null) {
     const reach = Math.max(1, radius / 60);
@@ -101,7 +107,7 @@ export function createWater(look, cfg, state, radius = 60, island = null) {
     const uniforms = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
         shallow: { value: new THREE.Color(water.shallow) }, deep: { value: new THREE.Color(water.deep) }, foam: { value: new THREE.Color(water.foam) },
         skyColor: { value: new THREE.Color(look.sky.horizon) }, inner: { value: 4.8 * reach }, outer: { value: 24 * reach }, glints: { value: cfg.glints ? 1 : 0 },
-        uLava: { value: water.mode === 'lava' ? 1 : 0 },
+        uLava: { value: water.mode === 'lava' ? 1 : 0 }, uIce: { value: water.mode === 'ice' ? 1 : 0 },
         golfWaterMotion: { value: cfg.waterMotion ? 1 : 0 },
         uIslandCenter: { value: new THREE.Vector2(center[0], center[1]) },
         uIslandHalf: { value: new THREE.Vector2(half[0], half[1]) },
@@ -129,7 +135,7 @@ export function createWater(look, cfg, state, radius = 60, island = null) {
         setLook(next) {
             if (!next.water || next.water.mode === 'void') return;
             uniforms.shallow.value.set(next.water.shallow); uniforms.deep.value.set(next.water.deep); uniforms.foam.value.set(next.water.foam);
-            uniforms.uLava.value = next.water.mode === 'lava' ? 1 : 0;
+            uniforms.uLava.value = next.water.mode === 'lava' ? 1 : 0; uniforms.uIce.value = next.water.mode === 'ice' ? 1 : 0;
             uniforms.skyColor.value.set(next.sky.horizon);
             uniforms.uSunDir.value.fromArray(next.sun.direction).normalize();
             uniforms.uSunColor.value.set(next.sun.color).multiplyScalar(Math.min(1, next.sun.intensity / 2.2));

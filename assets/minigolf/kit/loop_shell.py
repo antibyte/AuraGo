@@ -26,7 +26,7 @@ RING = 5                    # per section: top left, bottom left, bottom middle,
 BAND = 0.45                 # route metres per alternating panel tone (the metal floor uses the same)
 BAND_AMPLITUDE = 0.04
 AO_WEIGHT = 0.7
-MATERIALS = {"pirate": "matte", "temple": "matte", "moon": "satin", "volcano": "matte"}      # the structure material of each world
+MATERIALS = {"pirate": "matte", "temple": "matte", "moon": "satin", "volcano": "matte", "frost": "matte"}      # the structure material of each world
 
 
 def _ring(section):

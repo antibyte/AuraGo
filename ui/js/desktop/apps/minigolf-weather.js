@@ -1,10 +1,10 @@
-// Weather and time of day for the Pirate Bay, Jungle Temple and Ember Caldera holes of AuraGolf. Pure
+// Weather and time of day for the Pirate Bay, Jungle Temple, Ember Caldera and Glacier Crown holes of AuraGolf. Pure
 // data and maths without three.js, Rapier or the DOM, so the scene, the physics, the HUD
 // and the Node tests share it. Everything derives from the round seed and the ordinal of
 // the hole (the number of weather holes before it), so every player of a round plays the
 // same sky, the same wetness and the same puddles. On the volcano the same conditions fall
-// as ash and embers, which never wet the lane and never leave puddles.
-export const WEATHER_WORLDS = Object.freeze(['pirate', 'temple', 'volcano']);
+// as ash and embers and on the frost world as snow; neither wets the lane nor leaves puddles.
+export const WEATHER_WORLDS = Object.freeze(['pirate', 'temple', 'volcano', 'frost']);
 export const WEATHER_KINDS = Object.freeze(['clear', 'cloudy', 'rain', 'storm']);
 // A physics world never takes more puddles than this, whatever the layout asks for.
 export const MAX_PUDDLES = 24;
@@ -104,8 +104,8 @@ export function dayPhase(hour) {
 // The weather of the weather hole with the given ordinal (0 = first weather hole of the round).
 export function weatherCondition(seed, ordinal = 0, world = '') {
     const base = normalizeSeed(seed), step = Math.max(0, Math.floor(Number(ordinal) || 0));
-    // Ash never wets the lane: a volcano hole keeps the dry physics and shows ash instead of rain.
-    const ash = world === 'volcano';
+    // Ash and snow never wet the lane: a volcano hole shows ash and a frost hole snow instead of rain, both with dry physics.
+    const ash = world === 'volcano', snow = world === 'frost';
     let kindIndex = pick(FIRST_KIND, stream(base, 'kind:0'));
     let hour = START_HOUR[0] + (START_HOUR[1] - START_HOUR[0]) * stream(base, 'hour:0')();
     for (let i = 1; i <= step; i++) {
@@ -123,14 +123,14 @@ export function weatherCondition(seed, ordinal = 0, world = '') {
     return deepFreeze({
         seed: base, ordinal: step, kind, intensity,
         // Wet grass rolls shorter; only rain and storm wet the lane.
-        wetness: ash ? 0 : kind === 'storm' ? 1 : kind === 'rain' ? Math.round(intensity * 20) / 20 : 0,
-        ash,
+        wetness: ash || snow ? 0 : kind === 'storm' ? 1 : kind === 'rain' ? Math.round(intensity * 20) / 20 : 0,
+        ash, snow,
         hour, phase,
         // Wind moves the flag and the rain only; it never touches the ball.
         wind: { x: Math.cos(windAngle) * windSpeed, z: Math.sin(windAngle) * windSpeed, speed: windSpeed },
         clouds: Math.min(1, KIND[kind].clouds * loose), overcast: KIND[kind].overcast, fog: KIND[kind].fog,
         // Puddles the physics should keep when the lane offers room for them.
-        puddles: ash ? 0 : kind === 'storm' ? 7 + Math.round((intensity - 0.85) / 0.15 * 3) : kind === 'rain' ? 3 + Math.round((intensity - 0.5) / 0.4 * 3) : 0,
+        puddles: ash || snow ? 0 : kind === 'storm' ? 7 + Math.round((intensity - 0.85) / 0.15 * 3) : kind === 'rain' ? 3 + Math.round((intensity - 0.5) / 0.4 * 3) : 0,
         key: kind + ':' + phase
     });
 }
@@ -251,8 +251,11 @@ export function formatHour(hour, lang) {
 // One line for the plaque and the hole banner: kind, clock and whether puddles lie on the lane.
 export function weatherLine(condition, puddles, tr) {
     if (!condition) return '';
-    const falling = condition.kind === 'rain' || condition.kind === 'storm';
-    const kindKey = condition.ash && falling ? (condition.kind === 'storm' ? 'weather_ash_storm' : 'weather_ash') : 'weather_' + condition.kind;
+    const falling = condition.kind === 'rain' || condition.kind === 'storm', storm = condition.kind === 'storm';
+    const kindKey = !falling ? 'weather_' + condition.kind
+        : condition.ash ? (storm ? 'weather_ash_storm' : 'weather_ash')
+        : condition.snow ? (storm ? 'weather_blizzard' : 'weather_snow')
+        : 'weather_' + condition.kind;
     const parts = [tr(kindKey), formatHour(condition.hour)];
     if (puddles > 0) parts.push(tr('weather_puddles'));
     return parts.join(' · ');

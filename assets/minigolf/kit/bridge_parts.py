@@ -23,7 +23,7 @@ from .track import ROWS
 POST_OUT = 1.08             # centre of a railing post from the lane centre line
 SAMPLE = 0.9                # route metres between railing posts
 JOIST = 0.55
-RAIL_HEIGHT = {"pirate": 0.62, "temple": 0.5, "moon": 0.46, "volcano": 0.5}      # post top above the floor edge
+RAIL_HEIGHT = {"pirate": 0.62, "temple": 0.5, "moon": 0.46, "volcano": 0.5, "frost": 0.5}      # post top above the floor edge
 PLAIN = {"bevel": 0, "dens": 0, "weighted": False, "smooth_angle": 50.0}
 
 
@@ -83,6 +83,11 @@ def _railing(p, look, strip, side):
         p.add(curb, "matte", ("basalt_dark", "basalt_light"), ao=0.65, **PLAIN)
         glow = shapes.tube("glow", [(x, y, z + 0.02) for x, y, z in tops], radius=0.04, seg=5, squash=0.5)
         p.add(glow, "glow", ("lava_light", "lava_light"), ao=0.0, strength=0.7, **PLAIN)
+    elif look == "frost":
+        curb = shapes.tube("curb", [(x, y, z - 0.03) for x, y, z in tops], radius=0.075, seg=6, squash=0.8)
+        p.add(curb, "matte", ("stone_dark", "stone_light"), ao=0.65, **PLAIN)
+        rime = shapes.tube("rime", [(x, y, z + 0.02) for x, y, z in tops], radius=0.04, seg=5, squash=0.5)
+        p.add(rime, "glow", ("ice_light", "ice_light"), ao=0.0, strength=0.7, **PLAIN)
     else:
         raise ValueError("the bridge railing has no entry for the %s world" % look)
 
@@ -100,6 +105,9 @@ def _post(p, look, base, height):
     elif look == "volcano":
         post = shapes.cylinder("rail-post", 0.065, 0.055, height - 0.03, seg=6)
         p.add(post, "matte", ("basalt_dark", "basalt_light"), loc=base, ao=0.65, **PLAIN)
+    elif look == "frost":
+        post = shapes.cylinder("rail-post", 0.065, 0.055, height - 0.03, seg=6)
+        p.add(post, "matte", ("stone_dark", "stone_light"), loc=base, ao=0.65, **PLAIN)
     else:
         raise ValueError("the bridge post has no entry for the %s world" % look)
 
@@ -118,6 +126,9 @@ def _underside(p, look, strip):
         return
     if look == "volcano":
         _slab(p, rows, ("basalt_dark", "basalt"))
+        return
+    if look == "frost":
+        _slab(p, rows, ("stone_dark", "stone"))
         return
     if look not in ("pirate", "moon"):
         raise ValueError("the bridge underside has no entry for the %s world" % look)

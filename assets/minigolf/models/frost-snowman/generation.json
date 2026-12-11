@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "model": "frost-snowman",
+  "date": "2026-12-11",
+  "tripo": {
+    "tool": "tripo_text_to_model",
+    "family": "hd",
+    "model_version": "v3.5-20261108",
+    "quad": false,
+    "face_limit": 2500,
+    "texture": true,
+    "texture_quality": "standard",
+    "pbr": false,
+    "prompt_text": "A simple snowman with a scarf: three stacked white snowballs, small dark coal eyes and buttons, an orange carrot nose and a red knitted scarf. Stylized chunky toy-like game prop for a family minigolf diorama. Smooth clean surfaces, flat matte hand-painted colours, no gloss. One single closed solid object, isolated on a plain background: no ground plane, no base, no pedestal, no cast shadow, no text.",
+    "negative_prompt": "ground plane, base, pedestal, grass, floor, sand, water, cast shadow, scenery, background, text, watermark, logo, people, animals, humans, glossy, metallic, photorealistic",
+    "state": "success",
+    "task_id": "01a2660a-8610-7a10-afcb-57870e749b94",
+    "model_id": "01a2660b-bb77-7140-a3c8-6cce468ad94f",
+    "export": {
+      "tool": "tripo_export_model",
+      "format": "glb",
+      "task_id": "01a2660d-0c43-755b-99e5-0cba2d27a362",
+      "export_id": "01a2660d-1ab6-7e98-87b4-b87649e4ad53",
+      "file_name": "frost_snowman.glb"
+    },
+    "raw_mesh_sha256": "d257fed2991bb58bac6ef6ef416c8024fe6fd3e49a8ce0a41f61820c47a31c77",
+    "raw_mesh_bytes": 530964,
+    "_note": "One text-to-3D task and one export per model, no silent re-runs. The raw download is the signed Tripo export; it stays outside the repository.",
+    "terms": "The model was generated on a personal Tripo Studio account. No open-source licence is granted by AuraGo for it; the Tripo Studio terms of that account apply."
+  },
+  "processing": {
+    "script": "assets/minigolf/models/build.py",
+    "roster": "assets/minigolf/models/models.json"
+  }
+}

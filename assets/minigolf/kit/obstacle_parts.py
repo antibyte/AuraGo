@@ -6,8 +6,9 @@ cylinder or ball of exactly the collision extents, and everything else (relief, 
 those extents, bevels included. The object gets the pose the physics has at time 0 (``obstaclePose(spec, 0)``), so the
 node origin is the body origin and the scene can move it with the physics pose.
 
-* pendulum, pirate: an iron anchor weight (plate with a raised gold anchor) on a chain; temple: a log on two lianas
-* boulder (temple): a carved stone ball; radar arm (moon): hub, striped arm and two glowing panels
+* pendulum, pirate: an iron anchor weight (plate with a raised gold anchor) on a chain; temple: a log on two lianas;
+  volcano: a lava bomb on a chain; frost: an ice ball on a chain
+* boulder (temple): a carved stone ball; frost: a packed snowball; radar arm (moon): hub, striped arm and two glowing panels
 * ``obstacle_gates``: the gate panels (pirate hoist gate, temple stone door, moon blast door) and the static frames
 
 Moving nodes get plain vertex colours (no ambient occlusion bake, they move), so their meshes are not densified. The static
@@ -157,8 +158,50 @@ def _lava_bomb(p, built):
     _chain(p, chain["center"][2] - chain["half"][2], chain["center"][2] + chain["half"][2])
 
 
+def _ice_ball(p, built):
+    """Frost pendulum: an ice ball with frost cracks on a chain (the ball is exactly the collision sphere)."""
+    core, chain = _part(built, "core")[0], _part(built, "chain")[0]
+    radius = core["radius"]
+    sphere = shapes.ico_sphere("ice-ball", radius, 4)
+    pal = p.pal
+    dark, light, rime = pal.c("ice_deep"), pal.c("ice_light"), pal.c("snow_light")
+    off = Vector((2.3, 1.1, -4.2))
+
+    def paint(x, y, z):
+        v = Vector((x, y, z))
+        c = mix(dark, light, 0.5 + 0.4 * noise.noise(v * (2.0 / radius) + off))
+        crack = abs(noise.noise(v * (3.2 / radius) + off * 1.7))
+        return mix(c, rime, min(0.8, max(0.0, 0.14 - crack) * 8.0))
+
+    shapes.smooth_by_angle(sphere.data, 60.0)
+    p.add(sphere, "matte", "ice", finish=False, fn=paint, ao=0.6)
+    _chain(p, chain["center"][2] - chain["half"][2], chain["center"][2] + chain["half"][2])
+
+
+def _snowball(p, built):
+    """Frost boulder: a packed snowball with a crusted shell and a few ice chips (the ball is the collision sphere)."""
+    stone = built["parts"][0]
+    radius = stone["radius"]
+    sphere = shapes.ico_sphere("snowball", radius, 4)
+    off = Vector((4.7, 2.3, -1.9))
+    for v in sphere.data.vertices:
+        d = max(0.0, noise.noise(v.co * (2.6 / radius) + off)) * 0.08 * radius
+        v.co *= 1.0 - d / radius                       # only inwards: the sphere of the collider stays the envelope
+    pal = p.pal
+    deep, light, ice = pal.c("snow_dark"), pal.c("snow_light"), pal.c("ice")
+
+    def paint(x, y, z):
+        v = Vector((x, y, z))
+        c = mix(deep, light, 0.5 + 0.45 * noise.noise(v * (2.4 / radius) + off))
+        crack = abs(noise.noise(v * (3.6 / radius) + off * 1.7))
+        return mix(c, ice, min(0.7, max(0.0, 0.13 - crack) * 7.0))
+
+    shapes.smooth_by_angle(sphere.data, 60.0)
+    p.add(sphere, "matte", "snow", finish=False, fn=paint, ao=0.6)
+
+
 BUILDERS = {("pirate", "rotate"): _anchor_weight, ("temple", "rotate"): _log, ("temple", "boulder"): _boulder, ("moon", "spin"): _radar,
-            ("volcano", "rotate"): _lava_bomb}
+            ("volcano", "rotate"): _lava_bomb, ("frost", "rotate"): _ice_ball, ("frost", "boulder"): _snowball}
 
 
 def build(ctx, built):

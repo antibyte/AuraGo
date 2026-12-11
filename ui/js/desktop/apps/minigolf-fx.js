@@ -311,6 +311,9 @@ export function createFx(parent, initialLook) {
         } else if (fx.ambient === 'embers') {
             // Glowing embers rise from the lava sea around and under the island.
             glow.emit(cx + between(-hx * .9, hx * .9), ctx.waterLevel + between(.05, .5), cz + between(-hz * .9, hz * .9), between(-.2, .2), between(.4, 1.2), between(-.2, .2), fx.ambientColor, between(.04, .07), between(1.6, 3.2), -.12, .3);
+        } else if (fx.ambient === 'snow') {
+            // Slow flakes drift down over the whole island; the weather streaks add the denser snowfall.
+            soft.emit(cx + between(-hx * .95, hx * .95), ctx.groundY + between(2.5, 7), cz + between(-hz * .95, hz * .95), between(-.25, .25), between(-.9, -.4), between(-.25, .25), fx.ambientColor, between(.05, .09), between(3.5, 6), 0, .1, 0, .55);
         } else {
             soft.emit(cx + between(-hx * .85, hx * .85), ctx.groundY + between(-.3, 2), cz + between(-hz * .85, hz * .85), between(-.05, .05), between(0, .05), between(-.05, .05), fx.ambientColor, .12, 3, 0, 0, 0, .25);
         }

@@ -9,7 +9,7 @@ provenance. The humans' guide is [`README.md`](README.md).
 - Authoring: this directory. `models.json` is the roster (kit prop, triangle budget, material, AO
   weight, rotation); `build.py` imports the raw Tripo model, fits it to the kit prop, bakes it and
   exports the GLB. Each model has `<id>/generation.json`.
-- Runtime payload: `ui/3d/minigolf/models-v1/` (fifteen GLBs, `manifest.json`, `NOTICE.txt`). Its contract
+- Runtime payload: `ui/3d/minigolf/models-v1/` (twenty-three GLBs, `manifest.json`, `NOTICE.txt`). Its contract
   is [`ui/3d/minigolf/models-v1/AGENTS.md`](../../../ui/3d/minigolf/models-v1/AGENTS.md).
   The GLBs and the manifest are written only by `build.py`; the notice is maintained by hand.
 - Runtime owner: `ui/js/desktop/apps/minigolf-models.js`. Do not change the runtime from this directory.

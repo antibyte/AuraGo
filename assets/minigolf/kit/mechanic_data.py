@@ -33,11 +33,12 @@ from .track import BALL_RADIUS
 
 ID = re.compile(r"^[a-z][a-z0-9-]{0,31}$")
 WALL_SURFACE = obstacle_data.WALL_SURFACE
-BUMPER = {"pirate": (0.30, 0.52), "temple": (0.30, 0.50), "moon": (0.26, 0.62), "volcano": (0.30, 0.54)}
+BUMPER = {"pirate": (0.30, 0.52), "temple": (0.30, 0.50), "moon": (0.26, 0.62), "volcano": (0.30, 0.54),
+          "frost": (0.30, 0.50)}
 KICK, BOOST, TELEPORT_RADIUS, MIN_SPEED, CANNON_RADIUS = 5.0, (1.4, 1.0, 9.0), 0.45, 2.0, 0.45
 WORLD_KINDS = {"pirate": ("bumper", "teleport", "cannon"), "temple": ("bumper", "teleport"), "moon": ("bumper", "boost", "teleport"),
-               "volcano": ("bumper", "boost", "teleport")}
-TELEPORT_RESERVE = {"volcano": 1.9}      # worlds whose teleporter art stands over the lane (a basalt arch outside the rails)
+               "volcano": ("bumper", "boost", "teleport"), "frost": ("bumper", "boost", "teleport")}
+TELEPORT_RESERVE = {"volcano": 1.9, "frost": 1.9}      # worlds whose teleporter art stands over the lane (a basalt arch or an ice gate outside the rails)
 PLACE = {"id", "kind", "at", "anchor", "offset", "heading", "z"}
 KEYS = {"bumper": {"radius", "height", "kick", "surface"}, "boost": {"length", "width", "speed"},
         "teleport": {"radius", "exit", "exit_heading", "min_speed"},

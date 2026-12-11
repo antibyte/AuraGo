@@ -7,11 +7,11 @@ over this package (`--out DIR`, `--only kits,courses,previews|all`, `--course N`
 `--worlds W`, `--save-blend`; `--set p3` is accepted for old command lines and is the only
 course set). The package builds:
 
-- per-world prop kits (`props-<look>.glb`, one per world of `WORLD_ORDER`: `pirate`, `temple`, `moon`, `volcano`),
+- per-world prop kits (`props-<look>.glb`, one per world of `WORLD_ORDER`: `pirate`, `temple`, `moon`, `volcano`, `frost`),
 - the courses of `course_data_<world>.py` through the track kit and `courses.py`
   (`course-NN.glb`, manifest version 2, see "Course pipeline (P3)"),
 - the menu previews (`--only previews`): the dressed showcase course of each world, rendered with
-  Cycles (`previews.COURSES`: `pirate-04`, `temple-09`, `moon-18`, `volcano-21`, camera fitted to the playable area).
+  Cycles (`previews.COURSES`: `pirate-04`, `temple-09`, `moon-18`, `volcano-21`, `frost-29`, camera fitted to the playable area).
 
 `worlds.py` is the world table: `WORLDS`, the active `WORLD_ORDER`, `COURSES_PER_WORLD` (6),
 the terrain kind of every world (`TERRAIN`: `lagoon`, `jungle`, `void`, `lava`, `ice`) and the
@@ -233,10 +233,10 @@ of the P3 courses; `courses.py` (see "Course pipeline (P3)") drives them for `ge
 ### Course pipeline (P3)
 
 `generate.py [--out DIR]` calls `courses.build_course(number, data, world, out, keep_scene)` for every course
-of `course_data_pirate|temple|moon|volcano.py` (plain literal lists `COURSES`; the shape is documented in `layout` and
+of `course_data_pirate|temple|moon|volcano|frost.py` (plain literal lists `COURSES`; the shape is documented in `layout` and
 `course_data_pirate`; `--course N` rebuilds and patches one entry of `DIR/manifest.json`, a missing manifest is
 created, a partial course set is allowed: the asset and course tests take `AURAGO_MINIGOLF_PARTIAL=1`). Each
-world module holds the six courses of its world (pirate 1-6, temple 7-12, moon 13-18, volcano 19-24); a course is built, tuned and
+world module holds the six courses of its world (pirate 1-6, temple 7-12, moon 13-18, volcano 19-24, frost 25-30); a course is built, tuned and
 reviewed with `--course N` (Course data tips below). `courses.build_scene` does the building and dressing up to the
 bake (the previews render that scene), `build_course` exports and describes it. The steps:
 
@@ -271,7 +271,7 @@ bake (the previews render that scene), `build_course` exports and describes it. 
   for every placement (corridors, rim share, hero at least 0.9) and fails the build.
 - Manifest entry (`course_entry.py`, contract V2): `bounds` = island outline box + 1.5 m in x/z, y from
   `min(water - 0.4, lowest floor - 4)` (moon: second only) to the highest floor or cannon arc + 6; `water` = sea slab
-  (pirate, temple, volcano), ponds and, outside the moon, gap volumes. `mechanics`, `obstacles` and `cycle` are passed through
+  (pirate, temple, volcano, frost), ponds and, outside the moon, gap volumes. `mechanics`, `obstacles` and `cycle` are passed through
   from the data. Budgets are enforced by `courses.check_budget` from `worlds.BUDGETS[look]`: the three shipped worlds
   keep 1.25 MiB, 36,000 triangles and 32 mesh nodes, later worlds get 1.5 MiB, 44,000 triangles and 40 mesh nodes.
 - Structures (supports, bridges, tunnels, ponds, trench walls) are described in "Structures (P3)", the mechanic and
@@ -510,7 +510,7 @@ Blender: `mech_util`, `mechanic_parts` (bumper, boost), `mechanic_portals` (tele
 - Probes: `blender --background --factory-startup --python assets/minigolf/kit/probe.py -- --out <scratch> --world all`
   renders the probes of every world (about 2.5 minutes each on 16 cores at 128 samples) and
   prints per-prop and scene triangle counts, bake and render times and the
-  `scene_hash`. Options: `--world pirate|temple|moon|volcano|all`, `--samples N`, `--quick`,
+  `scene_hash`. Options: `--world pirate|temple|moon|volcano|frost|all`, `--samples N`, `--quick`,
   `--prop world:name`, `--view az,el,k`, `--webp-dir`, `--no-webp`, `--save-blend`,
   `--no-render`. `--no-render` rebuilds and bakes only; run it twice and compare
   `scene_hash`.

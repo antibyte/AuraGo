@@ -21,12 +21,13 @@ import os
 
 import bpy
 
-from . import basic_parts, build_track, course_data_moon, course_data_pirate, course_data_temple, course_data_volcano, cup_parts, export, layout, mechanic_data, mechanic_parts
+from . import basic_parts, build_track, course_data_frost, course_data_moon, course_data_pirate, course_data_temple, course_data_volcano, cup_parts, export, layout, mechanic_data, mechanic_parts
 from . import course_entry, worlds
 from .course_entry import entry as manifest_entry
 from .dress import Dresser
 
-WORLD_DATA = {"pirate": course_data_pirate, "temple": course_data_temple, "moon": course_data_moon, "volcano": course_data_volcano}
+WORLD_DATA = {"pirate": course_data_pirate, "temple": course_data_temple, "moon": course_data_moon,
+              "volcano": course_data_volcano, "frost": course_data_frost}
 
 
 def all_courses():

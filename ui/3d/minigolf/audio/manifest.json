@@ -95,6 +95,9 @@
     ],
     "win.volcano": [
       "sfx/win-volcano-1.ogg"
+    ],
+    "win.frost": [
+      "sfx/win-frost-1.ogg"
     ]
   },
   "music": [
@@ -132,6 +135,13 @@
       "title": "Ember Caldera",
       "author": "YuE2 Studio (local generation)",
       "seconds": 87.3
+    },
+    {
+      "id": "frost",
+      "file": "music/frost.ogg",
+      "title": "Glacier Crown",
+      "author": "YuE2 Studio (local generation)",
+      "seconds": 115.309
     }
   ],
   "files": [
@@ -577,6 +587,15 @@
       "license": "CC0-1.0"
     },
     {
+      "path": "sfx/win-frost-1.ogg",
+      "bytes": 14469,
+      "sha256": "cb8c018cc915e07852ab9a74a11666c0c5fc3164a005a1f9c11ac81a0e6d5d11",
+      "seconds": 1.375,
+      "source": "kenney-jingles",
+      "member": "Audio/Steel jingles/jingles_STEEL01.ogg",
+      "license": "CC0-1.0"
+    },
+    {
       "path": "music/menu.ogg",
       "bytes": 300688,
       "sha256": "232e6a09214a765992c98f4e4353bdee8044e34545c579889504371225f97f4f",
@@ -619,6 +638,15 @@
       "seconds": 87.3,
       "source": "yue2-volcano",
       "member": "volcano.flac",
+      "license": "unverified"
+    },
+    {
+      "path": "music/frost.ogg",
+      "bytes": 1054582,
+      "sha256": "ad2380e302a20201606dc372b89112d3fea3b8050428d0091bc010dcd9e9cf77",
+      "seconds": 115.309,
+      "source": "yue2-frost",
+      "member": "frost.flac",
       "license": "unverified"
     }
   ],
@@ -763,6 +791,16 @@
       "file": "volcano.flac",
       "bytes": 15137377,
       "sha256": "f4ba144d7fd5925f683a15b054177769acb617e0d4d56dcfe79143c2d89f7375",
+      "license": "unverified"
+    },
+    {
+      "id": "yue2-frost",
+      "title": "Glacier Crown",
+      "author": "YuE2 Studio (local generation)",
+      "origin": "YuE2 Studio (local generation)",
+      "file": "frost.flac",
+      "bytes": 21288878,
+      "sha256": "e583b5fc766bf554061518709378cf52b901e8f091e0cafef28d5502ed3c8796",
       "license": "unverified"
     }
   ]

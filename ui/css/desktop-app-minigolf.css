@@ -5,6 +5,7 @@
 .mg-app[data-world=temple],.mg-app [data-world=temple]{--mg-accent:#d6a03c;--mg-accent-2:#4f9a54;--mg-accent-ink:#2a1a03}
 .mg-app[data-world=moon],.mg-app [data-world=moon]{--mg-accent:#a66bff;--mg-accent-2:#46dcff;--mg-accent-ink:#150530}
 .mg-app[data-world=volcano],.mg-app [data-world=volcano]{--mg-accent:#ff6a2a;--mg-accent-2:#ffc94a;--mg-accent-ink:#2b0d03}
+.mg-app[data-world=frost],.mg-app [data-world=frost]{--mg-accent:#5fb8e8;--mg-accent-2:#e8f6ff;--mg-accent-ink:#06202e}
 
 /* 2 Base */
 p.mg-loading{padding:24px}
@@ -46,11 +47,12 @@ p.mg-loading{padding:24px}
 .mg-progress-track li{--mg-world:var(--mg-accent);flex:1;height:5px;border-radius:3px;background:color-mix(in srgb,var(--mg-world) 30%,transparent)}
 .mg-progress-track li[data-state=done]{background:var(--mg-world)}
 .mg-progress-track li[data-state=current]{background:var(--mg-world);box-shadow:0 0 0 1px var(--mg-world);animation:mg-pulse 1.6s ease-in-out infinite}
-/* The menu brand bar and the round progress carry the world colours: Pirate Bay, Jungle Temple, Moon Station, Ember Caldera. */
+/* The menu brand bar and the round progress carry the world colours: Pirate Bay, Jungle Temple, Moon Station, Ember Caldera, Glacier Crown. */
 .mg-brand-bar i[data-world=pirate],.mg-progress-track li[data-world=pirate]{--mg-world:#12b3ad}
 .mg-brand-bar i[data-world=temple],.mg-progress-track li[data-world=temple]{--mg-world:#d6a03c}
 .mg-brand-bar i[data-world=moon],.mg-progress-track li[data-world=moon]{--mg-world:#a66bff}
 .mg-brand-bar i[data-world=volcano],.mg-progress-track li[data-world=volcano]{--mg-world:#ff6a2a}
+.mg-brand-bar i[data-world=frost],.mg-progress-track li[data-world=frost]{--mg-world:#5fb8e8}
 .mg-topbar-actions{display:flex;gap:6px}
 .mg-app .mg-top-button{min-width:40px;min-height:40px;border-color:transparent;background:transparent}
 .mg-app .mg-top-button:is(:hover,:focus-visible):not(:disabled){background:var(--mg-control-hover)}
@@ -185,6 +187,7 @@ p.mg-loading{padding:24px}
 .mg-app[data-world=temple] .mg-map{--mg-map-grass:#3f9a63;--mg-map-sand:#d9c58a;--mg-map-wall:#7d6a4a;--mg-map-water:#3f8fa8}
 .mg-app[data-world=moon] .mg-map{--mg-map-grass:#4254b8;--mg-map-sand:#7a7fa6;--mg-map-wall:#c9cde6;--mg-map-water:#141833;--mg-map-tee:#ffffff;--mg-map-cup:#0d1020}
 .mg-app[data-world=volcano] .mg-map{--mg-map-grass:#6b625c;--mg-map-sand:#8a7868;--mg-map-wall:#5a4a44;--mg-map-water:#ff7a1c}
+.mg-app[data-world=frost] .mg-map{--mg-map-grass:#e8f2fa;--mg-map-sand:#f4fbff;--mg-map-wall:#b8c8d6;--mg-map-water:#7fc8f0}
 .mg-map-frame{position:relative;width:140px;height:140px;overflow:hidden;border-radius:var(--mg-radius);box-shadow:var(--mg-elev-1)}
 .mg-map-frame canvas{position:absolute;inset:0;width:100%;height:100%}
 .mg-map[data-visible=false] .mg-map-frame{display:none}

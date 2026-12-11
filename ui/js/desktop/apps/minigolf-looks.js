@@ -5,7 +5,7 @@ const deepFreeze = value => {
     return value;
 };
 
-export const LOOK_IDS = Object.freeze(['pirate', 'temple', 'moon', 'volcano']);
+export const LOOK_IDS = Object.freeze(['pirate', 'temple', 'moon', 'volcano', 'frost']);
 
 // The world id of a manifest v2 course is its look. A course of an unknown world is a broken
 // manifest entry: throw, so the hole fails visibly instead of being drawn in the wrong world.
@@ -68,6 +68,20 @@ export const LOOKS = deepFreeze({
         grade: { contrast: 1.05, saturation: 1.06, vignette: .14 },
         water: { mode: 'lava', shallow: 0xff7a1c, deep: 0x7a1206, foam: 0xffe08a, level: -1.15 },
         fx: { grass: 0x6b625c, sand: 0x8a7868, wood: 0x8a5a3a, stone: 0x8f8a86, wall: 'dust', splash: 0xff8a2a, ambient: 'embers', ambientColor: 0xffb347, gold: 0xffc94a, confetti: [0xff6a2a, 0xffc94a, 0xffe9a8, 0x8a2a12, 0x4a3a34] }
+    },
+    // A glacier island under a pale winter sky; the ice water is milky and a cold rim light keeps the far side readable.
+    frost: {
+        exposure: 1.0,
+        background: 0xcfe3f2,
+        sky: { zenith: 0x6f9fd0, horizon: 0xdcebf7, below: 0x9fc4de, sun: 0xfff4dc, clouds: .55, cloudColor: 0xffffff, haze: .35, silhouette: .7, silhouetteColor: 0x5d7f9f, stars: 0, earth: false },
+        fog: { color: 0xd5e6f2, density: .010 },
+        sun: { color: 0xfff1d6, intensity: 2.1, direction: [-.45, .72, .52] },
+        rim: { color: 0x9fd8ff, intensity: .5, direction: [.62, .3, -.72] },
+        environment: .75,
+        bloom: { strength: .28, radius: .5, threshold: .82 },
+        grade: { contrast: 1.03, saturation: 1.04, vignette: .1 },
+        water: { mode: 'ice', shallow: 0x9fdcff, deep: 0x2f6f9f, foam: 0xffffff, level: -1.15 },
+        fx: { grass: 0xe8f2fa, sand: 0xf4fbff, wood: 0x9a7a5a, stone: 0xb8c8d6, wall: 'dust', splash: 0xd8f1ff, ambient: 'snow', ambientColor: 0xffffff, gold: 0x9fe8ff, confetti: [0x9fdcff, 0xffffff, 0x4f9fe0, 0xffd27a, 0xe8f2fa] }
     }
 });
 

@@ -152,6 +152,86 @@
       "kind": "matte",
       "ao": 0.6,
       "yaw": 0
+    },
+    {
+      "id": "frost-glacier",
+      "look": "frost",
+      "prop": "glacier",
+      "raw": "frost_glacier.glb",
+      "triangles": 2500,
+      "kind": "matte",
+      "ao": 0.7,
+      "yaw": 0
+    },
+    {
+      "id": "frost-icicle",
+      "look": "frost",
+      "prop": "icicle",
+      "raw": "frost_icicle.glb",
+      "triangles": 2500,
+      "kind": "matte",
+      "ao": 0.7,
+      "yaw": 0
+    },
+    {
+      "id": "frost-icecrystal",
+      "look": "frost",
+      "prop": "icecrystal",
+      "raw": "frost_icecrystal.glb",
+      "triangles": 2500,
+      "kind": "matte",
+      "ao": 0.7,
+      "yaw": 0
+    },
+    {
+      "id": "frost-pine",
+      "look": "frost",
+      "prop": "pine",
+      "raw": "frost_pine.glb",
+      "triangles": 2500,
+      "kind": "matte",
+      "ao": 0.7,
+      "yaw": 0
+    },
+    {
+      "id": "frost-icearch",
+      "look": "frost",
+      "prop": "icearch",
+      "raw": "frost_icearch.glb",
+      "triangles": 2500,
+      "kind": "matte",
+      "ao": 0.7,
+      "yaw": 90
+    },
+    {
+      "id": "frost-igloo",
+      "look": "frost",
+      "prop": "igloo",
+      "raw": "frost_igloo.glb",
+      "triangles": 2500,
+      "kind": "matte",
+      "ao": 0.7,
+      "yaw": -90
+    },
+    {
+      "id": "frost-snowman",
+      "look": "frost",
+      "prop": "snowman",
+      "raw": "frost_snowman.glb",
+      "triangles": 2500,
+      "kind": "matte",
+      "ao": 0.7,
+      "yaw": -90
+    },
+    {
+      "id": "frost-frozenrock",
+      "look": "frost",
+      "prop": "frozenrock",
+      "raw": "frost_frozenrock.glb",
+      "triangles": 2500,
+      "kind": "matte",
+      "ao": 0.7,
+      "yaw": 0
     }
   ]
 }

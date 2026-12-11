@@ -30,18 +30,18 @@ import math
 from .mechanic_floor import blender, rounded, runtime
 from .track import LANE_WIDTH, WALL_THICKNESS
 
-WALL_SURFACE = {"pirate": "wood", "temple": "stone", "moon": "metal", "volcano": "stone"}
+WALL_SURFACE = {"pirate": "wood", "temple": "stone", "moon": "metal", "volcano": "stone", "frost": "stone"}
 SURFACES = ("grass", "sand", "wood", "stone", "metal")
 SINK = 0.02              # gates and arms reach this far into the floor
 POLE = 0.04              # half width of the thin pendulum rods (chain, lianas)
-GATE_THICK = {"pirate": 0.08, "temple": 0.14, "moon": 0.07, "volcano": 0.13}      # half thickness of the panel
+GATE_THICK = {"pirate": 0.08, "temple": 0.14, "moon": 0.07, "volcano": 0.13, "frost": 0.12}      # half thickness of the panel
 GATE_WIDTH = LANE_WIDTH + 2 * WALL_THICKNESS
 POST = 0.13              # half width of a gate post
 ANCHOR_WEIGHT = (0.28, 0.20, 0.30)      # half extents of the pirate weight (along axis, swing direction, height)
 LOG = (0.20, 0.62)                      # temple log: radius, half length
 BOMB = 0.27                             # volcano lava bomb: radius
 KINDS = {"pirate": ("rotate", "gate", "slide"), "temple": ("rotate", "gate", "slide", "boulder"), "moon": ("gate", "slide", "spin"),
-         "volcano": ("rotate", "gate", "slide")}
+         "volcano": ("rotate", "gate", "slide"), "frost": ("rotate", "gate", "slide", "boulder")}
 KEYS = {"id", "kind", "at", "anchor", "offset", "heading", "z", "speed", "period", "phase", "surface", "sharp", "amplitude",
         "length", "swing", "clearance", "span", "travel", "width", "height", "radius", "move"}
 
@@ -161,6 +161,11 @@ def _pendulum(world, item, x, y, z, heading, where):
         parts = [ball("core", (0, 0, -length), radius),
                  box("chain", (0, 0, -(length - radius) / 2), (POLE, POLE, (length - radius) / 2))]
         low = radius
+    elif world == "frost":
+        radius = BOMB
+        parts = [ball("core", (0, 0, -length), radius),
+                 box("chain", (0, 0, -(length - radius) / 2), (POLE, POLE, (length - radius) / 2))]
+        low = radius
     else:
         raise ValueError("%s: the %s world has no pendulum" % (where, world))
     pivot_z = z + clearance + low + length
@@ -194,8 +199,8 @@ def _slide(world, item, x, y, z, heading, where):
 
 
 def _boulder(world, item, x, y, z, heading, where):
-    if world != "temple":
-        raise ValueError("%s: only the temple has a boulder" % where)
+    if world not in ("temple", "frost"):
+        raise ValueError("%s: only the temple and the frost world have a boulder" % where)
     radius = _num(item, "radius", 0.5, 0.25, 0.9, where)
     direction = heading + math.pi / 2 if item.get("move", "across") == "across" else heading
     return {"origin": (x, y, z + radius), "body_heading": None, "axis": [math.cos(direction), 0.0, -math.sin(direction)],

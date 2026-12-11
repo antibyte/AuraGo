@@ -13,13 +13,13 @@ import { createSceneWeather, flagFly, windFlags } from '../ui/js/desktop/apps/mi
 const close = (actual, expected, message, eps = 1e-6) => expected.forEach((value, i) => assert.ok(Math.abs(actual[i] - value) <= eps, `${message}[${i}]: ${actual[i]} != ${value}`));
 
 // Every look carries the data the renderer reads.
-assert.deepEqual(LOOK_IDS, ['pirate', 'temple', 'moon', 'volcano']);
+assert.deepEqual(LOOK_IDS, ['pirate', 'temple', 'moon', 'volcano', 'frost']);
 for (const id of LOOK_IDS) {
     const look = LOOKS[id];
     for (const key of ['exposure', 'background', 'sky', 'sun', 'environment', 'bloom', 'water', 'fx']) assert.ok(look[key] !== undefined, `${id}.${key}`);
     assert.equal(look.sun.direction.length, 3, `${id} sun direction`);
     assert.ok(look.fx.confetti.length >= 4, `${id} confetti colours`);
-    assert.ok(['lagoon', 'jungle', 'void', 'lava'].includes(look.water.mode), `${id} water mode`);
+    assert.ok(['lagoon', 'jungle', 'void', 'lava', 'ice'].includes(look.water.mode), `${id} water mode`);
 }
 function validateGrades() {
     for (const id of LOOK_IDS) {
@@ -229,10 +229,10 @@ close(look, target, 'ends on the overview target');
 // ---- Weather and time of day (Pirate Bay, Jungle Temple) ----
 // Pure data and maths: the same seed and hole give every player the same sky, wetness and puddles.
 {
-    assert.deepEqual(WEATHER_WORLDS, ['pirate', 'temple', 'volcano']);
+    assert.deepEqual(WEATHER_WORLDS, ['pirate', 'temple', 'volcano', 'frost']);
     assert.deepEqual(WEATHER_KINDS, ['clear', 'cloudy', 'rain', 'storm']);
     assert.equal(MAX_PUDDLES, 24);
-    assert.equal(isWeatherWorld('pirate') && isWeatherWorld('temple') && isWeatherWorld('volcano'), true);
+    assert.equal(isWeatherWorld('pirate') && isWeatherWorld('temple') && isWeatherWorld('volcano') && isWeatherWorld('frost'), true);
     assert.equal(isWeatherWorld('moon') || isWeatherWorld('garden') || isWeatherWorld(undefined), false);
     assert.equal(normalizeSeed(123456789), 123456789);
     assert.equal(normalizeSeed(-1), 4294967295, 'seeds wrap to unsigned 32 bit');
@@ -340,6 +340,20 @@ close(look, target, 'ends on the overview target');
     }
     assert.equal(weatherCondition(seed, 0).ash, false);
     assert.equal(weatherCondition(seed, 0, 'moon').ash, false);
+    // A frost hole gets the same sky, but snow never wets the lane and never leaves puddles.
+    for (let s = 1; s <= 200; s++) {
+        const dry = weatherCondition(s * 7919, s % 12), snow = weatherCondition(s * 7919, s % 12, 'frost');
+        assert.equal(snow.snow, true);
+        assert.equal(snow.ash, false);
+        assert.equal(snow.wetness, 0, 'snow keeps the lane dry');
+        assert.equal(snow.puddles, 0, 'snow leaves no puddles');
+        assert.equal(snow.kind, dry.kind);
+        assert.equal(snow.hour, dry.hour);
+        assert.equal(snow.intensity, dry.intensity);
+        assert.deepEqual(puddleSpecs(lane, snow), [], 'no puddle candidates on a frost hole');
+    }
+    assert.equal(weatherCondition(seed, 0).snow, false);
+    assert.equal(weatherCondition(seed, 0, 'volcano').snow, false);
     for (const spec of specs.slice(0, layout.count)) assert.ok(spec.r >= 0.28, 'the kept candidates are the first ones');
 
     // The derived look keeps the shape of LOOKS, never adds star points and hands the light over without a jump.
@@ -404,6 +418,9 @@ close(look, target, 'ends on the overview target');
     assert.equal(weatherLine({ ...rain, ash: true }, 0, echo), 'weather_ash · 14:30', 'ash replaces rain on a volcano hole');
     assert.equal(weatherLine({ ...rain, kind: 'storm', ash: true }, 0, echo), 'weather_ash_storm · 14:30');
     assert.equal(weatherLine({ ...rain, kind: 'cloudy', ash: true }, 0, echo), 'weather_cloudy · 14:30', 'a dry sky keeps its name');
+    assert.equal(weatherLine({ ...rain, snow: true }, 0, echo), 'weather_snow · 14:30', 'snow replaces rain on a frost hole');
+    assert.equal(weatherLine({ ...rain, kind: 'storm', snow: true }, 0, echo), 'weather_blizzard · 14:30');
+    assert.equal(weatherLine({ ...rain, kind: 'cloudy', snow: true }, 0, echo), 'weather_cloudy · 14:30', 'a dry sky keeps its name');
     assert.equal(weatherLine(null, 3, echo), '');
 
     // The wind in the flags: the cloth turns downwind at a limited rate, at once under reduced motion.
@@ -480,14 +497,19 @@ close(look, target, 'ends on the overview target');
     const state = { golfTime: { value: 0 }, golfMotion: { value: 1 } };
     const waterOf = look => createWater(look, tierConfig('medium'), state, 60, null);
     const open = look => waterOf(look).group.getObjectByName('water-open');
-    assert.ok(open(LOOKS.pirate) && open(LOOKS.volcano), 'lagoon and lava draw the open sea');
+    assert.ok(open(LOOKS.pirate) && open(LOOKS.volcano) && open(LOOKS.frost), 'lagoon, lava and ice draw the open sea');
     assert.equal(open(LOOKS.volcano).material.uniforms.uLava.value, 1, 'the lava look switches the crust on');
     assert.equal(open(LOOKS.pirate).material.uniforms.uLava.value, 0);
+    assert.equal(open(LOOKS.frost).material.uniforms.uIce.value, 1, 'the ice look switches the frost plates on');
+    assert.equal(open(LOOKS.pirate).material.uniforms.uIce.value, 0);
     assert.equal(waterOf(LOOKS.moon).group.children.length, 0, 'the void look has no water');
     const lava = waterOf(LOOKS.volcano);
     lava.setLook({ ...LOOKS.volcano, water: { ...LOOKS.volcano.water, mode: 'lagoon' } });
     assert.equal(lava.group.getObjectByName('water-open').material.uniforms.uLava.value, 0, 'setLook follows the mode');
-    for (const look of [LOOKS.pirate, LOOKS.volcano]) waterOf(look).dispose();
+    const ice = waterOf(LOOKS.frost);
+    ice.setLook({ ...LOOKS.frost, water: { ...LOOKS.frost.water, mode: 'lagoon' } });
+    assert.equal(ice.group.getObjectByName('water-open').material.uniforms.uIce.value, 0, 'setLook follows the mode');
+    for (const look of [LOOKS.pirate, LOOKS.volcano, LOOKS.frost]) waterOf(look).dispose();
 
     // The splash of a liquid follows its mode; the void look puffs dust.
     const scene = new THREE.Scene();
@@ -504,6 +526,9 @@ close(look, target, 'ends on the overview target');
     const lavaFx = particles(LOOKS.volcano, 'water');
     assert.ok(lavaFx.ambient > 0, 'embers rise on the volcano');
     assert.ok(lavaFx.splash >= 26, `lava throws glowing blobs (${lavaFx.splash})`);
+    const snowFx = particles(LOOKS.frost, 'water');
+    assert.ok(snowFx.ambient > 0, 'snowflakes fall on the frost world');
+    assert.ok(snowFx.splash >= 26, `ice throws bright shards (${snowFx.splash})`);
     assert.ok(particles(LOOKS.pirate, 'water').splash >= 26, 'the lagoon keeps its splash');
     assert.ok(particles(LOOKS.moon, 'water').splash >= 26, 'the void look puffs dust');
     assert.equal(scene.children.length, 0, 'dispose removes every effect node');

@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "model": "frost-icecrystal",
+  "date": "2026-12-11",
+  "tripo": {
+    "tool": "tripo_text_to_model",
+    "family": "hd",
+    "model_version": "v3.5-20261108",
+    "quad": false,
+    "face_limit": 2500,
+    "texture": true,
+    "texture_quality": "standard",
+    "pbr": false,
+    "prompt_text": "A cluster of pale blue ice crystals: five or six chunky faceted crystal shards of different heights growing from a small rounded ice base. Stylized chunky toy-like game prop for a family minigolf diorama. Smooth clean surfaces, flat matte hand-painted colours, no gloss. One single closed solid object, isolated on a plain background: no ground plane, no base, no pedestal, no cast shadow, no text.",
+    "negative_prompt": "ground plane, base, pedestal, grass, floor, sand, water, cast shadow, scenery, background, text, watermark, logo, people, animals, humans, glossy, metallic, photorealistic",
+    "state": "success",
+    "task_id": "01a265fb-2370-77db-946b-8f8b0fd5adaf",
+    "model_id": "01a265fc-9625-763f-8c56-2224bdd4e23b",
+    "export": {
+      "tool": "tripo_export_model",
+      "format": "glb",
+      "task_id": "01a265fd-009b-79a4-87c3-91b75c5da408",
+      "export_id": "01a265fd-6da5-769a-b22f-0303d5b52b71",
+      "file_name": "frost_icecrystal.glb"
+    },
+    "raw_mesh_sha256": "78b5f96dd0946429970a2af7879e611906a48eb045e25d4d9d81df8c45b694c7",
+    "raw_mesh_bytes": 622692,
+    "_note": "One text-to-3D task and one export per model, no silent re-runs. The raw download is the signed Tripo export; it stays outside the repository.",
+    "terms": "The model was generated on a personal Tripo Studio account. No open-source licence is granted by AuraGo for it; the Tripo Studio terms of that account apply."
+  },
+  "processing": {
+    "script": "assets/minigolf/models/build.py",
+    "roster": "assets/minigolf/models/models.json"
+  }
+}

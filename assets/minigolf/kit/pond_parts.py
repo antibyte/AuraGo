@@ -21,7 +21,7 @@ CELL = 0.4
 GROW = 0.45
 DEPTH_SPAN = 0.9
 TONES = {"pirate": ("lagoon_shore", "lagoon_mid", "lagoon_deep"), "temple": ("water_light", "water", "water_deep"),
-         "volcano": ("lava_light", "lava", "lava_deep")}
+         "volcano": ("lava_light", "lava", "lava_deep"), "frost": ("ice_light", "ice", "ice_deep")}
 
 
 def _inside(polygon, x, y):

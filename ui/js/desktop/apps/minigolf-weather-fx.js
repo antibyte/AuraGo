@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { MAX_PUDDLES } from './minigolf-weather.js';
 
-// Rain or ash streaks and puddles for one scene. Both are decoration: the physics owns the
+// Rain, ash or snow streaks and puddles for one scene. Both are decoration: the physics owns the
 // braking, this only shows it. The streaks are animated on the GPU from the shared
 // shader clock, the puddles are one instanced disc per validated puddle.
 const RAIN_BOX = new THREE.Vector3(46, 22, 46);
@@ -123,12 +123,12 @@ export function createWeatherFx(parent, state) {
             rainOn = raining ? Math.min(1, 0.35 + 0.65 * condition.intensity) : 0;
             puddleUniforms.uRain.value = condition?.kind === 'storm' ? 1 : raining ? 0.6 : 0;
             wanted = Math.round(capacity * rainOn);
-            // Ash falls slower, shorter and darker than rain.
-            const ash = !!condition?.ash;
-            rainUniforms.uColor.value.set(ash ? 0x9a938c : 0xcfe4f2);
-            rainUniforms.uLength.value = ash ? 0.22 : RAIN_LENGTH;
-            rainUniforms.uSpeed.value = ash ? 0.32 : 1;
-            rainUniforms.uOpacity.value = ash ? 0.3 + 0.3 * rainOn : 0.2 + 0.22 * rainOn;
+            // Ash falls slower, shorter and darker than rain; snow drifts slowest, white and denser.
+            const ash = !!condition?.ash, snow = !!condition?.snow;
+            rainUniforms.uColor.value.set(ash ? 0x9a938c : snow ? 0xffffff : 0xcfe4f2);
+            rainUniforms.uLength.value = ash ? 0.22 : snow ? 0.14 : RAIN_LENGTH;
+            rainUniforms.uSpeed.value = ash ? 0.32 : snow ? 0.22 : 1;
+            rainUniforms.uOpacity.value = ash ? 0.3 + 0.3 * rainOn : snow ? 0.45 + 0.4 * rainOn : 0.2 + 0.22 * rainOn;
             const wind = condition?.wind;
             rainUniforms.uSlant.value.set((wind?.x || 0) * 0.09, 0, (wind?.z || 0) * 0.09);
         },

@@ -15,7 +15,8 @@ from mathutils import Matrix
 
 from . import bake, export, shapes
 
-MODULES = {"pirate": "kit.props_pirate", "temple": "kit.props_temple", "moon": "kit.props_moon", "volcano": "kit.props_volcano"}
+MODULES = {"pirate": "kit.props_pirate", "temple": "kit.props_temple", "moon": "kit.props_moon",
+           "volcano": "kit.props_volcano", "frost": "kit.props_frost"}
 SPACING = 40.0
 MAX_PRIMITIVES = 3
 HERO_PRIMITIVES = 4  # a hero prop is the one place worth a fourth draw call (metal fittings next to wood, cloth and light)

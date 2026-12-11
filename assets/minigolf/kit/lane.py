@@ -24,8 +24,9 @@ RAIL_SINK = 0.10
 TEE_MAT = 0.022
 # Stone rail tones (deep, dark, light, cap, cap light) and gradient preset of the worlds that dress their probe lane in stone.
 STONE_STOPS = {"temple": ("stone_deep", "stone_dark", "stone_light", "moss", "moss_light"),
-               "volcano": ("basalt_deep", "basalt_dark", "basalt_light", "ember_dark", "basalt")}
-STONE_GRAD = {"temple": "stone", "volcano": "basalt"}
+               "volcano": ("basalt_deep", "basalt_dark", "basalt_light", "ember_dark", "basalt"),
+               "frost": ("stone_dark", "stone", "stone_light", "snow_dark", "snow")}
+STONE_GRAD = {"temple": "stone", "volcano": "basalt", "frost": "stone"}
 
 
 class Lane:

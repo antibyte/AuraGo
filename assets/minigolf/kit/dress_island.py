@@ -14,7 +14,7 @@ from .island import Layer, build_island, smoothstep
 from .palette import mix
 from .terrain import HOLLOW_OUTER, WATER_Z, Terrain, clamp01  # noqa: F401  (Terrain: re-exported)
 
-TIP = {"pirate": -2.4, "temple": -2.2, "moon": -3.2, "volcano": -2.3}
+TIP = {"pirate": -2.4, "temple": -2.2, "moon": -3.2, "volcano": -2.3, "frost": -2.3}
 CELL = 0.35               # top grid cell in metres
 MAX_TOP_QUADS = 4400      # larger islands get coarser cells to stay inside the triangle budget
 SHORE_WIDTH = 0.9
@@ -99,7 +99,28 @@ def _ground_volcano(t, x, y, z, edge):
     return mix(c, pal.c("basalt_deep"), (1.0 - smoothstep(edge, 0.05, 0.8)) * 0.6)   # cooled crust at the rim
 
 
-_GROUND = {"pirate": _ground_pirate, "temple": _ground_temple, "moon": _ground_moon, "volcano": _ground_volcano}
+def _ground_frost(t, x, y, z, edge):
+    """Snow field: packed snow with drifts, wind-polished ice patches and a blue rim of rime."""
+    pal = t.pal
+    n = fbm(x, y, 0.9, t.off * 0.7)
+    c = mix(pal.c("snow"), pal.c("snow_light"), clamp01(0.5 + 0.8 * n))
+    c = mix(c, pal.c("snow_dark"), 0.4 * smoothstep(fbm(x, y, 0.42, t.off * 2.1), 0.05, 0.5))
+    # polished ice patches where the wind scours the field
+    c = mix(c, pal.c("ice_light"), 0.5 * smoothstep(fbm(x, y, 1.4, t.off * 3.3), 0.22, 0.58))
+    d = t.lane_distance(x, y)
+    c = mix(c, pal.c("snow_dark"), 0.35 * (1.0 - smoothstep(d, 1.0, 2.2)))      # trodden snow along the lanes
+    gm = 0.0
+    for gx, gy, gr in t.patches:                                                    # deep drifts away from the track
+        ragged = gr * (0.8 + 0.35 * fbm(x, y, 1.1, t.off * 2.7))
+        gm = max(gm, smoothstep(ragged - math.hypot(x - gx, y - gy), 0.0, 0.3 * gr))
+    gm *= smoothstep(edge, 0.5, 1.2) * smoothstep(d, 1.1, 1.5)
+    if gm > 0.0:
+        c = mix(c, mix(pal.c("snow_dark"), pal.c("snow_light"), clamp01(0.5 + 0.5 * n)), 0.6 * gm)
+    return mix(c, pal.c("ice_deep"), (1.0 - smoothstep(edge, 0.05, 0.8)) * 0.45)   # blue rime at the rim
+
+
+_GROUND = {"pirate": _ground_pirate, "temple": _ground_temple, "moon": _ground_moon, "volcano": _ground_volcano,
+           "frost": _ground_frost}
 
 
 def layers_for(look, pal):
@@ -135,6 +156,16 @@ def layers_for(look, pal):
             Layer(WATER_Z, pal.c("basalt"), pal.c("basalt_dark"), off=0.14, bulge=0.03, noise_amp=0.03, steps=3,
                   ledge=0.07, blocks=(1.1, pal.c("basalt_deep"), 0.0)),
             Layer(-1.9, pal.c("basalt_dark"), pal.c("basalt_deep"), off=0.1, bulge=0.0, noise_amp=0.03, steps=1),
+        ]
+    if look == "frost":
+        return [
+            Layer(-0.34, mix(pal.c("snow"), pal.c("snow_light"), 0.45), pal.c("snow_dark"), off=0.07, bulge=0.05,
+                  noise_amp=0.018, steps=2),
+            Layer(-0.78, pal.c("ice_light"), pal.c("ice"), off=0.035, bulge=0.03, noise_amp=0.02, steps=2,
+                  ledge=0.03, speck=(pal.c("snow_light"), 0.4)),
+            Layer(WATER_Z, pal.c("ice"), pal.c("ice_deep"), off=0.14, bulge=0.03, noise_amp=0.03, steps=3,
+                  ledge=0.07, blocks=(1.1, pal.c("stone_dark"), 0.0)),
+            Layer(-1.9, pal.c("stone_dark"), pal.c("black"), off=0.1, bulge=0.0, noise_amp=0.03, steps=1),
         ]
     reg, reg_l, reg_d = pal.c("regolith"), pal.c("regolith_light"), pal.c("regolith_dark")   # the moon
     deep, black, dust = pal.c("regolith_deep"), pal.c("black"), pal.c("dust")
@@ -181,6 +212,8 @@ def build_shore(terrain, waterline):
         inner_col, outer_col = pal.c("water_light"), pal.c("water")
     elif terrain.look == "volcano":
         inner_col, outer_col = pal.c("lava_light"), pal.c("lava")
+    elif terrain.look == "frost":
+        inner_col, outer_col = pal.c("ice_light"), pal.c("ice")
     else:
         raise ValueError("the shore strip has no colours for the %s world" % terrain.look)
     points = waterline[::2]

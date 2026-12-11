@@ -22,7 +22,7 @@ const { REVERB_PRESETS, createImpulse, mulberry32 } = await load('minigolf-audio
 assert.equal(AUDIO_MANIFEST_PATH, '/3d/minigolf/audio/manifest.json');
 assert.deepEqual([...REQUIRED_GROUPS].sort(), Object.keys(manifest.sfx).sort(), 'REQUIRED_GROUPS are exactly the manifest groups');
 for (const group of REQUIRED_GROUPS) assert.ok(manifest.sfx[group].length > 0, `${group} has samples`);
-assert.deepEqual(manifest.music.map(track => track.id), ['menu', 'pirate', 'temple', 'moon', 'volcano']);
+assert.deepEqual(manifest.music.map(track => track.id), ['menu', 'pirate', 'temple', 'moon', 'volcano', 'frost']);
 assert.deepEqual(new Set(AUDIO_CREDITS.map(credit => credit.author)), new Set(manifest.sources.map(source => source.author)));
 for (const source of manifest.sources) {
   const credit = AUDIO_CREDITS.find(item => item.author === source.author && item.title.includes(source.title));
@@ -130,7 +130,7 @@ function make(seed = 1) {
 const impulseContext = new FakeContext();
 const energy = (data, from, to) => { let sum = 0; for (let i = from; i < to; i++) sum += data[i] * data[i]; return sum; };
 const impulses = {};
-for (const id of ['menu', 'pirate', 'temple', 'moon', 'volcano']) {
+for (const id of ['menu', 'pirate', 'temple', 'moon', 'volcano', 'frost']) {
   const first = createImpulse(impulseContext, id);
   const second = createImpulse(impulseContext, id);
   impulses[id] = first;
@@ -488,6 +488,24 @@ assert.equal(emberContext.sources.filter(source => !source.loop && pathOf(source
 assert.equal(ember.errors.length, 0);
 ember.audio.dispose();
 
+// The frost world: generated music track, ambience and its own win jingle
+const glacier = make(10);
+assert.equal(await glacier.audio.unlock(), true);
+const glacierContext = FakeContext.instances.at(-1);
+const glacierMusic = () => glacierContext.sources.filter(source => source.loop && pathOf(source).startsWith('music/'));
+await until(() => glacierMusic().length === 1, 'glacier menu music');
+glacier.audio.setMusic('frost');
+await until(() => glacierMusic().length === 2, 'frost music');
+assert.equal(glacierMusic()[1].buffer.path, 'music/frost.ogg');
+assert.deepEqual(glacier.tracks.at(-1), { id: 'frost', title: 'Glacier Crown', author: 'YuE2 Studio (local generation)' });
+assert.equal(glacier.audio.setAmbient('frost'), 'frost');
+await until(() => glacier.audio.getState().samples.loaded + glacier.audio.getState().samples.failed === sampleCount, 'frost samples');
+assert.deepEqual(glacier.audio.getState().samples, { loaded: sampleCount, failed: 0 });
+glacierContext.currentTime += 1;
+assert.equal(glacier.audio.effect('win'), true);
+assert.equal(glacierContext.sources.filter(source => !source.loop && pathOf(source).startsWith('sfx/')).at(-1).buffer.path, 'sfx/win-frost-1.ogg');
+assert.equal(glacier.errors.length, 0);
+glacier.audio.dispose();
 // Disposal
 audio.dispose();
 assert.equal(ctx.state, 'closed');

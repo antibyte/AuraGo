@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "model": "frost-pine",
+  "date": "2026-12-11",
+  "tripo": {
+    "tool": "tripo_text_to_model",
+    "family": "hd",
+    "model_version": "v3.5-20261108",
+    "quad": false,
+    "face_limit": 2500,
+    "texture": true,
+    "texture_quality": "standard",
+    "pbr": false,
+    "prompt_text": "A snow-covered pine tree: three stacked tiers of dark green boughs with thick white snow on every tier and a short brown trunk. Stylized chunky toy-like game prop for a family minigolf diorama. Smooth clean surfaces, flat matte hand-painted colours, no gloss. One single closed solid object, isolated on a plain background: no ground plane, no base, no pedestal, no cast shadow, no text.",
+    "negative_prompt": "ground plane, base, pedestal, grass, floor, sand, water, cast shadow, scenery, background, text, watermark, logo, people, animals, humans, glossy, metallic, photorealistic",
+    "state": "success",
+    "task_id": "01a265fd-0411-7b29-af3a-d19c0f788c83",
+    "model_id": "01a265fe-4781-77a4-898d-a2fa3909309a",
+    "export": {
+      "tool": "tripo_export_model",
+      "format": "glb",
+      "task_id": "01a265ff-b73c-783f-8342-ab6d4e086f3b",
+      "export_id": "01a265ff-d5a1-7ed8-a43b-105b4b507c8b",
+      "file_name": "frost_pine.glb"
+    },
+    "raw_mesh_sha256": "8487fd3b469c5fcc5afe0df755f73db47c97aabe8b48c98110d44e6179fe98be",
+    "raw_mesh_bytes": 807532,
+    "_note": "One text-to-3D task and one export per model, no silent re-runs. The raw download is the signed Tripo export; it stays outside the repository.",
+    "terms": "The model was generated on a personal Tripo Studio account. No open-source licence is granted by AuraGo for it; the Tripo Studio terms of that account apply."
+  },
+  "processing": {
+    "script": "assets/minigolf/models/build.py",
+    "roster": "assets/minigolf/models/models.json"
+  }
+}

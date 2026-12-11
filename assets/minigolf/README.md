@@ -1,10 +1,11 @@
 # AuraGo Mini Golf courses
 
-The low-poly courses of the four worlds (`pirate`, `temple`, `moon`, `volcano`),
-their world prop kits and the Blender
+The low-poly courses of the five worlds (`pirate`, `temple`, `moon`, `volcano`,
+`frost`), their world prop kits and the Blender
 generator in this directory were created for AuraGo and are licensed under the
 MIT License in this directory. They are authored in Blender 5.3.0 using metres
-(the shipped GLBs were exported by 5.2.40; 5.3.0 writes a different
+(the courses 01–18 were exported by 5.2.40, the later ones and every frost
+asset by 5.3.0; the two versions write a different
 `asset.generator` string, so a rebuild changes the SHA-256 without changing the
 geometry — see `kit/AGENTS.md`).
 Runtime GLBs and manifest coordinates use glTF's Y-up coordinate system.
@@ -16,8 +17,8 @@ The player-facing description of the worlds, the look and the budgets is in
 
 The generator writes to `ui/3d/minigolf/`:
 
-- `course-01.glb` to `course-24.glb`, one self-contained GLB per course,
-- `props-pirate.glb`, `props-temple.glb`, `props-moon.glb` and `props-volcano.glb`, one prop kit per world,
+- `course-01.glb` to `course-30.glb`, one self-contained GLB per course,
+- `props-pirate.glb`, `props-temple.glb`, `props-moon.glb`, `props-volcano.glb` and `props-frost.glb`, one prop kit per world,
 - `previews/<look>.webp`, one menu preview per world (separate build),
 - `manifest.json`, the compact course, kit and world index.
 
@@ -54,9 +55,9 @@ stay in the kits, so a course plays with or without the pack.
 | `placement.py`, `placement_plan.py`, `occluders.py` | Deterministic prop placement (hero and fixed props of the course data, corridors of every route, random dressing scaled with the island) and its rule check; the kit objects used as bake occluders. |
 | `track.py`, `pieces.py`, `pads.py`, `layout.py`, `rails.py` | The P3 track kit core (plain Python): sections and pads with shared seam points, lane pieces and raster pads, course data to `Track`, wall runs. |
 | `cup_hole.py`, `cup_parts.py` | The exact cup: hole polygon and zipper floor around it (plain Python), the collision cup `floor-cup`, cup rim, tee ring and flag. |
-| `courses.py`, `course_entry.py`, `course_data_pirate.py`, `course_data_temple.py`, `course_data_moon.py`, `course_data_volcano.py` | The course pipeline: `build_scene` builds and dresses a course, `build_course` exports and describes it (the manifest v2 entry: bounds, water, routes); the course data of each world (plain literals). |
+| `courses.py`, `course_entry.py`, `course_data_pirate.py`, `course_data_temple.py`, `course_data_moon.py`, `course_data_volcano.py`, `course_data_frost.py` | The course pipeline: `build_scene` builds and dresses a course, `build_course` exports and describes it (the manifest v2 entry: bounds, water, routes); the course data of each world (plain literals). |
 | `footprint.py`, `terrain.py`, `bed_field.py` | Island outline fitted to the layout, island height (bed under grounded floors, cup hollow, ponds, trenches), the floor triangle hash behind it. |
-| `structures.py`, `support_plan.py`, `support_parts.py`, `bridge_parts.py`, `loop_shell.py`, `tunnel_plan.py`, `tunnel_parts.py`, `portal_pirate.py`, `portal_temple.py`, `portal_volcano.py`, `pond_parts.py`, `trench_parts.py`, `detail.py`, `part_utils.py` | The structures of a P3 course: supports under elevated floors and loops, bridge railings and beams, the outer shell of a loop (its floor has no outer side), tunnel roofs with the skull-rock, stone-head and basalt-arch portals, pond water surfaces, trench and chasm walls, per-course detail overrides (`structure_selftest.py` checks the rules). |
+| `structures.py`, `support_plan.py`, `support_parts.py`, `bridge_parts.py`, `loop_shell.py`, `tunnel_plan.py`, `tunnel_parts.py`, `portal_pirate.py`, `portal_temple.py`, `portal_volcano.py`, `portal_frost.py`, `pond_parts.py`, `trench_parts.py`, `detail.py`, `part_utils.py` | The structures of a P3 course: supports under elevated floors and loops, bridge railings and beams, the outer shell of a loop (its floor has no outer side), tunnel roofs with the skull-rock, stone-head, basalt-arch and ice-arch portals, pond water surfaces, trench and chasm walls, per-course detail overrides (`structure_selftest.py` checks the rules). |
 | `mechanic_floor.py`, `mechanic_data.py`, `obstacle_data.py`, `cannon_flight.py` | Mechanics and obstacles of a course as data (plain Python): placement by position or anchor, floor height, manifest entries (runtime axes) with the collision parts of every obstacle, the cannon barrel and launch velocity with its flight checks, and the Python mirror of `validateMechanic` / `validateObstacle`. |
 | `mech_util.py`, `mechanic_parts.py`, `mechanic_portals.py`, `mechanic_cannon.py`, `obstacle_parts.py`, `obstacle_gates.py` | The visible parts per world: bumpers (barrel, stone mushroom, neon pylon), the boost plate, teleporters (hatch and barrel, idol arch, transporter pad with a spinning ring), the pirate cannon, the moving obstacle nodes `obstacle-<id>` drawn from their collision parts (anchor weight, log, boulder, radar arm, gate panels) and their gallows and door frames. |
 | `pieces_moon.py`, `pads_funnel.py`, `layout_fork.py`, `layout_ponds.py` | Moon half-pipe and loop, the polar funnel pad, forks (split pad, branches built by the layout, join pad) and the free ponds of the course data (`ponds`). Importing the layout registers them. |
@@ -64,10 +65,10 @@ stay in the kits, so a course plays with or without the pack.
 | `track_checks.py`, `track_selftest.py` | The two probe courses with their pure-Python checks, and the headless Blender selftest that exports and reads them back. |
 | `export.py` | Export, canonical node names, merging of scenery per material, GLB reading, `glb_collision` (collision meshes and digest of a track-kit GLB). |
 | `kits.py` | Builds each world's prop kit and its manifest entry. |
-| `props_pirate.py`, `props_temple.py`, `props_moon.py`, `props_volcano.py` | The props of each world (`PROPS`, `PROP_META`). Helpers: `props_pirate_*.py`, `ship_pirate.py`, `props_temple_*.py`, `head_temple*.py`, `props_moon_*.py`, `props_volcano_*.py`. |
+| `props_pirate.py`, `props_temple.py`, `props_moon.py`, `props_volcano.py`, `props_frost.py` | The props of each world (`PROPS`, `PROP_META`). Helpers: `props_pirate_*.py`, `ship_pirate.py`, `props_temple_*.py`, `head_temple*.py`, `props_moon_*.py`, `props_volcano_*.py`, `props_frost_*.py`. |
 | `materials.py`, `palette.py`, `colors.py`, `shapes.py`, `prop.py`, `bake.py` | Shared materials, palettes, vertex colours, shape builders, prop composition and the ambient-occlusion bake. |
-| `previews.py` | Menu preview renders (Cycles, `--only previews`): the dressed showcase course of each world (`COURSES`: `pirate-04`, `temple-09`, `moon-18`, `volcano-21`), framed on its playable area; the sea also fills the island interior, so the trenches of a jump show water as they do at runtime. |
-| `probe.py`, `scene_<world>.py`, `stage.py`, `lane.py`, `compose.py` | Style probes and their stage helpers (not used by the build). |
+| `previews.py` | Menu preview renders (Cycles, `--only previews`): the dressed showcase course of each world (`COURSES`: `pirate-04`, `temple-09`, `moon-18`, `volcano-21`, `frost-29`), framed on its playable area; the sea also fills the island interior, so the trenches of a jump show water as they do at runtime. |
+| `probe.py`, `scene_<world>.py`, `scene_frost.py`, `stage.py`, `lane.py`, `compose.py` | Style probes and their stage helpers (not used by the build). |
 
 The contracts for these modules are in [`kit/AGENTS.md`](kit/AGENTS.md).
 
@@ -106,7 +107,7 @@ node scripts/test-minigolf-assets.mjs; node scripts/test-minigolf-courses.mjs
   default is `kits,courses`; with `--course` it is `courses`.
 - `--only kits` rebuilds the prop kits of `WORLD_ORDER` and keeps the course entries; a
   courses build keeps the kit entries.
-- `--course N` (1–24) rebuilds one course in a fresh process and patches its
+- `--course N` (1–30) rebuilds one course in a fresh process and patches its
   manifest entry. A full courses build must exist first.
 - `--save-blend` is allowed only together with `--course N`. A full run deletes
   each course after its export, so the scene would not survive.
@@ -132,12 +133,12 @@ compare the SHA-256 of every course GLB and of the manifest between the two runs
 
 | Item | Size |
 |---|---|
-| 24 course GLBs | 21,016,332 bytes (largest volcano-24 1,355,476; 674,228 triangles in all, most volcano-24 with 36,535) |
-| `manifest.json` | 175,760 bytes (version 2, no collider arrays) |
-| Four prop kits | 6,051,300 bytes (pirate 1,771,100, temple 1,749,584, moon 1,489,072, volcano 1,041,544) |
-| Four previews | 112,682 bytes (pirate-04 23,932, temple-09 31,892, moon-18 33,640, volcano-21 23,218) |
-| Model pack `models-v1/` (seven GLBs, manifest, notice, AGENTS.md) | 781,584 bytes |
-| Whole `ui/3d/minigolf/` package, including audio, previews and the model pack | 30,997,777 bytes |
+| 30 course GLBs | 27,026,092 bytes (largest volcano-24 1,355,476; 855,182 triangles in all, most volcano-24 with 36,535) |
+| `manifest.json` | 224,380 bytes (version 2, no collider arrays) |
+| Five prop kits | 6,858,592 bytes (pirate 1,771,100, temple 1,749,584, moon 1,489,072, volcano 1,041,544, frost 807,292) |
+| Five previews | 132,322 bytes (pirate-04 23,932, temple-09 31,892, moon-18 33,640, volcano-21 23,218, frost-29 19,640) |
+| Model pack `models-v1/` (GLBs, manifest, notice, AGENTS.md) | 2,105,501 bytes |
+| Whole `ui/3d/minigolf/` package, including audio, previews and the model pack | 41,082,026 bytes |
 
 The asset test enforces the budgets. The three shipped worlds keep a course at
 most 1.25 MiB, 36,000 triangles, 32 mesh nodes and 220 placed props; the worlds
@@ -157,8 +158,8 @@ identical SHA-256.
 names another asset folder, `AURAGO_MINIGOLF_PARTIAL=1` accepts a subset of the courses):
 
 - the budgets above, the GLB structure, embedded resources and the glTF validator;
-- the manifest fields of every course, 24 courses (6 pirate, 6 temple, 6 moon, 6 volcano) with the ids
-  `pirate-01` to `volcano-24`, the gravity of the world, no `colliders` and no `look`;
+- the manifest fields of every course, 30 courses (6 pirate, 6 temple, 6 moon, 6 volcano, 6 frost) with the ids
+  `pirate-01` to `frost-30`, the gravity of the world, no `colliders` and no `look`;
 - the collision: visible `floor-*` and hidden `rail-*` nodes with `aurago_collider`, the
   digest of the welded GLB collision equal to the manifest, an open cup (no floor
   triangle over the hole except `floor-cup`) and a tee one ball radius above the floor;

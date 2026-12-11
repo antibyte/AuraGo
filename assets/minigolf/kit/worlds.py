@@ -13,7 +13,7 @@ loops and chasms). The asset test checks every course against the budget of its 
 """
 
 WORLDS = ("pirate", "temple", "moon", "volcano", "frost", "mars")
-WORLD_ORDER = ("pirate", "temple", "moon", "volcano")
+WORLD_ORDER = ("pirate", "temple", "moon", "volcano", "frost")
 COURSES_PER_WORLD = 6
 
 TERRAIN = {"pirate": "lagoon", "temple": "jungle", "moon": "void", "volcano": "lava", "frost": "ice", "mars": "void"}

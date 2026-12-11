@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "model": "frost-frozenrock",
+  "date": "2026-12-11",
+  "tripo": {
+    "tool": "tripo_text_to_model",
+    "family": "hd",
+    "model_version": "v3.5-20261108",
+    "quad": false,
+    "face_limit": 2500,
+    "texture": true,
+    "texture_quality": "standard",
+    "pbr": false,
+    "prompt_text": "A dark rock with a snow cap and icicles: a chunky dark grey boulder with white snow on top and a few pale blue icicles hanging from its edge. Stylized chunky toy-like game prop for a family minigolf diorama. Smooth clean surfaces, flat matte hand-painted colours, no gloss. One single closed solid object, isolated on a plain background: no ground plane, no base, no pedestal, no cast shadow, no text.",
+    "negative_prompt": "ground plane, base, pedestal, grass, floor, sand, water, cast shadow, scenery, background, text, watermark, logo, people, animals, humans, glossy, metallic, photorealistic",
+    "state": "success",
+    "task_id": "01a2660d-0e12-76df-bf6a-f4cde41d548e",
+    "model_id": "01a2660e-5a7b-731d-acf7-1e19c4422e0f",
+    "export": {
+      "tool": "tripo_export_model",
+      "format": "glb",
+      "task_id": "01a2660f-c30a-71ec-9aa6-5ff4f646f3e3",
+      "export_id": "01a2660f-e18d-75f4-b4ae-159f686653a3",
+      "file_name": "frost_frozenrock.glb"
+    },
+    "raw_mesh_sha256": "5c7b87204b844ecec964491ac443674bc109e7a0614a6949696734b758edc348",
+    "raw_mesh_bytes": 430528,
+    "_note": "One text-to-3D task and one export per model, no silent re-runs. The raw download is the signed Tripo export; it stays outside the repository.",
+    "terms": "The model was generated on a personal Tripo Studio account. No open-source licence is granted by AuraGo for it; the Tripo Studio terms of that account apply."
+  },
+  "processing": {
+    "script": "assets/minigolf/models/build.py",
+    "roster": "assets/minigolf/models/models.json"
+  }
+}

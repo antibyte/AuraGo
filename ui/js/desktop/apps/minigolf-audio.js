@@ -7,7 +7,7 @@ export const REQUIRED_GROUPS = [
   'strike', 'impact.wood.light', 'impact.wood.medium', 'impact.wood.heavy', 'impact.stone',
   'impact.metal.light', 'impact.metal.medium', 'impact.metal.heavy', 'impact.soft.light', 'impact.soft.heavy',
   'cup.rim', 'cup.rattle', 'splash', 'cannon', 'cannon.boom', 'boost', 'teleport',
-  'roll.soft', 'roll.hard', 'win.pirate', 'win.temple', 'win.moon', 'win.volcano'
+  'roll.soft', 'roll.hard', 'win.pirate', 'win.temple', 'win.moon', 'win.volcano', 'win.frost'
 ];
 export const AUDIO_CREDITS = [
   { title: 'Happy Clappy Loop', author: 'OwlishMedia', license: 'CC0-1.0' },
@@ -15,6 +15,7 @@ export const AUDIO_CREDITS = [
   { title: 'Hidden Temple', author: 'Eldritch Grim', license: 'CC0-1.0' },
   { title: 'Galactic Temple', author: 'yd', license: 'CC0-1.0' },
   { title: 'Ember Caldera', author: 'YuE2 Studio (local generation)', license: 'unverified' },
+  { title: 'Glacier Crown', author: 'YuE2 Studio (local generation)', license: 'unverified' },
   { title: 'Impact Sounds · Sci-Fi Sounds · Music Jingles', author: 'Kenney', license: 'CC0-1.0' },
   { title: 'Bowling Ball Rolling', author: 'qubodup', license: 'CC0-1.0' },
   { title: '30 CC0 SFX Loops', author: 'rubberduck', license: 'CC0-1.0' },

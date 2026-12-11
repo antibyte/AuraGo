@@ -29,6 +29,14 @@ Models
 - volcano-brazier.glb replaces prop-volcano-brazier
 - volcano-ashbush.glb replaces prop-volcano-ashbush
 - volcano-pumice.glb replaces prop-volcano-pumice
+- frost-glacier.glb replaces prop-frost-glacier
+- frost-icicle.glb replaces prop-frost-icicle
+- frost-icecrystal.glb replaces prop-frost-icecrystal
+- frost-pine.glb replaces prop-frost-pine
+- frost-icearch.glb replaces prop-frost-icearch
+- frost-igloo.glb replaces prop-frost-igloo
+- frost-snowman.glb replaces prop-frost-snowman
+- frost-frozenrock.glb replaces prop-frost-frozenrock
 
 Terms
 

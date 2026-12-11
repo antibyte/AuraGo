@@ -1,14 +1,14 @@
 # AuraGolf audio sources
 
-The recorded sound effects and four of the five music loops of AuraGolf come
-from public-domain (CC0 1.0) works. The fifth loop (`volcano`) is a master
-generated locally with YuE2 Studio; its licence is unverified, so it is not CC0
-and must not ship in a public or commercial release until the terms are
-clarified. This directory documents where every file comes from and how the
-shipped files in `ui/3d/minigolf/audio/` are produced. The original downloads
-and the generated master are not committed; the shipped Ogg Vorbis files are
-reproducible from them. Ambience, interface sounds and reverb impulse responses
-are synthesized at runtime and need no source material.
+The recorded sound effects and four of the six music loops of AuraGolf come
+from public-domain (CC0 1.0) works. The other two loops (`volcano` and `frost`)
+are masters generated locally with YuE2 Studio; their licence is unverified, so
+they are not CC0 and must not ship in a public or commercial release until the
+terms are clarified. This directory documents where every file comes from and
+how the shipped files in `ui/3d/minigolf/audio/` are produced. The original
+downloads and the generated masters are not committed; the shipped Ogg Vorbis
+files are reproducible from them. Ambience, interface sounds and reverb impulse
+responses are synthesized at runtime and need no source material.
 
 - Recipe and provenance data: `assets/minigolf/audio/sources.json` (the only
   hand-edited input: sources, per-group members, trims, fades, loop regions).
@@ -20,7 +20,7 @@ are synthesized at runtime and need no source material.
 - License of the recorded source works: [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/)
   (SPDX `CC0-1.0`). Kenney's `License.txt` and the ezwa `info.txt` state
   CC0/public domain; every OpenGameArt page lists CC0.
-- The generated master carries `license: "unverified"` and an `origin` instead
+- The generated masters carry `license: "unverified"` and an `origin` instead
   of `page` and `download`. Only music may use such a source: `--check` rejects
   a sound effect that does not come from a `CC0-1.0` source, and every manifest
   file repeats the licence of its source.
@@ -31,7 +31,7 @@ are synthesized at runtime and need no source material.
 | --- | --- | --- | --- | --- | --- | --- |
 | `strike`, `impact.wood.*`, `impact.stone`, `impact.metal.*`, `impact.soft.*`, `cup.rim`, `cup.rattle` | Impact Sounds | Kenney | https://kenney.nl/assets/impact-sounds | https://kenney.nl/media/pages/assets/impact-sounds/87b4ddecda-1677589768/kenney_impact-sounds.zip | CC0-1.0 | `029d734af1582474edf3a694d1b0cebc97c1c152f2f39fa34d4c2bafc5de77f8` |
 | `cannon.boom`, `boost`, `teleport` | Sci-Fi Sounds | Kenney | https://kenney.nl/assets/sci-fi-sounds | https://kenney.nl/media/pages/assets/sci-fi-sounds/6b296f9ecf-1677589334/kenney_sci-fi-sounds.zip | CC0-1.0 | `119340f351a5098ad814f78719438c0da355a9ce8a4c8a3af6a8d48aa3d49e04` |
-| `win.pirate`, `win.temple`, `win.moon`, `win.volcano` | Music Jingles | Kenney | https://kenney.nl/assets/music-jingles | https://kenney.nl/media/pages/assets/music-jingles/f37e530b9e-1677590399/kenney_music-jingles.zip | CC0-1.0 | `b729ba57959bd58793d2c5cafa348aaf2655d354f3da35ec4729e03ec77197b8` |
+| `win.pirate`, `win.temple`, `win.moon`, `win.volcano`, `win.frost` | Music Jingles | Kenney | https://kenney.nl/assets/music-jingles | https://kenney.nl/media/pages/assets/music-jingles/f37e530b9e-1677590399/kenney_music-jingles.zip | CC0-1.0 | `b729ba57959bd58793d2c5cafa348aaf2655d354f3da35ec4729e03ec77197b8` |
 | `roll.hard` | Bowling Ball Rolling | qubodup | https://opengameart.org/content/bowling-ball-rolling | https://opengameart.org/sites/default/files/qubodup-bowling-roll.7z | CC0-1.0 | `3c99cfe42ecf8a87ab13f66f0f4c16d0a2bdbf75f825eb2e959baab581091af8` |
 | `roll.soft` | 30 CC0 SFX Loops | rubberduck | https://opengameart.org/content/30-cc0-sfx-loops | https://opengameart.org/sites/default/files/sfx_loops.zip | CC0-1.0 | `9c013474c7e56192a0d1b2840535a1e1d8b93166948d4a9f7136bb6c3d5421cd` |
 | `splash` | 6 Short Water Splashes | ezwa (cut by qubodup) | https://opengameart.org/content/6-short-water-splashes | https://opengameart.org/sites/default/files/ezwa-water_splash.7z | CC0-1.0 | `6187fa510cb7b5e8c3ac7c79f294ddc0e44d07472758bf6ecf2628a372ae9a26` |
@@ -41,6 +41,7 @@ are synthesized at runtime and need no source material.
 | music `temple` | Hidden Temple | Eldritch Grim | https://opengameart.org/content/hidden-temple | https://opengameart.org/sites/default/files/hidden_temple_0.wav | CC0-1.0 | `6feaea11112a772b1a4825033fd65f157309ec5216f9a2c074b1efb53954be12` |
 | music `moon` | Galactic Temple | yd | https://opengameart.org/content/galactic-temple | https://opengameart.org/sites/default/files/GalacticTemple.zip | CC0-1.0 | `4713ef3fb215e51fb2bdc2a6ca8e1f399461108fc2efad63874c4df4dba91c8d` |
 | music `volcano` | Ember Caldera | YuE2 Studio (local generation) | generated locally, not published | generated locally, not published | unverified | `f4ba144d7fd5925f683a15b054177769acb617e0d4d56dcfe79143c2d89f7375` |
+| music `frost` | Glacier Crown | YuE2 Studio (local generation) | generated locally, not published | generated locally, not published | unverified | `e583b5fc766bf554061518709378cf52b901e8f091e0cafef28d5502ed3c8796` |
 
 ## Processing
 
@@ -54,7 +55,7 @@ manifest.
   `sfx/<group with dots replaced by dashes>-<n>.ogg`, `n` counting from 1.
 - Music: stereo, normalized to -16 LUFS integrated (lowered if the peak would
   exceed -1 dBFS), quality 3 (`menu`), 2 (`pirate`, `temple`) or 1 (`moon`,
-  `volcano`).
+  `volcano`, `frost`).
   Output names are `music/<id>.ogg`.
 - Loops (`roll.hard` and every music track with a crossfade): for a loop region
   `[a, b)` and crossfade `C`, the file is the crossfade of `[a+C, b)` into
@@ -80,8 +81,9 @@ bsdtar for `.zip`/`.7z` archives (on Windows the built-in
    `kenney_music-jingles.zip`, `qubodup-bowling-roll.7z`, `sfx_loops.zip`,
    `ezwa-water_splash.7z`, `cannon_fire_0.ogg`, `HappyClappyLoop.wav`,
    `pirate_adventure.wav`, `hidden_temple_0.wav` and `GalacticTemple.zip`.
-   `volcano.flac` is not a download: it is the locally generated YuE2 Studio
-   master (15 137 377 bytes, SHA-256 in the table above).
+   `volcano.flac` and `frost.flac` are not downloads: they are the locally
+   generated YuE2 Studio masters (15 137 377 and 21 288 878 bytes, SHA-256 in
+   the table above).
 2. Rebuild the pack from the repository root:
 
    ```bash

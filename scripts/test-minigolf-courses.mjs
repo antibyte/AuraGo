@@ -22,8 +22,8 @@ const partial = process.env.AURAGO_MINIGOLF_PARTIAL === '1';
 const search = process.env.AURAGO_MINIGOLF_SEARCH === '1';
 const only = process.env.AURAGO_MINIGOLF_COURSE || '';
 
-const WORLDS = [['pirate', 1], ['temple', 7], ['moon', 13], ['volcano', 19]];
-const COURSE_COUNT = 24;
+const WORLDS = [['pirate', 1], ['temple', 7], ['moon', 13], ['volcano', 19], ['frost', 25]];
+const COURSE_COUNT = 30;
 const idOf = number => `${WORLDS.filter(([, first]) => number >= first).pop()[0]}-${String(number).padStart(2, '0')}`;
 const EXPECTED_IDS = Array.from({ length: COURSE_COUNT }, (_, i) => idOf(i + 1));
 const FRAME = 1 / 60;
@@ -59,6 +59,14 @@ const ROUTES = {
     'volcano-22': [{"angle":1.8889746789145438,"power":0.925},{"angle":-1.3049000475089412,"power":0.15}],
     'volcano-23': [{"angle":1.5707963267948966,"power":0.55},{"angle":-2.7916274046487,"power":0.15}],
     'volcano-24': [{"angle":1.5533430342749535,"power":0.55},{"angle":-0.01521176169655003,"power":1}],
+    // The frost routes: course 29 rides the loop (the boost pad carries the ball over the apex), courses 25, 28 and 30
+    // jump their ice channels; none of them needs the teleporter of course 30.
+    'frost-25': [{"angle":1.5707963267948966,"power":0.65},{"angle":-0.15683909736145207,"power":0.85}],
+    'frost-26': [{"angle":1.6929693744344996,"power":1},{"angle":-0.3193593926800889,"power":1}],
+    'frost-27': [{"angle":1.6929693744344996,"power":0.85},{"angle":2.9447963473421614,"power":0.45}],
+    'frost-28': [{"angle":1.2868591863395238,"power":0.85},{"angle":-0.2844757185088193,"power":0.925}],
+    'frost-29': [{"angle":1.1726304058771289,"power":0.75},{"angle":0.3389285558269692,"power":0.45}],
+    'frost-30': [{"angle":1.6929693744344996,"power":1},{"angle":-1.59793685386688,"power":0.45}],
 };
 
 // Overshoots across the cup (UI strength 0..1, aimed at the cup) must roll on and rest, never fly off the course: the rim

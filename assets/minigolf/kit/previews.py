@@ -17,13 +17,14 @@ import tempfile
 import bpy
 from mathutils import Vector, noise
 
-from . import bake, compose, courses, dress_island, island, kits, materials, palette, scene_moon, scene_pirate, scene_temple, scene_volcano, shapes, stage, worlds
+from . import bake, compose, courses, dress_island, island, kits, materials, palette, scene_frost, scene_moon, scene_pirate, scene_temple, scene_volcano, shapes, stage, worlds
 from .island import smoothstep
 from .palette import mix
 
 # Pirate: Kraken's Whirlpool (ship, fork over the strait); Temple: Stone Head (the head over its tunnel);
-# Moon: Orbit Loop (habitat, rover and the loop); Volcano: course 21 (the loop over the lava gorge)
-COURSES = {"pirate": 4, "temple": 9, "moon": 18, "volcano": 21}
+# Moon: Orbit Loop (habitat, rover and the loop); Volcano: course 21 (the loop over the lava gorge);
+# Frost: course 29 (the loop over the crevasse)
+COURSES = {"pirate": 4, "temple": 9, "moon": 18, "volcano": 21, "frost": 29}
 SIZE = (640, 360)
 SAMPLES = 96
 MAX_BYTES = 80 * 1024
@@ -31,7 +32,8 @@ ASPECT = SIZE[0] / SIZE[1]
 AZIMUTH, ELEVATION = -35.0, 38.0
 MARGIN, FILL = 2.5, 0.92       # metres around the playable area, share of the image half-size the content may fill
 OFFSETS = [0.0, 0.07, 0.16, 0.3, 0.5, 0.78, 1.15, 1.6, 2.2, 3.0, 4.0, 5.2, 6.8, 8.8, 11.5, 15, 20, 28, 40, 60]
-LIGHTING = {"pirate": scene_pirate.lighting, "temple": scene_temple.lighting, "moon": scene_moon.lighting, "volcano": scene_volcano.lighting}
+LIGHTING = {"pirate": scene_pirate.lighting, "temple": scene_temple.lighting, "moon": scene_moon.lighting,
+            "volcano": scene_volcano.lighting, "frost": scene_frost.lighting}
 HIDDEN = ("rail-wood", "rail-stone", "rail-metal", "ball-template", "putter-template")
 
 
@@ -44,6 +46,8 @@ def _water_colour(look, pal, off):
         shore, light, mid, deep = pal.c("water_light"), pal.c("water_light"), pal.c("water"), pal.c("water_deep")
     elif look == "volcano":
         shore, light, mid, deep = pal.c("lava_light"), pal.c("lava"), pal.c("lava_deep"), pal.c("lava_crust")
+    elif look == "frost":
+        shore, light, mid, deep = pal.c("foam"), pal.c("ice_light"), pal.c("ice"), pal.c("ice_deep")
     else:
         raise ValueError("the preview water has no colours for the %s world" % look)
 

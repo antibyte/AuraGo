@@ -8,6 +8,8 @@ None of these parts collide. The ball enters the zone disc of radius ``radius`` 
 * temple: a stone arch with an idol head over the lane (teal glow trim at the entry, gold at the exit)
 * moon: a transporter pad (flat dark disc, glowing ring) with a floating ring above it that turns
   (node ``mechanic-<id>-ring`` / ``mechanic-<id>-exit-ring`` with the node extra ``aurago_spin``)
+* volcano: a lava disc on the floor and a basalt gateway over the lane; frost: a frozen plate on the floor
+  and an ice gateway over the lane
 """
 
 import math
@@ -167,6 +169,39 @@ def _basalt_arch(ctx, x, y, z, heading, tone):
     ctx.add_static(p.build(), (x, y, z), heading)
 
 
+# -- frost ---------------------------------------------------------------------------------------------------------
+
+def _frost_pad(ctx, x, y, z, radius, tone):
+    """Frozen plate on the floor: a rime ring around a cracked ice disc with a glowing core."""
+    pal = Prop(ctx.world, "pad").pal
+    dark, light, glow = pal.c("ice_deep"), pal.c("ice_light"), pal.c(tone)
+    outer = radius + 0.1
+    ground = ctx.floor_z
+    ctx.static.append(draped("pad-disc", [mech_util.circle(x, y, outer - 0.06, 32)], ground, 0.004, lambda px, py, pz: dark, "matte", ao=0.4))
+    ctx.static.append(draped("pad-rim", ring_polygons(x, y, outer - 0.06, outer, 32), ground, 0.007, lambda px, py, pz: light, "matte", ao=0.4))
+    inner_ring = ring_polygons(x, y, radius * 0.72, radius * 0.8, 32)
+    shards = [[(x + a * math.cos(t) - b * math.sin(t), y + a * math.sin(t) + b * math.cos(t)) for a, b in ((radius * 0.2, -0.03), (radius * 0.64, -0.01), (radius * 0.64, 0.01), (radius * 0.2, 0.03))]
+              for t in (k * math.pi / 3 for k in range(3))]
+    ctx.static.append(draped("pad-glow", inner_ring + shards, ground, 0.009, lambda px, py, pz: glow, "glow", ao=0.0, strength=1.0))
+
+
+def _ice_gate(ctx, x, y, z, heading, tone):
+    """An ice gateway over the lane: two rime pillars outside the rail trims, a lintel and a glowing keystone."""
+    p = Prop(ctx.world, "ice-gate", seed=ctx.seed())
+    inner = 1.08                       # the rail trim ends 1.03 m from the centre line
+    post, depth, rise = 0.13, 0.18, 1.0
+    for sign in (-1, 1):
+        add_box(p, (0, sign * (inner + post), rise / 2), (depth, post, rise / 2), ("ice", "ice_light"), bevel=0.03, noise_amp=0.07, ao=0.7)
+        add_box(p, (0, sign * (inner + post), 0.07), (depth + 0.03, post + 0.03, 0.07), ("ice_deep", "ice"), bevel=0.02, ao=0.8)
+        add_box(p, (-depth + 0.01, sign * (inner + 0.012), rise / 2), (0.012, 0.012, rise / 2 - 0.05), (tone, tone), mat="glow", bevel=0, segments=1, dens=0, ao=0.0, strength=0.7)
+    wide = inner + 2 * post + 0.03
+    add_box(p, (0, 0, rise + 0.11), (depth + 0.03, wide, 0.11), ("ice_light", "snow_light"), bevel=0.03, noise_amp=0.06, ao=0.7)
+    add_box(p, (-depth - 0.02, 0, rise + 0.2), (0.05, 0.2, 0.16), ("ice", "ice_light"), bevel=0.03, ao=0.5)
+    add_box(p, (-depth - 0.045, 0, rise + 0.2), (0.012, 0.1, 0.09), (tone, tone), mat="glow", bevel=0, segments=1, dens=0, ao=0.0, strength=1.0)
+    # Lined up with the lane: the incoming ball sees the front (-X side), so the gate is turned to face against the heading.
+    ctx.add_static(p.build(), (x, y, z), heading)
+
+
 def build(ctx, item):
     """Entry and exit decoration of one teleporter."""
     radius = item["radius"]
@@ -185,5 +220,10 @@ def build(ctx, item):
         _basalt_arch(ctx, x, y, z, h, "lava_light")
         _lava_pad(ctx, ex, ey, ez, radius, "gold")
         _basalt_arch(ctx, ex, ey, ez, eh, "gold")
+    elif ctx.world == "frost":
+        _frost_pad(ctx, x, y, z, radius, "ice_light")
+        _ice_gate(ctx, x, y, z, h, "ice_light")
+        _frost_pad(ctx, ex, ey, ez, radius, "gold")
+        _ice_gate(ctx, ex, ey, ez, eh, "gold")
     else:
         raise ValueError("the teleporter has no entry for the %s world" % ctx.world)

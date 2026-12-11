@@ -2,14 +2,16 @@
 
 ## Purpose
 
-Tripo-built GLBs that replace fifteen props of the Pirate Bay, Jungle Temple and Ember Caldera kits at runtime.
+Tripo-built GLBs that replace twenty-three props of the Pirate Bay, Jungle Temple, Ember Caldera and Glacier Crown kits at runtime.
 
 ## Ownership
 
-- The pack holds fifteen GLBs (`pirate-shell.glb`, `pirate-skullrock.glb`, `pirate-rock.glb`,
+- The pack holds twenty-three GLBs (`pirate-shell.glb`, `pirate-skullrock.glb`, `pirate-rock.glb`,
   `temple-bush.glb`, `temple-rock.glb`, `temple-pebble.glb`, `temple-islet.glb`, `volcano-cone.glb`,
   `volcano-basalt.glb`, `volcano-lavarock.glb`, `volcano-obsidian.glb`, `volcano-geyser.glb`,
-  `volcano-brazier.glb`, `volcano-ashbush.glb`, `volcano-pumice.glb`), `manifest.json` and
+  `volcano-brazier.glb`, `volcano-ashbush.glb`, `volcano-pumice.glb`, `frost-glacier.glb`,
+  `frost-icicle.glb`, `frost-icecrystal.glb`, `frost-pine.glb`, `frost-icearch.glb`,
+  `frost-igloo.glb`, `frost-snowman.glb`, `frost-frozenrock.glb`), `manifest.json` and
   `NOTICE.txt`.
 - Writer: `assets/minigolf/models/build.py` (GLBs and `manifest.json`). The authoring guide is
   `assets/minigolf/models/README.md`.

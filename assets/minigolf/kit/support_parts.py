@@ -172,7 +172,35 @@ def _volcano(p, st, rng):
             p.add(pu.beam_between("tie", a, b, 0.14, 0.12), "matte", ("basalt_dark", "basalt"), ao=0.7, **PLAIN)
 
 
-STYLES = {"pirate": _pirate, "temple": _temple, "moon": _moon, "volcano": _volcano}
+# -- frost ----------------------------------------------------------------------------------------
+
+def _frost_column(p, post, half):
+    """Frozen pylon: an ice column with a wider foot and a bright rime band."""
+    height = post["top"] - post["bottom"]
+    x, y, z = post["x"], post["y"], post["bottom"]
+    shaft = shapes.cylinder("column", half, half * 0.9, max(0.05, height), seg=6)
+    p.add(shaft, "matte", ("ice", "ice_light"), loc=(x, y, z), ao=0.7, noise_amp=0.06, **PLAIN)
+    foot = shapes.cylinder("column-foot", half * 1.45, half * 1.3, 0.12, seg=6)
+    p.add(foot, "matte", ("ice_deep", "ice"), loc=(x, y, z), ao=0.8, **PLAIN)
+    if height > 0.45:
+        band = shapes.cylinder("column-band", half + 0.012, half + 0.012, 0.06, seg=6)
+        p.add(band, "glow", ("ice_light", "ice_light"), loc=(x, y, z + height * 0.62), ao=0.0, strength=0.7, **PLAIN)
+
+
+def _frost(p, st, rng):
+    for side in ("left", "right"):
+        if st[side]:
+            _frost_column(p, st[side], 0.12 if st["kind"] == "frame" else 0.105)
+    if st["kind"] == "beam":
+        _beam(p, st, "matte", ("stone_dark", "stone"), 0.22, 0.12)
+        l, r = st["left"], st["right"]
+        if l and r and min(l["top"] - l["bottom"], r["top"] - r["bottom"]) > 1.5:
+            a = (l["x"], l["y"], l["bottom"] + 0.7)
+            b = (r["x"], r["y"], r["bottom"] + 0.7)
+            p.add(pu.beam_between("tie", a, b, 0.14, 0.12), "matte", ("stone_dark", "stone"), ao=0.7, **PLAIN)
+
+
+STYLES = {"pirate": _pirate, "temple": _temple, "moon": _moon, "volcano": _volcano, "frost": _frost}
 
 
 def _arms(p, st):
@@ -186,7 +214,7 @@ def _arms(p, st):
         a = (post["x"], post["y"], post["top"] - 0.06)
         b = pu.at((centre[0], centre[1], post["top"] - 0.06), (flat, sign * 1.02))
         grade = {"pirate": ("matte", "wood"), "temple": ("matte", ("stone_dark", "stone")), "moon": ("satin", "metal"),
-                 "volcano": ("matte", ("basalt_dark", "basalt"))}[p.world]
+                 "volcano": ("matte", ("basalt_dark", "basalt")), "frost": ("matte", ("stone_dark", "stone"))}[p.world]
         p.add(pu.beam_between("arm", a, b, 0.09, 0.09), grade[0], grade[1], ao=0.7, **PLAIN)
 
 

@@ -170,11 +170,40 @@ _VOLCANO_GRADS = {
     "steam": ("steam_dark", "steam"), "obsidian": ("black", "basalt_dark"),
 }
 
+_FROST_TONES = {
+    # snow and ice (``foam`` is the white rim of the ice water)
+    "snow_light": "#f4f9ff", "snow": "#dbe7f2", "snow_dark": "#b0c3d6",
+    "ice_light": "#cfeef7", "ice": "#8fd2e6", "ice_deep": "#4f9fbe",
+    "foam": "#f7fdff",
+    # stone and rock
+    "stone_dark": "#5b6472", "stone": "#8a94a4", "stone_light": "#b6bfcb",
+    # pines
+    "pine_dark": "#1e4433", "pine": "#2f6349", "pine_light": "#437f5e",
+    # wood
+    "wood_dark": "#4a3527", "wood": "#6b4c34", "wood_light": "#8d6845",
+    # felt (a cold teal, so the lane stands out against the snow)
+    "felt_light": "#3c8fa0", "felt": "#2a6b7c", "felt_dark": "#1b4b59",
+    # metal
+    "iron": "#3a414d", "iron_light": "#79828f", "iron_dark": "#22272f",
+    # accents
+    "gold": "#ffc83d", "gold_dark": "#cf8f1c", "gold_light": "#ffe48a",
+    "lantern": "#ffb457", "lantern_dark": "#e07a26",
+    "black": "#15171c",
+}
+_FROST_GRADS = {
+    "snow": ("snow_dark", "snow_light"), "ice": ("ice_deep", "ice_light"),
+    "stone": ("stone_dark", "stone_light"), "pine": ("pine_dark", "pine_light"),
+    "wood": ("wood_dark", "wood_light"), "felt": ("felt_dark", "felt_light"),
+    "iron": ("iron_dark", "iron_light"), "gold": ("gold_dark", "gold_light"),
+    "lantern": ("lantern_dark", "lantern"),
+}
+
 _BUILDERS = {
     "pirate": ("pirate", _PIRATE_TONES, _PIRATE_GRADS),
     "temple": ("temple", _TEMPLE_TONES, _TEMPLE_GRADS),
     "moon": ("moon", _MOON_TONES, _MOON_GRADS),
     "volcano": ("volcano", _VOLCANO_TONES, _VOLCANO_GRADS),
+    "frost": ("frost", _FROST_TONES, _FROST_GRADS),
 }
 _CACHE = {}
 
