@@ -40,12 +40,23 @@ func (l *cmdLog) record(name string, args []any) {
 	if strings.HasPrefix(name, "wb_in.") {
 		return
 	}
+	round := roundsF64(name)
 	out := make([]any, len(args))
 	for i, a := range args {
+		if f, ok := a.(float64); ok && round && !math.IsNaN(f) && !math.IsInf(f, 0) {
+			a = math.Floor(float64(f*1e6)+0.5) / 1e6
+		}
 		out[i] = logValue(a)
 	}
 	l.ring[l.n%lastKeep] = Command{Name: name, Args: out}
 	l.n++
+}
+
+// roundsF64 reports whether the f64 arguments of a call are logged rounded to
+// six decimals (P6 Part 0 P6-11): every wb_g3d and wb_phys call and
+// wb_snd.emit_sound, so Go and V8 agree when a last bit differs.
+func roundsF64(name string) bool {
+	return strings.HasPrefix(name, "wb_g3d.") || strings.HasPrefix(name, "wb_phys.") || name == "wb_snd.emit_sound"
 }
 
 // snapshot returns a copy of the log with Last oldest first.

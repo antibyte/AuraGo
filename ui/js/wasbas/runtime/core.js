@@ -290,6 +290,12 @@
     return value;
   }
 
+  // roundsF64 reports whether the f64 arguments of a call are logged rounded to six decimals (P6 Part 0 P6-11):
+  // every wb_g3d and wb_phys call and wb_snd.emit_sound, so Go and V8 agree when a last bit differs.
+  function roundsF64(full) {
+    return full.indexOf('wb_g3d.') === 0 || full.indexOf('wb_phys.') === 0 || full === 'wb_snd.emit_sound';
+  }
+
   // record logs one call: a count for every import of wb_gfx, wb_in and wb_snd, and the last 64 calls of wb_gfx
   // and wb_snd with their BASIC-visible arguments. The statement id (letter t) is left out.
   function record(host, full, keepLast, sig, args) {
@@ -297,9 +303,12 @@
     counts[full] = (counts[full] || 0) + 1;
     if (!keepLast) return;
     const logged = [];
+    const round = roundsF64(full);
     for (let i = 0; i < sig.length; i++) {
       const letter = sig.charCodeAt(i);
-      if (letter !== 116) logged.push(logValue(letter, args[i]));
+      if (letter === 116) continue;
+      const value = round && letter === 100 && Number.isFinite(args[i]) ? Math.floor(args[i] * 1e6 + 0.5) / 1e6 : args[i];
+      logged.push(logValue(letter, value));
     }
     const last = host.commands.last;
     last.push({ name: full, args: logged });
