@@ -373,6 +373,69 @@ check('runner: a normal end stops the looped EmitSound voice and lets the one-sh
   assert.deepEqual(sources.map((s) => [s.loop, s.stopped]), [[true, true], [false, false]], 'the looped voice stops at the end; the one-shot voice plays out');
 });
 
+// --- review fixes ---
+
+check('real 3D: checkGltf refuses an embedded image over 4096 with 53; Animate needs a finite speed in both modes (review)', async () => {
+  loadReal3d(['gfx3d-render.js', 'gfx3d-assets.js']);
+  const png = Buffer.alloc(24);
+  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(png);
+  png.writeUInt32BE(13, 8);
+  png.write('IHDR', 12, 'ascii');
+  png.writeUInt32BE(16384, 16);
+  png.writeUInt32BE(8, 20);
+  const asset = { version: '2.0' };
+  const viaUri = Buffer.from(JSON.stringify({ asset, images: [{ uri: 'data:image/png;base64,' + png.toString('base64') }] }));
+  await assert.rejects(R.g3dAssets.parseMesh(viaUri, 'gltf'), (err) => err.number === 53 && /16384x8/.test(err.detail));
+  const json = Buffer.from(JSON.stringify({ asset, buffers: [{ byteLength: 24 }], bufferViews: [{ buffer: 0, byteLength: 24 }], images: [{ bufferView: 0, mimeType: 'image/png' }] }));
+  const pad = Buffer.alloc((4 - (json.length % 4)) % 4, 0x20);
+  const jsonChunk = Buffer.concat([json, pad]);
+  const head = Buffer.alloc(20);
+  head.writeUInt32LE(0x46546c67, 0);
+  head.writeUInt32LE(2, 4);
+  head.writeUInt32LE(12 + 8 + jsonChunk.length + 8 + 24, 8);
+  head.writeUInt32LE(jsonChunk.length, 12);
+  head.writeUInt32LE(0x4e4f534a, 16);
+  const binHead = Buffer.alloc(8);
+  binHead.writeUInt32LE(24, 0);
+  binHead.writeUInt32LE(0x004e4942, 4);
+  const glb = Buffer.concat([head, jsonChunk, binHead, png]);
+  await assert.rejects(R.g3dAssets.parseMesh(glb, 'glb'), (err) => err.number === 53 && /16384x8/.test(err.detail));
+});
+
+check('Animate with a NaN or infinite speed is error 5 in model and real mode (review)', () => {
+  loadReal3d(['gfx3d-scene.js', 'gfx3d.js']);
+  for (const model of [true, false]) {
+    const host = R.createHost({ g3dModel: model });
+    const g3d = host.imports.wb_g3d;
+    const h = g3d.create_cube(0);
+    for (const speed of [NaN, Infinity, -Infinity]) {
+      assert.throws(() => g3d.animate(h, 0, speed, 1), (err) => err.number === 5, 'speed ' + speed + (model ? ' (model)' : ' (real)'));
+    }
+    g3d.animate(h, 0, 1.5, 1);
+  }
+});
+
+check('freeing a shadow-casting light disposes and nulls its shadow map (review)', () => {
+  loadReal3d(['gfx3d-scene.js', 'gfx3d.js']);
+  const host = R.createHost({ g3dModel: false });
+  const g = host.g3dScene();
+  let disposed = 0;
+  const make = (kind) => {
+    const rec = g.register('light', g.light(kind, 0xffffff, 1), g.scene);
+    rec.light = kind;
+    rec.obj.shadow.map = { dispose: () => disposed++ };
+    return rec;
+  };
+  const first = make('directional');
+  const second = make('spot');
+  g.free(first);
+  assert.equal(disposed, 1, 'FreeEntity disposes the map');
+  assert.equal(first.obj.shadow.map, null, 'and nulls it');
+  g.clear();
+  assert.equal(disposed, 2, 'ClearWorld disposes the other');
+  assert.equal(second.obj.shadow.map, null, 'and nulls it');
+});
+
 // Later tasks add their checks above this line (P6 Part A contract).
 
 let failed = 0;

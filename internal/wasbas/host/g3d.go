@@ -632,7 +632,7 @@ func (g *G3d) fxRow(idx int, a G3dArgs) G3dResult {
 		}
 		e.points++
 	case IdxG3dAnimate:
-		return g3dCheck(a.I[1] < -1)
+		return g3dCheck(a.I[1] < -1 || math.IsNaN(a.F[0]) || math.IsInf(a.F[0], 0))
 	}
 	return G3dResult{}
 }

@@ -190,9 +190,22 @@
       }
     }
 
+    // dropNodes disconnects a voice's source, gain and panner, so none of them stays attached to the master.
+    function dropNodes(voice) {
+      for (const node of [voice.src, voice.gain, voice.panner, voice.flat]) {
+        if (!node) continue;
+        try {
+          node.disconnect();
+        } catch (err) {
+          // Already disconnected.
+        }
+      }
+    }
+
     function stopVoice(voice) {
       remove(voices, voice);
       stopNode(voice.src);
+      dropNodes(voice);
     }
 
     // setPosition places a PannerNode or the AudioListener through its position AudioParams, or through the older
@@ -278,7 +291,7 @@
         const gain = ctx.createGain();
         gain.gain.value = volume;
         src.connect(gain);
-        const voice = { src: src, owner: owner, entity: 0, panner: null };
+        const voice = { src: src, gain: gain, owner: owner, entity: 0, panner: null, flat: null };
         if (spatial) {
           src.loop = !!spatial.loop;
           voice.entity = spatial.entity;
@@ -288,6 +301,7 @@
         } else if (typeof ctx.createStereoPanner === 'function') {
           const panner = ctx.createStereoPanner();
           panner.pan.value = pan;
+          voice.flat = panner;
           gain.connect(panner);
           panner.connect(master);
         } else {
@@ -296,6 +310,7 @@
         voices.push(voice);
         src.onended = function () {
           remove(voices, voice);
+          dropNodes(voice);
         };
         src.start();
       },

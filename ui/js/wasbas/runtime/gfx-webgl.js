@@ -651,9 +651,9 @@
         gl.bindFramebuffer(gl.FRAMEBUFFER, gpu.back);
       },
       // decodeImage is the 2D device's decoder (header check, createImageBitmap, getImageData) on a detached canvas.
-      decodeImage: function (bytes) {
+      decodeImage: function (bytes, maxSide) {
         if (!decoder) decoder = R.createCanvasDevice(doc.createElement('canvas'));
-        return decoder.decodeImage(bytes);
+        return decoder.decodeImage(bytes, maxSide);
       },
       // context is the WebGL2 context an external renderer may use, or null while it is lost (P6 Part 0 §7.1).
       context: function () {

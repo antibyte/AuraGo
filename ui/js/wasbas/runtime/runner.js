@@ -798,22 +798,28 @@
       }
     }
     const inFlight = new Map();
+    // timedOut holds the keys whose script did not load within the time limit. Its element stays in <head>, so a late
+    // execution cannot be followed by a second one from a retry: a later run gets the same failure until the late
+    // load arrives (then the key counts as loaded, without a second execution).
+    const timedOut = new Set();
     const loadOne = function (item) {
       const key = item.dir + '/' + item.file;
       if (R.loadedScripts.has(key)) return Promise.resolve();
       if (!onDemand.has(key)) return Promise.reject(new Error(String(item.file)));
+      if (timedOut.has(key)) return Promise.reject(new Error(String(item.file)));
       if (!inFlight.has(key)) {
         inFlight.set(key, new Promise(function (resolve, reject) {
           const script = document.createElement('script');
           script.src = parentOrigin + (item.dir === 'vendor' ? '/js/vendor/wasbas/' : '/js/wasbas/runtime/') + item.file;
           const timer = setTimeout(function () {
             inFlight.delete(key);
-            script.remove();
+            timedOut.add(key);
             reject(new Error(item.file));
           }, 30000);
           script.onload = function () {
             clearTimeout(timer);
             inFlight.delete(key);
+            timedOut.delete(key);
             R.loadedScripts.add(key);
             resolve();
           };

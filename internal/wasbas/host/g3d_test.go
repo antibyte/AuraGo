@@ -92,3 +92,17 @@ func TestG3dTransformsMatchThree(t *testing.T) {
 		}
 	}
 }
+
+// TestG3dAnimateSpeedMustBeFinite keeps the model with gfx3d.js: a NaN or infinite Animate speed is error 5.
+func TestG3dAnimateSpeedMustBeFinite(t *testing.T) {
+	g := NewMedia(0, nil, nil).G3d()
+	h := g.Call(IdxG3dCreateCube, G3dArgs{}).I
+	for _, speed := range []float64{math.NaN(), math.Inf(1), math.Inf(-1)} {
+		if res := g.Call(IdxG3dAnimate, G3dArgs{I: []int32{h, 0}, F: []float64{speed}}); res.Err != 5 {
+			t.Errorf("Animate speed %v gives error %d, want 5", speed, res.Err)
+		}
+	}
+	if res := g.Call(IdxG3dAnimate, G3dArgs{I: []int32{h, 0}, F: []float64{1.5}}); res.Err != 0 {
+		t.Errorf("Animate speed 1.5 gives error %d, want 0", res.Err)
+	}
+}

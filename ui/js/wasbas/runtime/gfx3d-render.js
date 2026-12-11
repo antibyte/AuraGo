@@ -426,6 +426,12 @@
     }
     try {
       adopt(g);
+      g.scene.traverse(function (o) {
+        if (o.isLight && o.shadow && o.shadow.map) {
+          o.shadow.map.dispose();
+          o.shadow.map = null;
+        }
+      });
       for (const res of g.owned) free(res);
       g.owned.clear();
       for (const geo of g.geoCache.values()) g.owned.add(geo);

@@ -62,6 +62,7 @@
       pendingExt: '',
       owned: new Set(),
       matOwner: new WeakMap(),
+      modelTextures: new Set(),
       geoCache: new Map(),
     };
     const owned = g.owned;
@@ -98,13 +99,61 @@
       const i = g.cameras.indexOf(h);
       if (i >= 0) g.cameras.splice(i, 1);
       if (!model && rec.kind === 'built') release(rec.obj.geometry);
+      if (!model && rec.obj.isLight && rec.obj.shadow && rec.obj.shadow.map) {
+        rec.obj.shadow.map.dispose();
+        rec.obj.shadow.map = null;
+      }
       if (host.phys) host.phys.entityFreed(h);
       if (host.snd && typeof host.snd.freeEntity === 'function') host.snd.freeEntity(h);
     }
 
+    // texturesOf lists the textures a material holds.
+    function texturesOf(m) {
+      const list = [];
+      for (const key of Object.keys(m)) if (m[key] && m[key].isTexture) list.push(m[key]);
+      return list;
+    }
+
+    // freeModelTextures disposes the loaded-model textures of the freed materials in gpu, unless a material still in
+    // the scene (a CopyEntity copy that shares them, another entity) or a LoadTexture texture uses them.
+    function freeModelTextures(gpu) {
+      if (g.modelTextures.size === 0) return;
+      const candidates = new Set();
+      for (const res of gpu) {
+        if (!res.isMaterial) continue;
+        for (const t of texturesOf(res)) if (g.modelTextures.has(t)) candidates.add(t);
+      }
+      if (candidates.size === 0) return;
+      for (const t of g.textures.values()) candidates.delete(t.tex);
+      g.scene.traverse(function (o) {
+        if (!o.material || candidates.size === 0) return;
+        for (const m of Array.isArray(o.material) ? o.material : [o.material]) for (const t of texturesOf(m)) candidates.delete(t);
+      });
+      for (const t of candidates) {
+        g.modelTextures.delete(t);
+        if (owned.has(t)) {
+          if (t.image && typeof t.image.close === 'function') t.image.close();
+          t.dispose();
+        }
+      }
+    }
+
+    // modelTextureRoom counts the textures of a loaded model against the 1,024 cap (7) and registers them.
+    g.modelTextureRoom = function (root, stmt) {
+      const fresh = new Set();
+      root.traverse(function (o) {
+        if (!o.material) return;
+        for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+          for (const t of texturesOf(m)) if (!g.modelTextures.has(t)) fresh.add(t);
+        }
+      });
+      if (g.textures.size + g.modelTextures.size + fresh.size > TEXTURES_MAX) throw new R.WasBasRuntimeError(7, stmt);
+      for (const t of fresh) g.modelTextures.add(t);
+    };
+
     // free removes rec's subtree from the scene and frees every handle in it (FreeEntity, §5.1). In real mode it also
     // disposes the subtree's geometries and materials that owned holds, except geoCache's shared primitive geometries;
-    // textures stay, because an image may be shared. A disposed resource stays in owned: a live copy that still shares
+    // LoadTexture textures stay, because an image may be shared; a loaded model's textures go too, unless a live entity still uses them. A disposed resource stays in owned: a live copy that still shares
     // it is uploaded again at its next draw, and the run end disposes it once more. Loaded meshes, emitters and point
     // clouds join owned at their first frame (R.g3dRender.own); one freed before that is freed by that frame instead.
     g.free = function (rec) {
@@ -120,6 +169,7 @@
       rec.obj.removeFromParent();
       for (const h of handles) forget(h);
       if (gpu.size === 0) return;
+      freeModelTextures(gpu);
       const primitives = new Set(g.geoCache.values());
       for (const res of gpu) if (owned.has(res) && !primitives.has(res)) res.dispose();
     };
@@ -131,6 +181,7 @@
       g.memo.clear();
       for (const t of g.textures.values()) if (t.tex) release(t.tex);
       g.textures.clear();
+      g.modelTextures.clear();
     };
 
     // contains reports whether a is b or one of b's ancestors (the EntityParent cycle check).
@@ -417,7 +468,7 @@
 
     // textureRoom raises 7 at stmt when 1,024 textures are live.
     g.textureRoom = function (stmt) {
-      if (g.textures.size >= TEXTURES_MAX) throw new R.WasBasRuntimeError(7, stmt);
+      if (g.textures.size + g.modelTextures.size >= TEXTURES_MAX) throw new R.WasBasRuntimeError(7, stmt);
     };
 
     // addTexture registers a texture (tex null in model mode and for Node LoadTexture) and returns its handle.

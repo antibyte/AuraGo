@@ -98,6 +98,7 @@
     function addModel(decoded, stmt) {
       const g = scene();
       g.room(stmt);
+      if (decoded) g.modelTextureRoom(decoded.root, stmt);
       const rec = g.register('model', decoded ? decoded.root : g.pivot(), g.scene);
       rec.clips = decoded ? decoded.clips : null;
       return rec.h;
@@ -142,7 +143,7 @@
       decode: function (bytes, env) {
         return new Promise(function (resolve) {
           if (!env || !env.gfxDevice) throw new Error('no canvas device');
-          resolve(env.gfxDevice.decodeImage(bytes));
+          resolve(env.gfxDevice.decodeImage(bytes, TEXTURE_SIDE_MAX));
         });
       },
       add: function (decoded, stmt) {
@@ -732,7 +733,7 @@
     });
     def('animate', 'iidt', function (h, clip, speed, stmt) {
       const rec = entity(h, stmt);
-      if (clip < -1) fail(5, stmt);
+      if (clip < -1 || !Number.isFinite(speed)) fail(5, stmt);
       const g = scene();
       if (!g.model) R.g3dAssets.animate(g, rec, clip, speed);
     });

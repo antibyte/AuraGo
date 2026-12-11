@@ -342,7 +342,7 @@
             };
             const root = runAssetRoot;
             if (!root) return reply(null, 'no_project');
-            if (!path || path.length > ASSET_PATH_MAX || path.indexOf('assets/') !== 0) return reply(null, 'bad_path');
+            if (!path || path.length > ASSET_PATH_MAX || path.indexOf('assets/') !== 0 || path.indexOf('\\') >= 0 || path.split('/').some((seg) => seg === '' || seg === '..' || seg === '.')) return reply(null, 'bad_path');
             let res;
             try {
                 res = await fetch(ASSET_URL + encodeURIComponent(root + '/' + path), { credentials: 'same-origin', cache: 'no-store' });

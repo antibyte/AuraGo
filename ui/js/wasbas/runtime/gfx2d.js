@@ -510,14 +510,16 @@
       },
       // decodeImage turns asset bytes into {width, height, data} with data as getImageData returns it, or data
       // null for a side over 2048 (P3-10), judged from the header before any decode. A failed decode rejects.
-      decodeImage: function (bytes) {
+      // maxSide (3D textures pass 4096) replaces the 2048 limit.
+      decodeImage: function (bytes, maxSide) {
+        const limit = maxSide > 0 ? maxSide : SIDE_MAX;
         const size = imageHeaderSize(bytes);
         if (!size) return Promise.reject(new Error('unknown image header'));
-        if (size.width < 1 || size.height < 1 || size.width > SIDE_MAX || size.height > SIDE_MAX) return Promise.resolve({ width: size.width, height: size.height, data: null });
+        if (size.width < 1 || size.height < 1 || size.width > limit || size.height > limit) return Promise.resolve({ width: size.width, height: size.height, data: null });
         return createImageBitmap(new Blob([bytes]), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }).then(function (bitmap) {
           const iw = bitmap.width;
           const ih = bitmap.height;
-          if (iw < 1 || ih < 1 || iw > SIDE_MAX || ih > SIDE_MAX) {
+          if (iw < 1 || ih < 1 || iw > limit || ih > limit) {
             bitmap.close();
             return { width: iw, height: ih, data: null };
           }

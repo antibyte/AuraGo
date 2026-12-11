@@ -143,6 +143,9 @@ export async function runModule(input, opts = {}) {
       setupError = 'load: ' + (err && err.message ? err.message : String(err));
     }
   }
+  if (setupError) {
+    return { stop: 'trap', exitCode: 0, stdout: '', screen: '', error: null, yields: 0, slices: 0, frames: 0, commands: { counts: {}, last: [] }, assetsMissing: [], pix: '', store: null, detail: setupError };
+  }
   const assets = opts.assets || null;
   const host = R.createHost({
     stdin: opts.stdin || [],

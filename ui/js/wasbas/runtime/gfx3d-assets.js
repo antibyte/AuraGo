@@ -22,6 +22,7 @@
   const DETAIL_MAX = 200;
   const NAME_MAX = 80;
   const ANISOTROPY = 8;
+  const TEXTURE_SIDE_MAX = 4096;
   const MESH_COLOR = 0xcccccc;
   const MESH_ROUGHNESS = 0.6;
 
@@ -93,15 +94,73 @@
     return parseJSON(u8, 'not a valid glTF file');
   }
 
+  // dataBytes decodes a base64 data: URI, or returns null for any other form.
+  function dataBytes(uri) {
+    const m = /^data:[^,]*;base64,(.*)$/is.exec(uri);
+    if (!m) return null;
+    try {
+      const bin = atob(m[1]);
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    } catch (err) {
+      return null;
+    }
+  }
+
+  // glbBin returns the BIN chunk of a GLB (the second chunk), or null.
+  function glbBin(u8) {
+    const view = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+    if (u8.length < 28 || view.getUint32(0, true) !== GLB_MAGIC) return null;
+    const jsonLen = view.getUint32(12, true);
+    const at = 20 + jsonLen;
+    if (at + 8 > u8.length) return null;
+    const len = view.getUint32(at, true);
+    return at + 8 + len <= u8.length ? u8.subarray(at + 8, at + 8 + len) : null;
+  }
+
+  // checkImageSizes refuses a glTF whose embedded image (bufferView or data: URI) declares a side over 4096, judged
+  // from its header before anything decodes it (53, as LoadTexture gives for an oversize texture). An image whose
+  // header is unknown or cut off is left to the loader.
+  function checkImageSizes(json, u8) {
+    if (!Array.isArray(json.images) || typeof R.imageHeaderSize !== 'function') return;
+    const buffers = [];
+    const bufferBytes = function (i) {
+      if (!(i in buffers)) {
+        const b = Array.isArray(json.buffers) ? json.buffers[i] : null;
+        if (b && typeof b.uri === 'string') buffers[i] = dataBytes(b.uri);
+        else buffers[i] = i === 0 && u8 ? glbBin(u8) : null;
+      }
+      return buffers[i];
+    };
+    for (const img of json.images) {
+      if (!img || typeof img !== 'object') continue;
+      let bytes = null;
+      if (typeof img.uri === 'string') {
+        bytes = dataBytes(img.uri);
+      } else if (Number.isInteger(img.bufferView) && Array.isArray(json.bufferViews)) {
+        const view = json.bufferViews[img.bufferView];
+        const buf = view ? bufferBytes(view.buffer) : null;
+        const off = view && Number.isInteger(view.byteOffset) ? view.byteOffset : 0;
+        if (buf && view && off >= 0 && Number.isInteger(view.byteLength) && off + view.byteLength <= buf.length) bytes = buf.subarray(off, off + view.byteLength);
+      }
+      const size = bytes ? R.imageHeaderSize(bytes) : null;
+      if (size && (size.width > TEXTURE_SIDE_MAX || size.height > TEXTURE_SIDE_MAX)) {
+        throw broken('a glTF image is ' + size.width + 'x' + size.height + ' pixels, over the limit of ' + TEXTURE_SIDE_MAX);
+      }
+    }
+  }
+
   // checkGltf raises 73 for what the runtime cannot load (Part 0 §7.4). GLTFLoader only warns about an unknown
   // required extension (GLTFLoader.js:535-537) and throws for Draco even when it is only used (:1951).
-  function checkGltf(json) {
+  function checkGltf(json, u8) {
     const required = Array.isArray(json.extensionsRequired) ? json.extensionsRequired : [];
     const used = Array.isArray(json.extensionsUsed) ? json.extensionsUsed : [];
     for (const name of required) {
       if (!SUPPORTED.has(name)) throw unsupported('glTF extension ' + String(name).slice(0, NAME_MAX) + ' is not supported');
     }
     if (used.indexOf(DRACO) >= 0) throw unsupported('glTF extension ' + DRACO + ' is not supported');
+    checkImageSizes(json, u8);
     for (const list of [json.buffers, json.images]) {
       if (!Array.isArray(list)) continue;
       for (const item of list) {
@@ -111,7 +170,7 @@
   }
 
   function loadGltf(u8) {
-    checkGltf(gltfJSON(u8));
+    checkGltf(gltfJSON(u8), u8);
     const L = globalThis.WasBasThreeLoaders;
     const loader = new L.GLTFLoader();
     loader.setMeshoptDecoder(L.MeshoptDecoder);
