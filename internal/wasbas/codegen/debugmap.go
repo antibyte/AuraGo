@@ -116,7 +116,7 @@ func (g *gen) names() *wasm.Names {
 
 // modules lists the JS host modules in a fixed order (P3 Part 0 section 4.4):
 // "core" always, then "console", "gfx2d", "input", "audio", "qb-screen",
-// "storage" (P4c) and "gfx3d" (P6) for the JSFiles of the emitted imports.
+// "storage" (P4c), "gfx3d" and "physics" (P6) for the JSFiles of the emitted imports.
 func (g *gen) modules() []string {
 	used := map[string]bool{}
 	for _, ii := range g.imports {
@@ -125,7 +125,7 @@ func (g *gen) modules() []string {
 		}
 	}
 	out := []string{"core"}
-	for _, m := range []string{"console", "gfx2d", "input", "audio", "qb-screen", "storage", "gfx3d"} {
+	for _, m := range []string{"console", "gfx2d", "input", "audio", "qb-screen", "storage", "gfx3d", "physics"} {
 		if used[m+".js"] {
 			out = append(out, m)
 		}

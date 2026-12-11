@@ -22,6 +22,14 @@ const p6G3d = "render_world:it clear_color:i fog:iddt fog_density:idt sky:iii su
 	"light_cone:iddt light_shadow:iiidt create_emitter:iit:i emitter_rate:iddt emitter_motion:idddddt " +
 	"emitter_look:iiiddt emit_burst:iit create_points:dt:i add_point:idddit animate:iidt animation_count:it:i"
 
+// p6Phys and p6Snd list the wb_phys rows (indexes 176..191) and the
+// positional wb_snd rows (192..193) of P6 Part 0 sections 5.2 and 5.3.
+const p6Phys = "gravity:ddd add_body:issdt remove_body:it body_material:iddt body_damping:iddt apply_impulse:idddt " +
+	"set_velocity:idddt velocity_x:it:d velocity_y:it:d velocity_z:it:d body_sleeping:it:i step:d collision_count::i " +
+	"collision_a:it:i collision_b:it:i collision_speed:it:d"
+
+const p6Snd = "emit_sound:iiddit sound_listener:it"
+
 // TestP6Rows checks the P6 rows of P6 Part 0 section 5: names, JS signatures
 // and results, module and file, Phase 6, Suspends with Fetch res_i32 exactly
 // for load_mesh and load_texture, and no ErrCode or NoReturn.
@@ -31,6 +39,13 @@ func TestP6Rows(t *testing.T) {
 		t.Fatalf("IdxG3dRenderWorld %d, IdxG3dAnimationCount %d, %d names; want 93, 175 and 83", IdxG3dRenderWorld, IdxG3dAnimationCount, len(g3d))
 	}
 	checkP6Rows(t, IdxG3dRenderWorld, g3d, "wb_g3d", "gfx3d.js")
+	phys, snd := strings.Fields(p6Phys), strings.Fields(p6Snd)
+	if IdxPhysGravity != 176 || IdxPhysCollisionSpeed != 191 || IdxSndEmitSound != 192 || IdxSndSoundListener != 193 || len(phys) != 16 || len(snd) != 2 {
+		t.Fatalf("IdxPhysGravity %d, IdxPhysCollisionSpeed %d, IdxSndEmitSound %d, IdxSndSoundListener %d; want 176, 191, 192 and 193",
+			IdxPhysGravity, IdxPhysCollisionSpeed, IdxSndEmitSound, IdxSndSoundListener)
+	}
+	checkP6Rows(t, IdxPhysGravity, phys, "wb_phys", "physics.js")
+	checkP6Rows(t, IdxSndEmitSound, snd, "wb_snd", "audio.js")
 }
 
 // checkP6Rows compares the rows from index first on with want.

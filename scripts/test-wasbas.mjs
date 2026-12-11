@@ -27,6 +27,7 @@ const BUDGET_FILES = [
   path.join(RUNTIME_DIR, 'runner.js'),
   path.join(RUNTIME_DIR, 'gfx3d-scene.js'),
   path.join(RUNTIME_DIR, 'gfx3d.js'),
+  path.join(RUNTIME_DIR, 'physics.js'),
   path.join(ROOT, 'scripts', 'wasbas', 'test-runner-unit.mjs'),
   path.join(ROOT, 'scripts', 'wasbas', 'test-g3d-unit.mjs'),
 ];

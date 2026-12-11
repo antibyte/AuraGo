@@ -56,7 +56,7 @@
     const opts = options || {};
     const dev = opts.audioDevice || null;
     const sounds = new Map();
-    const s = { sounds: sounds, nextSound: 1, used: false };
+    const s = { sounds: sounds, nextSound: 1, used: false, listener: 0 };
     host.snd = s;
     const def = function (name, sig, fn) {
       R.defineImport(host, 'wb_snd', name, sig, fn);
@@ -118,6 +118,26 @@
     def('beep', '', function () {
       wake();
       if (dev) dev.tone(800, 250, 0);
+    });
+
+    // Positional voices (P6 Part 0 §5.3, Part B contract B.7). An entity is live while the 3D scene holds its handle;
+    // host.g3d is never created here. D2 places the voices in RenderWorld through s.spatial.
+    function liveEntity(h) {
+      return !!host.g3d && host.g3d.entities.has(h);
+    }
+    // freeEntity stops the looping voices of a freed entity (called by gfx3d-scene.js; D2 adds dev.stopEntity).
+    s.freeEntity = function (h) {
+      if (dev && typeof dev.stopEntity === 'function') dev.stopEntity(h);
+    };
+    def('emit_sound', 'iiddit', function (snd, h, volume, pitch, looped, stmt) {
+      const sound = sounds.get(snd);
+      if (!sound || !liveEntity(h)) throw new R.WasBasRuntimeError(5, stmt);
+      wake();
+      if (dev) dev.play(sound.buffer, clampOr(volume, 0, 4, 1), 0, clampOr(pitch, 0.25, 4, 1), snd, { entity: h, loop: looped !== 0 });
+    });
+    def('sound_listener', 'it', function (h, stmt) {
+      if (h !== 0 && !liveEntity(h)) throw new R.WasBasRuntimeError(5, stmt);
+      s.listener = h;
     });
   }
 

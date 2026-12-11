@@ -214,6 +214,27 @@ var Registry = []Import{
 	{Module: "wb_g3d", Name: "add_point", Params: []ValType{VI32, VF64, VF64, VF64, VI32, VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "AddPoint points, x, y, z, color; 5h, 7 at 200,000"},
 	{Module: "wb_g3d", Name: "animate", Params: []ValType{VI32, VI32, VF64, VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "Animate entity, clip (-1 stops), speed (model: no effect); 5h, 5 clip < -1"},
 	{Module: "wb_g3d", Name: "animation_count", Params: []ValType{VI32, VI32}, Results: []ValType{VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "AnimationCount(entity): the clips of a loaded model (model: 0); 5h"},
+	// P6 physics rows (P6 Part 0 section 5.2), indexes 176..191: module wb_phys in physics.js. The model and the
+	// Node model mode record the bodies and never simulate (section 6.3). "no body": the live entity has no body.
+	{Module: "wb_phys", Name: "gravity", Params: []ValType{VF64, VF64, VF64}, JSFile: "physics.js", Phase: 6, Doc: "PhysicsGravity x, y, z (default 0, -9.81, 0)"},
+	{Module: "wb_phys", Name: "add_body", Params: []ValType{VI32, VStr, VStr, VF64, VI32}, Stmt: true, JSFile: "physics.js", Phase: 6, Doc: "AddBody entity, kind, shape, mass; 5h, 5 kind, shape, a second body, a parent, a dynamic mesh, mass <= 0 or a shapeless entity"},
+	{Module: "wb_phys", Name: "remove_body", Params: []ValType{VI32, VI32}, Stmt: true, JSFile: "physics.js", Phase: 6, Doc: "RemoveBody entity; 5h, 5 no body"},
+	{Module: "wb_phys", Name: "body_material", Params: []ValType{VI32, VF64, VF64, VI32}, Stmt: true, JSFile: "physics.js", Phase: 6, Doc: "BodyMaterial entity, friction, bounce; 5h, 5 no body, 5 < 0"},
+	{Module: "wb_phys", Name: "body_damping", Params: []ValType{VI32, VF64, VF64, VI32}, Stmt: true, JSFile: "physics.js", Phase: 6, Doc: "BodyDamping entity, linear, angular; 5h, 5 no body, 5 < 0"},
+	{Module: "wb_phys", Name: "apply_impulse", Params: []ValType{VI32, VF64, VF64, VF64, VI32}, Stmt: true, JSFile: "physics.js", Phase: 6, Doc: "ApplyImpulse entity, x, y, z at the centre (model: no effect); 5h, 5 no body"},
+	{Module: "wb_phys", Name: "set_velocity", Params: []ValType{VI32, VF64, VF64, VF64, VI32}, Stmt: true, JSFile: "physics.js", Phase: 6, Doc: "SetVelocity entity, x, y, z (model: stored); 5h, 5 no body"},
+	{Module: "wb_phys", Name: "velocity_x", Params: []ValType{VI32, VI32}, Results: []ValType{VF64}, Stmt: true, JSFile: "physics.js", Phase: 6, Doc: "VelocityX(entity) (model: the stored value); 5h, 5 no body"},
+	{Module: "wb_phys", Name: "velocity_y", Params: []ValType{VI32, VI32}, Results: []ValType{VF64}, Stmt: true, JSFile: "physics.js", Phase: 6, Doc: "VelocityY(entity) (model: the stored value); 5h, 5 no body"},
+	{Module: "wb_phys", Name: "velocity_z", Params: []ValType{VI32, VI32}, Results: []ValType{VF64}, Stmt: true, JSFile: "physics.js", Phase: 6, Doc: "VelocityZ(entity) (model: the stored value); 5h, 5 no body"},
+	{Module: "wb_phys", Name: "body_sleeping", Params: []ValType{VI32, VI32}, Results: []ValType{VI32}, Stmt: true, JSFile: "physics.js", Phase: 6, Doc: "BodySleeping(entity): -1 when the body rests (model: 0); 5h, 5 no body"},
+	{Module: "wb_phys", Name: "step", Params: []ValType{VF64}, JSFile: "physics.js", Phase: 6, Doc: "PhysicsStep dt (-1 = DeltaTime; model: no effect)"},
+	{Module: "wb_phys", Name: "collision_count", Results: []ValType{VI32}, JSFile: "physics.js", Phase: 6, Doc: "CollisionCount(): contacts that started in the last PhysicsStep (model: 0)"},
+	{Module: "wb_phys", Name: "collision_a", Params: []ValType{VI32, VI32}, Results: []ValType{VI32}, Stmt: true, JSFile: "physics.js", Phase: 6, Doc: "CollisionA(index): the first entity of a contact; 9 index"},
+	{Module: "wb_phys", Name: "collision_b", Params: []ValType{VI32, VI32}, Results: []ValType{VI32}, Stmt: true, JSFile: "physics.js", Phase: 6, Doc: "CollisionB(index): the second entity of a contact; 9 index"},
+	{Module: "wb_phys", Name: "collision_speed", Params: []ValType{VI32, VI32}, Results: []ValType{VF64}, Stmt: true, JSFile: "physics.js", Phase: 6, Doc: "CollisionSpeed(index): the closing speed of a contact; 9 index"},
+	// P6 positional sound rows (P6 Part 0 section 5.3), indexes 192..193: module wb_snd in audio.js.
+	{Module: "wb_snd", Name: "emit_sound", Params: []ValType{VI32, VI32, VF64, VF64, VI32, VI32}, Stmt: true, JSFile: "audio.js", Phase: 6, Doc: "EmitSound sound, entity, volume, pitch, looped: a voice at the entity; 5 unknown sound, 5h"},
+	{Module: "wb_snd", Name: "sound_listener", Params: []ValType{VI32, VI32}, Stmt: true, JSFile: "audio.js", Phase: 6, Doc: "SoundListener entity (0 = the render camera); 5h"},
 }
 
 // Registry indexes of the imports the Go machine dispatches on.
@@ -412,6 +433,29 @@ const (
 	IdxG3dAddPoint
 	IdxG3dAnimate
 	IdxG3dAnimationCount
+)
+
+// Registry indexes of the P6 physics and positional sound imports (P6 Part 0
+// sections 5.2 and 5.3), in row order.
+const (
+	IdxPhysGravity = 176 + iota
+	IdxPhysAddBody
+	IdxPhysRemoveBody
+	IdxPhysBodyMaterial
+	IdxPhysBodyDamping
+	IdxPhysApplyImpulse
+	IdxPhysSetVelocity
+	IdxPhysVelocityX
+	IdxPhysVelocityY
+	IdxPhysVelocityZ
+	IdxPhysBodySleeping
+	IdxPhysStep
+	IdxPhysCollisionCount
+	IdxPhysCollisionA
+	IdxPhysCollisionB
+	IdxPhysCollisionSpeed
+	IdxSndEmitSound
+	IdxSndSoundListener
 )
 
 var index = func() map[string]int {
