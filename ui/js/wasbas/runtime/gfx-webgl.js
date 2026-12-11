@@ -15,6 +15,9 @@
 //     the default, or 'webgl2') tries WebGL2 first. A fallback to Canvas2D puts a fresh canvas with the same
 //     attributes in place of canvas, because a canvas asked for a WebGL context cannot give a 2D one. It returns
 //     {device, kind: 'webgl2' | '2d', canvas}.
+//   - P6 (P6 Part 0 §7.1): the WebGL2 device also lends its context to three's WebGLRenderer (gfx3d-render.js).
+//     context() gives it; beginExternal() draws the batch and unbinds the vertex array; endExternal() restores the
+//     device's GL state; drawLayer(tex, w, h) draws a foreign texture over the whole back buffer at once.
 (function () {
   'use strict';
 
@@ -126,6 +129,8 @@
     let glyphCanvas = null;
     let decoder = null;
     let scratch = new Uint8Array(0);
+    // layer is the image token that drawLayer points at a foreign texture for one draw.
+    const layer = { held: { tex: null, ref: null }, w: 0, h: 0, pixels: null };
 
     // release deletes the texture of an image token: FreeImage, or the token was collected (FinalizationRegistry).
     function release(held) {
@@ -174,8 +179,10 @@
       gl.deleteShader(fs);
       gl.useProgram(program);
       gl.uniform1i(gl.getUniformLocation(program, 'u_tex'), 0);
-      gl.bindVertexArray(gl.createVertexArray());
-      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      const vao = gl.createVertexArray();
+      const vbo = gl.createBuffer();
+      gl.bindVertexArray(vao);
+      gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
       const stride = WORDS * 4;
       gl.enableVertexAttribArray(0);
       gl.vertexAttribPointer(0, 2, gl.FLOAT, false, stride, 0);
@@ -192,6 +199,9 @@
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, Uint8Array.of(255, 255, 255, 255));
       const samples = Math.max(0, Math.min(SAMPLES, gl.getParameter(gl.MAX_SAMPLES) | 0));
       gpu = {
+        program: program,
+        vao: vao,
+        vbo: vbo,
         size: gl.getUniformLocation(program, 'u_size'),
         white: { held: { tex: white, ref: null }, w: 1, h: 1, pixels: null },
         maxTex: gl.getParameter(gl.MAX_TEXTURE_SIZE) | 0,
@@ -644,6 +654,54 @@
       decodeImage: function (bytes) {
         if (!decoder) decoder = R.createCanvasDevice(doc.createElement('canvas'));
         return decoder.decodeImage(bytes);
+      },
+      // context is the WebGL2 context an external renderer may use, or null while it is lost (P6 Part 0 §7.1).
+      context: function () {
+        return lost ? null : gl;
+      },
+      // beginExternal draws the batch; the caller may then change any GL state. The vertex array is unbound, so the
+      // caller's buffer uploads never touch the device's (P6 Part C, CR-C4).
+      beginExternal: function () {
+        if (lost) return;
+        flush();
+        gl.bindVertexArray(null);
+      },
+      // endExternal restores the state the device's draws rely on, so the next 2D draw works unchanged.
+      endExternal: function () {
+        if (lost) return;
+        gl.useProgram(gpu.program);
+        gl.bindVertexArray(gpu.vao);
+        gl.bindBuffer(gl.ARRAY_BUFFER, gpu.vbo);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+        gl.enable(gl.BLEND);
+        gl.blendEquation(gl.FUNC_ADD);
+        gl.disable(gl.DEPTH_TEST);
+        gl.disable(gl.CULL_FACE);
+        gl.disable(gl.SCISSOR_TEST);
+        gl.disable(gl.STENCIL_TEST);
+        gl.colorMask(true, true, true, true);
+        glBlend = -1;
+        batchTex = null;
+        gl.bindFramebuffer(gl.FRAMEBUFFER, gpu.back);
+        gl.viewport(0, 0, w, h);
+      },
+      // drawLayer draws the WebGLTexture tex (lw x lh, origin bottom-left, display-ready sRGB bytes) over the whole
+      // back buffer: no 2D camera, white, blend mode 0, drawn at once. v runs from 1 at the top to 0 at the bottom.
+      drawLayer: function (tex, lw, lh) {
+        if (lost || !tex) return;
+        flush();
+        layer.held.tex = tex;
+        layer.w = lw;
+        layer.h = lh;
+        batchTex = layer;
+        batchBlend = 0;
+        quad(0, 0, w, 0, w, h, 0, h, 0, 1, 1, 0, premul(0xffffff, 1));
+        flush();
+        layer.held.tex = null;
+        batchTex = null;
       },
     };
   }

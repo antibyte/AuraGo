@@ -694,12 +694,17 @@ check('wb_io keeps the store: files, items, data, every error number and the quo
 
 // --- gfx-webgl.js: the WebGL2 device against a recording fake context (P5b Part 0 §17.7, §17.9 J1) ---
 
-// fakeGLCanvas returns a canvas of a tiny fake document and the drawArrays calls of its WebGL2 context, each with the
-// texture bound at that time. The context answers every GL constant with a number of its own, every create* and get*
-// call with a fresh object (getParameter with 4), the status queries with success and any other call with nothing.
+// EXTERNAL_HOOKS are the WebGL2 device's methods for an external renderer (P6 Part 0 §7.1); the 2D device has none.
+const EXTERNAL_HOOKS = ['beginExternal', 'context', 'drawLayer', 'endExternal'];
+
+// fakeGLCanvas returns a canvas of a tiny fake document, the drawArrays calls of its WebGL2 context, each with the
+// texture bound at that time, every other call as {name, args, ret} (calls) and the context itself (gl). The context
+// answers every GL constant with a number of its own, every create* and get* call with a fresh object (getParameter
+// with 4), the status queries with success and any other call with nothing.
 // With webgl2 false, getContext('webgl2') gives null; getContext('2d') always gives an empty object.
 function fakeGLCanvas(webgl2) {
   const draws = [];
+  const calls = [];
   const consts = new Map();
   let bound = null;
   const own = {
@@ -721,7 +726,12 @@ function fakeGLCanvas(webgl2) {
         if (!consts.has(name)) consts.set(name, consts.size + 1);
         return consts.get(name);
       }
-      return /^(create|get)/.test(name) ? () => ({ name }) : () => {};
+      const made = /^(create|get)/.test(name);
+      return (...args) => {
+        const ret = made ? { name } : undefined;
+        calls.push({ name, args, ret });
+        return ret;
+      };
     },
   });
   const canvas = {
@@ -746,7 +756,7 @@ function fakeGLCanvas(webgl2) {
       return type === 'webgl2' && webgl2 ? gl : null;
     },
   };
-  return { canvas, draws };
+  return { canvas, draws, calls, gl };
 }
 
 // webglWithImage returns a WebGL2 device on a fake canvas, its draw list and an uploaded 8 x 8 image.
@@ -792,13 +802,46 @@ check('gfx-webgl: createGfxDevice falls back to the 2D device on a fresh canvas 
     assert.deepEqual(canvas.asked, ['webgl2'], mode);
     assert.ok(got.canvas !== canvas && canvas.replacedBy === got.canvas, mode + ': a fresh canvas takes its place');
     assert.equal(got.canvas.attrs.class, 'wb-canvas', mode + ': with the same attributes');
-    assert.deepEqual(Object.keys(got.device).sort(), Object.keys(webgl.device).sort(), mode + ': the same 18 methods');
+    assert.deepEqual(Object.keys(got.device).sort(), Object.keys(webgl.device).filter((k) => !EXTERNAL_HOOKS.includes(k)).sort(), mode + ': the same 18 methods besides the external hooks');
   }
   const { canvas } = fakeGLCanvas(false);
   const plain = R.createGfxDevice(canvas, '2d');
   assert.ok(plain.kind === '2d' && plain.canvas === canvas && canvas.replacedBy === null, 'mode 2d keeps the canvas');
   assert.deepEqual(canvas.asked, ['2d']);
   assert.equal(Object.keys(plain.device).length, 18);
+});
+
+check('gfx-webgl: endExternal restores program, vertex array, buffer, back buffer and blending after foreign GL calls; drawLayer draws at once (P6 C1)', () => {
+  const { canvas, draws, calls, gl } = fakeGLCanvas(true);
+  const dev = R.createWebGLDevice(canvas);
+  assert.equal(dev.context(), gl);
+  const made = (name) => calls.find((c) => c.name === name).ret;
+  const program = made('createProgram');
+  const vao = made('createVertexArray');
+  const vbo = made('createBuffer');
+  const back = made('createFramebuffer');
+  dev.rect(0, 0, 4, 4, 0x00ff00, true);
+  dev.beginExternal();
+  assert.equal(draws.length, 1, 'beginExternal draws the pending batch');
+  gl.useProgram(null);
+  gl.bindVertexArray(null);
+  gl.bindBuffer(gl.ARRAY_BUFFER, null);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.disable(gl.BLEND);
+  gl.enable(gl.DEPTH_TEST);
+  const from = calls.length;
+  dev.endExternal();
+  const after = calls.slice(from);
+  const has = (name, ...args) => after.some((c) => c.name === name && args.every((a, i) => c.args[i] === a));
+  assert.ok(has('useProgram', program), 'the device program');
+  assert.ok(has('bindVertexArray', vao), 'the device vertex array');
+  assert.ok(has('bindBuffer', gl.ARRAY_BUFFER, vbo), 'the device vertex buffer');
+  assert.ok(has('bindFramebuffer', gl.FRAMEBUFFER, back), 'the back buffer');
+  assert.ok(has('viewport', 0, 0, 640, 360), 'the screen viewport');
+  assert.ok(has('enable', gl.BLEND) && has('disable', gl.DEPTH_TEST), 'blending on, depth test off');
+  const layer = { name: 'three target texture' };
+  dev.drawLayer(layer, 640, 360);
+  assert.deepEqual(draws.at(-1), { texture: layer, count: 6 }, 'one quad of the layer texture, drawn at once');
 });
 
 check('loadRuntime loads the runtime files once; each except the WebGL2 device registers its module in load order', () => {
