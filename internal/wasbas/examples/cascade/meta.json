@@ -1,0 +1,13 @@
+{
+  "id": "cascade",
+  "order": 28,
+  "tags": ["physics", "graphics", "sound", "showcase"],
+  "title": {
+    "en": "Domino Cascade",
+    "de": "Domino-Kaskade"
+  },
+  "description": {
+    "en": "One steel ball rolls down a ramp and topples 377 dominoes at golden hour: a black lead-in, a rainbow spiral and three ivory rays that split at brass splitters. The last domino rings a gong, and a tower answers with a pour of 48 glass marbles. A 20 s opening films it as crane, dolly, close-up and top-down reveal; then drag to orbit, click to drop marbles, R to reset. About 440 Rapier bodies, long low-sun shadows, bloom, 3D sound, dust and sparks.",
+    "de": "Eine Stahlkugel rollt eine Rampe hinab und stößt im Abendlicht 377 Dominosteine um: einen schwarzen Auftakt, eine Regenbogenspirale und drei elfenbeinfarbene Strahlen, die sich an Messingweichen teilen. Der letzte Stein schlägt einen Gong, und ein Turm antwortet mit 48 Glasmurmeln. Ein Vorspann von 20 Sekunden filmt alles als Kranfahrt, Kamerafahrt, Nahaufnahme und Draufsicht; danach dreht Ziehen die Kamera, ein Klick lässt Murmeln fallen, R setzt zurück. Rund 440 Rapier-Körper, lange Schatten der tiefen Sonne, Bloom, 3D-Klang, Staub und Funken."
+  }
+}

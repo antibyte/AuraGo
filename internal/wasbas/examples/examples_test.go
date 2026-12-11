@@ -42,7 +42,7 @@ const wantDemos = 30
 // checks skip them, and shippedProblems drops their loader problems (after P6
 // F2 their assets/ folders exist before their main.bas). P6 F1 lists the three
 // 3D demos; F3, F4 and F5 each remove their id.
-var pendingDemos = map[string]bool{"cascade": true, "orrery": true, "neoncity": true}
+var pendingDemos = map[string]bool{"orrery": true, "neoncity": true}
 
 // maxFrames is the largest frames value of an expect.json (Part 0 section 9.3).
 const maxFrames = 6000

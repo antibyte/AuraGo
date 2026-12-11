@@ -1,0 +1,8 @@
+{
+  "frames": 120,
+  "key_events": [
+    {"frame": 20, "key": "F", "hold": 1},
+    {"frame": 100, "key": "SPACE", "hold": 1},
+    {"frame": 112, "key": "R", "hold": 1}
+  ]
+}
