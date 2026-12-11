@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { createPhysics, LIP_HOP, MAX_ROLL, launchSpeedFor, rollDistance, strengthToPower } from '../ui/js/desktop/apps/minigolf-physics.js';
+import { createPhysics, LIP_HOP, MAX_PUDDLES, MAX_ROLL, launchSpeedFor, rollDistance, strengthToPower } from '../ui/js/desktop/apps/minigolf-physics.js';
 import { multiply, obstaclePose, validateObstacle } from '../ui/js/desktop/apps/minigolf-mechanics.js';
 import { readColliders } from '../ui/js/desktop/apps/minigolf-collision.js';
 import { buildColliderGlb } from './lib/minigolf-glb.mjs';
@@ -672,6 +672,143 @@ async function loopShot(definition, power) {
     assert.ok(seam.getBall()[0] > 7, 'the ball crossed the seam');
     assert.ok(hop <= 0.01, `no hop above 1 cm over the seam (${(hop * 100).toFixed(2)} cm)`);
     seam.dispose();
+}
+
+// --- Weather: wet grass and puddles ------------------------------------------
+// A puddle candidate is { x, z, r }; `count` caps how many of them the probe keeps.
+// The lane is the flat grass test field: tee at x = 0, one puddle 3 m ahead.
+const puddle = { x: 3, z: 0, r: 0.5 };
+async function weatherRoll(definition, { power, from = [0, 0.16, 0], weather = null, direction = [1, 0] }) {
+    const events = [];
+    const physics = await createPhysics(definition, { onEvent: event => events.push(event) });
+    physics.setBall(from);
+    if (weather) physics.setWeather(weather);
+    assert.equal(physics.shoot(direction, power), true);
+    for (let i = 0; i < 4800 && !events.some(event => event.type !== 'impact'); i++) physics.step(fixedStep);
+    const end = physics.getBall();
+    physics.dispose();
+    return { end, terminal: events.find(event => event.type !== 'impact')?.type, events };
+}
+async function keptPuddles(definition, puddles, count) {
+    const physics = await createPhysics(definition);
+    physics.setWeather({ wetness: 1, puddles, count });
+    const kept = physics.getPuddles();
+    physics.dispose();
+    return kept;
+}
+
+// 1. The analytic model: wet rolls shorter, the wetter the shorter, dry is unchanged.
+{
+    const launch = launchSpeedFor(0.5);
+    close(rollDistance(launch, 'grass', 0), rollDistance(launch), 1e-12, 'wetness 0 keeps the dry distance');
+    const damp = rollDistance(launch, 'grass', 0.5), soaked = rollDistance(launch, 'grass', 1);
+    assert.ok(soaked < damp && damp < rollDistance(launch), `the wetter the grass, the shorter the roll (${soaked.toFixed(2)} < ${damp.toFixed(2)} < ${rollDistance(launch).toFixed(2)} m)`);
+    close(soaked, 10.053, 0.01, 'soaked grass distance at power 0.5');
+    close(damp, 11.702, 0.01, 'damp grass distance at power 0.5');
+    for (const surface of ['sand', 'wood', 'stone']) assert.ok(rollDistance(launch, surface, 1) < rollDistance(launch, surface), `wet ${surface} rolls shorter than dry ${surface}`);
+    assert.equal(rollDistance(launch, 'metal', 1), rollDistance(launch, 'grass', 1), 'an unknown surface falls back to grass');
+}
+
+// 2. Live shots follow the model, and a lane without weather replays the dry shot bit for bit.
+const dryHalf = await weatherRoll(wide(), { power: 0.5 });
+const dampHalf = await weatherRoll(wide(), { power: 0.5, weather: { wetness: 0.5, puddles: [] } });
+const soakedHalf = await weatherRoll(wide(), { power: 0.5, weather: { wetness: 1, puddles: [] } });
+assert.equal(dryHalf.terminal, 'rest');
+close(dampHalf.end[0], rollDistance(launchSpeedFor(0.5), 'grass', 0.5), 0.05, 'a damp shot rolls the analytic distance');
+close(soakedHalf.end[0], rollDistance(launchSpeedFor(0.5), 'grass', 1), 0.05, 'a soaked shot rolls the analytic distance');
+assert.ok(soakedHalf.end[0] < dryHalf.end[0] - 3, `soaked grass takes a quarter of a half-power shot (${soakedHalf.end[0].toFixed(2)} m of ${dryHalf.end[0].toFixed(2)} m)`);
+{
+    const overdone = await weatherRoll(wide(), { power: 0.5, weather: { wetness: 7, puddles: [] } });
+    assert.deepEqual(overdone.end, soakedHalf.end, 'wetness is clamped to 1');
+    const events = [];
+    const physics = await createPhysics(wide(), { onEvent: event => events.push(event) });
+    physics.setWeather({ wetness: 1, puddles: [puddle], count: 1 });
+    assert.equal(physics.getPuddles().length, 1);
+    physics.setWeather({ wetness: -1, puddles: [] });
+    assert.deepEqual(physics.getPuddles(), [], 'negative wetness without puddles is a dry lane');
+    physics.setBall([0, 0.16, 0]);
+    assert.equal(physics.shoot([1, 0], 0.5), true);
+    for (let i = 0; i < 4800 && !events.some(event => event.type !== 'impact'); i++) physics.step(fixedStep);
+    assert.deepEqual(physics.getBall(), dryHalf.end, 'with the weather switched off the dry shot replays bit for bit');
+    physics.dispose();
+    assert.equal(physics.setWeather({ wetness: 1, puddles: [puddle], count: 1 }), false, 'a disposed physics ignores the weather');
+
+    const initial = await createPhysics(wide(), { weather: { wetness: 1, puddles: [puddle], count: 1 } });
+    const [first] = initial.getPuddles();
+    assert.equal(initial.getPuddles().length, 1, 'the constructor takes the first weather');
+    close(first.x, puddle.x, 1e-12, 'puddle x'); close(first.z, puddle.z, 1e-12, 'puddle z'); close(first.y, 0, 1e-6, 'puddle height on the floor'); close(first.r, puddle.r, 1e-12, 'puddle radius');
+    assert.notEqual(initial.getPuddles()[0], first, 'getPuddles returns copies');
+    initial.dispose();
+    const dry = await createPhysics(wide(), { weather: { wetness: 0, puddles: [] } });
+    assert.deepEqual(dry.getPuddles(), [], 'wetness 0 without puddles is a dry lane');
+    dry.dispose();
+}
+
+// 3. One puddle: a firm shot loses about a quarter of its roll, a slow putt stops in it,
+//    and a ball at rest in it leaves with a light tap.
+{
+    const onePuddle = { wetness: 0, puddles: [puddle], count: 1 };
+    const firm = await weatherRoll(wide(), { power: 0.5, weather: onePuddle });
+    assert.equal(firm.terminal, 'rest');
+    assert.ok(firm.end[0] < dryHalf.end[0] - 3 && firm.end[0] > dryHalf.end[0] * 0.6, `a firm shot crossing one puddle keeps about three quarters of its roll (${firm.end[0].toFixed(2)} m of ${dryHalf.end[0].toFixed(2)} m)`);
+    assert.ok(firm.events.every(event => event.type === 'impact' || event.type === 'rest'), 'a puddle reports no event of its own');
+    const soakedPuddle = await weatherRoll(wide(), { power: 0.5, weather: { wetness: 1, puddles: [puddle], count: 1 } });
+    assert.ok(soakedPuddle.end[0] < firm.end[0] - 2, `wet grass plus the puddle brakes more than the puddle alone (${soakedPuddle.end[0].toFixed(2)} m vs ${firm.end[0].toFixed(2)} m)`);
+    const slow = await weatherRoll(wide(), { power: 0.15, weather: onePuddle });
+    assert.ok(Math.abs(slow.end[0] - puddle.x) < puddle.r, `a slow putt stops inside the puddle (x=${slow.end[0].toFixed(2)})`);
+    const tap = await weatherRoll(wide(), { power: 0.05, weather: onePuddle });
+    assert.ok(tap.end[0] < puddle.x - puddle.r, `a feeble tap never reaches the puddle (x=${tap.end[0].toFixed(2)})`);
+    const stuck = await weatherRoll(wide(), { power: 0.05, from: [3, 0.16, 0], weather: onePuddle });
+    assert.ok(Math.abs(stuck.end[0] - puddle.x) < puddle.r, `a ball at rest in the puddle stays with a feeble tap (x=${stuck.end[0].toFixed(2)})`);
+    const freed = await weatherRoll(wide(), { power: 0.15, from: [3, 0.16, 0], weather: onePuddle });
+    assert.ok(freed.end[0] > puddle.x + puddle.r, `a light tap gets the ball out of the puddle (x=${freed.end[0].toFixed(2)})`);
+    const beside = await weatherRoll(wide(), { power: 0.35, weather: { wetness: 0, puddles: [{ x: 3, z: 2, r: 0.5 }], count: 1 } });
+    const dryQuarter = await weatherRoll(wide(), { power: 0.35 });
+    assert.deepEqual(beside.end, dryQuarter.end, 'a puddle beside the line leaves the shot untouched');
+}
+
+// 4. The probe keeps only what lies flat on grass or sand, and caps the count.
+{
+    const tilted = wide({ colliders: [{ type: 'box', position: [0, -0.05, 0], halfExtents: [5, 0.05, 5], rotation: [0, 0, -Math.sin(0.06), Math.cos(0.06)], surface: 'grass' }] });
+    assert.deepEqual(await keptPuddles(tilted, [puddle], 1), [], 'no puddle on a slope');
+    const walled = wide({ colliders: [wideFloor(), { type: 'box', position: [3, 0.5, 0], halfExtents: [0.5, 0.5, 2], surface: 'stone' }] });
+    assert.deepEqual(await keptPuddles(walled, [puddle], 1), [], 'no puddle on top of a stone wall');
+    assert.deepEqual(await keptPuddles(wide(), [{ x: 49.8, z: 0, r: 0.5 }], 1), [], 'no puddle over the edge of the floor');
+    assert.equal((await keptPuddles(wide({ colliders: [wideFloor('sand')] }), [puddle], 1)).length, 1, 'a puddle may lie on sand');
+    const stepped = await keptPuddles(wide({ colliders: [wideFloor(), { type: 'box', position: [3, 0.05, 0], halfExtents: [1, 0.05, 2], surface: 'grass' }] }), [puddle], 1);
+    assert.equal(stepped.length, 1, 'a puddle may lie on a level step');
+    close(stepped[0].y, 0.1, 1e-6, 'the puddle takes the height of the floor under it');
+
+    const many = Array.from({ length: 30 }, (_, i) => ({ x: -20 + i * 1.2, z: 0, r: 0.4 }));
+    assert.equal((await keptPuddles(wide(), many, 30)).length, MAX_PUDDLES, 'the puddle count is capped');
+    assert.equal((await keptPuddles(wide(), many, 2)).length, 2, 'count keeps the first candidates');
+    assert.deepEqual(await keptPuddles(wide(), many, 0), [], 'count 0 means no puddles');
+    assert.equal((await keptPuddles(wide(), many, 2.5)).length, MAX_PUDDLES, 'a fractional count falls back to the cap');
+    assert.deepEqual(await keptPuddles(wide(), [{ x: 3, z: 0, r: 0.1 }, { x: 3, z: 0, r: 1.5 }, { x: NaN, z: 0, r: 0.5 }, null, { x: 3, z: 0 }], 5), [], 'invalid puddle specs are skipped');
+    assert.deepEqual(await keptPuddles(wide(), 'none', 5), [], 'a puddle list that is no array is ignored');
+    assert.deepEqual(await keptPuddles(wide(), [], 5), [], 'no candidates, no puddles');
+}
+
+// 5. The preview obeys the weather and follows the live shot through a puddle.
+{
+    const events = [];
+    const dry = await createPhysics(wide());
+    const wet = await createPhysics(wide(), { onEvent: event => events.push(event) });
+    wet.setWeather({ wetness: 0, puddles: [{ x: 1, z: 0, r: 0.5 }], count: 1 });
+    const dryPutt = dry.predict([1, 0], 0.15), wetPutt = wet.predict([1, 0], 0.15);
+    const wetEnd = wetPutt.points[wetPutt.points.length - 1];
+    assert.ok(Math.abs(wetEnd[0] - 1) < 0.5, `the preview of a slow putt ends inside the puddle (x=${wetEnd[0].toFixed(2)})`);
+    assert.ok(pathLength(wetPutt.points) < pathLength(dryPutt.points), `the preview shortens on a lane with a puddle (${pathLength(wetPutt.points).toFixed(2)} m vs ${pathLength(dryPutt.points).toFixed(2)} m)`);
+    dry.dispose();
+
+    const preview = wet.predict([1, 0], 0.35);
+    assert.equal(wet.shoot([1, 0], 0.35), true);
+    const livePath = [wet.getBall()];
+    for (let i = 0; i < 2400 && !events.some(event => event.type !== 'impact'); i++) { wet.step(fixedStep); livePath.push(wet.getBall()); }
+    const off = Math.max(...preview.points.map(point => Math.min(...livePath.map(live => Math.hypot(live[0] - point[0], live[2] - point[2])))));
+    assert.ok(off <= 0.03, `the preview follows the live shot through the puddle (max ${(off * 100).toFixed(1)} cm off)`);
+    assert.equal(wet.getPuddles().length, 1, 'the puddles survive a shot');
+    wet.dispose();
 }
 
 console.log('minigolf physics: all checks passed');

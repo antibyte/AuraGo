@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import * as THREE from 'three';
 import { LOOKS, LOOK_IDS, TIERS, lookOf, placementMatrix, tierConfig } from '../ui/js/desktop/apps/minigolf-looks.js';
 import { createIntro, introDuration, overviewFor, pathLength } from '../ui/js/desktop/apps/minigolf-camera.js';
 import { MASCOTS, MASCOT_GAP, petDecorCandidates } from '../ui/js/desktop/apps/minigolf-pet-decor.js';
 import { normalizeIsland, shoreClearance } from '../ui/js/desktop/apps/minigolf-sealife-paths.js';
+import { MAX_PUDDLES, WEATHER_KINDS, WEATHER_WORLDS, dayPhase, formatHour, isWeatherWorld, normalizeSeed, puddleLayout, puddleSpecs, randomSeed, sunHeight, weatherCondition, weatherLine, weatherLook, weatherOrdinal } from '../ui/js/desktop/apps/minigolf-weather.js';
+import { createSceneWeather, flagFly, windFlags } from '../ui/js/desktop/apps/minigolf-weather-scene.js';
 
 const close = (actual, expected, message, eps = 1e-6) => expected.forEach((value, i) => assert.ok(Math.abs(actual[i] - value) <= eps, `${message}[${i}]: ${actual[i]} != ${value}`));
 
@@ -218,6 +221,231 @@ close(look, target, 'ends on the overview target');
         // alternatives; the scene keeps the distance of the spots it picks.
         const [first, second] = candidates;
         assert.ok(Math.hypot(first.spots[0].x - second.spots[0].x, first.spots[0].z - second.spots[0].z) >= first.spec.radius + second.spec.radius + MASCOT_GAP, `${course.id} the mascots keep their distance`);
+    }
+}
+
+// ---- Weather and time of day (Pirate Bay, Jungle Temple) ----
+// Pure data and maths: the same seed and hole give every player the same sky, wetness and puddles.
+{
+    assert.deepEqual(WEATHER_WORLDS, ['pirate', 'temple']);
+    assert.deepEqual(WEATHER_KINDS, ['clear', 'cloudy', 'rain', 'storm']);
+    assert.equal(MAX_PUDDLES, 24);
+    assert.equal(isWeatherWorld('pirate') && isWeatherWorld('temple'), true);
+    assert.equal(isWeatherWorld('moon') || isWeatherWorld('garden') || isWeatherWorld(undefined), false);
+    assert.equal(normalizeSeed(123456789), 123456789);
+    assert.equal(normalizeSeed(-1), 4294967295, 'seeds wrap to unsigned 32 bit');
+    assert.equal(normalizeSeed(2 ** 32), 0);
+    assert.equal(normalizeSeed(undefined), 0);
+    assert.equal(normalizeSeed(''), 0);
+    assert.equal(normalizeSeed('abc'), normalizeSeed('abc'), 'a text seed hashes to a stable number');
+    assert.notEqual(normalizeSeed('abc'), normalizeSeed('abd'));
+    for (let i = 0; i < 50; i++) { const seed = randomSeed(); assert.ok(Number.isInteger(seed) && seed >= 0 && seed <= 4294967295, `random seed ${seed}`); }
+    // The ordinal counts the weather holes before a hole, whatever the round mode.
+    const list = [{ id: 'a', world: 'pirate' }, { id: 'b', world: 'moon' }, { id: 'c', world: 'temple' }, { id: 'd', world: 'pirate' }];
+    assert.deepEqual([0, 1, 2, 3, 4].map(index => weatherOrdinal(list.map(course => course.id), list, index)), [0, 1, 1, 2, 3], 'weather holes before the index');
+    assert.equal(weatherOrdinal(['a'], list), 1, 'the default index is the whole round');
+    assert.equal(weatherOrdinal(['a', 'b'], list), 1, 'the default index is the whole round');
+    assert.equal(weatherOrdinal(null, null), 0);
+
+    close([sunHeight(12), sunHeight(0), sunHeight(6), sunHeight(18)], [1, -1, 0, 0], 'sun height', 1e-12);
+    assert.equal(sunHeight(30), sunHeight(6), 'the clock wraps');
+    assert.deepEqual([0, 5, 6, 12, 17.5, 19, 23.9].map(dayPhase), ['night', 'dawn', 'dawn', 'day', 'dusk', 'dusk', 'night']);
+
+    const seed = 20261210;
+    const first = weatherCondition(seed, 0);
+    assert.deepEqual(weatherCondition(seed, 0), first, 'the same seed and hole give the same weather');
+    assert.notDeepEqual(weatherCondition(seed + 1, 0), first, 'another round gets another sky');
+    assert.ok(Object.isFrozen(first) && Object.isFrozen(first.wind), 'conditions are frozen');
+    assert.equal(first.ordinal, 0);
+    assert.ok(WEATHER_KINDS.includes(first.kind));
+    assert.ok(first.hour >= 6 && first.hour < 10, `the first weather hole starts in the morning (${first.hour})`);
+    assert.equal(first.key, first.kind + ':' + first.phase);
+    close([Math.hypot(first.wind.x, first.wind.z)], [first.wind.speed], 'wind speed matches the wind vector', 1e-9);
+    // A hole never repeats the kind of the hole before it; the clock advances and wraps.
+    let previous = first;
+    for (let ordinal = 1; ordinal < 12; ordinal++) {
+        const next = weatherCondition(seed, ordinal);
+        assert.notEqual(next.kind, previous.kind, `hole ${ordinal} repeats ${next.kind}`);
+        assert.ok(next.hour >= 0 && next.hour < 24);
+        const step = (((next.hour - previous.hour) % 24) + 24) % 24;
+        assert.ok(step >= 1.3 && step <= 3.3, `the clock advances by ${step}`);
+        assert.equal(next.ordinal, ordinal);
+        previous = next;
+    }
+    // Wetness and puddles follow the kind.
+    for (let s = 1; s <= 400; s++) {
+        const condition = weatherCondition(s * 7919, s % 12);
+        if (condition.kind === 'storm') assert.equal(condition.wetness, 1);
+        else if (condition.kind === 'rain') assert.ok(condition.wetness >= 0.5 && condition.wetness <= 0.9 && Math.abs(condition.wetness * 20 - Math.round(condition.wetness * 20)) < 1e-9, `rain wetness ${condition.wetness}`);
+        else assert.equal(condition.wetness, 0, 'only rain and storm wet the lane');
+        assert.ok(condition.kind === 'rain' || condition.kind === 'storm' ? condition.puddles >= 3 && condition.puddles <= 10 : condition.puddles === 0);
+        assert.ok(condition.intensity >= 0 && condition.intensity <= 1 && condition.clouds >= 0 && condition.clouds <= 1 && condition.overcast >= 0 && condition.overcast <= 1);
+        assert.equal(condition.phase, dayPhase(condition.hour));
+        if (condition.kind === 'clear' || condition.kind === 'cloudy') assert.equal(condition.intensity, 0);
+    }
+    // Over many rounds every kind and phase shows up, and the night stays a minority.
+    const kinds = new Map(), phases = new Map();
+    for (let s = 1; s <= 3000; s++) for (let ordinal = 0; ordinal < 12; ordinal++) {
+        const condition = weatherCondition(s, ordinal);
+        kinds.set(condition.kind, (kinds.get(condition.kind) || 0) + 1);
+        phases.set(condition.phase, (phases.get(condition.phase) || 0) + 1);
+    }
+    for (const kind of WEATHER_KINDS) assert.ok(kinds.get(kind) > 3000, `${kind} occurs (${kinds.get(kind)})`);
+    for (const phase of ['day', 'dawn', 'dusk', 'night']) assert.ok(phases.get(phase) > 1000, `${phase} occurs (${phases.get(phase)})`);
+    assert.ok(phases.get('day') > phases.get('night'), `more holes in daylight than at night (${phases.get('day')} vs ${phases.get('night')})`);
+
+    // Puddle candidates: inside the lane, away from tee and cup, spaced, deterministic, none in dry weather.
+    const lane = { id: 'test-1', tee: [0, 0, 0], cup: [24, 0, 0], path: [[0, 0, 0], [24, 0, 0]] };
+    const storm = { ...weatherCondition(seed, 3), kind: 'storm', wetness: 1, intensity: 1, puddles: 10 };
+    const specs = puddleSpecs(lane, storm);
+    assert.deepEqual(puddleSpecs(lane, storm), specs, 'the layout is deterministic');
+    assert.ok(specs.length >= 8 && specs.length <= 16, `${specs.length} candidates for eight puddles on a 24 m lane`);
+    for (const spec of specs) {
+        assert.ok(spec.r >= 0.28 && spec.r <= 0.56, `radius ${spec.r}`);
+        assert.ok(Math.abs(spec.z) + spec.r <= 0.8 + 1e-9, 'inside the lane');
+        assert.ok(spec.x >= 0 && spec.x <= 24);
+        assert.ok(Math.hypot(spec.x, spec.z) >= 1.3 + spec.r, 'clear of the tee');
+        assert.ok(Math.hypot(spec.x - 24, spec.z) >= 1.25 + spec.r, 'clear of the cup');
+        for (const other of specs) if (other !== spec) assert.ok(Math.hypot(spec.x - other.x, spec.z - other.z) >= spec.r + other.r + 0.35 - 1e-9, 'puddles keep their distance');
+    }
+    assert.deepEqual(puddleSpecs(lane, { ...storm, kind: 'clear', wetness: 0, puddles: 0 }), []);
+    assert.deepEqual(puddleSpecs(lane, null), []);
+    assert.deepEqual(puddleSpecs({ id: 'x' }, storm), [], 'a course without a route has nowhere to put a puddle');
+    const short = puddleSpecs({ ...lane, cup: [6, 0, 0], path: [[0, 0, 0], [6, 0, 0]] }, storm);
+    assert.ok(short.length <= 4, `a short lane offers few puddles (${short.length})`);
+    const branches = puddleSpecs({ ...lane, corridors: [lane.path, [[12, 0, 0], [12, 0, 10], [24, 0, 0]]] }, storm);
+    assert.ok(branches.length >= specs.length, 'a branch adds room');
+
+    // The layout also says how many of its candidates the physics keeps: the lane length caps it.
+    const layout = puddleLayout(lane, storm);
+    assert.deepEqual(layout.specs, specs, 'puddleSpecs is the candidate list of the layout');
+    assert.equal(layout.count, 8, 'a 24 m lane takes eight storm puddles');
+    assert.deepEqual(puddleLayout(lane, { ...storm, kind: 'rain', puddles: 10 }).count, Math.min(10, Math.round(24 / 5.5)), 'rain needs a longer lane for the same count');
+    assert.deepEqual(puddleLayout({ ...lane, cup: [6, 0, 0], path: [[0, 0, 0], [6, 0, 0]] }, storm).count, 2, 'a 6 m lane takes two');
+    assert.deepEqual(puddleLayout(lane, { ...storm, puddles: 3 }).count, 3, 'a mild shower asks for fewer than the lane could take');
+    assert.deepEqual(puddleLayout(lane, null), { specs: [], count: 0 });
+    assert.deepEqual(puddleLayout({ id: 'x' }, storm), { specs: [], count: 0 });
+    for (const spec of specs.slice(0, layout.count)) assert.ok(spec.r >= 0.28, 'the kept candidates are the first ones');
+
+    // The derived look keeps the shape of LOOKS, never adds star points and hands the light over without a jump.
+    for (const id of LOOK_IDS) {
+        const look = LOOKS[id];
+        assert.equal(weatherLook(look, null), look);
+        for (let hour = 0; hour < 24; hour += 0.25) {
+            for (const kind of WEATHER_KINDS) {
+                const condition = { ...weatherCondition(seed, 0), kind, hour, phase: dayPhase(hour), overcast: kind === 'storm' ? 1 : kind === 'rain' ? 0.85 : 0, wetness: 0 };
+                const derived = weatherLook(look, condition);
+                assert.ok(Object.isFrozen(derived));
+                for (const key of ['exposure', 'background', 'sky', 'sun', 'environment', 'bloom', 'water', 'fx', 'grade', 'fog']) assert.ok(key in derived, `${id} ${kind} ${hour}: ${key}`);
+                assert.equal(derived.sky.stars, look.sky.stars, `${id}: the star field is untouched`);
+                assert.equal(derived.fx.gold, look.fx.gold);
+                assert.ok(Math.abs(Math.hypot(...derived.sun.direction) - 1) < 1e-9, 'the light direction is a unit vector');
+                assert.ok(derived.sun.intensity >= 0 && derived.sun.intensity <= look.sun.intensity + 1e-9);
+                assert.ok(derived.sky.nightStars >= 0 && derived.sky.nightStars <= 1);
+                // Noon in clear weather keeps the sun's compass direction and full strength.
+                if (kind === 'clear' && hour === 12) {
+                    const flat = Math.hypot(look.sun.direction[0], look.sun.direction[2]);
+                    close([Math.atan2(derived.sun.direction[0], derived.sun.direction[2])], [Math.atan2(look.sun.direction[0], look.sun.direction[2])], 'noon keeps the sun azimuth', 1e-9);
+                    assert.ok(Math.abs(derived.sun.direction[1] - Math.sin(1.06)) < 1e-9 && flat > 0, 'the noon sun stands high');
+                    assert.ok(Math.abs(derived.sun.intensity - look.sun.intensity) < 1e-9);
+                    assert.equal(derived.sky.nightStars, 0);
+                }
+                // Night: stars only through the gaps in the clouds, the moon as the one light, a cool fill.
+                if (hour === 0) {
+                    assert.ok(Math.abs(derived.sky.nightStars - (1 - condition.overcast)) < 1e-9, `stars follow the cloud cover (${derived.sky.nightStars})`);
+                    assert.equal(derived.sun.color, 0xb8d1ff, 'the moon lights the night');
+                    assert.ok(derived.rim && derived.rim.intensity > 0.4, 'a fill light keeps the lane readable');
+                }
+            }
+        }
+    }
+    // The sun fades out and the moon fades in around sun height -0.20: both are dark at the hand-over.
+    const handover = 18 + 24 * Math.asin(0.2) / (Math.PI * 2);
+    for (const offset of [-0.05, 0, 0.05]) {
+        const derived = weatherLook(LOOKS.pirate, { ...weatherCondition(seed, 0), kind: 'clear', hour: handover + offset, phase: 'dusk', overcast: 0, wetness: 0 });
+        assert.ok(derived.sun.intensity < 0.05, `light at the hand-over (${derived.sun.intensity})`);
+    }
+    const dusk = weatherLook(LOOKS.pirate, { ...weatherCondition(seed, 0), kind: 'clear', hour: 18.4, phase: 'dusk', overcast: 0, wetness: 0 });
+    assert.ok(dusk.sun.intensity > 0.2 && dusk.sun.intensity < LOOKS.pirate.sun.intensity, 'the evening sun is dimmer than the noon sun');
+    assert.ok((dusk.sky.horizon >> 16 & 255) > (dusk.sky.zenith >> 16 & 255), 'the dusk horizon is warmer than the zenith');
+
+    // Clock and the HUD line.
+    assert.equal(formatHour(14.5, 'de'), '14:30');
+    assert.equal(formatHour(9.25, 'en'), '09:15');
+    assert.equal(formatHour(23.999, 'en'), '00:00', 'rounding wraps to midnight');
+    assert.equal(formatHour(14.5, 'not a tag!'), '14:30');
+    const echo = key => key;
+    const rain = { ...weatherCondition(seed, 1), kind: 'rain', hour: 14.5 };
+    assert.equal(weatherLine(rain, 4, echo), 'weather_rain · 14:30 · weather_puddles');
+    assert.equal(weatherLine({ ...rain, kind: 'storm' }, 0, echo), 'weather_storm · 14:30');
+    assert.equal(weatherLine(null, 3, echo), '');
+
+    // The wind in the flags: the cloth turns downwind at a limited rate, at once under reduced motion.
+    {
+        close([flagFly([[0, 0.5, 0], [0, 0.2, 0], [0.3, 0.4, 0.1]], [0, 0.5, 0])], [Math.atan2(0.3, 0.1)], 'the fly yaw of a cloth that extends towards +x', 1e-12);
+        const flags = [{ fly: 0.5, base: 0.2, yaw: 0 }], wind = { x: 1, z: 0, speed: 1 };
+        assert.equal(windFlags(flags, wind, 1 / 60, false), 1, 'the wind speed comes back');
+        assert.ok(Math.abs(flags[0].yaw) <= 2.5 / 60 + 1e-9, 'the flag turns at a limited rate');
+        for (let i = 0; i < 120; i++) windFlags(flags, wind, 1 / 60, false);
+        close([flags[0].yaw], [Math.atan2(1, 0) - 0.5 - 0.2], 'the flag ends up downwind', 1e-9);
+        assert.equal(windFlags(flags, null, 1, true), 0, 'no wind, no speed');
+        assert.equal(flags[0].yaw, 0, 'reduced motion snaps the flag to its rest yaw');
+        const calm = [{ fly: 0.5, base: 0.2, yaw: 0.3 }];
+        windFlags(calm, null, 1 / 60, false);
+        assert.ok(calm[0].yaw < 0.3 && calm[0].yaw >= 0.3 - 2.5 / 60 - 1e-9, 'without wind the flag drifts back to rest');
+        assert.equal(windFlags([], wind, 1 / 60, false), 1, 'no flags, no problem');
+    }
+
+    // The scene side of the weather: derived look, environment cache, lightning, puddles.
+    {
+        const scene = new THREE.Scene(), renderer = { toneMappingExposure: 1 }, built = [], center = new THREE.Vector3();
+        const weather = createSceneWeather({
+            renderer, scene, shaderState: { golfTime: { value: 0 }, golfMotion: { value: 1 } }, environments: new Map(), reduced: false,
+            buildEnvironment: look => { const target = { look, dispose() { built.splice(built.indexOf(target), 1); } }; built.push(target); return target; },
+            look: LOOKS.pirate
+        });
+        const puddles = () => scene.getObjectByName('weather-puddles').count;
+        assert.equal(weather.look, LOOKS.pirate, 'without a condition the world look stays');
+        assert.equal(weather.stats(), null);
+        assert.equal(puddles(), 0);
+
+        const storm = { ...weatherCondition(seed, 2), kind: 'storm', wetness: 1, intensity: 1, overcast: 1, puddles: 8 };
+        weather.set(storm, LOOKS.pirate);
+        assert.equal(weather.condition, storm);
+        assert.equal(weather.look.sky.overcast, 1, 'the active look follows the condition');
+        assert.equal(weather.stats().kind, 'storm');
+        const first = weather.environment('pirate');
+        assert.equal(first.look, weather.look, 'the environment is built from the active look');
+        assert.equal(weather.environment('pirate'), first, 'a condition builds its environment once');
+        for (let ordinal = 3; ordinal < 8; ordinal++) { weather.set({ ...weatherCondition(seed, ordinal), kind: 'storm' }, LOOKS.pirate); weather.environment('pirate'); }
+        assert.equal(built.length, 4, 'the cache keeps four environment maps');
+        weather.set(storm, LOOKS.pirate);
+        assert.notEqual(weather.environment('pirate'), first, 'the oldest map left the cache');
+
+        // Storm lightning lifts the exposure for a moment; the calm before the first flash keeps it.
+        const exposure = weather.look.exposure;
+        weather.update(1 / 60, center, true);
+        assert.equal(renderer.toneMappingExposure, exposure, 'no flash before the first one is due');
+        let peak = 0;
+        for (let i = 0; i < 60 * 20; i++) { weather.update(1 / 60, center, true); peak = Math.max(peak, renderer.toneMappingExposure / exposure); }
+        assert.ok(peak > 1.4 && peak <= 1.55 + 1e-9, `a storm flash lifts the exposure (${peak.toFixed(3)})`);
+        weather.update(1 / 60, center, false);
+        assert.equal(renderer.toneMappingExposure, exposure, 'no motion, no lightning');
+        assert.equal(weather.stats().flash, 0);
+        weather.set({ ...storm, kind: 'rain' }, LOOKS.pirate);
+        for (let i = 0; i < 60 * 20; i++) weather.update(1 / 60, center, true);
+        assert.equal(renderer.toneMappingExposure, weather.look.exposure, 'rain never flashes');
+
+        weather.setPuddles([{ x: 0, y: 0, z: 0, r: 0.4 }, { x: 2, y: 0, z: 0, r: 0.4 }]);
+        assert.equal(puddles(), 2);
+        weather.set(null, LOOKS.pirate);
+        assert.equal(weather.look, LOOKS.pirate, 'no condition restores the look of the world');
+        assert.equal(puddles(), 0, 'the puddles go with the condition');
+        weather.setPuddles([{ x: 0, y: 0, z: 0, r: 0.4 }]);
+        assert.equal(puddles(), 0, 'a dry lane takes no puddles');
+        assert.equal(weather.stats(), null);
+        weather.dispose();
+        assert.equal(scene.children.length, 0, 'dispose removes the rain and the puddles');
     }
 }
 

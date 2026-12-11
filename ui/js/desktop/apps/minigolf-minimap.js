@@ -57,7 +57,7 @@ export function obstacleOutlines(course, poses = []) {
     return outlines;
 }
 
-const DEFAULT_COLORS = { water: '#5fb8d8', grass: '#7cc47a', sand: '#e8d39a', wall: '#5b4a36', tee: '#fff9ec', cup: '#1b2a24' };
+const DEFAULT_COLORS = { water: '#5fb8d8', grass: '#7cc47a', sand: '#e8d39a', wall: '#5b4a36', tee: '#fff9ec', cup: '#1b2a24', puddle: '#3f86ad' };
 
 // Two canvas layers in device pixels inside element (.mg-map, markup written by the HUD):
 // the lane is drawn once per course and size, balls and obstacles only when a rounded position changed.
@@ -66,7 +66,7 @@ export function createMinimap(element) {
     const laneCanvas = element.querySelector('.mg-map-lane'), liveCanvas = element.querySelector('.mg-map-live');
     const lane = laneCanvas.getContext('2d'), live = liveCanvas.getContext('2d');
     let course = null, geometry = null, colors = DEFAULT_COLORS, projection = null, ratio = 1;
-    let visible = true, drawn = false, balls = 0, liveKey = '', last = null;
+    let visible = true, drawn = false, balls = 0, liveKey = '', last = null, puddles = [];
     const px = x => projection.ox + x * projection.scale, pz = z => projection.oz + z * projection.scale;
 
     function readColors() {
@@ -98,6 +98,9 @@ export function createMinimap(element) {
         for (const surface of Object.keys(geometry.floor).sort((a, b) => (b === 'grass') - (a === 'grass'))) fillTriangles(geometry.floor[surface], colors[surface] || colors.grass);
         fillTriangles(geometry.walls, colors.wall);
         const [tx, , tz] = course.tee || [0, 0, 0], [cx, , cz] = course.cup || [0, 0, 0], unit = ratio;
+        // Puddles of the hole (weather), never smaller than a dot on a small map.
+        lane.fillStyle = colors.puddle;
+        for (const puddle of puddles) { lane.beginPath(); lane.arc(px(puddle.x), pz(puddle.z), Math.max(1.5 * unit, puddle.r * projection.scale), 0, Math.PI * 2); lane.fill(); }
         lane.fillStyle = colors.tee; lane.fillRect(px(tx) - 2 * unit, pz(tz) - 2 * unit, 4 * unit, 4 * unit);
         lane.beginPath(); lane.arc(px(cx), pz(cz), 4.5 * unit, 0, Math.PI * 2);
         lane.strokeStyle = colors.tee; lane.lineWidth = 3.5 * unit; lane.stroke();
@@ -199,16 +202,21 @@ export function createMinimap(element) {
 
     return {
         setCourse(next) {
-            course = next; geometry = laneGeometry(next); last = null;
+            course = next; geometry = laneGeometry(next); last = null; puddles = [];
             readColors(); redraw();
             live.clearRect(0, 0, liveCanvas.width, liveCanvas.height); balls = 0;
+        },
+        // Puddles of the hole as validated by the physics: [{ x, y, z, r }].
+        setPuddles(list) {
+            puddles = (Array.isArray(list) ? list : []).filter(puddle => puddle && Number.isFinite(puddle.x) && Number.isFinite(puddle.z) && puddle.r > 0);
+            redraw();
         },
         update,
         setVisible(on) {
             visible = !!on; element.dataset.visible = String(visible); toggle.setAttribute('aria-pressed', String(visible));
             if (visible) { liveKey = ''; redraw(); }
         },
-        inspect() { return { visible, drawn, balls }; },
+        inspect() { return { visible, drawn, balls, puddles: puddles.length }; },
         dispose() { observer.disconnect(); }
     };
 }

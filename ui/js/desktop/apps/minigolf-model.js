@@ -1,4 +1,5 @@
 import { COLOR_IDS, DEFAULT_COLORS, MAX_NAME_LENGTH, WORLD_ID } from './minigolf-shared.js';
+import { normalizeSeed, randomSeed } from './minigolf-weather.js';
 
 const MAX_PLAYERS = 4;
 const MAX_COURSES = 100;
@@ -11,7 +12,10 @@ const validName = name => typeof name === 'string' && name.trim() !== '' && Arra
 
 const isObject = value => !!value && typeof value === 'object' && !Array.isArray(value) && (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null);
 const finitePosition = value => Array.isArray(value) && value.length === 3 && value.every(number => Number.isFinite(number) && Math.abs(number) <= 100000);
-const safeKeys = (value, expected) => isObject(value) && Object.keys(value).every(key => !['__proto__', 'prototype', 'constructor'].includes(key) && expected.includes(key)) && expected.every(key => Object.hasOwn(value, key));
+// Every `expected` key must be present, no key outside `expected` or `optional` may be.
+const safeKeys = (value, expected, optional = []) => isObject(value) && Object.keys(value).every(key => !['__proto__', 'prototype', 'constructor'].includes(key) && (expected.includes(key) || optional.includes(key))) && expected.every(key => Object.hasOwn(value, key));
+// The round seed (weather and time of day) is an unsigned 32-bit integer.
+const validSeed = value => Number.isInteger(value) && value >= 0 && value <= 0xffffffff;
 
 function courseIndex(courses) {
     if (!Array.isArray(courses) || !courses.length || courses.length > MAX_COURSES) throw new TypeError('Minigolf needs between 1 and 100 courses');
@@ -31,7 +35,8 @@ function nextPlayer(round, from = round.turnIndex) {
     return from;
 }
 
-export function createRound(courses, { players = ['Player 1'], mode = 'full', holeId } = {}) {
+// `seed` fixes the weather and the time of day of every hole for all players of the round.
+export function createRound(courses, { players = ['Player 1'], mode = 'full', holeId, seed } = {}) {
     const byId = courseIndex(courses);
     if (!validMode(mode)) throw new TypeError('Invalid minigolf mode');
     if (!Array.isArray(players) || players.length < 1 || players.length > MAX_PLAYERS) throw new TypeError('Minigolf supports 1 to 4 players');
@@ -47,7 +52,8 @@ export function createRound(courses, { players = ['Player 1'], mode = 'full', ho
     return {
         version: 2, mode, courseIds, holeIndex: 0,
         players: entries.map(({ name, color }) => ({ name, color, scores: [], position: tee.slice(), shots: 0, strokes: 0, penalties: 0, done: false })),
-        turnIndex: 0, completed: false
+        turnIndex: 0, completed: false,
+        seed: seed === undefined ? randomSeed() : normalizeSeed(seed)
     };
 }
 
@@ -117,7 +123,9 @@ export function advanceHole(round, courses) {
 export function validateSave(data, courses) {
     try {
         if (new TextEncoder().encode(JSON.stringify(data)).byteLength > MAX_SAVE_BYTES) return false;
-        if (!safeKeys(data, ['version', 'mode', 'courseIds', 'holeIndex', 'players', 'turnIndex', 'completed']) || data.version !== 2 || !validMode(data.mode) || !Array.isArray(data.courseIds) || data.courseIds.length < 1 || data.courseIds.length > MAX_COURSES || !Array.isArray(data.players) || data.players.length < 1 || data.players.length > MAX_PLAYERS) return false;
+        if (!safeKeys(data, ['version', 'mode', 'courseIds', 'holeIndex', 'players', 'turnIndex', 'completed'], ['seed']) || data.version !== 2 || !validMode(data.mode) || !Array.isArray(data.courseIds) || data.courseIds.length < 1 || data.courseIds.length > MAX_COURSES || !Array.isArray(data.players) || data.players.length < 1 || data.players.length > MAX_PLAYERS) return false;
+        // Saves written before the weather simulation have no seed.
+        if (Object.hasOwn(data, 'seed') && !validSeed(data.seed)) return false;
         const byId = courseIndex(courses);
         if (data.courseIds.some(id => typeof id !== 'string' || !byId.has(id)) || new Set(data.courseIds).size !== data.courseIds.length) return false;
         if (!Number.isInteger(data.holeIndex) || data.holeIndex < 0 || data.holeIndex > data.courseIds.length || data.completed !== (data.holeIndex === data.courseIds.length) || !Number.isInteger(data.turnIndex) || data.turnIndex < 0 || data.turnIndex >= data.players.length) return false;
@@ -143,7 +151,8 @@ export function cloneSave(round) {
             holeIndex: round.holeIndex,
             players: round.players.map(player => ({ name: player.name, color: player.color, scores: player.scores.slice(), position: player.position.slice(), shots: player.shots, strokes: player.strokes, penalties: player.penalties, done: player.done })),
             turnIndex: round.turnIndex,
-            completed: round.completed
+            completed: round.completed,
+            ...(validSeed(round.seed) ? { seed: round.seed } : {})
         };
     } catch (_) {
         return null;

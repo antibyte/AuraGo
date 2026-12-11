@@ -1,5 +1,6 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import { FLOOR_SURFACES } from './minigolf-shared.js';
+import { MAX_PUDDLES } from './minigolf-weather.js';
 import { TERMINAL_EVENTS, applyBumpers, createZoneState, obstaclePose, resetZoneState, stepZones, validateMechanic, validateObstacle } from './minigolf-mechanics.js';
 
 const BALL_RADIUS = 0.16;
@@ -27,9 +28,21 @@ export const SHOT_TIMEOUT = 20;
 export const LIP_HOP = 0.03;
 const LIP_MARGIN = 0.02;
 const WALL_RESTITUTION = { wood: 0.78, stone: 0.82, metal: 0.80 };
+// Weather: wet grass rolls shorter, a puddle brakes hard. `wetness` is 0..1.
+// BRAKE adds constant deceleration (m/s²), DRAG adds speed-proportional drag (1/s),
+// both on top of the surface. A firm shot that crosses a puddle keeps about three
+// quarters of its speed, a slow putt stops in it, and a ball at rest in one leaves
+// with a light tap.
+const WET_BRAKE = 0.5, WET_DRAG = 0.35;
+const PUDDLE_BRAKE = 1.0, PUDDLE_DRAG = 2.2, PUDDLE_EDGE = 0.1;
+// A puddle needs flat floor: its centre and eight rim points on grass or sand, level within 2 cm and at least this upright.
+const PUDDLE_RING = 8, PUDDLE_FLATNESS = 0.02, PUDDLE_MIN_NORMAL = 0.985;
+// The cap belongs to the weather layout (minigolf-weather.js); a physics world never takes more.
+export { MAX_PUDDLES };
 
-export function rollDistance(speed, surface = 'grass') {
-    const { a, k } = ROLLING[surface] || ROLLING.grass;
+export function rollDistance(speed, surface = 'grass', wetness = 0) {
+    const base = ROLLING[surface] || ROLLING.grass;
+    const a = base.a * (1 + WET_BRAKE * wetness), k = base.k * (1 + WET_DRAG * wetness);
     return speed / k - a / (k * k) * Math.log(1 + k * speed / a);
 }
 
@@ -86,13 +99,32 @@ function contains(bounds, position) {
 const validShot = (direction, power) => finiteVec3([direction?.[0], 0, direction?.[1]])
     && Number.isFinite(power) && power > 0 && power <= 1 && Math.hypot(direction[0], direction[1]) >= 1e-6;
 
+// 1 inside a puddle, 0 outside it, linear across its last PUDDLE_EDGE metres.
+function puddleDepth(puddles, x, z) {
+    let depth = 0;
+    for (const puddle of puddles) {
+        const distance = Math.hypot(x - puddle.x, z - puddle.z);
+        if (distance < puddle.r) depth = Math.max(depth, (puddle.r - distance) / PUDDLE_EDGE);
+    }
+    return Math.min(1, depth);
+}
+
 // Rolling without slipping on the floor under the ball. Rapier contact
 // friction is disabled on the ball, so this is the only tangential force.
-function applyRolling(world, body, collider, surfaceOf) {
-    const hit = world.castRayAndGetNormal(new RAPIER.Ray(body.translation(), DOWN), GROUND_PROBE, true, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, undefined, collider);
+// Without weather this is the dry path; wetness and puddles only scale a and k.
+function applyRolling(world, body, collider, surfaceOf, weather = null) {
+    const origin = body.translation();
+    const hit = world.castRayAndGetNormal(new RAPIER.Ray(origin, DOWN), GROUND_PROBE, true, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, undefined, collider);
     if (!hit || hit.normal.y < 0.55) return;
     const n = hit.normal;
-    const { a, k } = ROLLING[surfaceOf(hit.collider.handle)] || ROLLING.grass;
+    const base = ROLLING[surfaceOf(hit.collider.handle)] || ROLLING.grass;
+    let a = base.a, k = base.k;
+    if (weather) {
+        a *= 1 + WET_BRAKE * weather.wetness;
+        k *= 1 + WET_DRAG * weather.wetness;
+        const depth = puddleDepth(weather.puddles, origin.x, origin.z);
+        if (depth > 0) { a += PUDDLE_BRAKE * depth; k += PUDDLE_DRAG * depth; }
+    }
     const v = body.linvel();
     const along = v.x * n.x + v.y * n.y + v.z * n.z;
     const tx = v.x - along * n.x, ty = v.y - along * n.y, tz = v.z - along * n.z;
@@ -139,7 +171,7 @@ function ballControl(body, moved = () => {}) {
     };
 }
 
-export async function createPhysics(course, { onEvent = () => {} } = {}) {
+export async function createPhysics(course, { onEvent = () => {}, weather: initialWeather = null } = {}) {
     initialized ||= RAPIER.init();
     await initialized;
     const gravity = course?.gravity ?? GRAVITY;
@@ -276,6 +308,68 @@ export async function createPhysics(course, { onEvent = () => {} } = {}) {
     }
 
     const control = ballControl(ballBody, () => resetRenderPose());
+    // { wetness, puddles: [{ x, y, z, r }] } or null for a dry lane.
+    let weather = null;
+
+    // Keeps the first `count` candidates that lie on flat floor. The probe runs in its
+    // own throwaway world with a single step, so the live world never sees a ray query
+    // before its first step and stays bit-identical.
+    function probePuddles(specs, count) {
+        const accepted = [];
+        if (!specs.length || !count) return accepted;
+        const probe = new RAPIER.World({ x: 0, y: -gravity, z: 0 });
+        try {
+            const body = probe.createRigidBody(RAPIER.RigidBodyDesc.fixed());
+            const kinds = new Map();
+            for (const shape of course.colliders || []) {
+                let collider = null;
+                if (shape.type === 'box' && finiteVec3(shape.position) && finiteVec3(shape.halfExtents) && shape.halfExtents.every(value => value > 0)) {
+                    const desc = RAPIER.ColliderDesc.cuboid(...shape.halfExtents).setTranslation(...shape.position);
+                    collider = probe.createCollider(shape.rotation ? desc.setRotation(quat(shape.rotation)) : desc, body);
+                } else if (shape.type === 'mesh' && numbers(shape.vertices) && integers(shape.indices) && shape.vertices.length >= 9 && shape.indices.length >= 3) {
+                    collider = probe.createCollider(RAPIER.ColliderDesc.trimesh(Float32Array.from(shape.vertices), Uint32Array.from(shape.indices)), body);
+                }
+                if (collider) kinds.set(collider.handle, shape.surface || 'grass');
+            }
+            probe.step();
+            const top = course.bounds.max[1] + 1, reach = top - course.bounds.min[1] + 2;
+            const heightAt = (x, z) => {
+                const hit = probe.castRayAndGetNormal(new RAPIER.Ray({ x, y: top, z }, DOWN), reach, true);
+                if (!hit || hit.normal.y < PUDDLE_MIN_NORMAL || !FLOOR_SURFACES.has(kinds.get(hit.collider.handle))) return null;
+                return top - hit.timeOfImpact;
+            };
+            for (const spec of specs) {
+                if (accepted.length >= count) break;
+                if (!spec || !Number.isFinite(spec.x) || !Number.isFinite(spec.z) || !(spec.r >= 0.15 && spec.r <= 1)) continue;
+                const y = heightAt(spec.x, spec.z);
+                if (y === null) continue;
+                let flat = true;
+                for (let i = 0; i < PUDDLE_RING && flat; i++) {
+                    const angle = i / PUDDLE_RING * Math.PI * 2;
+                    const rim = heightAt(spec.x + Math.cos(angle) * spec.r, spec.z + Math.sin(angle) * spec.r);
+                    flat = rim !== null && Math.abs(rim - y) <= PUDDLE_FLATNESS;
+                }
+                if (flat) accepted.push({ x: spec.x, y, z: spec.z, r: spec.r });
+            }
+        } finally {
+            probe.free();
+        }
+        return accepted;
+    }
+
+    // next: { wetness: 0..1, puddles: [{ x, z, r }], count? } or null for a dry lane.
+    function setWeather(next) {
+        if (disposed) return false;
+        weather = null;
+        if (!next) return true;
+        const wetness = Number.isFinite(next.wetness) ? Math.max(0, Math.min(1, next.wetness)) : 0;
+        const specs = Array.isArray(next.puddles) ? next.puddles : [];
+        const count = Number.isInteger(next.count) ? Math.max(0, Math.min(MAX_PUDDLES, next.count)) : MAX_PUDDLES;
+        const puddles = probePuddles(specs, count);
+        if (wetness > 0 || puddles.length) weather = { wetness, puddles };
+        return true;
+    }
+    function getPuddles() { return weather ? weather.puddles.map(puddle => ({ ...puddle })) : []; }
 
     function emit(type, position, extra = {}) {
         if (TERMINAL_EVENTS.has(type)) {
@@ -369,7 +463,7 @@ export async function createPhysics(course, { onEvent = () => {} } = {}) {
             });
             if (activeShot) {
                 applyBumpers(bumped, control, emit);
-                if (!zoneState.captured) applyRolling(world, ballBody, ballCollider, handle => surfaces.get(handle));
+                if (!zoneState.captured) applyRolling(world, ballBody, ballCollider, handle => surfaces.get(handle), weather);
                 stepZones(zones, zoneState, control, time, { emit });
                 if (!zoneState.captured) capLipHop(previousPosition, ballBody);
             }
@@ -472,7 +566,7 @@ export async function createPhysics(course, { onEvent = () => {} } = {}) {
             });
             // Same order as the live step; teleporters and cannons end the path.
             applyBumpers(bumped, ghostControl);
-            applyRolling(copy, ball, collider, handle => surfaces.get(handle));
+            applyRolling(copy, ball, collider, handle => surfaces.get(handle), weather);
             stepZones(zones, ghostZones, ghostControl, atTime, { stop: kind => { stopped = kind; } });
             if (!ghostZones.captured) capLipHop(before, ball);
             const position = array3(ball.translation());
@@ -514,5 +608,6 @@ export async function createPhysics(course, { onEvent = () => {} } = {}) {
         world.free();
     }
 
-    return { step, shoot, predict, setBall, getBall, getSnapshot, getObstacles, resetTime, dispose };
+    setWeather(initialWeather);
+    return { step, shoot, predict, setBall, getBall, getSnapshot, getObstacles, resetTime, setWeather, getPuddles, dispose };
 }

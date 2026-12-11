@@ -1130,7 +1130,8 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   additionally hides the shooting stars, and the `low` tier keeps the static sky without
   twinkle/sparkle or shooting stars (its `twinkle`/`motion` flags). `scene.stats().sky`
   exposes `{stars, sparks, meteors, activeMeteors, meteorOn, reduced}`; the browser smoke
-  checks the moon field and that Pirate Bay and Temple keep a clear sky.
+  checks the moon field, that Pirate Bay and Temple keep a clear sky (their night stars
+  are shader stars) and that both simulate weather.
 - Pirate Bay sea life (`world === 'pirate'` only; `low` tier drops and clears it,
   switching to `temple`/`moon` clears it): `minigolf-sealife-paths.js` (DOM- and
   three-free deterministic contour loops, superellipse shore clearance, boids
@@ -1195,6 +1196,32 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   only read state). The 18 recorded routes in `ROUTES` of
   `scripts/test-minigolf-courses.mjs` must replay unchanged; a time-limit change
   needs a note.
+- Weather and time of day (`pirate` and `temple` only; the moon keeps its own sky):
+  `minigolf-weather.js` is pure data and maths (`WEATHER_WORLDS`, `WEATHER_KINDS`,
+  `MAX_PUDDLES` = 24, `normalizeSeed`, `randomSeed`, `isWeatherWorld`,
+  `weatherOrdinal(courseIds, courses, index)`, `sunHeight`, `dayPhase`,
+  `weatherCondition(seed, ordinal)`, `puddleLayout(course, condition)` → `{ specs, count }`,
+  `puddleSpecs`, `weatherLook(look, condition)`, `formatHour`, `weatherLine`).
+  The round seed (`round.seed`, optional in `round.v2`; a save without one gets a random
+  seed when it loads and is written back) fixes kind, clock, wind, wetness and puddles of
+  every hole, so all players of a round play the same sky; a hole never repeats the kind
+  of the hole before it and the clock advances, the night faster than the day.
+  `minigolf-weather-fx.js` draws the rain (GPU-animated `LineSegments`) and the puddles
+  (one `InstancedMesh`); `minigolf-weather-scene.js` owns the derived look, the
+  environment maps (LRU of 4, key `world:seed:ordinal`), the storm lightning and
+  `flagFly`/`windFlags`. The scene exposes `setWeather(condition)`, `setPuddles(list)` and
+  `stats().weather`; `minigolf-sky.js`, `minigolf-water.js` and `minigolf-sealife.js` take
+  `setLook(next)`. Night stars are procedural in the dome shader (`sky.nightStars`), so
+  `sky.stars` stays 0. Physics: `rollDistance(speed, surface, wetness)`,
+  `createPhysics(course, { weather })`, `setWeather({ wetness, puddles, count })` and
+  `getPuddles()`; the probe keeps the first `count` candidates whose centre and eight rim
+  points lie flat on grass or sand, in a throwaway world, so the live world stays
+  bit-identical without weather. Wetness scales rolling (`WET_BRAKE` .5, `WET_DRAG` .35),
+  a puddle adds `PUDDLE_BRAKE` 1.0 and `PUDDLE_DRAG` 2.2 over `PUDDLE_EDGE` .1 m. Wind is
+  visual only. The setting `weather` (default on) is defined in `normalizeSettings()` and
+  applies at once. Verified by the weather sections of `scripts/test-minigolf-look.mjs`
+  and `scripts/test-minigolf-physics.mjs`, the seed cases in
+  `scripts/test-minigolf-model.mjs` and `TestDesktopMinigolfBrowser`.
 - P3 scene and game: `overviewFor(course)` (`minigolf-camera.js`, pure) returns the overview
   pose, `shadowHalf`, `waterRadius` and `fogScale`. An island half-axis up to 5.5 m keeps the
   fixed (10, 13, 14) view of the tee/cup midpoint (shadow ±9, water 60, fog scale 1). A larger
@@ -1219,7 +1246,7 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   settings, sound and credits panels.
 - Model and HUD: `cancelShot(round)` (`minigolf-model.js`) drops a discarded shot so
   `beginShot` works again; `underParStreak(player, round, courses)` counts holes under
-  par in a row. `hud.plaqueInfo({ distance, best }, lang?)`, `hud.toast(key, values?)`
+  par in a row. `hud.plaqueInfo({ distance, best, weather }, lang?)`, `hud.toast(key, values?)`
   and `hud.update(round, course, busy)` (the chip shows `strokes + 1` while busy) are
   in `minigolf-hud.js` with `formatDistance`; `holeStars(strokes, par)` and
   `starTally(best, courses)` are in `minigolf-menus.js`. New keys go into all 16
@@ -1336,7 +1363,8 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
 - Saves contain settled shots only. Pause, minimization and hidden tabs stop
   simulation/audio; closing releases GPU, WASM, audio, observers and listeners.
   Respect reduced motion while retaining gameplay obstacle movement.
-- Storage: `round.v2` keeps the saved round with each player's colour; `best.v2`
+- Storage: `round.v2` keeps the saved round with each player's colour and the weather
+  seed; `best.v2`
   holds `set`, `rounds` (full and worlds only) and `holes` (per course, any mode);
   `settings.v1` holds `tutorial` (0–2, where 2 hides the introduction), `showMap`
   and the other fields. `normalizeSettings()` is the only place that defines
@@ -1357,7 +1385,8 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   Taken colour swatches carry a strike line besides the dimming. With two players
   the podium renders two steps centred as a pair (`data-count="2"`).
 - `inspect()` is additive: `hud` (`meter`, `bannerCount`, `banner`, `toasts`,
-  `map`), `tutorial` (current step) and `menuStep` (menu panel only).
+  `map`), `tutorial` (current step), `menuStep` (menu panel only) and `weather`
+  (kind, phase, hour, wetness, puddles, seed, ordinal) with `weatherSetting`.
 - Scene helpers `frameTurn`, `skipIntro()`, `setFollow`, `setAimCamera`, `setRestMark`,
   `panAt`, `screenPosition()`, `cancelDrag()`, the optional `info` argument of
   `burst()` and `stats().tier` are optional-callable (the game calls them with `?.`).
@@ -1405,7 +1434,7 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   Browser/GPU measurements and human listening remain separate acceptance steps.
   Keep `minigolf.*` in all sixteen Desktop locales, including the
   `follow_ball`/`aim_camera`/`magnet`/`hole_map` and score-grade keys; settings
-  persist `follow`/`aimCamera`/`magnet`/`tutorial`/`showMap` additively.
+  persist `follow`/`aimCamera`/`magnet`/`weather`/`tutorial`/`showMap` additively.
   See `documentation/minigolf.md`.
 
 ## Newspaper

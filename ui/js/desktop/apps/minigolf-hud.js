@@ -72,14 +72,14 @@ const POINTER_SIZE = 44;
 // the game feeds to tick(), so banners and toasts pause with the window.
 export function createHud(elements, { tr, esc, icon }) {
     const { hud, toasts, announcer, hint } = elements;
-    hud.innerHTML = `<div class="mg-plaque" data-plaque><span class="mg-plaque-world" data-plaque-world></span><strong class="mg-plaque-hole" data-plaque-hole></strong><span class="mg-plaque-name" data-plaque-name></span><span class="mg-plaque-meta" data-plaque-meta hidden></span></div>
+    hud.innerHTML = `<div class="mg-plaque" data-plaque><span class="mg-plaque-world" data-plaque-world></span><strong class="mg-plaque-hole" data-plaque-hole></strong><span class="mg-plaque-name" data-plaque-name></span><span class="mg-plaque-meta" data-plaque-meta hidden></span><span class="mg-plaque-weather" data-plaque-weather hidden></span></div>
         <ol class="mg-chips" data-chips aria-label="${esc(tr('players'))}"></ol>
         <div class="mg-map" data-map></div>
         <div class="mg-banner" data-banner hidden><strong data-banner-title></strong><span data-banner-lines></span></div>
         <div class="mg-meter" data-meter hidden aria-hidden="true"><svg viewBox="0 0 96 96"><circle class="mg-meter-track" cx="48" cy="48" r="40"/><circle class="mg-meter-arc" data-meter-arc cx="48" cy="48" r="40" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 48 48)"/></svg><strong class="mg-meter-percent" data-meter-percent></strong><span class="mg-meter-distance" data-meter-distance></span></div>
         <div class="mg-cup-pointer" data-cup-pointer hidden aria-hidden="true">${icon('arrow')}</div>`;
     const $ = selector => hud.querySelector(selector);
-    const plaque = { world: $('[data-plaque-world]'), hole: $('[data-plaque-hole]'), name: $('[data-plaque-name]'), meta: $('[data-plaque-meta]') };
+    const plaque = { world: $('[data-plaque-world]'), hole: $('[data-plaque-hole]'), name: $('[data-plaque-name]'), meta: $('[data-plaque-meta]'), weather: $('[data-plaque-weather]') };
     const mapElement = $('[data-map]');
     mapElement.innerHTML = `<button class="mg-map-toggle" data-action="map" aria-pressed="true" aria-label="${esc(tr('map'))}" title="${esc(tr('map'))}">${icon('map')}</button><div class="mg-map-frame" role="img" aria-label="${esc(tr('hole_map'))}"><canvas class="mg-map-lane"></canvas><canvas class="mg-map-live"></canvas></div>`;
     const map = createMinimap(mapElement);
@@ -120,14 +120,16 @@ export function createHud(elements, { tr, esc, icon }) {
             chips.innerHTML = round.players.map((player, index) => chip(round, course, player, index, sameCourse && index in strokeMemory && strokeMemory[index] !== shown[index], shown[index])).join('');
             strokeCourse = course.id; strokeMemory = shown;
         },
-        // info: { distance: metres or null, best: strokes or null }; text is written only when it changes.
-        plaqueInfo({ distance, best } = {}, lang = document.documentElement.lang) {
+        // info: { distance: metres or null, best: strokes or null, weather: line of text or '' }; text is written only when it changes.
+        plaqueInfo({ distance, best, weather = '' } = {}, lang = document.documentElement.lang) {
             const parts = [];
             if (Number.isFinite(distance)) parts.push(fillText(tr('to_cup'), { distance: formatDistance(distance, lang) }));
             if (Number.isFinite(best)) parts.push(fillText(tr('best_value'), { n: best }));
             const text = parts.join(' · ');
             if (plaque.meta.textContent !== text) plaque.meta.textContent = text;
             plaque.meta.hidden = !text;
+            if (plaque.weather.textContent !== weather) plaque.weather.textContent = weather;
+            plaque.weather.hidden = !weather;
         },
         // formatted: result of formatPower(); the arc follows the 3D ring colours.
         power(strength, formatted) {

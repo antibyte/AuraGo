@@ -85,7 +85,7 @@ export function createWater(look, cfg, state, radius = 60, island = null) {
     const group = new THREE.Group();
     group.name = 'aurago-water';
     const water = look.water;
-    if (!water || water.mode === 'void') return { group, attachShore() {}, setTier() {}, dispose() { group.removeFromParent(); } };
+    if (!water || water.mode === 'void') return { group, attachShore() {}, setLook() {}, setTier() {}, dispose() { group.removeFromParent(); } };
     const center = [Number(island?.center?.[0]) || 0, Number(island?.center?.[1]) || 0];
     const half = [Math.max(1, Number(island?.half?.[0]) || 4.8 * reach), Math.max(1, Number(island?.half?.[1]) || 4.8 * reach)];
     const power = Math.max(1.5, Math.min(8, Number(island?.power) || 3));
@@ -117,6 +117,15 @@ export function createWater(look, cfg, state, radius = 60, island = null) {
             shores.push(shore);
         },
         setTier(next) { uniforms.glints.value = next.glints ? 1 : 0; uniforms.golfWaterMotion.value = next.waterMotion ? 1 : 0; },
+        // The same water under another look (weather and time of day); the glints follow the light.
+        setLook(next) {
+            if (!next.water || next.water.mode === 'void') return;
+            uniforms.shallow.value.set(next.water.shallow); uniforms.deep.value.set(next.water.deep); uniforms.foam.value.set(next.water.foam);
+            uniforms.skyColor.value.set(next.sky.horizon);
+            uniforms.uSunDir.value.fromArray(next.sun.direction).normalize();
+            uniforms.uSunColor.value.set(next.sun.color).multiplyScalar(Math.min(1, next.sun.intensity / 2.2));
+            disc.position.y = next.water.level;
+        },
         dispose() { group.removeFromParent(); disc.geometry.dispose(); material.dispose(); for (const shore of shores) shore.dispose(); }
     };
 }

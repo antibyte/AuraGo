@@ -22,6 +22,7 @@ void main() { vGolfDir = position; gl_Position = projectionMatrix * modelViewMat
 const DOME_FRAG = `uniform vec3 zenith; uniform vec3 horizon; uniform vec3 below; uniform vec3 sunColor; uniform vec3 sunDir;
 uniform vec3 cloudColor; uniform vec3 silhouetteColor; uniform vec3 bandPole; uniform vec3 galaxyCore;
 uniform float clouds; uniform float cloudOn; uniform float haze; uniform float silhouette; uniform float band; uniform float bandDetail; uniform float golfTime;
+uniform float overcast; uniform float nightStars;
 varying vec3 vGolfDir;
 ${NOISE}
 void main() {
@@ -30,6 +31,17 @@ void main() {
     vec3 color = h >= 0.0 ? mix(horizon, zenith, smoothstep(0.0, 0.55, h)) : mix(horizon, below, smoothstep(0.0, 0.25, -h));
     float s = max(dot(d, sunDir), 0.0);
     color += sunColor * (pow(s, 48.0) * 0.35 + pow(s, 900.0) * 1.6);
+    // Night stars of the weather worlds: a fixed field in the dome shader, so no star points
+    // are needed. Clouds and the overcast deck below paint over them.
+    if (nightStars > 0.0 && h > 0.0) {
+        vec3 sp = d * 96.0, cell = floor(sp);
+        float pick = golfHash3(cell);
+        vec3 jitter = vec3(golfHash3(cell + 1.7), golfHash3(cell + 5.3), golfHash3(cell + 9.1)) - 0.5;
+        float star = smoothstep(0.2, 0.0, length(sp - cell - 0.5 - jitter * 0.6)) * step(0.982, pick);
+        float twinkle = 0.72 + 0.28 * sin(golfTime * (1.0 + pick * 3.0) + pick * 40.0);
+        vec3 tint = mix(vec3(0.78, 0.86, 1.0), vec3(1.0, 0.9, 0.74), golfHash3(cell + 3.3));
+        color += tint * star * twinkle * nightStars * smoothstep(0.02, 0.22, h) * (0.5 + 0.9 * golfHash3(cell + 7.7));
+    }
     if (haze > 0.0) color = mix(color, horizon * 1.05, haze * exp(-abs(h) * 9.0));
     if (silhouette > 0.0) {
         vec2 around = normalize(d.xz + vec2(1e-4));
@@ -46,6 +58,13 @@ void main() {
         float shade = smoothstep(-0.18, 0.18, cBase - cSun);
         vec3 litCloud = mix(mix(horizon, cloudColor, 0.72), cloudColor * 1.06 + sunColor * 0.12, shade);
         color = mix(color, litCloud, clouds * smoothstep(0.52, 0.78, cBase) * smoothstep(0.0, 0.18, h));
+    }
+    // Overcast: a closed deck that thins out towards the horizon and lets the sun glow through.
+    if (overcast > 0.0 && h > -0.02) {
+        vec2 duv = d.xz / (max(h, 0.0) + 0.12) * 0.55 + vec2(golfTime * 0.006, golfTime * 0.002) + 3.7;
+        float deck = golfFbm(duv);
+        vec3 deckColor = cloudColor * (0.78 + 0.3 * deck) + sunColor * pow(s, 10.0) * 0.5;
+        color = mix(color, deckColor, overcast * (0.86 + 0.14 * deck) * smoothstep(-0.02, 0.1, h));
     }
     // Milky Way (moon only): a broad galactic plane with a warm bulge, dark dust lanes and a faint nebula.
     // The noise and the nebula are medium/high only; low keeps a cheap smooth band.
@@ -261,7 +280,8 @@ export function createSky(look, cfg, state = { golfTime: { value: 0 } }, backdro
         sunColor: { value: new THREE.Color(look.sky.sun) }, sunDir: { value: sunDir }, cloudColor: { value: new THREE.Color(look.sky.cloudColor) },
         silhouetteColor: { value: new THREE.Color(look.sky.silhouetteColor) }, clouds: { value: look.sky.clouds }, cloudOn: { value: cfg.clouds ? 1 : 0 },
         haze: { value: look.sky.haze }, silhouette: { value: look.sky.silhouette }, band: { value: look.sky.stars ? (look.sky.galaxy ?? .8) : 0 },
-        bandDetail: { value: cfg.motion ? 1 : 0 }, bandPole: { value: bandPole }, galaxyCore: { value: galaxyCore }, golfTime: state.golfTime
+        bandDetail: { value: cfg.motion ? 1 : 0 }, bandPole: { value: bandPole }, galaxyCore: { value: galaxyCore }, golfTime: state.golfTime,
+        overcast: { value: look.sky.overcast || 0 }, nightStars: { value: look.sky.nightStars || 0 }
     };
     const dome = new THREE.Mesh(new THREE.SphereGeometry(150, 48, 24), new THREE.ShaderMaterial({ uniforms, vertexShader: DOME_VERT, fragmentShader: DOME_FRAG, side: THREE.BackSide, depthWrite: false }));
     dome.renderOrder = -10; dome.frustumCulled = false;
@@ -299,6 +319,14 @@ export function createSky(look, cfg, state = { golfTime: { value: 0 } }, backdro
     sync();
     return {
         group,
+        // The same dome under another look (weather and time of day); star points and the Earth stay as created.
+        setLook(next) {
+            uniforms.zenith.value.set(next.sky.zenith); uniforms.horizon.value.set(next.sky.horizon); uniforms.below.value.set(next.sky.below);
+            uniforms.sunColor.value.set(next.sky.sun); uniforms.sunDir.value.fromArray(next.sun.direction).normalize();
+            uniforms.cloudColor.value.set(next.sky.cloudColor); uniforms.silhouetteColor.value.set(next.sky.silhouetteColor);
+            uniforms.clouds.value = next.sky.clouds; uniforms.haze.value = next.sky.haze; uniforms.silhouette.value = next.sky.silhouette;
+            uniforms.overcast.value = next.sky.overcast || 0; uniforms.nightStars.value = next.sky.nightStars || 0;
+        },
         setTier(next) { tierCfg = next; sync(); },
         setReduced(value) { reducedMotion = !!value; sync(); },
         stats() {
@@ -319,9 +347,11 @@ export function createSky(look, cfg, state = { golfTime: { value: 0 } }, backdro
 export function createEnvironment(renderer, look) {
     const pmrem = new THREE.PMREMGenerator(renderer);
     const envScene = new THREE.Scene();
-    const sky = createSky(look, { clouds: false, twinkle: false }, undefined, false);
+    // Under an overcast sky the cloud deck lights the scene and the sun disc is dimmed.
+    const overcast = look.sky.overcast || 0;
+    const sky = createSky(look, { clouds: overcast > 0.01, twinkle: false }, undefined, false);
     envScene.add(sky.group);
-    const sun = new THREE.Mesh(new THREE.SphereGeometry(8, 16, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(look.sun.color).multiplyScalar(look.sun.intensity * 4) }));
+    const sun = new THREE.Mesh(new THREE.SphereGeometry(8, 16, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(look.sun.color).multiplyScalar(look.sun.intensity * 4 * (1 - 0.6 * overcast)) }));
     sun.position.fromArray(look.sun.direction).normalize().multiplyScalar(100);
     envScene.add(sun);
     const target = pmrem.fromScene(envScene, .035, .1, 400);

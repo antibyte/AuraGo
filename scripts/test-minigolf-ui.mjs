@@ -238,5 +238,8 @@ for (const name of ['aim', 'power', 'release', 'watch', 'done']) {
 assert.ok(english['minigolf.' + tutorialView(powerStep, { canAim: true, camera: true }).text], 'missing en string for the camera hint');
 assert.ok(english['minigolf.hole_in_one'], 'missing en string minigolf.hole_in_one');
 assert.ok(english['minigolf.overview'], 'missing en string minigolf.overview');
+for (const key of ['weather', 'weather_hint', 'group_weather', 'weather_clear', 'weather_cloudy', 'weather_rain', 'weather_storm', 'weather_puddles']) {
+    assert.ok(english['minigolf.' + key], 'missing en string minigolf.' + key);
+}
 
 console.log('minigolf ui: all checks passed');

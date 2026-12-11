@@ -177,6 +177,30 @@ func TestDesktopMinigolfBrowser(t *testing.T) {
 		page.MustWait(`args=>{const s=golfFixture.inspect(),settings=JSON.parse(localStorage.getItem('aurago.desktop.minigolf.settings.v1'));return s.panel===args[0]&&settings?.quality===args[1]&&(!s.graphics||s.graphics.quality===args[1]);}`, []string{before, preset})
 	}
 	setQualityPreset("medium")
+	// Weather and time of day: the first hole simulates them, the plaque names kind and clock, and the settings switch turns them off and on again.
+	setWeather := func(on bool) {
+		before := page.MustEval(`()=>golfFixture.inspect().panel`).Str()
+		page.MustElement(`[data-action="settings"]`).MustClick()
+		page.MustWait(`()=>golfFixture.inspect().panel==='settings'`)
+		page.MustEval(`on=>{const box=document.querySelector('[data-weather]');box.checked=on;box.dispatchEvent(new Event('change',{bubbles:true}))}`, on)
+		page.MustElement(`.mg-panel [data-action="close"]`).MustClick()
+		page.MustWait(`args=>{const s=golfFixture.inspect(),settings=JSON.parse(localStorage.getItem('aurago.desktop.minigolf.settings.v1'));return s.panel===args[0]&&settings?.weather===(args[1]==='true')}`, []string{before, fmt.Sprintf("%t", on)})
+	}
+	weatherState := func() string {
+		return page.MustEval(`()=>JSON.stringify({weather:golfFixture.inspect().weather,setting:golfFixture.inspect().weatherSetting,seed:golfFixture.inspect().round?.seed,plaque:document.querySelector('[data-plaque-weather]')?.textContent})`).Str()
+	}
+	firstWeather := page.MustEval(`()=>JSON.stringify(golfFixture.inspect().weather)`).Str()
+	if !page.MustEval(`()=>{const s=golfFixture.inspect(),w=s.weather,e=document.querySelector('[data-plaque-weather]');return s.weatherSetting===true&&!!w&&['clear','cloudy','rain','storm'].includes(w.kind)&&['day','dawn','dusk','night'].includes(w.phase)&&w.hour>=0&&w.hour<24&&Number.isInteger(s.round.seed)&&w.seed===s.round.seed&&w.ordinal===0&&!!e&&!e.hidden&&e.getClientRects().length>0&&/\d{1,2}:\d{2}/.test(e.textContent)&&e.textContent.includes(I18N['minigolf.weather_'+w.kind])}`).Bool() {
+		t.Fatalf("the first hole has no weather or the plaque does not name it: %s", weatherState())
+	}
+	setWeather(false)
+	if !page.MustEval(`()=>{const s=golfFixture.inspect(),e=document.querySelector('[data-plaque-weather]');return s.weather===null&&s.weatherSetting===false&&!!e&&e.hidden===true}`).Bool() {
+		t.Fatalf("switching the weather off did not clear it: %s", weatherState())
+	}
+	setWeather(true)
+	if now := page.MustEval(`()=>JSON.stringify(golfFixture.inspect().weather)`).Str(); now != firstWeather {
+		t.Fatalf("switching the weather back on changed the round: %s, was %s", now, firstWeather)
+	}
 	waitOr(15*time.Second, "pirate sea life loaded", `()=>{const sl=golfFixture.inspect().graphics?.seaLife;return !!sl&&sl.active&&sl.loaded&&sl.failures===0&&sl.sharks>=7&&sl.hammerheads>=3&&sl.fish>0&&sl.visibleBig>0&&sl.drawCalls>0}`)
 	if !functionalSmoke {
 		setQualityPreset("auto")
@@ -621,6 +645,14 @@ func TestDesktopMinigolfBrowser(t *testing.T) {
 			}
 		} else if !page.MustEval(`()=>{const sky=golfFixture.inspect().graphics?.sky;return !!sky&&sky.stars===0&&sky.meteors===0}`).Bool() {
 			t.Fatalf("%s: the %s sky carries moon effects: %s", course.ID, course.World, page.MustEval(`()=>JSON.stringify(golfFixture.inspect().graphics?.sky)`).Str())
+		}
+		// Weather and time of day run on Pirate Bay and in the Jungle Temple; the moon stays as it was.
+		if course.World == "moon" {
+			if !page.MustEval(`()=>{const s=golfFixture.inspect();return s.weather===null&&s.weatherSetting===true}`).Bool() {
+				t.Fatalf("%s: the moon has weather: %s", course.ID, page.MustEval(`()=>JSON.stringify(golfFixture.inspect().weather)`).Str())
+			}
+		} else {
+			waitOr(5*time.Second, course.ID+" weather", `()=>{const s=golfFixture.inspect(),w=s.weather,e=document.querySelector('[data-plaque-weather]');return s.weatherSetting===true&&!!w&&['clear','cloudy','rain','storm'].includes(w.kind)&&w.hour>=0&&w.hour<24&&Number.isInteger(s.round.seed)&&w.seed===s.round.seed&&!!e&&!e.hidden&&e.getClientRects().length>0&&/\d{1,2}:\d{2}/.test(e.textContent)}`)
 		}
 		if course.World != "pirate" {
 			if !page.MustEval(`()=>{const sl=golfFixture.inspect().graphics?.seaLife;return !!sl&&sl.active===false&&sl.drawCalls===0}`).Bool() {

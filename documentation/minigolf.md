@@ -91,11 +91,14 @@ cannot be saved. Practice updates per-hole bests only; round bests are kept for
 the full course and for each world.
 
 The browser keeps `aurago.desktop.minigolf.round.v2` (the saved round, including
-each player's colour), `aurago.desktop.minigolf.best.v2` (round bests per mode,
+each player's colour and the round seed that fixes the weather),
+`aurago.desktop.minigolf.best.v2` (round bests per mode,
 hole bests per course, and the course set they were recorded for) and
 `aurago.desktop.minigolf.settings.v1` (volumes, quality, motion, follow, aim
-camera, magnet, `tutorial` from 0 to 2 where 2 hides the introduction, and
-`showMap`). Unknown settings fields are kept. Old `round.v1` and `best.v1` data is
+camera, magnet, weather, `tutorial` from 0 to 2 where 2 hides the introduction, and
+`showMap`). Unknown settings fields are kept. A round saved before the weather
+simulation has no seed; it gets one when it is loaded, so a resumed round keeps
+the same sky. Old `round.v1` and `best.v1` data is
 removed once without migration; if no v2 progress exists, a one-time notice says
 that progress was reset. The courses of the 18-course P3 set have new ids, so a
 round saved with the old course ids silently no longer resumes, and `best.v2` drops
@@ -232,6 +235,32 @@ the curated stationary spectator motion packs Aura Drift uses
   A mascot never casts a shadow, the course sun would have to draw it a second time.
 - `scene.stats().mascots` reports `{loaded, failed, total, visible, animated,
   folders, spots}`.
+
+## Weather and time of day
+
+Pirate Bay and the Jungle Temple simulate weather and a time of day; the Moon
+Station does not. The switch **Weather & time of day** in Settings turns the
+simulation off and on, also in the middle of a round. With it off, every hole
+keeps the plain look of its world and the ball rolls as it always did.
+
+Every round draws one seed, and the seed fixes the weather of every hole: the
+kind (clear, cloudy, rain, storm), the clock, the wind, the wetness of the lane
+and the puddles. All players of a round share the seed, so they play the same
+sky and the same puddles, and a resumed round keeps them. The weather changes
+on every hole and the clock advances (the night passes faster than the day), so
+a round moves from morning through dusk and night and back into daylight.
+
+Rain and storm wet the lane. Wet grass rolls shorter (a soaked lane takes about
+a quarter of the roll), and puddles form on flat grass and sand beside the
+route, never on bridges, rails, slopes, the tee or the cup. A firm shot that
+crosses a puddle loses about a quarter of its roll, a slow putt stops in it, and
+a ball at rest in one comes out with a light tap. Wind only turns the flag and
+slants the rain; it never touches the ball. The aim preview and the estimated
+roll distance in the power meter follow the wetness and the puddles.
+
+The plaque names the weather and the clock, the hole banner repeats it, and the
+lane map draws the puddles. Reduced motion hides the rain and the lightning;
+the puddles and their braking stay.
 
 ## Intro flight
 

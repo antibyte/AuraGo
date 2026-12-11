@@ -29,7 +29,8 @@ const ICONS = {
     alert: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.1"/>',
     info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.1"/>',
     arrow: '<path d="M4 12h15M13 6l6 6-6 6"/>',
-    replay: '<path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v5h5"/>'
+    replay: '<path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v5h5"/>',
+    weather: '<path d="M7 15a4 4 0 0 1 .6-7.96A5.5 5.5 0 0 1 18.2 8.2 3.4 3.4 0 0 1 17.5 15z"/><path d="M9 18l-1 2.5M13 18l-1 2.5M17 18l-1 2.5"/>'
 };
 export const icon = name => `<svg class="mg-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICONS[name] || ICONS.star}</svg>`;
 

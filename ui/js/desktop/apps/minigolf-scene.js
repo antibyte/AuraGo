@@ -17,6 +17,7 @@ import { buildProps, createShaderState, patchMaterial } from './minigolf-props.j
 import { createPetDecor, createPetLoader, propBoundsOf } from './minigolf-pet-decor.js';
 import { createFx } from './minigolf-fx.js';
 import { createPirateSeaLife } from './minigolf-sealife.js';
+import { createSceneWeather, flagFly, windFlags } from './minigolf-weather-scene.js';
 
 const [POWER_A, POWER_B, POWER_C] = POWER_STOPS.map(([, hex]) => new THREE.Color(hex));
 const powerTint = new THREE.Color();
@@ -39,7 +40,7 @@ function pinFlagToPole(node) {
     node.geometry.computeBoundingSphere();
     const offset = new THREE.Vector3(pivot[0], pivot[1], pivot[2]).multiply(node.scale).applyQuaternion(node.quaternion);
     node.position.add(offset);
-    return { node, base: node.rotation.y };
+    return { node, base: node.rotation.y, fly: flagFly(positions, pivot), yaw: 0 };
 }
 
 function powerColor(value) {
@@ -293,6 +294,8 @@ export function createScene(host, options) {
     // The mascot models are loaded once per scene and shared by the temple holes.
     const petLoader = createPetLoader(options.assetURL);
     let lookId = 'pirate', look = LOOKS.pirate, sky = null, water = null, props = null;
+    // Weather and time of day (see minigolf-weather-scene.js): the derived look, rain, puddles, lightning, flag wind.
+    const weather = createSceneWeather({ renderer, scene, shaderState, environments, reduced, buildEnvironment: source => createEnvironment(renderer, source), look });
     // The Desktop pet mascots of the course (Jungle Temple); they load after the course.
     let petDecor = null;
     let intro = null, introTime = 0, pendingTurn = null;
@@ -345,7 +348,7 @@ export function createScene(host, options) {
         bloom.enabled = !!next.bloom;
         grade.enabled = !!next.bloom;
         fxaa.enabled = !!next.fxaa;
-        sky?.setTier(next); water?.setTier(next); fx.setTier(next); seaLife.setTier(level);
+        sky?.setTier(next); water?.setTier(next); fx.setTier(next); weather.setTier(next); seaLife.setTier(level);
         petDecor?.setTier(tier());
         sky?.setReduced(reduced);
         shaderState.golfMotion.value = next.motion && !reduced ? 1 : 0;
@@ -711,27 +714,35 @@ export function createScene(host, options) {
     function frameLight() {
         const half = overview?.shadowHalf ?? 9, centre = course?.island?.center, distance = 22 + (half - 9) * 1.5, shadowCamera = sun.shadow.camera;
         sun.target.position.set(Number(centre?.[0]) || 0, 0, Number(centre?.[1]) || 0);
-        sun.position.fromArray(look.sun.direction).normalize().multiplyScalar(distance).add(sun.target.position);
+        sun.position.fromArray(weather.look.sun.direction).normalize().multiplyScalar(distance).add(sun.target.position);
         Object.assign(shadowCamera, { left: -half, right: half, top: half, bottom: -half, near: Math.max(1, distance - half * 1.8 - 8), far: Math.max(50, distance + half * 1.8 + 12) });
         shadowCamera.updateProjectionMatrix();
     }
     function applyLook() {
-        scene.background = new THREE.Color(look.background);
+        const current = weather.look;
+        scene.background = new THREE.Color(current.background);
         // The fog thins out with the overview distance of large courses (overviewFor), so the lane stays as clear as in P2.
-        scene.fog = look.fog ? new THREE.FogExp2(look.fog.color, look.fog.density * (overview?.fogScale ?? 1)) : null;
-        renderer.toneMappingExposure = look.exposure;
-        sun.color.set(look.sun.color); sun.intensity = look.sun.intensity;
+        scene.fog = current.fog ? new THREE.FogExp2(current.fog.color, current.fog.density * (overview?.fogScale ?? 1)) : null;
+        renderer.toneMappingExposure = current.exposure;
+        sun.color.set(current.sun.color); sun.intensity = current.sun.intensity;
         frameLight();
-        rim.intensity = look.rim?.intensity ?? 0;
-        if (look.rim) { rim.color.set(look.rim.color); rim.position.fromArray(look.rim.direction).normalize().multiplyScalar(20); }
-        if (!environments.has(lookId)) environments.set(lookId, createEnvironment(renderer, look));
-        scene.environment = environments.get(lookId).texture;
-        scene.environmentIntensity = look.environment;
-        bloom.strength = look.bloom.strength; bloom.radius = look.bloom.radius; bloom.threshold = look.bloom.threshold;
-        grade.setLook(look);
-        fx.setLook(look);
+        rim.intensity = current.rim?.intensity ?? 0;
+        if (current.rim) { rim.color.set(current.rim.color); rim.position.fromArray(current.rim.direction).normalize().multiplyScalar(20); }
+        scene.environment = weather.environment(lookId).texture;
+        scene.environmentIntensity = current.environment;
+        bloom.strength = current.bloom.strength; bloom.radius = current.bloom.radius; bloom.threshold = current.bloom.threshold;
+        grade.setLook(current);
+        fx.setLook(current);
     }
-    async function load(next) {
+    // Weather and time of day of the loaded hole; null restores the look of the world.
+    function setWeather(condition) {
+        if (!course) return;
+        weather.set(condition, look);
+        applyLook();
+        sky?.setLook(weather.look); water?.setLook(weather.look);
+        if (lookId === 'pirate') seaLife.setLook(weather.look);
+    }
+    async function load(next, { weather: nextWeather = null } = {}) {
         const version = ++generation;
         request?.abort(); request = new AbortController();
         const nextLook = lookOf(next);
@@ -758,12 +769,13 @@ export function createScene(host, options) {
         obstacleNodes = new Map(); flagNodes = []; spinNodes = []; floorMeshes = [];
         groundProbe.set(NaN, NaN, NaN); groundHitY = null; swingTime = Infinity;
         lookId = nextLook; look = LOOKS[lookId];
+        weather.set(nextWeather, look);
         overview = overviewFor(next);
         applyLook();
-        sky = createSky(look, cfg(), shaderState); scene.add(sky.group);
+        sky = createSky(weather.look, cfg(), shaderState); scene.add(sky.group);
         sky.setReduced(reduced);
-        water = createWater(look, cfg(), shaderState, overview.waterRadius, next.island); scene.add(water.group);
-        if (lookId === 'pirate') seaLife.configure({ course: next, look, waterRadius: overview.waterRadius, tier: tier() });
+        water = createWater(weather.look, cfg(), shaderState, overview.waterRadius, next.island); scene.add(water.group);
+        if (lookId === 'pirate') seaLife.configure({ course: next, look: weather.look, waterRadius: overview.waterRadius, tier: tier() });
         else seaLife.clear();
         // Large islands are viewed from up to 60 m: widen the orbit limit and the far plane to match.
         const viewDistance = Math.hypot(...overview.position.map((value, a) => value - overview.target[a]));
@@ -976,8 +988,10 @@ export function createScene(host, options) {
             if (near < FLAG_NEAR) flagTarget = 1; else if (near > FLAG_FAR) flagTarget = 0;
         }
         flagLift = reduced ? flagTarget : flagLift + Math.max(-dt * FLAG_RATE, Math.min(dt * FLAG_RATE, flagTarget - flagLift));
-        const wave = reduced ? 0 : Math.sin(elapsed * (2.2 + fx.flagBoost * 3)) * (.045 + fx.flagBoost * .12 + flagLift * .06);
-        for (const flag of flagNodes) flag.node.rotation.y = flag.base + wave + flagLift * FLAG_OPEN;
+        // Wind turns the flag downwind and makes it flutter harder; it never touches the ball.
+        const windSpeed = windFlags(flagNodes, weather.condition?.wind, dt, reduced);
+        const wave = reduced ? 0 : Math.sin(elapsed * (2.2 + fx.flagBoost * 3 + windSpeed * .9)) * (.045 + fx.flagBoost * .12 + flagLift * .06 + Math.min(2, windSpeed) * .035);
+        for (const flag of flagNodes) flag.node.rotation.y = flag.base + flag.yaw + wave + flagLift * FLAG_OPEN;
         if (popTime < POP_TIME) {
             popTime += dt;
             ballScale = popTime >= POP_TIME ? 1 : Math.max(.001, popEase(popTime / POP_TIME));
@@ -1025,7 +1039,7 @@ export function createScene(host, options) {
             camera.position.x += dx; camera.position.y += dy; camera.position.z += dz;
         }
         controls.enableDamping = !reduced; controls.update();
-        seaLife.update(dt, camera, motion);
+        seaLife.update(dt, camera, motion); weather.update(dt, controls.target, motion);
         petDecor?.update(dt, camera, motion, ball.position);
         if (zoomWatch > 0) {
             zoomWatch -= dt;
@@ -1049,12 +1063,12 @@ export function createScene(host, options) {
     }
     return {
         canvas, load, update, setBall, setGhosts, setAim, focusBall, burst, resetTrail: () => fx.resetTrail(), setQuality, frameTurn, setRestMark, panAt, setPreview, cancelDrag, screenPosition, offscreenDirection, skipIntro,
-        glideToBall, glideToOverview, orbitCup, shake, popBall, kickFlag: (amount = 1.2) => fx.kickFlag(amount),
+        setWeather, setPuddles: weather.setPuddles, glideToBall, glideToOverview, orbitCup, shake, popBall, kickFlag: (amount = 1.2) => fx.kickFlag(amount),
         setFollow(value) { followEnabled = !!value; },
         setAimCamera(value) { aimCamEnabled = !!value; if (!value) camTween = null; },
         setReducedMotion(value) {
             reduced = !!value;
-            fx.setReduced(reduced);
+            fx.setReduced(reduced); weather.setReduced(reduced);
             sky?.setReduced(reduced);
             petDecor?.setReduced(reduced);
             shaderState.golfMotion.value = cfg().motion && !reduced ? 1 : 0;
@@ -1067,13 +1081,13 @@ export function createScene(host, options) {
             look: lookId, props: props?.instances || 0, env: !!scene.environment, intro: !!intro, trail: effects.trail,
             mascots: petDecor?.stats() || null,
             aimDots: aimDots.visible ? aimCount : 0, cupGlow: cupGlow.visible, flagLift, orbit: !!orbit, tween: !!camTween, userZoomed, shake: shakeRest, ballScale, putterSwing: !reduced && swingTime < SWING_DURATION, cancelZone: inCancelZone,
-            seaLife: seaLife.stats(), sky: sky?.stats?.(),
+            seaLife: seaLife.stats(), sky: sky?.stats?.(), weather: weather.stats(),
             camera: { position: camera.position.toArray(), target: controls.target.toArray(), ball: ball.position.toArray(), projectedBall: ball.position.clone().project(camera).toArray(), distance: camera.position.distanceTo(controls.target) } }; },
         dispose() {
             if (disposed) return; disposed = true; generation++; request?.abort(); seaAbort.abort(); observer.disconnect(); controls.dispose();
             canvas.removeEventListener('pointerdown', down, { capture: true }); canvas.removeEventListener('pointermove', move); canvas.removeEventListener('pointermove', hover); canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointercancel', up); canvas.removeEventListener('webglcontextlost', lost);
             // Props, sky, water and effects leave the scene first so shared kit geometry is freed exactly once below.
-            seaLife.dispose(); props?.dispose(); sky?.dispose(); water?.dispose(); fx.dispose(); aimDots.dispose(); pullLine.geometry.dispose(); pullLine.material.dispose();
+            seaLife.dispose(); props?.dispose(); sky?.dispose(); water?.dispose(); fx.dispose(); weather.dispose(); aimDots.dispose(); pullLine.geometry.dispose(); pullLine.material.dispose();
             petDecor?.dispose(); petDecor = null;
             petLoader.dispose();
             for (const target of environments.values()) target.dispose();

@@ -755,6 +755,12 @@ export function createPirateSeaLife({ load }) {
             active = false;
             clearPop();
         },
+        // The same population under another look (weather and time of day).
+        setLook(next) {
+            if (!next) return;
+            look = next;
+            if (layout) materials.setEnvironment({ look, waterRadius, isle: layout.isle });
+        },
         setTier(nextTier) {
             const normalized = nextTier || 'medium';
             if (tier === normalized) return;

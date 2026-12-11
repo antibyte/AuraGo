@@ -155,4 +155,38 @@ assert.equal(recordRound(best, templeRound), false);
     assert.notEqual(aimAlongPath([], [0, 0, 0], cup), cup, 'a copy of the cup');
 }
 
+// --- Round seed: weather and time of day for every player of the round --------
+{
+    const random = Array.from({ length: 8 }, () => createRound(courses, { players: ['Ada'] }).seed);
+    assert.ok(random.every(seed => Number.isInteger(seed) && seed >= 0 && seed <= 0xffffffff), 'a round without a seed gets a random uint32');
+    assert.ok(new Set(random).size > 1, 'two rounds do not share a random seed by accident');
+    assert.equal(createRound(courses, { players: ['Ada'], seed: 0 }).seed, 0);
+    assert.equal(createRound(courses, { players: ['Ada'], seed: 0xffffffff }).seed, 0xffffffff);
+    assert.equal(createRound(courses, { players: ['Ada'], seed: -1 }).seed, 0xffffffff, 'a negative integer wraps into the uint32 range');
+    assert.equal(createRound(courses, { players: ['Ada'], seed: 'aura' }).seed, createRound(courses, { players: ['Ada'], seed: 'aura' }).seed, 'a string seed hashes to the same number');
+    assert.equal(createRound(courses, { players: ['Ada'], seed: 1.5 }).seed, 0, 'any other seed is 0');
+
+    // The seed belongs to the round, so all players and every later resume see the same sky.
+    const round = createRound(courses, { players: ['Ada', 'Lin'], mode: 'temple', seed: 42 });
+    const save = cloneSave(round);
+    assert.equal(save.seed, 42);
+    assert.deepEqual(save, round);
+    assert.equal(validateSave(save, courses), true);
+    assert.equal(validateSave(JSON.parse(JSON.stringify(save)), courses), true);
+
+    // Saves written before the weather simulation have no seed and stay valid.
+    const { seed, ...withoutSeed } = save;
+    assert.equal(validateSave(withoutSeed, courses), true);
+    assert.equal(validateSave({ ...save, seed: 0 }, courses), true);
+    assert.equal(validateSave({ ...save, seed: 0xffffffff }, courses), true);
+    for (const bad of [-1, 1.5, 0x100000000, '42', null, NaN, undefined]) assert.equal(validateSave({ ...save, seed: bad }, courses), false, `seed ${bad} is rejected`);
+
+    // cloneSave drops a seed the loader would refuse instead of writing it.
+    const broken = { ...round, seed: 'nope' };
+    const cloned = cloneSave(broken);
+    assert.equal(Object.hasOwn(cloned, 'seed'), false);
+    assert.equal(validateSave(cloned, courses), true);
+    assert.notEqual(cloned.players, broken.players, 'the players are still copied');
+}
+
 console.log('minigolf model: all checks passed');

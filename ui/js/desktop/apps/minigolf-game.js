@@ -1,7 +1,8 @@
 import { createScene } from './minigolf-scene.js';
 import { TERMINAL_EVENTS } from './minigolf-mechanics.js';
-import { createPhysics, strengthToPower, MAX_ROLL } from './minigolf-physics.js';
+import { createPhysics, strengthToPower, launchSpeedFor, rollDistance, MAX_ROLL } from './minigolf-physics.js';
 import { createRound, beginShot, cancelShot, resolveShot, underParStreak, advanceHole, validateSave, cloneSave, normalizeBest, recordHole, recordRound } from './minigolf-model.js';
+import { isWeatherWorld, puddleLayout, randomSeed, weatherCondition, weatherLine, weatherOrdinal } from './minigolf-weather.js';
 import { AUDIO_CREDITS, createAudio } from './minigolf-audio.js';
 import { createView } from './minigolf-views.js';
 import { tutorialStart, tutorialNext, tutorialView } from './minigolf-tutorial.js';
@@ -36,7 +37,8 @@ function normalizeSettings(stored) {
         aimCamera: s.aimCamera === true,
         magnet: s.magnet !== false,
         tutorial: Number.isInteger(s.tutorial) && s.tutorial >= 0 && s.tutorial <= 2 ? s.tutorial : s.tutorialDone === true ? 1 : 0,
-        showMap: s.showMap !== false
+        showMap: s.showMap !== false,
+        weather: s.weather !== false
     };
 }
 
@@ -58,6 +60,8 @@ export function mountGame(host, context = {}) {
     const media = matchMedia('(prefers-reduced-motion: reduce)');
     let storageWarned = false, storedSettings = {}, settings = normalizeSettings(null);
     let best = null, checkpoint = null, manifest = null, round = null, course = null, physics = null, scene = null;
+    // Weather of the current hole (or null) and how many puddles the physics kept on the lane.
+    let condition = null, puddleCount = 0;
     let worlds = [], newBest = false;
     // dragActive: a pointer drag is aiming; meterLeft: ms the power meter stays after the last change; sessionShots: shots this session.
     let dragActive = false, cancelZone = false, meterLeft = 0, sessionShots = 0, hintShown = false, shotLipped = false, plaqueLeft = 0;
@@ -147,7 +151,12 @@ export function mountGame(host, context = {}) {
         return [dx * cos - dz * sin, dx * sin + dz * cos];
     }
     function allowAim() { return !!round && !round.completed && !busy && !loading && panelKind === '' && !round.players.every(p => p.done); }
-    function showStrength() { view.power(strength, strengthToPower(strength) * MAX_ROLL, document.documentElement.lang); }
+    // Flat roll distance of the current strength on grass: shorter on a wet lane.
+    function flatRoll() {
+        const power = strengthToPower(strength);
+        return condition?.wetness ? rollDistance(launchSpeedFor(power), 'grass', condition.wetness) : power * MAX_ROLL;
+    }
+    function showStrength() { view.power(strength, flatRoll(), document.documentElement.lang); }
     function markStrength() { meterLeft = 1200; }
     function updateAim() {
         const enabled = allowAim();
@@ -176,7 +185,29 @@ export function mountGame(host, context = {}) {
     function updatePlaque(position) {
         if (!round || !course) return;
         const distance = position && course.cup && !round.players.every(p => p.done) ? Math.hypot(position[0] - course.cup[0], position[2] - course.cup[2]) : null;
-        view.hud.plaqueInfo({ distance, best: best?.holes?.[course.id] ?? null });
+        view.hud.plaqueInfo({ distance, best: best?.holes?.[course.id] ?? null, weather: weatherText() });
+    }
+    // Weather and time of day of the current hole; null when the simulation is off or the world has none.
+    function holeWeather() {
+        if (!settings.weather || !round || !course || !isWeatherWorld(course.world)) return null;
+        return weatherCondition(round.seed, weatherOrdinal(round.courseIds, manifest.courses, round.holeIndex));
+    }
+    function weatherText() { return condition ? weatherLine(condition, puddleCount, tr) : ''; }
+    // Pushes the hole's weather into the physics, the scene, the map and the HUD; also runs when the setting changes.
+    function applyHoleWeather() {
+        if (!physics || !scene || !course) return;
+        condition = holeWeather();
+        // The layout offers twice the puddles it wants; the physics keeps the first ones that lie on flat floor.
+        const layout = condition ? puddleLayout(course, condition) : null;
+        physics.setWeather(condition ? { wetness: condition.wetness, puddles: layout.specs, count: layout.count } : null);
+        const puddles = physics.getPuddles();
+        puddleCount = puddles.length;
+        scene.setWeather(condition);
+        scene.setPuddles(puddles);
+        view.hud.map.setPuddles(puddles);
+        previewKey = ''; lastPreview = null;
+        updatePlaque(round?.players[round.turnIndex]?.position);
+        showStrength();
     }
     function setTurn() {
         if (!round || round.completed || !course) return;
@@ -215,7 +246,7 @@ export function mountGame(host, context = {}) {
     function holeBanner() {
         const player = round.players[round.turnIndex];
         view.hud.banner(fillText(tr('hole_par'), { hole: course.number, par: course.par }),
-            [tr('course_' + course.number), round.players.length > 1 ? fillText(tr('turn_of'), { name: player.name }) : ''], colorValue(player.color), 2.2);
+            [tr('course_' + course.number), round.players.length > 1 ? fillText(tr('turn_of'), { name: player.name }) : '', weatherText()], colorValue(player.color), 2.2);
     }
     function turnBanner() { const player = round.players[round.turnIndex]; view.hud.banner(fillText(tr('turn_of'), { name: player.name }), [], colorValue(player.color), 1.6); }
     // Grade of the hole just sunk; when the turn passes on in a multi-player hole the banner also names the next player.
@@ -249,7 +280,7 @@ export function mountGame(host, context = {}) {
                 },
                 onError() { view.loading(false); setPanel('error'); view.error('webgl_error'); }, onQuality() { message('quality_changed'); }
             });
-            const loaded = await scene.load(next);
+            const loaded = await scene.load(next, { weather: holeWeather() });
             if (!loaded || disposed || version !== generation) return;
             // v2 courses read their collision meshes from the GLB; physics and the lane map share this one object.
             const playable = { ...next, colliders: loaded.colliders };
@@ -258,6 +289,7 @@ export function mountGame(host, context = {}) {
             physics = nextPhysics; loading = false;
             if (!preview) root.dataset.world = next.world || 'neutral';
             view.hud.map.setCourse(playable);
+            applyHoleWeather();
             scene.setFollow?.(settings.follow); scene.setAimCamera?.(settings.aimCamera);
             syncAmbient();
             if (!preview && round) { setTurn(); holeBanner(); }
@@ -290,6 +322,8 @@ export function mountGame(host, context = {}) {
     async function resume() {
         if (!checkpoint || !validateSave(checkpoint, manifest.courses) || checkpoint.completed) return;
         round = cloneSave(checkpoint); sessionShots = 0; returnStack = []; tutorial = settings.tutorial < 2 ? tutorialStart() : { step: null, finished: false }; view.close(); setPanel('');
+        // A save from before the weather simulation gets its seed now, so every later resume keeps the same sky.
+        if (!Number.isInteger(round.seed)) { round.seed = randomSeed(); persist(); }
         await loadCourse(manifest.courses.find(c => c.id === round.courseIds[round.holeIndex]));
         if (!disposed && round.players.every(p => p.done)) showScore(); else focusStage();
     }
@@ -479,6 +513,7 @@ export function mountGame(host, context = {}) {
         if (element.matches('[data-follow]')) { settings.follow = element.checked; scene?.setFollow?.(settings.follow); saveSettings(); }
         if (element.matches('[data-aim-camera]')) { settings.aimCamera = element.checked; scene?.setAimCamera?.(settings.aimCamera); saveSettings(); }
         if (element.matches('[data-magnet]')) { settings.magnet = element.checked; saveSettings(); }
+        if (element.matches('[data-weather]')) { settings.weather = element.checked; saveSettings(); applyHoleWeather(); }
     }
     const heldMap = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
     function key(event) {
@@ -567,7 +602,7 @@ export function mountGame(host, context = {}) {
             // The map shows the aim of the active player as the predicted path (or flat roll distance fallback).
             const dir = allowAim() && !cameraMode ? snapTowardCup(direction()) : null;
             view.hud.map.update(round.players, round.turnIndex, round.players.map((player, index) => index === round.turnIndex ? (snapshot.position || player.position) : player.position), snapshot.obstacles || [],
-                dir && !cancelZone ? { x: dir[0], z: dir[1], length: strengthToPower(strength) * MAX_ROLL, points: lastPreview?.points } : null);
+                dir && !cancelZone ? { x: dir[0], z: dir[1], length: flatRoll(), points: lastPreview?.points } : null);
         }
         // While the player aims, an arrow on the stage edge points at the cup once it is out of view.
         const cup = !busy && course?.cup && scene && allowAim() ? scene.screenPosition(course.cup) : null;
@@ -597,6 +632,8 @@ export function mountGame(host, context = {}) {
             best = normalizeBest(read(BEST_KEY), manifest.courses);
             const saved = read(SAVE_KEY);
             checkpoint = saved && validateSave(saved, manifest.courses) && knownMode(saved.mode) ? saved : null;
+            // A save from before the weather simulation gets its seed now, so every later resume keeps the same sky.
+            if (checkpoint && !Number.isInteger(checkpoint.seed)) { checkpoint = { ...checkpoint, seed: randomSeed() }; write(SAVE_KEY, checkpoint); }
             tracks = AUDIO_CREDITS;
             await loadCourse(manifest.courses[0], true);
             if (!disposed && panelKind !== 'error') { showMenu(); if (legacyReset) message('progress_reset'); }
@@ -604,7 +641,8 @@ export function mountGame(host, context = {}) {
     }
     updateMotion(); syncVisibility(); void initialize();
     return {
-        inspect() { return { round: round && cloneSave(round), course: course?.id, busy, loading, visible, panel: panelKind, menuStep: panelKind === 'menu' ? menuStep : null, tutorial: tutorial.step, physics: physics?.getSnapshot(), graphics: scene?.stats(), audio: audio.getState(), hud: view.hud.inspect() }; },
+        inspect() { return { round: round && cloneSave(round), course: course?.id, busy, loading, visible, panel: panelKind, menuStep: panelKind === 'menu' ? menuStep : null, tutorial: tutorial.step, physics: physics?.getSnapshot(), graphics: scene?.stats(), audio: audio.getState(), hud: view.hud.inspect(),
+            weather: condition ? { kind: condition.kind, phase: condition.phase, hour: condition.hour, wetness: condition.wetness, puddles: puddleCount, seed: condition.seed, ordinal: condition.ordinal } : null, weatherSetting: settings.weather }; },
         dispose() {
             if (disposed) return; disposed = true; generation++; fetchController.abort(); cancelAnimationFrame(raf);
             for (const dispose of cleanup) dispose();
