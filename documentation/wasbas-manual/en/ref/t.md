@@ -1,12 +1,13 @@
 ---
 id: reference-t
 title: TAB to TypeOf
-summary: The keywords, builtins and constants from TAB to TypeOf, with their forms, rules and examples.
+summary: The keywords, builtins, constants and the Texture class from TAB to TypeOf, with their forms, rules and examples.
 ---
 
-This part of the reference covers every keyword and builtin whose name starts with T, from the `TAB` constant to the
-`TypeOf` operator. Each entry gives the form, the rules and an example. The statements `Try`, `Type` and `Throw` and
-the operators `TypeOf` and `TryCast` belong to the exception and class features of [[exceptions]] and [[classes]].
+This part of the reference covers every keyword, builtin and prelude class whose name starts with T, from the `TAB`
+constant to the `TypeOf` operator. Each entry gives the form, the rules and an example. The statements `Try`, `Type`
+and `Throw` and the operators `TypeOf` and `TryCast` belong to the exception and class features of [[exceptions]] and
+[[classes]]. The class `Texture` has its own entry, and one heading for each of its members.
 
 ## TAB {#ref-tab}
 
@@ -128,6 +129,222 @@ before the error
 
 #### See also
 [[DrawText]] · [[Screen]] · [[Color]] · [[text-graphics]]
+
+## Texture {#cls-texture}
+
+*Class*
+
+```syntax
+Dim *name* As Texture = Texture.FromImage(*image*)
+Dim *name* As Texture = Texture.Load(*path*)
+```
+
+A `Texture` holds the handle of a texture. Its shared functions make textures, and its members repeat and free them.
+[[Entity.SetTexture]] and the `Map` field of [[Material]] take a `Texture`. `Texture` is part of the prelude, so a
+program uses it without an `Import`.
+
+| Member | Builtin |
+|---|---|
+| `Load` | [[LoadTexture]] |
+| `FromImage` | [[CreateTexture]] |
+| `Repeat` | [[TextureRepeat]] |
+| `Free` | [[FreeTexture]] |
+
+#### Remarks
+- Texture handles are counted from 1, apart from the entity handles.
+- `Free` frees the texture, but the object keeps its old handle. Using it afterwards raises runtime error [[rt5]].
+- The members raise the errors of their builtins.
+
+#### Example
+```basic
+' A red and white tile pattern on a wall, 6 times across and 3 times down
+Dim img As Integer = CreateImage(2, 2)
+SetPixel img, 0, 0, RGB(200, 60, 40)
+SetPixel img, 1, 0, RGB(240, 240, 240)
+SetPixel img, 0, 1, RGB(240, 240, 240)
+SetPixel img, 1, 1, RGB(200, 60, 40)
+Dim tiles As Texture = Texture.FromImage(img)
+tiles.Repeat(6, 3)
+Dim wall As Mesh = Mesh.Cube()
+wall.Scale(6, 3, 0.2)
+wall.SetTexture(tiles)
+Print "texture " & tiles.Handle & " on wall " & wall.Handle
+```
+```output
+texture 1 on wall 1
+```
+
+#### See also
+[[CreateTexture]] · [[EntityTexture]] · [[Material]] · [[3d-look]]
+
+### Texture.New {#cls-texture-new}
+
+```syntax
+New Texture(*handle*)
+```
+
+The constructor. It wraps the handle of an existing texture and creates no texture. The shared functions call it.
+
+#### Parameters
+- *handle* — a texture handle from [[LoadTexture]] or [[CreateTexture]], an `Integer`.
+
+#### Returns
+A new `Texture`.
+
+#### Example
+```basic
+' Wrap a texture handle from CreateTexture in a Texture object
+Dim img As Integer = CreateImage(1, 1)
+SetPixel img, 0, 0, RGB(30, 160, 60)
+Dim grass As New Texture(CreateTexture(img))
+Print "grass texture " & grass.Handle
+```
+```output
+grass texture 1
+```
+
+#### See also
+[[Texture]] · [[Texture.FromImage]]
+
+### Texture.Load {#cls-texture-load}
+
+```syntax
+Texture.Load(*path*)
+```
+
+A shared function. It loads a picture file from the assets folder with [[LoadTexture]] and returns it as a `Texture`.
+
+#### Parameters
+- *path* — the path of the file. It starts with `assets/`.
+
+#### Errors
+- Runtime error [[rt52]] for a bad path, runtime error [[rt53]] for a missing or broken file, and runtime error
+  [[rt7]] when 1,024 textures are live.
+
+#### Example
+```basic runtime-error=53
+' The checker has no asset files, so the file is not found
+Dim wood As Texture = Texture.Load("assets/wood.png")
+```
+
+#### See also
+[[LoadTexture]] · [[Texture]]
+
+### Texture.FromImage {#cls-texture-fromimage}
+
+```syntax
+Texture.FromImage(*image*)
+```
+
+A shared function. It makes a texture from a copy of an image's pixels with [[CreateTexture]] and returns it as a
+`Texture`. Later changes to the image do not change the texture.
+
+#### Parameters
+- *image* — the handle of an image from [[CreateImage]] or [[LoadImage]].
+
+#### Errors
+- Runtime error [[rt5]] when *image* is not a live image, and runtime error [[rt7]] when 1,024 textures are live.
+
+#### See also
+[[CreateTexture]] · [[Texture]]
+
+### Texture.Handle {#cls-texture-handle}
+
+```syntax
+*texture*.Handle
+```
+
+A read-only property: the texture handle that the object holds. Pass it to builtins such as [[EntityTexture]] and
+[[CreateEmitter]].
+
+#### Returns
+An `Integer`.
+
+#### See also
+[[Texture]] · [[Texture.New]]
+
+### Texture.Repeat {#cls-texture-repeat}
+
+```syntax
+*texture*.Repeat(*u*, *v*)
+```
+
+Repeats the texture *u* times across and *v* times down, with [[TextureRepeat]].
+
+#### Parameters
+- *u*, *v* — the repeats, `Double` values above 0.
+
+#### See also
+[[TextureRepeat]] · [[Texture]]
+
+### Texture.Free {#cls-texture-free}
+
+```syntax
+*texture*.Free()
+```
+
+Frees the texture with [[FreeTexture]]. It leaves every entity that showed it.
+
+#### Example
+```basic runtime-error=5
+' A texture can be freed only once
+Dim img As Integer = CreateImage(1, 1)
+SetPixel img, 0, 0, RGB(255, 255, 255)
+Dim white As Texture = Texture.FromImage(img)
+white.Free()
+white.Free()
+```
+
+#### See also
+[[FreeTexture]] · [[Texture]]
+
+## TextureRepeat {#ref-texturerepeat}
+
+{{signatures TextureRepeat}}
+
+Repeats a texture *u* times across and *v* times down the faces that show it.
+
+#### Parameters
+- *texture* — the handle of a texture.
+- *u*, *v* — the repeats, `Double` values above 0. Fractions such as 2.5 work.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when *texture* is not a live texture, or *u* or *v* is not above 0.
+
+#### Remarks
+- A new texture has a repeat of 1, 1: once across each face.
+- The setting belongs to the texture, so every entity that shows it repeats it the same way. For two different
+  repeats, make two textures from the same image.
+- Texture coordinates beyond 0 to 1 from [[AddVertex]] repeat the picture as well.
+- The interpreter and the Node model mode check the values only.
+
+#### Example
+```basic
+' One board pattern 12 times along a 24 m fence
+Dim img As Integer = CreateImage(2, 1)
+SetPixel img, 0, 0, RGB(120, 80, 40)
+SetPixel img, 1, 0, RGB(200, 160, 100)
+Dim boards As Integer = CreateTexture(img)
+TextureRepeat boards, 12, 1
+Dim fence As Integer = CreateCube()
+ScaleEntity fence, 24, 1, 0.1
+EntityTexture fence, boards
+Print "fence " & fence & " shows texture " & boards
+```
+```output
+fence 1 shows texture 1
+```
+
+```basic runtime-error=5
+' A repeat must be above 0
+Dim img As Integer = CreateImage(1, 1)
+SetPixel img, 0, 0, RGB(255, 255, 255)
+Dim t As Integer = CreateTexture(img)
+TextureRepeat t, 0, 1
+```
+
+#### See also
+[[EntityTexture]] · [[CreateTexture]] · [[Texture.Repeat]] · [[3d-look]]
 
 ## Then {#ref-then}
 
@@ -431,6 +648,42 @@ the first touch is at (0, 0)
 #### See also
 [[TouchX]] · [[TouchCount]] · [[input-devices]]
 
+## TranslateEntity {#ref-translateentity}
+
+{{signatures TranslateEntity}}
+
+Moves an entity along its parent's axes, whatever way the entity itself is turned.
+
+#### Parameters
+- *entity* — the handle of an entity.
+- *x*, *y*, *z* — the distances in metres along the parent's X, Y and Z axes, `Double` values. For an entity without
+  a parent, these are the world axes.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when the entity does not exist.
+
+#### Remarks
+- Use it for moves that do not depend on the facing, such as wind or a conveyor belt. [[MoveEntity]] moves along the
+  entity's own axes instead.
+- On an entity with a dynamic or static body, the body jumps to the new place and wakes up. A kinematic body follows at
+  the next [[PhysicsStep]].
+- The interpreter and the Node model mode compute the move exactly as the browser does.
+
+#### Example
+```basic
+' Turned to a yaw of 90 degrees, TranslateEntity still moves along the world's -Z
+Dim tank As Integer = CreatePivot()
+RotateEntity tank, 0, 90, 0
+TranslateEntity tank, 0, 0, -5
+Print "x " & EntityX(tank) & ", z " & EntityZ(tank)
+```
+```output
+x 0, z -5
+```
+
+#### See also
+[[MoveEntity]] · [[PositionEntity]] · [[Entity.Move]] · [[3d-scenes]]
+
 ## Triangle {#ref-triangle}
 
 {{signatures Triangle}}
@@ -697,6 +950,47 @@ other as Dog is Nothing: True
 
 #### See also
 [[DirectCast]] · [[CType]] · [[TypeOf]] · [[classes]] · [[interfaces]]
+
+## TurnEntity {#ref-turnentity}
+
+{{signatures TurnEntity}}
+
+Turns an entity by *pitch*, *yaw* and *roll* degrees from its current rotation, around its own axes.
+
+#### Parameters
+- *entity* — the handle of an entity.
+- *pitch*, *yaw*, *roll* — the turns in degrees around the entity's own X, Y and Z axes, `Double` values.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when the entity does not exist.
+
+#### Remarks
+- The turns add to the current rotation. [[RotateEntity]] sets the rotation instead.
+- The axes are the entity's own, so they lean with the entity. A tipped entity that turns around its own Y axis also
+  rolls, as the second line of the example shows.
+- For a smooth turn, use [[DeltaTime]]: `TurnEntity e, 0, 90 * DeltaTime(), 0` turns 90 degrees per second.
+- Afterwards, [[EntityPitch]] gives -90 to 90, and [[EntityYaw]] and [[EntityRoll]] give -180 to 180.
+- The interpreter and the Node model mode compute rotations exactly as the browser does.
+
+#### Example
+```basic
+' Turns happen around the entity's own axes
+Dim drone As Integer = CreatePivot()
+RotateEntity drone, 0, 90, 0
+TurnEntity drone, 30, 0, 0
+Print "pitch " & CLng(EntityPitch(drone)) & ", yaw " & CLng(EntityYaw(drone)) & ", roll " & CLng(EntityRoll(drone))
+Dim probe As Integer = CreatePivot()
+RotateEntity probe, 30, 0, 0
+TurnEntity probe, 0, 90, 0
+Print "pitch " & CLng(EntityPitch(probe)) & ", yaw " & CLng(EntityYaw(probe)) & ", roll " & CLng(EntityRoll(probe))
+```
+```output
+pitch 30, yaw 90, roll 0
+pitch 0, yaw 90, roll 30
+```
+
+#### See also
+[[RotateEntity]] · [[MoveEntity]] · [[Entity.Turn]] · [[3d-scenes]]
 
 ## Type … End Type {#ref-type}
 

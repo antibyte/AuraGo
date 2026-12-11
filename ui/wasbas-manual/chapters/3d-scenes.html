@@ -294,7 +294,7 @@ after the turn: world x 10, world z -2</pre>
 world 5, 2
 back on the scene: 5</pre>
 </figure>
-<p><a class="wbm-xref" href="#ref-hideentity" data-anchor="ref-hideentity">HideEntity</a> hides an entity with its whole group, and ShowEntity shows it again. <a class="wbm-xref" href="#ref-freeentity" data-anchor="ref-freeentity">FreeEntity</a> frees the whole
+<p><a class="wbm-xref" href="#ref-hideentity" data-anchor="ref-hideentity">HideEntity</a> hides an entity with its whole group, and <a class="wbm-xref" href="#ref-showentity" data-anchor="ref-showentity">ShowEntity</a> shows it again. <a class="wbm-xref" href="#ref-freeentity" data-anchor="ref-freeentity">FreeEntity</a> frees the whole
 group, and every handle in it becomes invalid.</p>
 <h2 id="3d-scenes--cameras">Cameras</h2>
 <pre class="wbm-syntax"><var>camera</var> = CreateCamera(<span class="wbm-opt">[<var>fov</var>]</span>)
@@ -424,7 +424,7 @@ and 0.25 when you leave it out. Every shape is centred on its own (0, 0, 0). Use
 of 20 by 20 metres is a plane scaled by 20, 1, 20.</p>
 <p><code>CreateMesh</code> makes an empty shape that you build yourself. <a class="wbm-xref" href="#ref-addvertex" data-anchor="ref-addvertex">AddVertex</a> adds a corner and returns its index, starting
 at 0. <a class="wbm-xref" href="#ref-addtriangle" data-anchor="ref-addtriangle">AddTriangle</a> joins three corners. The front of a triangle is the side from which its corners run
-counter-clockwise, and only the front is drawn. VertexColor colours one corner, and the colour blends across the
+counter-clockwise, and only the front is drawn. <a class="wbm-xref" href="#ref-vertexcolor" data-anchor="ref-vertexcolor">VertexColor</a> colours one corner, and the colour blends across the
 triangle. A built shape holds up to 1,000,000 corners and 2,000,000 triangles. An index that is not a corner raises
 runtime error 9.</p>
 <figure class="wbm-example" data-example="3d-scenes-8" data-mode="run">
@@ -449,7 +449,7 @@ CameraProject <var>camera</var>, <var>x</var>, <var>y</var>, <var>z</var></pre>
 one frame. The screen has the size that <a class="wbm-xref" href="#ref-screen" data-anchor="ref-screen">Screen</a> set, or 640 by 360 pixels. Draw your 2D picture after <code>RenderWorld</code>,
 because <code>RenderWorld</code> covers everything that was drawn before it in the frame. Then call <code>Flip</code>. Without a live camera,
 <code>RenderWorld</code> raises runtime error 5.</p>
-<p><code>CameraProject</code> finds the screen pixel of a point in the world. ProjectedX and ProjectedY then give the pixel. A
+<p><code>CameraProject</code> finds the screen pixel of a point in the world. <a class="wbm-xref" href="#ref-projectedx" data-anchor="ref-projectedx">ProjectedX</a> and <a class="wbm-xref" href="#ref-projectedy" data-anchor="ref-projectedy">ProjectedY</a> then give the pixel. A
 point behind the camera gives -1, -1. Use it to put a 2D label over a 3D object:</p>
 <figure class="wbm-example" data-example="3d-scenes-9" data-mode="no-run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A label over a turning cube</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>

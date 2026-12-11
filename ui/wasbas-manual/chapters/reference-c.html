@@ -148,11 +148,11 @@ part of the prelude, so a program uses it without an <code>Import</code>.</p>
 </tr>
 <tr>
 <td><code>Render</code></td>
-<td>RenderWorld</td>
+<td><a class="wbm-xref" href="#ref-renderworld" data-anchor="ref-renderworld">RenderWorld</a></td>
 </tr>
 <tr>
 <td><code>Listen</code></td>
-<td>SoundListener</td>
+<td><a class="wbm-xref" href="#ref-soundlistener" data-anchor="ref-soundlistener">SoundListener</a></td>
 </tr>
 </tbody>
 </table></div>
@@ -176,7 +176,7 @@ cam.Face(<span class="hl-num">0</span>, <span class="hl-num">0</span>, <span cla
 <pre class="wbm-output">camera 1 at z 6</pre>
 </figure>
 <h4 id="cls-camera3d--see-also">See also</h4>
-<p><a class="wbm-xref" href="#cls-entity" data-anchor="cls-entity">Entity</a> · <a class="wbm-xref" href="#ref-createcamera" data-anchor="ref-createcamera">CreateCamera</a> · RenderWorld · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
+<p><a class="wbm-xref" href="#cls-entity" data-anchor="cls-entity">Entity</a> · <a class="wbm-xref" href="#ref-createcamera" data-anchor="ref-createcamera">CreateCamera</a> · <a class="wbm-xref" href="#ref-renderworld" data-anchor="ref-renderworld">RenderWorld</a> · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
 <section class="wbm-entry" data-anchor="cls-camera3d-new">
 <h3 id="cls-camera3d-new">Camera3D.New</h3>
 <pre class="wbm-syntax">New Camera3D(<span class="wbm-opt">[<var>fov</var>]</span>)</pre>
@@ -193,7 +193,7 @@ cam.Face(<span class="hl-num">0</span>, <span class="hl-num">0</span>, <span cla
 </ul>
 <h4 id="cls-camera3d-new--remarks">Remarks</h4>
 <ul>
-<li>RenderWorld without a camera argument draws through the newest live camera.</li>
+<li><a class="wbm-xref" href="#ref-renderworld" data-anchor="ref-renderworld">RenderWorld</a> without a camera argument draws through the newest live camera.</li>
 </ul>
 <h4 id="cls-camera3d-new--example">Example</h4>
 <figure class="wbm-example" data-example="reference-c-5" data-mode="run">
@@ -293,7 +293,7 @@ cam.Ortho(<span class="hl-num">20</span>)
 <li><em>x</em>, <em>y</em> — the point in pixels of the graphics screen, <code>Double</code> values, such as <code>MouseX()</code> and <code>MouseY()</code>.</li>
 </ul>
 <h4 id="cls-camera3d-pick--returns">Returns</h4>
-<p>An <code>Integer</code>: the handle of the entity that was hit, or 0. PickedX, PickedY and PickedZ give the point
+<p>An <code>Integer</code>: the handle of the entity that was hit, or 0. <a class="wbm-xref" href="#ref-pickedx" data-anchor="ref-pickedx">PickedX</a>, <a class="wbm-xref" href="#ref-pickedy" data-anchor="ref-pickedy">PickedY</a> and <a class="wbm-xref" href="#ref-pickedz" data-anchor="ref-pickedz">PickedZ</a> give the point
 that was hit.</p>
 <h4 id="cls-camera3d-pick--errors">Errors</h4>
 <ul>
@@ -312,12 +312,12 @@ that was hit.</p>
 <pre class="wbm-output">hit: 0</pre>
 </figure>
 <h4 id="cls-camera3d-pick--see-also">See also</h4>
-<p><a class="wbm-xref" href="#cls-camera3d" data-anchor="cls-camera3d">Camera3D</a> · <a class="wbm-xref" href="#ref-camerapick" data-anchor="ref-camerapick">CameraPick</a> · PickedEntity</p>
+<p><a class="wbm-xref" href="#cls-camera3d" data-anchor="cls-camera3d">Camera3D</a> · <a class="wbm-xref" href="#ref-camerapick" data-anchor="ref-camerapick">CameraPick</a> · <a class="wbm-xref" href="#ref-pickedentity" data-anchor="ref-pickedentity">PickedEntity</a></p>
 </section>
 <section class="wbm-entry" data-anchor="cls-camera3d-render">
 <h3 id="cls-camera3d-render">Camera3D.Render</h3>
 <pre class="wbm-syntax"><var>camera</var>.Render()</pre>
-<p>Draws the 3D world through this camera. It calls RenderWorld.</p>
+<p>Draws the 3D world through this camera. It calls <a class="wbm-xref" href="#ref-renderworld" data-anchor="ref-renderworld">RenderWorld</a>.</p>
 <h4 id="cls-camera3d-render--errors">Errors</h4>
 <ul>
 <li>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when the camera was freed.</li>
@@ -344,19 +344,19 @@ cam.Position(<span class="hl-num">0</span>, <span class="hl-num">1</span>, <span
 <span class="hl-kw">Loop</span></code></pre>
 </figure>
 <h4 id="cls-camera3d-render--see-also">See also</h4>
-<p><a class="wbm-xref" href="#cls-camera3d" data-anchor="cls-camera3d">Camera3D</a> · RenderWorld</p>
+<p><a class="wbm-xref" href="#cls-camera3d" data-anchor="cls-camera3d">Camera3D</a> · <a class="wbm-xref" href="#ref-renderworld" data-anchor="ref-renderworld">RenderWorld</a></p>
 </section>
 <section class="wbm-entry" data-anchor="cls-camera3d-listen">
 <h3 id="cls-camera3d-listen">Camera3D.Listen</h3>
 <pre class="wbm-syntax"><var>camera</var>.Listen()</pre>
-<p>Makes the positional sounds heard from this camera. It calls SoundListener.</p>
+<p>Makes the positional sounds heard from this camera. It calls <a class="wbm-xref" href="#ref-soundlistener" data-anchor="ref-soundlistener">SoundListener</a>.</p>
 <h4 id="cls-camera3d-listen--errors">Errors</h4>
 <ul>
 <li>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when the camera was freed.</li>
 </ul>
 <h4 id="cls-camera3d-listen--remarks">Remarks</h4>
 <ul>
-<li>Without <code>Listen</code>, the listener is the camera of the last RenderWorld, which is what most games want.</li>
+<li>Without <code>Listen</code>, the listener is the camera of the last <a class="wbm-xref" href="#ref-renderworld" data-anchor="ref-renderworld">RenderWorld</a>, which is what most games want.</li>
 <li><code>SoundListener 0</code> returns to that default.</li>
 </ul>
 <h4 id="cls-camera3d-listen--example">Example</h4>
@@ -369,7 +369,7 @@ cam.Listen()
 <pre class="wbm-output">listening from camera 1</pre>
 </figure>
 <h4 id="cls-camera3d-listen--see-also">See also</h4>
-<p><a class="wbm-xref" href="#cls-camera3d" data-anchor="cls-camera3d">Camera3D</a> · SoundListener · <a class="wbm-xref" href="#ref-emitsound" data-anchor="ref-emitsound">EmitSound</a> · <a class="wbm-xref" href="#3d-sound" data-anchor="3d-sound">3d-sound</a></p>
+<p><a class="wbm-xref" href="#cls-camera3d" data-anchor="cls-camera3d">Camera3D</a> · <a class="wbm-xref" href="#ref-soundlistener" data-anchor="ref-soundlistener">SoundListener</a> · <a class="wbm-xref" href="#ref-emitsound" data-anchor="ref-emitsound">EmitSound</a> · <a class="wbm-xref" href="#3d-sound" data-anchor="3d-sound">3d-sound</a></p>
 </section>
 </section>
 <section class="wbm-entry" data-anchor="ref-camerafov">
@@ -529,7 +529,7 @@ points at.</p>
 meshes below it, down to the next entity with a handle. Emitters and point clouds are never hit.</li>
 <li>A hit on a part without its own handle, such as a mesh inside a loaded model, returns the nearest entity above it
 that has a handle: a <a class="wbm-xref" href="#ref-findchild" data-anchor="ref-findchild">FindChild</a> child, or else the model.</li>
-<li>PickedEntity gives the same handle again, and PickedX, PickedY and PickedZ give the world point
+<li><a class="wbm-xref" href="#ref-pickedentity" data-anchor="ref-pickedentity">PickedEntity</a> gives the same handle again, and <a class="wbm-xref" href="#ref-pickedx" data-anchor="ref-pickedx">PickedX</a>, <a class="wbm-xref" href="#ref-pickedy" data-anchor="ref-pickedy">PickedY</a> and <a class="wbm-xref" href="#ref-pickedz" data-anchor="ref-pickedz">PickedZ</a> give the world point
 that was hit. Each <code>CameraPick</code> replaces them.</li>
 <li>The interpreter and the Node model mode always return 0.</li>
 </ul>
@@ -558,7 +558,7 @@ that was hit. Each <code>CameraPick</code> replaces them.</li>
 <span class="hl-kw">Loop</span></code></pre>
 </figure>
 <h4 id="ref-camerapick--see-also">See also</h4>
-<p>PickedEntity · <a class="wbm-xref" href="#ref-entitypickable" data-anchor="ref-entitypickable">EntityPickable</a> · <a class="wbm-xref" href="#ref-cameraproject" data-anchor="ref-cameraproject">CameraProject</a> · <a class="wbm-xref" href="#physics" data-anchor="physics">physics</a></p>
+<p><a class="wbm-xref" href="#ref-pickedentity" data-anchor="ref-pickedentity">PickedEntity</a> · <a class="wbm-xref" href="#ref-entitypickable" data-anchor="ref-entitypickable">EntityPickable</a> · <a class="wbm-xref" href="#ref-cameraproject" data-anchor="ref-cameraproject">CameraProject</a> · <a class="wbm-xref" href="#physics" data-anchor="physics">physics</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-cameraproject">
 <h2 id="ref-cameraproject">CameraProject</h2>
@@ -571,8 +571,8 @@ that was hit. Each <code>CameraPick</code> replaces them.</li>
 </tbody>
 </table>
 </div>
-<p>Works out where the world point <em>x</em>, <em>y</em>, <em>z</em> appears on the graphics screen, as a camera sees it. ProjectedX and
-ProjectedY then return that screen point.</p>
+<p>Works out where the world point <em>x</em>, <em>y</em>, <em>z</em> appears on the graphics screen, as a camera sees it. <a class="wbm-xref" href="#ref-projectedx" data-anchor="ref-projectedx">ProjectedX</a> and
+<a class="wbm-xref" href="#ref-projectedy" data-anchor="ref-projectedy">ProjectedY</a> then return that screen point.</p>
 <h4 id="ref-cameraproject--parameters">Parameters</h4>
 <ul>
 <li><em>camera</em> — the handle of a camera.</li>
@@ -588,7 +588,7 @@ ProjectedY then return that screen point.</p>
 <li>A point behind the camera gives -1, -1. A point in front of the camera but outside its view gives a point outside
 the screen.</li>
 <li>Use it to draw a name or a health bar over an entity: project the entity's position, then draw in 2D after
-RenderWorld.</li>
+<a class="wbm-xref" href="#ref-renderworld" data-anchor="ref-renderworld">RenderWorld</a>.</li>
 <li>The interpreter and the Node model mode give 0, 0.</li>
 </ul>
 <h4 id="ref-cameraproject--example">Example</h4>
@@ -611,7 +611,7 @@ RenderWorld.</li>
 <span class="hl-kw">Loop</span></code></pre>
 </figure>
 <h4 id="ref-cameraproject--see-also">See also</h4>
-<p>ProjectedX · ProjectedY · <a class="wbm-xref" href="#ref-camerapick" data-anchor="ref-camerapick">CameraPick</a> · <a class="wbm-xref" href="#ref-drawtext" data-anchor="ref-drawtext">DrawText</a> · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
+<p><a class="wbm-xref" href="#ref-projectedx" data-anchor="ref-projectedx">ProjectedX</a> · <a class="wbm-xref" href="#ref-projectedy" data-anchor="ref-projectedy">ProjectedY</a> · <a class="wbm-xref" href="#ref-camerapick" data-anchor="ref-camerapick">CameraPick</a> · <a class="wbm-xref" href="#ref-drawtext" data-anchor="ref-drawtext">DrawText</a> · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-camerarange">
 <h2 id="ref-camerarange">CameraRange</h2>
@@ -641,7 +641,7 @@ or when <em>far</em> is not greater than <em>near</em>.</li>
 <ul>
 <li>Keep <em>near</em> as large as the scene allows. A very small <em>near</em> together with a large <em>far</em> makes distant surfaces
 flicker where they overlap.</li>
-<li>WorldFog can hide the far edge, so that the world fades out instead of ending sharply.</li>
+<li><a class="wbm-xref" href="#ref-worldfog" data-anchor="ref-worldfog">WorldFog</a> can hide the far edge, so that the world fades out instead of ending sharply.</li>
 </ul>
 <h4 id="ref-camerarange--example">Example</h4>
 <figure class="wbm-example" data-example="reference-c-18" data-mode="run">
@@ -660,7 +660,7 @@ flicker where they overlap.</li>
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
 </figure>
 <h4 id="ref-camerarange--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-camerafov" data-anchor="ref-camerafov">CameraFOV</a> · <a class="wbm-xref" href="#ref-createcamera" data-anchor="ref-createcamera">CreateCamera</a> · WorldFog · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
+<p><a class="wbm-xref" href="#ref-camerafov" data-anchor="ref-camerafov">CameraFOV</a> · <a class="wbm-xref" href="#ref-createcamera" data-anchor="ref-createcamera">CreateCamera</a> · <a class="wbm-xref" href="#ref-worldfog" data-anchor="ref-worldfog">WorldFog</a> · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-case">
 <h2 id="ref-case">Case</h2>
@@ -1362,7 +1362,7 @@ console can be cleared at any time with a plain <code>Cls</code>.</li>
 </tbody>
 </table>
 </div>
-<p>Returns the first entity of a collision that started in the last PhysicsStep.</p>
+<p>Returns the first entity of a collision that started in the last <a class="wbm-xref" href="#ref-physicsstep" data-anchor="ref-physicsstep">PhysicsStep</a>.</p>
 <h4 id="ref-collisiona--parameters">Parameters</h4>
 <ul>
 <li><em>index</em> — the number of the collision, from 0 to <a class="wbm-xref" href="#ref-collisioncount" data-anchor="ref-collisioncount">CollisionCount</a> minus 1.</li>
@@ -1401,7 +1401,7 @@ console can be cleared at any time with a plain <code>Cls</code>.</li>
 </tbody>
 </table>
 </div>
-<p>Returns the second entity of a collision that started in the last PhysicsStep.</p>
+<p>Returns the second entity of a collision that started in the last <a class="wbm-xref" href="#ref-physicsstep" data-anchor="ref-physicsstep">PhysicsStep</a>.</p>
 <h4 id="ref-collisionb--parameters">Parameters</h4>
 <ul>
 <li><em>index</em> — the number of the collision, from 0 to <a class="wbm-xref" href="#ref-collisioncount" data-anchor="ref-collisioncount">CollisionCount</a> minus 1.</li>
@@ -1438,7 +1438,7 @@ console can be cleared at any time with a plain <code>Cls</code>.</li>
 </tbody>
 </table>
 </div>
-<p>Returns the number of collisions that started in the last PhysicsStep.</p>
+<p>Returns the number of collisions that started in the last <a class="wbm-xref" href="#ref-physicsstep" data-anchor="ref-physicsstep">PhysicsStep</a>.</p>
 <h4 id="ref-collisioncount--parameters">Parameters</h4>
 <p>None.</p>
 <h4 id="ref-collisioncount--returns">Returns</h4>
@@ -1488,7 +1488,7 @@ that rests on the floor, do not count again until they part and meet again.</li>
 <span class="hl-kw">Loop</span></code></pre>
 </figure>
 <h4 id="ref-collisioncount--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-collisiona" data-anchor="ref-collisiona">CollisionA</a> · <a class="wbm-xref" href="#ref-collisionspeed" data-anchor="ref-collisionspeed">CollisionSpeed</a> · PhysicsStep · <a class="wbm-xref" href="#physics" data-anchor="physics">physics</a></p>
+<p><a class="wbm-xref" href="#ref-collisiona" data-anchor="ref-collisiona">CollisionA</a> · <a class="wbm-xref" href="#ref-collisionspeed" data-anchor="ref-collisionspeed">CollisionSpeed</a> · <a class="wbm-xref" href="#ref-physicsstep" data-anchor="ref-physicsstep">PhysicsStep</a> · <a class="wbm-xref" href="#physics" data-anchor="physics">physics</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-collisionspeed">
 <h2 id="ref-collisionspeed">CollisionSpeed</h2>
@@ -1862,7 +1862,7 @@ cos(pi) rounded = -1</pre>
 <ul>
 <li>A new camera stands at 0, 0, 0 and looks along -Z, as every entity faces -Z. It draws from 0.1 m to 1000 m, and
 <a class="wbm-xref" href="#ref-camerarange" data-anchor="ref-camerarange">CameraRange</a> changes that.</li>
-<li>RenderWorld without a camera argument draws through the newest live camera.</li>
+<li><a class="wbm-xref" href="#ref-renderworld" data-anchor="ref-renderworld">RenderWorld</a> without a camera argument draws through the newest live camera.</li>
 <li>The camera of the last <code>RenderWorld</code> is also the default listener for positional sound.</li>
 <li><a class="wbm-xref" href="#cls-camera3d" data-anchor="cls-camera3d">Camera3D</a> wraps a camera in a class.</li>
 </ul>
@@ -1876,7 +1876,7 @@ cos(pi) rounded = -1</pre>
 <pre class="wbm-output">camera 1 at z 5</pre>
 </figure>
 <h4 id="ref-createcamera--see-also">See also</h4>
-<p>RenderWorld · <a class="wbm-xref" href="#ref-camerafov" data-anchor="ref-camerafov">CameraFOV</a> · <a class="wbm-xref" href="#cls-camera3d" data-anchor="cls-camera3d">Camera3D</a> · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
+<p><a class="wbm-xref" href="#ref-renderworld" data-anchor="ref-renderworld">RenderWorld</a> · <a class="wbm-xref" href="#ref-camerafov" data-anchor="ref-camerafov">CameraFOV</a> · <a class="wbm-xref" href="#cls-camera3d" data-anchor="cls-camera3d">Camera3D</a> · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-createcone">
 <h2 id="ref-createcone">CreateCone</h2>
@@ -1906,7 +1906,7 @@ pyramid: 4 makes a four-sided one.</li>
 <h4 id="ref-createcone--remarks">Remarks</h4>
 <ul>
 <li>Like every primitive, the cone is white, with roughness 0.5 and metalness 0, and it casts and receives shadows.</li>
-<li>ScaleEntity changes its size.</li>
+<li><a class="wbm-xref" href="#ref-scaleentity" data-anchor="ref-scaleentity">ScaleEntity</a> changes its size.</li>
 </ul>
 <h4 id="ref-createcone--example">Example</h4>
 <figure class="wbm-example" data-example="reference-c-56" data-mode="run">
@@ -1919,7 +1919,7 @@ pyramid: 4 makes a four-sided one.</li>
 <pre class="wbm-output">pyramid 1 stands on the ground</pre>
 </figure>
 <h4 id="ref-createcone--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-createcylinder" data-anchor="ref-createcylinder">CreateCylinder</a> · <a class="wbm-xref" href="#ref-createcube" data-anchor="ref-createcube">CreateCube</a> · ScaleEntity · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
+<p><a class="wbm-xref" href="#ref-createcylinder" data-anchor="ref-createcylinder">CreateCylinder</a> · <a class="wbm-xref" href="#ref-createcube" data-anchor="ref-createcube">CreateCube</a> · <a class="wbm-xref" href="#ref-scaleentity" data-anchor="ref-scaleentity">ScaleEntity</a> · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-createcube">
 <h2 id="ref-createcube">CreateCube</h2>
@@ -1944,7 +1944,7 @@ pyramid: 4 makes a four-sided one.</li>
 <h4 id="ref-createcube--remarks">Remarks</h4>
 <ul>
 <li>Like every primitive, the cube is white, with roughness 0.5 and metalness 0, and it casts and receives shadows.</li>
-<li>ScaleEntity turns the cube into any box. A scaled cube makes a sturdy floor for <a class="wbm-xref" href="#ref-addbody" data-anchor="ref-addbody">AddBody</a>.</li>
+<li><a class="wbm-xref" href="#ref-scaleentity" data-anchor="ref-scaleentity">ScaleEntity</a> turns the cube into any box. A scaled cube makes a sturdy floor for <a class="wbm-xref" href="#ref-addbody" data-anchor="ref-addbody">AddBody</a>.</li>
 </ul>
 <h4 id="ref-createcube--example">Example</h4>
 <figure class="wbm-example" data-example="reference-c-57" data-mode="run">
@@ -1957,7 +1957,7 @@ pyramid: 4 makes a four-sided one.</li>
 <pre class="wbm-output">desk 1 at height 0.75</pre>
 </figure>
 <h4 id="ref-createcube--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-createsphere" data-anchor="ref-createsphere">CreateSphere</a> · <a class="wbm-xref" href="#ref-createplane" data-anchor="ref-createplane">CreatePlane</a> · ScaleEntity · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
+<p><a class="wbm-xref" href="#ref-createsphere" data-anchor="ref-createsphere">CreateSphere</a> · <a class="wbm-xref" href="#ref-createplane" data-anchor="ref-createplane">CreatePlane</a> · <a class="wbm-xref" href="#ref-scaleentity" data-anchor="ref-scaleentity">ScaleEntity</a> · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-createcylinder">
 <h2 id="ref-createcylinder">CreateCylinder</h2>
@@ -2006,7 +2006,7 @@ prism: 6 makes a column with six sides.</li>
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
 </figure>
 <h4 id="ref-createcylinder--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-createcone" data-anchor="ref-createcone">CreateCone</a> · <a class="wbm-xref" href="#ref-createcube" data-anchor="ref-createcube">CreateCube</a> · ScaleEntity · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
+<p><a class="wbm-xref" href="#ref-createcone" data-anchor="ref-createcone">CreateCone</a> · <a class="wbm-xref" href="#ref-createcube" data-anchor="ref-createcube">CreateCube</a> · <a class="wbm-xref" href="#ref-scaleentity" data-anchor="ref-scaleentity">ScaleEntity</a> · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-createemitter">
 <h2 id="ref-createemitter">CreateEmitter</h2>
@@ -2046,9 +2046,9 @@ over the last fifth.</li>
 <li>Particles move in the world, not with the emitter. When the emitter moves, the particles already out stay behind
 like a trail.</li>
 <li>While <em>max</em> particles are alive, no new particle starts until an old one dies.</li>
-<li>A particle's colour is at most 1 in each channel. Under the bloom threshold of 1.5 that suits WorldSun, a
+<li>A particle's colour is at most 1 in each channel. Under the bloom threshold of 1.5 that suits <a class="wbm-xref" href="#ref-worldsun" data-anchor="ref-worldsun">WorldSun</a>, a
 particle does not glow.</li>
-<li>The particles advance in each RenderWorld. The interpreter and the Node model mode check the arguments but make
+<li>The particles advance in each <a class="wbm-xref" href="#ref-renderworld" data-anchor="ref-renderworld">RenderWorld</a>. The interpreter and the Node model mode check the arguments but make
 no particles.</li>
 </ul>
 <h4 id="ref-createemitter--example">Example</h4>
@@ -2163,17 +2163,17 @@ for hemisphere, 2.5 for directional, 30 for point and 60 for spot.</li>
 </ul>
 <h4 id="ref-createlight--remarks">Remarks</h4>
 <ul>
-<li>A directional or spot light shines along its -Z axis. Turn it with RotateEntity, or aim it with <a class="wbm-xref" href="#ref-lookat" data-anchor="ref-lookat">LookAt</a> or
-PointEntity. The position of a directional light does not change its light, only where its shadows are worked
+<li>A directional or spot light shines along its -Z axis. Turn it with <a class="wbm-xref" href="#ref-rotateentity" data-anchor="ref-rotateentity">RotateEntity</a>, or aim it with <a class="wbm-xref" href="#ref-lookat" data-anchor="ref-lookat">LookAt</a> or
+<a class="wbm-xref" href="#ref-pointentity" data-anchor="ref-pointentity">PointEntity</a>. The position of a directional light does not change its light, only where its shadows are worked
 out.</li>
 <li>Point and spot lights grow weaker with the square of the distance, as real lamps do. <a class="wbm-xref" href="#ref-lightrange" data-anchor="ref-lightrange">LightRange</a> cuts them off at
 a distance.</li>
 <li>A spot light starts with a cone of 30 degrees and a soft edge of 0.2. <a class="wbm-xref" href="#ref-lightcone" data-anchor="ref-lightcone">LightCone</a> changes them.</li>
 <li>A hemisphere light starts at 0, 1, 0, and its position sets which way is up. Its ground colour starts black, and
 <a class="wbm-xref" href="#ref-lightcolor" data-anchor="ref-lightcolor">LightColor</a> sets it.</li>
-<li>With WorldSun, a directional light of colour <code>RGB(255, 236, 210)</code> and intensity 3, turned with
+<li>With <a class="wbm-xref" href="#ref-worldsun" data-anchor="ref-worldsun">WorldSun</a>, a directional light of colour <code>RGB(255, 236, 210)</code> and intensity 3, turned with
 <code>RotateEntity light, -elevation, 180 - azimuth, 0</code>, matches the sun in the sky.</li>
-<li>A light casts no shadows until <a class="wbm-xref" href="#ref-lightshadow" data-anchor="ref-lightshadow">LightShadow</a> turns them on and WorldShadows allows them.</li>
+<li>A light casts no shadows until <a class="wbm-xref" href="#ref-lightshadow" data-anchor="ref-lightshadow">LightShadow</a> turns them on and <a class="wbm-xref" href="#ref-worldshadows" data-anchor="ref-worldshadows">WorldShadows</a> allows them.</li>
 </ul>
 <h4 id="ref-createlight--example">Example</h4>
 <figure class="wbm-example" data-example="reference-c-64" data-mode="run">
@@ -2192,7 +2192,7 @@ a distance.</li>
 <p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2501" data-anchor="wb-2501">WB2501</a>.</p>
 </figure>
 <h4 id="ref-createlight--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-lightcolor" data-anchor="ref-lightcolor">LightColor</a> · <a class="wbm-xref" href="#ref-lightshadow" data-anchor="ref-lightshadow">LightShadow</a> · <a class="wbm-xref" href="#ref-lightcone" data-anchor="ref-lightcone">LightCone</a> · WorldSun · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
+<p><a class="wbm-xref" href="#ref-lightcolor" data-anchor="ref-lightcolor">LightColor</a> · <a class="wbm-xref" href="#ref-lightshadow" data-anchor="ref-lightshadow">LightShadow</a> · <a class="wbm-xref" href="#ref-lightcone" data-anchor="ref-lightcone">LightCone</a> · <a class="wbm-xref" href="#ref-worldsun" data-anchor="ref-worldsun">WorldSun</a> · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-createmesh">
 <h2 id="ref-createmesh">CreateMesh</h2>
@@ -2218,7 +2218,7 @@ a distance.</li>
 <h4 id="ref-createmesh--remarks">Remarks</h4>
 <ul>
 <li>A built mesh shows only the front of its triangles. <a class="wbm-xref" href="#ref-addtriangle" data-anchor="ref-addtriangle">AddTriangle</a> explains which side is the front.</li>
-<li>Its vertices are white until VertexColor colours them, and its normals come from the triangles.</li>
+<li>Its vertices are white until <a class="wbm-xref" href="#ref-vertexcolor" data-anchor="ref-vertexcolor">VertexColor</a> colours them, and its normals come from the triangles.</li>
 <li>Like the primitives, it is white with roughness 0.5, and it casts and receives shadows.</li>
 <li>Once it has triangles, a built mesh can take a body with <a class="wbm-xref" href="#ref-addbody" data-anchor="ref-addbody">AddBody</a>. The shapes <code>&quot;hull&quot;</code> and <code>&quot;mesh&quot;</code> follow its
 form most closely.</li>
@@ -2239,7 +2239,7 @@ form most closely.</li>
 <pre class="wbm-output">mesh 1 has corners 0, 1, 2</pre>
 </figure>
 <h4 id="ref-createmesh--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-addvertex" data-anchor="ref-addvertex">AddVertex</a> · <a class="wbm-xref" href="#ref-addtriangle" data-anchor="ref-addtriangle">AddTriangle</a> · VertexColor · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
+<p><a class="wbm-xref" href="#ref-addvertex" data-anchor="ref-addvertex">AddVertex</a> · <a class="wbm-xref" href="#ref-addtriangle" data-anchor="ref-addtriangle">AddTriangle</a> · <a class="wbm-xref" href="#ref-vertexcolor" data-anchor="ref-vertexcolor">VertexColor</a> · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-createpivot">
 <h2 id="ref-createpivot">CreatePivot</h2>
@@ -2265,7 +2265,7 @@ move or turn the pivot, and everything below it follows.</p>
 <h4 id="ref-createpivot--remarks">Remarks</h4>
 <ul>
 <li>Attach entities to it with <a class="wbm-xref" href="#ref-entityparent" data-anchor="ref-entityparent">EntityParent</a>. A pivot also makes a good centre to circle a camera around, or a point
-for a light to aim at with PointEntity.</li>
+for a light to aim at with <a class="wbm-xref" href="#ref-pointentity" data-anchor="ref-pointentity">PointEntity</a>.</li>
 <li>A pivot cannot have a body, since it has no shape.</li>
 </ul>
 <h4 id="ref-createpivot--example">Example</h4>
@@ -2284,7 +2284,7 @@ for a light to aim at with PointEntity.</li>
 <pre class="wbm-output">wheel B in the world: 1, -10</pre>
 </figure>
 <h4 id="ref-createpivot--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-entityparent" data-anchor="ref-entityparent">EntityParent</a> · <a class="wbm-xref" href="#ref-findchild" data-anchor="ref-findchild">FindChild</a> · PointEntity · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
+<p><a class="wbm-xref" href="#ref-entityparent" data-anchor="ref-entityparent">EntityParent</a> · <a class="wbm-xref" href="#ref-findchild" data-anchor="ref-findchild">FindChild</a> · <a class="wbm-xref" href="#ref-pointentity" data-anchor="ref-pointentity">PointEntity</a> · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-createplane">
 <h2 id="ref-createplane">CreatePlane</h2>
@@ -2314,7 +2314,7 @@ makes floors, water and walls.</p>
 <h4 id="ref-createplane--remarks">Remarks</h4>
 <ul>
 <li>The plane is seen from above only. From below it is invisible.</li>
-<li>ScaleEntity sets its size: <code>ScaleEntity floor, 20, 1, 20</code> makes a floor of 20 by 20 m.</li>
+<li><a class="wbm-xref" href="#ref-scaleentity" data-anchor="ref-scaleentity">ScaleEntity</a> sets its size: <code>ScaleEntity floor, 20, 1, 20</code> makes a floor of 20 by 20 m.</li>
 <li>With a pitch of 90 the plane stands upright and faces +Z, like a wall.</li>
 <li>As a body, a plane becomes a slab 1 cm thick. A scaled <a class="wbm-xref" href="#ref-createcube" data-anchor="ref-createcube">CreateCube</a> makes a sturdier floor.</li>
 </ul>
@@ -2335,7 +2335,7 @@ makes floors, water and walls.</p>
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
 </figure>
 <h4 id="ref-createplane--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-createcube" data-anchor="ref-createcube">CreateCube</a> · ScaleEntity · <a class="wbm-xref" href="#ref-entitytexture" data-anchor="ref-entitytexture">EntityTexture</a> · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
+<p><a class="wbm-xref" href="#ref-createcube" data-anchor="ref-createcube">CreateCube</a> · <a class="wbm-xref" href="#ref-scaleentity" data-anchor="ref-scaleentity">ScaleEntity</a> · <a class="wbm-xref" href="#ref-entitytexture" data-anchor="ref-entitytexture">EntityTexture</a> · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-createpoints">
 <h2 id="ref-createpoints">CreatePoints</h2>
@@ -2436,7 +2436,7 @@ the sphere has half as many. Few segments give a faceted ball; 48 or more look r
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
 </figure>
 <h4 id="ref-createsphere--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-createcube" data-anchor="ref-createcube">CreateCube</a> · <a class="wbm-xref" href="#ref-entityflat" data-anchor="ref-entityflat">EntityFlat</a> · ScaleEntity · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
+<p><a class="wbm-xref" href="#ref-createcube" data-anchor="ref-createcube">CreateCube</a> · <a class="wbm-xref" href="#ref-entityflat" data-anchor="ref-entityflat">EntityFlat</a> · <a class="wbm-xref" href="#ref-scaleentity" data-anchor="ref-scaleentity">ScaleEntity</a> · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-createtexture">
 <h2 id="ref-createtexture">CreateTexture</h2>
@@ -2469,7 +2469,7 @@ texture instead.</li>
 <li>Row 0 of the image is the top of the texture.</li>
 <li>Pixels that are more than half transparent are cut out of the surface, and the other pixels are shown fully.
 <a class="wbm-xref" href="#ref-entityalpha" data-anchor="ref-entityalpha">EntityAlpha</a> makes a whole entity see-through.</li>
-<li><a class="wbm-xref" href="#ref-entitytexture" data-anchor="ref-entitytexture">EntityTexture</a> puts the texture on an entity, and TextureRepeat tiles it.</li>
+<li><a class="wbm-xref" href="#ref-entitytexture" data-anchor="ref-entitytexture">EntityTexture</a> puts the texture on an entity, and <a class="wbm-xref" href="#ref-texturerepeat" data-anchor="ref-texturerepeat">TextureRepeat</a> tiles it.</li>
 </ul>
 <h4 id="ref-createtexture--example">Example</h4>
 <figure class="wbm-example" data-example="reference-c-74" data-mode="run">
@@ -2489,7 +2489,7 @@ texture instead.</li>
 <pre class="wbm-output">texture 1 on floor 1</pre>
 </figure>
 <h4 id="ref-createtexture--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-entitytexture" data-anchor="ref-entitytexture">EntityTexture</a> · TextureRepeat · <a class="wbm-xref" href="#ref-freetexture" data-anchor="ref-freetexture">FreeTexture</a> · <a class="wbm-xref" href="#ref-loadtexture" data-anchor="ref-loadtexture">LoadTexture</a> · <a class="wbm-xref" href="#3d-look" data-anchor="3d-look">3d-look</a></p>
+<p><a class="wbm-xref" href="#ref-entitytexture" data-anchor="ref-entitytexture">EntityTexture</a> · <a class="wbm-xref" href="#ref-texturerepeat" data-anchor="ref-texturerepeat">TextureRepeat</a> · <a class="wbm-xref" href="#ref-freetexture" data-anchor="ref-freetexture">FreeTexture</a> · <a class="wbm-xref" href="#ref-loadtexture" data-anchor="ref-loadtexture">LoadTexture</a> · <a class="wbm-xref" href="#3d-look" data-anchor="3d-look">3d-look</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-createtorus">
 <h2 id="ref-createtorus">CreateTorus</h2>
@@ -2541,7 +2541,7 @@ half as many around itself.</li>
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
 </figure>
 <h4 id="ref-createtorus--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-createsphere" data-anchor="ref-createsphere">CreateSphere</a> · <a class="wbm-xref" href="#ref-createcylinder" data-anchor="ref-createcylinder">CreateCylinder</a> · RotateEntity · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
+<p><a class="wbm-xref" href="#ref-createsphere" data-anchor="ref-createsphere">CreateSphere</a> · <a class="wbm-xref" href="#ref-createcylinder" data-anchor="ref-createcylinder">CreateCylinder</a> · <a class="wbm-xref" href="#ref-rotateentity" data-anchor="ref-rotateentity">RotateEntity</a> · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-crlf">
 <h2 id="ref-crlf">CRLF</h2>

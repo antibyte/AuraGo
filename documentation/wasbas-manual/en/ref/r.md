@@ -1,13 +1,14 @@
 ---
 id: reference-r
 title: Randomize to RuntimeError
-summary: The entries from Randomize to RuntimeError, covering random numbers, DATA reading, array resizing, Resume, returns, strings, colours and the runtime error class.
+summary: The entries from Randomize to RuntimeError, covering random numbers, DATA reading, array resizing, bodies, 3D drawing and rotation, Resume, returns, strings, colours and the runtime error class.
 ---
 
 This part of the reference covers the entries whose names run from Randomize to RuntimeError. It includes the random
 number functions, the `Read` and `Restore` pair that reads `Data` items, `ReDim`, the `Resume` statement of QB mode,
 the `Return` statement, the string functions `Replace`, `Right` and `RTrim`, the colour function `RGB`, and the
-`RuntimeError` class that a `Catch` receives.
+`RuntimeError` class that a `Catch` receives. The 3D builtins `RemoveBody`, `RenderWorld` and `RotateEntity` take a
+body away, draw the 3D world and set the rotation of an entity.
 
 ## Randomize {#ref-randomize}
 
@@ -190,6 +191,99 @@ grown: 5 33
 
 #### See also
 [[Preserve]] · [[Erase]] · [[UBound]] · [[arrays]] · [[WB2101]]
+
+## RemoveBody {#ref-removebody}
+
+{{signatures RemoveBody}}
+
+Removes the body of an entity. The entity stays where it is.
+
+#### Parameters
+- *entity* — the handle of an entity with a body.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when the entity does not exist or has no body.
+
+#### Remarks
+- The engine no longer moves the entity, and other bodies pass through it.
+- [[AddBody]] can give the entity a new body, for example of another kind.
+- [[FreeEntity]] removes the body together with the entity.
+- The interpreter and the Node model mode forget the recorded body.
+
+#### Example
+```basic
+' A crate becomes static: remove its dynamic body and add a static one
+Dim crate As Integer = CreateCube()
+AddBody crate, "dynamic", "box"
+RemoveBody crate
+AddBody crate, "static", "box"
+Print "crate " & crate & " is static now"
+```
+```output
+crate 1 is static now
+```
+
+```basic runtime-error=5
+' The cube never had a body
+Dim cube As Integer = CreateCube()
+RemoveBody cube
+```
+
+#### See also
+[[AddBody]] · [[FreeEntity]] · [[physics]]
+
+## RenderWorld {#ref-renderworld}
+
+{{signatures RenderWorld}}
+
+Draws the 3D world through a camera over the whole screen.
+
+#### Parameters
+- *camera* — the handle of a camera. The default 0 uses the newest live camera.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when *camera* is not a live camera, or when it is 0 and no camera
+  lives.
+- Runtime error [[rt73]] (Advanced feature unavailable) on a device without WebGL2.
+
+#### Remarks
+- Before it draws, `RenderWorld` moves animations and particles on by [[DeltaTime]]. It also moves the positional
+  sounds and the listener to their entities.
+- It opens the graphics screen. The picture has the size that [[Screen]] set, or 640 by 360 pixels, and the camera's
+  view adapts to it.
+- `RenderWorld` covers everything that was drawn before it in the frame. Draw the 2D parts, such as text and a score,
+  after it, then call [[Flip]].
+- Call it once per frame. With several cameras, pass the one to draw.
+- The interpreter and the Node model mode check the camera and open the screen, but draw nothing.
+
+#### Example
+```basic no-run
+' The frame loop: move, draw the world, draw the 2D score on top, show the frame
+Dim cam As Integer = CreateCamera()
+PositionEntity cam, 0, 2, 6
+LookAt cam, 0, 0, 0
+Dim sun As Integer = CreateLight("directional", RGB(255, 236, 210), 3)
+RotateEntity sun, -45, 30, 0
+Dim cube As Integer = CreateCube()
+Dim score As Integer
+Do
+    TurnEntity cube, 0, 90 * DeltaTime(), 0
+    score += 1
+    RenderWorld cam
+    DrawText 10, 10, "score " & score, RGB(255, 255, 255)
+    Flip
+Loop
+```
+
+```basic runtime-error=5
+' A light is not a camera
+Dim cam As Integer = CreateCamera()
+Dim sun As Integer = CreateLight("directional")
+RenderWorld sun
+```
+
+#### See also
+[[CreateCamera]] · [[Flip]] · [[Camera3D.Render]] · [[3d-scenes]]
 
 ## Replace {#ref-replace}
 
@@ -504,6 +598,47 @@ last again: True
 
 #### See also
 [[Randomize]] · [[Int]] · [[math]]
+
+## RotateEntity {#ref-rotateentity}
+
+{{signatures RotateEntity}}
+
+Sets the rotation of an entity to *pitch*, *yaw* and *roll* degrees, relative to its parent.
+
+#### Parameters
+- *entity* — the handle of an entity.
+- *pitch* — the tilt around the X axis, in degrees. A positive pitch tips the front up.
+- *yaw* — the turn around the Y axis, in degrees. A positive yaw turns the front from -Z towards -X, to the left seen
+  from above.
+- *roll* — the turn around the Z axis, in degrees. A positive roll lifts the right side.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when the entity does not exist.
+
+#### Remarks
+- The angles replace the old rotation. [[TurnEntity]] turns on from the current rotation instead.
+- WasBas turns in this order: the yaw around Y, then the pitch around the turned X axis, then the roll around the turned
+  Z axis. So yaw and pitch aim the front like a camera on a tripod.
+- [[EntityPitch]], [[EntityYaw]] and [[EntityRoll]] read the angles back as they were set. After [[TurnEntity]],
+  [[LookAt]] or [[PointEntity]], they come back in standard ranges: the pitch from -90 to 90, the yaw and the roll from
+  -180 to 180.
+- On an entity with a dynamic or static body, the body turns at once and wakes up. A kinematic body follows at the next
+  [[PhysicsStep]].
+- The interpreter and the Node model mode compute rotations exactly as the browser does.
+
+#### Example
+```basic
+' A jet with its nose 10 degrees up, heading 45 degrees left, right wing 20 degrees down
+Dim jet As Integer = CreatePivot()
+RotateEntity jet, 10, 45, -20
+Print "pitch " & CLng(EntityPitch(jet)) & ", yaw " & CLng(EntityYaw(jet)) & ", roll " & CLng(EntityRoll(jet))
+```
+```output
+pitch 10, yaw 45, roll -20
+```
+
+#### See also
+[[TurnEntity]] · [[LookAt]] · [[EntityYaw]] · [[Entity.Rotate]] · [[3d-scenes]]
 
 ## RTrim {#ref-rtrim}
 

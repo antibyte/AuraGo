@@ -419,7 +419,7 @@ wood.Roughness <span class="hl-op">=</span> <span class="hl-num">0.8</span>
 <pre class="wbm-output">last crate 3</pre>
 </figure>
 <h4 id="cls-material--see-also">See also</h4>
-<p><a class="wbm-xref" href="#cls-entity" data-anchor="cls-entity">Entity</a> · <a class="wbm-xref" href="#cls-mesh" data-anchor="cls-mesh">Mesh</a> · Texture · <a class="wbm-xref" href="#3d-look" data-anchor="3d-look">3d-look</a></p>
+<p><a class="wbm-xref" href="#cls-entity" data-anchor="cls-entity">Entity</a> · <a class="wbm-xref" href="#cls-mesh" data-anchor="cls-mesh">Mesh</a> · <a class="wbm-xref" href="#cls-texture" data-anchor="cls-texture">Texture</a> · <a class="wbm-xref" href="#3d-look" data-anchor="3d-look">3d-look</a></p>
 <section class="wbm-entry" data-anchor="cls-material-new">
 <h3 id="cls-material-new">Material.New</h3>
 <pre class="wbm-syntax">New Material()</pre>
@@ -463,7 +463,7 @@ wood.Roughness <span class="hl-op">=</span> <span class="hl-num">0.8</span>
 <p>A field: the intensity of the glow, a <code>Double</code> of 0 or more. The default is 1. It matters only when <code>Emissive</code> is not
 black.</p>
 <h4 id="cls-material-glow--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-entityemissive" data-anchor="ref-entityemissive">EntityEmissive</a> · WorldBloom</p>
+<p><a class="wbm-xref" href="#ref-entityemissive" data-anchor="ref-entityemissive">EntityEmissive</a> · <a class="wbm-xref" href="#ref-worldbloom" data-anchor="ref-worldbloom">WorldBloom</a></p>
 </section>
 <section class="wbm-entry" data-anchor="cls-material-alpha">
 <h3 id="cls-material-alpha">Material.Alpha</h3>
@@ -475,9 +475,9 @@ black.</p>
 <section class="wbm-entry" data-anchor="cls-material-map">
 <h3 id="cls-material-map">Material.Map</h3>
 <pre class="wbm-syntax"><var>material</var>.Map</pre>
-<p>A field: the Texture for the colour slot, or <code>Nothing</code> for no texture. The default is <code>Nothing</code>.</p>
+<p>A field: the <a class="wbm-xref" href="#cls-texture" data-anchor="cls-texture">Texture</a> for the colour slot, or <code>Nothing</code> for no texture. The default is <code>Nothing</code>.</p>
 <h4 id="cls-material-map--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-entitytexture" data-anchor="ref-entitytexture">EntityTexture</a> · Texture</p>
+<p><a class="wbm-xref" href="#ref-entitytexture" data-anchor="ref-entitytexture">EntityTexture</a> · <a class="wbm-xref" href="#cls-texture" data-anchor="cls-texture">Texture</a></p>
 </section>
 <section class="wbm-entry" data-anchor="cls-material-applyto">
 <h3 id="cls-material-applyto">Material.ApplyTo</h3>
@@ -1246,8 +1246,8 @@ moves forward, since every entity faces -Z.</li>
 <h4 id="ref-moveentity--remarks">Remarks</h4>
 <ul>
 <li>The entity's scale does not change the distance.</li>
-<li>TranslateEntity moves along the parent's axes instead, whatever way the entity is turned.</li>
-<li>A dynamic or static body jumps to the new place and wakes up. A kinematic body follows at the next PhysicsStep.</li>
+<li><a class="wbm-xref" href="#ref-translateentity" data-anchor="ref-translateentity">TranslateEntity</a> moves along the parent's axes instead, whatever way the entity is turned.</li>
+<li>A dynamic or static body jumps to the new place and wakes up. A kinematic body follows at the next <a class="wbm-xref" href="#ref-physicsstep" data-anchor="ref-physicsstep">PhysicsStep</a>.</li>
 <li>The interpreter and the Node model mode compute the move exactly as the browser does.</li>
 </ul>
 <h4 id="ref-moveentity--example">Example</h4>
@@ -1261,7 +1261,7 @@ moves forward, since every entity faces -Z.</li>
 <pre class="wbm-output">x -5, y 2, z 0</pre>
 </figure>
 <h4 id="ref-moveentity--see-also">See also</h4>
-<p>TranslateEntity · PositionEntity · <a class="wbm-xref" href="#cls-entity-forward" data-anchor="cls-entity-forward">Entity.Forward</a> · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
+<p><a class="wbm-xref" href="#ref-translateentity" data-anchor="ref-translateentity">TranslateEntity</a> · <a class="wbm-xref" href="#ref-positionentity" data-anchor="ref-positionentity">PositionEntity</a> · <a class="wbm-xref" href="#cls-entity-forward" data-anchor="cls-entity-forward">Entity.Forward</a> · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-mybase">
 <h2 id="ref-mybase">MyBase</h2>

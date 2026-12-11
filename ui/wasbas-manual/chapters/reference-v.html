@@ -1,8 +1,9 @@
 <article class="wbm-chapter" data-chapter="reference-v" data-part="reference">
-<header class="wbm-chapter-head"><p class="wbm-chapter-label">Reference V</p><h1 id="reference-v">Val to Vec3</h1><p class="wbm-chapter-summary">The builtin Val and the prelude types Vec2 and Vec3, with their members, operators and examples.</p></header>
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Reference V</p><h1 id="reference-v">Val to VertexColor</h1><p class="wbm-chapter-summary">The builtin Val, the prelude types Vec2 and Vec3, and the builtins from VelocityX to VertexColor, with their members, operators and examples.</p></header>
 <p>This part of the reference covers the string function <code>Val</code> and the two vector types of the prelude, <code>Vec2</code> and <code>Vec3</code>.
 The vector types are available in every program without an import. Each member and each operator is described with an
-example.</p>
+example. The physics functions <code>VelocityX</code>, <code>VelocityY</code> and <code>VelocityZ</code> and the 3D builtin <code>VertexColor</code> follow the
+vector types.</p>
 <section class="wbm-entry" data-anchor="ref-val">
 <h2 id="ref-val">Val</h2>
 <div class="wbm-sig">
@@ -509,7 +510,7 @@ a unchanged: 1, 2, 3</pre>
 <h4 id="cls-vec3-z--remarks">Remarks</h4>
 <ul>
 <li>Assigning to <code>Z</code> changes only that part.</li>
-<li>The <code>Z</code> part is the height in a three-dimensional game, when <code>X</code> and <code>Y</code> describe the ground.</li>
+<li>In the 3D world of WasBas, <code>Y</code> is the height, and <code>X</code> and <code>Z</code> describe the ground. See <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a>.</li>
 </ul>
 <h4 id="cls-vec3-z--example">Example</h4>
 <figure class="wbm-example" data-example="reference-v-17" data-mode="run">
@@ -526,5 +527,197 @@ a unchanged: 1, 2, 3</pre>
 <h4 id="cls-vec3-z--see-also">See also</h4>
 <p><a class="wbm-xref" href="#cls-vec3" data-anchor="cls-vec3">Vec3</a> · <a class="wbm-xref" href="#cls-vec3-x" data-anchor="cls-vec3-x">Vec3.X</a> · <a class="wbm-xref" href="#cls-vec3-y" data-anchor="cls-vec3-y">Vec3.Y</a></p>
 </section>
+</section>
+<section class="wbm-entry" data-anchor="ref-velocityx">
+<h2 id="ref-velocityx">VelocityX</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>VelocityX(entity As Integer) As Double</code></td><td><code>Double</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns the velocity of a body along the world X axis, in metres per second.</p>
+<h4 id="ref-velocityx--parameters">Parameters</h4>
+<ul>
+<li><em>entity</em> — the handle of an entity with a body.</li>
+</ul>
+<h4 id="ref-velocityx--returns">Returns</h4>
+<p>A <code>Double</code>.</p>
+<h4 id="ref-velocityx--errors">Errors</h4>
+<ul>
+<li>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when the entity does not exist or has no body.</li>
+</ul>
+<h4 id="ref-velocityx--remarks">Remarks</h4>
+<ul>
+<li>In the browser, it is the engine's current velocity. <a class="wbm-xref" href="#ref-setvelocity" data-anchor="ref-setvelocity">SetVelocity</a>, pushes, gravity and contacts all change it. A
+static body has 0.</li>
+<li>The engine keeps about 7 significant digits.</li>
+<li>The interpreter and the Node model mode return the value of the last <code>SetVelocity</code>, and 0 before it.</li>
+</ul>
+<h4 id="ref-velocityx--example">Example</h4>
+<figure class="wbm-example" data-example="reference-v-18" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example V.18</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Read back the speed of a puck along X</span>
+<span class="hl-kw">Dim</span> puck <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCylinder</span>()
+<span class="hl-fn">ScaleEntity</span> puck, <span class="hl-num">0.3</span>, <span class="hl-num">0.05</span>, <span class="hl-num">0.3</span>
+<span class="hl-fn">AddBody</span> puck, <span class="hl-str">&quot;dynamic&quot;</span>, <span class="hl-str">&quot;cylinder&quot;</span>, <span class="hl-num">0.2</span>
+<span class="hl-fn">SetVelocity</span> puck, <span class="hl-num">3.5</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;vx &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">VelocityX</span>(puck)</code></pre>
+<pre class="wbm-output">vx 3.5</pre>
+</figure>
+<h4 id="ref-velocityx--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-velocityy" data-anchor="ref-velocityy">VelocityY</a> · <a class="wbm-xref" href="#ref-velocityz" data-anchor="ref-velocityz">VelocityZ</a> · <a class="wbm-xref" href="#ref-setvelocity" data-anchor="ref-setvelocity">SetVelocity</a> · <a class="wbm-xref" href="#cls-entity-vx" data-anchor="cls-entity-vx">Entity.VX</a> · <a class="wbm-xref" href="#physics" data-anchor="physics">physics</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-velocityy">
+<h2 id="ref-velocityy">VelocityY</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>VelocityY(entity As Integer) As Double</code></td><td><code>Double</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns the velocity of a body along the world Y axis, in metres per second. A negative value means it moves down.</p>
+<h4 id="ref-velocityy--parameters">Parameters</h4>
+<ul>
+<li><em>entity</em> — the handle of an entity with a body.</li>
+</ul>
+<h4 id="ref-velocityy--returns">Returns</h4>
+<p>A <code>Double</code>.</p>
+<h4 id="ref-velocityy--errors">Errors</h4>
+<ul>
+<li>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when the entity does not exist or has no body.</li>
+</ul>
+<h4 id="ref-velocityy--remarks">Remarks</h4>
+<ul>
+<li>A body that rests on the ground has a <code>VelocityY</code> near 0. Test it before you let a player jump again.</li>
+<li>The interpreter and the Node model mode return the value of the last <a class="wbm-xref" href="#ref-setvelocity" data-anchor="ref-setvelocity">SetVelocity</a>, and 0 before it.</li>
+</ul>
+<h4 id="ref-velocityy--example">Example</h4>
+<figure class="wbm-example" data-example="reference-v-19" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example V.19</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A negative y velocity means the body is falling</span>
+<span class="hl-kw">Dim</span> player <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCube</span>()
+<span class="hl-fn">PositionEntity</span> player, <span class="hl-num">0</span>, <span class="hl-num">5</span>, <span class="hl-num">0</span>
+<span class="hl-fn">AddBody</span> player, <span class="hl-str">&quot;dynamic&quot;</span>, <span class="hl-str">&quot;box&quot;</span>, <span class="hl-num">70</span>
+<span class="hl-fn">SetVelocity</span> player, <span class="hl-num">0</span>, <span class="hl-op">-</span><span class="hl-num">2</span>, <span class="hl-num">0</span>
+<span class="hl-kw">If</span> <span class="hl-fn">VelocityY</span>(player) <span class="hl-op">&lt;</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span> <span class="hl-kw">Print</span> <span class="hl-str">&quot;falling&quot;</span> <span class="hl-kw">Else</span> <span class="hl-kw">Print</span> <span class="hl-str">&quot;rising or resting&quot;</span></code></pre>
+<pre class="wbm-output">falling</pre>
+</figure>
+<h4 id="ref-velocityy--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-velocityx" data-anchor="ref-velocityx">VelocityX</a> · <a class="wbm-xref" href="#ref-velocityz" data-anchor="ref-velocityz">VelocityZ</a> · <a class="wbm-xref" href="#ref-bodysleeping" data-anchor="ref-bodysleeping">BodySleeping</a> · <a class="wbm-xref" href="#cls-entity-vy" data-anchor="cls-entity-vy">Entity.VY</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-velocityz">
+<h2 id="ref-velocityz">VelocityZ</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>VelocityZ(entity As Integer) As Double</code></td><td><code>Double</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns the velocity of a body along the world Z axis, in metres per second. A negative value means it moves along -Z.</p>
+<h4 id="ref-velocityz--parameters">Parameters</h4>
+<ul>
+<li><em>entity</em> — the handle of an entity with a body.</li>
+</ul>
+<h4 id="ref-velocityz--returns">Returns</h4>
+<p>A <code>Double</code>.</p>
+<h4 id="ref-velocityz--errors">Errors</h4>
+<ul>
+<li>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when the entity does not exist or has no body.</li>
+</ul>
+<h4 id="ref-velocityz--remarks">Remarks</h4>
+<ul>
+<li>The interpreter and the Node model mode return the value of the last <a class="wbm-xref" href="#ref-setvelocity" data-anchor="ref-setvelocity">SetVelocity</a>, and 0 before it.</li>
+</ul>
+<h4 id="ref-velocityz--example">Example</h4>
+<figure class="wbm-example" data-example="reference-v-20" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example V.20</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A ball rolls away from the camera, along -Z</span>
+<span class="hl-kw">Dim</span> ball <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateSphere</span>()
+<span class="hl-fn">AddBody</span> ball, <span class="hl-str">&quot;dynamic&quot;</span>, <span class="hl-str">&quot;sphere&quot;</span>
+<span class="hl-fn">SetVelocity</span> ball, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-op">-</span><span class="hl-num">4</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;vz &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">VelocityZ</span>(ball)</code></pre>
+<pre class="wbm-output">vz -4</pre>
+</figure>
+<figure class="wbm-example" data-example="reference-v-21" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example V.21</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A cube without a body has no velocity</span>
+<span class="hl-kw">Dim</span> cube <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCube</span>()
+<span class="hl-kw">Print</span> <span class="hl-fn">VelocityZ</span>(cube)</code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
+</figure>
+<h4 id="ref-velocityz--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-velocityx" data-anchor="ref-velocityx">VelocityX</a> · <a class="wbm-xref" href="#ref-velocityy" data-anchor="ref-velocityy">VelocityY</a> · <a class="wbm-xref" href="#cls-entity-vz" data-anchor="cls-entity-vz">Entity.VZ</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-vertexcolor">
+<h2 id="ref-vertexcolor">VertexColor</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · 3d</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>VertexColor mesh As Integer, index As Integer, color As Integer</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<p>Sets the colour of one vertex of a mesh from <a class="wbm-xref" href="#ref-createmesh" data-anchor="ref-createmesh">CreateMesh</a>.</p>
+<h4 id="ref-vertexcolor--parameters">Parameters</h4>
+<ul>
+<li><em>mesh</em> — the handle of a mesh from <code>CreateMesh</code>.</li>
+<li><em>index</em> — the index of the vertex that <a class="wbm-xref" href="#ref-addvertex" data-anchor="ref-addvertex">AddVertex</a> returned, from 0.</li>
+<li><em>color</em> — the colour, for example from <a class="wbm-xref" href="#ref-rgb" data-anchor="ref-rgb">RGB</a>.</li>
+</ul>
+<h4 id="ref-vertexcolor--errors">Errors</h4>
+<ul>
+<li>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when <em>mesh</em> is not a live mesh from <code>CreateMesh</code>. A copy from
+<a class="wbm-xref" href="#ref-copyentity" data-anchor="ref-copyentity">CopyEntity</a> is a plain mesh and raises it too.</li>
+<li>Runtime error <a class="wbm-xref" href="#rt-9" data-anchor="rt-9">rt9</a> (Subscript out of range) when no vertex has that index.</li>
+</ul>
+<h4 id="ref-vertexcolor--remarks">Remarks</h4>
+<ul>
+<li>New vertices are white. The colour blends smoothly across each triangle from corner to corner.</li>
+<li>The vertex colour is multiplied by the colour of <a class="wbm-xref" href="#ref-entitycolor" data-anchor="ref-entitycolor">EntityColor</a>, which starts white, so it shows as it is.</li>
+<li>The interpreter and the Node model mode check the values only.</li>
+</ul>
+<h4 id="ref-vertexcolor--example">Example</h4>
+<figure class="wbm-example" data-example="reference-v-22" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example V.22</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A square whose bottom corners are grass green and whose top corners are sky blue</span>
+<span class="hl-kw">Dim</span> card <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateMesh</span>()
+<span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">AddVertex</span>(card, <span class="hl-op">-</span><span class="hl-num">1</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>)
+<span class="hl-kw">Dim</span> b <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">AddVertex</span>(card, <span class="hl-num">1</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>)
+<span class="hl-kw">Dim</span> c <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">AddVertex</span>(card, <span class="hl-num">1</span>, <span class="hl-num">2</span>, <span class="hl-num">0</span>)
+<span class="hl-kw">Dim</span> d <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">AddVertex</span>(card, <span class="hl-op">-</span><span class="hl-num">1</span>, <span class="hl-num">2</span>, <span class="hl-num">0</span>)
+<span class="hl-fn">AddTriangle</span> card, a, b, c
+<span class="hl-fn">AddTriangle</span> card, a, c, d
+<span class="hl-fn">VertexColor</span> card, a, <span class="hl-fn">RGB</span>(<span class="hl-num">60</span>, <span class="hl-num">160</span>, <span class="hl-num">60</span>)
+<span class="hl-fn">VertexColor</span> card, b, <span class="hl-fn">RGB</span>(<span class="hl-num">60</span>, <span class="hl-num">160</span>, <span class="hl-num">60</span>)
+<span class="hl-fn">VertexColor</span> card, c, <span class="hl-fn">RGB</span>(<span class="hl-num">120</span>, <span class="hl-num">180</span>, <span class="hl-num">255</span>)
+<span class="hl-fn">VertexColor</span> card, d, <span class="hl-fn">RGB</span>(<span class="hl-num">120</span>, <span class="hl-num">180</span>, <span class="hl-num">255</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;4 corners, 2 triangles in mesh &quot;</span> <span class="hl-op">&amp;</span> card</code></pre>
+<pre class="wbm-output">4 corners, 2 triangles in mesh 1</pre>
+</figure>
+<figure class="wbm-example" data-example="reference-v-23" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example V.23</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The mesh has the vertices 0 to 2, so index 3 does not exist</span>
+<span class="hl-kw">Dim</span> tri <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateMesh</span>()
+<span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">AddVertex</span>(tri, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>)
+<span class="hl-kw">Dim</span> b <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">AddVertex</span>(tri, <span class="hl-num">1</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>)
+<span class="hl-kw">Dim</span> c <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">AddVertex</span>(tri, <span class="hl-num">0</span>, <span class="hl-num">1</span>, <span class="hl-num">0</span>)
+<span class="hl-fn">VertexColor</span> tri, <span class="hl-num">3</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>)</code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-9" data-anchor="rt-9">Error 9</a>: Subscript out of range.</p>
+</figure>
+<h4 id="ref-vertexcolor--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-addvertex" data-anchor="ref-addvertex">AddVertex</a> · <a class="wbm-xref" href="#ref-addtriangle" data-anchor="ref-addtriangle">AddTriangle</a> · <a class="wbm-xref" href="#ref-createmesh" data-anchor="ref-createmesh">CreateMesh</a> · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
+<p><a class="wbm-xref" href="#cls-vec3" data-anchor="cls-vec3">Vec3</a> · <a class="wbm-xref" href="#cls-vec3-x" data-anchor="cls-vec3-x">Vec3.X</a> · <a class="wbm-xref" href="#cls-vec3-y" data-anchor="cls-vec3-y">Vec3.Y</a></p>
 </section>
 </article>

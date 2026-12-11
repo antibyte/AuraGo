@@ -74,6 +74,51 @@ negation of -128 is -128 again. With <code>Option Checked On</code>, an overflow
 <h4 id="ref-sbyte--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-csbyte" data-anchor="ref-csbyte">CSByte</a> · <a class="wbm-xref" href="#ref-byte" data-anchor="ref-byte">Byte</a> · <a class="wbm-xref" href="#ref-short" data-anchor="ref-short">Short</a> · <a class="wbm-xref" href="#types" data-anchor="types">types</a></p>
 </section>
+<section class="wbm-entry" data-anchor="ref-scaleentity">
+<h2 id="ref-scaleentity">ScaleEntity</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · 3d</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>ScaleEntity entity As Integer, x As Double, y As Double, z As Double</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<p>Sets the scale of an entity along its own X, Y and Z axes.</p>
+<h4 id="ref-scaleentity--parameters">Parameters</h4>
+<ul>
+<li><em>entity</em> — the handle of an entity.</li>
+<li><em>x</em>, <em>y</em>, <em>z</em> — the scale factors, <code>Double</code> values. 1 is the original size, and 2 doubles it.</li>
+</ul>
+<h4 id="ref-scaleentity--errors">Errors</h4>
+<ul>
+<li>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when the entity does not exist.</li>
+</ul>
+<h4 id="ref-scaleentity--remarks">Remarks</h4>
+<ul>
+<li>The scale replaces the old one. A cube of 1 m scaled by 4, 2, 0.2 becomes a wall 4 m wide, 2 m high and 0.2 m thick.</li>
+<li>The scale applies to everything below the entity too, including the distances to its children.</li>
+<li><a class="wbm-xref" href="#ref-moveentity" data-anchor="ref-moveentity">MoveEntity</a> distances are not scaled.</li>
+<li>The collider of a body keeps the size it had at <a class="wbm-xref" href="#ref-addbody" data-anchor="ref-addbody">AddBody</a>. Scale an entity before you give it a body.</li>
+<li>A negative value mirrors the entity.</li>
+<li>The interpreter and the Node model mode compute the scale exactly as the browser does.</li>
+</ul>
+<h4 id="ref-scaleentity--example">Example</h4>
+<figure class="wbm-example" data-example="reference-s-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.3</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Scaling a truck by 2 also doubles the distance to its wheel</span>
+<span class="hl-kw">Dim</span> truck <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreatePivot</span>()
+<span class="hl-kw">Dim</span> wheel <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCylinder</span>()
+<span class="hl-fn">EntityParent</span> wheel, truck, <span class="hl-kw">False</span>
+<span class="hl-fn">PositionEntity</span> wheel, <span class="hl-num">3</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>
+<span class="hl-fn">ScaleEntity</span> truck, <span class="hl-num">2</span>, <span class="hl-num">2</span>, <span class="hl-num">2</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;wheel at world x &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">EntityX</span>(wheel, <span class="hl-kw">True</span>)</code></pre>
+<pre class="wbm-output">wheel at world x 6</pre>
+</figure>
+<h4 id="ref-scaleentity--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-positionentity" data-anchor="ref-positionentity">PositionEntity</a> · <a class="wbm-xref" href="#ref-rotateentity" data-anchor="ref-rotateentity">RotateEntity</a> · <a class="wbm-xref" href="#cls-entity-scale" data-anchor="cls-entity-scale">Entity.Scale</a> · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
+</section>
 <section class="wbm-entry" data-anchor="ref-screen">
 <h2 id="ref-screen">Screen</h2>
 <div class="wbm-sig">
@@ -102,7 +147,7 @@ negation of -128 is -128 again. With <code>Option Checked On</code>, an overflow
 <li><a class="wbm-xref" href="#ref-cls" data-anchor="ref-cls">Cls</a> clears the screen to a colour without changing its size.</li>
 </ul>
 <h4 id="ref-screen--example">Example</h4>
-<figure class="wbm-example" data-example="reference-s-3" data-mode="graphics">
+<figure class="wbm-example" data-example="reference-s-4" data-mode="graphics">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A circle on a dark blue screen</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Open a small screen, clear it to dark blue and draw a yellow circle</span>
 <span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
@@ -111,8 +156,8 @@ negation of -128 is -128 again. With <code>Option Checked On</code>, an overflow
 <img class="wbm-shot" src="/wasbas-manual/img/ex-0878197df59024f0.png" alt="Screenshot of A circle on a dark blue screen" width="320" height="180">
 </figure>
 <p>A size outside the limits is a runtime error, and the program stops there.</p>
-<figure class="wbm-example" data-example="reference-s-4" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.4</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-s-5" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.5</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' 8 is below the minimum of 16, so the size is refused</span>
 <span class="hl-fn">Screen</span> <span class="hl-num">8</span>, <span class="hl-num">200</span></code></pre>
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
@@ -202,7 +247,7 @@ not <a class="wbm-xref" href="#ref-rgb" data-anchor="ref-rgb">RGB</a> colours.</
 <p><strong>Display.</strong> The IDE stretches every mode to a 4:3 box, as a monitor of the time did.</p>
 </li>
 </ul>
-<figure class="wbm-example" data-example="reference-s-5" data-mode="graphics">
+<figure class="wbm-example" data-example="reference-s-6" data-mode="graphics">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">QB drawing statements in SCREEN 13</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
 <span class="hl-com">' A box, a filled box, a dashed line, a circle, an arc with radius lines, and text</span>
@@ -243,8 +288,8 @@ not <a class="wbm-xref" href="#ref-rgb" data-anchor="ref-rgb">RGB</a> colours.</
 <li>Use <code>ScreenHeight</code> with <a class="wbm-xref" href="#ref-screenwidth" data-anchor="ref-screenwidth">ScreenWidth</a> to place things relative to the screen's bottom edge or centre, so the same code works after a <code>Screen</code> call changes the size.</li>
 </ul>
 <h4 id="ref-screenheight--example">Example</h4>
-<figure class="wbm-example" data-example="reference-s-6" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.6</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-s-7" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.7</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The height is 360 until Screen sets it; then it is 180</span>
 <span class="hl-kw">Print</span> <span class="hl-fn">ScreenHeight</span>
 <span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
@@ -281,8 +326,8 @@ not <a class="wbm-xref" href="#ref-rgb" data-anchor="ref-rgb">RGB</a> colours.</
 <li>A failed <a class="wbm-xref" href="#ref-screen" data-anchor="ref-screen">Screen</a> call, which raises runtime error 5, leaves the width unchanged.</li>
 </ul>
 <h4 id="ref-screenwidth--example">Example</h4>
-<figure class="wbm-example" data-example="reference-s-7" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.7</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-s-8" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.8</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The width is 640 until Screen sets it; then it is 320</span>
 <span class="hl-kw">Print</span> <span class="hl-fn">ScreenWidth</span> <span class="hl-op">&amp;</span> <span class="hl-str">&quot;x&quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">ScreenHeight</span>
 <span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
@@ -340,8 +385,8 @@ End Select</pre>
 <li>The forms are taught with examples in <a class="wbm-xref" href="#control-flow" data-anchor="control-flow">control-flow</a>.</li>
 </ul>
 <h4 id="ref-select--example">Example</h4>
-<figure class="wbm-example" data-example="reference-s-8" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.8</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-s-9" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.9</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Each value meets the first Case that matches it</span>
 <span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 <span class="hl-kw">For</span> n <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">12</span> <span class="hl-kw">Step</span> <span class="hl-num">3</span>
@@ -365,8 +410,8 @@ End Select</pre>
  12 large</pre>
 </figure>
 <p>A <code>Select</code> on strings compares them in code unit order.</p>
-<figure class="wbm-example" data-example="reference-s-9" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.9</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-s-10" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.10</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Strings compare by code unit, so &quot;Mango&quot; sorts before &quot;a&quot;</span>
 <span class="hl-kw">Dim</span> words(<span class="hl-num">4</span>) <span class="hl-kw">As</span> <span class="hl-type">String</span>
 <span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
@@ -424,8 +469,8 @@ else: Mango</pre>
 End Property</pre>
 <p>The setter takes exactly one parameter. The accessors are taught in <a class="wbm-xref" href="#classes" data-anchor="classes">classes</a>, and the declaration itself is <a class="wbm-xref" href="#ref-property" data-anchor="ref-property">Property</a>.</p>
 <h4 id="cls-set--example">Example</h4>
-<figure class="wbm-example" data-example="reference-s-10" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.10</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-s-11" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.11</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A Set keeps each word once, in the order the words first appear</span>
 <span class="hl-kw">Dim</span> seen <span class="hl-kw">As</span> <span class="hl-kw">New</span> Set(Of <span class="hl-type">String</span>)
 <span class="hl-kw">For</span> Each word In {<span class="hl-str">&quot;to&quot;</span>, <span class="hl-str">&quot;be&quot;</span>, <span class="hl-str">&quot;or&quot;</span>, <span class="hl-str">&quot;not&quot;</span>, <span class="hl-str">&quot;to&quot;</span>, <span class="hl-str">&quot;be&quot;</span>}
@@ -457,8 +502,8 @@ has or: True</pre>
 <li><code>New</code> takes no arguments. The only thing written after the class name is the type parameter.</li>
 </ul>
 <h4 id="cls-set-new--example">Example</h4>
-<figure class="wbm-example" data-example="reference-s-11" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.11</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-s-12" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.12</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A new set starts empty</span>
 <span class="hl-kw">Dim</span> seen <span class="hl-kw">As</span> <span class="hl-kw">New</span> Set(Of <span class="hl-type">String</span>)
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;items:&quot;</span>; seen.Count</code></pre>
@@ -484,8 +529,8 @@ has or: True</pre>
 <li>The return value tells the program whether the item was new, so <code>If seen.Add(word) Then</code> counts each distinct word once.</li>
 </ul>
 <h4 id="cls-set-add--example">Example</h4>
-<figure class="wbm-example" data-example="reference-s-12" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.12</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-s-13" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.13</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> seen <span class="hl-kw">As</span> <span class="hl-kw">New</span> Set(Of <span class="hl-type">String</span>)
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;to: &quot;</span> <span class="hl-op">&amp;</span> seen.Add(<span class="hl-str">&quot;to&quot;</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, again: &quot;</span> <span class="hl-op">&amp;</span> seen.Add(<span class="hl-str">&quot;to&quot;</span>)</code></pre>
 <pre class="wbm-output">to: True, again: False</pre>
@@ -508,8 +553,8 @@ has or: True</pre>
 <li>After <code>Clear</code>, <a class="wbm-xref" href="#cls-set-count" data-anchor="cls-set-count">Set.Count</a> is 0.</li>
 </ul>
 <h4 id="cls-set-clear--example">Example</h4>
-<figure class="wbm-example" data-example="reference-s-13" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.13</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-s-14" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.14</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> seen <span class="hl-kw">As</span> <span class="hl-kw">New</span> Set(Of <span class="hl-type">Integer</span>)
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;added &quot;</span>; seen.Add(<span class="hl-num">4</span>)
 seen.Clear()
@@ -537,8 +582,8 @@ count after Clear: 0</pre>
 <li><code>Contains</code> does not change the set.</li>
 </ul>
 <h4 id="cls-set-contains--example">Example</h4>
-<figure class="wbm-example" data-example="reference-s-14" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.14</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-s-15" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.15</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> primes <span class="hl-kw">As</span> <span class="hl-kw">New</span> Set(Of <span class="hl-type">Integer</span>)
 primes.Add(<span class="hl-num">2</span>)
 primes.Add(<span class="hl-num">3</span>)
@@ -563,8 +608,8 @@ primes.Add(<span class="hl-num">3</span>)
 <li><code>Count</code> goes down when <a class="wbm-xref" href="#cls-set-remove" data-anchor="cls-set-remove">Set.Remove</a> takes an item out, and it goes to 0 after <a class="wbm-xref" href="#cls-set-clear" data-anchor="cls-set-clear">Set.Clear</a>.</li>
 </ul>
 <h4 id="cls-set-count--example">Example</h4>
-<figure class="wbm-example" data-example="reference-s-15" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.15</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-s-16" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.16</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> colors <span class="hl-kw">As</span> <span class="hl-kw">New</span> Set(Of <span class="hl-type">String</span>)
 colors.Add(<span class="hl-str">&quot;red&quot;</span>)
 colors.Add(<span class="hl-str">&quot;red&quot;</span>)
@@ -592,8 +637,8 @@ colors.Add(<span class="hl-str">&quot;blue&quot;</span>)
 <li>Removing an item that is not in the set is not an error. It returns <code>False</code>.</li>
 </ul>
 <h4 id="cls-set-remove--example">Example</h4>
-<figure class="wbm-example" data-example="reference-s-16" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.16</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-s-17" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.17</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> seen <span class="hl-kw">As</span> <span class="hl-kw">New</span> Set(Of <span class="hl-type">String</span>)
 seen.Add(<span class="hl-str">&quot;or&quot;</span>)
 <span class="hl-kw">Print</span> seen.Remove(<span class="hl-str">&quot;or&quot;</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> seen.Remove(<span class="hl-str">&quot;or&quot;</span>)</code></pre>
@@ -617,8 +662,8 @@ seen.Add(<span class="hl-str">&quot;or&quot;</span>)
 <li>Use <code>ToList</code> to loop over the items in insertion order with <code>For Each</code>, or to sort them with <a class="wbm-xref" href="#cls-list-sort" data-anchor="cls-list-sort">List.Sort</a>.</li>
 </ul>
 <h4 id="cls-set-tolist--example">Example</h4>
-<figure class="wbm-example" data-example="reference-s-17" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.17</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-s-18" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.18</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> seen <span class="hl-kw">As</span> <span class="hl-kw">New</span> Set(Of <span class="hl-type">String</span>)
 seen.Add(<span class="hl-str">&quot;to&quot;</span>)
 seen.Add(<span class="hl-str">&quot;be&quot;</span>)
@@ -660,7 +705,7 @@ be</pre>
 <li>Transparency is taught with the drawing commands in <a class="wbm-xref" href="#drawing-commands" data-anchor="drawing-commands">drawing-commands</a>.</li>
 </ul>
 <h4 id="ref-setalpha--example">Example</h4>
-<figure class="wbm-example" data-example="reference-s-18" data-mode="graphics">
+<figure class="wbm-example" data-example="reference-s-19" data-mode="graphics">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Two translucent circles</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Half-transparent circles overlap and show the colour underneath</span>
 <span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
@@ -700,7 +745,7 @@ be</pre>
 <li><a class="wbm-xref" href="#ref-setalpha" data-anchor="ref-setalpha">SetAlpha</a> sets the opacity, and the two settings work together.</li>
 </ul>
 <h4 id="ref-setblend--example">Example</h4>
-<figure class="wbm-example" data-example="reference-s-19" data-mode="graphics">
+<figure class="wbm-example" data-example="reference-s-20" data-mode="graphics">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Add and multiply</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Add brightens where the circles overlap; multiply darkens the rectangle</span>
 <span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
@@ -714,8 +759,8 @@ be</pre>
 <img class="wbm-shot" src="/wasbas-manual/img/ex-70205b4828bef557.png" alt="Screenshot of Add and multiply" width="320" height="180">
 </figure>
 <p>A mode outside 0 to 2 is a runtime error.</p>
-<figure class="wbm-example" data-example="reference-s-20" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.20</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-s-21" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.21</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Blend modes are 0, 1 and 2 only</span>
 <span class="hl-fn">SetBlend</span> <span class="hl-num">3</span></code></pre>
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
@@ -750,8 +795,8 @@ be</pre>
 <li>In a run without a display, such as the examples of this handbook, <code>SetFPS</code> only checks its value. Every frame there counts as 1/60 second.</li>
 </ul>
 <h4 id="ref-setfps--example">Example</h4>
-<figure class="wbm-example" data-example="reference-s-21" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.21</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-s-22" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.22</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' SetFPS limits Flip; a run without a display only checks the value</span>
 <span class="hl-fn">SetFPS</span> <span class="hl-num">30</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;frame rate limit set&quot;</span>
@@ -760,8 +805,8 @@ be</pre>
 <pre class="wbm-output">frame rate limit set
 limit removed</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-s-22" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.22</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-s-23" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.23</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The limit must be between 0 and 1000 frames per second</span>
 <span class="hl-fn">SetFPS</span> <span class="hl-num">1001</span></code></pre>
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
@@ -798,8 +843,8 @@ limit removed</pre>
 <li><a class="wbm-xref" href="#ref-drawsprite" data-anchor="ref-drawsprite">DrawSprite</a> raises runtime error 5 for a frame number outside the range from 0 to the frame count minus 1.</li>
 </ul>
 <h4 id="ref-setframes--example">Example</h4>
-<figure class="wbm-example" data-example="reference-s-23" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.23</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-s-24" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.24</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A 64 by 32 image cut into 16 by 16 frames has 8 frames, numbered 0 to 7</span>
 <span class="hl-kw">Dim</span> sheet <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span class="hl-num">64</span>, <span class="hl-num">32</span>)
 <span class="hl-fn">SetFrames</span> sheet, <span class="hl-num">16</span>, <span class="hl-num">16</span>
@@ -807,8 +852,8 @@ limit removed</pre>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;frame 7 drawn&quot;</span></code></pre>
 <pre class="wbm-output">frame 7 drawn</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-s-24" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.24</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-s-25" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.25</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Frame 8 does not exist in a sheet of 8 frames</span>
 <span class="hl-kw">Dim</span> sheet <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span class="hl-num">64</span>, <span class="hl-num">32</span>)
 <span class="hl-fn">SetFrames</span> sheet, <span class="hl-num">16</span>, <span class="hl-num">16</span>
@@ -851,8 +896,8 @@ limit removed</pre>
 <li>Use <code>SetPixel</code> to build pictures in code. Use <a class="wbm-xref" href="#ref-pset" data-anchor="ref-pset">PSet</a> to draw on the screen.</li>
 </ul>
 <h4 id="ref-setpixel--example">Example</h4>
-<figure class="wbm-example" data-example="reference-s-25" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.25</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-s-26" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.26</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Set two pixels of a 4 by 4 image and read them back</span>
 <span class="hl-kw">Dim</span> pic <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span class="hl-num">4</span>, <span class="hl-num">4</span>)
 <span class="hl-fn">SetPixel</span> pic, <span class="hl-num">1</span>, <span class="hl-num">1</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>)
@@ -867,14 +912,65 @@ limit removed</pre>
 -1
 -1</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-s-26" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.26</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-s-27" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.27</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Handle 0 is never a live image</span>
 <span class="hl-fn">SetPixel</span> <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>)</code></pre>
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
 </figure>
 <h4 id="ref-setpixel--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-getpixel" data-anchor="ref-getpixel">GetPixel</a> · <a class="wbm-xref" href="#ref-pset" data-anchor="ref-pset">PSet</a> · <a class="wbm-xref" href="#ref-rgb" data-anchor="ref-rgb">RGB</a> · <a class="wbm-xref" href="#ref-createimage" data-anchor="ref-createimage">CreateImage</a> · <a class="wbm-xref" href="#images" data-anchor="images">images</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-setvelocity">
+<h2 id="ref-setvelocity">SetVelocity</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>SetVelocity entity As Integer, x As Double, y As Double, z As Double</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<p>Sets the velocity of a body in metres per second, along the world axes.</p>
+<h4 id="ref-setvelocity--parameters">Parameters</h4>
+<ul>
+<li><em>entity</em> — the handle of an entity with a body.</li>
+<li><em>x</em>, <em>y</em>, <em>z</em> — the velocity along the world X, Y and Z axes, <code>Double</code> values.</li>
+</ul>
+<h4 id="ref-setvelocity--errors">Errors</h4>
+<ul>
+<li>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when the entity does not exist or has no body.</li>
+</ul>
+<h4 id="ref-setvelocity--remarks">Remarks</h4>
+<ul>
+<li>The new velocity replaces the old one at once and wakes the body. <a class="wbm-xref" href="#ref-applyimpulse" data-anchor="ref-applyimpulse">ApplyImpulse</a> adds a push instead.</li>
+<li>In the browser, <code>SetVelocity</code> acts on dynamic bodies only, and static and kinematic bodies ignore it. Move a kinematic
+body by moving its entity.</li>
+<li>The engine keeps velocities with about 7 significant digits, so <a class="wbm-xref" href="#ref-velocityx" data-anchor="ref-velocityx">VelocityX</a> may return 0.1 as 0.10000000149011612.</li>
+<li>The interpreter and the Node model mode store the values for every kind of body, and <code>VelocityX</code>, <code>VelocityY</code> and
+<code>VelocityZ</code> read them back.</li>
+</ul>
+<h4 id="ref-setvelocity--example">Example</h4>
+<figure class="wbm-example" data-example="reference-s-28" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.28</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Throw a ball up and away from the camera</span>
+<span class="hl-kw">Dim</span> ball <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateSphere</span>()
+<span class="hl-fn">PositionEntity</span> ball, <span class="hl-num">0</span>, <span class="hl-num">1</span>, <span class="hl-num">0</span>
+<span class="hl-fn">AddBody</span> ball, <span class="hl-str">&quot;dynamic&quot;</span>, <span class="hl-str">&quot;sphere&quot;</span>
+<span class="hl-fn">SetVelocity</span> ball, <span class="hl-num">0</span>, <span class="hl-num">6</span>, <span class="hl-op">-</span><span class="hl-num">2</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;vy &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">VelocityY</span>(ball) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, vz &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">VelocityZ</span>(ball)</code></pre>
+<pre class="wbm-output">vy 6, vz -2</pre>
+</figure>
+<figure class="wbm-example" data-example="reference-s-29" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.29</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A light has no body, so it has no velocity to set</span>
+<span class="hl-kw">Dim</span> lamp <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateLight</span>(<span class="hl-str">&quot;point&quot;</span>)
+<span class="hl-fn">SetVelocity</span> lamp, <span class="hl-num">1</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span></code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
+</figure>
+<h4 id="ref-setvelocity--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-applyimpulse" data-anchor="ref-applyimpulse">ApplyImpulse</a> · <a class="wbm-xref" href="#ref-velocityx" data-anchor="ref-velocityx">VelocityX</a> · <a class="wbm-xref" href="#cls-entity-velocity" data-anchor="cls-entity-velocity">Entity.Velocity</a> · <a class="wbm-xref" href="#physics" data-anchor="physics">physics</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-sgn">
 <h2 id="ref-sgn">Sgn</h2>
@@ -905,8 +1001,8 @@ limit removed</pre>
 <li><a class="wbm-xref" href="#ref-abs" data-anchor="ref-abs">Abs</a> gives the size of a number, and <code>Sgn</code> gives its direction.</li>
 </ul>
 <h4 id="ref-sgn--example">Example</h4>
-<figure class="wbm-example" data-example="reference-s-27" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.27</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-s-30" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.30</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Sgn gives the sign as an Integer, whatever the number type</span>
 <span class="hl-kw">Print</span> <span class="hl-fn">Sgn</span>(<span class="hl-op">-</span><span class="hl-num">7</span>)
 <span class="hl-kw">Print</span> <span class="hl-fn">Sgn</span>(<span class="hl-num">0</span>)
@@ -951,8 +1047,8 @@ Shared name <span class="wbm-opt">[, name ...]</span></pre>
 <li>Classes are taught in <a class="wbm-xref" href="#classes" data-anchor="classes">classes</a>, and procedures in <a class="wbm-xref" href="#procedures" data-anchor="procedures">procedures</a>.</li>
 </ul>
 <h4 id="ref-shared--example">Example</h4>
-<figure class="wbm-example" data-example="reference-s-28" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.28</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-s-31" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.31</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Dim Shared at the top level: the variable is visible in every procedure</span>
 <span class="hl-kw">Dim</span> <span class="hl-kw">Shared</span> label <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;sum&quot;</span>
 <span class="hl-kw">Dim</span> total <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
@@ -968,8 +1064,8 @@ Report</code></pre>
 <pre class="wbm-output">sum= 7</pre>
 </figure>
 <p>A <code>Shared</code> field exists once for the class, however many objects the program makes.</p>
-<figure class="wbm-example" data-example="reference-s-29" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.29</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-s-32" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.32</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Shared fields and methods belong to the class; each object has its own Number</span>
 <span class="hl-kw">Class</span> Ticket
     Public <span class="hl-kw">Shared</span> Issued <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">100</span>
@@ -989,8 +1085,8 @@ Report</code></pre>
 <pre class="wbm-output">start 100 left 3
 101 102 left 1</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-s-30" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.30</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-s-33" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.33</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
 <span class="hl-com">' QB mode: a SUB sees total through DIM SHARED and hits through its own SHARED statement</span>
 <span class="hl-kw">DIM</span> <span class="hl-kw">SHARED</span> total <span class="hl-kw">AS</span> <span class="hl-type">INTEGER</span>
@@ -1032,8 +1128,8 @@ because the literal 1 is an <code>Integer</code> there.</li>
 small whole-number types share.</li>
 </ul>
 <h4 id="ref-short--example">Example</h4>
-<figure class="wbm-example" data-example="reference-s-31" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.31</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-s-34" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.34</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Short wraps around at 32767; with an Integer on one side the sum is an Integer</span>
 <span class="hl-kw">Dim</span> h <span class="hl-kw">As</span> <span class="hl-type">Short</span> <span class="hl-op">=</span> <span class="hl-num">32767</span>
 <span class="hl-kw">Print</span> h <span class="hl-op">+</span> <span class="hl-fn">CShort</span>(<span class="hl-num">1</span>)
@@ -1041,8 +1137,8 @@ small whole-number types share.</li>
 <pre class="wbm-output">-32768
  32768</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-s-32" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.32</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-s-35" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.35</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
 <span class="hl-com">' In QB mode INTEGER is a Short, and overflow is checked: 32767 + 1 raises error 6</span>
 a% <span class="hl-op">=</span> <span class="hl-num">32767</span>
@@ -1053,6 +1149,52 @@ a% <span class="hl-op">=</span> a% <span class="hl-op">+</span> <span class="hl-
 </figure>
 <h4 id="ref-short--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-cshort" data-anchor="ref-cshort">CShort</a> · <a class="wbm-xref" href="#ref-integer" data-anchor="ref-integer">Integer</a> · <a class="wbm-xref" href="#ref-ushort" data-anchor="ref-ushort">UShort</a> · <a class="wbm-xref" href="#ref-byte" data-anchor="ref-byte">Byte</a> · <a class="wbm-xref" href="#types" data-anchor="types">types</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-showentity">
+<h2 id="ref-showentity">ShowEntity</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · 3d</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>ShowEntity entity As Integer</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<p>Shows a hidden entity again.</p>
+<h4 id="ref-showentity--parameters">Parameters</h4>
+<ul>
+<li><em>entity</em> — the handle of an entity.</li>
+</ul>
+<h4 id="ref-showentity--errors">Errors</h4>
+<ul>
+<li>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when the entity does not exist.</li>
+</ul>
+<h4 id="ref-showentity--remarks">Remarks</h4>
+<ul>
+<li>A new entity is visible, so <code>ShowEntity</code> only undoes <a class="wbm-xref" href="#ref-hideentity" data-anchor="ref-hideentity">HideEntity</a>.</li>
+<li>It shows only this entity. A child that was hidden by its own <code>HideEntity</code> stays hidden, and nothing shows while a
+parent above is hidden.</li>
+<li>The interpreter and the Node model mode record the visibility only.</li>
+</ul>
+<h4 id="ref-showentity--example">Example</h4>
+<figure class="wbm-example" data-example="reference-s-36" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.36</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A hidden marker becomes visible again</span>
+<span class="hl-kw">Dim</span> marker <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateSphere</span>()
+<span class="hl-fn">HideEntity</span> marker
+<span class="hl-fn">ShowEntity</span> marker
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;marker &quot;</span> <span class="hl-op">&amp;</span> marker <span class="hl-op">&amp;</span> <span class="hl-str">&quot; is visible&quot;</span></code></pre>
+<pre class="wbm-output">marker 1 is visible</pre>
+</figure>
+<figure class="wbm-example" data-example="reference-s-37" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.37</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' 0 is never the handle of an entity</span>
+<span class="hl-fn">ShowEntity</span> <span class="hl-num">0</span></code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
+</figure>
+<h4 id="ref-showentity--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-hideentity" data-anchor="ref-hideentity">HideEntity</a> · <a class="wbm-xref" href="#cls-entity-show" data-anchor="cls-entity-show">Entity.Show</a> · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-sin">
 <h2 id="ref-sin">Sin</h2>
@@ -1080,8 +1222,8 @@ a% <span class="hl-op">=</span> a% <span class="hl-op">+</span> <span class="hl-
 <li>The other trigonometric functions are <a class="wbm-xref" href="#ref-cos" data-anchor="ref-cos">Cos</a>, <a class="wbm-xref" href="#ref-tan" data-anchor="ref-tan">Tan</a> and <a class="wbm-xref" href="#ref-atn" data-anchor="ref-atn">Atn</a>.</li>
 </ul>
 <h4 id="ref-sin--example">Example</h4>
-<figure class="wbm-example" data-example="reference-s-33" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.33</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-s-38" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.38</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Sin of 0 is exactly 0; Sin of 0.5 is about 0.479</span>
 <span class="hl-kw">Print</span> <span class="hl-fn">Sin</span>(<span class="hl-num">0</span>)
 <span class="hl-kw">Print</span> (<span class="hl-fn">Sin</span>(<span class="hl-num">0.5</span>) <span class="hl-op">&gt;</span> <span class="hl-num">0.47</span>) <span class="hl-kw">And</span> (<span class="hl-fn">Sin</span>(<span class="hl-num">0.5</span>) <span class="hl-op">&lt;</span> <span class="hl-num">0.48</span>)</code></pre>
@@ -1105,8 +1247,8 @@ True</pre>
 <li>Types are taught in <a class="wbm-xref" href="#types" data-anchor="types">types</a>.</li>
 </ul>
 <h4 id="ref-single--example">Example</h4>
-<figure class="wbm-example" data-example="reference-s-34" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.34</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-s-39" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.39</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A Single keeps about seven digits, so 0.1 read back as a Double shows its rounding</span>
 <span class="hl-kw">Dim</span> tenth <span class="hl-kw">As</span> <span class="hl-type">Single</span> <span class="hl-op">=</span> <span class="hl-num">0.1!</span>
 <span class="hl-kw">Dim</span> wide <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> tenth
@@ -1149,8 +1291,8 @@ True</pre>
 <li><code>Sleep</code> is not a frame timer. For animation, call <a class="wbm-xref" href="#ref-flip" data-anchor="ref-flip">Flip</a> once per frame, and use <a class="wbm-xref" href="#ref-deltatime" data-anchor="ref-deltatime">DeltaTime</a> or <a class="wbm-xref" href="#ref-fixedstep" data-anchor="ref-fixedstep">FixedStep</a> (see <a class="wbm-xref" href="#time" data-anchor="time">time</a>).</li>
 </ul>
 <h4 id="ref-sleep--example">Example</h4>
-<figure class="wbm-example" data-example="reference-s-35" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.35</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-s-40" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.40</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Sleep 1500 moves the program's clock forward by 1.5 seconds</span>
 <span class="hl-fn">Sleep</span> <span class="hl-num">1500</span>
 <span class="hl-kw">Print</span> <span class="hl-fn">Timer</span>
@@ -1161,8 +1303,8 @@ True</pre>
  2</pre>
 </figure>
 <p>A <code>Sleep</code> without a number waits for a key in a browser. The handbook's runs do not wait, so the program goes on at once.</p>
-<figure class="wbm-example" data-example="reference-s-36" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.36</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-s-41" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.41</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-str">&quot;before&quot;</span>
 <span class="hl-fn">Sleep</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;after&quot;</span></code></pre>
@@ -1208,8 +1350,8 @@ wait until a key is pressed and use that key up, so <a class="wbm-xref" href="#r
 <li><a class="wbm-xref" href="#ref-playsound" data-anchor="ref-playsound">PlaySound</a> plays a sound effect from the project instead, with its own volume, pan and pitch.</li>
 </ul>
 <h4 id="ref-sound--example">Example</h4>
-<figure class="wbm-example" data-example="reference-s-37" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.37</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-s-42" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.42</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Queue four tones, one after another; the program does not wait for them</span>
 <span class="hl-fn">Sound</span> <span class="hl-num">440</span>, <span class="hl-num">300</span>
 <span class="hl-fn">Sound</span> <span class="hl-num">660</span>, <span class="hl-num">300</span>, <span class="hl-num">2</span>
@@ -1228,8 +1370,8 @@ sounds for one second.</p>
 <li><code>SOUND</code> waits for its tone, unless <a class="wbm-xref" href="#ref-play" data-anchor="ref-play">Play</a> switched to the background with <code>MB</code>. It shares the settings of <code>PLAY</code>.</li>
 <li>There is no wave argument.</li>
 </ul>
-<figure class="wbm-example" data-example="reference-s-38" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.38</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-s-43" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.43</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
 <span class="hl-com">' 18.2 ticks make one second</span>
 t0 <span class="hl-op">=</span> <span class="hl-fn">TIMER</span>
@@ -1239,6 +1381,58 @@ t0 <span class="hl-op">=</span> <span class="hl-fn">TIMER</span>
 </figure>
 <h4 id="ref-sound--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-beep" data-anchor="ref-beep">Beep</a> · <a class="wbm-xref" href="#ref-playsound" data-anchor="ref-playsound">PlaySound</a> · <a class="wbm-xref" href="#ref-loadsound" data-anchor="ref-loadsound">LoadSound</a> · <a class="wbm-xref" href="#sound" data-anchor="sound">sound</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-soundlistener">
+<h2 id="ref-soundlistener">SoundListener</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Sound</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>SoundListener entity As Integer</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<p>Hears positional sounds from an entity. 0 hears them from the camera of the last <a class="wbm-xref" href="#ref-renderworld" data-anchor="ref-renderworld">RenderWorld</a>.</p>
+<h4 id="ref-soundlistener--parameters">Parameters</h4>
+<ul>
+<li><em>entity</em> — the handle of an entity, or 0 for the camera.</li>
+</ul>
+<h4 id="ref-soundlistener--errors">Errors</h4>
+<ul>
+<li>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when <em>entity</em> is not 0 and does not exist.</li>
+</ul>
+<h4 id="ref-soundlistener--remarks">Remarks</h4>
+<ul>
+<li>The listener hears from the place of the entity, facing its -Z, with its +Y up. Each <code>RenderWorld</code> moves the
+listener there.</li>
+<li>At first the listener is the camera of the last <code>RenderWorld</code>. Choose another entity when the camera follows the
+player from behind, so that sounds come from where the player is.</li>
+<li>When the chosen entity is freed later, the camera listens again.</li>
+<li><a class="wbm-xref" href="#cls-camera3d-listen" data-anchor="cls-camera3d-listen">Camera3D.Listen</a> makes a camera the listener.</li>
+<li>The interpreter and the Node model mode check the handle only.</li>
+</ul>
+<h4 id="ref-soundlistener--example">Example</h4>
+<figure class="wbm-example" data-example="reference-s-44" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.44</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The player hears from its own place while the camera follows behind it</span>
+<span class="hl-kw">Dim</span> player <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreatePivot</span>()
+<span class="hl-kw">Dim</span> cam <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCamera</span>()
+<span class="hl-fn">EntityParent</span> cam, player
+<span class="hl-fn">PositionEntity</span> cam, <span class="hl-num">0</span>, <span class="hl-num">2</span>, <span class="hl-num">6</span>
+<span class="hl-fn">SoundListener</span> player
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;listener &quot;</span> <span class="hl-op">&amp;</span> player <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, camera &quot;</span> <span class="hl-op">&amp;</span> cam</code></pre>
+<pre class="wbm-output">listener 1, camera 2</pre>
+</figure>
+<figure class="wbm-example" data-example="reference-s-45" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.45</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Entity 7 was never made</span>
+<span class="hl-kw">Dim</span> cam <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCamera</span>()
+<span class="hl-fn">SoundListener</span> <span class="hl-num">7</span></code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
+</figure>
+<h4 id="ref-soundlistener--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-emitsound" data-anchor="ref-emitsound">EmitSound</a> · <a class="wbm-xref" href="#cls-camera3d-listen" data-anchor="cls-camera3d-listen">Camera3D.Listen</a> · <a class="wbm-xref" href="#3d-sound" data-anchor="3d-sound">3d-sound</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-space">
 <h2 id="ref-space">Space</h2>
@@ -1269,8 +1463,8 @@ t0 <span class="hl-op">=</span> <span class="hl-fn">TIMER</span>
 <li>Use <code>Space</code> to pad text to a column width, as the example does.</li>
 </ul>
 <h4 id="ref-space--example">Example</h4>
-<figure class="wbm-example" data-example="reference-s-39" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.39</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-s-46" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.46</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Space pads a label to a fixed width</span>
 <span class="hl-kw">Dim</span> label <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;Score&quot;</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;[&quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Space</span>(<span class="hl-num">3</span>) <span class="hl-op">&amp;</span> label <span class="hl-op">&amp;</span> <span class="hl-str">&quot;]&quot;</span>
@@ -1278,8 +1472,8 @@ t0 <span class="hl-op">=</span> <span class="hl-fn">TIMER</span>
 <pre class="wbm-output">[   Score]
 []</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-s-40" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.40</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-s-47" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.47</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A negative count of spaces is an illegal function call</span>
 <span class="hl-kw">Dim</span> count <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-op">-</span><span class="hl-num">1</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;before&quot;</span>
@@ -1316,16 +1510,16 @@ t0 <span class="hl-op">=</span> <span class="hl-fn">TIMER</span>
 <li>Test a number for being negative before you take its root, so that the program never raises the error.</li>
 </ul>
 <h4 id="ref-sqr--example">Example</h4>
-<figure class="wbm-example" data-example="reference-s-41" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.41</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-s-48" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.48</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The root of 16 is exact; the root of 2 is between 1.41 and 1.42</span>
 <span class="hl-kw">Print</span> <span class="hl-fn">Sqr</span>(<span class="hl-num">16</span>)
 <span class="hl-kw">Print</span> (<span class="hl-fn">Sqr</span>(<span class="hl-num">2</span>) <span class="hl-op">&gt;</span> <span class="hl-num">1.41</span>) <span class="hl-kw">And</span> (<span class="hl-fn">Sqr</span>(<span class="hl-num">2</span>) <span class="hl-op">&lt;</span> <span class="hl-num">1.42</span>)</code></pre>
 <pre class="wbm-output"> 4
 True</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-s-42" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.42</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-s-49" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.49</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The root of a negative number is not a real number</span>
 <span class="hl-kw">Dim</span> x <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-op">-</span><span class="hl-num">4</span>
 <span class="hl-kw">Print</span> <span class="hl-fn">Sqr</span>(x)</code></pre>
@@ -1352,8 +1546,8 @@ True</pre>
 <li><a class="wbm-xref" href="#collections" data-anchor="collections">collections</a> teaches the collection classes.</li>
 </ul>
 <h4 id="cls-stack--example">Example</h4>
-<figure class="wbm-example" data-example="reference-s-43" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.43</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-s-50" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.50</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A stack returns the last item pushed first</span>
 <span class="hl-kw">Dim</span> plates <span class="hl-kw">As</span> <span class="hl-kw">New</span> Stack(Of <span class="hl-type">String</span>)
 plates.Push(<span class="hl-str">&quot;red&quot;</span>)
@@ -1385,8 +1579,8 @@ popped blue green red</pre>
 <li>A new stack has a <a class="wbm-xref" href="#cls-stack-count" data-anchor="cls-stack-count">Stack.Count</a> of 0.</li>
 </ul>
 <h4 id="cls-stack-new--example">Example</h4>
-<figure class="wbm-example" data-example="reference-s-44" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.44</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-s-51" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.51</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A new stack is empty</span>
 <span class="hl-kw">Dim</span> plates <span class="hl-kw">As</span> <span class="hl-kw">New</span> Stack(Of <span class="hl-type">String</span>)
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;size:&quot;</span>; plates.Count</code></pre>
@@ -1410,8 +1604,8 @@ popped blue green red</pre>
 <li>After <code>Clear</code>, <a class="wbm-xref" href="#cls-stack-count" data-anchor="cls-stack-count">Stack.Count</a> is 0.</li>
 </ul>
 <h4 id="cls-stack-clear--example">Example</h4>
-<figure class="wbm-example" data-example="reference-s-45" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.45</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-s-52" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.52</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> plates <span class="hl-kw">As</span> <span class="hl-kw">New</span> Stack(Of <span class="hl-type">String</span>)
 plates.Push(<span class="hl-str">&quot;red&quot;</span>)
 plates.Clear()
@@ -1436,8 +1630,8 @@ plates.Clear()
 <li><code>Count</code> goes up with each <a class="wbm-xref" href="#cls-stack-push" data-anchor="cls-stack-push">Stack.Push</a> and down with each <a class="wbm-xref" href="#cls-stack-pop" data-anchor="cls-stack-pop">Stack.Pop</a>.</li>
 </ul>
 <h4 id="cls-stack-count--example">Example</h4>
-<figure class="wbm-example" data-example="reference-s-46" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.46</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-s-53" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.53</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> plates <span class="hl-kw">As</span> <span class="hl-kw">New</span> Stack(Of <span class="hl-type">String</span>)
 plates.Push(<span class="hl-str">&quot;red&quot;</span>)
 plates.Push(<span class="hl-str">&quot;blue&quot;</span>)
@@ -1462,8 +1656,8 @@ plates.Push(<span class="hl-str">&quot;blue&quot;</span>)
 <li><code>Peek</code> does not change the stack, so <a class="wbm-xref" href="#cls-stack-count" data-anchor="cls-stack-count">Stack.Count</a> stays the same.</li>
 </ul>
 <h4 id="cls-stack-peek--example">Example</h4>
-<figure class="wbm-example" data-example="reference-s-47" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.47</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-s-54" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.54</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> plates <span class="hl-kw">As</span> <span class="hl-kw">New</span> Stack(Of <span class="hl-type">String</span>)
 plates.Push(<span class="hl-str">&quot;red&quot;</span>)
 plates.Push(<span class="hl-str">&quot;green&quot;</span>)
@@ -1491,8 +1685,8 @@ size: 2</pre>
 <li>Test <a class="wbm-xref" href="#cls-stack-count" data-anchor="cls-stack-count">Stack.Count</a> before popping when the stack might be empty.</li>
 </ul>
 <h4 id="cls-stack-pop--example">Example</h4>
-<figure class="wbm-example" data-example="reference-s-48" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.48</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-s-55" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.55</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> plates <span class="hl-kw">As</span> <span class="hl-kw">New</span> Stack(Of <span class="hl-type">String</span>)
 plates.Push(<span class="hl-str">&quot;red&quot;</span>)
 plates.Push(<span class="hl-str">&quot;green&quot;</span>)
@@ -1501,8 +1695,8 @@ plates.Push(<span class="hl-str">&quot;green&quot;</span>)
 <pre class="wbm-output">green
 red</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-s-49" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.49</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-s-56" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.56</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Pop on an empty stack is illegal</span>
 <span class="hl-kw">Dim</span> plates <span class="hl-kw">As</span> <span class="hl-kw">New</span> Stack(Of <span class="hl-type">String</span>)
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;about to pop&quot;</span>
@@ -1530,8 +1724,8 @@ red</pre>
 <li>Pushing grows the stack when its array is full. The growth copies the stored items, as the class overview describes.</li>
 </ul>
 <h4 id="cls-stack-push--example">Example</h4>
-<figure class="wbm-example" data-example="reference-s-50" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.50</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-s-57" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.57</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> plates <span class="hl-kw">As</span> <span class="hl-kw">New</span> Stack(Of <span class="hl-type">String</span>)
 plates.Push(<span class="hl-str">&quot;red&quot;</span>)
 plates.Push(<span class="hl-str">&quot;green&quot;</span>)
@@ -1568,8 +1762,8 @@ plates.Push(<span class="hl-str">&quot;green&quot;</span>)
 <li>Procedures are taught in <a class="wbm-xref" href="#procedures" data-anchor="procedures">procedures</a>.</li>
 </ul>
 <h4 id="ref-static--example">Example</h4>
-<figure class="wbm-example" data-example="reference-s-51" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.51</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-s-58" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.58</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Static locals keep their values between calls</span>
 <span class="hl-kw">Function</span> NextId() <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
     <span class="hl-kw">Static</span> counter <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">100</span>
@@ -1616,8 +1810,8 @@ Next</pre>
 <li>The rest of the loop's rules, including the value of the counter after <code>Next</code>, are in <a class="wbm-xref" href="#ref-for" data-anchor="ref-for">For</a>.</li>
 </ul>
 <h4 id="ref-step--example">Example</h4>
-<figure class="wbm-example" data-example="reference-s-52" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.52</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-s-59" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.59</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Step counts down by 2, then goes up by 0.5 with a Double counter</span>
 <span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 <span class="hl-kw">For</span> n <span class="hl-op">=</span> <span class="hl-num">10</span> <span class="hl-kw">To</span> <span class="hl-num">0</span> <span class="hl-kw">Step</span> <span class="hl-op">-</span><span class="hl-num">2</span>
@@ -1651,8 +1845,8 @@ Next</pre>
 <li>To end a program, use <a class="wbm-xref" href="#ref-end" data-anchor="ref-end">End</a>. The program structure is taught in <a class="wbm-xref" href="#structure" data-anchor="structure">structure</a>.</li>
 </ul>
 <h4 id="ref-stop--example">Example</h4>
-<figure class="wbm-example" data-example="reference-s-53" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.53</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-s-60" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.60</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Stop does nothing in this build; the program runs to the end</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;one&quot;</span>
 <span class="hl-kw">Stop</span>
@@ -1693,8 +1887,8 @@ two</pre>
 <li>When nothing is playing, <code>StopSound</code> does nothing and raises no error.</li>
 </ul>
 <h4 id="ref-stopsound--example">Example</h4>
-<figure class="wbm-example" data-example="reference-s-54" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.54</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-s-61" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.61</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Handle 0 is never a live sound</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;stopping&quot;</span>
 <span class="hl-fn">StopSound</span> <span class="hl-num">0</span></code></pre>
@@ -1702,8 +1896,8 @@ two</pre>
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
 </figure>
 <p>The next program needs a sound file, so the handbook does not run it. The file <code>assets/hit.wav</code> must be in the project.</p>
-<figure class="wbm-example" data-example="reference-s-55" data-mode="no-run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.55</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-s-62" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.62</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Start a sound effect, let it play for half a second, then stop it</span>
 <span class="hl-kw">Dim</span> hit <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">LoadSound</span>(<span class="hl-str">&quot;assets/hit.wav&quot;</span>)
 <span class="hl-fn">PlaySound</span> hit
@@ -1749,8 +1943,8 @@ two</pre>
 <li>To read text back as a number, use <a class="wbm-xref" href="#ref-val" data-anchor="ref-val">Val</a>. <a class="wbm-xref" href="#ref-string" data-anchor="ref-string">String</a> makes text from a character code, not from a number.</li>
 </ul>
 <h4 id="ref-str--example">Example</h4>
-<figure class="wbm-example" data-example="reference-s-56" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.56</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-s-63" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.63</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Str gives text without the leading space that Print adds</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;[&quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Str</span>(<span class="hl-num">42</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;]&quot;</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;[&quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Str</span>(<span class="hl-op">-</span><span class="hl-num">3.5</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;]&quot;</span>
@@ -1762,8 +1956,8 @@ two</pre>
 True False
 [0.125]</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-s-57" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.57</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-s-64" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.64</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
 <span class="hl-com">' In QB mode STR$ keeps QBasic's sign space and digits</span>
 <span class="hl-kw">PRINT</span> <span class="hl-str">&quot;[&quot;</span> <span class="hl-op">+</span> <span class="hl-fn">STR$</span>(<span class="hl-num">5</span>) <span class="hl-op">+</span> <span class="hl-str">&quot;][&quot;</span> <span class="hl-op">+</span> <span class="hl-fn">STR$</span>(<span class="hl-op">-</span><span class="hl-num">5</span>) <span class="hl-op">+</span> <span class="hl-str">&quot;][&quot;</span> <span class="hl-op">+</span> <span class="hl-fn">STR$</span>(<span class="hl-num">.5</span>) <span class="hl-op">+</span> <span class="hl-str">&quot;]&quot;</span>
@@ -1816,8 +2010,8 @@ QB mode keeps QBasic's space, as the second example shows.</p>
 raises runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a>.</li>
 </ul>
 <h4 id="ref-string--example">Example</h4>
-<figure class="wbm-example" data-example="reference-s-58" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.58</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-s-65" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.65</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' String repeats a code unit, or the first unit of a text</span>
 <span class="hl-kw">Print</span> <span class="hl-type">String</span>(<span class="hl-num">5</span>, <span class="hl-num">42</span>)
 <span class="hl-kw">Print</span> <span class="hl-type">String</span>(<span class="hl-num">3</span>, <span class="hl-str">&quot;ab&quot;</span>)
@@ -1860,8 +2054,8 @@ End Sub</pre>
 <li>Procedures are taught in <a class="wbm-xref" href="#procedures" data-anchor="procedures">procedures</a>.</li>
 </ul>
 <h4 id="ref-sub--example">Example</h4>
-<figure class="wbm-example" data-example="reference-s-59" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.59</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-s-66" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.66</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A Sub prints a line; the arguments follow its name without parentheses</span>
 <span class="hl-kw">Sub</span> Greet(name <span class="hl-kw">As</span> <span class="hl-type">String</span>, times <span class="hl-kw">As</span> <span class="hl-type">Integer</span>)
     <span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
@@ -1897,8 +2091,8 @@ Hello, Ben</pre>
 <li>In the default dialect, exchange two values through a third variable.</li>
 </ul>
 <h4 id="ref-swap--example">Example</h4>
-<figure class="wbm-example" data-example="reference-s-60" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.60</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-s-67" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.67</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
 <span class="hl-com">' SWAP exchanges two variables of the same type</span>
 a% <span class="hl-op">=</span> <span class="hl-num">1</span>: b% <span class="hl-op">=</span> <span class="hl-num">2</span>
@@ -1910,8 +2104,8 @@ SWAP l$, r$
 <pre class="wbm-output">a% is 2, b% is 1
 right left</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-s-61" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.61</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-s-68" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.68</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
 <span class="hl-com">' SWAP needs two variables of the same type; a% is INTEGER and b&amp; is LONG</span>
 a% <span class="hl-op">=</span> <span class="hl-num">1</span>: b<span class="hl-op">&amp;</span> <span class="hl-op">=</span> <span class="hl-num">2</span>
@@ -1931,8 +2125,8 @@ SWAP a%, b<span class="hl-op">&amp;</span></code></pre>
 <li>No statement after <code>SYSTEM</code> runs.</li>
 </ul>
 <h4 id="ref-system--example">Example</h4>
-<figure class="wbm-example" data-example="reference-s-62" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.62</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-s-69" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example S.69</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
 <span class="hl-com">' SYSTEM ends the program, as END does</span>
 <span class="hl-kw">FOR</span> i% <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">TO</span> <span class="hl-num">5</span>

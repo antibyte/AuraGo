@@ -396,7 +396,7 @@ lamp.Tint(<span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span 
 </ul>
 <h4 id="cls-light-castshadows--remarks">Remarks</h4>
 <ul>
-<li>Shadows appear only while WorldShadows is on.</li>
+<li>Shadows appear only while <a class="wbm-xref" href="#ref-worldshadows" data-anchor="ref-worldshadows">WorldShadows</a> is on.</li>
 </ul>
 <h4 id="cls-light-castshadows--example">Example</h4>
 <figure class="wbm-example" data-example="reference-l-12" data-mode="run">
@@ -410,7 +410,7 @@ sun.CastShadows(<span class="hl-num">2048</span>, <span class="hl-num">10</span>
 <pre class="wbm-output">sun 1 casts shadows</pre>
 </figure>
 <h4 id="cls-light-castshadows--see-also">See also</h4>
-<p><a class="wbm-xref" href="#cls-light" data-anchor="cls-light">Light</a> · <a class="wbm-xref" href="#ref-lightshadow" data-anchor="ref-lightshadow">LightShadow</a> · WorldShadows</p>
+<p><a class="wbm-xref" href="#cls-light" data-anchor="cls-light">Light</a> · <a class="wbm-xref" href="#ref-lightshadow" data-anchor="ref-lightshadow">LightShadow</a> · <a class="wbm-xref" href="#ref-worldshadows" data-anchor="ref-worldshadows">WorldShadows</a></p>
 </section>
 </section>
 <section class="wbm-entry" data-anchor="ref-lightcolor">
@@ -489,7 +489,7 @@ to 90, or <em>penumbra</em> is outside 0 to 1.</li>
 <h4 id="ref-lightcone--remarks">Remarks</h4>
 <ul>
 <li>A new spot light has an angle of 30 degrees and a penumbra of 0.2.</li>
-<li>The cone points along the light's -Z axis. Aim it with RotateEntity, <a class="wbm-xref" href="#ref-lookat" data-anchor="ref-lookat">LookAt</a> or PointEntity.</li>
+<li>The cone points along the light's -Z axis. Aim it with <a class="wbm-xref" href="#ref-rotateentity" data-anchor="ref-rotateentity">RotateEntity</a>, <a class="wbm-xref" href="#ref-lookat" data-anchor="ref-lookat">LookAt</a> or <a class="wbm-xref" href="#ref-pointentity" data-anchor="ref-pointentity">PointEntity</a>.</li>
 <li>The interpreter and the Node model mode check the values only.</li>
 </ul>
 <h4 id="ref-lightcone--example">Example</h4>
@@ -589,7 +589,7 @@ or <em>size</em> is not a power of two from 256 to 4096.</li>
 </ul>
 <h4 id="ref-lightshadow--remarks">Remarks</h4>
 <ul>
-<li>Shadows appear only while WorldShadows is on. Every mesh casts and receives shadows unless <a class="wbm-xref" href="#ref-entityshadow" data-anchor="ref-entityshadow">EntityShadow</a> says
+<li>Shadows appear only while <a class="wbm-xref" href="#ref-worldshadows" data-anchor="ref-worldshadows">WorldShadows</a> is on. Every mesh casts and receives shadows unless <a class="wbm-xref" href="#ref-entityshadow" data-anchor="ref-entityshadow">EntityShadow</a> says
 otherwise.</li>
 <li>A directional light works out its shadows in a box around its position: <em>range</em> metres to each side, and 4 ×
 <em>range</em> metres in front and behind. Place it above the middle of the area that needs shadows.</li>
@@ -618,7 +618,7 @@ the shadows.</li>
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
 </figure>
 <h4 id="ref-lightshadow--see-also">See also</h4>
-<p>WorldShadows · <a class="wbm-xref" href="#ref-entityshadow" data-anchor="ref-entityshadow">EntityShadow</a> · <a class="wbm-xref" href="#cls-light-castshadows" data-anchor="cls-light-castshadows">Light.CastShadows</a> · <a class="wbm-xref" href="#3d-look" data-anchor="3d-look">3d-look</a></p>
+<p><a class="wbm-xref" href="#ref-worldshadows" data-anchor="ref-worldshadows">WorldShadows</a> · <a class="wbm-xref" href="#ref-entityshadow" data-anchor="ref-entityshadow">EntityShadow</a> · <a class="wbm-xref" href="#cls-light-castshadows" data-anchor="cls-light-castshadows">Light.CastShadows</a> · <a class="wbm-xref" href="#3d-look" data-anchor="3d-look">3d-look</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-line">
 <h2 id="ref-line">Line</h2>
@@ -1449,7 +1449,7 @@ taller than 4096 pixels.</li>
 <li>It reads the picture files that <a class="wbm-xref" href="#ref-loadimage" data-anchor="ref-loadimage">LoadImage</a> reads.</li>
 <li>Row 0 of the picture is the top of the texture. Pixels that are more than half transparent are cut out of the
 surface.</li>
-<li>Load a texture once, before the frame loop. <a class="wbm-xref" href="#ref-entitytexture" data-anchor="ref-entitytexture">EntityTexture</a> puts it on entities, and TextureRepeat tiles it.</li>
+<li>Load a texture once, before the frame loop. <a class="wbm-xref" href="#ref-entitytexture" data-anchor="ref-entitytexture">EntityTexture</a> puts it on entities, and <a class="wbm-xref" href="#ref-texturerepeat" data-anchor="ref-texturerepeat">TextureRepeat</a> tiles it.</li>
 <li>The interpreter and the Node model mode check the path and that the file exists, then return a texture handle. The
 handbook's checker has no asset files, so every load stops with 53 there.</li>
 </ul>
@@ -1652,10 +1652,10 @@ as Integer: 3000000</pre>
 <li>It works for every kind of entity: cameras, lights, meshes and models alike. Every entity faces -Z.</li>
 <li>The entity stays upright, without roll.</li>
 <li>The point is in world coordinates, also for an entity with a parent.</li>
-<li><code>LookAt</code> turns the entity once. To follow a moving target, call it in every frame. PointEntity aims at another
+<li><code>LookAt</code> turns the entity once. To follow a moving target, call it in every frame. <a class="wbm-xref" href="#ref-pointentity" data-anchor="ref-pointentity">PointEntity</a> aims at another
 entity.</li>
 <li>Straight up or straight down, the direction of the yaw is not defined. For a view straight down, use
-RotateEntity with a pitch of -90.</li>
+<a class="wbm-xref" href="#ref-rotateentity" data-anchor="ref-rotateentity">RotateEntity</a> with a pitch of -90.</li>
 <li>The interpreter and the Node model mode compute the rotation exactly as the browser does.</li>
 </ul>
 <h4 id="ref-lookat--example">Example</h4>
@@ -1669,7 +1669,7 @@ RotateEntity with a pitch of -90.</li>
 <pre class="wbm-output">pitch -45, yaw 0</pre>
 </figure>
 <h4 id="ref-lookat--see-also">See also</h4>
-<p>PointEntity · RotateEntity · <a class="wbm-xref" href="#ref-entitypitch" data-anchor="ref-entitypitch">EntityPitch</a> · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
+<p><a class="wbm-xref" href="#ref-pointentity" data-anchor="ref-pointentity">PointEntity</a> · <a class="wbm-xref" href="#ref-rotateentity" data-anchor="ref-rotateentity">RotateEntity</a> · <a class="wbm-xref" href="#ref-entitypitch" data-anchor="ref-entitypitch">EntityPitch</a> · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-loop">
 <h2 id="ref-loop">Loop</h2>

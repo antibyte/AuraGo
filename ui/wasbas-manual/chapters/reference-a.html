@@ -76,7 +76,7 @@ depth: 5000000000</pre>
 </tbody>
 </table>
 </div>
-<p>Gives an entity a physics body. From then on PhysicsStep moves the entity, and other bodies collide with it. The
+<p>Gives an entity a physics body. From then on <a class="wbm-xref" href="#ref-physicsstep" data-anchor="ref-physicsstep">PhysicsStep</a> moves the entity, and other bodies collide with it. The
 collider is measured from the entity's mesh at the moment of the call.</p>
 <h4 id="ref-addbody--parameters">Parameters</h4>
 <ul>
@@ -84,7 +84,7 @@ collider is measured from the entity's mesh at the moment of the call.</p>
 or a model from <a class="wbm-xref" href="#ref-loadmesh" data-anchor="ref-loadmesh">LoadMesh</a>.</li>
 <li><em>kind</em> — a <code>String</code>, in any case:
 <ul>
-<li><code>&quot;dynamic&quot;</code> — gravity and collisions move the body, and <a class="wbm-xref" href="#ref-applyimpulse" data-anchor="ref-applyimpulse">ApplyImpulse</a> and SetVelocity act on it;</li>
+<li><code>&quot;dynamic&quot;</code> — gravity and collisions move the body, and <a class="wbm-xref" href="#ref-applyimpulse" data-anchor="ref-applyimpulse">ApplyImpulse</a> and <a class="wbm-xref" href="#ref-setvelocity" data-anchor="ref-setvelocity">SetVelocity</a> act on it;</li>
 <li><code>&quot;static&quot;</code> — the body never moves by itself, like a floor or a wall;</li>
 <li><code>&quot;kinematic&quot;</code> — the program moves the body with the transform builtins, and it pushes dynamic bodies aside.</li>
 </ul>
@@ -114,9 +114,9 @@ radius;</li>
 </ul>
 </li>
 <li>Every half size is at least 5 mm, so a <a class="wbm-xref" href="#ref-createplane" data-anchor="ref-createplane">CreatePlane</a> floor becomes a slab 1 cm thick.</li>
-<li>Scale an entity before <code>AddBody</code>. A later ScaleEntity changes the picture but not the collider.</li>
+<li>Scale an entity before <code>AddBody</code>. A later <a class="wbm-xref" href="#ref-scaleentity" data-anchor="ref-scaleentity">ScaleEntity</a> changes the picture but not the collider.</li>
 <li>A new body has friction 0.5, bounce 0 and no damping. <a class="wbm-xref" href="#ref-bodymaterial" data-anchor="ref-bodymaterial">BodyMaterial</a> and <a class="wbm-xref" href="#ref-bodydamping" data-anchor="ref-bodydamping">BodyDamping</a> change them.</li>
-<li>The body belongs to its entity. RemoveBody takes it away, and <a class="wbm-xref" href="#ref-freeentity" data-anchor="ref-freeentity">FreeEntity</a> and <a class="wbm-xref" href="#ref-clearworld" data-anchor="ref-clearworld">ClearWorld</a> free it with the
+<li>The body belongs to its entity. <a class="wbm-xref" href="#ref-removebody" data-anchor="ref-removebody">RemoveBody</a> takes it away, and <a class="wbm-xref" href="#ref-freeentity" data-anchor="ref-freeentity">FreeEntity</a> and <a class="wbm-xref" href="#ref-clearworld" data-anchor="ref-clearworld">ClearWorld</a> free it with the
 entity.</li>
 <li>The interpreter and the Node model mode check every rule except the geometry, and record the body, but they do not
 simulate it. The chapter <a class="wbm-xref" href="#physics" data-anchor="physics">physics</a> explains bodies step by step.</li>
@@ -142,7 +142,7 @@ simulate it. The chapter <a class="wbm-xref" href="#physics" data-anchor="physic
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
 </figure>
 <h4 id="ref-addbody--see-also">See also</h4>
-<p>RemoveBody · PhysicsStep · <a class="wbm-xref" href="#ref-bodymaterial" data-anchor="ref-bodymaterial">BodyMaterial</a> · <a class="wbm-xref" href="#ref-applyimpulse" data-anchor="ref-applyimpulse">ApplyImpulse</a> · <a class="wbm-xref" href="#physics" data-anchor="physics">physics</a></p>
+<p><a class="wbm-xref" href="#ref-removebody" data-anchor="ref-removebody">RemoveBody</a> · <a class="wbm-xref" href="#ref-physicsstep" data-anchor="ref-physicsstep">PhysicsStep</a> · <a class="wbm-xref" href="#ref-bodymaterial" data-anchor="ref-bodymaterial">BodyMaterial</a> · <a class="wbm-xref" href="#ref-applyimpulse" data-anchor="ref-applyimpulse">ApplyImpulse</a> · <a class="wbm-xref" href="#physics" data-anchor="physics">physics</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-addpoint">
 <h2 id="ref-addpoint">AddPoint</h2>
@@ -224,7 +224,7 @@ model is not one.</li>
 front, so a triangle seen from behind is invisible. Swap two indexes to turn it round.</li>
 <li>The normals come from the triangles, so lighting works without extra data. Triangles that share an index are shaded
 smoothly across their common corner.</li>
-<li>The triangle appears at the next RenderWorld.</li>
+<li>The triangle appears at the next <a class="wbm-xref" href="#ref-renderworld" data-anchor="ref-renderworld">RenderWorld</a>.</li>
 </ul>
 <h4 id="ref-addtriangle--example">Example</h4>
 <figure class="wbm-example" data-example="reference-a-6" data-mode="run">
@@ -247,7 +247,7 @@ smoothly across their common corner.</li>
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-9" data-anchor="rt-9">Error 9</a>: Subscript out of range.</p>
 </figure>
 <h4 id="ref-addtriangle--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-addvertex" data-anchor="ref-addvertex">AddVertex</a> · VertexColor · <a class="wbm-xref" href="#ref-createmesh" data-anchor="ref-createmesh">CreateMesh</a> · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
+<p><a class="wbm-xref" href="#ref-addvertex" data-anchor="ref-addvertex">AddVertex</a> · <a class="wbm-xref" href="#ref-vertexcolor" data-anchor="ref-vertexcolor">VertexColor</a> · <a class="wbm-xref" href="#ref-createmesh" data-anchor="ref-createmesh">CreateMesh</a> · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-addvertex">
 <h2 id="ref-addvertex">AddVertex</h2>
@@ -278,7 +278,7 @@ and 1, 1 is the top right corner.</li>
 </ul>
 <h4 id="ref-addvertex--remarks">Remarks</h4>
 <ul>
-<li>A new vertex is white. VertexColor gives it a colour, and <a class="wbm-xref" href="#ref-entitycolor" data-anchor="ref-entitycolor">EntityColor</a> tints the whole mesh on top.</li>
+<li>A new vertex is white. <a class="wbm-xref" href="#ref-vertexcolor" data-anchor="ref-vertexcolor">VertexColor</a> gives it a colour, and <a class="wbm-xref" href="#ref-entitycolor" data-anchor="ref-entitycolor">EntityColor</a> tints the whole mesh on top.</li>
 <li>Add a corner once and use its index in several triangles. The triangles then share the corner.</li>
 </ul>
 <h4 id="ref-addvertex--example">Example</h4>
@@ -303,7 +303,7 @@ and 1, 1 is the top right corner.</li>
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
 </figure>
 <h4 id="ref-addvertex--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-addtriangle" data-anchor="ref-addtriangle">AddTriangle</a> · VertexColor · <a class="wbm-xref" href="#ref-createmesh" data-anchor="ref-createmesh">CreateMesh</a> · TextureRepeat</p>
+<p><a class="wbm-xref" href="#ref-addtriangle" data-anchor="ref-addtriangle">AddTriangle</a> · <a class="wbm-xref" href="#ref-vertexcolor" data-anchor="ref-vertexcolor">VertexColor</a> · <a class="wbm-xref" href="#ref-createmesh" data-anchor="ref-createmesh">CreateMesh</a> · <a class="wbm-xref" href="#ref-texturerepeat" data-anchor="ref-texturerepeat">TextureRepeat</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-and">
 <h2 id="ref-and">And</h2>
@@ -429,7 +429,7 @@ skipped divisor 0</pre>
 <li>One clip plays at a time. A new clip replaces the one that plays and starts from its beginning.</li>
 <li><code>Animate</code> with the clip that already plays changes only its speed; the clip does not restart.</li>
 <li>A clip number past the last clip is ignored, so <code>Animate</code> on a primitive does nothing.</li>
-<li>The clip moves on in each RenderWorld, by the time of the last frame.</li>
+<li>The clip moves on in each <a class="wbm-xref" href="#ref-renderworld" data-anchor="ref-renderworld">RenderWorld</a>, by the time of the last frame.</li>
 <li>A <a class="wbm-xref" href="#ref-copyentity" data-anchor="ref-copyentity">CopyEntity</a> copy of a skinned model keeps its skin bound to the bones of the original. This is a known limit:
 the copy's own clips do not move it. Load the model a second time for a second animated figure.</li>
 <li>The interpreter and the Node model mode check the arguments but play nothing.</li>
@@ -528,7 +528,7 @@ second).</li>
 body of 5 kg.</li>
 <li>The push acts at the centre, so it does not make the body spin.</li>
 <li>A static or kinematic body ignores the push. A sleeping body wakes up.</li>
-<li>To set a speed directly, use SetVelocity.</li>
+<li>To set a speed directly, use <a class="wbm-xref" href="#ref-setvelocity" data-anchor="ref-setvelocity">SetVelocity</a>.</li>
 <li>In the interpreter and the Node model mode the push has no effect. They only check that the entity has a body.</li>
 </ul>
 <h4 id="ref-applyimpulse--example">Example</h4>
@@ -561,7 +561,7 @@ body of 5 kg.</li>
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
 </figure>
 <h4 id="ref-applyimpulse--see-also">See also</h4>
-<p>SetVelocity · <a class="wbm-xref" href="#ref-addbody" data-anchor="ref-addbody">AddBody</a> · PhysicsStep · <a class="wbm-xref" href="#physics" data-anchor="physics">physics</a></p>
+<p><a class="wbm-xref" href="#ref-setvelocity" data-anchor="ref-setvelocity">SetVelocity</a> · <a class="wbm-xref" href="#ref-addbody" data-anchor="ref-addbody">AddBody</a> · <a class="wbm-xref" href="#ref-physicsstep" data-anchor="ref-physicsstep">PhysicsStep</a> · <a class="wbm-xref" href="#physics" data-anchor="physics">physics</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-as">
 <h2 id="ref-as">As</h2>

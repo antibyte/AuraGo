@@ -6501,7 +6501,7 @@
           "id": "reference-p",
           "label": "Reference P",
           "title": "Paint to PSet",
-          "summary": "The entries from Paint to PSet, covering the QB graphics and music statements, sound, array resizing, the Print statement, class properties and the pixel command.",
+          "summary": "The entries from Paint to PSet, covering the QB graphics and music statements, sound, physics stepping, picking and projection results, two 3D transforms, array resizing, the Print statement, class properties and the pixel command.",
           "file": "chapters/reference-p.html",
           "sections": [
             {
@@ -6512,6 +6512,36 @@
             {
               "id": "ref-palette",
               "title": "Palette",
+              "level": 2
+            },
+            {
+              "id": "ref-physicsgravity",
+              "title": "PhysicsGravity",
+              "level": 2
+            },
+            {
+              "id": "ref-physicsstep",
+              "title": "PhysicsStep",
+              "level": 2
+            },
+            {
+              "id": "ref-pickedentity",
+              "title": "PickedEntity",
+              "level": 2
+            },
+            {
+              "id": "ref-pickedx",
+              "title": "PickedX",
+              "level": 2
+            },
+            {
+              "id": "ref-pickedy",
+              "title": "PickedY",
+              "level": 2
+            },
+            {
+              "id": "ref-pickedz",
+              "title": "PickedZ",
               "level": 2
             },
             {
@@ -6530,6 +6560,16 @@
               "level": 2
             },
             {
+              "id": "ref-pointentity",
+              "title": "PointEntity",
+              "level": 2
+            },
+            {
+              "id": "ref-positionentity",
+              "title": "PositionEntity",
+              "level": 2
+            },
+            {
               "id": "ref-preserve",
               "title": "Preserve",
               "level": 2
@@ -6542,6 +6582,16 @@
             {
               "id": "ref-print",
               "title": "Print",
+              "level": 2
+            },
+            {
+              "id": "ref-projectedx",
+              "title": "ProjectedX",
+              "level": 2
+            },
+            {
+              "id": "ref-projectedy",
+              "title": "ProjectedY",
               "level": 2
             },
             {
@@ -6609,7 +6659,7 @@
           "id": "reference-r",
           "label": "Reference R",
           "title": "Randomize to RuntimeError",
-          "summary": "The entries from Randomize to RuntimeError, covering random numbers, DATA reading, array resizing, Resume, returns, strings, colours and the runtime error class.",
+          "summary": "The entries from Randomize to RuntimeError, covering random numbers, DATA reading, array resizing, bodies, 3D drawing and rotation, Resume, returns, strings, colours and the runtime error class.",
           "file": "chapters/reference-r.html",
           "sections": [
             {
@@ -6630,6 +6680,16 @@
             {
               "id": "ref-redim",
               "title": "ReDim",
+              "level": 2
+            },
+            {
+              "id": "ref-removebody",
+              "title": "RemoveBody",
+              "level": 2
+            },
+            {
+              "id": "ref-renderworld",
+              "title": "RenderWorld",
               "level": 2
             },
             {
@@ -6665,6 +6725,11 @@
             {
               "id": "ref-rnd",
               "title": "Rnd",
+              "level": 2
+            },
+            {
+              "id": "ref-rotateentity",
+              "title": "RotateEntity",
               "level": 2
             },
             {
@@ -6714,6 +6779,11 @@
             {
               "id": "ref-sbyte",
               "title": "SByte",
+              "level": 2
+            },
+            {
+              "id": "ref-scaleentity",
+              "title": "ScaleEntity",
               "level": 2
             },
             {
@@ -6802,6 +6872,11 @@
               "level": 2
             },
             {
+              "id": "ref-setvelocity",
+              "title": "SetVelocity",
+              "level": 2
+            },
+            {
               "id": "ref-sgn",
               "title": "Sgn",
               "level": 2
@@ -6814,6 +6889,11 @@
             {
               "id": "ref-short",
               "title": "Short",
+              "level": 2
+            },
+            {
+              "id": "ref-showentity",
+              "title": "ShowEntity",
               "level": 2
             },
             {
@@ -6834,6 +6914,11 @@
             {
               "id": "ref-sound",
               "title": "Sound",
+              "level": 2
+            },
+            {
+              "id": "ref-soundlistener",
+              "title": "SoundListener",
               "level": 2
             },
             {
@@ -6932,7 +7017,7 @@
           "id": "reference-t",
           "label": "Reference T",
           "title": "TAB to TypeOf",
-          "summary": "The keywords, builtins and constants from TAB to TypeOf, with their forms, rules and examples.",
+          "summary": "The keywords, builtins, constants and the Texture class from TAB to TypeOf, with their forms, rules and examples.",
           "file": "chapters/reference-t.html",
           "sections": [
             {
@@ -6948,6 +7033,46 @@
             {
               "id": "ref-textsize",
               "title": "TextSize",
+              "level": 2
+            },
+            {
+              "id": "cls-texture",
+              "title": "Texture",
+              "level": 2
+            },
+            {
+              "id": "cls-texture-new",
+              "title": "Texture.New",
+              "level": 3
+            },
+            {
+              "id": "cls-texture-load",
+              "title": "Texture.Load",
+              "level": 3
+            },
+            {
+              "id": "cls-texture-fromimage",
+              "title": "Texture.FromImage",
+              "level": 3
+            },
+            {
+              "id": "cls-texture-handle",
+              "title": "Texture.Handle",
+              "level": 3
+            },
+            {
+              "id": "cls-texture-repeat",
+              "title": "Texture.Repeat",
+              "level": 3
+            },
+            {
+              "id": "cls-texture-free",
+              "title": "Texture.Free",
+              "level": 3
+            },
+            {
+              "id": "ref-texturerepeat",
+              "title": "TextureRepeat",
               "level": 2
             },
             {
@@ -6986,6 +7111,11 @@
               "level": 2
             },
             {
+              "id": "ref-translateentity",
+              "title": "TranslateEntity",
+              "level": 2
+            },
+            {
               "id": "ref-triangle",
               "title": "Triangle",
               "level": 2
@@ -7008,6 +7138,11 @@
             {
               "id": "ref-trycast",
               "title": "TryCast",
+              "level": 2
+            },
+            {
+              "id": "ref-turnentity",
+              "title": "TurnEntity",
               "level": 2
             },
             {
@@ -7054,8 +7189,8 @@
         {
           "id": "reference-v",
           "label": "Reference V",
-          "title": "Val to Vec3",
-          "summary": "The builtin Val and the prelude types Vec2 and Vec3, with their members, operators and examples.",
+          "title": "Val to VertexColor",
+          "summary": "The builtin Val, the prelude types Vec2 and Vec3, and the builtins from VelocityX to VertexColor, with their members, operators and examples.",
           "file": "chapters/reference-v.html",
           "sections": [
             {
@@ -7142,6 +7277,26 @@
               "id": "cls-vec3-z",
               "title": "Vec3.Z",
               "level": 3
+            },
+            {
+              "id": "ref-velocityx",
+              "title": "VelocityX",
+              "level": 2
+            },
+            {
+              "id": "ref-velocityy",
+              "title": "VelocityY",
+              "level": 2
+            },
+            {
+              "id": "ref-velocityz",
+              "title": "VelocityZ",
+              "level": 2
+            },
+            {
+              "id": "ref-vertexcolor",
+              "title": "VertexColor",
+              "level": 2
             }
           ]
         },
@@ -7149,7 +7304,7 @@
           "id": "reference-w",
           "label": "Reference W",
           "title": "Wait to Write",
-          "summary": "The QB frame sync Wait, the While loop, its closing keyword Wend, the Width statement and the QB statement Write, with their forms, rules and examples.",
+          "summary": "The QB frame sync Wait, the While loop, its closing keyword Wend, the Width statement, the 3D world settings from WorldBloom to WorldSun and the QB statement Write, with their forms, rules and examples.",
           "file": "chapters/reference-w.html",
           "sections": [
             {
@@ -7170,6 +7325,51 @@
             {
               "id": "ref-width",
               "title": "Width",
+              "level": 2
+            },
+            {
+              "id": "ref-worldbloom",
+              "title": "WorldBloom",
+              "level": 2
+            },
+            {
+              "id": "ref-worldclearcolor",
+              "title": "WorldClearColor",
+              "level": 2
+            },
+            {
+              "id": "ref-worldenvironment",
+              "title": "WorldEnvironment",
+              "level": 2
+            },
+            {
+              "id": "ref-worldexposure",
+              "title": "WorldExposure",
+              "level": 2
+            },
+            {
+              "id": "ref-worldfog",
+              "title": "WorldFog",
+              "level": 2
+            },
+            {
+              "id": "ref-worldfogdensity",
+              "title": "WorldFogDensity",
+              "level": 2
+            },
+            {
+              "id": "ref-worldshadows",
+              "title": "WorldShadows",
+              "level": 2
+            },
+            {
+              "id": "ref-worldsky",
+              "title": "WorldSky",
+              "level": 2
+            },
+            {
+              "id": "ref-worldsun",
+              "title": "WorldSun",
               "level": 2
             },
             {

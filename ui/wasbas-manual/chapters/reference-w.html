@@ -1,8 +1,8 @@
 <article class="wbm-chapter" data-chapter="reference-w" data-part="reference">
-<header class="wbm-chapter-head"><p class="wbm-chapter-label">Reference W</p><h1 id="reference-w">Wait to Write</h1><p class="wbm-chapter-summary">The QB frame sync Wait, the While loop, its closing keyword Wend, the Width statement and the QB statement Write, with their forms, rules and examples.</p></header>
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Reference W</p><h1 id="reference-w">Wait to Write</h1><p class="wbm-chapter-summary">The QB frame sync Wait, the While loop, its closing keyword Wend, the Width statement, the 3D world settings from WorldBloom to WorldSun and the QB statement Write, with their forms, rules and examples.</p></header>
 <p>This part of the reference covers the frame sync <code>Wait</code> of QB mode, the <code>While … Wend</code> loop with its closing keyword <code>Wend</code>, the <code>Width</code> statement that
-sets the size of the text screen, and the <code>Write</code> statement of QB mode. Each entry gives the form, the rules and an
-example.</p>
+sets the size of the text screen, the settings of the 3D world from <code>WorldBloom</code> to <code>WorldSun</code>, and the <code>Write</code>
+statement of QB mode. Each entry gives the form, the rules and an example.</p>
 <section class="wbm-entry" data-anchor="ref-wait">
 <h2 id="ref-wait">Wait</h2>
 <p><em>Statement</em></p>
@@ -177,6 +177,425 @@ ready</pre>
 <h4 id="ref-width--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-cls" data-anchor="ref-cls">Cls</a> · <a class="wbm-xref" href="#ref-print" data-anchor="ref-print">Print</a> · <a class="wbm-xref" href="#ref-locate" data-anchor="ref-locate">Locate</a> · <a class="wbm-xref" href="#ref-color" data-anchor="ref-color">Color</a> · <a class="wbm-xref" href="#screen" data-anchor="screen">screen</a></p>
 </section>
+<section class="wbm-entry" data-anchor="ref-worldbloom">
+<h2 id="ref-worldbloom">WorldBloom</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · 3d</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>WorldBloom strength As Double, radius As Double, threshold As Double</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<p>Makes the very bright parts of the picture glow into their surroundings.</p>
+<h4 id="ref-worldbloom--parameters">Parameters</h4>
+<ul>
+<li><em>strength</em> — how strong the glow is, a <code>Double</code> of 0 or more. 0 switches bloom off, and 0.3 to 0.6 suits most
+scenes.</li>
+<li><em>radius</em> — how far the glow spreads, from 0 to 1.</li>
+<li><em>threshold</em> — the brightness above which parts glow, 0 or more.</li>
+</ul>
+<h4 id="ref-worldbloom--errors">Errors</h4>
+<ul>
+<li>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when <em>strength</em> or <em>threshold</em> is below 0, or <em>radius</em> is outside 0
+to 1.</li>
+</ul>
+<h4 id="ref-worldbloom--remarks">Remarks</h4>
+<ul>
+<li>Bloom starts off.</li>
+<li>Only the brightness above <em>threshold</em> glows, and each pixel adds at most 8 to the glow. So a sun disc gives a glow of
+limited size.</li>
+<li>Under <a class="wbm-xref" href="#ref-worldsun" data-anchor="ref-worldsun">WorldSun</a>, use a threshold of 1.5. With <a class="wbm-xref" href="#ref-worldsky" data-anchor="ref-worldsky">WorldSky</a>, or in a night scene, use 0.85 to 1.</li>
+<li>An emissive surface glows when its intensity times the brightness of its colour is about 1 above the threshold.
+White needs an intensity of 2.5 or more at a threshold of 1.5. See <a class="wbm-xref" href="#ref-entityemissive" data-anchor="ref-entityemissive">EntityEmissive</a>.</li>
+<li>Particles are never brighter than their colour, so they glow only with a threshold below 1.</li>
+<li>The threshold applies before <a class="wbm-xref" href="#ref-worldexposure" data-anchor="ref-worldexposure">WorldExposure</a>, so the exposure does not change what glows.</li>
+<li>Bloom needs half-float render targets. On a device without them, the picture has no bloom.</li>
+<li>The interpreter and the Node model mode check the values only.</li>
+</ul>
+<h4 id="ref-worldbloom--example">Example</h4>
+<figure class="wbm-example" data-example="reference-w-6" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.6</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A night scene: a dark sky, a low threshold and a glowing lamp</span>
+<span class="hl-fn">WorldSky</span> <span class="hl-fn">RGB</span>(<span class="hl-num">5</span>, <span class="hl-num">8</span>, <span class="hl-num">20</span>), <span class="hl-fn">RGB</span>(<span class="hl-num">20</span>, <span class="hl-num">25</span>, <span class="hl-num">50</span>), <span class="hl-fn">RGB</span>(<span class="hl-num">5</span>, <span class="hl-num">5</span>, <span class="hl-num">10</span>)
+<span class="hl-fn">WorldBloom</span> <span class="hl-num">0.6</span>, <span class="hl-num">0.5</span>, <span class="hl-num">0.9</span>
+<span class="hl-kw">Dim</span> lamp <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateSphere</span>()
+<span class="hl-fn">EntityEmissive</span> lamp, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">200</span>, <span class="hl-num">120</span>), <span class="hl-num">3</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;lamp &quot;</span> <span class="hl-op">&amp;</span> lamp</code></pre>
+<pre class="wbm-output">lamp 1</pre>
+</figure>
+<figure class="wbm-example" data-example="reference-w-7" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.7</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The radius runs from 0 to 1</span>
+<span class="hl-fn">WorldBloom</span> <span class="hl-num">0.5</span>, <span class="hl-num">1.5</span>, <span class="hl-num">1</span></code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
+</figure>
+<h4 id="ref-worldbloom--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-entityemissive" data-anchor="ref-entityemissive">EntityEmissive</a> · <a class="wbm-xref" href="#ref-worldexposure" data-anchor="ref-worldexposure">WorldExposure</a> · <a class="wbm-xref" href="#ref-worldsun" data-anchor="ref-worldsun">WorldSun</a> · <a class="wbm-xref" href="#3d-look" data-anchor="3d-look">3d-look</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-worldclearcolor">
+<h2 id="ref-worldclearcolor">WorldClearColor</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · 3d</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>WorldClearColor color As Integer</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<p>Sets the background colour of the 3D world.</p>
+<h4 id="ref-worldclearcolor--parameters">Parameters</h4>
+<ul>
+<li><em>color</em> — the colour, for example from <a class="wbm-xref" href="#ref-rgb" data-anchor="ref-rgb">RGB</a>.</li>
+</ul>
+<h4 id="ref-worldclearcolor--remarks">Remarks</h4>
+<ul>
+<li>The background starts black. It shows wherever no shape is drawn, as long as there is no sky. <a class="wbm-xref" href="#ref-worldsky" data-anchor="ref-worldsky">WorldSky</a> and
+<a class="wbm-xref" href="#ref-worldsun" data-anchor="ref-worldsun">WorldSun</a> cover it.</li>
+<li>With fog, use the fog colour as the background colour too, so that far things fade into it.</li>
+<li>The interpreter and the Node model mode keep no world settings.</li>
+</ul>
+<h4 id="ref-worldclearcolor--example">Example</h4>
+<figure class="wbm-example" data-example="reference-w-8" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.8</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Deep space: a dark blue background without a sky</span>
+<span class="hl-fn">WorldClearColor</span> <span class="hl-fn">RGB</span>(<span class="hl-num">5</span>, <span class="hl-num">5</span>, <span class="hl-num">20</span>)
+<span class="hl-kw">Dim</span> cam <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCamera</span>()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;space behind camera &quot;</span> <span class="hl-op">&amp;</span> cam</code></pre>
+<pre class="wbm-output">space behind camera 1</pre>
+</figure>
+<h4 id="ref-worldclearcolor--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-worldfog" data-anchor="ref-worldfog">WorldFog</a> · <a class="wbm-xref" href="#ref-worldsky" data-anchor="ref-worldsky">WorldSky</a> · <a class="wbm-xref" href="#3d-look" data-anchor="3d-look">3d-look</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-worldenvironment">
+<h2 id="ref-worldenvironment">WorldEnvironment</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · 3d</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>WorldEnvironment intensity As Double</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<p>Sets how strongly the sky lights the world.</p>
+<h4 id="ref-worldenvironment--parameters">Parameters</h4>
+<ul>
+<li><em>intensity</em> — the strength of the sky light, a <code>Double</code> of 0 or more. It starts at 1.</li>
+</ul>
+<h4 id="ref-worldenvironment--errors">Errors</h4>
+<ul>
+<li>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when <em>intensity</em> is below 0.</li>
+</ul>
+<h4 id="ref-worldenvironment--remarks">Remarks</h4>
+<ul>
+<li>Only a sky from <a class="wbm-xref" href="#ref-worldsky" data-anchor="ref-worldsky">WorldSky</a> or <a class="wbm-xref" href="#ref-worldsun" data-anchor="ref-worldsun">WorldSun</a> lights the world. Without a sky, only the lights do.</li>
+<li>Metal surfaces mirror the sky, and other surfaces pick up its colour. 0 switches the sky light off, and the sky
+stays visible.</li>
+<li>The sky light needs half-float render targets. On a device without them, the sky does not light the world.</li>
+<li>The interpreter and the Node model mode check the value only.</li>
+</ul>
+<h4 id="ref-worldenvironment--example">Example</h4>
+<figure class="wbm-example" data-example="reference-w-9" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.9</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A bright sky that lights the scene only half as strongly</span>
+<span class="hl-fn">WorldSky</span> <span class="hl-fn">RGB</span>(<span class="hl-num">90</span>, <span class="hl-num">140</span>, <span class="hl-num">220</span>), <span class="hl-fn">RGB</span>(<span class="hl-num">200</span>, <span class="hl-num">210</span>, <span class="hl-num">230</span>), <span class="hl-fn">RGB</span>(<span class="hl-num">80</span>, <span class="hl-num">70</span>, <span class="hl-num">60</span>)
+<span class="hl-fn">WorldEnvironment</span> <span class="hl-num">0.5</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;sky light at half strength&quot;</span></code></pre>
+<pre class="wbm-output">sky light at half strength</pre>
+</figure>
+<figure class="wbm-example" data-example="reference-w-10" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.10</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The strength cannot be negative</span>
+<span class="hl-fn">WorldEnvironment</span> <span class="hl-op">-</span><span class="hl-num">1</span></code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
+</figure>
+<h4 id="ref-worldenvironment--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-worldsky" data-anchor="ref-worldsky">WorldSky</a> · <a class="wbm-xref" href="#ref-worldsun" data-anchor="ref-worldsun">WorldSun</a> · <a class="wbm-xref" href="#ref-entitypbr" data-anchor="ref-entitypbr">EntityPBR</a> · <a class="wbm-xref" href="#3d-look" data-anchor="3d-look">3d-look</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-worldexposure">
+<h2 id="ref-worldexposure">WorldExposure</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · 3d</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>WorldExposure exposure As Double</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<p>Sets the exposure of the tone mapping, which makes the whole picture brighter or darker.</p>
+<h4 id="ref-worldexposure--parameters">Parameters</h4>
+<ul>
+<li><em>exposure</em> — a <code>Double</code> above 0. It starts at 1.</li>
+</ul>
+<h4 id="ref-worldexposure--errors">Errors</h4>
+<ul>
+<li>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when <em>exposure</em> is not above 0.</li>
+</ul>
+<h4 id="ref-worldexposure--remarks">Remarks</h4>
+<ul>
+<li>WasBas turns the light of the scene into screen colours with ACES filmic tone mapping. The exposure multiplies the
+light first: 2 makes the picture about one camera stop brighter, and 0.5 one stop darker.</li>
+<li>Keep 1 with <a class="wbm-xref" href="#ref-worldsun" data-anchor="ref-worldsun">WorldSun</a> and a directional light of intensity 2.5 to 4.</li>
+<li>The interpreter and the Node model mode check the value only.</li>
+</ul>
+<h4 id="ref-worldexposure--example">Example</h4>
+<figure class="wbm-example" data-example="reference-w-11" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.11</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A moonlit scene, one stop brighter than normal</span>
+<span class="hl-fn">WorldExposure</span> <span class="hl-num">2</span>
+<span class="hl-kw">Dim</span> moon <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateLight</span>(<span class="hl-str">&quot;directional&quot;</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">180</span>, <span class="hl-num">200</span>, <span class="hl-num">255</span>), <span class="hl-num">0.5</span>)
+<span class="hl-fn">RotateEntity</span> moon, <span class="hl-op">-</span><span class="hl-num">60</span>, <span class="hl-num">40</span>, <span class="hl-num">0</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;exposure 2 for light &quot;</span> <span class="hl-op">&amp;</span> moon</code></pre>
+<pre class="wbm-output">exposure 2 for light 1</pre>
+</figure>
+<figure class="wbm-example" data-example="reference-w-12" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.12</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' An exposure of 0 would make everything black</span>
+<span class="hl-fn">WorldExposure</span> <span class="hl-num">0</span></code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
+</figure>
+<h4 id="ref-worldexposure--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-worldbloom" data-anchor="ref-worldbloom">WorldBloom</a> · <a class="wbm-xref" href="#ref-worldsun" data-anchor="ref-worldsun">WorldSun</a> · <a class="wbm-xref" href="#3d-look" data-anchor="3d-look">3d-look</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-worldfog">
+<h2 id="ref-worldfog">WorldFog</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · 3d</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>WorldFog color As Integer, near As Double, far As Double</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<p>Fades the world into a colour between <em>near</em> and <em>far</em> metres from the camera.</p>
+<h4 id="ref-worldfog--parameters">Parameters</h4>
+<ul>
+<li><em>color</em> — the colour of the fog.</li>
+<li><em>near</em> — the distance in metres where the fog starts, 0 or more.</li>
+<li><em>far</em> — the distance in metres where everything is fog. It must be above <em>near</em>. 0 switches the fog off.</li>
+</ul>
+<h4 id="ref-worldfog--errors">Errors</h4>
+<ul>
+<li>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when <em>near</em> is below 0, or <em>far</em> is above 0 but not above <em>near</em>.</li>
+</ul>
+<h4 id="ref-worldfog--remarks">Remarks</h4>
+<ul>
+<li><code>WorldFog</code> and <a class="wbm-xref" href="#ref-worldfogdensity" data-anchor="ref-worldfogdensity">WorldFogDensity</a> replace each other. The world has one fog at most.</li>
+<li>The fog covers shapes, not the sky of <a class="wbm-xref" href="#ref-worldsky" data-anchor="ref-worldsky">WorldSky</a> or <a class="wbm-xref" href="#ref-worldsun" data-anchor="ref-worldsun">WorldSun</a>. Use the background colour of
+<a class="wbm-xref" href="#ref-worldclearcolor" data-anchor="ref-worldclearcolor">WorldClearColor</a> or the horizon colour of the sky as the fog colour.</li>
+<li>Fog also hides how far the world reaches, so a smaller <em>far</em> lets <a class="wbm-xref" href="#ref-camerarange" data-anchor="ref-camerarange">CameraRange</a> end earlier.</li>
+<li>The interpreter and the Node model mode check the values only.</li>
+</ul>
+<h4 id="ref-worldfog--example">Example</h4>
+<figure class="wbm-example" data-example="reference-w-13" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.13</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A misty valley: clear up to 20 m, all grey at 80 m, with a matching background</span>
+<span class="hl-fn">WorldClearColor</span> <span class="hl-fn">RGB</span>(<span class="hl-num">170</span>, <span class="hl-num">180</span>, <span class="hl-num">190</span>)
+<span class="hl-fn">WorldFog</span> <span class="hl-fn">RGB</span>(<span class="hl-num">170</span>, <span class="hl-num">180</span>, <span class="hl-num">190</span>), <span class="hl-num">20</span>, <span class="hl-num">80</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;fog from 20 m to 80 m&quot;</span></code></pre>
+<pre class="wbm-output">fog from 20 m to 80 m</pre>
+</figure>
+<figure class="wbm-example" data-example="reference-w-14" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.14</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The far distance must be beyond the near one</span>
+<span class="hl-fn">WorldFog</span> <span class="hl-fn">RGB</span>(<span class="hl-num">170</span>, <span class="hl-num">180</span>, <span class="hl-num">190</span>), <span class="hl-num">50</span>, <span class="hl-num">10</span></code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
+</figure>
+<h4 id="ref-worldfog--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-worldfogdensity" data-anchor="ref-worldfogdensity">WorldFogDensity</a> · <a class="wbm-xref" href="#ref-worldclearcolor" data-anchor="ref-worldclearcolor">WorldClearColor</a> · <a class="wbm-xref" href="#3d-look" data-anchor="3d-look">3d-look</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-worldfogdensity">
+<h2 id="ref-worldfogdensity">WorldFogDensity</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · 3d</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>WorldFogDensity color As Integer, density As Double</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<p>Fades the world into a colour with fog that thickens steadily with the distance.</p>
+<h4 id="ref-worldfogdensity--parameters">Parameters</h4>
+<ul>
+<li><em>color</em> — the colour of the fog.</li>
+<li><em>density</em> — how thick the fog is, a <code>Double</code> of 0 or more. 0 switches the fog off.</li>
+</ul>
+<h4 id="ref-worldfogdensity--errors">Errors</h4>
+<ul>
+<li>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when <em>density</em> is below 0.</li>
+</ul>
+<h4 id="ref-worldfogdensity--remarks">Remarks</h4>
+<ul>
+<li>At a distance of 1 / <em>density</em> metres, about two thirds of what you see is fog. At twice that distance, almost
+everything is fog. So a density of 0.04 hides most things beyond 50 m.</li>
+<li><code>WorldFogDensity</code> and <a class="wbm-xref" href="#ref-worldfog" data-anchor="ref-worldfog">WorldFog</a> replace each other. The world has one fog at most.</li>
+<li>The fog covers shapes, not the sky. Match the fog colour to the background or the horizon.</li>
+<li>The interpreter and the Node model mode check the value only.</li>
+</ul>
+<h4 id="ref-worldfogdensity--example">Example</h4>
+<figure class="wbm-example" data-example="reference-w-15" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.15</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Thick haze: about two thirds fog at 25 m, almost all at 50 m</span>
+<span class="hl-fn">WorldClearColor</span> <span class="hl-fn">RGB</span>(<span class="hl-num">200</span>, <span class="hl-num">190</span>, <span class="hl-num">170</span>)
+<span class="hl-fn">WorldFogDensity</span> <span class="hl-fn">RGB</span>(<span class="hl-num">200</span>, <span class="hl-num">190</span>, <span class="hl-num">170</span>), <span class="hl-num">0.04</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;haze with density 0.04&quot;</span></code></pre>
+<pre class="wbm-output">haze with density 0.04</pre>
+</figure>
+<figure class="wbm-example" data-example="reference-w-16" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.16</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The density cannot be negative</span>
+<span class="hl-fn">WorldFogDensity</span> <span class="hl-fn">RGB</span>(<span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>), <span class="hl-op">-</span><span class="hl-num">0.1</span></code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
+</figure>
+<h4 id="ref-worldfogdensity--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-worldfog" data-anchor="ref-worldfog">WorldFog</a> · <a class="wbm-xref" href="#ref-worldclearcolor" data-anchor="ref-worldclearcolor">WorldClearColor</a> · <a class="wbm-xref" href="#3d-look" data-anchor="3d-look">3d-look</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-worldshadows">
+<h2 id="ref-worldshadows">WorldShadows</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · 3d</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>WorldShadows on As Boolean</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<p>Turns shadows on or off for the whole world.</p>
+<h4 id="ref-worldshadows--parameters">Parameters</h4>
+<ul>
+<li><em>on</em> — a <code>Boolean</code>: <code>True</code> turns shadows on.</li>
+</ul>
+<h4 id="ref-worldshadows--remarks">Remarks</h4>
+<ul>
+<li>Shadows start off. They need three things: <code>WorldShadows True</code>, a light with <a class="wbm-xref" href="#ref-lightshadow" data-anchor="ref-lightshadow">LightShadow</a>, and shapes that cast
+and receive shadows. New shapes do both, and <a class="wbm-xref" href="#ref-entityshadow" data-anchor="ref-entityshadow">EntityShadow</a> changes that.</li>
+<li>A switch rebuilds every material of the scene, which takes a moment. Set it once at the start.</li>
+<li>The argument is a <code>Boolean</code>, so write <code>True</code> or <code>False</code>. A number such as 1 is compile error <a class="wbm-xref" href="#wb-2011" data-anchor="wb-2011">WB2011</a>.</li>
+<li>The interpreter and the Node model mode keep no world settings.</li>
+</ul>
+<h4 id="ref-worldshadows--example">Example</h4>
+<figure class="wbm-example" data-example="reference-w-17" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.17</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Shadows on for the world, then a spot light that casts them</span>
+<span class="hl-fn">WorldShadows</span> <span class="hl-kw">True</span>
+<span class="hl-kw">Dim</span> lamp <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateLight</span>(<span class="hl-str">&quot;spot&quot;</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">240</span>, <span class="hl-num">220</span>), <span class="hl-num">60</span>)
+<span class="hl-fn">PositionEntity</span> lamp, <span class="hl-num">0</span>, <span class="hl-num">5</span>, <span class="hl-num">0</span>
+<span class="hl-fn">RotateEntity</span> lamp, <span class="hl-op">-</span><span class="hl-num">90</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>
+<span class="hl-fn">LightShadow</span> lamp, <span class="hl-kw">True</span>, <span class="hl-num">1024</span>, <span class="hl-num">10</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;shadows from lamp &quot;</span> <span class="hl-op">&amp;</span> lamp</code></pre>
+<pre class="wbm-output">shadows from lamp 1</pre>
+</figure>
+<figure class="wbm-example" data-example="reference-w-18" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.18</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The argument is a Boolean, so 1 is not allowed</span>
+<span class="hl-fn">WorldShadows</span> <span class="hl-num">1</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2011" data-anchor="wb-2011">WB2011</a>.</p>
+</figure>
+<h4 id="ref-worldshadows--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-lightshadow" data-anchor="ref-lightshadow">LightShadow</a> · <a class="wbm-xref" href="#ref-entityshadow" data-anchor="ref-entityshadow">EntityShadow</a> · <a class="wbm-xref" href="#3d-look" data-anchor="3d-look">3d-look</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-worldsky">
+<h2 id="ref-worldsky">WorldSky</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · 3d</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>WorldSky top As Integer, horizon As Integer, ground As Integer</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<p>Shows a gradient sky that runs from the <em>top</em> colour through the <em>horizon</em> colour to the <em>ground</em> colour.</p>
+<h4 id="ref-worldsky--parameters">Parameters</h4>
+<ul>
+<li><em>top</em> — the colour straight up.</li>
+<li><em>horizon</em> — the colour at the horizon.</li>
+<li><em>ground</em> — the colour below the horizon.</li>
+</ul>
+<h4 id="ref-worldsky--remarks">Remarks</h4>
+<ul>
+<li>The sky surrounds the camera behind every shape, at any distance. Fog does not cover it.</li>
+<li><code>WorldSky</code> and <a class="wbm-xref" href="#ref-worldsun" data-anchor="ref-worldsun">WorldSun</a> replace each other.</li>
+<li>The sky lights the world too. <a class="wbm-xref" href="#ref-worldenvironment" data-anchor="ref-worldenvironment">WorldEnvironment</a> sets how strongly.</li>
+<li>With <code>WorldSky</code>, use a bloom threshold of 0.85 to 1 in <a class="wbm-xref" href="#ref-worldbloom" data-anchor="ref-worldbloom">WorldBloom</a>.</li>
+<li>The interpreter and the Node model mode keep no world settings.</li>
+</ul>
+<h4 id="ref-worldsky--example">Example</h4>
+<figure class="wbm-example" data-example="reference-w-19" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.19</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A clear day: deep blue above, pale at the horizon, brown below</span>
+<span class="hl-fn">WorldSky</span> <span class="hl-fn">RGB</span>(<span class="hl-num">60</span>, <span class="hl-num">110</span>, <span class="hl-num">200</span>), <span class="hl-fn">RGB</span>(<span class="hl-num">190</span>, <span class="hl-num">210</span>, <span class="hl-num">235</span>), <span class="hl-fn">RGB</span>(<span class="hl-num">90</span>, <span class="hl-num">75</span>, <span class="hl-num">60</span>)
+<span class="hl-fn">WorldBloom</span> <span class="hl-num">0.4</span>, <span class="hl-num">0.4</span>, <span class="hl-num">0.9</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;day sky&quot;</span></code></pre>
+<pre class="wbm-output">day sky</pre>
+</figure>
+<h4 id="ref-worldsky--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-worldsun" data-anchor="ref-worldsun">WorldSun</a> · <a class="wbm-xref" href="#ref-worldenvironment" data-anchor="ref-worldenvironment">WorldEnvironment</a> · <a class="wbm-xref" href="#ref-worldclearcolor" data-anchor="ref-worldclearcolor">WorldClearColor</a> · <a class="wbm-xref" href="#3d-look" data-anchor="3d-look">3d-look</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-worldsun">
+<h2 id="ref-worldsun">WorldSun</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · 3d</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>WorldSun elevation As Double, azimuth As Double, turbidity As Double = 2</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<p>Shows a physical sky with the sun at <em>elevation</em> and <em>azimuth</em> degrees.</p>
+<h4 id="ref-worldsun--parameters">Parameters</h4>
+<ul>
+<li><em>elevation</em> — the height of the sun above the horizon, in degrees. A negative value puts it below the horizon.</li>
+<li><em>azimuth</em> — the direction of the sun in degrees, clockwise from north (-Z) towards east (+X): 0 is north, 90 east,
+180 south and 270 west.</li>
+<li><em>turbidity</em> — how hazy the air is, from 1 to 20. The default is 2.</li>
+</ul>
+<h4 id="ref-worldsun--errors">Errors</h4>
+<ul>
+<li>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when <em>turbidity</em> is outside 1 to 20.</li>
+</ul>
+<h4 id="ref-worldsun--remarks">Remarks</h4>
+<ul>
+<li><code>WorldSun</code> and <a class="wbm-xref" href="#ref-worldsky" data-anchor="ref-worldsky">WorldSky</a> replace each other.</li>
+<li>The sun sky lights the world softly, but the sun casts no light of its own. Pair it with a directional light of
+<code>RGB(255, 236, 210)</code> at intensity 3, turned by <code>RotateEntity light, -elevation, 180 - azimuth, 0</code>. Intensities from
+2.5 to 4 work. Keep <a class="wbm-xref" href="#ref-worldexposure" data-anchor="ref-worldexposure">WorldExposure</a> at 1.</li>
+<li>WasBas scales this sky to a tenth of the brightness of three.js's sky, so that it matches WasBas lights. In a test
+scene with the sun at 10 degrees, the sky overhead had a brightness of 0.35 and the sun disc 3,370. So use a bloom
+threshold of 1.5 under <code>WorldSun</code>.</li>
+<li>The interpreter and the Node model mode check the value only.</li>
+</ul>
+<h4 id="ref-worldsun--example">Example</h4>
+<figure class="wbm-example" data-example="reference-w-20" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.20</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Evening sun in the west-south-west, with its light and a glow around it</span>
+<span class="hl-kw">Dim</span> elevation <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">15</span>
+<span class="hl-kw">Dim</span> azimuth <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">250</span>
+<span class="hl-fn">WorldSun</span> elevation, azimuth, <span class="hl-num">4</span>
+<span class="hl-fn">WorldExposure</span> <span class="hl-num">1</span>
+<span class="hl-fn">WorldBloom</span> <span class="hl-num">0.4</span>, <span class="hl-num">0.5</span>, <span class="hl-num">1.5</span>
+<span class="hl-kw">Dim</span> sun <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateLight</span>(<span class="hl-str">&quot;directional&quot;</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">236</span>, <span class="hl-num">210</span>), <span class="hl-num">3</span>)
+<span class="hl-fn">RotateEntity</span> sun, <span class="hl-op">-</span>elevation, <span class="hl-num">180</span> <span class="hl-op">-</span> azimuth, <span class="hl-num">0</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;light pitch &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CLng</span>(<span class="hl-fn">EntityPitch</span>(sun)) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, yaw &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CLng</span>(<span class="hl-fn">EntityYaw</span>(sun))</code></pre>
+<pre class="wbm-output">light pitch -15, yaw -70</pre>
+</figure>
+<figure class="wbm-example" data-example="reference-w-21" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.21</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The turbidity runs from 1 to 20</span>
+<span class="hl-fn">WorldSun</span> <span class="hl-num">30</span>, <span class="hl-num">90</span>, <span class="hl-num">25</span></code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
+</figure>
+<h4 id="ref-worldsun--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-worldsky" data-anchor="ref-worldsky">WorldSky</a> · <a class="wbm-xref" href="#ref-createlight" data-anchor="ref-createlight">CreateLight</a> · <a class="wbm-xref" href="#ref-worldbloom" data-anchor="ref-worldbloom">WorldBloom</a> · <a class="wbm-xref" href="#3d-look" data-anchor="3d-look">3d-look</a></p>
+</section>
 <section class="wbm-entry" data-anchor="ref-write">
 <h2 id="ref-write">Write</h2>
 <p><em>Statement</em></p>
@@ -198,8 +617,8 @@ without the spaces that <a class="wbm-xref" href="#ref-print" data-anchor="ref-p
 <a class="wbm-xref" href="#ref-open" data-anchor="ref-open">Open</a>). <code>WRITE #n,</code> alone writes an empty line.</li>
 </ul>
 <h4 id="ref-write--example">Example</h4>
-<figure class="wbm-example" data-example="reference-w-6" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.6</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-w-22" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.22</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
 <span class="hl-com">' WRITE separates items with commas, quotes strings and adds no spaces</span>
 a% <span class="hl-op">=</span> <span class="hl-num">5</span>: b <span class="hl-op">=</span> <span class="hl-op">-</span><span class="hl-num">2.5</span>: c$ <span class="hl-op">=</span> <span class="hl-str">&quot;hi&quot;</span>

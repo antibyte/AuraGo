@@ -1,8 +1,9 @@
 <article class="wbm-chapter" data-chapter="reference-t" data-part="reference">
-<header class="wbm-chapter-head"><p class="wbm-chapter-label">Reference T</p><h1 id="reference-t">TAB to TypeOf</h1><p class="wbm-chapter-summary">The keywords, builtins and constants from TAB to TypeOf, with their forms, rules and examples.</p></header>
-<p>This part of the reference covers every keyword and builtin whose name starts with T, from the <code>TAB</code> constant to the
-<code>TypeOf</code> operator. Each entry gives the form, the rules and an example. The statements <code>Try</code>, <code>Type</code> and <code>Throw</code> and
-the operators <code>TypeOf</code> and <code>TryCast</code> belong to the exception and class features of <a class="wbm-xref" href="#exceptions" data-anchor="exceptions">exceptions</a> and <a class="wbm-xref" href="#classes" data-anchor="classes">classes</a>.</p>
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Reference T</p><h1 id="reference-t">TAB to TypeOf</h1><p class="wbm-chapter-summary">The keywords, builtins, constants and the Texture class from TAB to TypeOf, with their forms, rules and examples.</p></header>
+<p>This part of the reference covers every keyword, builtin and prelude class whose name starts with T, from the <code>TAB</code>
+constant to the <code>TypeOf</code> operator. Each entry gives the form, the rules and an example. The statements <code>Try</code>, <code>Type</code>
+and <code>Throw</code> and the operators <code>TypeOf</code> and <code>TryCast</code> belong to the exception and class features of <a class="wbm-xref" href="#exceptions" data-anchor="exceptions">exceptions</a> and
+<a class="wbm-xref" href="#classes" data-anchor="classes">classes</a>. The class <code>Texture</code> has its own entry, and one heading for each of its members.</p>
 <section class="wbm-entry" data-anchor="ref-tab">
 <h2 id="ref-tab">TAB</h2>
 <div class="wbm-sig">
@@ -138,6 +139,223 @@ the size is 16 pixels.</p>
 <h4 id="ref-textsize--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-drawtext" data-anchor="ref-drawtext">DrawText</a> · <a class="wbm-xref" href="#ref-screen" data-anchor="ref-screen">Screen</a> · <a class="wbm-xref" href="#ref-color" data-anchor="ref-color">Color</a> · <a class="wbm-xref" href="#text-graphics" data-anchor="text-graphics">text-graphics</a></p>
 </section>
+<section class="wbm-entry" data-anchor="cls-texture">
+<h2 id="cls-texture">Texture</h2>
+<p><em>Class</em></p>
+<pre class="wbm-syntax">Dim <var>name</var> As Texture = Texture.FromImage(<var>image</var>)
+Dim <var>name</var> As Texture = Texture.Load(<var>path</var>)</pre>
+<p>A <code>Texture</code> holds the handle of a texture. Its shared functions make textures, and its members repeat and free them.
+<a class="wbm-xref" href="#cls-entity-settexture" data-anchor="cls-entity-settexture">Entity.SetTexture</a> and the <code>Map</code> field of <a class="wbm-xref" href="#cls-material" data-anchor="cls-material">Material</a> take a <code>Texture</code>. <code>Texture</code> is part of the prelude, so a
+program uses it without an <code>Import</code>.</p>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Member</th>
+<th>Builtin</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Load</code></td>
+<td><a class="wbm-xref" href="#ref-loadtexture" data-anchor="ref-loadtexture">LoadTexture</a></td>
+</tr>
+<tr>
+<td><code>FromImage</code></td>
+<td><a class="wbm-xref" href="#ref-createtexture" data-anchor="ref-createtexture">CreateTexture</a></td>
+</tr>
+<tr>
+<td><code>Repeat</code></td>
+<td><a class="wbm-xref" href="#ref-texturerepeat" data-anchor="ref-texturerepeat">TextureRepeat</a></td>
+</tr>
+<tr>
+<td><code>Free</code></td>
+<td><a class="wbm-xref" href="#ref-freetexture" data-anchor="ref-freetexture">FreeTexture</a></td>
+</tr>
+</tbody>
+</table></div>
+<h4 id="cls-texture--remarks">Remarks</h4>
+<ul>
+<li>Texture handles are counted from 1, apart from the entity handles.</li>
+<li><code>Free</code> frees the texture, but the object keeps its old handle. Using it afterwards raises runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a>.</li>
+<li>The members raise the errors of their builtins.</li>
+</ul>
+<h4 id="cls-texture--example">Example</h4>
+<figure class="wbm-example" data-example="reference-t-5" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.5</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A red and white tile pattern on a wall, 6 times across and 3 times down</span>
+<span class="hl-kw">Dim</span> img <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span class="hl-num">2</span>, <span class="hl-num">2</span>)
+<span class="hl-fn">SetPixel</span> img, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">200</span>, <span class="hl-num">60</span>, <span class="hl-num">40</span>)
+<span class="hl-fn">SetPixel</span> img, <span class="hl-num">1</span>, <span class="hl-num">0</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">240</span>, <span class="hl-num">240</span>, <span class="hl-num">240</span>)
+<span class="hl-fn">SetPixel</span> img, <span class="hl-num">0</span>, <span class="hl-num">1</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">240</span>, <span class="hl-num">240</span>, <span class="hl-num">240</span>)
+<span class="hl-fn">SetPixel</span> img, <span class="hl-num">1</span>, <span class="hl-num">1</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">200</span>, <span class="hl-num">60</span>, <span class="hl-num">40</span>)
+<span class="hl-kw">Dim</span> tiles <span class="hl-kw">As</span> Texture <span class="hl-op">=</span> Texture.FromImage(img)
+tiles.Repeat(<span class="hl-num">6</span>, <span class="hl-num">3</span>)
+<span class="hl-kw">Dim</span> wall <span class="hl-kw">As</span> Mesh <span class="hl-op">=</span> Mesh.Cube()
+wall.Scale(<span class="hl-num">6</span>, <span class="hl-num">3</span>, <span class="hl-num">0.2</span>)
+wall.SetTexture(tiles)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;texture &quot;</span> <span class="hl-op">&amp;</span> tiles.Handle <span class="hl-op">&amp;</span> <span class="hl-str">&quot; on wall &quot;</span> <span class="hl-op">&amp;</span> wall.Handle</code></pre>
+<pre class="wbm-output">texture 1 on wall 1</pre>
+</figure>
+<h4 id="cls-texture--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-createtexture" data-anchor="ref-createtexture">CreateTexture</a> · <a class="wbm-xref" href="#ref-entitytexture" data-anchor="ref-entitytexture">EntityTexture</a> · <a class="wbm-xref" href="#cls-material" data-anchor="cls-material">Material</a> · <a class="wbm-xref" href="#3d-look" data-anchor="3d-look">3d-look</a></p>
+<section class="wbm-entry" data-anchor="cls-texture-new">
+<h3 id="cls-texture-new">Texture.New</h3>
+<pre class="wbm-syntax">New Texture(<var>handle</var>)</pre>
+<p>The constructor. It wraps the handle of an existing texture and creates no texture. The shared functions call it.</p>
+<h4 id="cls-texture-new--parameters">Parameters</h4>
+<ul>
+<li><em>handle</em> — a texture handle from <a class="wbm-xref" href="#ref-loadtexture" data-anchor="ref-loadtexture">LoadTexture</a> or <a class="wbm-xref" href="#ref-createtexture" data-anchor="ref-createtexture">CreateTexture</a>, an <code>Integer</code>.</li>
+</ul>
+<h4 id="cls-texture-new--returns">Returns</h4>
+<p>A new <code>Texture</code>.</p>
+<h4 id="cls-texture-new--example">Example</h4>
+<figure class="wbm-example" data-example="reference-t-6" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.6</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Wrap a texture handle from CreateTexture in a Texture object</span>
+<span class="hl-kw">Dim</span> img <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span class="hl-num">1</span>, <span class="hl-num">1</span>)
+<span class="hl-fn">SetPixel</span> img, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">30</span>, <span class="hl-num">160</span>, <span class="hl-num">60</span>)
+<span class="hl-kw">Dim</span> grass <span class="hl-kw">As</span> <span class="hl-kw">New</span> Texture(<span class="hl-fn">CreateTexture</span>(img))
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;grass texture &quot;</span> <span class="hl-op">&amp;</span> grass.Handle</code></pre>
+<pre class="wbm-output">grass texture 1</pre>
+</figure>
+<h4 id="cls-texture-new--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-texture" data-anchor="cls-texture">Texture</a> · <a class="wbm-xref" href="#cls-texture-fromimage" data-anchor="cls-texture-fromimage">Texture.FromImage</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-texture-load">
+<h3 id="cls-texture-load">Texture.Load</h3>
+<pre class="wbm-syntax">Texture.Load(<var>path</var>)</pre>
+<p>A shared function. It loads a picture file from the assets folder with <a class="wbm-xref" href="#ref-loadtexture" data-anchor="ref-loadtexture">LoadTexture</a> and returns it as a <code>Texture</code>.</p>
+<h4 id="cls-texture-load--parameters">Parameters</h4>
+<ul>
+<li><em>path</em> — the path of the file. It starts with <code>assets/</code>.</li>
+</ul>
+<h4 id="cls-texture-load--errors">Errors</h4>
+<ul>
+<li>Runtime error <a class="wbm-xref" href="#rt-52" data-anchor="rt-52">rt52</a> for a bad path, runtime error <a class="wbm-xref" href="#rt-53" data-anchor="rt-53">rt53</a> for a missing or broken file, and runtime error
+<a class="wbm-xref" href="#rt-7" data-anchor="rt-7">rt7</a> when 1,024 textures are live.</li>
+</ul>
+<h4 id="cls-texture-load--example">Example</h4>
+<figure class="wbm-example" data-example="reference-t-7" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.7</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The checker has no asset files, so the file is not found</span>
+<span class="hl-kw">Dim</span> wood <span class="hl-kw">As</span> Texture <span class="hl-op">=</span> Texture.Load(<span class="hl-str">&quot;assets/wood.png&quot;</span>)</code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-53" data-anchor="rt-53">Error 53</a>: File not found.</p>
+</figure>
+<h4 id="cls-texture-load--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-loadtexture" data-anchor="ref-loadtexture">LoadTexture</a> · <a class="wbm-xref" href="#cls-texture" data-anchor="cls-texture">Texture</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-texture-fromimage">
+<h3 id="cls-texture-fromimage">Texture.FromImage</h3>
+<pre class="wbm-syntax">Texture.FromImage(<var>image</var>)</pre>
+<p>A shared function. It makes a texture from a copy of an image's pixels with <a class="wbm-xref" href="#ref-createtexture" data-anchor="ref-createtexture">CreateTexture</a> and returns it as a
+<code>Texture</code>. Later changes to the image do not change the texture.</p>
+<h4 id="cls-texture-fromimage--parameters">Parameters</h4>
+<ul>
+<li><em>image</em> — the handle of an image from <a class="wbm-xref" href="#ref-createimage" data-anchor="ref-createimage">CreateImage</a> or <a class="wbm-xref" href="#ref-loadimage" data-anchor="ref-loadimage">LoadImage</a>.</li>
+</ul>
+<h4 id="cls-texture-fromimage--errors">Errors</h4>
+<ul>
+<li>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> when <em>image</em> is not a live image, and runtime error <a class="wbm-xref" href="#rt-7" data-anchor="rt-7">rt7</a> when 1,024 textures are live.</li>
+</ul>
+<h4 id="cls-texture-fromimage--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-createtexture" data-anchor="ref-createtexture">CreateTexture</a> · <a class="wbm-xref" href="#cls-texture" data-anchor="cls-texture">Texture</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-texture-handle">
+<h3 id="cls-texture-handle">Texture.Handle</h3>
+<pre class="wbm-syntax"><var>texture</var>.Handle</pre>
+<p>A read-only property: the texture handle that the object holds. Pass it to builtins such as <a class="wbm-xref" href="#ref-entitytexture" data-anchor="ref-entitytexture">EntityTexture</a> and
+<a class="wbm-xref" href="#ref-createemitter" data-anchor="ref-createemitter">CreateEmitter</a>.</p>
+<h4 id="cls-texture-handle--returns">Returns</h4>
+<p>An <code>Integer</code>.</p>
+<h4 id="cls-texture-handle--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-texture" data-anchor="cls-texture">Texture</a> · <a class="wbm-xref" href="#cls-texture-new" data-anchor="cls-texture-new">Texture.New</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-texture-repeat">
+<h3 id="cls-texture-repeat">Texture.Repeat</h3>
+<pre class="wbm-syntax"><var>texture</var>.Repeat(<var>u</var>, <var>v</var>)</pre>
+<p>Repeats the texture <em>u</em> times across and <em>v</em> times down, with <a class="wbm-xref" href="#ref-texturerepeat" data-anchor="ref-texturerepeat">TextureRepeat</a>.</p>
+<h4 id="cls-texture-repeat--parameters">Parameters</h4>
+<ul>
+<li><em>u</em>, <em>v</em> — the repeats, <code>Double</code> values above 0.</li>
+</ul>
+<h4 id="cls-texture-repeat--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-texturerepeat" data-anchor="ref-texturerepeat">TextureRepeat</a> · <a class="wbm-xref" href="#cls-texture" data-anchor="cls-texture">Texture</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-texture-free">
+<h3 id="cls-texture-free">Texture.Free</h3>
+<pre class="wbm-syntax"><var>texture</var>.Free()</pre>
+<p>Frees the texture with <a class="wbm-xref" href="#ref-freetexture" data-anchor="ref-freetexture">FreeTexture</a>. It leaves every entity that showed it.</p>
+<h4 id="cls-texture-free--example">Example</h4>
+<figure class="wbm-example" data-example="reference-t-8" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.8</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A texture can be freed only once</span>
+<span class="hl-kw">Dim</span> img <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span class="hl-num">1</span>, <span class="hl-num">1</span>)
+<span class="hl-fn">SetPixel</span> img, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">255</span>, <span class="hl-num">255</span>)
+<span class="hl-kw">Dim</span> white <span class="hl-kw">As</span> Texture <span class="hl-op">=</span> Texture.FromImage(img)
+white.Free()
+white.Free()</code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
+</figure>
+<h4 id="cls-texture-free--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-freetexture" data-anchor="ref-freetexture">FreeTexture</a> · <a class="wbm-xref" href="#cls-texture" data-anchor="cls-texture">Texture</a></p>
+</section>
+</section>
+<section class="wbm-entry" data-anchor="ref-texturerepeat">
+<h2 id="ref-texturerepeat">TextureRepeat</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · 3d</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>TextureRepeat texture As Integer, u As Double, v As Double</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<p>Repeats a texture <em>u</em> times across and <em>v</em> times down the faces that show it.</p>
+<h4 id="ref-texturerepeat--parameters">Parameters</h4>
+<ul>
+<li><em>texture</em> — the handle of a texture.</li>
+<li><em>u</em>, <em>v</em> — the repeats, <code>Double</code> values above 0. Fractions such as 2.5 work.</li>
+</ul>
+<h4 id="ref-texturerepeat--errors">Errors</h4>
+<ul>
+<li>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when <em>texture</em> is not a live texture, or <em>u</em> or <em>v</em> is not above 0.</li>
+</ul>
+<h4 id="ref-texturerepeat--remarks">Remarks</h4>
+<ul>
+<li>A new texture has a repeat of 1, 1: once across each face.</li>
+<li>The setting belongs to the texture, so every entity that shows it repeats it the same way. For two different
+repeats, make two textures from the same image.</li>
+<li>Texture coordinates beyond 0 to 1 from <a class="wbm-xref" href="#ref-addvertex" data-anchor="ref-addvertex">AddVertex</a> repeat the picture as well.</li>
+<li>The interpreter and the Node model mode check the values only.</li>
+</ul>
+<h4 id="ref-texturerepeat--example">Example</h4>
+<figure class="wbm-example" data-example="reference-t-9" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.9</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' One board pattern 12 times along a 24 m fence</span>
+<span class="hl-kw">Dim</span> img <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span class="hl-num">2</span>, <span class="hl-num">1</span>)
+<span class="hl-fn">SetPixel</span> img, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">120</span>, <span class="hl-num">80</span>, <span class="hl-num">40</span>)
+<span class="hl-fn">SetPixel</span> img, <span class="hl-num">1</span>, <span class="hl-num">0</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">200</span>, <span class="hl-num">160</span>, <span class="hl-num">100</span>)
+<span class="hl-kw">Dim</span> boards <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateTexture</span>(img)
+<span class="hl-fn">TextureRepeat</span> boards, <span class="hl-num">12</span>, <span class="hl-num">1</span>
+<span class="hl-kw">Dim</span> fence <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCube</span>()
+<span class="hl-fn">ScaleEntity</span> fence, <span class="hl-num">24</span>, <span class="hl-num">1</span>, <span class="hl-num">0.1</span>
+<span class="hl-fn">EntityTexture</span> fence, boards
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;fence &quot;</span> <span class="hl-op">&amp;</span> fence <span class="hl-op">&amp;</span> <span class="hl-str">&quot; shows texture &quot;</span> <span class="hl-op">&amp;</span> boards</code></pre>
+<pre class="wbm-output">fence 1 shows texture 1</pre>
+</figure>
+<figure class="wbm-example" data-example="reference-t-10" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.10</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A repeat must be above 0</span>
+<span class="hl-kw">Dim</span> img <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span class="hl-num">1</span>, <span class="hl-num">1</span>)
+<span class="hl-fn">SetPixel</span> img, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">255</span>, <span class="hl-num">255</span>)
+<span class="hl-kw">Dim</span> t <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateTexture</span>(img)
+<span class="hl-fn">TextureRepeat</span> t, <span class="hl-num">0</span>, <span class="hl-num">1</span></code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
+</figure>
+<h4 id="ref-texturerepeat--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-entitytexture" data-anchor="ref-entitytexture">EntityTexture</a> · <a class="wbm-xref" href="#ref-createtexture" data-anchor="ref-createtexture">CreateTexture</a> · <a class="wbm-xref" href="#cls-texture-repeat" data-anchor="cls-texture-repeat">Texture.Repeat</a> · <a class="wbm-xref" href="#3d-look" data-anchor="3d-look">3d-look</a></p>
+</section>
 <section class="wbm-entry" data-anchor="ref-then">
 <h2 id="ref-then">Then</h2>
 <p><em>Keyword</em></p>
@@ -162,8 +380,8 @@ puts the statements on the lines below <code>Then</code>. The single-line form p
 <li>Write <code>Then</code> on the same line as the condition. A line break before <code>Then</code> is a missing <code>Then</code>.</li>
 </ul>
 <h4 id="ref-then--example">Example</h4>
-<figure class="wbm-example" data-example="reference-t-5" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.5</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-t-11" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.11</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Then starts the code of both single-line and block Ifs</span>
 <span class="hl-kw">Dim</span> score <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">72</span>
 <span class="hl-kw">If</span> score <span class="hl-op">&gt;=</span> <span class="hl-num">50</span> <span class="hl-kw">Then</span> <span class="hl-kw">Print</span> <span class="hl-str">&quot;pass&quot;</span> <span class="hl-kw">Else</span> <span class="hl-kw">Print</span> <span class="hl-str">&quot;fail&quot;</span>
@@ -216,8 +434,8 @@ exception.</li>
 Basic .NET.</p>
 </aside>
 <h4 id="ref-throw--example">Example</h4>
-<figure class="wbm-example" data-example="reference-t-6" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.6</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-t-12" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.12</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A function throws when the amount is too large; the caller catches it</span>
 <span class="hl-kw">Function</span> Withdraw(balance <span class="hl-kw">As</span> <span class="hl-type">Integer</span>, amount <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
     <span class="hl-kw">If</span> amount <span class="hl-op">&gt;</span> balance <span class="hl-kw">Then</span> <span class="hl-kw">Throw</span> <span class="hl-kw">New</span> Exception(<span class="hl-str">&quot;not enough money&quot;</span>)
@@ -262,8 +480,8 @@ program waits with <a class="wbm-xref" href="#ref-sleep" data-anchor="ref-sleep"
 <li>The chapter <a class="wbm-xref" href="#time" data-anchor="time">time</a> explains the clock and the waiting functions.</li>
 </ul>
 <h4 id="ref-timer--example">Example</h4>
-<figure class="wbm-example" data-example="reference-t-7" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.7</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-t-13" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.13</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Timer tells the time in seconds; Sleep moves the clock forward</span>
 <span class="hl-kw">Dim</span> start <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-fn">Timer</span>
 <span class="hl-fn">Sleep</span> <span class="hl-num">500</span>
@@ -291,8 +509,8 @@ indexes 0 to 4. Chapter <a class="wbm-xref" href="#arrays" data-anchor="arrays">
 <li>A <code>Case</code> range includes both of its ends. <code>Case 70 To 99</code> matches the values 70 and 99, and every value between them.</li>
 </ul>
 <h4 id="ref-to--example">Example</h4>
-<figure class="wbm-example" data-example="reference-t-8" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.8</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-t-14" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.14</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' To joins the two ends of a range: in an array bound, in a loop and in Case</span>
 <span class="hl-kw">Dim</span> days(<span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">3</span>) <span class="hl-kw">As</span> <span class="hl-type">String</span>
 days(<span class="hl-num">1</span>) <span class="hl-op">=</span> <span class="hl-str">&quot;Mon&quot;</span>
@@ -343,8 +561,8 @@ is still on the screen.</li>
 <li>The chapter <a class="wbm-xref" href="#input-devices" data-anchor="input-devices">input-devices</a> shows the keyboard, mouse, gamepad and touch functions together.</li>
 </ul>
 <h4 id="ref-touchcount--example">Example</h4>
-<figure class="wbm-example" data-example="reference-t-9" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.9</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-t-15" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.15</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Report every touch on the screen; a headless run reports none</span>
 <span class="hl-kw">Dim</span> count <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">TouchCount</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;touches: &quot;</span> <span class="hl-op">&amp;</span> count
@@ -388,8 +606,8 @@ of it reads as the last pixel column of the screen. A screen 320 pixels wide has
 <li><a class="wbm-xref" href="#ref-touchy" data-anchor="ref-touchy">TouchY</a> gives the vertical position of the same touch.</li>
 </ul>
 <h4 id="ref-touchx--example">Example</h4>
-<figure class="wbm-example" data-example="reference-t-10" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.10</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-t-16" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.16</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Without a touch, and for a touch number that does not exist, the position is 0</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;x: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">TouchX</span>(<span class="hl-num">1</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, y: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">TouchY</span>(<span class="hl-num">1</span>)
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;touch 0 at: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">TouchX</span>(<span class="hl-num">0</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">TouchY</span>(<span class="hl-num">0</span>)</code></pre>
@@ -428,8 +646,8 @@ row of the screen. A screen 180 pixels high has the rows 0 to 179.</li>
 <li>Read <code>TouchX</code> and <code>TouchY</code> for the same <em>i</em> in the same frame, so that both values belong to the same touch.</li>
 </ul>
 <h4 id="ref-touchy--example">Example</h4>
-<figure class="wbm-example" data-example="reference-t-11" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.11</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-t-17" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.17</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Make a point from the first touch, which reads 0, 0 in a headless run</span>
 <span class="hl-kw">Dim</span> px <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">TouchX</span>(<span class="hl-num">1</span>)
 <span class="hl-kw">Dim</span> py <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">TouchY</span>(<span class="hl-num">1</span>)
@@ -438,6 +656,49 @@ row of the screen. A screen 180 pixels high has the rows 0 to 179.</li>
 </figure>
 <h4 id="ref-touchy--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-touchx" data-anchor="ref-touchx">TouchX</a> · <a class="wbm-xref" href="#ref-touchcount" data-anchor="ref-touchcount">TouchCount</a> · <a class="wbm-xref" href="#input-devices" data-anchor="input-devices">input-devices</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-translateentity">
+<h2 id="ref-translateentity">TranslateEntity</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · 3d</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>TranslateEntity entity As Integer, x As Double, y As Double, z As Double</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<p>Moves an entity along its parent's axes, whatever way the entity itself is turned.</p>
+<h4 id="ref-translateentity--parameters">Parameters</h4>
+<ul>
+<li><em>entity</em> — the handle of an entity.</li>
+<li><em>x</em>, <em>y</em>, <em>z</em> — the distances in metres along the parent's X, Y and Z axes, <code>Double</code> values. For an entity without
+a parent, these are the world axes.</li>
+</ul>
+<h4 id="ref-translateentity--errors">Errors</h4>
+<ul>
+<li>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when the entity does not exist.</li>
+</ul>
+<h4 id="ref-translateentity--remarks">Remarks</h4>
+<ul>
+<li>Use it for moves that do not depend on the facing, such as wind or a conveyor belt. <a class="wbm-xref" href="#ref-moveentity" data-anchor="ref-moveentity">MoveEntity</a> moves along the
+entity's own axes instead.</li>
+<li>On an entity with a dynamic or static body, the body jumps to the new place and wakes up. A kinematic body follows at
+the next <a class="wbm-xref" href="#ref-physicsstep" data-anchor="ref-physicsstep">PhysicsStep</a>.</li>
+<li>The interpreter and the Node model mode compute the move exactly as the browser does.</li>
+</ul>
+<h4 id="ref-translateentity--example">Example</h4>
+<figure class="wbm-example" data-example="reference-t-18" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.18</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Turned to a yaw of 90 degrees, TranslateEntity still moves along the world's -Z</span>
+<span class="hl-kw">Dim</span> tank <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreatePivot</span>()
+<span class="hl-fn">RotateEntity</span> tank, <span class="hl-num">0</span>, <span class="hl-num">90</span>, <span class="hl-num">0</span>
+<span class="hl-fn">TranslateEntity</span> tank, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-op">-</span><span class="hl-num">5</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;x &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">EntityX</span>(tank) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, z &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">EntityZ</span>(tank)</code></pre>
+<pre class="wbm-output">x 0, z -5</pre>
+</figure>
+<h4 id="ref-translateentity--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-moveentity" data-anchor="ref-moveentity">MoveEntity</a> · <a class="wbm-xref" href="#ref-positionentity" data-anchor="ref-positionentity">PositionEntity</a> · <a class="wbm-xref" href="#cls-entity-move" data-anchor="cls-entity-move">Entity.Move</a> · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-triangle">
 <h2 id="ref-triangle">Triangle</h2>
@@ -472,7 +733,7 @@ drawn as an outline when <em>filled</em> is <code>False</code>.</p>
 <li>The chapter <a class="wbm-xref" href="#drawing-commands" data-anchor="drawing-commands">drawing-commands</a> lists the drawing commands together.</li>
 </ul>
 <h4 id="ref-triangle--example">Example</h4>
-<figure class="wbm-example" data-example="reference-t-12" data-mode="graphics">
+<figure class="wbm-example" data-example="reference-t-19" data-mode="graphics">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A filled and an outlined triangle</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
 <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">16</span>, <span class="hl-num">24</span>, <span class="hl-num">48</span>)
@@ -514,8 +775,8 @@ drawn as an outline when <em>filled</em> is <code>False</code>.</p>
 <li>To remove one side only, use <a class="wbm-xref" href="#ref-ltrim" data-anchor="ref-ltrim">LTrim</a> for the leading spaces and <a class="wbm-xref" href="#ref-rtrim" data-anchor="ref-rtrim">RTrim</a> for the trailing spaces.</li>
 </ul>
 <h4 id="ref-trim--example">Example</h4>
-<figure class="wbm-example" data-example="reference-t-13" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.13</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-t-20" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.20</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Trim removes the spaces at both ends; LTrim and RTrim remove one side</span>
 <span class="hl-kw">Dim</span> padded <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;   Ada Lovelace   &quot;</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;[&quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Trim</span>(padded) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;]&quot;</span>
@@ -550,8 +811,8 @@ drawn as an outline when <em>filled</em> is <code>False</code>.</p>
 QBasic numbers: converted to a number, <code>True</code> is -1.</p>
 </aside>
 <h4 id="ref-true--example">Example</h4>
-<figure class="wbm-example" data-example="reference-t-14" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.14</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-t-21" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.21</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' True is -1 as a number; Xor gives True when exactly one side is True</span>
 <span class="hl-kw">Dim</span> ready <span class="hl-kw">As</span> <span class="hl-type">Boolean</span> <span class="hl-op">=</span> <span class="hl-kw">True</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;ready is &quot;</span> <span class="hl-op">&amp;</span> ready
@@ -622,8 +883,8 @@ outside. An error that nothing catches ends the program.</li>
 Visual Basic .NET.</p>
 </aside>
 <h4 id="ref-try--example">Example</h4>
-<figure class="wbm-example" data-example="reference-t-15" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.15</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-t-22" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.22</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The first Catch whose type matches handles each error</span>
 <span class="hl-kw">Function</span> Half(n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
     <span class="hl-kw">If</span> n <span class="hl-kw">Mod</span> <span class="hl-num">2</span> <span class="hl-op">&lt;&gt;</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span> <span class="hl-kw">Throw</span> <span class="hl-kw">New</span> Exception(<span class="hl-str">&quot;odd number &quot;</span> <span class="hl-op">&amp;</span> n)
@@ -683,8 +944,8 @@ not a class or interface value.</li>
 <p>QBasic has no classes and no <code>TryCast</code>. Visual Basic .NET has the same operator, and it works in the same way.</p>
 </aside>
 <h4 id="ref-trycast--example">Example</h4>
-<figure class="wbm-example" data-example="reference-t-16" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.16</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-t-23" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.23</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' TryCast gives a Dog reference, or Nothing when the object is not a Dog</span>
 <span class="hl-kw">Class</span> Animal
 <span class="hl-kw">End</span> <span class="hl-kw">Class</span>
@@ -704,6 +965,54 @@ other as Dog is Nothing: True</pre>
 </figure>
 <h4 id="ref-trycast--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-directcast" data-anchor="ref-directcast">DirectCast</a> · <a class="wbm-xref" href="#ref-ctype" data-anchor="ref-ctype">CType</a> · <a class="wbm-xref" href="#ref-typeof" data-anchor="ref-typeof">TypeOf</a> · <a class="wbm-xref" href="#classes" data-anchor="classes">classes</a> · <a class="wbm-xref" href="#interfaces" data-anchor="interfaces">interfaces</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-turnentity">
+<h2 id="ref-turnentity">TurnEntity</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · 3d</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>TurnEntity entity As Integer, pitch As Double, yaw As Double, roll As Double</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<p>Turns an entity by <em>pitch</em>, <em>yaw</em> and <em>roll</em> degrees from its current rotation, around its own axes.</p>
+<h4 id="ref-turnentity--parameters">Parameters</h4>
+<ul>
+<li><em>entity</em> — the handle of an entity.</li>
+<li><em>pitch</em>, <em>yaw</em>, <em>roll</em> — the turns in degrees around the entity's own X, Y and Z axes, <code>Double</code> values.</li>
+</ul>
+<h4 id="ref-turnentity--errors">Errors</h4>
+<ul>
+<li>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when the entity does not exist.</li>
+</ul>
+<h4 id="ref-turnentity--remarks">Remarks</h4>
+<ul>
+<li>The turns add to the current rotation. <a class="wbm-xref" href="#ref-rotateentity" data-anchor="ref-rotateentity">RotateEntity</a> sets the rotation instead.</li>
+<li>The axes are the entity's own, so they lean with the entity. A tipped entity that turns around its own Y axis also
+rolls, as the second line of the example shows.</li>
+<li>For a smooth turn, use <a class="wbm-xref" href="#ref-deltatime" data-anchor="ref-deltatime">DeltaTime</a>: <code>TurnEntity e, 0, 90 * DeltaTime(), 0</code> turns 90 degrees per second.</li>
+<li>Afterwards, <a class="wbm-xref" href="#ref-entitypitch" data-anchor="ref-entitypitch">EntityPitch</a> gives -90 to 90, and <a class="wbm-xref" href="#ref-entityyaw" data-anchor="ref-entityyaw">EntityYaw</a> and <a class="wbm-xref" href="#ref-entityroll" data-anchor="ref-entityroll">EntityRoll</a> give -180 to 180.</li>
+<li>The interpreter and the Node model mode compute rotations exactly as the browser does.</li>
+</ul>
+<h4 id="ref-turnentity--example">Example</h4>
+<figure class="wbm-example" data-example="reference-t-24" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.24</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Turns happen around the entity's own axes</span>
+<span class="hl-kw">Dim</span> drone <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreatePivot</span>()
+<span class="hl-fn">RotateEntity</span> drone, <span class="hl-num">0</span>, <span class="hl-num">90</span>, <span class="hl-num">0</span>
+<span class="hl-fn">TurnEntity</span> drone, <span class="hl-num">30</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;pitch &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CLng</span>(<span class="hl-fn">EntityPitch</span>(drone)) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, yaw &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CLng</span>(<span class="hl-fn">EntityYaw</span>(drone)) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, roll &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CLng</span>(<span class="hl-fn">EntityRoll</span>(drone))
+<span class="hl-kw">Dim</span> probe <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreatePivot</span>()
+<span class="hl-fn">RotateEntity</span> probe, <span class="hl-num">30</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>
+<span class="hl-fn">TurnEntity</span> probe, <span class="hl-num">0</span>, <span class="hl-num">90</span>, <span class="hl-num">0</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;pitch &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CLng</span>(<span class="hl-fn">EntityPitch</span>(probe)) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, yaw &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CLng</span>(<span class="hl-fn">EntityYaw</span>(probe)) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, roll &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CLng</span>(<span class="hl-fn">EntityRoll</span>(probe))</code></pre>
+<pre class="wbm-output">pitch 30, yaw 90, roll 0
+pitch 0, yaw 90, roll 30</pre>
+</figure>
+<h4 id="ref-turnentity--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-rotateentity" data-anchor="ref-rotateentity">RotateEntity</a> · <a class="wbm-xref" href="#ref-moveentity" data-anchor="ref-moveentity">MoveEntity</a> · <a class="wbm-xref" href="#cls-entity-turn" data-anchor="cls-entity-turn">Entity.Turn</a> · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-type">
 <h2 id="ref-type">Type … End Type</h2>
@@ -751,8 +1060,8 @@ The chapter <a class="wbm-xref" href="#classes" data-anchor="classes">classes</a
 operators. Visual Basic .NET calls the same idea a <code>Structure</code>.</p>
 </aside>
 <h4 id="ref-type--example">Example</h4>
-<figure class="wbm-example" data-example="reference-t-17" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.17</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-t-25" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.25</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A Type groups fields into one value; copying a Type copies every field</span>
 <span class="hl-kw">Type</span> Cell
     row <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
@@ -814,8 +1123,8 @@ and then the <code>Boolean</code>.</li>
 <p>QBasic has no classes, so it has no <code>TypeOf</code>. Visual Basic .NET has <code>TypeOf … Is</code> with the same meaning.</p>
 </aside>
 <h4 id="ref-typeof--example">Example</h4>
-<figure class="wbm-example" data-example="reference-t-18" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.18</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-t-26" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.26</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' TypeOf tests the class of an object, including the classes it inherits from</span>
 <span class="hl-kw">Class</span> Vehicle
 <span class="hl-kw">End</span> <span class="hl-kw">Class</span>

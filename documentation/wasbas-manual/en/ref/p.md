@@ -1,13 +1,15 @@
 ---
 id: reference-p
 title: Paint to PSet
-summary: The entries from Paint to PSet, covering the QB graphics and music statements, sound, array resizing, the Print statement, class properties and the pixel command.
+summary: The entries from Paint to PSet, covering the QB graphics and music statements, sound, physics stepping, picking and projection results, two 3D transforms, array resizing, the Print statement, class properties and the pixel command.
 ---
 
 This part of the reference covers the entries whose names run from Paint to PSet. `Paint`, `Palette`, `Play`, `Point`
 and `PReset` belong to QB mode. `Print` has the most rules, so its
 entry lists the separators, the print zones and the number formats in full. `Preserve` is the option of `ReDim` that keeps
-values, and `Property` declares a member that reads and writes like a field.
+values, and `Property` declares a member that reads and writes like a field. `PhysicsGravity` and `PhysicsStep` drive
+the physics world, `PickedEntity`, `PickedX`, `PickedY` and `PickedZ` read the last pick, `PointEntity` and
+`PositionEntity` place 3D entities, and `ProjectedX` and `ProjectedY` read the last projection.
 
 ## Paint {#ref-paint}
 
@@ -86,6 +88,220 @@ NEXT i%
 
 #### See also
 [[Screen]] · [[Paint]] · [[differences]]
+
+## PhysicsGravity {#ref-physicsgravity}
+
+{{signatures PhysicsGravity}}
+
+Sets the gravity of the physics world, in metres per second squared along the world axes.
+
+#### Parameters
+- *x*, *y*, *z* — the pull of gravity, `Double` values. Gravity starts at 0, -9.81, 0, the gravity of the Earth.
+
+#### Remarks
+- Gravity pulls every dynamic body, whatever its mass. Static and kinematic bodies do not fall.
+- A change wakes every dynamic body, so sleeping bodies start to fall in the new direction.
+- 0, 0, 0 gives a world without weight, as in space.
+- The interpreter and the Node model mode keep no simulation, so gravity has no effect there.
+
+#### Example
+```basic
+' Moon gravity: the rock falls about six times slower than on the Earth
+PhysicsGravity 0, -1.62, 0
+Dim rock As Integer = CreateSphere()
+PositionEntity rock, 0, 10, 0
+AddBody rock, "dynamic", "sphere"
+Print "rock " & rock & " falls slowly"
+```
+```output
+rock 1 falls slowly
+```
+
+#### See also
+[[PhysicsStep]] · [[AddBody]] · [[physics]]
+
+## PhysicsStep {#ref-physicsstep}
+
+{{signatures PhysicsStep}}
+
+Moves the physics world on by *dt* seconds.
+
+#### Parameters
+- *dt* — the time in seconds, a `Double`. The default -1 uses [[DeltaTime]], the length of the last frame. Any
+  negative value does the same.
+
+#### Remarks
+- The engine works in fixed steps of 1/60 second. It runs as many steps as *dt* holds, at most 5 per call, and keeps
+  the rest for the next call. A rest of more than one step after 5 steps is dropped, so a long pause does not make the
+  world race.
+- After the steps, each dynamic body's place and turn are copied to its entity. Kinematic bodies follow their entities
+  during the steps.
+- Each `PhysicsStep` starts a new list of contacts. [[CollisionCount]] then gives the contacts that started during
+  this call.
+- Call it once per frame, before [[RenderWorld]]. A smaller *dt*, such as `DeltaTime() / 4`, gives slow motion.
+- The interpreter and the Node model mode keep no simulation, so `PhysicsStep` does nothing there.
+
+#### Example
+```basic no-run
+' Slow motion: the world moves at a quarter of the real speed
+Dim cam As Integer = CreateCamera()
+PositionEntity cam, 0, 3, 8
+LookAt cam, 0, 1, 0
+Dim sun As Integer = CreateLight("directional")
+RotateEntity sun, -50, 30, 0
+Dim floor As Integer = CreatePlane()
+ScaleEntity floor, 20, 1, 20
+AddBody floor, "static", "box"
+Dim ball As Integer = CreateSphere()
+PositionEntity ball, 0, 6, 0
+AddBody ball, "dynamic", "sphere"
+BodyMaterial ball, 0.5, 0.8
+Do
+    PhysicsStep DeltaTime() / 4
+    RenderWorld
+    Flip
+Loop
+```
+
+```basic
+' One step of 1/60 second: the crate is still in the air, so no contact started
+Dim floor As Integer = CreateCube()
+ScaleEntity floor, 10, 0.2, 10
+AddBody floor, "static", "box"
+Dim crate As Integer = CreateCube()
+PositionEntity crate, 0, 4, 0
+AddBody crate, "dynamic", "box"
+PhysicsStep 1 / 60
+Print "contacts after one step: " & CollisionCount()
+```
+```output
+contacts after one step: 0
+```
+
+#### See also
+[[PhysicsGravity]] · [[CollisionCount]] · [[AddBody]] · [[physics]]
+
+## PickedEntity {#ref-pickedentity}
+
+{{signatures PickedEntity}}
+
+Returns the entity that the last [[CameraPick]] hit, or 0.
+
+#### Returns
+An `Integer` handle. It is 0 when the last pick hit nothing, and before the first pick.
+
+#### Remarks
+- It repeats the result of `CameraPick`, so the pick can run in one place of the program and be read in another.
+- Each `CameraPick` replaces the result, also when it hits nothing.
+- The interpreter and the Node model mode never pick, so `PickedEntity` is always 0 there.
+
+#### Example
+```basic
+' The camera looks into an empty world, so the pick misses
+Dim cam As Integer = CreateCamera()
+Dim hit As Integer = CameraPick(cam, 320, 180)
+Print "hit " & hit & ", picked " & PickedEntity()
+```
+```output
+hit 0, picked 0
+```
+
+#### See also
+[[CameraPick]] · [[PickedX]] · [[EntityPickable]] · [[physics]]
+
+## PickedX {#ref-pickedx}
+
+{{signatures PickedX}}
+
+Returns the world x coordinate of the point that the last [[CameraPick]] hit.
+
+#### Returns
+A `Double` in metres. It is 0 when the last pick hit nothing, and before the first pick.
+
+#### Remarks
+- The point lies on the surface of the entity that was hit. [[PickedY]] and [[PickedZ]] give the other coordinates.
+- Use the point to place something where the player clicked, such as a marker on the ground.
+- The interpreter and the Node model mode never pick, so the value is always 0 there.
+
+#### Example
+```basic no-run
+' A click on the ground places a marker at the point that was hit
+Dim cam As Integer = CreateCamera()
+PositionEntity cam, 0, 6, 8
+LookAt cam, 0, 0, 0
+Dim sun As Integer = CreateLight("directional")
+RotateEntity sun, -60, 30, 0
+Dim ground As Integer = CreatePlane()
+ScaleEntity ground, 20, 1, 20
+Dim marker As Integer = CreateCone()
+ScaleEntity marker, 0.3, 0.6, 0.3
+Do
+    If MouseHit(1) Then
+        If CameraPick(cam, MouseX(), MouseY()) = ground Then
+            PositionEntity marker, PickedX(), PickedY() + 0.3, PickedZ()
+        End If
+    End If
+    RenderWorld
+    Flip
+Loop
+```
+
+#### See also
+[[PickedY]] · [[PickedZ]] · [[PickedEntity]] · [[CameraPick]]
+
+## PickedY {#ref-pickedy}
+
+{{signatures PickedY}}
+
+Returns the world y coordinate of the point that the last [[CameraPick]] hit.
+
+#### Returns
+A `Double` in metres. It is 0 when the last pick hit nothing, and before the first pick.
+
+#### Remarks
+- On flat ground, `PickedY` is the height of the ground. Add half the height of an object to stand it on that point.
+- The interpreter and the Node model mode never pick, so the value is always 0 there.
+
+#### Example
+```basic
+' A pick that misses leaves the point at 0, 0, 0
+Dim cam As Integer = CreateCamera()
+Dim hit As Integer = CameraPick(cam, 100, 100)
+Print "hit " & hit & " at " & PickedX() & ", " & PickedY() & ", " & PickedZ()
+```
+```output
+hit 0 at 0, 0, 0
+```
+
+#### See also
+[[PickedX]] · [[PickedZ]] · [[CameraPick]]
+
+## PickedZ {#ref-pickedz}
+
+{{signatures PickedZ}}
+
+Returns the world z coordinate of the point that the last [[CameraPick]] hit.
+
+#### Returns
+A `Double` in metres. It is 0 when the last pick hit nothing, and before the first pick.
+
+#### Remarks
+- [[Camera3D.Pick]] runs `CameraPick` too, so `PickedZ` also reads its point.
+- The interpreter and the Node model mode never pick, so the value is always 0 there.
+
+#### Example
+```basic
+' Camera3D.Pick runs CameraPick; the empty world gives no hit
+Dim cam As New Camera3D(60)
+Dim hit As Integer = cam.Pick(320, 180)
+Print "hit " & hit & ", z " & PickedZ()
+```
+```output
+hit 0, z 0
+```
+
+#### See also
+[[PickedX]] · [[PickedY]] · [[CameraPick]]
 
 ## Play {#ref-play}
 
@@ -216,6 +432,92 @@ box 4, pixel 2, inside 0, outside -1
 
 #### See also
 [[PReset]] · [[Screen]]
+
+## PointEntity {#ref-pointentity}
+
+{{signatures PointEntity}}
+
+Turns an entity so that its front (-Z) faces another entity.
+
+#### Parameters
+- *entity* — the handle of the entity to turn.
+- *target* — the handle of the entity to face. Its position in the world counts, also when it has a parent.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when either entity does not exist.
+
+#### Remarks
+- It works for every kind of entity: cameras, lights, meshes and models alike. The entity stays upright, without roll.
+- `PointEntity` turns the entity once. To follow a moving target, call it in every frame, for example for a camera that
+  watches the player.
+- It is [[LookAt]] with the world position of *target*. Straight above or below, the yaw is not defined.
+- The interpreter and the Node model mode compute the rotation exactly as the browser does.
+
+#### Example
+```basic
+' A turret at the origin aims at a target 3 m to the right and 4 m up
+Dim turret As Integer = CreatePivot()
+Dim target As Integer = CreateCube()
+PositionEntity target, 3, 4, 0
+PointEntity turret, target
+Print "pitch " & CLng(EntityPitch(turret)) & ", yaw " & CLng(EntityYaw(turret)) & ", distance " & EntityDistance(turret, target)
+```
+```output
+pitch 53, yaw -90, distance 5
+```
+
+```basic runtime-error=5
+' The target was freed, so there is nothing to face
+Dim turret As Integer = CreatePivot()
+Dim target As Integer = CreateCube()
+FreeEntity target
+PointEntity turret, target
+```
+
+#### See also
+[[LookAt]] · [[Entity.PointAt]] · [[EntityDistance]] · [[3d-scenes]]
+
+## PositionEntity {#ref-positionentity}
+
+{{signatures PositionEntity}}
+
+Places an entity at *x*, *y*, *z* in its parent's space, or in the world when *global* is `True`.
+
+#### Parameters
+- *entity* — the handle of an entity.
+- *x*, *y*, *z* — the position in metres, `Double` values.
+- *global* — a `Boolean` that defaults to `False`. With `True`, *x*, *y* and *z* are world coordinates.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when the entity does not exist.
+
+#### Remarks
+- For an entity without a parent, both ways are the same: the world.
+- A child is placed relative to its parent, and it moves, turns and scales with the parent. [[EntityX]] with `True`
+  reads the world position back.
+- On an entity with a dynamic or static body, the body jumps to the new place and wakes up. A kinematic body follows at
+  the next [[PhysicsStep]].
+- The interpreter and the Node model mode compute positions exactly as the browser does.
+
+#### Example
+```basic
+' A wheel below a car: local positions follow the car, global ones are in the world
+Dim car As Integer = CreatePivot()
+PositionEntity car, 10, 0, 0
+Dim wheel As Integer = CreateCube()
+EntityParent wheel, car, False
+PositionEntity wheel, 1, 0, 0
+Print "local x " & EntityX(wheel) & ", world x " & EntityX(wheel, True)
+PositionEntity wheel, 4, 0, 0, True
+Print "local x " & EntityX(wheel) & ", world x " & EntityX(wheel, True)
+```
+```output
+local x 1, world x 11
+local x -6, world x 4
+```
+
+#### See also
+[[MoveEntity]] · [[TranslateEntity]] · [[EntityX]] · [[Entity.Position]] · [[3d-scenes]]
 
 ## Preserve {#ref-preserve}
 
@@ -494,6 +796,78 @@ PRINT USING "[\  \]"; "Basic"
 
 #### See also
 [[Str]] · [[Input]] · [[LineInput]] · [[Write]] · [[Open]] · [[WB2101]]
+
+## ProjectedX {#ref-projectedx}
+
+{{signatures ProjectedX}}
+
+Returns the screen x of the point that the last [[CameraProject]] projected, or -1 when the point was behind the camera.
+
+#### Returns
+A `Double`: the pixels from the left edge of the screen. It is 0 before the first `CameraProject`.
+
+#### Remarks
+- The value is not rounded. A point in front of the camera but outside its view gives a value outside the screen: below
+  0, or beyond the width.
+- A point behind the camera gives -1 for both `ProjectedX` and [[ProjectedY]]. Test this before you draw a label.
+- Draw the label after [[RenderWorld]], so that it shows on top of the 3D picture.
+- The interpreter and the Node model mode project nothing, so the values are 0 there.
+
+#### Example
+```basic no-run
+' A name tag floats above a turning crate
+Dim cam As Integer = CreateCamera()
+PositionEntity cam, 0, 1.5, 5
+LookAt cam, 0, 0, 0
+Dim sun As Integer = CreateLight("directional")
+RotateEntity sun, -45, 30, 0
+Dim crate As Integer = CreateCube()
+Do
+    TurnEntity crate, 0, 45 * DeltaTime(), 0
+    RenderWorld
+    CameraProject cam, 0, 1, 0
+    If ProjectedX() <> -1 Then DrawText ProjectedX() - 16, ProjectedY(), "crate", RGB(255, 255, 255)
+    Flip
+Loop
+```
+
+```basic
+' Before the first CameraProject, both values are 0
+Print "x " & ProjectedX() & ", y " & ProjectedY()
+```
+```output
+x 0, y 0
+```
+
+#### See also
+[[CameraProject]] · [[ProjectedY]] · [[DrawText]] · [[3d-scenes]]
+
+## ProjectedY {#ref-projectedy}
+
+{{signatures ProjectedY}}
+
+Returns the screen y of the point that the last [[CameraProject]] projected, or -1 when the point was behind the camera.
+
+#### Returns
+A `Double`: the pixels from the top edge of the screen. It is 0 before the first `CameraProject`.
+
+#### Remarks
+- Screen y grows downwards, so a point higher up in the world has a smaller `ProjectedY`.
+- The interpreter and the Node model mode project nothing, so the values are 0 there.
+
+#### Example
+```basic
+' A point 10 m in front of the camera is not behind it
+Dim cam As Integer = CreateCamera()
+CameraProject cam, 0, 2, -10
+If ProjectedY() = -1 Then Print "behind the camera" Else Print "in front of the camera"
+```
+```output
+in front of the camera
+```
+
+#### See also
+[[CameraProject]] · [[ProjectedX]] · [[3d-scenes]]
 
 ## Property {#ref-property}
 

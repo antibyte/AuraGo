@@ -1,12 +1,13 @@
 ---
 id: reference-v
-title: Val to Vec3
-summary: The builtin Val and the prelude types Vec2 and Vec3, with their members, operators and examples.
+title: Val to VertexColor
+summary: The builtin Val, the prelude types Vec2 and Vec3, and the builtins from VelocityX to VertexColor, with their members, operators and examples.
 ---
 
 This part of the reference covers the string function `Val` and the two vector types of the prelude, `Vec2` and `Vec3`.
 The vector types are available in every program without an import. Each member and each operator is described with an
-example.
+example. The physics functions `VelocityX`, `VelocityY` and `VelocityZ` and the 3D builtin `VertexColor` follow the
+vector types.
 
 ## Val {#ref-val}
 
@@ -603,7 +604,7 @@ The third part of the vector, a `Double`. It is a field, so a program reads it a
 
 #### Remarks
 - Assigning to `Z` changes only that part.
-- The `Z` part is the height in a three-dimensional game, when `X` and `Y` describe the ground.
+- In the 3D world of WasBas, `Y` is the height, and `X` and `Z` describe the ground. See [[3d-scenes]].
 
 #### Example
 ```basic
@@ -620,4 +621,170 @@ height after three steps: -2
 ```
 
 #### See also
+[[Vec3]] · [[Vec3.X]] · [[Vec3.Y]]
+
+## VelocityX {#ref-velocityx}
+
+{{signatures VelocityX}}
+
+Returns the velocity of a body along the world X axis, in metres per second.
+
+#### Parameters
+- *entity* — the handle of an entity with a body.
+
+#### Returns
+A `Double`.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when the entity does not exist or has no body.
+
+#### Remarks
+- In the browser, it is the engine's current velocity. [[SetVelocity]], pushes, gravity and contacts all change it. A
+  static body has 0.
+- The engine keeps about 7 significant digits.
+- The interpreter and the Node model mode return the value of the last `SetVelocity`, and 0 before it.
+
+#### Example
+```basic
+' Read back the speed of a puck along X
+Dim puck As Integer = CreateCylinder()
+ScaleEntity puck, 0.3, 0.05, 0.3
+AddBody puck, "dynamic", "cylinder", 0.2
+SetVelocity puck, 3.5, 0, 0
+Print "vx " & VelocityX(puck)
+```
+```output
+vx 3.5
+```
+
+#### See also
+[[VelocityY]] · [[VelocityZ]] · [[SetVelocity]] · [[Entity.VX]] · [[physics]]
+
+## VelocityY {#ref-velocityy}
+
+{{signatures VelocityY}}
+
+Returns the velocity of a body along the world Y axis, in metres per second. A negative value means it moves down.
+
+#### Parameters
+- *entity* — the handle of an entity with a body.
+
+#### Returns
+A `Double`.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when the entity does not exist or has no body.
+
+#### Remarks
+- A body that rests on the ground has a `VelocityY` near 0. Test it before you let a player jump again.
+- The interpreter and the Node model mode return the value of the last [[SetVelocity]], and 0 before it.
+
+#### Example
+```basic
+' A negative y velocity means the body is falling
+Dim player As Integer = CreateCube()
+PositionEntity player, 0, 5, 0
+AddBody player, "dynamic", "box", 70
+SetVelocity player, 0, -2, 0
+If VelocityY(player) < 0 Then Print "falling" Else Print "rising or resting"
+```
+```output
+falling
+```
+
+#### See also
+[[VelocityX]] · [[VelocityZ]] · [[BodySleeping]] · [[Entity.VY]]
+
+## VelocityZ {#ref-velocityz}
+
+{{signatures VelocityZ}}
+
+Returns the velocity of a body along the world Z axis, in metres per second. A negative value means it moves along -Z.
+
+#### Parameters
+- *entity* — the handle of an entity with a body.
+
+#### Returns
+A `Double`.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when the entity does not exist or has no body.
+
+#### Remarks
+- The interpreter and the Node model mode return the value of the last [[SetVelocity]], and 0 before it.
+
+#### Example
+```basic
+' A ball rolls away from the camera, along -Z
+Dim ball As Integer = CreateSphere()
+AddBody ball, "dynamic", "sphere"
+SetVelocity ball, 0, 0, -4
+Print "vz " & VelocityZ(ball)
+```
+```output
+vz -4
+```
+
+```basic runtime-error=5
+' A cube without a body has no velocity
+Dim cube As Integer = CreateCube()
+Print VelocityZ(cube)
+```
+
+#### See also
+[[VelocityX]] · [[VelocityY]] · [[Entity.VZ]]
+
+## VertexColor {#ref-vertexcolor}
+
+{{signatures VertexColor}}
+
+Sets the colour of one vertex of a mesh from [[CreateMesh]].
+
+#### Parameters
+- *mesh* — the handle of a mesh from `CreateMesh`.
+- *index* — the index of the vertex that [[AddVertex]] returned, from 0.
+- *color* — the colour, for example from [[RGB]].
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when *mesh* is not a live mesh from `CreateMesh`. A copy from
+  [[CopyEntity]] is a plain mesh and raises it too.
+- Runtime error [[rt9]] (Subscript out of range) when no vertex has that index.
+
+#### Remarks
+- New vertices are white. The colour blends smoothly across each triangle from corner to corner.
+- The vertex colour is multiplied by the colour of [[EntityColor]], which starts white, so it shows as it is.
+- The interpreter and the Node model mode check the values only.
+
+#### Example
+```basic
+' A square whose bottom corners are grass green and whose top corners are sky blue
+Dim card As Integer = CreateMesh()
+Dim a As Integer = AddVertex(card, -1, 0, 0)
+Dim b As Integer = AddVertex(card, 1, 0, 0)
+Dim c As Integer = AddVertex(card, 1, 2, 0)
+Dim d As Integer = AddVertex(card, -1, 2, 0)
+AddTriangle card, a, b, c
+AddTriangle card, a, c, d
+VertexColor card, a, RGB(60, 160, 60)
+VertexColor card, b, RGB(60, 160, 60)
+VertexColor card, c, RGB(120, 180, 255)
+VertexColor card, d, RGB(120, 180, 255)
+Print "4 corners, 2 triangles in mesh " & card
+```
+```output
+4 corners, 2 triangles in mesh 1
+```
+
+```basic runtime-error=9
+' The mesh has the vertices 0 to 2, so index 3 does not exist
+Dim tri As Integer = CreateMesh()
+Dim a As Integer = AddVertex(tri, 0, 0, 0)
+Dim b As Integer = AddVertex(tri, 1, 0, 0)
+Dim c As Integer = AddVertex(tri, 0, 1, 0)
+VertexColor tri, 3, RGB(255, 0, 0)
+```
+
+#### See also
+[[AddVertex]] · [[AddTriangle]] · [[CreateMesh]] · [[3d-scenes]]
+
 [[Vec3]] · [[Vec3.X]] · [[Vec3.Y]]

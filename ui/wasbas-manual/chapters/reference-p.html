@@ -1,9 +1,11 @@
 <article class="wbm-chapter" data-chapter="reference-p" data-part="reference">
-<header class="wbm-chapter-head"><p class="wbm-chapter-label">Reference P</p><h1 id="reference-p">Paint to PSet</h1><p class="wbm-chapter-summary">The entries from Paint to PSet, covering the QB graphics and music statements, sound, array resizing, the Print statement, class properties and the pixel command.</p></header>
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Reference P</p><h1 id="reference-p">Paint to PSet</h1><p class="wbm-chapter-summary">The entries from Paint to PSet, covering the QB graphics and music statements, sound, physics stepping, picking and projection results, two 3D transforms, array resizing, the Print statement, class properties and the pixel command.</p></header>
 <p>This part of the reference covers the entries whose names run from Paint to PSet. <code>Paint</code>, <code>Palette</code>, <code>Play</code>, <code>Point</code>
 and <code>PReset</code> belong to QB mode. <code>Print</code> has the most rules, so its
 entry lists the separators, the print zones and the number formats in full. <code>Preserve</code> is the option of <code>ReDim</code> that keeps
-values, and <code>Property</code> declares a member that reads and writes like a field.</p>
+values, and <code>Property</code> declares a member that reads and writes like a field. <code>PhysicsGravity</code> and <code>PhysicsStep</code> drive
+the physics world, <code>PickedEntity</code>, <code>PickedX</code>, <code>PickedY</code> and <code>PickedZ</code> read the last pick, <code>PointEntity</code> and
+<code>PositionEntity</code> place 3D entities, and <code>ProjectedX</code> and <code>ProjectedY</code> read the last projection.</p>
 <section class="wbm-entry" data-anchor="ref-paint">
 <h2 id="ref-paint">Paint</h2>
 <p><em>Statement</em></p>
@@ -80,6 +82,250 @@ still picture.</li>
 <h4 id="ref-palette--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-screen" data-anchor="ref-screen">Screen</a> · <a class="wbm-xref" href="#ref-paint" data-anchor="ref-paint">Paint</a> · <a class="wbm-xref" href="#differences" data-anchor="differences">differences</a></p>
 </section>
+<section class="wbm-entry" data-anchor="ref-physicsgravity">
+<h2 id="ref-physicsgravity">PhysicsGravity</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>PhysicsGravity x As Double, y As Double, z As Double</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<p>Sets the gravity of the physics world, in metres per second squared along the world axes.</p>
+<h4 id="ref-physicsgravity--parameters">Parameters</h4>
+<ul>
+<li><em>x</em>, <em>y</em>, <em>z</em> — the pull of gravity, <code>Double</code> values. Gravity starts at 0, -9.81, 0, the gravity of the Earth.</li>
+</ul>
+<h4 id="ref-physicsgravity--remarks">Remarks</h4>
+<ul>
+<li>Gravity pulls every dynamic body, whatever its mass. Static and kinematic bodies do not fall.</li>
+<li>A change wakes every dynamic body, so sleeping bodies start to fall in the new direction.</li>
+<li>0, 0, 0 gives a world without weight, as in space.</li>
+<li>The interpreter and the Node model mode keep no simulation, so gravity has no effect there.</li>
+</ul>
+<h4 id="ref-physicsgravity--example">Example</h4>
+<figure class="wbm-example" data-example="reference-p-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.3</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Moon gravity: the rock falls about six times slower than on the Earth</span>
+<span class="hl-fn">PhysicsGravity</span> <span class="hl-num">0</span>, <span class="hl-op">-</span><span class="hl-num">1.62</span>, <span class="hl-num">0</span>
+<span class="hl-kw">Dim</span> rock <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateSphere</span>()
+<span class="hl-fn">PositionEntity</span> rock, <span class="hl-num">0</span>, <span class="hl-num">10</span>, <span class="hl-num">0</span>
+<span class="hl-fn">AddBody</span> rock, <span class="hl-str">&quot;dynamic&quot;</span>, <span class="hl-str">&quot;sphere&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;rock &quot;</span> <span class="hl-op">&amp;</span> rock <span class="hl-op">&amp;</span> <span class="hl-str">&quot; falls slowly&quot;</span></code></pre>
+<pre class="wbm-output">rock 1 falls slowly</pre>
+</figure>
+<h4 id="ref-physicsgravity--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-physicsstep" data-anchor="ref-physicsstep">PhysicsStep</a> · <a class="wbm-xref" href="#ref-addbody" data-anchor="ref-addbody">AddBody</a> · <a class="wbm-xref" href="#physics" data-anchor="physics">physics</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-physicsstep">
+<h2 id="ref-physicsstep">PhysicsStep</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Physics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>PhysicsStep dt As Double = -1</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<p>Moves the physics world on by <em>dt</em> seconds.</p>
+<h4 id="ref-physicsstep--parameters">Parameters</h4>
+<ul>
+<li><em>dt</em> — the time in seconds, a <code>Double</code>. The default -1 uses <a class="wbm-xref" href="#ref-deltatime" data-anchor="ref-deltatime">DeltaTime</a>, the length of the last frame. Any
+negative value does the same.</li>
+</ul>
+<h4 id="ref-physicsstep--remarks">Remarks</h4>
+<ul>
+<li>The engine works in fixed steps of 1/60 second. It runs as many steps as <em>dt</em> holds, at most 5 per call, and keeps
+the rest for the next call. A rest of more than one step after 5 steps is dropped, so a long pause does not make the
+world race.</li>
+<li>After the steps, each dynamic body's place and turn are copied to its entity. Kinematic bodies follow their entities
+during the steps.</li>
+<li>Each <code>PhysicsStep</code> starts a new list of contacts. <a class="wbm-xref" href="#ref-collisioncount" data-anchor="ref-collisioncount">CollisionCount</a> then gives the contacts that started during
+this call.</li>
+<li>Call it once per frame, before <a class="wbm-xref" href="#ref-renderworld" data-anchor="ref-renderworld">RenderWorld</a>. A smaller <em>dt</em>, such as <code>DeltaTime() / 4</code>, gives slow motion.</li>
+<li>The interpreter and the Node model mode keep no simulation, so <code>PhysicsStep</code> does nothing there.</li>
+</ul>
+<h4 id="ref-physicsstep--example">Example</h4>
+<figure class="wbm-example" data-example="reference-p-4" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.4</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Slow motion: the world moves at a quarter of the real speed</span>
+<span class="hl-kw">Dim</span> cam <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCamera</span>()
+<span class="hl-fn">PositionEntity</span> cam, <span class="hl-num">0</span>, <span class="hl-num">3</span>, <span class="hl-num">8</span>
+<span class="hl-fn">LookAt</span> cam, <span class="hl-num">0</span>, <span class="hl-num">1</span>, <span class="hl-num">0</span>
+<span class="hl-kw">Dim</span> sun <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateLight</span>(<span class="hl-str">&quot;directional&quot;</span>)
+<span class="hl-fn">RotateEntity</span> sun, <span class="hl-op">-</span><span class="hl-num">50</span>, <span class="hl-num">30</span>, <span class="hl-num">0</span>
+<span class="hl-kw">Dim</span> floor <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreatePlane</span>()
+<span class="hl-fn">ScaleEntity</span> floor, <span class="hl-num">20</span>, <span class="hl-num">1</span>, <span class="hl-num">20</span>
+<span class="hl-fn">AddBody</span> floor, <span class="hl-str">&quot;static&quot;</span>, <span class="hl-str">&quot;box&quot;</span>
+<span class="hl-kw">Dim</span> ball <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateSphere</span>()
+<span class="hl-fn">PositionEntity</span> ball, <span class="hl-num">0</span>, <span class="hl-num">6</span>, <span class="hl-num">0</span>
+<span class="hl-fn">AddBody</span> ball, <span class="hl-str">&quot;dynamic&quot;</span>, <span class="hl-str">&quot;sphere&quot;</span>
+<span class="hl-fn">BodyMaterial</span> ball, <span class="hl-num">0.5</span>, <span class="hl-num">0.8</span>
+<span class="hl-kw">Do</span>
+    <span class="hl-fn">PhysicsStep</span> <span class="hl-fn">DeltaTime</span>() <span class="hl-op">/</span> <span class="hl-num">4</span>
+    <span class="hl-fn">RenderWorld</span>
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Loop</span></code></pre>
+</figure>
+<figure class="wbm-example" data-example="reference-p-5" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.5</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' One step of 1/60 second: the crate is still in the air, so no contact started</span>
+<span class="hl-kw">Dim</span> floor <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCube</span>()
+<span class="hl-fn">ScaleEntity</span> floor, <span class="hl-num">10</span>, <span class="hl-num">0.2</span>, <span class="hl-num">10</span>
+<span class="hl-fn">AddBody</span> floor, <span class="hl-str">&quot;static&quot;</span>, <span class="hl-str">&quot;box&quot;</span>
+<span class="hl-kw">Dim</span> crate <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCube</span>()
+<span class="hl-fn">PositionEntity</span> crate, <span class="hl-num">0</span>, <span class="hl-num">4</span>, <span class="hl-num">0</span>
+<span class="hl-fn">AddBody</span> crate, <span class="hl-str">&quot;dynamic&quot;</span>, <span class="hl-str">&quot;box&quot;</span>
+<span class="hl-fn">PhysicsStep</span> <span class="hl-num">1</span> <span class="hl-op">/</span> <span class="hl-num">60</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;contacts after one step: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CollisionCount</span>()</code></pre>
+<pre class="wbm-output">contacts after one step: 0</pre>
+</figure>
+<h4 id="ref-physicsstep--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-physicsgravity" data-anchor="ref-physicsgravity">PhysicsGravity</a> · <a class="wbm-xref" href="#ref-collisioncount" data-anchor="ref-collisioncount">CollisionCount</a> · <a class="wbm-xref" href="#ref-addbody" data-anchor="ref-addbody">AddBody</a> · <a class="wbm-xref" href="#physics" data-anchor="physics">physics</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-pickedentity">
+<h2 id="ref-pickedentity">PickedEntity</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · 3d</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>PickedEntity As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns the entity that the last <a class="wbm-xref" href="#ref-camerapick" data-anchor="ref-camerapick">CameraPick</a> hit, or 0.</p>
+<h4 id="ref-pickedentity--returns">Returns</h4>
+<p>An <code>Integer</code> handle. It is 0 when the last pick hit nothing, and before the first pick.</p>
+<h4 id="ref-pickedentity--remarks">Remarks</h4>
+<ul>
+<li>It repeats the result of <code>CameraPick</code>, so the pick can run in one place of the program and be read in another.</li>
+<li>Each <code>CameraPick</code> replaces the result, also when it hits nothing.</li>
+<li>The interpreter and the Node model mode never pick, so <code>PickedEntity</code> is always 0 there.</li>
+</ul>
+<h4 id="ref-pickedentity--example">Example</h4>
+<figure class="wbm-example" data-example="reference-p-6" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.6</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The camera looks into an empty world, so the pick misses</span>
+<span class="hl-kw">Dim</span> cam <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCamera</span>()
+<span class="hl-kw">Dim</span> hit <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CameraPick</span>(cam, <span class="hl-num">320</span>, <span class="hl-num">180</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;hit &quot;</span> <span class="hl-op">&amp;</span> hit <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, picked &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">PickedEntity</span>()</code></pre>
+<pre class="wbm-output">hit 0, picked 0</pre>
+</figure>
+<h4 id="ref-pickedentity--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-camerapick" data-anchor="ref-camerapick">CameraPick</a> · <a class="wbm-xref" href="#ref-pickedx" data-anchor="ref-pickedx">PickedX</a> · <a class="wbm-xref" href="#ref-entitypickable" data-anchor="ref-entitypickable">EntityPickable</a> · <a class="wbm-xref" href="#physics" data-anchor="physics">physics</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-pickedx">
+<h2 id="ref-pickedx">PickedX</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · 3d</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>PickedX As Double</code></td><td><code>Double</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns the world x coordinate of the point that the last <a class="wbm-xref" href="#ref-camerapick" data-anchor="ref-camerapick">CameraPick</a> hit.</p>
+<h4 id="ref-pickedx--returns">Returns</h4>
+<p>A <code>Double</code> in metres. It is 0 when the last pick hit nothing, and before the first pick.</p>
+<h4 id="ref-pickedx--remarks">Remarks</h4>
+<ul>
+<li>The point lies on the surface of the entity that was hit. <a class="wbm-xref" href="#ref-pickedy" data-anchor="ref-pickedy">PickedY</a> and <a class="wbm-xref" href="#ref-pickedz" data-anchor="ref-pickedz">PickedZ</a> give the other coordinates.</li>
+<li>Use the point to place something where the player clicked, such as a marker on the ground.</li>
+<li>The interpreter and the Node model mode never pick, so the value is always 0 there.</li>
+</ul>
+<h4 id="ref-pickedx--example">Example</h4>
+<figure class="wbm-example" data-example="reference-p-7" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.7</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A click on the ground places a marker at the point that was hit</span>
+<span class="hl-kw">Dim</span> cam <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCamera</span>()
+<span class="hl-fn">PositionEntity</span> cam, <span class="hl-num">0</span>, <span class="hl-num">6</span>, <span class="hl-num">8</span>
+<span class="hl-fn">LookAt</span> cam, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>
+<span class="hl-kw">Dim</span> sun <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateLight</span>(<span class="hl-str">&quot;directional&quot;</span>)
+<span class="hl-fn">RotateEntity</span> sun, <span class="hl-op">-</span><span class="hl-num">60</span>, <span class="hl-num">30</span>, <span class="hl-num">0</span>
+<span class="hl-kw">Dim</span> ground <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreatePlane</span>()
+<span class="hl-fn">ScaleEntity</span> ground, <span class="hl-num">20</span>, <span class="hl-num">1</span>, <span class="hl-num">20</span>
+<span class="hl-kw">Dim</span> marker <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCone</span>()
+<span class="hl-fn">ScaleEntity</span> marker, <span class="hl-num">0.3</span>, <span class="hl-num">0.6</span>, <span class="hl-num">0.3</span>
+<span class="hl-kw">Do</span>
+    <span class="hl-kw">If</span> <span class="hl-fn">MouseHit</span>(<span class="hl-num">1</span>) <span class="hl-kw">Then</span>
+        <span class="hl-kw">If</span> <span class="hl-fn">CameraPick</span>(cam, <span class="hl-fn">MouseX</span>(), <span class="hl-fn">MouseY</span>()) <span class="hl-op">=</span> ground <span class="hl-kw">Then</span>
+            <span class="hl-fn">PositionEntity</span> marker, <span class="hl-fn">PickedX</span>(), <span class="hl-fn">PickedY</span>() <span class="hl-op">+</span> <span class="hl-num">0.3</span>, <span class="hl-fn">PickedZ</span>()
+        <span class="hl-kw">End</span> <span class="hl-kw">If</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">If</span>
+    <span class="hl-fn">RenderWorld</span>
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Loop</span></code></pre>
+</figure>
+<h4 id="ref-pickedx--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-pickedy" data-anchor="ref-pickedy">PickedY</a> · <a class="wbm-xref" href="#ref-pickedz" data-anchor="ref-pickedz">PickedZ</a> · <a class="wbm-xref" href="#ref-pickedentity" data-anchor="ref-pickedentity">PickedEntity</a> · <a class="wbm-xref" href="#ref-camerapick" data-anchor="ref-camerapick">CameraPick</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-pickedy">
+<h2 id="ref-pickedy">PickedY</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · 3d</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>PickedY As Double</code></td><td><code>Double</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns the world y coordinate of the point that the last <a class="wbm-xref" href="#ref-camerapick" data-anchor="ref-camerapick">CameraPick</a> hit.</p>
+<h4 id="ref-pickedy--returns">Returns</h4>
+<p>A <code>Double</code> in metres. It is 0 when the last pick hit nothing, and before the first pick.</p>
+<h4 id="ref-pickedy--remarks">Remarks</h4>
+<ul>
+<li>On flat ground, <code>PickedY</code> is the height of the ground. Add half the height of an object to stand it on that point.</li>
+<li>The interpreter and the Node model mode never pick, so the value is always 0 there.</li>
+</ul>
+<h4 id="ref-pickedy--example">Example</h4>
+<figure class="wbm-example" data-example="reference-p-8" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.8</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A pick that misses leaves the point at 0, 0, 0</span>
+<span class="hl-kw">Dim</span> cam <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCamera</span>()
+<span class="hl-kw">Dim</span> hit <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CameraPick</span>(cam, <span class="hl-num">100</span>, <span class="hl-num">100</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;hit &quot;</span> <span class="hl-op">&amp;</span> hit <span class="hl-op">&amp;</span> <span class="hl-str">&quot; at &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">PickedX</span>() <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">PickedY</span>() <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">PickedZ</span>()</code></pre>
+<pre class="wbm-output">hit 0 at 0, 0, 0</pre>
+</figure>
+<h4 id="ref-pickedy--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-pickedx" data-anchor="ref-pickedx">PickedX</a> · <a class="wbm-xref" href="#ref-pickedz" data-anchor="ref-pickedz">PickedZ</a> · <a class="wbm-xref" href="#ref-camerapick" data-anchor="ref-camerapick">CameraPick</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-pickedz">
+<h2 id="ref-pickedz">PickedZ</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · 3d</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>PickedZ As Double</code></td><td><code>Double</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns the world z coordinate of the point that the last <a class="wbm-xref" href="#ref-camerapick" data-anchor="ref-camerapick">CameraPick</a> hit.</p>
+<h4 id="ref-pickedz--returns">Returns</h4>
+<p>A <code>Double</code> in metres. It is 0 when the last pick hit nothing, and before the first pick.</p>
+<h4 id="ref-pickedz--remarks">Remarks</h4>
+<ul>
+<li><a class="wbm-xref" href="#cls-camera3d-pick" data-anchor="cls-camera3d-pick">Camera3D.Pick</a> runs <code>CameraPick</code> too, so <code>PickedZ</code> also reads its point.</li>
+<li>The interpreter and the Node model mode never pick, so the value is always 0 there.</li>
+</ul>
+<h4 id="ref-pickedz--example">Example</h4>
+<figure class="wbm-example" data-example="reference-p-9" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.9</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Camera3D.Pick runs CameraPick; the empty world gives no hit</span>
+<span class="hl-kw">Dim</span> cam <span class="hl-kw">As</span> <span class="hl-kw">New</span> Camera3D(<span class="hl-num">60</span>)
+<span class="hl-kw">Dim</span> hit <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> cam.Pick(<span class="hl-num">320</span>, <span class="hl-num">180</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;hit &quot;</span> <span class="hl-op">&amp;</span> hit <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, z &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">PickedZ</span>()</code></pre>
+<pre class="wbm-output">hit 0, z 0</pre>
+</figure>
+<h4 id="ref-pickedz--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-pickedx" data-anchor="ref-pickedx">PickedX</a> · <a class="wbm-xref" href="#ref-pickedy" data-anchor="ref-pickedy">PickedY</a> · <a class="wbm-xref" href="#ref-camerapick" data-anchor="ref-camerapick">CameraPick</a></p>
+</section>
 <section class="wbm-entry" data-anchor="ref-play">
 <h2 id="ref-play">Play</h2>
 <p><em>Statement</em></p>
@@ -151,8 +397,8 @@ has no limit on the notes waiting in the background.</li>
 <li>An error that no <code>ON ERROR</code> handler traps is reported at a line of <code>@prelude/qbsound.bas</code>.</li>
 </ul>
 <h4 id="ref-play--example">Example</h4>
-<figure class="wbm-example" data-example="reference-p-3" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.3</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-p-10" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.10</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
 <span class="hl-com">' Three quarter notes at tempo 120 take 1.5 seconds; MB returns at once</span>
 t0 <span class="hl-op">=</span> <span class="hl-fn">TIMER</span>
@@ -201,8 +447,8 @@ runtime error 5 when it is used again.</li>
 <li>The audio is described at <a class="wbm-xref" href="#sound" data-anchor="sound">sound</a>.</li>
 </ul>
 <h4 id="ref-playsound--example">Example</h4>
-<figure class="wbm-example" data-example="reference-p-4" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.4</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-p-11" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.11</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A handle that was never loaded is not a live sound</span>
 <span class="hl-kw">Dim</span> snd <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">0</span>
 <span class="hl-fn">PlaySound</span> snd</code></pre>
@@ -229,8 +475,8 @@ screen.</p>
 <li>Compile error <a class="wbm-xref" href="#wb-4105" data-anchor="wb-4105">WB4105</a> for the form <code>POINT(n)</code> with one argument, which reads the graphics cursor in QBasic.</li>
 </ul>
 <h4 id="ref-point--example">Example</h4>
-<figure class="wbm-example" data-example="reference-p-5" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.5</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-p-12" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.12</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
 <span class="hl-com">' Draw, read the pixels back, then show the numbers on the text console</span>
 <span class="hl-fn">SCREEN</span> <span class="hl-num">13</span>
@@ -243,6 +489,107 @@ a% <span class="hl-op">=</span> <span class="hl-fn">POINT</span>(<span class="hl
 </figure>
 <h4 id="ref-point--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-preset" data-anchor="ref-preset">PReset</a> · <a class="wbm-xref" href="#ref-screen" data-anchor="ref-screen">Screen</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-pointentity">
+<h2 id="ref-pointentity">PointEntity</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · 3d</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>PointEntity entity As Integer, target As Integer</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<p>Turns an entity so that its front (-Z) faces another entity.</p>
+<h4 id="ref-pointentity--parameters">Parameters</h4>
+<ul>
+<li><em>entity</em> — the handle of the entity to turn.</li>
+<li><em>target</em> — the handle of the entity to face. Its position in the world counts, also when it has a parent.</li>
+</ul>
+<h4 id="ref-pointentity--errors">Errors</h4>
+<ul>
+<li>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when either entity does not exist.</li>
+</ul>
+<h4 id="ref-pointentity--remarks">Remarks</h4>
+<ul>
+<li>It works for every kind of entity: cameras, lights, meshes and models alike. The entity stays upright, without roll.</li>
+<li><code>PointEntity</code> turns the entity once. To follow a moving target, call it in every frame, for example for a camera that
+watches the player.</li>
+<li>It is <a class="wbm-xref" href="#ref-lookat" data-anchor="ref-lookat">LookAt</a> with the world position of <em>target</em>. Straight above or below, the yaw is not defined.</li>
+<li>The interpreter and the Node model mode compute the rotation exactly as the browser does.</li>
+</ul>
+<h4 id="ref-pointentity--example">Example</h4>
+<figure class="wbm-example" data-example="reference-p-13" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.13</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A turret at the origin aims at a target 3 m to the right and 4 m up</span>
+<span class="hl-kw">Dim</span> turret <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreatePivot</span>()
+<span class="hl-kw">Dim</span> target <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCube</span>()
+<span class="hl-fn">PositionEntity</span> target, <span class="hl-num">3</span>, <span class="hl-num">4</span>, <span class="hl-num">0</span>
+<span class="hl-fn">PointEntity</span> turret, target
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;pitch &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CLng</span>(<span class="hl-fn">EntityPitch</span>(turret)) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, yaw &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CLng</span>(<span class="hl-fn">EntityYaw</span>(turret)) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, distance &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">EntityDistance</span>(turret, target)</code></pre>
+<pre class="wbm-output">pitch 53, yaw -90, distance 5</pre>
+</figure>
+<figure class="wbm-example" data-example="reference-p-14" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.14</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The target was freed, so there is nothing to face</span>
+<span class="hl-kw">Dim</span> turret <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreatePivot</span>()
+<span class="hl-kw">Dim</span> target <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCube</span>()
+<span class="hl-fn">FreeEntity</span> target
+<span class="hl-fn">PointEntity</span> turret, target</code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
+</figure>
+<h4 id="ref-pointentity--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-lookat" data-anchor="ref-lookat">LookAt</a> · <a class="wbm-xref" href="#cls-entity-pointat" data-anchor="cls-entity-pointat">Entity.PointAt</a> · <a class="wbm-xref" href="#ref-entitydistance" data-anchor="ref-entitydistance">EntityDistance</a> · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-positionentity">
+<h2 id="ref-positionentity">PositionEntity</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · 3d</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>PositionEntity entity As Integer, x As Double, y As Double, z As Double, global As Boolean = False</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<p>Places an entity at <em>x</em>, <em>y</em>, <em>z</em> in its parent's space, or in the world when <em>global</em> is <code>True</code>.</p>
+<h4 id="ref-positionentity--parameters">Parameters</h4>
+<ul>
+<li><em>entity</em> — the handle of an entity.</li>
+<li><em>x</em>, <em>y</em>, <em>z</em> — the position in metres, <code>Double</code> values.</li>
+<li><em>global</em> — a <code>Boolean</code> that defaults to <code>False</code>. With <code>True</code>, <em>x</em>, <em>y</em> and <em>z</em> are world coordinates.</li>
+</ul>
+<h4 id="ref-positionentity--errors">Errors</h4>
+<ul>
+<li>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when the entity does not exist.</li>
+</ul>
+<h4 id="ref-positionentity--remarks">Remarks</h4>
+<ul>
+<li>For an entity without a parent, both ways are the same: the world.</li>
+<li>A child is placed relative to its parent, and it moves, turns and scales with the parent. <a class="wbm-xref" href="#ref-entityx" data-anchor="ref-entityx">EntityX</a> with <code>True</code>
+reads the world position back.</li>
+<li>On an entity with a dynamic or static body, the body jumps to the new place and wakes up. A kinematic body follows at
+the next <a class="wbm-xref" href="#ref-physicsstep" data-anchor="ref-physicsstep">PhysicsStep</a>.</li>
+<li>The interpreter and the Node model mode compute positions exactly as the browser does.</li>
+</ul>
+<h4 id="ref-positionentity--example">Example</h4>
+<figure class="wbm-example" data-example="reference-p-15" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.15</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A wheel below a car: local positions follow the car, global ones are in the world</span>
+<span class="hl-kw">Dim</span> car <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreatePivot</span>()
+<span class="hl-fn">PositionEntity</span> car, <span class="hl-num">10</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>
+<span class="hl-kw">Dim</span> wheel <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCube</span>()
+<span class="hl-fn">EntityParent</span> wheel, car, <span class="hl-kw">False</span>
+<span class="hl-fn">PositionEntity</span> wheel, <span class="hl-num">1</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;local x &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">EntityX</span>(wheel) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, world x &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">EntityX</span>(wheel, <span class="hl-kw">True</span>)
+<span class="hl-fn">PositionEntity</span> wheel, <span class="hl-num">4</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-kw">True</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;local x &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">EntityX</span>(wheel) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, world x &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">EntityX</span>(wheel, <span class="hl-kw">True</span>)</code></pre>
+<pre class="wbm-output">local x 1, world x 11
+local x -6, world x 4</pre>
+</figure>
+<h4 id="ref-positionentity--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-moveentity" data-anchor="ref-moveentity">MoveEntity</a> · <a class="wbm-xref" href="#ref-translateentity" data-anchor="ref-translateentity">TranslateEntity</a> · <a class="wbm-xref" href="#ref-entityx" data-anchor="ref-entityx">EntityX</a> · <a class="wbm-xref" href="#cls-entity-position" data-anchor="cls-entity-position">Entity.Position</a> · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-preserve">
 <h2 id="ref-preserve">Preserve</h2>
@@ -267,8 +614,8 @@ still element 2.</li>
 <li><a class="wbm-xref" href="#ref-erase" data-anchor="ref-erase">erase</a> empties a dynamic array, and <a class="wbm-xref" href="#arrays" data-anchor="arrays">arrays</a> describes the array forms.</li>
 </ul>
 <h4 id="ref-preserve--example">Example</h4>
-<figure class="wbm-example" data-example="reference-p-6" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.6</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-p-16" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.16</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Preserve keeps the values that have an index in the new bounds</span>
 <span class="hl-kw">Dim</span> a() <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 <span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
@@ -289,8 +636,8 @@ still element 2.</li>
 <pre class="wbm-output"> 10 20 30 0 0
  20 30 0</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-p-7" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.7</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-p-17" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.17</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A two-dimensional array keeps its elements by index on both axes</span>
 <span class="hl-kw">Dim</span> m(,) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 <span class="hl-kw">Dim</span> r <span class="hl-kw">As</span> <span class="hl-type">Integer</span>, c <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
@@ -339,7 +686,7 @@ background colour.</li>
 screen in every frame. The QB demos of the examples gallery do that.</li>
 </ul>
 <h4 id="ref-preset--example">Example</h4>
-<figure class="wbm-example" data-example="reference-p-8" data-mode="graphics">
+<figure class="wbm-example" data-example="reference-p-18" data-mode="graphics">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A colour square drawn pixel by pixel</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
 <span class="hl-com">' Every pixel of a 64 by 64 square takes its colour from the SCREEN 13 palette; PRESET clears one</span>
@@ -420,8 +767,8 @@ A <code>Single</code> shows 7 digits and a <code>Double</code> 16, with no 0 bef
 </li>
 </ul>
 <h4 id="ref-print--example">Example</h4>
-<figure class="wbm-example" data-example="reference-p-9" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.9</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-p-19" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.19</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Separators: ; joins with no space, , moves to the next zone</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;a&quot;</span>, <span class="hl-str">&quot;b&quot;</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;x&quot;</span>; <span class="hl-num">1</span>; <span class="hl-str">&quot;y&quot;</span>
@@ -433,8 +780,8 @@ x 1y
 ab            cd
 sum            5</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-p-10" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.10</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-p-20" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.20</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Number and Boolean forms</span>
 <span class="hl-kw">Dim</span> x <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-op">-</span><span class="hl-num">3</span>
 <span class="hl-kw">Dim</span> y <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">1.5</span>
@@ -453,8 +800,8 @@ TrueFalse
  0.30000000000000004
  0.3333333333333333</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-p-11" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.11</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-p-21" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.21</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' ? is the same statement as Print; a trailing comma keeps the line open</span>
 ? <span class="hl-str">&quot;hello&quot;</span>
 ? <span class="hl-num">1</span> <span class="hl-op">+</span> <span class="hl-num">1</span>
@@ -464,8 +811,8 @@ TrueFalse
  2
 ab            c</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-p-12" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.12</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-p-22" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.22</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Zones 1 to 71 fit on one line; the zone at column 85 starts a new line</span>
 <span class="hl-kw">Print</span> <span class="hl-num">1</span>, <span class="hl-num">2</span>, <span class="hl-num">3</span>, <span class="hl-num">4</span>, <span class="hl-num">5</span>, <span class="hl-num">6</span>, <span class="hl-num">7</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;done&quot;</span></code></pre>
@@ -473,8 +820,8 @@ ab            c</pre>
  7
 done</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-p-13" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.13</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-p-23" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.23</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' An object has no text form that Print can write</span>
 <span class="hl-kw">Class</span> Box
     Public Size <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
@@ -483,8 +830,8 @@ done</pre>
 <span class="hl-kw">Print</span> b</code></pre>
 <p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2101" data-anchor="wb-2101">WB2101</a>.</p>
 </figure>
-<figure class="wbm-example" data-example="reference-p-14" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.14</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-p-24" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.24</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
 <span class="hl-com">' QB mode: numbers get a space on both sides; PRINT USING formats fields</span>
 <span class="hl-kw">PRINT</span> <span class="hl-num">1</span>; <span class="hl-num">2</span>; <span class="hl-str">&quot;|&quot;</span>
@@ -508,6 +855,86 @@ too.</li>
 </ul>
 <h4 id="ref-print--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-str" data-anchor="ref-str">Str</a> · <a class="wbm-xref" href="#ref-input" data-anchor="ref-input">Input</a> · <a class="wbm-xref" href="#ref-lineinput" data-anchor="ref-lineinput">LineInput</a> · <a class="wbm-xref" href="#ref-write" data-anchor="ref-write">Write</a> · <a class="wbm-xref" href="#ref-open" data-anchor="ref-open">Open</a> · <a class="wbm-xref" href="#wb-2101" data-anchor="wb-2101">WB2101</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-projectedx">
+<h2 id="ref-projectedx">ProjectedX</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · 3d</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>ProjectedX As Double</code></td><td><code>Double</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns the screen x of the point that the last <a class="wbm-xref" href="#ref-cameraproject" data-anchor="ref-cameraproject">CameraProject</a> projected, or -1 when the point was behind the camera.</p>
+<h4 id="ref-projectedx--returns">Returns</h4>
+<p>A <code>Double</code>: the pixels from the left edge of the screen. It is 0 before the first <code>CameraProject</code>.</p>
+<h4 id="ref-projectedx--remarks">Remarks</h4>
+<ul>
+<li>The value is not rounded. A point in front of the camera but outside its view gives a value outside the screen: below
+0, or beyond the width.</li>
+<li>A point behind the camera gives -1 for both <code>ProjectedX</code> and <a class="wbm-xref" href="#ref-projectedy" data-anchor="ref-projectedy">ProjectedY</a>. Test this before you draw a label.</li>
+<li>Draw the label after <a class="wbm-xref" href="#ref-renderworld" data-anchor="ref-renderworld">RenderWorld</a>, so that it shows on top of the 3D picture.</li>
+<li>The interpreter and the Node model mode project nothing, so the values are 0 there.</li>
+</ul>
+<h4 id="ref-projectedx--example">Example</h4>
+<figure class="wbm-example" data-example="reference-p-25" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.25</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A name tag floats above a turning crate</span>
+<span class="hl-kw">Dim</span> cam <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCamera</span>()
+<span class="hl-fn">PositionEntity</span> cam, <span class="hl-num">0</span>, <span class="hl-num">1.5</span>, <span class="hl-num">5</span>
+<span class="hl-fn">LookAt</span> cam, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>
+<span class="hl-kw">Dim</span> sun <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateLight</span>(<span class="hl-str">&quot;directional&quot;</span>)
+<span class="hl-fn">RotateEntity</span> sun, <span class="hl-op">-</span><span class="hl-num">45</span>, <span class="hl-num">30</span>, <span class="hl-num">0</span>
+<span class="hl-kw">Dim</span> crate <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCube</span>()
+<span class="hl-kw">Do</span>
+    <span class="hl-fn">TurnEntity</span> crate, <span class="hl-num">0</span>, <span class="hl-num">45</span> <span class="hl-op">*</span> <span class="hl-fn">DeltaTime</span>(), <span class="hl-num">0</span>
+    <span class="hl-fn">RenderWorld</span>
+    <span class="hl-fn">CameraProject</span> cam, <span class="hl-num">0</span>, <span class="hl-num">1</span>, <span class="hl-num">0</span>
+    <span class="hl-kw">If</span> <span class="hl-fn">ProjectedX</span>() <span class="hl-op">&lt;&gt;</span> <span class="hl-op">-</span><span class="hl-num">1</span> <span class="hl-kw">Then</span> <span class="hl-fn">DrawText</span> <span class="hl-fn">ProjectedX</span>() <span class="hl-op">-</span> <span class="hl-num">16</span>, <span class="hl-fn">ProjectedY</span>(), <span class="hl-str">&quot;crate&quot;</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">255</span>, <span class="hl-num">255</span>)
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Loop</span></code></pre>
+</figure>
+<figure class="wbm-example" data-example="reference-p-26" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.26</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Before the first CameraProject, both values are 0</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;x &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">ProjectedX</span>() <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, y &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">ProjectedY</span>()</code></pre>
+<pre class="wbm-output">x 0, y 0</pre>
+</figure>
+<h4 id="ref-projectedx--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-cameraproject" data-anchor="ref-cameraproject">CameraProject</a> · <a class="wbm-xref" href="#ref-projectedy" data-anchor="ref-projectedy">ProjectedY</a> · <a class="wbm-xref" href="#ref-drawtext" data-anchor="ref-drawtext">DrawText</a> · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-projectedy">
+<h2 id="ref-projectedy">ProjectedY</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · 3d</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>ProjectedY As Double</code></td><td><code>Double</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns the screen y of the point that the last <a class="wbm-xref" href="#ref-cameraproject" data-anchor="ref-cameraproject">CameraProject</a> projected, or -1 when the point was behind the camera.</p>
+<h4 id="ref-projectedy--returns">Returns</h4>
+<p>A <code>Double</code>: the pixels from the top edge of the screen. It is 0 before the first <code>CameraProject</code>.</p>
+<h4 id="ref-projectedy--remarks">Remarks</h4>
+<ul>
+<li>Screen y grows downwards, so a point higher up in the world has a smaller <code>ProjectedY</code>.</li>
+<li>The interpreter and the Node model mode project nothing, so the values are 0 there.</li>
+</ul>
+<h4 id="ref-projectedy--example">Example</h4>
+<figure class="wbm-example" data-example="reference-p-27" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.27</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A point 10 m in front of the camera is not behind it</span>
+<span class="hl-kw">Dim</span> cam <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCamera</span>()
+<span class="hl-fn">CameraProject</span> cam, <span class="hl-num">0</span>, <span class="hl-num">2</span>, <span class="hl-op">-</span><span class="hl-num">10</span>
+<span class="hl-kw">If</span> <span class="hl-fn">ProjectedY</span>() <span class="hl-op">=</span> <span class="hl-op">-</span><span class="hl-num">1</span> <span class="hl-kw">Then</span> <span class="hl-kw">Print</span> <span class="hl-str">&quot;behind the camera&quot;</span> <span class="hl-kw">Else</span> <span class="hl-kw">Print</span> <span class="hl-str">&quot;in front of the camera&quot;</span></code></pre>
+<pre class="wbm-output">in front of the camera</pre>
+</figure>
+<h4 id="ref-projectedy--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-cameraproject" data-anchor="ref-cameraproject">CameraProject</a> · <a class="wbm-xref" href="#ref-projectedx" data-anchor="ref-projectedx">ProjectedX</a> · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-property">
 <h2 id="ref-property">Property</h2>
@@ -543,8 +970,8 @@ is WB2214, and a <code>Default</code> property without parameters is WB2214 too.
 <li><a class="wbm-xref" href="#classes" data-anchor="classes">classes</a> describes class members, and <a class="wbm-xref" href="#cls-map" data-anchor="cls-map">Map</a> uses <code>Default Property Item</code> for its <code>name(key)</code> form.</li>
 </ul>
 <h4 id="ref-property--example">Example</h4>
-<figure class="wbm-example" data-example="reference-p-15" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.15</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-p-28" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.28</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A full property converts on the way in and out; a ReadOnly one only reads</span>
 <span class="hl-kw">Class</span> Thermo
     Private m_c <span class="hl-kw">As</span> <span class="hl-type">Double</span>
@@ -567,8 +994,8 @@ t.Celsius <span class="hl-op">=</span> <span class="hl-num">0</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;Kelvin: &quot;</span> <span class="hl-op">&amp;</span> t.Kelvin</code></pre>
 <pre class="wbm-output">Kelvin: 273.15</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-p-16" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.16</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-p-29" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.29</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' ReadOnly forbids a Set accessor</span>
 <span class="hl-kw">Class</span> Thermo
     Private m_c <span class="hl-kw">As</span> <span class="hl-type">Double</span>
@@ -615,8 +1042,8 @@ whole number is accepted.</li>
 <li>In QB mode, <code>PSET (x, y), c</code> takes a palette index of a <code>SCREEN</code> mode. See <a class="wbm-xref" href="#ref-preset" data-anchor="ref-preset">PReset</a>.</li>
 </ul>
 <h4 id="ref-pset--example">Example</h4>
-<figure class="wbm-example" data-example="reference-p-17" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.17</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-p-30" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.30</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' One red pixel, then a line of text to show the program went on</span>
 <span class="hl-fn">PSet</span> <span class="hl-num">10</span>, <span class="hl-num">20</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>)
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;pixel set&quot;</span></code></pre>

@@ -153,7 +153,7 @@ SetVelocity <var>entity</var>, <var>x</var>, <var>y</var>, <var>z</var>
 <var>asleep</var> = BodySleeping(<var>entity</var>)</pre>
 <p><code>ApplyImpulse</code> gives a dynamic body a push at its middle, in newton seconds along the world axes. A push of 1 changes
 the speed of a 1 kilogram body by 1 metre per second. <code>SetVelocity</code> sets the speed directly, in metres per second.
-Both wake the body, and both work only on dynamic bodies. VelocityX, VelocityY and VelocityZ read the
+Both wake the body, and both work only on dynamic bodies. <a class="wbm-xref" href="#ref-velocityx" data-anchor="ref-velocityx">VelocityX</a>, <a class="wbm-xref" href="#ref-velocityy" data-anchor="ref-velocityy">VelocityY</a> and <a class="wbm-xref" href="#ref-velocityz" data-anchor="ref-velocityz">VelocityZ</a> read the
 speed. A body that has not moved for a while falls asleep and costs no time until something touches it.
 <code>BodySleeping</code> tells whether it sleeps. A static body always sleeps. Each of these commands raises runtime error 5 for
 an entity without a body.</p>
@@ -207,8 +207,8 @@ EntityPickable <var>entity</var>, <var>on</var></pre>
 <p><code>CameraPick</code> looks from the camera through the screen pixel (<em>x</em>, <em>y</em>) and returns the nearest entity it sees there,
 or 0. It sees the same picture that <code>RenderWorld</code> draws from that camera. Only visible shapes can be picked. Emitters
 and point clouds never can. When the shape is a part without its own handle, such as a part of a model, the result is
-the nearest entity above it that has a handle. PickedEntity repeats the result. PickedX, PickedY and
-PickedZ give the point that was hit, in world space. <code>EntityPickable entity, False</code> makes an entity and its parts
+the nearest entity above it that has a handle. <a class="wbm-xref" href="#ref-pickedentity" data-anchor="ref-pickedentity">PickedEntity</a> repeats the result. <a class="wbm-xref" href="#ref-pickedx" data-anchor="ref-pickedx">PickedX</a>, <a class="wbm-xref" href="#ref-pickedy" data-anchor="ref-pickedy">PickedY</a> and
+<a class="wbm-xref" href="#ref-pickedz" data-anchor="ref-pickedz">PickedZ</a> give the point that was hit, in world space. <code>EntityPickable entity, False</code> makes an entity and its parts
 unpickable, down to the next entity below it that has its own handle.</p>
 <figure class="wbm-example" data-example="physics-5" data-mode="no-run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Clicking boxes away</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>

@@ -1,12 +1,12 @@
 ---
 id: reference-w
 title: Wait to Write
-summary: The QB frame sync Wait, the While loop, its closing keyword Wend, the Width statement and the QB statement Write, with their forms, rules and examples.
+summary: The QB frame sync Wait, the While loop, its closing keyword Wend, the Width statement, the 3D world settings from WorldBloom to WorldSun and the QB statement Write, with their forms, rules and examples.
 ---
 
 This part of the reference covers the frame sync `Wait` of QB mode, the `While … Wend` loop with its closing keyword `Wend`, the `Width` statement that
-sets the size of the text screen, and the `Write` statement of QB mode. Each entry gives the form, the rules and an
-example.
+sets the size of the text screen, the settings of the 3D world from `WorldBloom` to `WorldSun`, and the `Write`
+statement of QB mode. Each entry gives the form, the rules and an example.
 
 ## Wait {#ref-wait}
 
@@ -186,6 +186,358 @@ before
 
 #### See also
 [[Cls]] · [[Print]] · [[Locate]] · [[Color]] · [[screen]]
+
+## WorldBloom {#ref-worldbloom}
+
+{{signatures WorldBloom}}
+
+Makes the very bright parts of the picture glow into their surroundings.
+
+#### Parameters
+- *strength* — how strong the glow is, a `Double` of 0 or more. 0 switches bloom off, and 0.3 to 0.6 suits most
+  scenes.
+- *radius* — how far the glow spreads, from 0 to 1.
+- *threshold* — the brightness above which parts glow, 0 or more.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when *strength* or *threshold* is below 0, or *radius* is outside 0
+  to 1.
+
+#### Remarks
+- Bloom starts off.
+- Only the brightness above *threshold* glows, and each pixel adds at most 8 to the glow. So a sun disc gives a glow of
+  limited size.
+- Under [[WorldSun]], use a threshold of 1.5. With [[WorldSky]], or in a night scene, use 0.85 to 1.
+- An emissive surface glows when its intensity times the brightness of its colour is about 1 above the threshold.
+  White needs an intensity of 2.5 or more at a threshold of 1.5. See [[EntityEmissive]].
+- Particles are never brighter than their colour, so they glow only with a threshold below 1.
+- The threshold applies before [[WorldExposure]], so the exposure does not change what glows.
+- Bloom needs half-float render targets. On a device without them, the picture has no bloom.
+- The interpreter and the Node model mode check the values only.
+
+#### Example
+```basic
+' A night scene: a dark sky, a low threshold and a glowing lamp
+WorldSky RGB(5, 8, 20), RGB(20, 25, 50), RGB(5, 5, 10)
+WorldBloom 0.6, 0.5, 0.9
+Dim lamp As Integer = CreateSphere()
+EntityEmissive lamp, RGB(255, 200, 120), 3
+Print "lamp " & lamp
+```
+```output
+lamp 1
+```
+
+```basic runtime-error=5
+' The radius runs from 0 to 1
+WorldBloom 0.5, 1.5, 1
+```
+
+#### See also
+[[EntityEmissive]] · [[WorldExposure]] · [[WorldSun]] · [[3d-look]]
+
+## WorldClearColor {#ref-worldclearcolor}
+
+{{signatures WorldClearColor}}
+
+Sets the background colour of the 3D world.
+
+#### Parameters
+- *color* — the colour, for example from [[RGB]].
+
+#### Remarks
+- The background starts black. It shows wherever no shape is drawn, as long as there is no sky. [[WorldSky]] and
+  [[WorldSun]] cover it.
+- With fog, use the fog colour as the background colour too, so that far things fade into it.
+- The interpreter and the Node model mode keep no world settings.
+
+#### Example
+```basic
+' Deep space: a dark blue background without a sky
+WorldClearColor RGB(5, 5, 20)
+Dim cam As Integer = CreateCamera()
+Print "space behind camera " & cam
+```
+```output
+space behind camera 1
+```
+
+#### See also
+[[WorldFog]] · [[WorldSky]] · [[3d-look]]
+
+## WorldEnvironment {#ref-worldenvironment}
+
+{{signatures WorldEnvironment}}
+
+Sets how strongly the sky lights the world.
+
+#### Parameters
+- *intensity* — the strength of the sky light, a `Double` of 0 or more. It starts at 1.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when *intensity* is below 0.
+
+#### Remarks
+- Only a sky from [[WorldSky]] or [[WorldSun]] lights the world. Without a sky, only the lights do.
+- Metal surfaces mirror the sky, and other surfaces pick up its colour. 0 switches the sky light off, and the sky
+  stays visible.
+- The sky light needs half-float render targets. On a device without them, the sky does not light the world.
+- The interpreter and the Node model mode check the value only.
+
+#### Example
+```basic
+' A bright sky that lights the scene only half as strongly
+WorldSky RGB(90, 140, 220), RGB(200, 210, 230), RGB(80, 70, 60)
+WorldEnvironment 0.5
+Print "sky light at half strength"
+```
+```output
+sky light at half strength
+```
+
+```basic runtime-error=5
+' The strength cannot be negative
+WorldEnvironment -1
+```
+
+#### See also
+[[WorldSky]] · [[WorldSun]] · [[EntityPBR]] · [[3d-look]]
+
+## WorldExposure {#ref-worldexposure}
+
+{{signatures WorldExposure}}
+
+Sets the exposure of the tone mapping, which makes the whole picture brighter or darker.
+
+#### Parameters
+- *exposure* — a `Double` above 0. It starts at 1.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when *exposure* is not above 0.
+
+#### Remarks
+- WasBas turns the light of the scene into screen colours with ACES filmic tone mapping. The exposure multiplies the
+  light first: 2 makes the picture about one camera stop brighter, and 0.5 one stop darker.
+- Keep 1 with [[WorldSun]] and a directional light of intensity 2.5 to 4.
+- The interpreter and the Node model mode check the value only.
+
+#### Example
+```basic
+' A moonlit scene, one stop brighter than normal
+WorldExposure 2
+Dim moon As Integer = CreateLight("directional", RGB(180, 200, 255), 0.5)
+RotateEntity moon, -60, 40, 0
+Print "exposure 2 for light " & moon
+```
+```output
+exposure 2 for light 1
+```
+
+```basic runtime-error=5
+' An exposure of 0 would make everything black
+WorldExposure 0
+```
+
+#### See also
+[[WorldBloom]] · [[WorldSun]] · [[3d-look]]
+
+## WorldFog {#ref-worldfog}
+
+{{signatures WorldFog}}
+
+Fades the world into a colour between *near* and *far* metres from the camera.
+
+#### Parameters
+- *color* — the colour of the fog.
+- *near* — the distance in metres where the fog starts, 0 or more.
+- *far* — the distance in metres where everything is fog. It must be above *near*. 0 switches the fog off.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when *near* is below 0, or *far* is above 0 but not above *near*.
+
+#### Remarks
+- `WorldFog` and [[WorldFogDensity]] replace each other. The world has one fog at most.
+- The fog covers shapes, not the sky of [[WorldSky]] or [[WorldSun]]. Use the background colour of
+  [[WorldClearColor]] or the horizon colour of the sky as the fog colour.
+- Fog also hides how far the world reaches, so a smaller *far* lets [[CameraRange]] end earlier.
+- The interpreter and the Node model mode check the values only.
+
+#### Example
+```basic
+' A misty valley: clear up to 20 m, all grey at 80 m, with a matching background
+WorldClearColor RGB(170, 180, 190)
+WorldFog RGB(170, 180, 190), 20, 80
+Print "fog from 20 m to 80 m"
+```
+```output
+fog from 20 m to 80 m
+```
+
+```basic runtime-error=5
+' The far distance must be beyond the near one
+WorldFog RGB(170, 180, 190), 50, 10
+```
+
+#### See also
+[[WorldFogDensity]] · [[WorldClearColor]] · [[3d-look]]
+
+## WorldFogDensity {#ref-worldfogdensity}
+
+{{signatures WorldFogDensity}}
+
+Fades the world into a colour with fog that thickens steadily with the distance.
+
+#### Parameters
+- *color* — the colour of the fog.
+- *density* — how thick the fog is, a `Double` of 0 or more. 0 switches the fog off.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when *density* is below 0.
+
+#### Remarks
+- At a distance of 1 / *density* metres, about two thirds of what you see is fog. At twice that distance, almost
+  everything is fog. So a density of 0.04 hides most things beyond 50 m.
+- `WorldFogDensity` and [[WorldFog]] replace each other. The world has one fog at most.
+- The fog covers shapes, not the sky. Match the fog colour to the background or the horizon.
+- The interpreter and the Node model mode check the value only.
+
+#### Example
+```basic
+' Thick haze: about two thirds fog at 25 m, almost all at 50 m
+WorldClearColor RGB(200, 190, 170)
+WorldFogDensity RGB(200, 190, 170), 0.04
+Print "haze with density 0.04"
+```
+```output
+haze with density 0.04
+```
+
+```basic runtime-error=5
+' The density cannot be negative
+WorldFogDensity RGB(0, 0, 0), -0.1
+```
+
+#### See also
+[[WorldFog]] · [[WorldClearColor]] · [[3d-look]]
+
+## WorldShadows {#ref-worldshadows}
+
+{{signatures WorldShadows}}
+
+Turns shadows on or off for the whole world.
+
+#### Parameters
+- *on* — a `Boolean`: `True` turns shadows on.
+
+#### Remarks
+- Shadows start off. They need three things: `WorldShadows True`, a light with [[LightShadow]], and shapes that cast
+  and receive shadows. New shapes do both, and [[EntityShadow]] changes that.
+- A switch rebuilds every material of the scene, which takes a moment. Set it once at the start.
+- The argument is a `Boolean`, so write `True` or `False`. A number such as 1 is compile error [[WB2011]].
+- The interpreter and the Node model mode keep no world settings.
+
+#### Example
+```basic
+' Shadows on for the world, then a spot light that casts them
+WorldShadows True
+Dim lamp As Integer = CreateLight("spot", RGB(255, 240, 220), 60)
+PositionEntity lamp, 0, 5, 0
+RotateEntity lamp, -90, 0, 0
+LightShadow lamp, True, 1024, 10
+Print "shadows from lamp " & lamp
+```
+```output
+shadows from lamp 1
+```
+
+```basic error=WB2011
+' The argument is a Boolean, so 1 is not allowed
+WorldShadows 1
+```
+
+#### See also
+[[LightShadow]] · [[EntityShadow]] · [[3d-look]]
+
+## WorldSky {#ref-worldsky}
+
+{{signatures WorldSky}}
+
+Shows a gradient sky that runs from the *top* colour through the *horizon* colour to the *ground* colour.
+
+#### Parameters
+- *top* — the colour straight up.
+- *horizon* — the colour at the horizon.
+- *ground* — the colour below the horizon.
+
+#### Remarks
+- The sky surrounds the camera behind every shape, at any distance. Fog does not cover it.
+- `WorldSky` and [[WorldSun]] replace each other.
+- The sky lights the world too. [[WorldEnvironment]] sets how strongly.
+- With `WorldSky`, use a bloom threshold of 0.85 to 1 in [[WorldBloom]].
+- The interpreter and the Node model mode keep no world settings.
+
+#### Example
+```basic
+' A clear day: deep blue above, pale at the horizon, brown below
+WorldSky RGB(60, 110, 200), RGB(190, 210, 235), RGB(90, 75, 60)
+WorldBloom 0.4, 0.4, 0.9
+Print "day sky"
+```
+```output
+day sky
+```
+
+#### See also
+[[WorldSun]] · [[WorldEnvironment]] · [[WorldClearColor]] · [[3d-look]]
+
+## WorldSun {#ref-worldsun}
+
+{{signatures WorldSun}}
+
+Shows a physical sky with the sun at *elevation* and *azimuth* degrees.
+
+#### Parameters
+- *elevation* — the height of the sun above the horizon, in degrees. A negative value puts it below the horizon.
+- *azimuth* — the direction of the sun in degrees, clockwise from north (-Z) towards east (+X): 0 is north, 90 east,
+  180 south and 270 west.
+- *turbidity* — how hazy the air is, from 1 to 20. The default is 2.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when *turbidity* is outside 1 to 20.
+
+#### Remarks
+- `WorldSun` and [[WorldSky]] replace each other.
+- The sun sky lights the world softly, but the sun casts no light of its own. Pair it with a directional light of
+  `RGB(255, 236, 210)` at intensity 3, turned by `RotateEntity light, -elevation, 180 - azimuth, 0`. Intensities from
+  2.5 to 4 work. Keep [[WorldExposure]] at 1.
+- WasBas scales this sky to a tenth of the brightness of three.js's sky, so that it matches WasBas lights. In a test
+  scene with the sun at 10 degrees, the sky overhead had a brightness of 0.35 and the sun disc 3,370. So use a bloom
+  threshold of 1.5 under `WorldSun`.
+- The interpreter and the Node model mode check the value only.
+
+#### Example
+```basic
+' Evening sun in the west-south-west, with its light and a glow around it
+Dim elevation As Double = 15
+Dim azimuth As Double = 250
+WorldSun elevation, azimuth, 4
+WorldExposure 1
+WorldBloom 0.4, 0.5, 1.5
+Dim sun As Integer = CreateLight("directional", RGB(255, 236, 210), 3)
+RotateEntity sun, -elevation, 180 - azimuth, 0
+Print "light pitch " & CLng(EntityPitch(sun)) & ", yaw " & CLng(EntityYaw(sun))
+```
+```output
+light pitch -15, yaw -70
+```
+
+```basic runtime-error=5
+' The turbidity runs from 1 to 20
+WorldSun 30, 90, 25
+```
+
+#### See also
+[[WorldSky]] · [[CreateLight]] · [[WorldBloom]] · [[3d-look]]
 
 ## Write {#ref-write}
 

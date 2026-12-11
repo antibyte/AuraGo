@@ -78,6 +78,44 @@ Print -m
 #### See also
 [[CSByte]] · [[Byte]] · [[Short]] · [[types]]
 
+## ScaleEntity {#ref-scaleentity}
+
+{{signatures ScaleEntity}}
+
+Sets the scale of an entity along its own X, Y and Z axes.
+
+#### Parameters
+- *entity* — the handle of an entity.
+- *x*, *y*, *z* — the scale factors, `Double` values. 1 is the original size, and 2 doubles it.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when the entity does not exist.
+
+#### Remarks
+- The scale replaces the old one. A cube of 1 m scaled by 4, 2, 0.2 becomes a wall 4 m wide, 2 m high and 0.2 m thick.
+- The scale applies to everything below the entity too, including the distances to its children.
+- [[MoveEntity]] distances are not scaled.
+- The collider of a body keeps the size it had at [[AddBody]]. Scale an entity before you give it a body.
+- A negative value mirrors the entity.
+- The interpreter and the Node model mode compute the scale exactly as the browser does.
+
+#### Example
+```basic
+' Scaling a truck by 2 also doubles the distance to its wheel
+Dim truck As Integer = CreatePivot()
+Dim wheel As Integer = CreateCylinder()
+EntityParent wheel, truck, False
+PositionEntity wheel, 3, 0, 0
+ScaleEntity truck, 2, 2, 2
+Print "wheel at world x " & EntityX(wheel, True)
+```
+```output
+wheel at world x 6
+```
+
+#### See also
+[[PositionEntity]] · [[RotateEntity]] · [[Entity.Scale]] · [[3d-scenes]]
+
 ## Screen {#ref-screen}
 
 {{signatures Screen}}
@@ -849,6 +887,49 @@ SetPixel 0, 0, 0, RGB(0, 0, 0)
 #### See also
 [[GetPixel]] · [[PSet]] · [[RGB]] · [[CreateImage]] · [[images]]
 
+## SetVelocity {#ref-setvelocity}
+
+{{signatures SetVelocity}}
+
+Sets the velocity of a body in metres per second, along the world axes.
+
+#### Parameters
+- *entity* — the handle of an entity with a body.
+- *x*, *y*, *z* — the velocity along the world X, Y and Z axes, `Double` values.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when the entity does not exist or has no body.
+
+#### Remarks
+- The new velocity replaces the old one at once and wakes the body. [[ApplyImpulse]] adds a push instead.
+- In the browser, `SetVelocity` acts on dynamic bodies only, and static and kinematic bodies ignore it. Move a kinematic
+  body by moving its entity.
+- The engine keeps velocities with about 7 significant digits, so [[VelocityX]] may return 0.1 as 0.10000000149011612.
+- The interpreter and the Node model mode store the values for every kind of body, and `VelocityX`, `VelocityY` and
+  `VelocityZ` read them back.
+
+#### Example
+```basic
+' Throw a ball up and away from the camera
+Dim ball As Integer = CreateSphere()
+PositionEntity ball, 0, 1, 0
+AddBody ball, "dynamic", "sphere"
+SetVelocity ball, 0, 6, -2
+Print "vy " & VelocityY(ball) & ", vz " & VelocityZ(ball)
+```
+```output
+vy 6, vz -2
+```
+
+```basic runtime-error=5
+' A light has no body, so it has no velocity to set
+Dim lamp As Integer = CreateLight("point")
+SetVelocity lamp, 1, 0, 0
+```
+
+#### See also
+[[ApplyImpulse]] · [[VelocityX]] · [[Entity.Velocity]] · [[physics]]
+
 ## Sgn {#ref-sgn}
 
 {{signatures Sgn}}
@@ -1036,6 +1117,44 @@ a% is 32767
 #### See also
 [[CShort]] · [[Integer]] · [[UShort]] · [[Byte]] · [[types]]
 
+## ShowEntity {#ref-showentity}
+
+{{signatures ShowEntity}}
+
+Shows a hidden entity again.
+
+#### Parameters
+- *entity* — the handle of an entity.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when the entity does not exist.
+
+#### Remarks
+- A new entity is visible, so `ShowEntity` only undoes [[HideEntity]].
+- It shows only this entity. A child that was hidden by its own `HideEntity` stays hidden, and nothing shows while a
+  parent above is hidden.
+- The interpreter and the Node model mode record the visibility only.
+
+#### Example
+```basic
+' A hidden marker becomes visible again
+Dim marker As Integer = CreateSphere()
+HideEntity marker
+ShowEntity marker
+Print "marker " & marker & " is visible"
+```
+```output
+marker 1 is visible
+```
+
+```basic runtime-error=5
+' 0 is never the handle of an entity
+ShowEntity 0
+```
+
+#### See also
+[[HideEntity]] · [[Entity.Show]] · [[3d-scenes]]
+
 ## Sin {#ref-sin}
 
 {{signatures Sin}}
@@ -1222,6 +1341,50 @@ waited 1000 ms
 
 #### See also
 [[Beep]] · [[PlaySound]] · [[LoadSound]] · [[sound]]
+
+## SoundListener {#ref-soundlistener}
+
+{{signatures SoundListener}}
+
+Hears positional sounds from an entity. 0 hears them from the camera of the last [[RenderWorld]].
+
+#### Parameters
+- *entity* — the handle of an entity, or 0 for the camera.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when *entity* is not 0 and does not exist.
+
+#### Remarks
+- The listener hears from the place of the entity, facing its -Z, with its +Y up. Each `RenderWorld` moves the
+  listener there.
+- At first the listener is the camera of the last `RenderWorld`. Choose another entity when the camera follows the
+  player from behind, so that sounds come from where the player is.
+- When the chosen entity is freed later, the camera listens again.
+- [[Camera3D.Listen]] makes a camera the listener.
+- The interpreter and the Node model mode check the handle only.
+
+#### Example
+```basic
+' The player hears from its own place while the camera follows behind it
+Dim player As Integer = CreatePivot()
+Dim cam As Integer = CreateCamera()
+EntityParent cam, player
+PositionEntity cam, 0, 2, 6
+SoundListener player
+Print "listener " & player & ", camera " & cam
+```
+```output
+listener 1, camera 2
+```
+
+```basic runtime-error=5
+' Entity 7 was never made
+Dim cam As Integer = CreateCamera()
+SoundListener 7
+```
+
+#### See also
+[[EmitSound]] · [[Camera3D.Listen]] · [[3d-sound]]
 
 ## Space {#ref-space}
 

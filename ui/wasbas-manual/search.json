@@ -9942,7 +9942,7 @@
       "chapter": "reference-p",
       "kind": "chapter",
       "title": "Paint to PSet",
-      "text": "The entries from Paint to PSet, covering the QB graphics and music statements, sound, array resizing, the Print statement, class properties and the pixel command.",
+      "text": "The entries from Paint to PSet, covering the QB graphics and music statements, sound, physics stepping, picking and projection results, two 3D transforms, array resizing, the Print statement, class properties and the pixel command.",
       "words": ""
     },
     {
@@ -9960,6 +9960,54 @@
       "title": "Palette",
       "text": "Statement In QB mode, sets the colour that the palette index attribute shows. PALETTE without arguments restores the colours of the mode. attribute — the palette index, from 0 to the number of colours of the mode minus 1. rgb — the colour as 65536 * blue + 256 * green + red, each part from 0 to 63.…",
       "words": "runtime error 5 illegal function call screen for an outside and a negative or above see rt5 compile wb4105 using pixels already drawn change too on vga card changing frame animates still picture is widened 255 display paint differences"
+    },
+    {
+      "id": "ref-physicsgravity",
+      "chapter": "reference-p",
+      "kind": "ref",
+      "title": "PhysicsGravity",
+      "text": "Sets the gravity of the physics world, in metres per second squared along the world axes. x, y, z — the pull of gravity, Double values. Gravity starts at 0, -9.81, 0, the gravity of the Earth. Gravity pulls every dynamic body, whatever its mass. Static and kinematic bodies do not fall. A change wak…",
+      "words": "wakes so sleeping start to new direction gives without weight as space interpreter node model mode keep no simulation has effect there physicsstep addbody"
+    },
+    {
+      "id": "ref-physicsstep",
+      "chapter": "reference-p",
+      "kind": "ref",
+      "title": "PhysicsStep",
+      "text": "Moves the physics world on by dt seconds. dt — the time in seconds, a Double. The default -1 uses DeltaTime, the length of the last frame. Any negative value does the same. The engine works in fixed steps of 1/60 second. It runs as many steps as dt holds, at most 5 per call, and keeps the rest for…",
+      "words": "next more than one step after is dropped so long pause not make race each dynamic body s place turn are copied to its entity kinematic bodies follow their entities during starts new list contacts collisioncount then gives that started this once before renderworld smaller such 4 slow motion interpreter node model mode keep no simulation nothing there physicsgravity addbody"
+    },
+    {
+      "id": "ref-pickedentity",
+      "chapter": "reference-p",
+      "kind": "ref",
+      "title": "PickedEntity",
+      "text": "Returns the entity that the last CameraPick hit, or 0. An Integer handle. It is 0 when the last pick hit nothing, and before the first pick. It repeats the result of CameraPick, so the pick can run in one place of the program and be read in another. Each CameraPick replaces the result, also when it…",
+      "words": "hits interpreter node model mode never always there pickedx entitypickable physics"
+    },
+    {
+      "id": "ref-pickedx",
+      "chapter": "reference-p",
+      "kind": "ref",
+      "title": "PickedX",
+      "text": "Returns the world x coordinate of the point that the last CameraPick hit. A Double in metres. It is 0 when the last pick hit nothing, and before the first pick. The point lies on the surface of the entity that was hit. PickedY and PickedZ give the other coordinates. Use the point to place something…",
+      "words": "where player clicked such as marker ground interpreter node model mode never so value always there pickedentity"
+    },
+    {
+      "id": "ref-pickedy",
+      "chapter": "reference-p",
+      "kind": "ref",
+      "title": "PickedY",
+      "text": "Returns the world y coordinate of the point that the last CameraPick hit. A Double in metres. It is 0 when the last pick hit nothing, and before the first pick. On flat ground, PickedY is the height of the ground. Add half the height of an object to stand it on that point. The interpreter and the N…",
+      "words": "node model mode never so value always there pickedx pickedz"
+    },
+    {
+      "id": "ref-pickedz",
+      "chapter": "reference-p",
+      "kind": "ref",
+      "title": "PickedZ",
+      "text": "Returns the world z coordinate of the point that the last CameraPick hit. A Double in metres. It is 0 when the last pick hit nothing, and before the first pick. Camera3D.Pick runs CameraPick too, so PickedZ also reads its point. The interpreter and the Node model mode never pick, so the value is al…",
+      "words": "always there pickedx pickedy"
     },
     {
       "id": "ref-play",
@@ -9986,6 +10034,22 @@
       "words": "one argument which reads cursor qbasic preset"
     },
     {
+      "id": "ref-pointentity",
+      "chapter": "reference-p",
+      "kind": "ref",
+      "title": "PointEntity",
+      "text": "Turns an entity so that its front (-Z) faces another entity. entity — the handle of the entity to turn. target — the handle of the entity to face. Its position in the world counts, also when it has a parent. Runtime error rt5 (Illegal function call) when either entity does not exist. It works for e…",
+      "words": "every kind cameras lights meshes and models alike stays upright without roll once follow moving frame example camera watches player is lookat with straight above or below yaw defined interpreter node model mode compute rotation exactly as browser pointat entitydistance 3d scenes"
+    },
+    {
+      "id": "ref-positionentity",
+      "chapter": "reference-p",
+      "kind": "ref",
+      "title": "PositionEntity",
+      "text": "Places an entity at x, y, z in its parent's space, or in the world when global is True. entity — the handle of an entity. x, y, z — the position in metres, Double values. global — a Boolean that defaults to False. With True, x, y and z are world coordinates. Runtime error rt5 (Illegal function call…",
+      "words": "does not exist for without both ways same child placed relative it moves turns scales entityx reads back on dynamic static body jumps new place wakes up kinematic follows next physicsstep interpreter node model mode compute positions exactly as browser moveentity translateentity 3d scenes"
+    },
+    {
       "id": "ref-preserve",
       "chapter": "reference-p",
       "kind": "ref",
@@ -10008,6 +10072,22 @@
       "title": "Print",
       "text": "Statement Writes its items to the console, one after another. A ; between items joins them with no space. A , moves to the next print zone. A line ends with a newline, unless the statement ends with ; or ,. ? is an alias of Print. item — any expression of a type that can be written as text: a Strin…",
       "words": "string number boolean value such class object compile error wb2101 separator described under remarks are nothing added not negative has leading so 1 2 3 shows and move cursor zones 14 columns wide start at 15 29 43 57 71 on from rest spaces past end screen starts new 80 comma column goes because 85 edge trailing keeps same continues it pads empty two commas more only following way build in parts strings they feed inside lf b numbers their shortest form reads back when str digits without operator uses rule n 5 gives integers longs all 2147483647 2147483648 doubles fixed decimal exponent 1e15 1000000000000000 outside range use e notation sign 1e 16 6 5e 20 values 0 show needed 30000000000000004 singles 7 for read single 33333334 special inf nan minus zero booleans true false truefalse hello longer than wraps onto row but printed stream qb mode qbasic double before point 6666667 using works through fields format digit groups thousands place $$ floats dollar fills stars $ does both takes first character field whole _ other characters copied rules too full there again beginning wrong kind raises runtime rt13 24 places rt5 file opened see open graphics draws 8 by font input lineinput write"
+    },
+    {
+      "id": "ref-projectedx",
+      "chapter": "reference-p",
+      "kind": "ref",
+      "title": "ProjectedX",
+      "text": "Returns the screen x of the point that the last CameraProject projected, or -1 when the point was behind the camera. A Double: the pixels from the left edge of the screen. It is 0 before the first CameraProject. The value is not rounded. A point in front of the camera but outside its view gives a v…",
+      "words": "below beyond width for both and projectedy test this you draw label after renderworld so shows on top 3d picture interpreter node model mode project nothing values are there drawtext scenes"
+    },
+    {
+      "id": "ref-projectedy",
+      "chapter": "reference-p",
+      "kind": "ref",
+      "title": "ProjectedY",
+      "text": "Returns the screen y of the point that the last CameraProject projected, or -1 when the point was behind the camera. A Double: the pixels from the top edge of the screen. It is 0 before the first CameraProject. Screen y grows downwards, so a point higher up in the world has a smaller ProjectedY. Th…",
+      "words": "interpreter and node model mode project nothing values are there projectedx 3d scenes"
     },
     {
       "id": "ref-property",
@@ -10102,7 +10182,7 @@
       "chapter": "reference-r",
       "kind": "chapter",
       "title": "Randomize to RuntimeError",
-      "text": "The entries from Randomize to RuntimeError, covering random numbers, DATA reading, array resizing, Resume, returns, strings, colours and the runtime error class.",
+      "text": "The entries from Randomize to RuntimeError, covering random numbers, DATA reading, array resizing, bodies, 3D drawing and rotation, Resume, returns, strings, colours and the runtime error class.",
       "words": ""
     },
     {
@@ -10136,6 +10216,22 @@
       "title": "ReDim",
       "text": "Statement Sets the size of a dynamic array. A dynamic array is declared with no bounds, as in Dim a() As Integer, and ReDim gives it bounds. Each ReDim makes new elements, and the values of the old elements are lost unless Preserve is given. name — the dynamic array to size. bounds — the upper boun…",
       "words": "bound or lower such 1 5 an keeps whose index both see runtime error 9 subscript out range when negative 2 its first can be run again change erase empties ubound arrays wb2101"
+    },
+    {
+      "id": "ref-removebody",
+      "chapter": "reference-r",
+      "kind": "ref",
+      "title": "RemoveBody",
+      "text": "Removes the body of an entity. The entity stays where it is. entity — the handle of an entity with a body. Runtime error rt5 (Illegal function call) when the entity does not exist or has no body. The engine no longer moves the entity, and other bodies pass through it. AddBody can give the entity a…",
+      "words": "new for example another kind freeentity together interpreter node model mode forget recorded physics"
+    },
+    {
+      "id": "ref-renderworld",
+      "chapter": "reference-r",
+      "kind": "ref",
+      "title": "RenderWorld",
+      "text": "Draws the 3D world through a camera over the whole screen. camera — the handle of a camera. The default 0 uses the newest live camera. Runtime error rt5 (Illegal function call) when camera is not a live camera, or when it is 0 and no camera lives. Runtime error rt73 (Advanced feature unavailable) o…",
+      "words": "on device without webgl2 before moves animations particles by deltatime also positional sounds listener to their entities opens graphics picture has size that set 640 360 pixels s view adapts covers everything was drawn in frame draw 2d parts such as text score after then flip once per with several cameras pass one interpreter node model mode check open but nothing createcamera camera3d render scenes"
     },
     {
       "id": "ref-replace",
@@ -10192,6 +10288,14 @@
       "title": "Rnd",
       "text": "Returns a pseudo-random number from 0 up to, but not including, 1. With an argument, it also reseeds or repeats the sequence. x — optional, a Double. Its sign and value choose what Rnd does, as described under Remarks. A Double in the range from 0 to 1, not including 1. None. Rnd with no argument g…",
       "words": "gives next below generator then same equal last again advance above get whole n use int randomize sets seed math"
+    },
+    {
+      "id": "ref-rotateentity",
+      "chapter": "reference-r",
+      "kind": "ref",
+      "title": "RotateEntity",
+      "text": "Sets the rotation of an entity to pitch, yaw and roll degrees, relative to its parent. entity — the handle of an entity. pitch — the tilt around the X axis, in degrees. A positive pitch tips the front up. yaw — the turn around the Y axis, in degrees. A positive yaw turns the front from -Z towards -…",
+      "words": "left seen above lifts right side runtime error rt5 illegal function call when does not exist angles replace old turnentity on current instead wasbas this order then turned so aim like camera tripod entitypitch entityyaw entityroll read back as they were set after lookat or pointentity come standard ranges 90 180 with dynamic static body at once wakes kinematic follows next physicsstep interpreter node model mode compute rotations exactly browser rotate 3d scenes"
     },
     {
       "id": "ref-rtrim",
@@ -10264,6 +10368,14 @@
       "title": "SByte",
       "text": "Type An 8-bit whole number with a sign. Its values run from -128 to 127. A new SByte variable starts as 0. Arithmetic on two SByte values gives an SByte and wraps around at the limits: 100 + 100 is -56, and the negation of -128 is -128 again. With Option Checked On, an overflow raises runtime error…",
       "words": "rt6 instead wider other side result has byte give short convert value csbyte describes rules that all small types share"
+    },
+    {
+      "id": "ref-scaleentity",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "ScaleEntity",
+      "text": "Sets the scale of an entity along its own X, Y and Z axes. entity — the handle of an entity. x, y, z — the scale factors, Double values. 1 is the original size, and 2 doubles it. Runtime error rt5 (Illegal function call) when the entity does not exist. The scale replaces the old one. A cube of 1 m…",
+      "words": "scaled by 4 0 becomes wall wide high thick applies to everything below too including distances children moveentity are collider body keeps had at addbody before you give negative value mirrors interpreter node model mode compute exactly as browser positionentity rotateentity 3d scenes"
     },
     {
       "id": "ref-screen",
@@ -10402,6 +10514,14 @@
       "words": "value any other is masked its 24 bits so above them are ignored none runtime error 5 illegal function call when not live rt5 outside and it raises no new everywhere getpixel reports 1 use build pictures code draw images"
     },
     {
+      "id": "ref-setvelocity",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "SetVelocity",
+      "text": "Sets the velocity of a body in metres per second, along the world axes. entity — the handle of an entity with a body. x, y, z — the velocity along the world X, Y and Z axes, Double values. Runtime error rt5 (Illegal function call) when the entity does not exist or has no body. The new velocity repl…",
+      "words": "replaces old one at once wakes applyimpulse adds push instead browser acts on dynamic bodies only static kinematic ignore it move by moving its engine keeps velocities about 7 significant digits so velocityx may return 0 1 as 10000000149011612 interpreter node model mode store for every kind velocityy velocityz read them back physics"
+    },
+    {
       "id": "ref-sgn",
       "chapter": "reference-s",
       "kind": "ref",
@@ -10424,6 +10544,14 @@
       "title": "Short",
       "text": "Type A 16-bit whole number. Its values run from -32768 to 32767. A new Short variable starts as 0. In QB mode, INTEGER and the suffix % name this type. Arithmetic on two Short values gives a Short and wraps around at the limits: 32767 + 1 is -32768. With Option Checked On, an overflow raises runtim…",
       "words": "runtime error rt6 instead programs so 6 when qbasic literal that fits such wider other side result has default dialect h because there convert value cshort cint too byte describes rules all small types share ushort"
+    },
+    {
+      "id": "ref-showentity",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "ShowEntity",
+      "text": "Shows a hidden entity again. entity — the handle of an entity. Runtime error rt5 (Illegal function call) when the entity does not exist. A new entity is visible, so ShowEntity only undoes HideEntity. It shows only this entity. A child that was hidden by its own HideEntity stays hidden, and nothing…",
+      "words": "while parent above interpreter node model mode record visibility show 3d scenes"
     },
     {
       "id": "ref-sin",
@@ -10456,6 +10584,14 @@
       "title": "Sound",
       "text": "Queues a tone of freq hertz that plays for ms milliseconds with the wave shape wave. Tones play one after another. Sound returns at once, so the program does not wait for the tone to end. freq — the frequency in hertz, a Double. Zero is a rest, which is silence for ms milliseconds. Any other value…",
       "words": "must be from 20 20000 length an integer 1 10000 optional 0 3 default square triangle 2 sine and sawtooth none runtime error 5 illegal function call when neither nor outside or queued see rt5 handle it needs no loadsound freesound beep 800 250 run without display arguments are checked playsound effect project instead its own volume pan pitch qb file takes clock ticks as qbasic tick 18 seconds 440 sounds second 37 hz higher lower raises 65535 else int 5000 91 nothing waits unless switched background mb shares settings there argument"
+    },
+    {
+      "id": "ref-soundlistener",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "SoundListener",
+      "text": "Hears positional sounds from an entity. 0 hears them from the camera of the last RenderWorld. entity — the handle of an entity, or 0 for the camera. Runtime error rt5 (Illegal function call) when entity is not 0 and does not exist. The listener hears from the place of the entity, facing its -Z, wit…",
+      "words": "with y up each moves there at first choose another follows player behind so that come where chosen freed later listens again camera3d listen makes a interpreter node model mode check only emitsound 3d sound"
     },
     {
       "id": "ref-space",
@@ -10606,7 +10742,7 @@
       "chapter": "reference-t",
       "kind": "chapter",
       "title": "TAB to TypeOf",
-      "text": "The keywords, builtins and constants from TAB to TypeOf, with their forms, rules and examples.",
+      "text": "The keywords, builtins, constants and the Texture class from TAB to TypeOf, with their forms, rules and examples.",
       "words": ""
     },
     {
@@ -10632,6 +10768,70 @@
       "title": "TextSize",
       "text": "Sets the size of the text that DrawText writes on the graphics screen, in pixels. Until a program calls TextSize, the size is 16 pixels. px — the size of the text in pixels, from 6 to 128. Runtime error rt5 (Illegal function call) when px is below 6 or above 128. The program stops. The size applies…",
       "words": "every later next changes only draws print console keeps its given so 32 gives larger than takes effect it runs comes before was current then chapter explains how place and colour picture shows three lines each line drawn after belongs set color"
+    },
+    {
+      "id": "cls-texture",
+      "chapter": "reference-t",
+      "kind": "cls",
+      "title": "Texture",
+      "text": "Class A Texture holds the handle of a texture. Its shared functions make textures, and its members repeat and free them. Entity.SetTexture and the Map field of Material take a Texture. Texture is part of the prelude, so a program uses it without an Import. Member Builtin Load LoadTexture FromImage…",
+      "words": "createtexture texturerepeat freetexture handles are counted from 1 apart frees but object keeps old using afterwards raises runtime error rt5 raise errors their builtins entitytexture 3d look"
+    },
+    {
+      "id": "cls-texture-new",
+      "chapter": "reference-t",
+      "kind": "cls",
+      "title": "Texture.New",
+      "text": "The constructor. It wraps the handle of an existing texture and creates no texture. The shared functions call it. handle — a texture handle from LoadTexture or CreateTexture, an Integer. A new Texture. Texture · Texture.FromImage",
+      "words": ""
+    },
+    {
+      "id": "cls-texture-load",
+      "chapter": "reference-t",
+      "kind": "cls",
+      "title": "Texture.Load",
+      "text": "A shared function. It loads a picture file from the assets folder with LoadTexture and returns it as a Texture. path — the path of the file. It starts with assets/. Runtime error rt52 for a bad path, runtime error rt53 for a missing or broken file, and runtime error rt7 when 1,024 textures are live…",
+      "words": ""
+    },
+    {
+      "id": "cls-texture-fromimage",
+      "chapter": "reference-t",
+      "kind": "cls",
+      "title": "Texture.FromImage",
+      "text": "A shared function. It makes a texture from a copy of an image's pixels with CreateTexture and returns it as a Texture. Later changes to the image do not change the texture. image — the handle of an image from CreateImage or LoadImage. Runtime error rt5 when image is not a live image, and runtime er…",
+      "words": "rt7 1 024 textures are"
+    },
+    {
+      "id": "cls-texture-handle",
+      "chapter": "reference-t",
+      "kind": "cls",
+      "title": "Texture.Handle",
+      "text": "A read-only property: the texture handle that the object holds. Pass it to builtins such as EntityTexture and CreateEmitter. An Integer. Texture · Texture.New",
+      "words": ""
+    },
+    {
+      "id": "cls-texture-repeat",
+      "chapter": "reference-t",
+      "kind": "cls",
+      "title": "Texture.Repeat",
+      "text": "Repeats the texture u times across and v times down, with TextureRepeat. u, v — the repeats, Double values above 0. TextureRepeat · Texture",
+      "words": ""
+    },
+    {
+      "id": "cls-texture-free",
+      "chapter": "reference-t",
+      "kind": "cls",
+      "title": "Texture.Free",
+      "text": "Frees the texture with FreeTexture. It leaves every entity that showed it. FreeTexture · Texture",
+      "words": ""
+    },
+    {
+      "id": "ref-texturerepeat",
+      "chapter": "reference-t",
+      "kind": "ref",
+      "title": "TextureRepeat",
+      "text": "Repeats a texture u times across and v times down the faces that show it. texture — the handle of a texture. u, v — the repeats, Double values above 0. Fractions such as 2.5 work. Runtime error rt5 (Illegal function call) when texture is not a live texture, or u or v is not above 0. A new texture h…",
+      "words": "has repeat 1 once each face setting belongs to so every entity shows same way for two different make textures from image coordinates beyond addvertex picture well interpreter node model mode check only entitytexture createtexture 3d look"
     },
     {
       "id": "ref-then",
@@ -10690,6 +10890,14 @@
       "words": "when no open and existing value limited above reads one below it last pixel row 180 high has rows 179 read same frame so both values belong input devices"
     },
     {
+      "id": "ref-translateentity",
+      "chapter": "reference-t",
+      "kind": "ref",
+      "title": "TranslateEntity",
+      "text": "Moves an entity along its parent's axes, whatever way the entity itself is turned. entity — the handle of an entity. x, y, z — the distances in metres along the parent's X, Y and Z axes, Double values. For an entity without a parent, these are the world axes. Runtime error rt5 (Illegal function cal…",
+      "words": "call when does not exist use it that do depend on facing such as wind or conveyor belt moveentity own instead with dynamic static body jumps to new place wakes up kinematic follows at next physicsstep interpreter node model mode compute move exactly browser positionentity 3d scenes"
+    },
+    {
       "id": "ref-triangle",
       "chapter": "reference-t",
       "kind": "ref",
@@ -10728,6 +10936,14 @@
       "title": "TryCast",
       "text": "Function Converts value to the class or interface type, when value is an instance of it. When the conversion does not apply, the result is Nothing and no error is raised. value — an object, such as a variable of a class type. Nothing is also allowed. type — the class or interface to convert to. A r…",
       "words": "reference stays compile wb2132 two types are unrelated classes so that could be both runtime mismatch gives test compare with if pet dog then directcast same but raises rt13 instead ctype general for works like typeof answers question without returns boolean chapter interfaces shows form qbasic has visual basic net operator in way"
+    },
+    {
+      "id": "ref-turnentity",
+      "chapter": "reference-t",
+      "kind": "ref",
+      "title": "TurnEntity",
+      "text": "Turns an entity by pitch, yaw and roll degrees from its current rotation, around its own axes. entity — the handle of an entity. pitch, yaw, roll — the turns in degrees around the entity's own X, Y and Z axes, Double values. Runtime error rt5 (Illegal function call) when the entity does not exist.…",
+      "words": "add to rotateentity sets instead are so they lean with a tipped that axis also rolls as second line example shows for smooth turn use deltatime e 0 90 per afterwards entitypitch gives entityyaw entityroll give 180 interpreter node model mode compute rotations exactly browser moveentity 3d scenes"
     },
     {
       "id": "ref-type",
@@ -10789,8 +11005,8 @@
       "id": "reference-v",
       "chapter": "reference-v",
       "kind": "chapter",
-      "title": "Val to Vec3",
-      "text": "The builtin Val and the prelude types Vec2 and Vec3, with their members, operators and examples.",
+      "title": "Val to VertexColor",
+      "text": "The builtin Val, the prelude types Vec2 and Vec3, and the builtins from VelocityX to VertexColor, with their members, operators and examples.",
       "words": ""
     },
     {
@@ -10926,15 +11142,47 @@
       "chapter": "reference-v",
       "kind": "cls",
       "title": "Vec3.Z",
-      "text": "The third part of the vector, a Double. It is a field, so a program reads it and writes it like a variable. Assigning to Z changes only that part. The Z part is the height in a three-dimensional game, when X and Y describe the ground. Vec3 · Vec3.X · Vec3.Y",
+      "text": "The third part of the vector, a Double. It is a field, so a program reads it and writes it like a variable. Assigning to Z changes only that part. In the 3D world of WasBas, Y is the height, and X and Z describe the ground. See 3d-scenes. Vec3 · Vec3.X · Vec3.Y",
       "words": ""
+    },
+    {
+      "id": "ref-velocityx",
+      "chapter": "reference-v",
+      "kind": "ref",
+      "title": "VelocityX",
+      "text": "Returns the velocity of a body along the world X axis, in metres per second. entity — the handle of an entity with a body. A Double. Runtime error rt5 (Illegal function call) when the entity does not exist or has no body. In the browser, it is the engine's current velocity. SetVelocity, pushes, gra…",
+      "words": "gravity and contacts all change static 0 keeps about 7 significant digits interpreter node model mode return value last before velocityy velocityz vx physics"
+    },
+    {
+      "id": "ref-velocityy",
+      "chapter": "reference-v",
+      "kind": "ref",
+      "title": "VelocityY",
+      "text": "Returns the velocity of a body along the world Y axis, in metres per second. A negative value means it moves down. entity — the handle of an entity with a body. A Double. Runtime error rt5 (Illegal function call) when the entity does not exist or has no body. A body that rests on the ground has a V…",
+      "words": "near 0 test before you let player jump again interpreter and node model mode return last setvelocity velocityx velocityz bodysleeping vy"
+    },
+    {
+      "id": "ref-velocityz",
+      "chapter": "reference-v",
+      "kind": "ref",
+      "title": "VelocityZ",
+      "text": "Returns the velocity of a body along the world Z axis, in metres per second. A negative value means it moves along -Z. entity — the handle of an entity with a body. A Double. Runtime error rt5 (Illegal function call) when the entity does not exist or has no body. The interpreter and the Node model…",
+      "words": "mode return last setvelocity 0 before velocityx velocityy vz"
+    },
+    {
+      "id": "ref-vertexcolor",
+      "chapter": "reference-v",
+      "kind": "ref",
+      "title": "VertexColor",
+      "text": "Sets the colour of one vertex of a mesh from CreateMesh. mesh — the handle of a mesh from CreateMesh. index — the index of the vertex that AddVertex returned, from 0. color — the colour, for example from RGB. Runtime error rt5 (Illegal function call) when mesh is not a live mesh from CreateMesh. A…",
+      "words": "copy copyentity plain and raises it too rt9 subscript out range no has new vertices are white blends smoothly across each triangle corner to multiplied by entitycolor which starts so shows as interpreter node model mode check values only addtriangle 3d scenes vec3 x y"
     },
     {
       "id": "reference-w",
       "chapter": "reference-w",
       "kind": "chapter",
       "title": "Wait to Write",
-      "text": "The QB frame sync Wait, the While loop, its closing keyword Wend, the Width statement and the QB statement Write, with their forms, rules and examples.",
+      "text": "The QB frame sync Wait, the While loop, its closing keyword Wend, the Width statement, the 3D world settings from WorldBloom to WorldSun and the QB statement Write, with their forms, rules and examples.",
       "words": ""
     },
     {
@@ -10968,6 +11216,78 @@
       "title": "Width",
       "text": "Sets the size of the text screen to cols columns and rows rows, and clears the screen. The text screen is the screen that Print and Input use. The graphics screen that Screen opens is not changed. cols — the number of columns: 40 or 80. rows — the number of rows: 25, 43 or 50. The default, -1, keep…",
       "words": "keeps has runtime error rt5 illegal function call when program stops as cls does with no colour a comma in moves next zone 14 wide whose would start beyond last column starts new line instead zones at 0 28 qbasic s also lines same kind values locate color"
+    },
+    {
+      "id": "ref-worldbloom",
+      "chapter": "reference-w",
+      "kind": "ref",
+      "title": "WorldBloom",
+      "text": "Makes the very bright parts of the picture glow into their surroundings. strength — how strong the glow is, a Double of 0 or more. 0 switches bloom off, and 0.3 to 0.6 suits most scenes. radius — how far the glow spreads, from 0 to 1. threshold — the brightness above which parts glow, 0 or more. Ru…",
+      "words": "runtime error rt5 illegal function call when below outside starts only glows each pixel adds at 8 so sun disc gives limited size under worldsun use 5 with worldsky in night scene 85 an emissive surface its intensity times colour about white needs 2 see entityemissive particles are never brighter than they applies before worldexposure exposure does not change what half float render targets on device without them has no interpreter node model mode check values 3d look"
+    },
+    {
+      "id": "ref-worldclearcolor",
+      "chapter": "reference-w",
+      "kind": "ref",
+      "title": "WorldClearColor",
+      "text": "Sets the background colour of the 3D world. color — the colour, for example from RGB. The background starts black. It shows wherever no shape is drawn, as long as there is no sky. WorldSky and WorldSun cover it. With fog, use the fog colour as the background colour too, so that far things fade into…",
+      "words": "interpreter node model mode keep settings worldfog look"
+    },
+    {
+      "id": "ref-worldenvironment",
+      "chapter": "reference-w",
+      "kind": "ref",
+      "title": "WorldEnvironment",
+      "text": "Sets how strongly the sky lights the world. intensity — the strength of the sky light, a Double of 0 or more. It starts at 1. Runtime error rt5 (Illegal function call) when intensity is below 0. Only a sky from WorldSky or WorldSun lights the world. Without a sky, only the lights do. Metal surfaces…",
+      "words": "mirror and other pick up its colour switches off stays visible needs half float render targets on device them does not interpreter node model mode check value entitypbr 3d look"
+    },
+    {
+      "id": "ref-worldexposure",
+      "chapter": "reference-w",
+      "kind": "ref",
+      "title": "WorldExposure",
+      "text": "Sets the exposure of the tone mapping, which makes the whole picture brighter or darker. exposure — a Double above 0. It starts at 1. Runtime error rt5 (Illegal function call) when exposure is not above 0. WasBas turns the light of the scene into screen colours with ACES filmic tone mapping. The ex…",
+      "words": "multiplies first 2 about one camera stop and 5 keep worldsun directional intensity to 4 interpreter node model mode check value only worldbloom 3d look"
+    },
+    {
+      "id": "ref-worldfog",
+      "chapter": "reference-w",
+      "kind": "ref",
+      "title": "WorldFog",
+      "text": "Fades the world into a colour between near and far metres from the camera. color — the colour of the fog. near — the distance in metres where the fog starts, 0 or more. far — the distance in metres where everything is fog. It must be above near. 0 switches the fog off. Runtime error rt5 (Illegal fu…",
+      "words": "function call when below but not worldfogdensity replace each other has one at most covers shapes sky worldsky worldsun use background worldclearcolor horizon as also hides how reaches so smaller lets camerarange end earlier interpreter node model mode check values only 3d look"
+    },
+    {
+      "id": "ref-worldfogdensity",
+      "chapter": "reference-w",
+      "kind": "ref",
+      "title": "WorldFogDensity",
+      "text": "Fades the world into a colour with fog that thickens steadily with the distance. color — the colour of the fog. density — how thick the fog is, a Double of 0 or more. 0 switches the fog off. Runtime error rt5 (Illegal function call) when density is below 0. At a distance of 1 / density metres, abou…",
+      "words": "about two thirds what you see twice almost everything so 04 hides most things beyond 50 m and worldfog replace each other has one covers shapes not sky match to background horizon interpreter node model mode check value only worldclearcolor 3d look"
+    },
+    {
+      "id": "ref-worldshadows",
+      "chapter": "reference-w",
+      "kind": "ref",
+      "title": "WorldShadows",
+      "text": "Turns shadows on or off for the whole world. on — a Boolean: True turns shadows on. Shadows start off. They need three things: WorldShadows True, a light with LightShadow, and shapes that cast and receive shadows. New shapes do both, and EntityShadow changes that. A switch rebuilds every material o…",
+      "words": "of scene which takes moment set it once at argument is so write false number such as 1 compile error wb2011 interpreter node model mode keep no settings 3d look"
+    },
+    {
+      "id": "ref-worldsky",
+      "chapter": "reference-w",
+      "kind": "ref",
+      "title": "WorldSky",
+      "text": "Shows a gradient sky that runs from the top colour through the horizon colour to the ground colour. top — the colour straight up. horizon — the colour at the horizon. ground — the colour below the horizon. The sky surrounds the camera behind every shape, at any distance. Fog does not cover it. Worl…",
+      "words": "and worldsun replace each other lights world too worldenvironment sets how strongly with use bloom threshold of 0 85 1 in worldbloom interpreter node model mode keep no settings worldclearcolor 3d look"
+    },
+    {
+      "id": "ref-worldsun",
+      "chapter": "reference-w",
+      "kind": "ref",
+      "title": "WorldSun",
+      "text": "Shows a physical sky with the sun at elevation and azimuth degrees. elevation — the height of the sun above the horizon, in degrees. A negative value puts it below the horizon. azimuth — the direction of the sun in degrees, clockwise from north (-Z) towards east (+X): 0 is north, 90 east, 180 south…",
+      "words": "270 west turbidity how hazy air 1 to 20 default 2 runtime error rt5 illegal function call when outside worldsky replace each other lights world softly but casts no light its own pair directional rgb 255 236 210 intensity 3 turned by rotateentity intensities 5 4 work keep worldexposure wasbas scales this tenth brightness three js s so that matches test scene 10 overhead had 35 disc 370 use bloom threshold under interpreter node model mode check only createlight worldbloom 3d look"
     },
     {
       "id": "ref-write",
