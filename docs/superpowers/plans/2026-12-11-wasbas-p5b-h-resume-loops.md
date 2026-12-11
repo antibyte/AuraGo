@@ -1729,7 +1729,7 @@ Expected: no output. If gofmt lists a file, run `gofmt -w` on that file and reru
 
 ```bash
 node ../../../.gitnexus/maintenance/AuraGo/graph/run.cjs detect-changes --scope all --repo .
-bash C:/disposable/wasbas/commit-paths.sh -m "feat(wasbas): loop-safe resume entries through preheaders and route params (P5b H3)" -- internal/wasbas/resume/route.go internal/wasbas/resume/route_test.go internal/wasbas/resume/rewrite.go internal/wasbas/resume/resume.go internal/wasbas/testdata/conformance/yield_resume_loops_nested.bas internal/wasbas/testdata/conformance/yield_resume_loops_nested.out internal/wasbas/testdata/conformance/yield_resume_loops_qb.bas internal/wasbas/testdata/conformance/yield_resume_loops_qb.out
+bash C:/disposable/wasbas/commit-paths.sh -m "feat(wasbas): loop-safe resume entries through preheaders and route params (P5b H3)" -- internal/wasbas/resume/route.go internal/wasbas/resume/route_test.go internal/wasbas/resume/rewrite.go internal/wasbas/resume/resume.go internal/wasbas/testdata/conformance/yield_resume_loops_nested.bas internal/wasbas/testdata/conformance/yield_resume_loops_nested.out internal/wasbas/testdata/conformance/yield_resume_loops_qb.bas internal/wasbas/testdata/conformance/yield_resume_loops_qb.out internal/wasbas/testdata/conformance/yield_resume_loops_sibling.bas internal/wasbas/testdata/conformance/yield_resume_loops_sibling.out internal/wasbas/testdata/conformance/yield_resume_loops_module.bas internal/wasbas/testdata/conformance/yield_resume_loops_module.out
 ```
 Expected:
 - `detect-changes` lists `rewriter`, `rewriteFunc` and `repair`, plus the new `routeHead`, `routePlan`, `routing`, `routeDef`, `routeConst`, `liveIndex`, `planRoutes`, `shortRoute`, `applyRoutes`, `routeTest`, `fillRoute` and the two tests.
