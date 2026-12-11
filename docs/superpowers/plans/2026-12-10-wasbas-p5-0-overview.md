@@ -1435,3 +1435,26 @@ Executed on main after the user's go ("Ja, ausführen"), one commit per task wit
   - batch 6: `rt_sb_add` is not unwound in catchable mode. strbuild does not fire under `On Error`: a QB `On Error Resume Next` loop gives no `rt_sb_` call.
 - **E1:** a met; b met (mandelbrot only); c, d, d (goal) and e missed; f, g and h met. The causes are in documentation/wasbas.md § Targets.
 - **Compile time (open follow-up).** The new passes cost CPU: each runs at 10–30 ms on a QB program, the fixpoint takes 3 + 2 rounds, and `ir.Verify` runs after every changing pass. The qb-vector Release build went from about 0.26 s to 1.2 s, and the conformance package time on an idle machine from 66 s to 86–98 s. Candidates for P5b: verify once per round outside tests, and reuse the analyses between passes.
+
+### 16.4 Compile-time follow-up (2026-12-11, user: "Ja, Compile-Zeit zuerst")
+
+Three commits, and the compiler output does not change. Every IR golden is equal, and so is the Wasm of all 449 conformance cases in Debug, IDE-Run and Release (2,691 files) and of all 27 demos in IDE-Run and Release.
+- 562469767 replaces the pointer-keyed maps in `ir.Verify`, `Dominators`, `RPO` and `analysis.Uses` with ID-indexed tables. Each table has a pointer check and a fallback map.
+- 2a7016b56 skips a (pass, function) pair that found nothing:
+  - The skip lasts until the function's version changes. For gvn, licm and range it also ends when the effects summaries change (`Effects.Same`).
+  - An unchanged module reuses its effects snapshot.
+- ceae13f87 does two things:
+  - After a pass, verification covers only the functions that changed (`ir.VerifyFuncs`). Round 0 of the first fixpoint stays a full verify.
+  - `TestPassDifferential` runs only with `WASBAS_PASS_DIFF=1`. It had doubled the package time (§16.0 rule).
+
+Measured on the same machine:
+
+| What | Before | After |
+|---|---|---|
+| qb-vector Release build, single thread | 573 ms, 155 MB allocated | 300 ms, 78 MB allocated |
+| 10k-line Release build | 1.22 s | 0.84 s |
+| Package times at about 90% CPU load (conformance / examples / manual) | 71–82 / 10–15 / 17–22 s, with WB5006 timeouts | 44 / 8 / 15 s, no timeouts |
+
+Before P5a the same packages took 25 / 5 / 8 s.
+
+Under the same load the full WasBas Go suite is green (30 packages), and `npm run test:wasbas` is OK.
