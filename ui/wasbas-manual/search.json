@@ -7338,6 +7338,38 @@
       "words": "5 is runtime error rt6 overflow when option checked on smallest partner that does not fit in without 2147483648 arithmetic wraps around by default explains change new values never here so no case with negation stops program instead wrapping sgn int fix math"
     },
     {
+      "id": "ref-addbody",
+      "chapter": "reference-a",
+      "kind": "ref",
+      "title": "AddBody",
+      "text": "Gives an entity a physics body. From then on PhysicsStep moves the entity, and other bodies collide with it. The collider is measured from the entity's mesh at the moment of the call. entity — the handle of a top-level entity with a shape: a primitive such as CreateCube, a CreateMesh mesh or a mode…",
+      "words": "model loadmesh kind string in any case dynamic gravity collisions move applyimpulse setvelocity act static never by itself like floor wall kinematic program transform builtins pushes aside box sphere capsule cylinder cone hull mass kilograms double that defaults to 1 must be greater than 0 only uses compile error wb2501 when literal not one words above runtime rt5 illegal function does exist already has parent pivot camera light emitter point cloud findchild child unknown asks for browser also no usable geometry example without triangles fewer 4 points follows bounding times scale time half sizes largest size its radius stand upright along y larger x z their wraps vertices tightly themselves every least 5 mm so createplane becomes slab cm thick before later scaleentity changes picture but new friction bounce damping bodymaterial bodydamping change them belongs removebody takes away freeentity clearworld free interpreter node check rule except record they do simulate chapter explains step"
+    },
+    {
+      "id": "ref-addpoint",
+      "chapter": "reference-a",
+      "kind": "ref",
+      "title": "AddPoint",
+      "text": "Adds one coloured point to a point cloud from CreatePoints. points — the handle of a point cloud. x, y, z — the position of the point in metres, in the cloud's own space. color — the colour of the point, for example from RGB. Runtime error rt5 (Illegal function call) when points is not a live point…",
+      "words": "rt7 out memory already holds 200 000 keeps size pixels that set however near or far it an entity move turn scale and its follow are lit by lights camerapick never hits them interpreter node model mode count check limit but keep no positions createemitter 3d look"
+    },
+    {
+      "id": "ref-addtriangle",
+      "chapter": "reference-a",
+      "kind": "ref",
+      "title": "AddTriangle",
+      "text": "Adds a triangle to a mesh from CreateMesh. Its corners are three vertex indexes that AddVertex returned. mesh — the handle of a mesh from CreateMesh. a, b, c — the indexes of the three corners, each from 0 to the number of vertices minus 1. Runtime error rt5 (Illegal function call) when mesh is not…",
+      "words": "live primitive or loaded model one rt9 subscript out range an index below yet rt7 memory already has 2 000 triangles front side which run counter clockwise built shows only so seen behind invisible swap two turn it round normals come lighting works without extra data share shaded smoothly across their common corner appears at next renderworld vertexcolor 3d scenes"
+    },
+    {
+      "id": "ref-addvertex",
+      "chapter": "reference-a",
+      "kind": "ref",
+      "title": "AddVertex",
+      "text": "Adds a corner point to a mesh from CreateMesh and returns its index. AddTriangle joins three indexes into a triangle. mesh — the handle of a mesh from CreateMesh. x, y, z — the position in metres, in the mesh's own space. u, v — the texture coordinates, Double values that default to 0. 0, 0 is the…",
+      "words": "bottom left 1 top right an integer new vertex first next so on runtime error rt5 illegal function call when not live rt7 out memory already has 000 vertices white vertexcolor gives it colour entitycolor tints whole add once use several triangles then share texturerepeat"
+    },
+    {
       "id": "ref-and",
       "chapter": "reference-a",
       "kind": "ref",
@@ -7352,6 +7384,30 @@
       "title": "AndAlso",
       "text": "Operator The logical And that stops early. When left is False, the result is False and right does not run. When left is True, the result is the value of right. left, right — the conditions. Both must be Boolean. A Boolean. Compile error WB2102 when an operand is not a Boolean. AndAlso has no bit-by…",
       "words": "form so 6 3 put test guards risky expression on in divisor 0 total 2 division runs only zero function call side changes variable therefore it case orelse same for or skips its use sides evaluated operands are whole numbers qbasic but short circuit always evaluates comes from visual basic net where works way if control flow"
+    },
+    {
+      "id": "ref-animate",
+      "chapter": "reference-a",
+      "kind": "ref",
+      "title": "Animate",
+      "text": "Plays one animation clip of a model from LoadMesh in a loop, or stops it. entity — the handle of the model. clip — the number of the clip, from 0 to AnimationCount minus 1, or -1 to stop the clip that plays. speed — the playing speed, a Double that defaults to 1. 2 plays twice as fast, and 0 holds…",
+      "words": "current pose runtime error rt5 illegal function call when does not exist is below at time new replaces starts its beginning with already changes only restart past last ignored so on primitive nothing moves each renderworld by frame copyentity copy skinned keeps skin bound bones original this known limit s own clips do move load second for animated figure interpreter node mode check arguments but play 3d look"
+    },
+    {
+      "id": "ref-animationcount",
+      "chapter": "reference-a",
+      "kind": "ref",
+      "title": "AnimationCount",
+      "text": "Returns the number of animation clips of a model from LoadMesh. entity — the handle of an entity. An Integer: the number of clips. It is 0 for an entity without clips, such as a primitive or a pivot. Runtime error rt5 (Illegal function call) when the entity does not exist. The clips are numbered fr…",
+      "words": "in order file animate plays them copyentity copy has same interpreter and node mode always since they do read files"
+    },
+    {
+      "id": "ref-applyimpulse",
+      "chapter": "reference-a",
+      "kind": "ref",
+      "title": "ApplyImpulse",
+      "text": "Gives a dynamic body a push at its centre. The push is an impulse along the world axes. entity — the handle of an entity with a body. x, y, z — the impulse along the world X, Y and Z axes, Double values in newton seconds (kilogram metres per second). Runtime error rt5 (Illegal function call) when t…",
+      "words": "has no speed changes by divided mass 5 adds m s to 1 kg acts so it does not make spin static or kinematic ignores sleeping wakes up set directly use setvelocity interpreter node model mode effect they only check that addbody physicsstep physics"
     },
     {
       "id": "ref-as",
@@ -7392,6 +7448,30 @@
       "title": "Beep",
       "text": "Queues a short beep: a tone of 800 Hz that lasts 250 milliseconds. The program goes on at once and does not wait for the tone to end. None. None. Beep does the same as Sound 800, 250. Use Sound for other pitches, lengths and waveforms. The chapter sound explains the tones. Queued tones play one aft…",
       "words": "after another so several statements in row give beeps browser starts only click or key press inside first run may stay silent reason playsound"
+    },
+    {
+      "id": "ref-bodydamping",
+      "chapter": "reference-b",
+      "kind": "ref",
+      "title": "BodyDamping",
+      "text": "Sets how fast a body loses its speed and its spin by itself, as if it moved through air or water. entity — the handle of an entity with a body. linear — how fast the speed fades, a Double of 0 or more. 0, the default, keeps the speed. angular — how fast the spin fades, a Double of 0 or more. 0, the…",
+      "words": "runtime error rt5 illegal function call when has no is below damping 1 about third after one second 5 stops within also works against gravity so damped falls slowly interpreter node model mode check values but do not simulate bodymaterial addbody setvelocity physics"
+    },
+    {
+      "id": "ref-bodymaterial",
+      "chapter": "reference-b",
+      "kind": "ref",
+      "title": "BodyMaterial",
+      "text": "Sets the friction and the bounce of a body. entity — the handle of an entity with a body. friction — a Double of 0 or more. 0 is like ice, the default 0.5 is like wood on wood, and 1 or more grips well. bounce — a Double of 0 or more. 0, the default, does not bounce; 1 bounces back with almost all…",
+      "words": "speed runtime error rt5 illegal function call when has no below where two bodies touch average their values counts ball floor comes half its above adds at every contact so higher kind material static can be made slippery too interpreter node model mode check but do simulate bodydamping addbody collisionspeed physics"
+    },
+    {
+      "id": "ref-bodysleeping",
+      "chapter": "reference-b",
+      "kind": "ref",
+      "title": "BodySleeping",
+      "text": "Returns True when a body has come to rest. The physics engine then stops moving it until something wakes it. entity — the handle of an entity with a body. A Boolean. A static body always counts as resting. Runtime error rt5 (Illegal function call) when the entity has no body. A dynamic body falls a…",
+      "words": "asleep after lain still for short time push new speed move transform builtin gravity or collision game can use wait thrown dice stack crates settled interpreter and node model mode return false addbody physicsstep applyimpulse"
     },
     {
       "id": "ref-boolean",
@@ -7450,12 +7530,116 @@
       "words": "scale factor a defaults to 1 2 makes everything twice as large must be greater than 0 angle degrees positive angles clockwise runtime error rt5 illegal function call when is not finite number calling again replaces new view starts once changes where what puts coordinates back pixels chapter teaches step by rect"
     },
     {
+      "id": "cls-camera3d",
+      "chapter": "reference-c",
+      "kind": "cls",
+      "title": "Camera3D",
+      "text": "Class A Camera3D holds the handle of a camera entity. It inherits every member of Entity, so Position, Turn and Face move and turn the camera. It adds the camera members below, and each of them calls one builtin. Camera3D is part of the prelude, so a program uses it without an Import. Member Builti…",
+      "words": "new createcamera zoom camerafov range camerarange ortho cameraortho pick camerapick render renderworld listen soundlistener looks along its own z axis as faces raise errors their builtins gives s to that have no such cameraproject chapter 3d scenes shows at work"
+    },
+    {
+      "id": "cls-camera3d-new",
+      "chapter": "reference-c",
+      "kind": "cls",
+      "title": "Camera3D.New",
+      "text": "The constructor. It creates a perspective camera with CreateCamera. fov — the vertical field of view in degrees, a Double from 1 to 179 that defaults to 60. The new Camera3D. Runtime error rt5 (Illegal function call) when fov is outside 1 to 179. RenderWorld without a camera argument draws through…",
+      "words": "newest live"
+    },
+    {
+      "id": "cls-camera3d-zoom",
+      "chapter": "reference-c",
+      "kind": "cls",
+      "title": "Camera3D.Zoom",
+      "text": "Sets the vertical field of view with CameraFOV. A smaller angle zooms in. fov — the angle in degrees, a Double from 1 to 179. Runtime error rt5 (Illegal function call) when fov is outside 1 to 179. Camera3D · CameraFOV",
+      "words": ""
+    },
+    {
+      "id": "cls-camera3d-range",
+      "chapter": "reference-c",
+      "kind": "cls",
+      "title": "Camera3D.Range",
+      "text": "Sets the nearest and the farthest distance that the camera draws, with CameraRange. near — the nearest distance in metres, a Double greater than 0. far — the farthest distance in metres, a Double greater than near. Runtime error rt5 (Illegal function call) when near is not greater than 0 or far is…",
+      "words": ""
+    },
+    {
+      "id": "cls-camera3d-ortho",
+      "chapter": "reference-c",
+      "kind": "cls",
+      "title": "Camera3D.Ortho",
+      "text": "Makes the camera orthographic with CameraOrtho: far things look as large as near ones. height — the height of the view in metres, a Double of 0 or more. 0 makes the camera perspective again. Runtime error rt5 (Illegal function call) when height is below 0. Camera3D · CameraOrtho",
+      "words": ""
+    },
+    {
+      "id": "cls-camera3d-pick",
+      "chapter": "reference-c",
+      "kind": "cls",
+      "title": "Camera3D.Pick",
+      "text": "Returns the entity under the screen point x, y as the camera sees it, or 0. It calls CameraPick. x, y — the point in pixels of the graphics screen, Double values, such as MouseX() and MouseY(). An Integer: the handle of the entity that was hit, or 0. PickedX, PickedY and PickedZ give the point that…",
+      "words": "runtime error rt5 illegal function call when freed interpreter node model mode always return pickedentity"
+    },
+    {
+      "id": "cls-camera3d-render",
+      "chapter": "reference-c",
+      "kind": "cls",
+      "title": "Camera3D.Render",
+      "text": "Draws the 3D world through this camera. It calls RenderWorld. Runtime error rt5 (Illegal function call) when the camera was freed. Call Render once in each frame: after the moves of the frame, before the 2D drawing that belongs on top, and before Flip. With two cameras, Render chooses the one that…",
+      "words": "whichever is newest"
+    },
+    {
+      "id": "cls-camera3d-listen",
+      "chapter": "reference-c",
+      "kind": "cls",
+      "title": "Camera3D.Listen",
+      "text": "Makes the positional sounds heard from this camera. It calls SoundListener. Runtime error rt5 (Illegal function call) when the camera was freed. Without Listen, the listener is the camera of the last RenderWorld, which is what most games want. SoundListener 0 returns to that default. Camera3D · Sou…",
+      "words": "emitsound 3d sound"
+    },
+    {
+      "id": "ref-camerafov",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "CameraFOV",
+      "text": "Sets the vertical field of view of a camera: the angle from the bottom edge to the top edge of the picture. camera — the handle of a camera. fov — the angle in degrees, a Double from 1 to 179. Runtime error rt5 (Illegal function call) when camera is not a live camera or fov is outside 1 to 179. A s…",
+      "words": "small zooms like telephoto lens large one shows more wide 50 75 looks natural horizontal follows shape graphics screen an orthographic cameraortho keeps and uses it again turns perspective createcamera camerarange 3d scenes"
+    },
+    {
       "id": "ref-cameraoff",
       "chapter": "reference-c",
       "kind": "ref",
       "title": "CameraOff",
       "text": "Turns the camera off. Coordinates are screen pixels again, with the top left corner of the graphics screen at 0, 0. None. None. Calling CameraOff when no camera is on does nothing. Drawing that happens after CameraOff is not moved, zoomed or turned. To draw a world in one place and a heads-up displ…",
       "words": "display it call"
+    },
+    {
+      "id": "ref-cameraortho",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "CameraOrtho",
+      "text": "Makes a camera orthographic: things far away look as large as things near by, as on a map or a plan. A height of 0 makes the camera perspective again. camera — the handle of a camera. height — the height of the view in metres, a Double of 0 or more. The width follows from the shape of the graphics…",
+      "words": "screen runtime error rt5 illegal function call when is not live below strategy games and puzzles often use an that looks down at angle still along its z axis turn it with transform builtins usual camerafov camera3d ortho createcamera"
+    },
+    {
+      "id": "ref-camerapick",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "CameraPick",
+      "text": "Returns the entity under the screen point x, y, as a camera sees it. This is how a program finds what the mouse points at. camera — the handle of a camera. x, y — the point in pixels of the graphics screen, Double values. 0, 0 is the top left corner. An Integer: the handle of the nearest entity tha…",
+      "words": "that was hit or when nothing runtime error rt5 illegal function call not live only visible meshes can be picked are entitypickable turns picking off for and below down to next with emitters clouds never on part without its own such mesh inside loaded model above has findchild child else pickedentity gives same again pickedx pickedy pickedz give world each replaces them interpreter node mode always return cameraproject physics"
+    },
+    {
+      "id": "ref-cameraproject",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "CameraProject",
+      "text": "Works out where the world point x, y, z appears on the graphics screen, as a camera sees it. ProjectedX and ProjectedY then return that screen point. camera — the handle of a camera. x, y, z — the world point in metres. Runtime error rt5 (Illegal function call) when camera is not a live camera. The…",
+      "words": "result pixels with 0 at top left corner for 2d drawing commands behind gives 1 front but outside its view use to draw name or health bar over an entity project s position after renderworld interpreter node model mode give camerapick drawtext 3d scenes"
+    },
+    {
+      "id": "ref-camerarange",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "CameraRange",
+      "text": "Sets the nearest and the farthest distance that a camera draws. Things nearer than near or farther than far are cut away. camera — the handle of a camera. near — the nearest distance in metres, a Double greater than 0. A new camera uses 0.1. far — the farthest distance in metres, a Double greater t…",
+      "words": "1000 runtime error rt5 illegal function call when is not live keep as large scene allows very small together with makes distant surfaces flicker where they overlap worldfog can hide edge so world fades out instead ending sharply camerafov createcamera 3d scenes"
     },
     {
       "id": "ref-case",
@@ -7522,6 +7706,14 @@
       "words": "after as in pair b public private whether other modules use unless declared mustinherit only be base for classes on error notinheritable no inherit from this extends given by inherits must come first body interface implement implements members dim sub function shared makes member belong instead each compile wb1019 when stands inside or block wb2201 itself wb2202 not wb2204 wb2205 creates wb2206 does wb2207 marked overrides but has matching overridable wb2208 hides say wb2210 mybase constructor wb2211 without subclass call runtime rt91 set used through nothing until gets memo note alone gives counter 10 one me code belongs before every writing them wb1031 assignment copies value copied whole chapters inheritance interfaces teach step"
     },
     {
+      "id": "ref-clearworld",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "ClearWorld",
+      "text": "Frees every entity and every texture of the 3D world at once, with their bodies and their looping sounds. Use it to leave one level and build the next. None. None. Every old handle becomes invalid, and using one raises runtime error rt5. The handle counters go on: the first entity after ClearWorld…",
+      "words": "does not get 1 again settings stay clear colour fog sky sun shadows exposure bloom images from createimage loaded too emitsound stop shot play end freeentity freetexture scenes"
+    },
+    {
       "id": "ref-clng",
       "chapter": "reference-c",
       "kind": "ref",
@@ -7544,6 +7736,38 @@
       "title": "Cls",
       "text": "Clears a screen. Without an argument it clears the text console. With a colour it fills the graphics screen with that colour, and it opens the graphics screen when that has not happened yet. color — the colour to fill the graphics screen with, an Integer such as RGB(16, 24, 48). Only the low 24 bit…",
       "words": "bits are used none use at start of each frame game before drawing commands then starts empty takes over from soon program does can be cleared any time plain sets colours for change flip"
+    },
+    {
+      "id": "ref-collisiona",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "CollisionA",
+      "text": "Returns the first entity of a collision that started in the last PhysicsStep. index — the number of the collision, from 0 to CollisionCount minus 1. An Integer: the handle of one of the two entities that touched. CollisionB returns the other one. Runtime error rt9 (Subscript out of range) when inde…",
+      "words": "is outside which and b not fixed test both as example does interpreter node model mode have no collisions so every raises 9 there collisionspeed physics"
+    },
+    {
+      "id": "ref-collisionb",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "CollisionB",
+      "text": "Returns the second entity of a collision that started in the last PhysicsStep. index — the number of the collision, from 0 to CollisionCount minus 1. An Integer: the handle of the other entity of the collision. CollisionA returns the first one. Runtime error rt9 (Subscript out of range) when index…",
+      "words": "is outside which and b not fixed so test both interpreter node model mode have no collisions every raises 9 there collisionspeed physics"
+    },
+    {
+      "id": "ref-collisioncount",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "CollisionCount",
+      "text": "Returns the number of collisions that started in the last PhysicsStep. None. An Integer from 0 to 64. None. A collision counts once, in the step in which two bodies begin to touch. Bodies that keep touching, such as a box that rests on the floor, do not count again until they part and meet again. O…",
+      "words": "one reports at most any further are dropped each replaces list so read it right after collisiona collisionb collisionspeed describe interpreter node model mode always return physics"
+    },
+    {
+      "id": "ref-collisionspeed",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "CollisionSpeed",
+      "text": "Returns how fast the two entities of a collision moved against each other when they met, in metres per second. index — the number of the collision, from 0 to CollisionCount minus 1. A Double of 0 or more: the length of the difference of the two velocities just before the step. Runtime error rt9 (Su…",
+      "words": "subscript out range is outside static body and sleeping count as standing still use speed choose loud an impact sound ignore gentle touches chapter 3d shows this with emitsound interpreter node model mode have no collisions so every raises 9 there collisiona bodymaterial"
     },
     {
       "id": "ref-color",
@@ -7578,6 +7802,14 @@
       "words": "compile error wb1021 when matching does not surround wb1010 word after is in before as it ends tested straight away variable changes must change may repeat forever put step first example inside stands leaves at once goes picks nesting exit instead skipping chapter loops shows use"
     },
     {
+      "id": "ref-copyentity",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "CopyEntity",
+      "text": "Copies an entity with everything below it and returns the handle of the copy. The copy is a new top-level entity. entity — the handle of a pivot, a mesh, a model or a FindChild child. An Integer: the handle of the copy. Runtime error rt5 (Illegal function call) when the entity does not exist, or is…",
+      "words": "camera light emitter point cloud rt7 out memory 50 000 entities are live starts local position rotation scale visibility original its pickable setting hangs world even has parent so can appear in another place copied too but get no handles use on to reach them share their geometry which saves they also materials until either one changes look builtin such as entitycolor from then each own createmesh plain addvertex work body plays sound animation clips skinned keeps skin bound bones this known limit load again for second animated figure freeentity loadmesh 3d"
+    },
+    {
       "id": "ref-cos",
       "chapter": "reference-c",
       "kind": "ref",
@@ -7586,12 +7818,116 @@
       "words": "close but exactly because itself stored with rounding error sine same sin give coordinates point on circle radius chapter math covers trigonometric functions tan"
     },
     {
+      "id": "ref-createcamera",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "CreateCamera",
+      "text": "Creates a perspective camera and returns its handle. A camera is an entity: place it and turn it like any other. fov — the vertical field of view in degrees, a Double from 1 to 179 that defaults to 60. An Integer handle. Runtime error rt5 (Illegal function call) when fov is outside 1 to 179. Runtim…",
+      "words": "rt7 out memory 50 000 entities are live new stands at 0 looks along z as every faces draws m 1000 camerarange changes renderworld without argument through newest last also default listener for positional sound camera3d wraps class camerafov 3d scenes"
+    },
+    {
+      "id": "ref-createcone",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "CreateCone",
+      "text": "Creates a cone 1 m high, with a round base 1 m across, and returns its handle. The tip points up (+Y), and the cone reaches from 0.5 m below its position to 0.5 m above it. segments — the number of sides around, an Integer from 3 to 128 that defaults to 24. Few segments give a pyramid: 4 makes a fo…",
+      "words": "four sided one runtime error rt5 illegal function call when is outside rt7 out memory 50 000 entities are live like every primitive white roughness metalness casts receives shadows scaleentity changes size createcylinder createcube 3d scenes"
+    },
+    {
+      "id": "ref-createcube",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "CreateCube",
+      "text": "Creates a cube with sides of 1 m and returns its handle. The cube is centred on its position. None. An Integer handle. Runtime error rt7 (Out of memory) when 50,000 entities are live. Like every primitive, the cube is white, with roughness 0.5 and metalness 0, and it casts and receives shadows. Sca…",
+      "words": "scaleentity turns into any box scaled makes sturdy floor for addbody createsphere createplane 3d scenes"
+    },
+    {
+      "id": "ref-createcylinder",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "CreateCylinder",
+      "text": "Creates a cylinder 1 m high and 1 m across and returns its handle. It stands upright along the Y axis and reaches from 0.5 m below its position to 0.5 m above it. segments — the number of sides around, an Integer from 3 to 128 that defaults to 24. Few segments give a prism: 6 makes a column with si…",
+      "words": "six runtime error rt5 illegal function call when is outside rt7 out memory 50 000 entities are live like every primitive white roughness metalness casts receives shadows lay on side for example as wheel turn roll 90 createcone createcube scaleentity 3d scenes"
+    },
+    {
+      "id": "ref-createemitter",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "CreateEmitter",
+      "text": "Creates a particle emitter and returns its handle. An emitter sends out small glowing particles for fire, sparks, smoke or magic. max — the most particles that are alive at once, an Integer from 1 to 20,000. texture — a texture from LoadTexture or CreateTexture for each particle, or 0, the default,…",
+      "words": "round dot row of s image is top runtime error rt5 illegal function call when outside neither nor live rt7 memory 50 entities new quiet rate emitterrate makes it emit steadily emitburst releases number by lives second starts m along y axis without gravity white large emittermotion emitterlook change these values add their light what behind them they fade in over first tenth life last fifth move world not with moves already stay like trail while no until old one dies colour channel under bloom threshold 5 suits worldsun does glow advance renderworld interpreter node model mode check arguments but make 3d look"
+    },
+    {
       "id": "ref-createimage",
       "chapter": "reference-c",
       "kind": "ref",
       "title": "CreateImage",
       "text": "Creates a new transparent image of w by h pixels and returns its handle, a whole number that the other image commands use. A transparent image shows nothing until its pixels are set. w — the width in pixels, an Integer from 1 to 2048. h — the height in pixels, an Integer from 1 to 2048. An Integer…",
       "words": "runtime error rt5 illegal function call when or is outside rt7 out memory program already holds 1024 images free it no longer needs with freeimage setpixel read them getpixel pixel was never reports as loadimage loads picture project s assets folder same way not reused after each gets chapter builds pictures"
+    },
+    {
+      "id": "ref-createlight",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "CreateLight",
+      "text": "Creates a light and returns its handle. A light is an entity: place it and turn it like any other. kind — a String, in any case: \"ambient\" — lights everything evenly, from no direction; \"hemisphere\" — lights from above with color and from below with a ground colour, like sky and earth; \"directional…",
+      "words": "parallel rays along the s z axis sun point shines all directions position bulb spot cone of torch integer that defaults to white hffffff intensity strength double 0 or more default 1 takes value 4 for 2 5 30 60 compile error wb2501 when literal not one five words runtime rt5 illegal function call unknown rt7 out memory 50 000 entities are live rotateentity aim lookat pointentity does change only where shadows worked grow weaker square distance as real lamps do lightrange cuts them off at starts degrees soft edge lightcone changes sets which way up black lightcolor worldsun rgb 255 236 210 3 turned elevation 180 azimuth matches casts until lightshadow turns on worldshadows allows 3d scenes"
+    },
+    {
+      "id": "ref-createmesh",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "CreateMesh",
+      "text": "Creates an empty mesh that the program builds itself, and returns its handle. AddVertex adds corner points, and AddTriangle joins them into triangles. None. An Integer handle. Runtime error rt7 (Out of memory) when 50,000 entities are live. A built mesh shows only the front of its triangles. AddTri…",
+      "words": "explains which side is vertices white until vertexcolor colours normals come from like primitives it with roughness 0 5 casts receives shadows once has can take body addbody shapes hull follow form most closely 3d scenes"
+    },
+    {
+      "id": "ref-createpivot",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "CreatePivot",
+      "text": "Creates an empty entity and returns its handle. A pivot has no shape and is never drawn. It groups other entities: move or turn the pivot, and everything below it follows. None. An Integer handle. Runtime error rt7 (Out of memory) when 50,000 entities are live. Attach entities to it with EntityPare…",
+      "words": "entityparent also makes good centre circle camera around point for light aim at pointentity cannot have body since findchild 3d scenes"
+    },
+    {
+      "id": "ref-createplane",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "CreatePlane",
+      "text": "Creates a flat square, 1 m by 1 m, and returns its handle. The square lies in the XZ plane and faces up (+Y). It makes floors, water and walls. divisions — the number of squares along each side, an Integer from 1 to 256 that defaults to 1. EntityWireframe shows them as a grid. An Integer handle. Ru…",
+      "words": "runtime error rt5 illegal function call when is outside rt7 out memory 50 000 entities are live seen above only below invisible scaleentity sets size floor 20 with pitch 90 stands upright z like wall body becomes slab cm thick scaled createcube sturdier entitytexture 3d scenes"
+    },
+    {
+      "id": "ref-createpoints",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "CreatePoints",
+      "text": "Creates an empty point cloud and returns its handle. AddPoint adds coloured points to it. Point clouds draw stars, scanned shapes and data in 3D. size — the size of each point in pixels on the screen, a Double greater than 0 that defaults to 1. An Integer handle. Runtime error rt5 (Illegal function…",
+      "words": "call when is not rt7 out memory 50 000 entities are live keeps at any distance entity move turn or scale follow camerapick never hits createemitter look"
+    },
+    {
+      "id": "ref-createsphere",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "CreateSphere",
+      "text": "Creates a sphere 1 m across, with a radius of 0.5 m, and returns its handle. segments — the number of segments around, an Integer from 3 to 128 that defaults to 24. From top to bottom the sphere has half as many. Few segments give a faceted ball; 48 or more look round up close. An Integer handle. R…",
+      "words": "runtime error rt5 illegal function call when is outside rt7 out memory 50 000 entities are live like every primitive white roughness metalness it casts receives shadows entityflat shows facets for low poly createcube scaleentity 3d scenes"
+    },
+    {
+      "id": "ref-createtexture",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "CreateTexture",
+      "text": "Creates a texture from the pixels of an image and returns its handle. The image comes from CreateImage or LoadImage. image — the handle of an image. An Integer texture handle. Texture handles have their own count, separate from entity handles, starting at 1. Runtime error rt5 (Illegal function call…",
+      "words": "when is not live rt7 out memory 024 textures are freetexture frees one copies it created later setpixel on does change create new instead row 0 top that more than half transparent cut surface other shown fully entityalpha makes whole see through entitytexture puts texturerepeat tiles loadtexture 3d look"
+    },
+    {
+      "id": "ref-createtorus",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "CreateTorus",
+      "text": "Creates a ring 1 m across, like a doughnut, and returns its handle. The ring stands upright in the XY plane, so its hole faces along the Z axis. thickness — how thick the tube is, a Double above 0 and below 1 that defaults to 0.25. The ring is 1 m across, so the tube is thickness metres thick and t…",
+      "words": "2 wide segments number of around an integer from 3 128 32 has half as many itself runtime error rt5 illegal function call when not or outside rt7 out memory 50 000 entities are live every primitive white with roughness 5 metalness it casts receives shadows lay flat turn pitch 90 createsphere createcylinder rotateentity 3d scenes"
     },
     {
       "id": "ref-crlf",
@@ -9847,7 +10183,7 @@
       "kind": "section",
       "title": "Code ranges",
       "text": "The number of a code tells you which part of the check found the problem. The first digit after WB names the group, and the rest of the number places the code inside it. Numbers that are missing from a range, such as WB1008, are not used by any code. Codes Found while Typical problems WB1001–WB1034…",
-      "words": "reading program text invalid characters literals blocks without their end exit or continue outside block option base $dialect lines wb2001 wb2018 naming declaring undeclared duplicate labels declarations type arguments call qb suffixes declare wb2101 wb2135 checking types mismatches operators conversions arrays constants for each loops fixed length strings shared swap wb2201 wb2221 classes inheritance interfaces constructors enums properties lambdas wb2301 expanding generics an error one use generic class function wb2401 wb2405 exceptions throw catch jumps into out try resume on wb3001 wb3204 looking likely mistakes warnings unused variables unreachable implicit rounding byref aliasing wb4001 wb4108 language level features this version wasbas does support structure modules only forms qbasic have wb5001 wb5009 limits nesting depth source size compile time wb6002 wb6005 loading project json file entry wb6003 is warning wb9001 wb9003 compiler bug in please report together with caused"
+      "words": "reading program text invalid characters literals blocks without their end exit or continue outside block option base $dialect lines wb2001 wb2018 naming declaring undeclared duplicate labels declarations type arguments call qb suffixes declare wb2101 wb2135 checking types mismatches operators conversions arrays constants for each loops fixed length strings shared swap wb2201 wb2221 classes inheritance interfaces constructors enums properties lambdas wb2301 expanding generics an error one use generic class function wb2401 wb2405 exceptions throw catch jumps into out try resume on wb2501 3d light kind body shape texture slot is allowed words wb3001 wb3204 looking likely mistakes warnings unused variables unreachable implicit rounding byref aliasing wb4001 wb4108 language level features this version wasbas does support structure modules only forms qbasic have wb5001 wb5009 limits nesting depth source size compile time wb6002 wb6006 loading project json file entry model files in unsupported format wb6003 warning wb9001 wb9003 compiler bug please report together with caused"
     },
     {
       "id": "compile-errors--reading-an-entry",
@@ -10754,6 +11090,14 @@
       "words": "same satisfies check 0 included runs while being handled raises rt20 install and put into end keeps main out entry describes"
     },
     {
+      "id": "wb-2501",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2501",
+      "text": "Some 3D builtins take a word in a string, and the string literal in the call is not one of their words. The check covers the light kind of CreateLight, the body kind and the body shape of AddBody, and the texture slot of EntityTexture. Upper and lower case do not matter, so \"Point\" is fine. The pla…",
+      "words": "placeholder value what names it should be choices lists allowed use listed compiler checks only that written variable or class such as passes on checked when program runs wrong raises runtime error rt5 chapters scenes physics list each builtin"
+    },
+    {
       "id": "wb-3001",
       "chapter": "compile-errors",
       "kind": "wb",
@@ -10994,6 +11338,14 @@
       "words": "next program imports does not have create with of put s declarations helper finds chapter modules describes how files are found"
     },
     {
+      "id": "wb-6006",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB6006",
+      "text": "LoadMesh gets a string literal whose file extension is not .glb, .gltf, .obj or .stl. Upper and lower case do not matter, so .GLB is fine. The placeholder {path} is the path in the call. Export the model as binary glTF (.glb) and load that file. The example needs the file, so the checker does not r…",
+      "words": "run it variable checked when program runs an unsupported then raises runtime error rt52 chapter 3d look describes formats"
+    },
+    {
       "id": "wb-9001",
       "chapter": "compile-errors",
       "kind": "wb",
@@ -11031,7 +11383,7 @@
       "kind": "section",
       "title": "Stopping and catching",
       "text": "A runtime error stops the program at the statement that raised it. No later statement runs. A Try block can catch most runtime errors, as chapter errors describes, and then the program goes on in the Catch clause. Two numbers cannot be caught: 7 (Out of memory) and 28 (Out of stack space), when the…",
-      "words": "raises them directly those stop even inside qb mode an goto handler traps well entries resume describe trap either some ends run are not they have number this appendix console reports reason instead meaning input_exhausted asked for input after given to had see rt62 memory_limit used more than limit allows its heap is limited 256 mb rt7 time_limit ran longer time allowed table below lists order 52 67 come from file statements store builtins savedata deletedata 53 also asset loaders message catchable rt3 return without gosub yes rt4 data rt5 illegal function call rt6 overflow rt9 subscript range rt11 division by zero rt13 type mismatch rt20 rt28 rt52 bad name or rt53 found rt54 rt55 already open rt61 disk full past end rt64 rt67 too many files rt91 object variable set rt1000 unhandled exception"
+      "words": "raises them directly those stop even inside qb mode an goto handler traps well entries resume describe trap either some ends run are not they have number this appendix console reports reason instead meaning input_exhausted asked for input after given to had see rt62 memory_limit used more than limit allows its heap is limited 256 mb rt7 time_limit ran longer time allowed table below lists order 52 67 come from file statements store builtins savedata deletedata 53 also asset loaders 73 comes only 3d browser message catchable rt3 return without gosub yes rt4 data rt5 illegal function call rt6 overflow rt9 subscript range rt11 division by zero rt13 type mismatch rt20 rt28 rt52 bad name or rt53 found rt54 rt55 already open rt61 disk full past end rt64 rt67 too many files rt73 advanced feature unavailable rt91 object variable set rt1000 unhandled exception"
     },
     {
       "id": "rt-3",
@@ -11118,16 +11470,16 @@
       "chapter": "runtime-errors",
       "kind": "rt",
       "title": "52 · Bad file name or number",
-      "text": "The name of an asset is not allowed. Assets are the images and sounds of the project, and an asset name must begin with assets/, followed by a relative path inside that folder. A name without that prefix, such as ship.png, raises 52. So does a name with a drive letter or a leading slash, and a name…",
-      "words": "uses to leave statements builtins raise it loadimage loadsound both check before they look for in qb mode outside 1 255 no open first use its freefile gives free one put give example needs run checker"
+      "text": "The name of an asset is not allowed. Assets are the images, sounds and models of the project, and an asset name must begin with assets/, followed by a relative path inside that folder. A name without that prefix, such as ship.png, raises 52. So does a name with a drive letter or a leading slash, an…",
+      "words": "uses to leave builtins raise it loadimage loadsound loadmesh loadtexture all four check before they look for also in variable whose extension glb gltf obj stl same string literal compile error wb6006 qb mode statements outside 1 255 no open first use its freefile gives free one put give example needs run checker"
     },
     {
       "id": "rt-53",
       "chapter": "runtime-errors",
       "kind": "rt",
       "title": "53 · File not found",
-      "text": "The asset name has the assets/ prefix, but no file is found under it, or the file cannot be decoded as an image or a sound. The builtins LoadImage and LoadSound raise this error. In the headless runner there are no asset files, so every name with the assets/ prefix raises 53 there. Check the spelli…",
-      "words": "spelling of folder project qb mode open for input kill when program s store that write before reads its use exists example needs run by checker"
+      "text": "The asset name has the assets/ prefix, but no file is found under it, or the file cannot be decoded as an image, a sound or a model. The builtins LoadImage, LoadSound, LoadMesh and LoadTexture raise this error. In the headless runner there are no asset files, so every name with the assets/ prefix r…",
+      "words": "raises check spelling of folder project qb mode open for input kill when program s store that write before reads its use exists example needs run by checker"
     },
     {
       "id": "rt-54",
@@ -11176,6 +11528,14 @@
       "title": "67 · Too many files",
       "text": "In QB mode, all 255 file numbers are open, and FreeFile has no free number left to give. Close the files that the program no longer needs with Close.",
       "words": ""
+    },
+    {
+      "id": "rt-73",
+      "chapter": "runtime-errors",
+      "kind": "rt",
+      "title": "73 · Advanced feature unavailable",
+      "text": "The browser cannot run a 3D feature that the program uses. The message names the cause: 3D graphics need WebGL2 — the graphics screen runs without WebGL2. The first 3D builtin that the program calls raises 73. glTF extension <name> is not supported — LoadMesh got a model that requires an extension…",
+      "words": "wasbas does have such as draco or ktx2 compression external files are file refers to other for its buffers images interpreter and node mode never raise so checker show it next in use current turn hardware acceleration on export again one binary glb meshopt works"
     },
     {
       "id": "rt-91",

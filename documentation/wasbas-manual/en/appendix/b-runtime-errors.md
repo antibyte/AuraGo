@@ -35,6 +35,7 @@ reason instead:
 
 The table below lists the runtime error numbers in order. The numbers 52 to 67 come from the file statements of QB
 mode and from the store builtins [[SaveData]] and [[DeleteData]]; 52 and 53 also come from the asset loaders.
+Number 73 comes only from the 3D builtins in the browser.
 
 | Number | Message | Catchable |
 |---|---|---|
@@ -56,6 +57,7 @@ mode and from the store builtins [[SaveData]] and [[DeleteData]]; 52 and 53 also
 | [[rt62]] | Input past end of file | Yes |
 | [[rt64]] | Bad file name | Yes |
 | [[rt67]] | Too many files | Yes |
+| [[rt73]] | Advanced feature unavailable | Yes |
 | [[rt91]] | Object variable not set | Yes |
 | [[rt1000]] | Unhandled exception | Yes |
 
@@ -413,10 +415,12 @@ Print Count(100)
 {{runtime 52}}
 
 #### Cause
-The name of an asset is not allowed. Assets are the images and sounds of the project, and an asset name must begin with
-`assets/`, followed by a relative path inside that folder. A name without that prefix, such as `ship.png`, raises 52.
-So does a name with a drive letter or a leading slash, and a name that uses `..` to leave the folder. The statements and
-builtins that raise it are `LoadImage` and `LoadSound`, and both check the name before they look for the file.
+The name of an asset is not allowed. Assets are the images, sounds and models of the project, and an asset name must
+begin with `assets/`, followed by a relative path inside that folder. A name without that prefix, such as `ship.png`,
+raises 52. So does a name with a drive letter or a leading slash, and a name that uses `..` to leave the folder. The
+builtins that raise it are `LoadImage`, `LoadSound`, [[LoadMesh]] and [[LoadTexture]], and all four check the name
+before they look for the file. `LoadMesh` also raises 52 for a name in a variable whose extension is not `.glb`,
+`.gltf`, `.obj` or `.stl`; the same name as a string literal is compile error [[WB6006]].
 
 ```basic runtime-error=52
 Dim pic As Integer
@@ -449,9 +453,10 @@ Print "loaded"
 {{runtime 53}}
 
 #### Cause
-The asset name has the `assets/` prefix, but no file is found under it, or the file cannot be decoded as an image or a
-sound. The builtins `LoadImage` and `LoadSound` raise this error. In the headless runner there are no asset files, so
-every name with the `assets/` prefix raises 53 there. Check the spelling of the name and the folder of the project.
+The asset name has the `assets/` prefix, but no file is found under it, or the file cannot be decoded as an image, a
+sound or a model. The builtins `LoadImage`, `LoadSound`, [[LoadMesh]] and [[LoadTexture]] raise this error. In the
+headless runner there are no asset files, so every name with the `assets/` prefix raises 53 there. Check the spelling
+of the name and the folder of the project.
 
 ```basic runtime-error=53
 Dim pic As Integer
@@ -597,6 +602,32 @@ f% = FREEFILE
 
 #### Fix
 Close the files that the program no longer needs with [[Close]].
+
+## 73 · Advanced feature unavailable {#rt-73}
+
+{{runtime 73}}
+
+#### Cause
+The browser cannot run a 3D feature that the program uses. The message names the cause:
+- `3D graphics need WebGL2` — the graphics screen runs without WebGL2. The first 3D builtin that the program calls
+  raises 73.
+- `glTF extension <name> is not supported` — [[LoadMesh]] got a model that requires an extension WasBas does not
+  have, such as Draco or KTX2 compression.
+- `external glTF files are not supported` — a `.gltf` file refers to other files for its buffers or images.
+
+The interpreter and the Node model mode never raise 73, so the checker cannot show it. The next program raises it in a
+browser without WebGL2:
+
+```basic no-run
+' The first 3D builtin raises 73 when the browser has no WebGL2
+Dim cam As Integer = CreateCamera()
+Print "camera " & cam
+```
+
+#### Fix
+- For WebGL2, use a current browser and turn its hardware acceleration on.
+- For a model, export it again as one binary `.glb` file, without Draco or KTX2 compression. Meshopt compression
+  works.
 
 ## 91 · Object variable not set {#rt-91}
 

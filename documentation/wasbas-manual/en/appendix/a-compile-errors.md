@@ -58,10 +58,11 @@ are not used by any code.
 | WB2201–WB2221 | checking classes | inheritance, interfaces, constructors, operators, enums, properties, lambdas, type arguments |
 | WB2301 | expanding generics | an error inside one use of a generic class or function |
 | WB2401–WB2405 | checking exceptions | `Throw`, `Catch`, jumps into or out of `Try` blocks, and `Resume` without `On Error` |
+| WB2501 | checking 3D arguments | a light kind, body kind, body shape or texture slot that is not one of the allowed words |
 | WB3001–WB3204 | looking for likely mistakes | the warnings: unused variables, unreachable code, implicit rounding, `ByRef` aliasing |
 | WB4001–WB4108 | checking the language level | features this version of WasBas does not support, the structure of modules, QB-only forms, QBasic features WasBas does not have |
 | WB5001–WB5009 | checking limits | nesting depth, source size, program size, compile time |
-| WB6002–WB6005 | loading the project | the `wasbas.json` file, the entry file, missing modules; WB6003 is a warning |
+| WB6002–WB6006 | loading the project | the `wasbas.json` file, the entry file, missing modules, model files in an unsupported format; WB6003 is a warning |
 | WB9001–WB9003 | inside the compiler | a bug in WasBas; please report it together with the program that caused it |
 
 ## Reading an entry
@@ -3770,6 +3771,37 @@ after the error
 
 The entry [[On]] describes `On Error`, and the entry [[Resume]] describes `Resume`.
 
+## WB2501 {#wb-2501}
+
+{{diagnostic WB2501}}
+
+#### Cause
+Some 3D builtins take a word in a string, and the string literal in the call is not one of their words. The check
+covers the light kind of [[CreateLight]], the body kind and the body shape of [[AddBody]], and the texture slot of
+[[EntityTexture]]. Upper and lower case do not matter, so `"Point"` is fine. The placeholder `{value}` is the
+string, `{what}` names what it should be, and `{choices}` lists the allowed words.
+
+```basic error=WB2501 title="A light kind that does not exist"
+' Mistake: there is no light kind "lamp"
+Dim lamp As Integer = CreateLight("lamp")
+```
+
+#### Fix
+Use one of the listed words:
+
+```basic
+' Fixed: a bulb is the light kind "point"
+Dim lamp As Integer = CreateLight("point")
+Print "light " & lamp
+```
+```output
+light 1
+```
+
+The compiler checks only a string literal that is written in the call. A word in a variable, or a word that a class
+such as [[Light]] passes on, is checked when the program runs, and a wrong one raises runtime error [[rt5]]. The
+chapters [[3d-scenes]] and [[physics]] list the words of each builtin.
+
 ## WB3001 {#wb-3001}
 
 {{diagnostic WB3001}}
@@ -4724,6 +4756,31 @@ End Function
 ```
 
 The chapter [[modules]] describes how the files of a project are found.
+
+## WB6006 {#wb-6006}
+
+{{diagnostic WB6006}}
+
+#### Cause
+[[LoadMesh]] gets a string literal whose file extension is not `.glb`, `.gltf`, `.obj` or `.stl`. Upper and lower
+case do not matter, so `.GLB` is fine. The placeholder `{path}` is the path in the call.
+
+```basic error=WB6006 title="A model format WasBas cannot load"
+' Mistake: FBX files are not supported
+Dim robot As Integer = LoadMesh("assets/robot.fbx")
+```
+
+#### Fix
+Export the model as binary glTF (`.glb`) and load that file. The example needs the file, so the checker does not run
+it.
+
+```basic no-run
+Dim robot As Integer = LoadMesh("assets/robot.glb")
+Print "loaded " & robot
+```
+
+A path in a variable is checked when the program runs, and an unsupported extension then raises runtime error
+[[rt52]]. The chapter [[3d-look]] describes the model formats.
 
 ## WB9001 {#wb-9001}
 

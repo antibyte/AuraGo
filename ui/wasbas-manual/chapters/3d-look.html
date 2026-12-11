@@ -24,7 +24,7 @@ light. <em>intensity</em> is 1 when you leave it out and must not be negative. <
 solid and 0 is invisible. <code>EntityWireframe</code> draws only the edges, and <code>EntityFlat</code> shows each face as one flat colour.
 Their <em>on</em> is <code>True</code> or <code>False</code>.</p>
 <p>Each command changes the entity and every shape below it. On a model, it changes all its parts at once.</p>
-<p>CopyEntity makes a copy of an entity with its parts. The copy is a new entity on the scene, with the place, turn
+<p><a class="wbm-xref" href="#ref-copyentity" data-anchor="ref-copyentity">CopyEntity</a> makes a copy of an entity with its parts. The copy is a new entity on the scene, with the place, turn
 and size of the source. Its parts get no handles. A copy shares the materials of its source until the first change on
 either side. So painting the copy does not repaint the source, and painting the source does not repaint the copy:</p>
 <figure class="wbm-example" data-example="3d-look-1" data-mode="run">
@@ -102,7 +102,7 @@ repeats the picture <em>u</em> times across and <em>v</em> times down a face. Bo
 </tbody>
 </table></div>
 <p>A <em>texture</em> of 0 empties the slot. A slot name in quotes is checked before the program runs, and a wrong one is
-WB2501. <code>FreeTexture</code> frees a texture and takes it off every material.</p>
+<a class="wbm-xref" href="#wb-2501" data-anchor="wb-2501">WB2501</a>. <code>FreeTexture</code> frees a texture and takes it off every material.</p>
 <figure class="wbm-example" data-example="3d-look-3" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A checkerboard texture</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Paint an 8 x 8 checkerboard into an image, then put it on a floor 4 x 4 times</span>
@@ -135,7 +135,7 @@ the file loads. It reads four formats:</p>
 <li><code>.stl</code>, binary or text.</li>
 </ul>
 <p>Files compressed with Meshopt work. A file that needs Draco or KTX2 compression, or a <code>.gltf</code> file that refers to other
-files, raises runtime error 73. Its message names the reason, for example <code>glTF extension KHR_draco_mesh_compression is not supported</code>. A path in quotes with another extension is compile error WB6006. A bad path raises runtime error 52,
+files, raises runtime error 73. Its message names the reason, for example <code>glTF extension KHR_draco_mesh_compression is not supported</code>. A path in quotes with another extension is compile error <a class="wbm-xref" href="#wb-6006" data-anchor="wb-6006">WB6006</a>. A bad path raises runtime error 52,
 and a missing file, or a file that does not decode, raises 53.</p>
 <p><code>FindChild</code> returns the handle of a named part of a model, such as a wheel. Upper and lower case do not match exactly:
 <code>&quot;wheel&quot;</code> finds <code>Wheel</code>. A name with spaces or dots in the file is also found in the form that three.js stores: spaces
@@ -306,7 +306,7 @@ with the cloud. A cloud holds up to 200,000 dots.</p>
 <figcaption class="wbm-example-head"><span class="wbm-example-title">An unsupported model format</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Mistake: LoadMesh reads .glb, .gltf, .obj and .stl</span>
 <span class="hl-kw">Dim</span> ship <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">LoadMesh</span>(<span class="hl-str">&quot;assets/ship.fbx&quot;</span>)</code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB6006</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-6006" data-anchor="wb-6006">WB6006</a>.</p>
 </figure>
 <p>Export the model as <code>.glb</code> from your 3D editor.</p>
 <h3 id="3d-look--a-model-that-is-not-in-the-project">A model that is not in the project</h3>
@@ -344,7 +344,7 @@ not compile:</p>
 <span class="hl-kw">Dim</span> box <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCube</span>()
 <span class="hl-kw">Dim</span> tex <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateTexture</span>(<span class="hl-fn">CreateImage</span>(<span class="hl-num">4</span>, <span class="hl-num">4</span>))
 <span class="hl-fn">EntityTexture</span> box, tex, <span class="hl-str">&quot;colour&quot;</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2501</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2501" data-anchor="wb-2501">WB2501</a>.</p>
 </figure>
 <h2 id="3d-look--summary">Summary</h2>
 <ul>

@@ -88,7 +88,7 @@ that moment, scaled by the entity's size:</p>
 parts of a car below the entity that has the body.</li>
 <li>Pivots, cameras, lights, emitters and point clouds have no shape and cannot have a body.</li>
 <li><em>mass</em> must be above 0. A dynamic body cannot have the shape <code>&quot;mesh&quot;</code>.</li>
-<li>A kind or shape in quotes is checked before the program runs, and a wrong word is WB2501. Every other mistake,
+<li>A kind or shape in quotes is checked before the program runs, and a wrong word is <a class="wbm-xref" href="#wb-2501" data-anchor="wb-2501">WB2501</a>. Every other mistake,
 and a model without any triangles, raises runtime error 5.</li>
 </ul>
 <p><code>BodyMaterial</code> sets <em>friction</em>, which starts at 0.5, and <em>bounce</em>, which starts at 0. 0 does not bounce, and 1 bounces
@@ -273,7 +273,7 @@ near -4.5:</p>
 <pre class="wbm-code"><code><span class="hl-com">' Mistake: the kind is spelt dynamic</span>
 <span class="hl-kw">Dim</span> ball <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateSphere</span>()
 <span class="hl-fn">AddBody</span> ball, <span class="hl-str">&quot;dynamik&quot;</span>, <span class="hl-str">&quot;sphere&quot;</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2501</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2501" data-anchor="wb-2501">WB2501</a>.</p>
 </figure>
 <h3 id="physics--reading-a-body-that-is-not-there">Reading a body that is not there</h3>
 <p><code>VelocityY</code> and the other body commands need a body:</p>

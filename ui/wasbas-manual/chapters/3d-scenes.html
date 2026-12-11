@@ -10,7 +10,7 @@ other entities. This chapter makes entities, moves and turns them, joins them in
 <a class="wbm-xref" href="#3d-sound" data-anchor="3d-sound">3d-sound</a> lets them make sounds.</p>
 <h2 id="3d-scenes--where-3d-runs">Where 3D runs</h2>
 <p>The WasBas IDE runs 3D programs in the browser and draws them with WebGL2, the 3D interface of the browser. Without
-WebGL2, the first 3D command stops the program with runtime error 73, Advanced feature unavailable. The message
+WebGL2, the first 3D command stops the program with runtime error 73, <a class="wbm-xref" href="#rt-73" data-anchor="rt-73">Advanced feature unavailable</a>. The message
 then ends with <code>3D graphics need WebGL2</code>.</p>
 <p>WasBas can also run a program outside the IDE:</p>
 <ul>
@@ -77,17 +77,17 @@ sphere 4</pre>
 <tbody>
 <tr>
 <td>pivot</td>
-<td>CreatePivot</td>
+<td><a class="wbm-xref" href="#ref-createpivot" data-anchor="ref-createpivot">CreatePivot</a></td>
 <td>an invisible point that holds other entities</td>
 </tr>
 <tr>
 <td>mesh</td>
-<td>CreateCube, CreateSphere, CreateCylinder, CreateCone, CreatePlane, CreateTorus</td>
+<td><a class="wbm-xref" href="#ref-createcube" data-anchor="ref-createcube">CreateCube</a>, <a class="wbm-xref" href="#ref-createsphere" data-anchor="ref-createsphere">CreateSphere</a>, <a class="wbm-xref" href="#ref-createcylinder" data-anchor="ref-createcylinder">CreateCylinder</a>, <a class="wbm-xref" href="#ref-createcone" data-anchor="ref-createcone">CreateCone</a>, <a class="wbm-xref" href="#ref-createplane" data-anchor="ref-createplane">CreatePlane</a>, <a class="wbm-xref" href="#ref-createtorus" data-anchor="ref-createtorus">CreateTorus</a></td>
 <td>a ready-made shape</td>
 </tr>
 <tr>
 <td>built mesh</td>
-<td>CreateMesh</td>
+<td><a class="wbm-xref" href="#ref-createmesh" data-anchor="ref-createmesh">CreateMesh</a></td>
 <td>a shape that you build from corners and triangles</td>
 </tr>
 <tr>
@@ -102,17 +102,17 @@ sphere 4</pre>
 </tr>
 <tr>
 <td>camera</td>
-<td>CreateCamera</td>
+<td><a class="wbm-xref" href="#ref-createcamera" data-anchor="ref-createcamera">CreateCamera</a></td>
 <td>the eye that the world is drawn from</td>
 </tr>
 <tr>
 <td>light</td>
-<td>CreateLight</td>
+<td><a class="wbm-xref" href="#ref-createlight" data-anchor="ref-createlight">CreateLight</a></td>
 <td>a light source</td>
 </tr>
 <tr>
 <td>emitter, points</td>
-<td>CreateEmitter, CreatePoints</td>
+<td><a class="wbm-xref" href="#ref-createemitter" data-anchor="ref-createemitter">CreateEmitter</a>, <a class="wbm-xref" href="#ref-createpoints" data-anchor="ref-createpoints">CreatePoints</a></td>
 <td>particles and point clouds, see <a class="wbm-xref" href="#3d-look" data-anchor="3d-look">3d-look</a></td>
 </tr>
 </tbody>
@@ -359,7 +359,7 @@ candela. <code>LightRange</code> cuts them off at a distance in metres, and 0 me
 middle of a spot's cone and its edge, above 0 and up to 90 degrees. <em>penumbra</em> softens the edge, from 0 to 1, and is 0.2
 when you leave it out. A new spot has an angle of 30 degrees. <code>LightColor</code> changes colour and intensity later. Its
 <em>ground</em> colour is used only by a hemisphere light.</p>
-<p>A word that is not a light kind is compile error WB2501 when you write it in quotes. A word in a variable is checked
+<p>A word that is not a light kind is compile error <a class="wbm-xref" href="#wb-2501" data-anchor="wb-2501">WB2501</a> when you write it in quotes. A word in a variable is checked
 when the program runs and gives runtime error 5.</p>
 <figure class="wbm-example" data-example="3d-scenes-7" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Lights are entities</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
@@ -422,8 +422,8 @@ torch yaw 90</pre>
 More steps look smoother. <em>divisions</em> splits the plane into a grid, from 1 to 256. <em>thickness</em> is above 0 and below 1,
 and 0.25 when you leave it out. Every shape is centred on its own (0, 0, 0). Use <code>ScaleEntity</code> for other sizes: a floor
 of 20 by 20 metres is a plane scaled by 20, 1, 20.</p>
-<p><code>CreateMesh</code> makes an empty shape that you build yourself. AddVertex adds a corner and returns its index, starting
-at 0. AddTriangle joins three corners. The front of a triangle is the side from which its corners run
+<p><code>CreateMesh</code> makes an empty shape that you build yourself. <a class="wbm-xref" href="#ref-addvertex" data-anchor="ref-addvertex">AddVertex</a> adds a corner and returns its index, starting
+at 0. <a class="wbm-xref" href="#ref-addtriangle" data-anchor="ref-addtriangle">AddTriangle</a> joins three corners. The front of a triangle is the side from which its corners run
 counter-clockwise, and only the front is drawn. VertexColor colours one corner, and the colour blends across the
 triangle. A built shape holds up to 1,000,000 corners and 2,000,000 triangles. An index that is not a corner raises
 runtime error 9.</p>
@@ -473,7 +473,7 @@ point behind the camera gives -1, -1. Use it to put a 2D label over a 3D object:
 <p>In the model, <code>CameraProject</code> gives 0, 0.</p>
 <h2 id="3d-scenes--the-3d-classes">The 3D classes</h2>
 <p>The prelude wraps the commands in classes. Entity holds a handle and has a member for each transform command.
-Mesh makes shapes, Camera3D makes cameras, and Light makes lights. All three inherit from <code>Entity</code>. Each
+Mesh makes shapes, <a class="wbm-xref" href="#cls-camera3d" data-anchor="cls-camera3d">Camera3D</a> makes cameras, and Light makes lights. All three inherit from <code>Entity</code>. Each
 member calls its command, so both styles mix freely: the <code>Handle</code> property gives the handle for a command, and
 <code>New Entity(handle)</code> wraps a handle from a command.</p>
 <figure class="wbm-example" data-example="3d-scenes-10" data-mode="run">
@@ -512,7 +512,7 @@ handles 1, 2, 3</pre>
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A light kind that does not exist</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Mistake: there is no light kind called lamp</span>
 <span class="hl-kw">Dim</span> lamp <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateLight</span>(<span class="hl-str">&quot;lamp&quot;</span>)</code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2501</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2501" data-anchor="wb-2501">WB2501</a>.</p>
 </figure>
 <p>Use <code>&quot;point&quot;</code> for a lamp. Upper and lower case do not matter.</p>
 <h3 id="3d-scenes--using-an-entity-after-freeentity">Using an entity after FreeEntity</h3>
@@ -604,6 +604,6 @@ reports WB2501:</p>
 <figure class="wbm-example" data-example="3d-scenes-18" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 4: torch is not a light kind</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> torch <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateLight</span>(<span class="hl-str">&quot;torch&quot;</span>)</code></pre>
-<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2501</code>.</p>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2501" data-anchor="wb-2501">WB2501</a>.</p>
 </figure>
 </article>

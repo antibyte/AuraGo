@@ -109,6 +109,309 @@ Print "not reached"
 #### See also
 [[CameraOff]] · [[Screen]] · [[Rect]] · [[camera]]
 
+## Camera3D {#cls-camera3d}
+
+*Class*
+
+```syntax
+Dim *name* As New Camera3D([*fov*])
+```
+
+A `Camera3D` holds the handle of a camera entity. It inherits every member of [[Entity]], so `Position`, `Turn` and
+`Face` move and turn the camera. It adds the camera members below, and each of them calls one builtin. `Camera3D` is
+part of the prelude, so a program uses it without an `Import`.
+
+| Member | Builtin |
+|---|---|
+| `New` | [[CreateCamera]] |
+| `Zoom` | [[CameraFOV]] |
+| `Range` | [[CameraRange]] |
+| `Ortho` | [[CameraOrtho]] |
+| `Pick` | [[CameraPick]] |
+| `Render` | [[RenderWorld]] |
+| `Listen` | [[SoundListener]] |
+
+#### Remarks
+- The camera looks along its own -Z axis, as every entity faces -Z.
+- The members raise the errors of their builtins.
+- `Handle` gives the camera's handle to builtins that have no member, such as [[CameraProject]].
+- The chapter [[3d-scenes]] shows the class at work.
+
+#### Example
+```basic
+' A camera object: zoom, range, place and aim
+Dim cam As New Camera3D(75)
+cam.Zoom(50)
+cam.Range(0.1, 500)
+cam.Position(0, 2, 6)
+cam.Face(0, 0, 0)
+Print "camera " & cam.Handle & " at z " & cam.Z
+```
+```output
+camera 1 at z 6
+```
+
+#### See also
+[[Entity]] · [[CreateCamera]] · [[RenderWorld]] · [[3d-scenes]]
+
+### Camera3D.New {#cls-camera3d-new}
+
+```syntax
+New Camera3D([*fov*])
+```
+
+The constructor. It creates a perspective camera with [[CreateCamera]].
+
+#### Parameters
+- *fov* — the vertical field of view in degrees, a `Double` from 1 to 179 that defaults to 60.
+
+#### Returns
+The new `Camera3D`.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when *fov* is outside 1 to 179.
+
+#### Remarks
+- [[RenderWorld]] without a camera argument draws through the newest live camera.
+
+#### Example
+```basic
+' Each camera is a new entity with its own handle
+Dim wide As New Camera3D()
+Dim tele As New Camera3D(20)
+Print "handles: " & wide.Handle & ", " & tele.Handle
+```
+```output
+handles: 1, 2
+```
+
+#### See also
+[[Camera3D]] · [[CreateCamera]]
+
+### Camera3D.Zoom {#cls-camera3d-zoom}
+
+```syntax
+*camera*.Zoom(*fov*)
+```
+
+Sets the vertical field of view with [[CameraFOV]]. A smaller angle zooms in.
+
+#### Parameters
+- *fov* — the angle in degrees, a `Double` from 1 to 179.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when *fov* is outside 1 to 179.
+
+#### Example
+```basic
+' Zoom in from 60 to 30 degrees
+Dim cam As New Camera3D()
+cam.Zoom(30)
+Print "zoomed in"
+```
+```output
+zoomed in
+```
+
+#### See also
+[[Camera3D]] · [[CameraFOV]]
+
+### Camera3D.Range {#cls-camera3d-range}
+
+```syntax
+*camera*.Range(*near*, *far*)
+```
+
+Sets the nearest and the farthest distance that the camera draws, with [[CameraRange]].
+
+#### Parameters
+- *near* — the nearest distance in metres, a `Double` greater than 0.
+- *far* — the farthest distance in metres, a `Double` greater than *near*.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when *near* is not greater than 0 or *far* is not greater than *near*.
+
+#### Example
+```basic runtime-error=5
+' far must lie beyond near
+Dim cam As New Camera3D()
+cam.Range(0.5, 2000)
+Print "range 0.5 to 2000 m"
+cam.Range(10, 10)
+```
+```output
+range 0.5 to 2000 m
+```
+
+#### See also
+[[Camera3D]] · [[CameraRange]]
+
+### Camera3D.Ortho {#cls-camera3d-ortho}
+
+```syntax
+*camera*.Ortho(*height*)
+```
+
+Makes the camera orthographic with [[CameraOrtho]]: far things look as large as near ones.
+
+#### Parameters
+- *height* — the height of the view in metres, a `Double` of 0 or more. 0 makes the camera perspective again.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when *height* is below 0.
+
+#### Example
+```basic
+' A map view 20 m high, looking straight down
+Dim cam As New Camera3D()
+cam.Position(0, 30, 0)
+cam.Rotate(-90, 0, 0)
+cam.Ortho(20)
+Print "map view from " & cam.Y & " m"
+```
+```output
+map view from 30 m
+```
+
+#### See also
+[[Camera3D]] · [[CameraOrtho]]
+
+### Camera3D.Pick {#cls-camera3d-pick}
+
+```syntax
+*camera*.Pick(*x*, *y*)
+```
+
+Returns the entity under the screen point *x*, *y* as the camera sees it, or 0. It calls [[CameraPick]].
+
+#### Parameters
+- *x*, *y* — the point in pixels of the graphics screen, `Double` values, such as `MouseX()` and `MouseY()`.
+
+#### Returns
+An `Integer`: the handle of the entity that was hit, or 0. [[PickedX]], [[PickedY]] and [[PickedZ]] give the point
+that was hit.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when the camera was freed.
+
+#### Remarks
+- The interpreter and the Node model mode always return 0.
+
+#### Example
+```basic
+' An empty world: the pick hits nothing
+Dim cam As New Camera3D()
+Print "hit: " & cam.Pick(320, 180)
+```
+```output
+hit: 0
+```
+
+#### See also
+[[Camera3D]] · [[CameraPick]] · [[PickedEntity]]
+
+### Camera3D.Render {#cls-camera3d-render}
+
+```syntax
+*camera*.Render()
+```
+
+Draws the 3D world through this camera. It calls [[RenderWorld]].
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when the camera was freed.
+
+#### Remarks
+- Call `Render` once in each frame: after the moves of the frame, before the 2D drawing that belongs on top, and
+  before `Flip`.
+- With two cameras, `Render` chooses the one that draws, whichever camera is the newest.
+
+#### Example
+```basic no-run
+' A turning cube, drawn through a Camera3D
+Dim cam As New Camera3D()
+cam.Position(0, 1, 4)
+Dim sun As Integer = CreateLight("directional")
+RotateEntity sun, -45, 30, 0
+Dim cube As Integer = CreateCube()
+Do
+    TurnEntity cube, 0, 60 * DeltaTime, 0
+    cam.Render()
+    Flip
+Loop
+```
+
+#### See also
+[[Camera3D]] · [[RenderWorld]]
+
+### Camera3D.Listen {#cls-camera3d-listen}
+
+```syntax
+*camera*.Listen()
+```
+
+Makes the positional sounds heard from this camera. It calls [[SoundListener]].
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when the camera was freed.
+
+#### Remarks
+- Without `Listen`, the listener is the camera of the last [[RenderWorld]], which is what most games want.
+- `SoundListener 0` returns to that default.
+
+#### Example
+```basic
+' Hear the world from the camera, even before the first frame
+Dim cam As New Camera3D()
+cam.Listen()
+Print "listening from camera " & cam.Handle
+```
+```output
+listening from camera 1
+```
+
+#### See also
+[[Camera3D]] · [[SoundListener]] · [[EmitSound]] · [[3d-sound]]
+
+## CameraFOV {#ref-camerafov}
+
+{{signatures CameraFOV}}
+
+Sets the vertical field of view of a camera: the angle from the bottom edge to the top edge of the picture.
+
+#### Parameters
+- *camera* — the handle of a camera.
+- *fov* — the angle in degrees, a `Double` from 1 to 179.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when *camera* is not a live camera or *fov* is outside 1 to 179.
+
+#### Remarks
+- A small angle zooms in, like a telephoto lens. A large one shows more, like a wide-angle lens. 50 to 75 degrees
+  looks natural.
+- The horizontal angle follows from the shape of the graphics screen.
+- An orthographic camera ([[CameraOrtho]]) keeps the angle and uses it again when it turns perspective.
+
+#### Example
+```basic
+' Zoom from the default 60 degrees to 30
+Dim cam As Integer = CreateCamera()
+CameraFOV cam, 30
+Print "camera " & cam & " zoomed"
+```
+```output
+camera 1 zoomed
+```
+
+```basic runtime-error=5
+' 180 degrees is outside the allowed angles
+Dim cam As Integer = CreateCamera()
+CameraFOV cam, 180
+```
+
+#### See also
+[[CreateCamera]] · [[CameraOrtho]] · [[CameraRange]] · [[3d-scenes]]
+
 ## CameraOff {#ref-cameraoff}
 
 {{signatures CameraOff}}
@@ -140,6 +443,179 @@ Flip
 
 #### See also
 [[Camera]] · [[Screen]] · [[camera]]
+
+## CameraOrtho {#ref-cameraortho}
+
+{{signatures CameraOrtho}}
+
+Makes a camera orthographic: things far away look as large as things near by, as on a map or a plan. A height of 0
+makes the camera perspective again.
+
+#### Parameters
+- *camera* — the handle of a camera.
+- *height* — the height of the view in metres, a `Double` of 0 or more. The width follows from the shape of the
+  graphics screen.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when *camera* is not a live camera or *height* is below 0.
+
+#### Remarks
+- Strategy games and puzzles often use an orthographic camera that looks down at an angle.
+- The camera still looks along its -Z axis. Turn it with the transform builtins as usual.
+
+#### Example
+```basic
+' A view 20 m high, looking straight down
+Dim cam As Integer = CreateCamera()
+PositionEntity cam, 0, 30, 0
+RotateEntity cam, -90, 0, 0
+CameraOrtho cam, 20
+Print "pitch: " & CLng(EntityPitch(cam))
+```
+```output
+pitch: -90
+```
+
+#### See also
+[[CameraFOV]] · [[Camera3D.Ortho]] · [[CreateCamera]]
+
+## CameraPick {#ref-camerapick}
+
+{{signatures CameraPick}}
+
+Returns the entity under the screen point *x*, *y*, as a camera sees it. This is how a program finds what the mouse
+points at.
+
+#### Parameters
+- *camera* — the handle of a camera.
+- *x*, *y* — the point in pixels of the graphics screen, `Double` values. 0, 0 is the top left corner.
+
+#### Returns
+An `Integer`: the handle of the nearest entity that was hit, or 0 when nothing was hit.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when *camera* is not a live camera.
+
+#### Remarks
+- Only visible meshes that can be picked are hit. [[EntityPickable]] turns picking off for an entity and for the
+  meshes below it, down to the next entity with a handle. Emitters and point clouds are never hit.
+- A hit on a part without its own handle, such as a mesh inside a loaded model, returns the nearest entity above it
+  that has a handle: a [[FindChild]] child, or else the model.
+- [[PickedEntity]] gives the same handle again, and [[PickedX]], [[PickedY]] and [[PickedZ]] give the world point
+  that was hit. Each `CameraPick` replaces them.
+- The interpreter and the Node model mode always return 0.
+
+#### Example
+```basic no-run
+' Click a cube to colour it red
+Dim cam As Integer = CreateCamera()
+PositionEntity cam, 0, 0, 6
+Dim sun As Integer = CreateLight("directional")
+RotateEntity sun, -45, 30, 0
+Dim cube As Integer
+Dim i As Integer
+For i = 0 To 2
+    cube = CreateCube()
+    PositionEntity cube, i * 2 - 2, 0, 0
+Next
+Dim hit As Integer
+Do
+    If MouseHit(1) Then
+        hit = CameraPick(cam, MouseX(), MouseY())
+        If hit <> 0 Then EntityColor hit, RGB(255, 60, 60)
+    End If
+    RenderWorld
+    Flip
+Loop
+```
+
+#### See also
+[[PickedEntity]] · [[EntityPickable]] · [[CameraProject]] · [[physics]]
+
+## CameraProject {#ref-cameraproject}
+
+{{signatures CameraProject}}
+
+Works out where the world point *x*, *y*, *z* appears on the graphics screen, as a camera sees it. [[ProjectedX]] and
+[[ProjectedY]] then return that screen point.
+
+#### Parameters
+- *camera* — the handle of a camera.
+- *x*, *y*, *z* — the world point in metres.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when *camera* is not a live camera.
+
+#### Remarks
+- The result is in pixels of the graphics screen, with 0, 0 at the top left corner, as for the 2D drawing commands.
+- A point behind the camera gives -1, -1. A point in front of the camera but outside its view gives a point outside
+  the screen.
+- Use it to draw a name or a health bar over an entity: project the entity's position, then draw in 2D after
+  [[RenderWorld]].
+- The interpreter and the Node model mode give 0, 0.
+
+#### Example
+```basic no-run
+' A label that floats above a moving cube
+Dim cam As Integer = CreateCamera()
+PositionEntity cam, 0, 1, 5
+Dim sun As Integer = CreateLight("directional")
+RotateEntity sun, -45, 30, 0
+Dim cube As Integer = CreateCube()
+Dim t As Double = 0
+Do
+    t += DeltaTime
+    PositionEntity cube, Sin(t) * 2, 0, 0
+    RenderWorld
+    CameraProject cam, EntityX(cube), EntityY(cube) + 0.8, EntityZ(cube)
+    If ProjectedX() >= 0 Then DrawText ProjectedX() - 16, ProjectedY(), "cube"
+    Flip
+Loop
+```
+
+#### See also
+[[ProjectedX]] · [[ProjectedY]] · [[CameraPick]] · [[DrawText]] · [[3d-scenes]]
+
+## CameraRange {#ref-camerarange}
+
+{{signatures CameraRange}}
+
+Sets the nearest and the farthest distance that a camera draws. Things nearer than *near* or farther than *far* are
+cut away.
+
+#### Parameters
+- *camera* — the handle of a camera.
+- *near* — the nearest distance in metres, a `Double` greater than 0. A new camera uses 0.1.
+- *far* — the farthest distance in metres, a `Double` greater than *near*. A new camera uses 1000.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when *camera* is not a live camera, when *near* is not greater than 0,
+  or when *far* is not greater than *near*.
+
+#### Remarks
+- Keep *near* as large as the scene allows. A very small *near* together with a large *far* makes distant surfaces
+  flicker where they overlap.
+- [[WorldFog]] can hide the far edge, so that the world fades out instead of ending sharply.
+
+#### Example
+```basic
+' A large landscape: draw from half a metre up to 5 km
+Dim cam As Integer = CreateCamera()
+CameraRange cam, 0.5, 5000
+Print "camera " & cam & " sees 5 km far"
+```
+```output
+camera 1 sees 5 km far
+```
+
+```basic runtime-error=5
+' far must be larger than near
+Dim cam As Integer = CreateCamera()
+CameraRange cam, 10, 5
+```
+
+#### See also
+[[CameraFOV]] · [[CreateCamera]] · [[WorldFog]] · [[3d-scenes]]
 
 ## Case {#ref-case}
 
@@ -627,6 +1103,49 @@ End Sub
 #### See also
 [[New]] · [[Me]] · [[Inherits]] · [[Implements]] · [[Interface]] · [[classes]]
 
+## ClearWorld {#ref-clearworld}
+
+{{signatures ClearWorld}}
+
+Frees every entity and every texture of the 3D world at once, with their bodies and their looping sounds. Use it to
+leave one level and build the next.
+
+#### Parameters
+None.
+
+#### Errors
+None.
+
+#### Remarks
+- Every old handle becomes invalid, and using one raises runtime error [[rt5]].
+- The handle counters go on: the first entity after `ClearWorld` does not get handle 1 again.
+- The world settings stay: the clear colour, fog, sky, sun, shadows, exposure and bloom. Images from [[CreateImage]]
+  and loaded sounds stay too.
+- Looping sounds of [[EmitSound]] stop. One-shot sounds play to their end.
+
+#### Example
+```basic
+' Handles go on after ClearWorld
+Dim a As Integer = CreateCube()
+Dim b As Integer = CreateSphere()
+ClearWorld
+Dim c As Integer = CreateCube()
+Print "before: " & a & ", " & b & "; after: " & c
+```
+```output
+before: 1, 2; after: 3
+```
+
+```basic runtime-error=5
+' The old handle is gone after ClearWorld
+Dim cube As Integer = CreateCube()
+ClearWorld
+ShowEntity cube
+```
+
+#### See also
+[[FreeEntity]] · [[FreeTexture]] · [[3d-scenes]]
+
 ## CLng {#ref-clng}
 
 {{signatures CLng}}
@@ -739,6 +1258,157 @@ Flip
 
 #### See also
 [[Screen]] · [[Color]] · [[Flip]] · [[RGB]] · [[drawing]]
+
+## CollisionA {#ref-collisiona}
+
+{{signatures CollisionA}}
+
+Returns the first entity of a collision that started in the last [[PhysicsStep]].
+
+#### Parameters
+- *index* — the number of the collision, from 0 to [[CollisionCount]] minus 1.
+
+#### Returns
+An `Integer`: the handle of one of the two entities that touched. [[CollisionB]] returns the other one.
+
+#### Errors
+- Runtime error [[rt9]] (Subscript out of range) when *index* is outside 0 to `CollisionCount() - 1`.
+
+#### Remarks
+- Which entity is A and which is B is not fixed. Test both, as the example of [[CollisionCount]] does.
+- The interpreter and the Node model mode have no collisions, so every index raises 9 there.
+
+#### Example
+```basic runtime-error=9
+' Without a PhysicsStep there are no collisions, so index 0 does not exist
+Print "collisions: " & CollisionCount()
+Print CollisionA(0)
+```
+```output
+collisions: 0
+```
+
+#### See also
+[[CollisionB]] · [[CollisionCount]] · [[CollisionSpeed]] · [[physics]]
+
+## CollisionB {#ref-collisionb}
+
+{{signatures CollisionB}}
+
+Returns the second entity of a collision that started in the last [[PhysicsStep]].
+
+#### Parameters
+- *index* — the number of the collision, from 0 to [[CollisionCount]] minus 1.
+
+#### Returns
+An `Integer`: the handle of the other entity of the collision. [[CollisionA]] returns the first one.
+
+#### Errors
+- Runtime error [[rt9]] (Subscript out of range) when *index* is outside 0 to `CollisionCount() - 1`.
+
+#### Remarks
+- Which entity is A and which is B is not fixed, so test both.
+- The interpreter and the Node model mode have no collisions, so every index raises 9 there.
+
+#### Example
+```basic runtime-error=9
+' A collision number is never negative
+Print CollisionB(-1)
+```
+
+#### See also
+[[CollisionA]] · [[CollisionCount]] · [[CollisionSpeed]] · [[physics]]
+
+## CollisionCount {#ref-collisioncount}
+
+{{signatures CollisionCount}}
+
+Returns the number of collisions that started in the last [[PhysicsStep]].
+
+#### Parameters
+None.
+
+#### Returns
+An `Integer` from 0 to 64.
+
+#### Errors
+None.
+
+#### Remarks
+- A collision counts once, in the step in which two bodies begin to touch. Bodies that keep touching, such as a box
+  that rests on the floor, do not count again until they part and meet again.
+- One step reports at most 64 collisions. Any further collisions of that step are dropped.
+- Each `PhysicsStep` replaces the list, so read it right after the step.
+- [[CollisionA]], [[CollisionB]] and [[CollisionSpeed]] describe each collision.
+- The interpreter and the Node model mode always return 0.
+
+#### Example
+```basic
+' Before the first PhysicsStep there are no collisions
+Print "collisions: " & CollisionCount()
+```
+```output
+collisions: 0
+```
+
+```basic no-run
+' Print each time the ball lands on the ground
+Dim cam As Integer = CreateCamera()
+PositionEntity cam, 0, 2, 8
+Dim sun As Integer = CreateLight("directional")
+RotateEntity sun, -50, 30, 0
+Dim ground As Integer = CreateCube()
+ScaleEntity ground, 10, 0.2, 10
+AddBody ground, "static", "box"
+Dim ball As Integer = CreateSphere()
+PositionEntity ball, 0, 4, 0
+AddBody ball, "dynamic", "sphere"
+BodyMaterial ball, 0.5, 0.7
+Dim i As Integer
+Do
+    PhysicsStep
+    For i = 0 To CollisionCount() - 1
+        If CollisionA(i) = ball OrElse CollisionB(i) = ball Then
+            Print "landed at " & CLng(CollisionSpeed(i) * 10) / 10 & " m/s"
+        End If
+    Next
+    RenderWorld
+    Flip
+Loop
+```
+
+#### See also
+[[CollisionA]] · [[CollisionSpeed]] · [[PhysicsStep]] · [[physics]]
+
+## CollisionSpeed {#ref-collisionspeed}
+
+{{signatures CollisionSpeed}}
+
+Returns how fast the two entities of a collision moved against each other when they met, in metres per second.
+
+#### Parameters
+- *index* — the number of the collision, from 0 to [[CollisionCount]] minus 1.
+
+#### Returns
+A `Double` of 0 or more: the length of the difference of the two velocities just before the step.
+
+#### Errors
+- Runtime error [[rt9]] (Subscript out of range) when *index* is outside 0 to `CollisionCount() - 1`.
+
+#### Remarks
+- A static body and a sleeping body count as standing still.
+- Use the speed to choose how loud an impact sound is, and to ignore gentle touches. The chapter [[3d-sound]] shows
+  this with [[EmitSound]].
+- The interpreter and the Node model mode have no collisions, so every index raises 9 there.
+
+#### Example
+```basic runtime-error=9
+' There is no collision 0 before the first PhysicsStep
+Print CollisionSpeed(0)
+```
+
+#### See also
+[[CollisionCount]] · [[CollisionA]] · [[BodyMaterial]] · [[3d-sound]]
 
 ## Color {#ref-color}
 
@@ -942,6 +1612,63 @@ Loop
 #### See also
 [[Exit]] · [[For]] · [[Do]] · [[While]] · [[loops]]
 
+## CopyEntity {#ref-copyentity}
+
+{{signatures CopyEntity}}
+
+Copies an entity with everything below it and returns the handle of the copy. The copy is a new top-level entity.
+
+#### Parameters
+- *entity* — the handle of a pivot, a mesh, a model or a [[FindChild]] child.
+
+#### Returns
+An `Integer`: the handle of the copy.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when the entity does not exist, or is a camera, a light, an emitter or
+  a point cloud.
+- Runtime error [[rt7]] (Out of memory) when 50,000 entities are live.
+
+#### Remarks
+- The copy starts with the local position, rotation, scale and visibility of the original, and with its pickable
+  setting. It hangs below the world even when the original has a parent, so the copy of a child can appear in
+  another place.
+- The entities below the original are copied too, but the copies below get no handles. Use [[FindChild]] on the copy
+  to reach them.
+- Copy and original share their geometry, which saves memory. They also share their materials until either one
+  changes its look with a builtin such as [[EntityColor]]; from then on each has its own.
+- A copy of a [[CreateMesh]] mesh is a plain mesh, so [[AddVertex]] does not work on it. A copy of a child is a model.
+- The copy has no body and plays no sound. It has the animation clips of the original. A copy of a skinned model
+  keeps its skin bound to the bones of the original. This is a known limit: load the model again for a second
+  animated figure.
+
+#### Example
+```basic
+' A row of five trees from one original
+Dim tree As Integer = CreateCone()
+PositionEntity tree, 0, 0.5, -3
+RotateEntity tree, 0, 30, 0
+Dim i As Integer
+Dim twin As Integer
+For i = 1 To 4
+    twin = CopyEntity(tree)
+    TranslateEntity twin, i * 2, 0, 0
+Next
+Print "last copy " & twin & " at x " & EntityX(twin) & ", yaw " & CLng(EntityYaw(twin))
+```
+```output
+last copy 5 at x 8, yaw 30
+```
+
+```basic runtime-error=5
+' A camera cannot be copied
+Dim cam As Integer = CreateCamera()
+Print CopyEntity(cam)
+```
+
+#### See also
+[[FreeEntity]] · [[FindChild]] · [[LoadMesh]] · [[3d-look]]
+
 ## Cos {#ref-cos}
 
 {{signatures Cos}}
@@ -979,6 +1706,212 @@ cos(pi) rounded = -1
 
 #### See also
 [[Sin]] · [[Tan]] · [[Atn]] · [[math]]
+
+## CreateCamera {#ref-createcamera}
+
+{{signatures CreateCamera}}
+
+Creates a perspective camera and returns its handle. A camera is an entity: place it and turn it like any other.
+
+#### Parameters
+- *fov* — the vertical field of view in degrees, a `Double` from 1 to 179 that defaults to 60.
+
+#### Returns
+An `Integer` handle.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when *fov* is outside 1 to 179.
+- Runtime error [[rt7]] (Out of memory) when 50,000 entities are live.
+
+#### Remarks
+- A new camera stands at 0, 0, 0 and looks along -Z, as every entity faces -Z. It draws from 0.1 m to 1000 m, and
+  [[CameraRange]] changes that.
+- [[RenderWorld]] without a camera argument draws through the newest live camera.
+- The camera of the last `RenderWorld` is also the default listener for positional sound.
+- [[Camera3D]] wraps a camera in a class.
+
+#### Example
+```basic
+' A camera 5 m in front of the origin, looking at it along -Z
+Dim cam As Integer = CreateCamera(70)
+PositionEntity cam, 0, 0, 5
+Print "camera " & cam & " at z " & EntityZ(cam)
+```
+```output
+camera 1 at z 5
+```
+
+#### See also
+[[RenderWorld]] · [[CameraFOV]] · [[Camera3D]] · [[3d-scenes]]
+
+## CreateCone {#ref-createcone}
+
+{{signatures CreateCone}}
+
+Creates a cone 1 m high, with a round base 1 m across, and returns its handle. The tip points up (+Y), and the cone
+reaches from 0.5 m below its position to 0.5 m above it.
+
+#### Parameters
+- *segments* — the number of sides around, an `Integer` from 3 to 128 that defaults to 24. Few segments give a
+  pyramid: 4 makes a four-sided one.
+
+#### Returns
+An `Integer` handle.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when *segments* is outside 3 to 128.
+- Runtime error [[rt7]] (Out of memory) when 50,000 entities are live.
+
+#### Remarks
+- Like every primitive, the cone is white, with roughness 0.5 and metalness 0, and it casts and receives shadows.
+- [[ScaleEntity]] changes its size.
+
+#### Example
+```basic
+' A four-sided pyramid, twice as tall as wide
+Dim pyramid As Integer = CreateCone(4)
+ScaleEntity pyramid, 1, 2, 1
+PositionEntity pyramid, 0, 1, 0
+Print "pyramid " & pyramid & " stands on the ground"
+```
+```output
+pyramid 1 stands on the ground
+```
+
+#### See also
+[[CreateCylinder]] · [[CreateCube]] · [[ScaleEntity]] · [[3d-scenes]]
+
+## CreateCube {#ref-createcube}
+
+{{signatures CreateCube}}
+
+Creates a cube with sides of 1 m and returns its handle. The cube is centred on its position.
+
+#### Parameters
+None.
+
+#### Returns
+An `Integer` handle.
+
+#### Errors
+- Runtime error [[rt7]] (Out of memory) when 50,000 entities are live.
+
+#### Remarks
+- Like every primitive, the cube is white, with roughness 0.5 and metalness 0, and it casts and receives shadows.
+- [[ScaleEntity]] turns the cube into any box. A scaled cube makes a sturdy floor for [[AddBody]].
+
+#### Example
+```basic
+' A desk top: a cube scaled to 2 by 0.05 by 1 m
+Dim desk As Integer = CreateCube()
+ScaleEntity desk, 2, 0.05, 1
+PositionEntity desk, 0, 0.75, 0
+Print "desk " & desk & " at height " & EntityY(desk)
+```
+```output
+desk 1 at height 0.75
+```
+
+#### See also
+[[CreateSphere]] · [[CreatePlane]] · [[ScaleEntity]] · [[3d-scenes]]
+
+## CreateCylinder {#ref-createcylinder}
+
+{{signatures CreateCylinder}}
+
+Creates a cylinder 1 m high and 1 m across and returns its handle. It stands upright along the Y axis and reaches
+from 0.5 m below its position to 0.5 m above it.
+
+#### Parameters
+- *segments* — the number of sides around, an `Integer` from 3 to 128 that defaults to 24. Few segments give a
+  prism: 6 makes a column with six sides.
+
+#### Returns
+An `Integer` handle.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when *segments* is outside 3 to 128.
+- Runtime error [[rt7]] (Out of memory) when 50,000 entities are live.
+
+#### Remarks
+- Like every primitive, the cylinder is white, with roughness 0.5 and metalness 0, and it casts and receives shadows.
+- To lay it on its side, for example as a wheel, turn it with a roll of 90.
+
+#### Example
+```basic
+' A tall column with six sides
+Dim column As Integer = CreateCylinder(6)
+ScaleEntity column, 0.6, 4, 0.6
+PositionEntity column, 0, 2, 0
+Print "column " & column & " reaches up to " & (EntityY(column) + 2) & " m"
+```
+```output
+column 1 reaches up to 4 m
+```
+
+```basic runtime-error=5
+' 200 segments is more than the limit of 128
+Dim pipe As Integer = CreateCylinder(200)
+```
+
+#### See also
+[[CreateCone]] · [[CreateCube]] · [[ScaleEntity]] · [[3d-scenes]]
+
+## CreateEmitter {#ref-createemitter}
+
+{{signatures CreateEmitter}}
+
+Creates a particle emitter and returns its handle. An emitter sends out small glowing particles for fire, sparks,
+smoke or magic.
+
+#### Parameters
+- *max* — the most particles that are alive at once, an `Integer` from 1 to 20,000.
+- *texture* — a texture from [[LoadTexture]] or [[CreateTexture]] for each particle, or 0, the default, for a round
+  dot. Row 0 of the texture's image is the top of the particle.
+
+#### Returns
+An `Integer` handle.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when *max* is outside 1 to 20,000, or *texture* is neither 0 nor a
+  live texture.
+- Runtime error [[rt7]] (Out of memory) when 50,000 entities are live.
+
+#### Remarks
+- A new emitter is quiet: its rate is 0. [[EmitterRate]] makes it emit steadily, and [[EmitBurst]] releases a number
+  of particles at once.
+- By default each particle lives 1 second and starts at 1 m/s along the emitter's +Y axis, without gravity. It is
+  white and 0.1 m large. [[EmitterMotion]] and [[EmitterLook]] change these values.
+- Particles add their light to what is behind them. They fade in over the first tenth of their life and fade out
+  over the last fifth.
+- Particles move in the world, not with the emitter. When the emitter moves, the particles already out stay behind
+  like a trail.
+- While *max* particles are alive, no new particle starts until an old one dies.
+- A particle's colour is at most 1 in each channel. Under the bloom threshold of 1.5 that suits [[WorldSun]], a
+  particle does not glow.
+- The particles advance in each [[RenderWorld]]. The interpreter and the Node model mode check the arguments but make
+  no particles.
+
+#### Example
+```basic
+' A fountain: 200 particles per second that live 2 seconds
+Dim fountain As Integer = CreateEmitter(500)
+EmitterRate fountain, 200, 2
+EmitterMotion fountain, 4, 15, 0, -9.81, 0
+EmitterLook fountain, RGB(120, 200, 255), RGB(20, 60, 160), 0.08, 0.02
+Print "emitter " & fountain & " is running"
+```
+```output
+emitter 1 is running
+```
+
+```basic runtime-error=5
+' An emitter holds at least one particle
+Dim sparks As Integer = CreateEmitter(0)
+```
+
+#### See also
+[[EmitterRate]] · [[EmitBurst]] · [[EmitterMotion]] · [[EmitterLook]] · [[3d-look]]
 
 ## CreateImage {#ref-createimage}
 
@@ -1027,6 +1960,371 @@ Print CreateImage(0, 10)
 
 #### See also
 [[FreeImage]] · [[LoadImage]] · [[SetPixel]] · [[GetPixel]] · [[images]]
+
+## CreateLight {#ref-createlight}
+
+{{signatures CreateLight}}
+
+Creates a light and returns its handle. A light is an entity: place it and turn it like any other.
+
+#### Parameters
+- *kind* — a `String`, in any case:
+  - `"ambient"` — lights everything evenly, from no direction;
+  - `"hemisphere"` — lights from above with *color* and from below with a ground colour, like sky and earth;
+  - `"directional"` — parallel rays along the light's -Z axis, like the sun;
+  - `"point"` — shines in all directions from its position, like a bulb;
+  - `"spot"` — a cone of light along its -Z axis, like a torch.
+- *color* — the colour of the light, an `Integer` that defaults to white (`&HFFFFFF`).
+- *intensity* — the strength, a `Double` of 0 or more. The default -1 takes the value of the kind: 0.4 for ambient, 1
+  for hemisphere, 2.5 for directional, 30 for point and 60 for spot.
+
+#### Returns
+An `Integer` handle.
+
+#### Errors
+- Compile error [[WB2501]] when *kind* is a string literal that is not one of the five words.
+- Runtime error [[rt5]] (Illegal function call) when *kind* is unknown, or when *intensity* is below 0 and not -1.
+- Runtime error [[rt7]] (Out of memory) when 50,000 entities are live.
+
+#### Remarks
+- A directional or spot light shines along its -Z axis. Turn it with [[RotateEntity]], or aim it with [[LookAt]] or
+  [[PointEntity]]. The position of a directional light does not change its light, only where its shadows are worked
+  out.
+- Point and spot lights grow weaker with the square of the distance, as real lamps do. [[LightRange]] cuts them off at
+  a distance.
+- A spot light starts with a cone of 30 degrees and a soft edge of 0.2. [[LightCone]] changes them.
+- A hemisphere light starts at 0, 1, 0, and its position sets which way is up. Its ground colour starts black, and
+  [[LightColor]] sets it.
+- With [[WorldSun]], a directional light of colour `RGB(255, 236, 210)` and intensity 3, turned with
+  `RotateEntity light, -elevation, 180 - azimuth, 0`, matches the sun in the sky.
+- A light casts no shadows until [[LightShadow]] turns them on and [[WorldShadows]] allows them.
+
+#### Example
+```basic
+' A warm sun at 50 degrees and a soft fill light from the sky
+Dim sun As Integer = CreateLight("directional", RGB(255, 236, 210), 3)
+RotateEntity sun, -50, 30, 0
+Dim fill As Integer = CreateLight("hemisphere", RGB(170, 200, 255), 0.6)
+Print "sun pitch: " & CLng(EntityPitch(sun)) & ", fill height: " & EntityY(fill)
+```
+```output
+sun pitch: -50, fill height: 1
+```
+
+```basic error=WB2501
+' Mistake: "lamp" is not a light kind; a bulb is "point"
+Dim lamp As Integer = CreateLight("lamp")
+```
+
+#### See also
+[[LightColor]] · [[LightShadow]] · [[LightCone]] · [[WorldSun]] · [[3d-scenes]]
+
+## CreateMesh {#ref-createmesh}
+
+{{signatures CreateMesh}}
+
+Creates an empty mesh that the program builds itself, and returns its handle. [[AddVertex]] adds corner points, and
+[[AddTriangle]] joins them into triangles.
+
+#### Parameters
+None.
+
+#### Returns
+An `Integer` handle.
+
+#### Errors
+- Runtime error [[rt7]] (Out of memory) when 50,000 entities are live.
+
+#### Remarks
+- A built mesh shows only the front of its triangles. [[AddTriangle]] explains which side is the front.
+- Its vertices are white until [[VertexColor]] colours them, and its normals come from the triangles.
+- Like the primitives, it is white with roughness 0.5, and it casts and receives shadows.
+- Once it has triangles, a built mesh can take a body with [[AddBody]]. The shapes `"hull"` and `"mesh"` follow its
+  form most closely.
+
+#### Example
+```basic
+' A triangle with a red, a green and a blue corner
+Dim tri As Integer = CreateMesh()
+Dim a As Integer = AddVertex(tri, -1, 0, 0)
+Dim b As Integer = AddVertex(tri, 1, 0, 0)
+Dim c As Integer = AddVertex(tri, 0, 1.5, 0)
+VertexColor tri, a, RGB(255, 0, 0)
+VertexColor tri, b, RGB(0, 255, 0)
+VertexColor tri, c, RGB(0, 0, 255)
+AddTriangle tri, a, b, c
+Print "mesh " & tri & " has corners " & a & ", " & b & ", " & c
+```
+```output
+mesh 1 has corners 0, 1, 2
+```
+
+#### See also
+[[AddVertex]] · [[AddTriangle]] · [[VertexColor]] · [[3d-scenes]]
+
+## CreatePivot {#ref-createpivot}
+
+{{signatures CreatePivot}}
+
+Creates an empty entity and returns its handle. A pivot has no shape and is never drawn. It groups other entities:
+move or turn the pivot, and everything below it follows.
+
+#### Parameters
+None.
+
+#### Returns
+An `Integer` handle.
+
+#### Errors
+- Runtime error [[rt7]] (Out of memory) when 50,000 entities are live.
+
+#### Remarks
+- Attach entities to it with [[EntityParent]]. A pivot also makes a good centre to circle a camera around, or a point
+  for a light to aim at with [[PointEntity]].
+- A pivot cannot have a body, since it has no shape.
+
+#### Example
+```basic
+' A pivot carries two wheels; moving the pivot moves both
+Dim cart As Integer = CreatePivot()
+Dim wheelA As Integer = CreateCylinder()
+Dim wheelB As Integer = CreateCylinder()
+PositionEntity wheelA, -1, 0, 0
+PositionEntity wheelB, 1, 0, 0
+EntityParent wheelA, cart
+EntityParent wheelB, cart
+PositionEntity cart, 0, 0, -10
+Print "wheel B in the world: " & EntityX(wheelB, True) & ", " & EntityZ(wheelB, True)
+```
+```output
+wheel B in the world: 1, -10
+```
+
+#### See also
+[[EntityParent]] · [[FindChild]] · [[PointEntity]] · [[3d-scenes]]
+
+## CreatePlane {#ref-createplane}
+
+{{signatures CreatePlane}}
+
+Creates a flat square, 1 m by 1 m, and returns its handle. The square lies in the XZ plane and faces up (+Y). It
+makes floors, water and walls.
+
+#### Parameters
+- *divisions* — the number of squares along each side, an `Integer` from 1 to 256 that defaults to 1.
+  [[EntityWireframe]] shows them as a grid.
+
+#### Returns
+An `Integer` handle.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when *divisions* is outside 1 to 256.
+- Runtime error [[rt7]] (Out of memory) when 50,000 entities are live.
+
+#### Remarks
+- The plane is seen from above only. From below it is invisible.
+- [[ScaleEntity]] sets its size: `ScaleEntity floor, 20, 1, 20` makes a floor of 20 by 20 m.
+- With a pitch of 90 the plane stands upright and faces +Z, like a wall.
+- As a body, a plane becomes a slab 1 cm thick. A scaled [[CreateCube]] makes a sturdier floor.
+
+#### Example
+```basic
+' A 20 by 20 m floor, shown as a grid of 1 m squares
+Dim ground As Integer = CreatePlane(20)
+ScaleEntity ground, 20, 1, 20
+EntityWireframe ground, True
+Print "floor " & ground & " is ready"
+```
+```output
+floor 1 is ready
+```
+
+```basic runtime-error=5
+' A plane has at least one square per side
+Dim tile As Integer = CreatePlane(0)
+```
+
+#### See also
+[[CreateCube]] · [[ScaleEntity]] · [[EntityTexture]] · [[3d-scenes]]
+
+## CreatePoints {#ref-createpoints}
+
+{{signatures CreatePoints}}
+
+Creates an empty point cloud and returns its handle. [[AddPoint]] adds coloured points to it. Point clouds draw
+stars, scanned shapes and data in 3D.
+
+#### Parameters
+- *size* — the size of each point in pixels on the screen, a `Double` greater than 0 that defaults to 1.
+
+#### Returns
+An `Integer` handle.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when *size* is not greater than 0.
+- Runtime error [[rt7]] (Out of memory) when 50,000 entities are live.
+
+#### Remarks
+- A point keeps its size in pixels at any distance.
+- The cloud is an entity. Move, turn or scale it, and its points follow.
+- [[CameraPick]] never hits a point cloud.
+
+#### Example
+```basic
+' A line of 50 points that fades from yellow to red
+Dim trail As Integer = CreatePoints(4)
+Dim i As Integer
+For i = 0 To 49
+    AddPoint trail, i / 10, 0, 0, RGB(255, 255 - i * 5, 0)
+Next
+Print "trail " & trail & " has 50 points"
+```
+```output
+trail 1 has 50 points
+```
+
+```basic runtime-error=5
+' A point needs a size above 0
+Dim stars As Integer = CreatePoints(0)
+```
+
+#### See also
+[[AddPoint]] · [[CreateEmitter]] · [[3d-look]]
+
+## CreateSphere {#ref-createsphere}
+
+{{signatures CreateSphere}}
+
+Creates a sphere 1 m across, with a radius of 0.5 m, and returns its handle.
+
+#### Parameters
+- *segments* — the number of segments around, an `Integer` from 3 to 128 that defaults to 24. From top to bottom
+  the sphere has half as many. Few segments give a faceted ball; 48 or more look round up close.
+
+#### Returns
+An `Integer` handle.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when *segments* is outside 3 to 128.
+- Runtime error [[rt7]] (Out of memory) when 50,000 entities are live.
+
+#### Remarks
+- Like every primitive, the sphere is white, with roughness 0.5 and metalness 0, and it casts and receives shadows.
+- [[EntityFlat]] shows the facets of a sphere with few segments, for a low-poly look.
+
+#### Example
+```basic
+' A smooth planet and a low-poly moon
+Dim planet As Integer = CreateSphere(64)
+Dim moon As Integer = CreateSphere(8)
+ScaleEntity moon, 0.3, 0.3, 0.3
+PositionEntity moon, 1.5, 0, 0
+EntityFlat moon, True
+Print "planet " & planet & ", moon " & moon
+```
+```output
+planet 1, moon 2
+```
+
+```basic runtime-error=5
+' A sphere needs at least 3 segments
+Dim ball As Integer = CreateSphere(2)
+```
+
+#### See also
+[[CreateCube]] · [[EntityFlat]] · [[ScaleEntity]] · [[3d-scenes]]
+
+## CreateTexture {#ref-createtexture}
+
+{{signatures CreateTexture}}
+
+Creates a texture from the pixels of an image and returns its handle. The image comes from [[CreateImage]] or
+[[LoadImage]].
+
+#### Parameters
+- *image* — the handle of an image.
+
+#### Returns
+An `Integer` texture handle. Texture handles have their own count, separate from entity handles, starting at 1.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when *image* is not a live image.
+- Runtime error [[rt7]] (Out of memory) when 1,024 textures are live. [[FreeTexture]] frees one.
+
+#### Remarks
+- The texture copies the pixels when it is created. A later [[SetPixel]] on the image does not change it; create a new
+  texture instead.
+- Row 0 of the image is the top of the texture.
+- Pixels that are more than half transparent are cut out of the surface, and the other pixels are shown fully.
+  [[EntityAlpha]] makes a whole entity see-through.
+- [[EntityTexture]] puts the texture on an entity, and [[TextureRepeat]] tiles it.
+
+#### Example
+```basic
+' A 2 by 2 checker image becomes a texture that tiles a floor
+Dim img As Integer = CreateImage(2, 2)
+SetPixel img, 0, 0, RGB(255, 255, 255)
+SetPixel img, 1, 1, RGB(255, 255, 255)
+SetPixel img, 1, 0, RGB(40, 40, 40)
+SetPixel img, 0, 1, RGB(40, 40, 40)
+Dim checker As Integer = CreateTexture(img)
+TextureRepeat checker, 10, 10
+Dim ground As Integer = CreatePlane()
+ScaleEntity ground, 20, 1, 20
+EntityTexture ground, checker
+Print "texture " & checker & " on floor " & ground
+```
+```output
+texture 1 on floor 1
+```
+
+#### See also
+[[EntityTexture]] · [[TextureRepeat]] · [[FreeTexture]] · [[LoadTexture]] · [[3d-look]]
+
+## CreateTorus {#ref-createtorus}
+
+{{signatures CreateTorus}}
+
+Creates a ring 1 m across, like a doughnut, and returns its handle. The ring stands upright in the XY plane, so its
+hole faces along the Z axis.
+
+#### Parameters
+- *thickness* — how thick the tube is, a `Double` above 0 and below 1 that defaults to 0.25. The ring is 1 m across,
+  so the tube is *thickness* metres thick and the hole is 1 − 2 × *thickness* metres wide.
+- *segments* — the number of segments around the ring, an `Integer` from 3 to 128 that defaults to 32. The tube has
+  half as many around itself.
+
+#### Returns
+An `Integer` handle.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when *thickness* is not above 0 and below 1, or *segments* is outside
+  3 to 128.
+- Runtime error [[rt7]] (Out of memory) when 50,000 entities are live.
+
+#### Remarks
+- Like every primitive, the ring is white, with roughness 0.5 and metalness 0, and it casts and receives shadows.
+- To lay the ring flat, turn it with a pitch of 90.
+
+#### Example
+```basic
+' A flat ring with a thin tube, lying on the ground
+Dim ring As Integer = CreateTorus(0.1, 64)
+RotateEntity ring, 90, 0, 0
+PositionEntity ring, 0, 0.05, 0
+Print "ring " & ring & " pitch " & CLng(EntityPitch(ring))
+```
+```output
+ring 1 pitch 90
+```
+
+```basic runtime-error=5
+' A thickness of 1 leaves no hole
+Dim ring As Integer = CreateTorus(1)
+```
+
+#### See also
+[[CreateSphere]] · [[CreateCylinder]] · [[RotateEntity]] · [[3d-scenes]]
 
 ## CRLF {#ref-crlf}
 

@@ -4815,6 +4815,26 @@
               "level": 2
             },
             {
+              "id": "ref-addbody",
+              "title": "AddBody",
+              "level": 2
+            },
+            {
+              "id": "ref-addpoint",
+              "title": "AddPoint",
+              "level": 2
+            },
+            {
+              "id": "ref-addtriangle",
+              "title": "AddTriangle",
+              "level": 2
+            },
+            {
+              "id": "ref-addvertex",
+              "title": "AddVertex",
+              "level": 2
+            },
+            {
               "id": "ref-and",
               "title": "And",
               "level": 2
@@ -4822,6 +4842,21 @@
             {
               "id": "ref-andalso",
               "title": "AndAlso",
+              "level": 2
+            },
+            {
+              "id": "ref-animate",
+              "title": "Animate",
+              "level": 2
+            },
+            {
+              "id": "ref-animationcount",
+              "title": "AnimationCount",
+              "level": 2
+            },
+            {
+              "id": "ref-applyimpulse",
+              "title": "ApplyImpulse",
               "level": 2
             },
             {
@@ -4851,6 +4886,21 @@
             {
               "id": "ref-beep",
               "title": "Beep",
+              "level": 2
+            },
+            {
+              "id": "ref-bodydamping",
+              "title": "BodyDamping",
+              "level": 2
+            },
+            {
+              "id": "ref-bodymaterial",
+              "title": "BodyMaterial",
+              "level": 2
+            },
+            {
+              "id": "ref-bodysleeping",
+              "title": "BodySleeping",
               "level": 2
             },
             {
@@ -4893,8 +4943,73 @@
               "level": 2
             },
             {
+              "id": "cls-camera3d",
+              "title": "Camera3D",
+              "level": 2
+            },
+            {
+              "id": "cls-camera3d-new",
+              "title": "Camera3D.New",
+              "level": 3
+            },
+            {
+              "id": "cls-camera3d-zoom",
+              "title": "Camera3D.Zoom",
+              "level": 3
+            },
+            {
+              "id": "cls-camera3d-range",
+              "title": "Camera3D.Range",
+              "level": 3
+            },
+            {
+              "id": "cls-camera3d-ortho",
+              "title": "Camera3D.Ortho",
+              "level": 3
+            },
+            {
+              "id": "cls-camera3d-pick",
+              "title": "Camera3D.Pick",
+              "level": 3
+            },
+            {
+              "id": "cls-camera3d-render",
+              "title": "Camera3D.Render",
+              "level": 3
+            },
+            {
+              "id": "cls-camera3d-listen",
+              "title": "Camera3D.Listen",
+              "level": 3
+            },
+            {
+              "id": "ref-camerafov",
+              "title": "CameraFOV",
+              "level": 2
+            },
+            {
               "id": "ref-cameraoff",
               "title": "CameraOff",
+              "level": 2
+            },
+            {
+              "id": "ref-cameraortho",
+              "title": "CameraOrtho",
+              "level": 2
+            },
+            {
+              "id": "ref-camerapick",
+              "title": "CameraPick",
+              "level": 2
+            },
+            {
+              "id": "ref-cameraproject",
+              "title": "CameraProject",
+              "level": 2
+            },
+            {
+              "id": "ref-camerarange",
+              "title": "CameraRange",
               "level": 2
             },
             {
@@ -4938,6 +5053,11 @@
               "level": 2
             },
             {
+              "id": "ref-clearworld",
+              "title": "ClearWorld",
+              "level": 2
+            },
+            {
               "id": "ref-clng",
               "title": "CLng",
               "level": 2
@@ -4950,6 +5070,26 @@
             {
               "id": "ref-cls",
               "title": "Cls",
+              "level": 2
+            },
+            {
+              "id": "ref-collisiona",
+              "title": "CollisionA",
+              "level": 2
+            },
+            {
+              "id": "ref-collisionb",
+              "title": "CollisionB",
+              "level": 2
+            },
+            {
+              "id": "ref-collisioncount",
+              "title": "CollisionCount",
+              "level": 2
+            },
+            {
+              "id": "ref-collisionspeed",
+              "title": "CollisionSpeed",
               "level": 2
             },
             {
@@ -4973,13 +5113,83 @@
               "level": 2
             },
             {
+              "id": "ref-copyentity",
+              "title": "CopyEntity",
+              "level": 2
+            },
+            {
               "id": "ref-cos",
               "title": "Cos",
               "level": 2
             },
             {
+              "id": "ref-createcamera",
+              "title": "CreateCamera",
+              "level": 2
+            },
+            {
+              "id": "ref-createcone",
+              "title": "CreateCone",
+              "level": 2
+            },
+            {
+              "id": "ref-createcube",
+              "title": "CreateCube",
+              "level": 2
+            },
+            {
+              "id": "ref-createcylinder",
+              "title": "CreateCylinder",
+              "level": 2
+            },
+            {
+              "id": "ref-createemitter",
+              "title": "CreateEmitter",
+              "level": 2
+            },
+            {
               "id": "ref-createimage",
               "title": "CreateImage",
+              "level": 2
+            },
+            {
+              "id": "ref-createlight",
+              "title": "CreateLight",
+              "level": 2
+            },
+            {
+              "id": "ref-createmesh",
+              "title": "CreateMesh",
+              "level": 2
+            },
+            {
+              "id": "ref-createpivot",
+              "title": "CreatePivot",
+              "level": 2
+            },
+            {
+              "id": "ref-createplane",
+              "title": "CreatePlane",
+              "level": 2
+            },
+            {
+              "id": "ref-createpoints",
+              "title": "CreatePoints",
+              "level": 2
+            },
+            {
+              "id": "ref-createsphere",
+              "title": "CreateSphere",
+              "level": 2
+            },
+            {
+              "id": "ref-createtexture",
+              "title": "CreateTexture",
+              "level": 2
+            },
+            {
+              "id": "ref-createtorus",
+              "title": "CreateTorus",
               "level": 2
             },
             {
@@ -7050,6 +7260,11 @@
               "level": 2
             },
             {
+              "id": "wb-2501",
+              "title": "WB2501",
+              "level": 2
+            },
+            {
               "id": "wb-3001",
               "title": "WB3001",
               "level": 2
@@ -7200,6 +7415,11 @@
               "level": 2
             },
             {
+              "id": "wb-6006",
+              "title": "WB6006",
+              "level": 2
+            },
+            {
               "id": "wb-9001",
               "title": "WB9001",
               "level": 2
@@ -7316,6 +7536,11 @@
             {
               "id": "rt-67",
               "title": "67 · Too many files",
+              "level": 2
+            },
+            {
+              "id": "rt-73",
+              "title": "73 · Advanced feature unavailable",
               "level": 2
             },
             {

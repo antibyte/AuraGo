@@ -42,6 +42,124 @@ after the beep
 #### See also
 [[Sound]] · [[PlaySound]] · [[sound]]
 
+## BodyDamping {#ref-bodydamping}
+
+{{signatures BodyDamping}}
+
+Sets how fast a body loses its speed and its spin by itself, as if it moved through air or water.
+
+#### Parameters
+- *entity* — the handle of an entity with a body.
+- *linear* — how fast the speed fades, a `Double` of 0 or more. 0, the default, keeps the speed.
+- *angular* — how fast the spin fades, a `Double` of 0 or more. 0, the default, keeps the spin.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when the entity has no body, or when *linear* or *angular* is below 0.
+
+#### Remarks
+- With a damping of 1, a body keeps about a third of its speed after one second. With 5, it stops within a second.
+- Damping also works against gravity, so a damped body falls more slowly.
+- The interpreter and the Node model mode check the values but do not simulate.
+
+#### Example
+```basic
+' A crate in water: it slows down fast and hardly spins
+Dim crate As Integer = CreateCube()
+AddBody crate, "dynamic", "box", 5
+BodyDamping crate, 2, 4
+Print "crate " & crate & " is damped"
+```
+```output
+crate 1 is damped
+```
+
+```basic runtime-error=5
+' Damping cannot be negative
+Dim crate As Integer = CreateCube()
+AddBody crate, "dynamic", "box"
+BodyDamping crate, -1, 0
+```
+
+#### See also
+[[BodyMaterial]] · [[AddBody]] · [[SetVelocity]] · [[physics]]
+
+## BodyMaterial {#ref-bodymaterial}
+
+{{signatures BodyMaterial}}
+
+Sets the friction and the bounce of a body.
+
+#### Parameters
+- *entity* — the handle of an entity with a body.
+- *friction* — a `Double` of 0 or more. 0 is like ice, the default 0.5 is like wood on wood, and 1 or more grips well.
+- *bounce* — a `Double` of 0 or more. 0, the default, does not bounce; 1 bounces back with almost all of the speed.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when the entity has no body, or when *friction* or *bounce* is below
+  0.
+
+#### Remarks
+- Where two bodies touch, the average of their two values counts. A ball with bounce 1 on a floor with bounce 0 comes
+  back with half its speed.
+- A bounce above 1 adds speed at every contact, so the body bounces higher and higher.
+- Every kind of body has a material, so a static floor can be made slippery too.
+- The interpreter and the Node model mode check the values but do not simulate.
+
+#### Example
+```basic
+' A rubber ball on an icy floor
+Dim ice As Integer = CreateCube()
+ScaleEntity ice, 10, 0.2, 10
+AddBody ice, "static", "box"
+BodyMaterial ice, 0.02, 0.5
+Dim ball As Integer = CreateSphere()
+PositionEntity ball, 0, 2, 0
+AddBody ball, "dynamic", "sphere"
+BodyMaterial ball, 0.8, 0.9
+Print "materials set"
+```
+```output
+materials set
+```
+
+#### See also
+[[BodyDamping]] · [[AddBody]] · [[CollisionSpeed]] · [[physics]]
+
+## BodySleeping {#ref-bodysleeping}
+
+{{signatures BodySleeping}}
+
+Returns `True` when a body has come to rest. The physics engine then stops moving it until something wakes it.
+
+#### Parameters
+- *entity* — the handle of an entity with a body.
+
+#### Returns
+A `Boolean`. A static body always counts as resting.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when the entity has no body.
+
+#### Remarks
+- A dynamic body falls asleep after it has lain still for a short time. A push, a new speed, a move with a transform
+  builtin, a new gravity or a collision wakes it.
+- A game can use it to wait until a thrown dice or a stack of crates has settled.
+- The interpreter and the Node model mode always return `False`.
+
+#### Example
+```basic
+' A new dynamic body is awake
+Dim dice As Integer = CreateCube()
+AddBody dice, "dynamic", "box"
+Print "settled: " & BodySleeping(dice)
+```
+```output
+settled: False
+```
+
+#### See also
+[[AddBody]] · [[PhysicsStep]] · [[ApplyImpulse]] · [[physics]]
+
 ## Boolean {#ref-boolean}
 
 *Type*

@@ -40,7 +40,8 @@ reason instead:</p>
 </tbody>
 </table></div>
 <p>The table below lists the runtime error numbers in order. The numbers 52 to 67 come from the file statements of QB
-mode and from the store builtins <a class="wbm-xref" href="#ref-savedata" data-anchor="ref-savedata">SaveData</a> and <a class="wbm-xref" href="#ref-deletedata" data-anchor="ref-deletedata">DeleteData</a>; 52 and 53 also come from the asset loaders.</p>
+mode and from the store builtins <a class="wbm-xref" href="#ref-savedata" data-anchor="ref-savedata">SaveData</a> and <a class="wbm-xref" href="#ref-deletedata" data-anchor="ref-deletedata">DeleteData</a>; 52 and 53 also come from the asset loaders.
+Number 73 comes only from the 3D builtins in the browser.</p>
 <div class="wbm-table-wrap"><table class="wbm-table">
 <thead>
 <tr>
@@ -138,6 +139,11 @@ mode and from the store builtins <a class="wbm-xref" href="#ref-savedata" data-a
 <tr>
 <td><a class="wbm-xref" href="#rt-67" data-anchor="rt-67">rt67</a></td>
 <td>Too many files</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#rt-73" data-anchor="rt-73">rt73</a></td>
+<td>Advanced feature unavailable</td>
 <td>Yes</td>
 </tr>
 <tr>
@@ -502,10 +508,12 @@ is full. This error is fatal, and it stops the program even inside a <code>Try</
 <p class="wbm-template">Bad file name or number</p>
 </div>
 <h4 id="rt-52--cause">Cause</h4>
-<p>The name of an asset is not allowed. Assets are the images and sounds of the project, and an asset name must begin with
-<code>assets/</code>, followed by a relative path inside that folder. A name without that prefix, such as <code>ship.png</code>, raises 52.
-So does a name with a drive letter or a leading slash, and a name that uses <code>..</code> to leave the folder. The statements and
-builtins that raise it are <code>LoadImage</code> and <code>LoadSound</code>, and both check the name before they look for the file.</p>
+<p>The name of an asset is not allowed. Assets are the images, sounds and models of the project, and an asset name must
+begin with <code>assets/</code>, followed by a relative path inside that folder. A name without that prefix, such as <code>ship.png</code>,
+raises 52. So does a name with a drive letter or a leading slash, and a name that uses <code>..</code> to leave the folder. The
+builtins that raise it are <code>LoadImage</code>, <code>LoadSound</code>, LoadMesh and LoadTexture, and all four check the name
+before they look for the file. <code>LoadMesh</code> also raises 52 for a name in a variable whose extension is not <code>.glb</code>,
+<code>.gltf</code>, <code>.obj</code> or <code>.stl</code>; the same name as a string literal is compile error <a class="wbm-xref" href="#wb-6006" data-anchor="wb-6006">WB6006</a>.</p>
 <figure class="wbm-example" data-example="runtime-errors-19" data-mode="runtime-error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.19</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> pic <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
@@ -540,9 +548,10 @@ pic <span class="hl-op">=</span> <span class="hl-fn">LoadImage</span>(<span clas
 <p class="wbm-template">File not found</p>
 </div>
 <h4 id="rt-53--cause">Cause</h4>
-<p>The asset name has the <code>assets/</code> prefix, but no file is found under it, or the file cannot be decoded as an image or a
-sound. The builtins <code>LoadImage</code> and <code>LoadSound</code> raise this error. In the headless runner there are no asset files, so
-every name with the <code>assets/</code> prefix raises 53 there. Check the spelling of the name and the folder of the project.</p>
+<p>The asset name has the <code>assets/</code> prefix, but no file is found under it, or the file cannot be decoded as an image, a
+sound or a model. The builtins <code>LoadImage</code>, <code>LoadSound</code>, LoadMesh and LoadTexture raise this error. In the
+headless runner there are no asset files, so every name with the <code>assets/</code> prefix raises 53 there. Check the spelling
+of the name and the folder of the project.</p>
 <figure class="wbm-example" data-example="runtime-errors-22" data-mode="runtime-error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.22</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> pic <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
@@ -701,6 +710,36 @@ f% <span class="hl-op">=</span> <span class="hl-fn">FREEFILE</span></code></pre>
 <h4 id="rt-67--fix">Fix</h4>
 <p>Close the files that the program no longer needs with <a class="wbm-xref" href="#ref-close" data-anchor="ref-close">Close</a>.</p>
 </section>
+<section class="wbm-entry" data-anchor="rt-73">
+<h2 id="rt-73">73 · Advanced feature unavailable</h2>
+<div class="wbm-rt">
+<p><code class="wbm-code-badge">73</code> <span class="wbm-severity">Runtime error</span></p>
+<p class="wbm-template">Advanced feature unavailable</p>
+</div>
+<h4 id="rt-73--cause">Cause</h4>
+<p>The browser cannot run a 3D feature that the program uses. The message names the cause:</p>
+<ul>
+<li><code>3D graphics need WebGL2</code> — the graphics screen runs without WebGL2. The first 3D builtin that the program calls
+raises 73.</li>
+<li><code>glTF extension &lt;name&gt; is not supported</code> — LoadMesh got a model that requires an extension WasBas does not
+have, such as Draco or KTX2 compression.</li>
+<li><code>external glTF files are not supported</code> — a <code>.gltf</code> file refers to other files for its buffers or images.</li>
+</ul>
+<p>The interpreter and the Node model mode never raise 73, so the checker cannot show it. The next program raises it in a
+browser without WebGL2:</p>
+<figure class="wbm-example" data-example="runtime-errors-31" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.31</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The first 3D builtin raises 73 when the browser has no WebGL2</span>
+<span class="hl-kw">Dim</span> cam <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCamera</span>()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;camera &quot;</span> <span class="hl-op">&amp;</span> cam</code></pre>
+</figure>
+<h4 id="rt-73--fix">Fix</h4>
+<ul>
+<li>For WebGL2, use a current browser and turn its hardware acceleration on.</li>
+<li>For a model, export it again as one binary <code>.glb</code> file, without Draco or KTX2 compression. Meshopt compression
+works.</li>
+</ul>
+</section>
 <section class="wbm-entry" data-anchor="rt-91">
 <h2 id="rt-91">91 · Object variable not set</h2>
 <div class="wbm-rt">
@@ -711,8 +750,8 @@ f% <span class="hl-op">=</span> <span class="hl-fn">FREEFILE</span></code></pre>
 <p>A member is used through a variable that holds <code>Nothing</code>. A variable of a class type holds no object until an object is
 created for it, as chapter <a class="wbm-xref" href="#classes" data-anchor="classes">classes</a> describes. The error happens when the program uses a member, such as a field, a
 property or a method, of such a variable. It also happens when <code>Throw</code> is used with <code>Nothing</code>.</p>
-<figure class="wbm-example" data-example="runtime-errors-31" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.31</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="runtime-errors-32" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.32</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Class</span> Counter
     Public Count <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 <span class="hl-kw">End</span> <span class="hl-kw">Class</span>
@@ -723,8 +762,8 @@ property or a method, of such a variable. It also happens when <code>Throw</code
 </figure>
 <h4 id="rt-91--fix">Fix</h4>
 <p>Create the object before using it. <code>Dim c As New Counter</code> creates the object in the same statement:</p>
-<figure class="wbm-example" data-example="runtime-errors-32" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.32</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="runtime-errors-33" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.33</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Class</span> Counter
     Public Count <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 <span class="hl-kw">End</span> <span class="hl-kw">Class</span>
@@ -745,15 +784,15 @@ property or a method, of such a variable. It also happens when <code>Throw</code
 <code>Exception</code>. The console reports the number 1000 with this message, and the text that the exception was created with is
 kept in its <code>Message</code> member. A <code>Catch</code> clause, bare or with a type, catches the exception. Inside a <code>Catch</code> clause,
 <code>Err.Number</code> gives 1000 for an exception of this kind, and <code>Err.Description</code> gives the message. See <a class="wbm-xref" href="#errors" data-anchor="errors">errors</a>.</p>
-<figure class="wbm-example" data-example="runtime-errors-33" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.33</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="runtime-errors-34" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.34</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Throw</span> <span class="hl-kw">New</span> Exception(<span class="hl-str">&quot;bad input&quot;</span>)</code></pre>
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-1000" data-anchor="rt-1000">Error 1000</a>: Unhandled exception.</p>
 </figure>
 <h4 id="rt-1000--fix">Fix</h4>
 <p>Catch the exception and handle it in the <code>Catch</code> clause:</p>
-<figure class="wbm-example" data-example="runtime-errors-34" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.34</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="runtime-errors-35" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.35</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Try</span>
     <span class="hl-kw">Throw</span> <span class="hl-kw">New</span> Exception(<span class="hl-str">&quot;bad input&quot;</span>)
 <span class="hl-kw">Catch</span> ex <span class="hl-kw">As</span> Exception

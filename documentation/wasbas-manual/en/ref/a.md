@@ -63,6 +63,210 @@ low: -2147483648
 #### See also
 [[Sgn]] · [[Int]] · [[Fix]] · [[Option]] · [[math]]
 
+## AddBody {#ref-addbody}
+
+{{signatures AddBody}}
+
+Gives an entity a physics body. From then on [[PhysicsStep]] moves the entity, and other bodies collide with it. The
+collider is measured from the entity's mesh at the moment of the call.
+
+#### Parameters
+- *entity* — the handle of a top-level entity with a shape: a primitive such as [[CreateCube]], a [[CreateMesh]] mesh
+  or a model from [[LoadMesh]].
+- *kind* — a `String`, in any case:
+  - `"dynamic"` — gravity and collisions move the body, and [[ApplyImpulse]] and [[SetVelocity]] act on it;
+  - `"static"` — the body never moves by itself, like a floor or a wall;
+  - `"kinematic"` — the program moves the body with the transform builtins, and it pushes dynamic bodies aside.
+- *shape* — a `String`: `"box"`, `"sphere"`, `"capsule"`, `"cylinder"`, `"cone"`, `"hull"` or `"mesh"`.
+- *mass* — the mass in kilograms, a `Double` that defaults to 1. It must be greater than 0. Only a dynamic body uses
+  it.
+
+#### Errors
+- Compile error [[WB2501]] when *kind* or *shape* is a string literal that is not one of the words above.
+- Runtime error [[rt5]] (Illegal function call) when the entity does not exist, already has a body or has a parent;
+  when it is a pivot, camera, light, emitter, point cloud or [[FindChild]] child; when *kind* or *shape* is unknown;
+  when *mass* is not greater than 0; and when a dynamic body asks for the shape `"mesh"`.
+- In the browser, runtime error [[rt5]] also when the entity has no usable geometry, for example a [[CreateMesh]] mesh
+  without triangles, or a `"hull"` of fewer than 4 points.
+
+#### Remarks
+- The collider follows the bounding box of the mesh, times the entity's scale at the time of the call:
+  - `"box"` uses the half sizes of the box;
+  - `"sphere"` uses the largest half size as its radius;
+  - `"capsule"`, `"cylinder"` and `"cone"` stand upright along Y, with the larger of the X and Z half sizes as their
+    radius;
+  - `"hull"` wraps the vertices tightly, and `"mesh"` uses the triangles themselves.
+- Every half size is at least 5 mm, so a [[CreatePlane]] floor becomes a slab 1 cm thick.
+- Scale an entity before `AddBody`. A later [[ScaleEntity]] changes the picture but not the collider.
+- A new body has friction 0.5, bounce 0 and no damping. [[BodyMaterial]] and [[BodyDamping]] change them.
+- The body belongs to its entity. [[RemoveBody]] takes it away, and [[FreeEntity]] and [[ClearWorld]] free it with the
+  entity.
+- The interpreter and the Node model mode check every rule except the geometry, and record the body, but they do not
+  simulate it. The chapter [[physics]] explains bodies step by step.
+
+#### Example
+```basic
+' A dynamic ball above a static ground; a new body is awake
+Dim ground As Integer = CreateCube()
+ScaleEntity ground, 10, 0.2, 10
+AddBody ground, "static", "box"
+Dim ball As Integer = CreateSphere()
+PositionEntity ball, 0, 3, 0
+AddBody ball, "dynamic", "sphere", 2
+Print "ball resting: " & BodySleeping(ball)
+```
+```output
+ball resting: False
+```
+
+```basic runtime-error=5
+' A pivot has no shape, so it cannot have a body
+Dim hub As Integer = CreatePivot()
+AddBody hub, "dynamic", "box"
+```
+
+#### See also
+[[RemoveBody]] · [[PhysicsStep]] · [[BodyMaterial]] · [[ApplyImpulse]] · [[physics]]
+
+## AddPoint {#ref-addpoint}
+
+{{signatures AddPoint}}
+
+Adds one coloured point to a point cloud from [[CreatePoints]].
+
+#### Parameters
+- *points* — the handle of a point cloud.
+- *x*, *y*, *z* — the position of the point in metres, in the cloud's own space.
+- *color* — the colour of the point, for example from [[RGB]].
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when *points* is not a live point cloud.
+- Runtime error [[rt7]] (Out of memory) when the cloud already holds 200,000 points.
+
+#### Remarks
+- A point keeps the size in pixels that [[CreatePoints]] set, however near or far it is.
+- The cloud is an entity. Move, turn or scale it, and its points follow.
+- Points are not lit by the lights, and [[CameraPick]] never hits them.
+- The interpreter and the Node model mode count the points and check the limit, but keep no positions.
+
+#### Example
+```basic
+' A 10 by 10 grid of points, half a metre apart
+Dim cloud As Integer = CreatePoints(3)
+Dim total As Integer = 0
+Dim i As Integer
+Dim j As Integer
+For i = 0 To 9
+    For j = 0 To 9
+        AddPoint cloud, i / 2, 0, j / 2, RGB(80, 180, 255)
+        total += 1
+    Next
+Next
+Print "points: " & total
+```
+```output
+points: 100
+```
+
+#### See also
+[[CreatePoints]] · [[CreateEmitter]] · [[3d-look]]
+
+## AddTriangle {#ref-addtriangle}
+
+{{signatures AddTriangle}}
+
+Adds a triangle to a mesh from [[CreateMesh]]. Its corners are three vertex indexes that [[AddVertex]] returned.
+
+#### Parameters
+- *mesh* — the handle of a mesh from [[CreateMesh]].
+- *a*, *b*, *c* — the indexes of the three corners, each from 0 to the number of vertices minus 1.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when *mesh* is not a live [[CreateMesh]] mesh. A primitive or a loaded
+  model is not one.
+- Runtime error [[rt9]] (Subscript out of range) when an index is below 0 or not yet a vertex of the mesh.
+- Runtime error [[rt7]] (Out of memory) when the mesh already has 2,000,000 triangles.
+
+#### Remarks
+- The front of a triangle is the side from which *a*, *b*, *c* run counter-clockwise. A built mesh shows only the
+  front, so a triangle seen from behind is invisible. Swap two indexes to turn it round.
+- The normals come from the triangles, so lighting works without extra data. Triangles that share an index are shaded
+  smoothly across their common corner.
+- The triangle appears at the next [[RenderWorld]].
+
+#### Example
+```basic
+' One triangle that faces +Z: its corners run counter-clockwise seen from there
+Dim tri As Integer = CreateMesh()
+Dim a As Integer = AddVertex(tri, 0, 0, 0)
+Dim b As Integer = AddVertex(tri, 1, 0, 0)
+Dim c As Integer = AddVertex(tri, 0, 1, 0)
+AddTriangle tri, a, b, c
+Print "corners: " & a & ", " & b & ", " & c
+```
+```output
+corners: 0, 1, 2
+```
+
+```basic runtime-error=9
+' The mesh has the vertices 0, 1 and 2, so index 3 does not exist
+Dim tri As Integer = CreateMesh()
+Print "vertices " & AddVertex(tri, 0, 0, 0) & " " & AddVertex(tri, 1, 0, 0) & " " & AddVertex(tri, 0, 1, 0)
+AddTriangle tri, 0, 1, 3
+```
+
+#### See also
+[[AddVertex]] · [[VertexColor]] · [[CreateMesh]] · [[3d-scenes]]
+
+## AddVertex {#ref-addvertex}
+
+{{signatures AddVertex}}
+
+Adds a corner point to a mesh from [[CreateMesh]] and returns its index. [[AddTriangle]] joins three indexes into a
+triangle.
+
+#### Parameters
+- *mesh* — the handle of a mesh from [[CreateMesh]].
+- *x*, *y*, *z* — the position in metres, in the mesh's own space.
+- *u*, *v* — the texture coordinates, `Double` values that default to 0. 0, 0 is the bottom left corner of a texture,
+  and 1, 1 is the top right corner.
+
+#### Returns
+An `Integer`: the index of the new vertex. The first vertex is 0, the next is 1, and so on.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when *mesh* is not a live [[CreateMesh]] mesh.
+- Runtime error [[rt7]] (Out of memory) when the mesh already has 1,000,000 vertices.
+
+#### Remarks
+- A new vertex is white. [[VertexColor]] gives it a colour, and [[EntityColor]] tints the whole mesh on top.
+- Add a corner once and use its index in several triangles. The triangles then share the corner.
+
+#### Example
+```basic
+' A square from four vertices and two triangles
+Dim quad As Integer = CreateMesh()
+Dim a As Integer = AddVertex(quad, 0, 0, 0, 0, 0)
+Dim b As Integer = AddVertex(quad, 1, 0, 0, 1, 0)
+Dim c As Integer = AddVertex(quad, 1, 1, 0, 1, 1)
+Dim d As Integer = AddVertex(quad, 0, 1, 0, 0, 1)
+AddTriangle quad, a, b, c
+AddTriangle quad, a, c, d
+Print "indexes: " & a & " " & b & " " & c & " " & d
+```
+```output
+indexes: 0 1 2 3
+```
+
+```basic runtime-error=5
+' A cube is a primitive, not a CreateMesh mesh
+Dim cube As Integer = CreateCube()
+Print AddVertex(cube, 0, 0, 0)
+```
+
+#### See also
+[[AddTriangle]] · [[VertexColor]] · [[CreateMesh]] · [[TextureRepeat]]
+
 ## And {#ref-and}
 
 *Operator*
@@ -168,6 +372,144 @@ skipped divisor 0
 
 #### See also
 [[And]] · [[OrElse]] · [[If]] · [[Boolean]] · [[control-flow]]
+
+## Animate {#ref-animate}
+
+{{signatures Animate}}
+
+Plays one animation clip of a model from [[LoadMesh]] in a loop, or stops it.
+
+#### Parameters
+- *entity* — the handle of the model.
+- *clip* — the number of the clip, from 0 to [[AnimationCount]] minus 1, or -1 to stop the clip that plays.
+- *speed* — the playing speed, a `Double` that defaults to 1. 2 plays twice as fast, and 0 holds the current pose.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when the entity does not exist or *clip* is below -1.
+
+#### Remarks
+- One clip plays at a time. A new clip replaces the one that plays and starts from its beginning.
+- `Animate` with the clip that already plays changes only its speed; the clip does not restart.
+- A clip number past the last clip is ignored, so `Animate` on a primitive does nothing.
+- The clip moves on in each [[RenderWorld]], by the time of the last frame.
+- A [[CopyEntity]] copy of a skinned model keeps its skin bound to the bones of the original. This is a known limit:
+  the copy's own clips do not move it. Load the model a second time for a second animated figure.
+- The interpreter and the Node model mode check the arguments but play nothing.
+
+#### Example
+```basic
+' A primitive has no clips: AnimationCount is 0 and Animate ignores clip 0
+Dim cube As Integer = CreateCube()
+Print "clips: " & AnimationCount(cube)
+Animate cube, 0
+Print "nothing to play"
+```
+```output
+clips: 0
+nothing to play
+```
+
+```basic no-run
+' Play the first clip of a model at half speed
+Dim cam As Integer = CreateCamera()
+PositionEntity cam, 0, 1.5, 4
+Dim sun As Integer = CreateLight("directional")
+RotateEntity sun, -45, 30, 0
+Dim robot As Integer = LoadMesh("assets/robot.glb")
+If AnimationCount(robot) > 0 Then Animate robot, 0, 0.5
+Do
+    RenderWorld
+    Flip
+Loop
+```
+
+#### See also
+[[AnimationCount]] · [[LoadMesh]] · [[3d-look]]
+
+## AnimationCount {#ref-animationcount}
+
+{{signatures AnimationCount}}
+
+Returns the number of animation clips of a model from [[LoadMesh]].
+
+#### Parameters
+- *entity* — the handle of an entity.
+
+#### Returns
+An `Integer`: the number of clips. It is 0 for an entity without clips, such as a primitive or a pivot.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when the entity does not exist.
+
+#### Remarks
+- The clips are numbered from 0, in the order of the model file. [[Animate]] plays them.
+- A [[CopyEntity]] copy of a model has the same clips.
+- In the interpreter and the Node model mode `AnimationCount` is always 0, since they do not read model files.
+
+#### Example
+```basic
+' A pivot and a cube have no clips
+Print "pivot: " & AnimationCount(CreatePivot()) & ", cube: " & AnimationCount(CreateCube())
+```
+```output
+pivot: 0, cube: 0
+```
+
+#### See also
+[[Animate]] · [[LoadMesh]] · [[CopyEntity]]
+
+## ApplyImpulse {#ref-applyimpulse}
+
+{{signatures ApplyImpulse}}
+
+Gives a dynamic body a push at its centre. The push is an impulse along the world axes.
+
+#### Parameters
+- *entity* — the handle of an entity with a body.
+- *x*, *y*, *z* — the impulse along the world X, Y and Z axes, `Double` values in newton seconds (kilogram metres per
+  second).
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when the entity has no body.
+
+#### Remarks
+- The speed changes by the impulse divided by the mass. An impulse of 5 adds 5 m/s to a body of 1 kg, and 1 m/s to a
+  body of 5 kg.
+- The push acts at the centre, so it does not make the body spin.
+- A static or kinematic body ignores the push. A sleeping body wakes up.
+- To set a speed directly, use [[SetVelocity]].
+- In the interpreter and the Node model mode the push has no effect. They only check that the entity has a body.
+
+#### Example
+```basic no-run
+' Press Space to make the ball jump
+Dim cam As Integer = CreateCamera()
+PositionEntity cam, 0, 3, 8
+LookAt cam, 0, 1, 0
+Dim sun As Integer = CreateLight("directional")
+RotateEntity sun, -50, 30, 0
+Dim ground As Integer = CreateCube()
+ScaleEntity ground, 10, 0.2, 10
+AddBody ground, "static", "box"
+Dim ball As Integer = CreateSphere()
+PositionEntity ball, 0, 2, 0
+AddBody ball, "dynamic", "sphere"
+Do
+    If KeyHit(KEY_SPACE) Then ApplyImpulse ball, 0, 5, 0
+    PhysicsStep
+    RenderWorld
+    Flip
+Loop
+```
+
+```basic runtime-error=5
+' The cube has no body to push
+Dim cube As Integer = CreateCube()
+ApplyImpulse cube, 0, 5, 0
+```
+
+#### See also
+[[SetVelocity]] · [[AddBody]] · [[PhysicsStep]] · [[physics]]
 
 ## As {#ref-as}
 

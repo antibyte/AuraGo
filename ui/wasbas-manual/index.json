@@ -3693,6 +3693,106 @@
       "chapter": "reference-a",
       "title": "See also"
     },
+    "ref-addbody": {
+      "chapter": "reference-a",
+      "title": "AddBody"
+    },
+    "ref-addbody--parameters": {
+      "chapter": "reference-a",
+      "title": "Parameters"
+    },
+    "ref-addbody--errors": {
+      "chapter": "reference-a",
+      "title": "Errors"
+    },
+    "ref-addbody--remarks": {
+      "chapter": "reference-a",
+      "title": "Remarks"
+    },
+    "ref-addbody--example": {
+      "chapter": "reference-a",
+      "title": "Example"
+    },
+    "ref-addbody--see-also": {
+      "chapter": "reference-a",
+      "title": "See also"
+    },
+    "ref-addpoint": {
+      "chapter": "reference-a",
+      "title": "AddPoint"
+    },
+    "ref-addpoint--parameters": {
+      "chapter": "reference-a",
+      "title": "Parameters"
+    },
+    "ref-addpoint--errors": {
+      "chapter": "reference-a",
+      "title": "Errors"
+    },
+    "ref-addpoint--remarks": {
+      "chapter": "reference-a",
+      "title": "Remarks"
+    },
+    "ref-addpoint--example": {
+      "chapter": "reference-a",
+      "title": "Example"
+    },
+    "ref-addpoint--see-also": {
+      "chapter": "reference-a",
+      "title": "See also"
+    },
+    "ref-addtriangle": {
+      "chapter": "reference-a",
+      "title": "AddTriangle"
+    },
+    "ref-addtriangle--parameters": {
+      "chapter": "reference-a",
+      "title": "Parameters"
+    },
+    "ref-addtriangle--errors": {
+      "chapter": "reference-a",
+      "title": "Errors"
+    },
+    "ref-addtriangle--remarks": {
+      "chapter": "reference-a",
+      "title": "Remarks"
+    },
+    "ref-addtriangle--example": {
+      "chapter": "reference-a",
+      "title": "Example"
+    },
+    "ref-addtriangle--see-also": {
+      "chapter": "reference-a",
+      "title": "See also"
+    },
+    "ref-addvertex": {
+      "chapter": "reference-a",
+      "title": "AddVertex"
+    },
+    "ref-addvertex--parameters": {
+      "chapter": "reference-a",
+      "title": "Parameters"
+    },
+    "ref-addvertex--returns": {
+      "chapter": "reference-a",
+      "title": "Returns"
+    },
+    "ref-addvertex--errors": {
+      "chapter": "reference-a",
+      "title": "Errors"
+    },
+    "ref-addvertex--remarks": {
+      "chapter": "reference-a",
+      "title": "Remarks"
+    },
+    "ref-addvertex--example": {
+      "chapter": "reference-a",
+      "title": "Example"
+    },
+    "ref-addvertex--see-also": {
+      "chapter": "reference-a",
+      "title": "See also"
+    },
     "ref-and": {
       "chapter": "reference-a",
       "title": "And"
@@ -3746,6 +3846,82 @@
       "title": "Example"
     },
     "ref-andalso--see-also": {
+      "chapter": "reference-a",
+      "title": "See also"
+    },
+    "ref-animate": {
+      "chapter": "reference-a",
+      "title": "Animate"
+    },
+    "ref-animate--parameters": {
+      "chapter": "reference-a",
+      "title": "Parameters"
+    },
+    "ref-animate--errors": {
+      "chapter": "reference-a",
+      "title": "Errors"
+    },
+    "ref-animate--remarks": {
+      "chapter": "reference-a",
+      "title": "Remarks"
+    },
+    "ref-animate--example": {
+      "chapter": "reference-a",
+      "title": "Example"
+    },
+    "ref-animate--see-also": {
+      "chapter": "reference-a",
+      "title": "See also"
+    },
+    "ref-animationcount": {
+      "chapter": "reference-a",
+      "title": "AnimationCount"
+    },
+    "ref-animationcount--parameters": {
+      "chapter": "reference-a",
+      "title": "Parameters"
+    },
+    "ref-animationcount--returns": {
+      "chapter": "reference-a",
+      "title": "Returns"
+    },
+    "ref-animationcount--errors": {
+      "chapter": "reference-a",
+      "title": "Errors"
+    },
+    "ref-animationcount--remarks": {
+      "chapter": "reference-a",
+      "title": "Remarks"
+    },
+    "ref-animationcount--example": {
+      "chapter": "reference-a",
+      "title": "Example"
+    },
+    "ref-animationcount--see-also": {
+      "chapter": "reference-a",
+      "title": "See also"
+    },
+    "ref-applyimpulse": {
+      "chapter": "reference-a",
+      "title": "ApplyImpulse"
+    },
+    "ref-applyimpulse--parameters": {
+      "chapter": "reference-a",
+      "title": "Parameters"
+    },
+    "ref-applyimpulse--errors": {
+      "chapter": "reference-a",
+      "title": "Errors"
+    },
+    "ref-applyimpulse--remarks": {
+      "chapter": "reference-a",
+      "title": "Remarks"
+    },
+    "ref-applyimpulse--example": {
+      "chapter": "reference-a",
+      "title": "Example"
+    },
+    "ref-applyimpulse--see-also": {
       "chapter": "reference-a",
       "title": "See also"
     },
@@ -3854,6 +4030,82 @@
       "title": "Example"
     },
     "ref-beep--see-also": {
+      "chapter": "reference-b",
+      "title": "See also"
+    },
+    "ref-bodydamping": {
+      "chapter": "reference-b",
+      "title": "BodyDamping"
+    },
+    "ref-bodydamping--parameters": {
+      "chapter": "reference-b",
+      "title": "Parameters"
+    },
+    "ref-bodydamping--errors": {
+      "chapter": "reference-b",
+      "title": "Errors"
+    },
+    "ref-bodydamping--remarks": {
+      "chapter": "reference-b",
+      "title": "Remarks"
+    },
+    "ref-bodydamping--example": {
+      "chapter": "reference-b",
+      "title": "Example"
+    },
+    "ref-bodydamping--see-also": {
+      "chapter": "reference-b",
+      "title": "See also"
+    },
+    "ref-bodymaterial": {
+      "chapter": "reference-b",
+      "title": "BodyMaterial"
+    },
+    "ref-bodymaterial--parameters": {
+      "chapter": "reference-b",
+      "title": "Parameters"
+    },
+    "ref-bodymaterial--errors": {
+      "chapter": "reference-b",
+      "title": "Errors"
+    },
+    "ref-bodymaterial--remarks": {
+      "chapter": "reference-b",
+      "title": "Remarks"
+    },
+    "ref-bodymaterial--example": {
+      "chapter": "reference-b",
+      "title": "Example"
+    },
+    "ref-bodymaterial--see-also": {
+      "chapter": "reference-b",
+      "title": "See also"
+    },
+    "ref-bodysleeping": {
+      "chapter": "reference-b",
+      "title": "BodySleeping"
+    },
+    "ref-bodysleeping--parameters": {
+      "chapter": "reference-b",
+      "title": "Parameters"
+    },
+    "ref-bodysleeping--returns": {
+      "chapter": "reference-b",
+      "title": "Returns"
+    },
+    "ref-bodysleeping--errors": {
+      "chapter": "reference-b",
+      "title": "Errors"
+    },
+    "ref-bodysleeping--remarks": {
+      "chapter": "reference-b",
+      "title": "Remarks"
+    },
+    "ref-bodysleeping--example": {
+      "chapter": "reference-b",
+      "title": "Example"
+    },
+    "ref-bodysleeping--see-also": {
       "chapter": "reference-b",
       "title": "See also"
     },
@@ -3989,6 +4241,202 @@
       "chapter": "reference-c",
       "title": "See also"
     },
+    "cls-camera3d": {
+      "chapter": "reference-c",
+      "title": "Camera3D"
+    },
+    "cls-camera3d--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "cls-camera3d--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "cls-camera3d--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "cls-camera3d-new": {
+      "chapter": "reference-c",
+      "title": "Camera3D.New"
+    },
+    "cls-camera3d-new--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "cls-camera3d-new--returns": {
+      "chapter": "reference-c",
+      "title": "Returns"
+    },
+    "cls-camera3d-new--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "cls-camera3d-new--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "cls-camera3d-new--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "cls-camera3d-new--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "cls-camera3d-zoom": {
+      "chapter": "reference-c",
+      "title": "Camera3D.Zoom"
+    },
+    "cls-camera3d-zoom--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "cls-camera3d-zoom--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "cls-camera3d-zoom--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "cls-camera3d-zoom--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "cls-camera3d-range": {
+      "chapter": "reference-c",
+      "title": "Camera3D.Range"
+    },
+    "cls-camera3d-range--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "cls-camera3d-range--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "cls-camera3d-range--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "cls-camera3d-range--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "cls-camera3d-ortho": {
+      "chapter": "reference-c",
+      "title": "Camera3D.Ortho"
+    },
+    "cls-camera3d-ortho--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "cls-camera3d-ortho--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "cls-camera3d-ortho--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "cls-camera3d-ortho--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "cls-camera3d-pick": {
+      "chapter": "reference-c",
+      "title": "Camera3D.Pick"
+    },
+    "cls-camera3d-pick--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "cls-camera3d-pick--returns": {
+      "chapter": "reference-c",
+      "title": "Returns"
+    },
+    "cls-camera3d-pick--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "cls-camera3d-pick--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "cls-camera3d-pick--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "cls-camera3d-pick--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "cls-camera3d-render": {
+      "chapter": "reference-c",
+      "title": "Camera3D.Render"
+    },
+    "cls-camera3d-render--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "cls-camera3d-render--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "cls-camera3d-render--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "cls-camera3d-render--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "cls-camera3d-listen": {
+      "chapter": "reference-c",
+      "title": "Camera3D.Listen"
+    },
+    "cls-camera3d-listen--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "cls-camera3d-listen--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "cls-camera3d-listen--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "cls-camera3d-listen--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-camerafov": {
+      "chapter": "reference-c",
+      "title": "CameraFOV"
+    },
+    "ref-camerafov--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-camerafov--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-camerafov--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-camerafov--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-camerafov--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
     "ref-cameraoff": {
       "chapter": "reference-c",
       "title": "CameraOff"
@@ -4010,6 +4458,106 @@
       "title": "Example"
     },
     "ref-cameraoff--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-cameraortho": {
+      "chapter": "reference-c",
+      "title": "CameraOrtho"
+    },
+    "ref-cameraortho--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-cameraortho--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-cameraortho--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-cameraortho--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-cameraortho--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-camerapick": {
+      "chapter": "reference-c",
+      "title": "CameraPick"
+    },
+    "ref-camerapick--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-camerapick--returns": {
+      "chapter": "reference-c",
+      "title": "Returns"
+    },
+    "ref-camerapick--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-camerapick--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-camerapick--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-camerapick--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-cameraproject": {
+      "chapter": "reference-c",
+      "title": "CameraProject"
+    },
+    "ref-cameraproject--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-cameraproject--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-cameraproject--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-cameraproject--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-cameraproject--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-camerarange": {
+      "chapter": "reference-c",
+      "title": "CameraRange"
+    },
+    "ref-camerarange--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-camerarange--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-camerarange--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-camerarange--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-camerarange--see-also": {
       "chapter": "reference-c",
       "title": "See also"
     },
@@ -4225,6 +4773,30 @@
       "chapter": "reference-c",
       "title": "See also"
     },
+    "ref-clearworld": {
+      "chapter": "reference-c",
+      "title": "ClearWorld"
+    },
+    "ref-clearworld--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-clearworld--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-clearworld--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-clearworld--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-clearworld--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
     "ref-clng": {
       "chapter": "reference-c",
       "title": "CLng"
@@ -4298,6 +4870,118 @@
       "title": "Example"
     },
     "ref-cls--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-collisiona": {
+      "chapter": "reference-c",
+      "title": "CollisionA"
+    },
+    "ref-collisiona--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-collisiona--returns": {
+      "chapter": "reference-c",
+      "title": "Returns"
+    },
+    "ref-collisiona--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-collisiona--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-collisiona--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-collisiona--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-collisionb": {
+      "chapter": "reference-c",
+      "title": "CollisionB"
+    },
+    "ref-collisionb--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-collisionb--returns": {
+      "chapter": "reference-c",
+      "title": "Returns"
+    },
+    "ref-collisionb--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-collisionb--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-collisionb--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-collisionb--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-collisioncount": {
+      "chapter": "reference-c",
+      "title": "CollisionCount"
+    },
+    "ref-collisioncount--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-collisioncount--returns": {
+      "chapter": "reference-c",
+      "title": "Returns"
+    },
+    "ref-collisioncount--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-collisioncount--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-collisioncount--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-collisioncount--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-collisionspeed": {
+      "chapter": "reference-c",
+      "title": "CollisionSpeed"
+    },
+    "ref-collisionspeed--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-collisionspeed--returns": {
+      "chapter": "reference-c",
+      "title": "Returns"
+    },
+    "ref-collisionspeed--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-collisionspeed--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-collisionspeed--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-collisionspeed--see-also": {
       "chapter": "reference-c",
       "title": "See also"
     },
@@ -4397,6 +5081,34 @@
       "chapter": "reference-c",
       "title": "See also"
     },
+    "ref-copyentity": {
+      "chapter": "reference-c",
+      "title": "CopyEntity"
+    },
+    "ref-copyentity--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-copyentity--returns": {
+      "chapter": "reference-c",
+      "title": "Returns"
+    },
+    "ref-copyentity--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-copyentity--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-copyentity--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-copyentity--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
     "ref-cos": {
       "chapter": "reference-c",
       "title": "Cos"
@@ -4425,6 +5137,146 @@
       "chapter": "reference-c",
       "title": "See also"
     },
+    "ref-createcamera": {
+      "chapter": "reference-c",
+      "title": "CreateCamera"
+    },
+    "ref-createcamera--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-createcamera--returns": {
+      "chapter": "reference-c",
+      "title": "Returns"
+    },
+    "ref-createcamera--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-createcamera--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-createcamera--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-createcamera--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-createcone": {
+      "chapter": "reference-c",
+      "title": "CreateCone"
+    },
+    "ref-createcone--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-createcone--returns": {
+      "chapter": "reference-c",
+      "title": "Returns"
+    },
+    "ref-createcone--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-createcone--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-createcone--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-createcone--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-createcube": {
+      "chapter": "reference-c",
+      "title": "CreateCube"
+    },
+    "ref-createcube--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-createcube--returns": {
+      "chapter": "reference-c",
+      "title": "Returns"
+    },
+    "ref-createcube--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-createcube--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-createcube--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-createcube--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-createcylinder": {
+      "chapter": "reference-c",
+      "title": "CreateCylinder"
+    },
+    "ref-createcylinder--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-createcylinder--returns": {
+      "chapter": "reference-c",
+      "title": "Returns"
+    },
+    "ref-createcylinder--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-createcylinder--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-createcylinder--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-createcylinder--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-createemitter": {
+      "chapter": "reference-c",
+      "title": "CreateEmitter"
+    },
+    "ref-createemitter--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-createemitter--returns": {
+      "chapter": "reference-c",
+      "title": "Returns"
+    },
+    "ref-createemitter--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-createemitter--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-createemitter--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-createemitter--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
     "ref-createimage": {
       "chapter": "reference-c",
       "title": "CreateImage"
@@ -4450,6 +5302,230 @@
       "title": "Example"
     },
     "ref-createimage--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-createlight": {
+      "chapter": "reference-c",
+      "title": "CreateLight"
+    },
+    "ref-createlight--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-createlight--returns": {
+      "chapter": "reference-c",
+      "title": "Returns"
+    },
+    "ref-createlight--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-createlight--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-createlight--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-createlight--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-createmesh": {
+      "chapter": "reference-c",
+      "title": "CreateMesh"
+    },
+    "ref-createmesh--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-createmesh--returns": {
+      "chapter": "reference-c",
+      "title": "Returns"
+    },
+    "ref-createmesh--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-createmesh--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-createmesh--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-createmesh--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-createpivot": {
+      "chapter": "reference-c",
+      "title": "CreatePivot"
+    },
+    "ref-createpivot--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-createpivot--returns": {
+      "chapter": "reference-c",
+      "title": "Returns"
+    },
+    "ref-createpivot--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-createpivot--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-createpivot--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-createpivot--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-createplane": {
+      "chapter": "reference-c",
+      "title": "CreatePlane"
+    },
+    "ref-createplane--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-createplane--returns": {
+      "chapter": "reference-c",
+      "title": "Returns"
+    },
+    "ref-createplane--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-createplane--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-createplane--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-createplane--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-createpoints": {
+      "chapter": "reference-c",
+      "title": "CreatePoints"
+    },
+    "ref-createpoints--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-createpoints--returns": {
+      "chapter": "reference-c",
+      "title": "Returns"
+    },
+    "ref-createpoints--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-createpoints--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-createpoints--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-createpoints--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-createsphere": {
+      "chapter": "reference-c",
+      "title": "CreateSphere"
+    },
+    "ref-createsphere--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-createsphere--returns": {
+      "chapter": "reference-c",
+      "title": "Returns"
+    },
+    "ref-createsphere--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-createsphere--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-createsphere--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-createsphere--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-createtexture": {
+      "chapter": "reference-c",
+      "title": "CreateTexture"
+    },
+    "ref-createtexture--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-createtexture--returns": {
+      "chapter": "reference-c",
+      "title": "Returns"
+    },
+    "ref-createtexture--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-createtexture--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-createtexture--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-createtexture--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-createtorus": {
+      "chapter": "reference-c",
+      "title": "CreateTorus"
+    },
+    "ref-createtorus--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-createtorus--returns": {
+      "chapter": "reference-c",
+      "title": "Returns"
+    },
+    "ref-createtorus--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-createtorus--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-createtorus--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-createtorus--see-also": {
       "chapter": "reference-c",
       "title": "See also"
     },
@@ -12181,6 +13257,18 @@
       "chapter": "compile-errors",
       "title": "Fix"
     },
+    "wb-2501": {
+      "chapter": "compile-errors",
+      "title": "WB2501"
+    },
+    "wb-2501--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2501--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
     "wb-3001": {
       "chapter": "compile-errors",
       "title": "WB3001"
@@ -12541,6 +13629,18 @@
       "chapter": "compile-errors",
       "title": "Fix"
     },
+    "wb-6006": {
+      "chapter": "compile-errors",
+      "title": "WB6006"
+    },
+    "wb-6006--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-6006--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
     "wb-9001": {
       "chapter": "compile-errors",
       "title": "WB9001"
@@ -12797,6 +13897,18 @@
       "chapter": "runtime-errors",
       "title": "Fix"
     },
+    "rt-73": {
+      "chapter": "runtime-errors",
+      "title": "73 · Advanced feature unavailable"
+    },
+    "rt-73--cause": {
+      "chapter": "runtime-errors",
+      "title": "Cause"
+    },
+    "rt-73--fix": {
+      "chapter": "runtime-errors",
+      "title": "Fix"
+    },
     "rt-91": {
       "chapter": "runtime-errors",
       "title": "91 · Object variable not set"
@@ -13049,19 +14161,42 @@
   "names": {
     "?": "ref-print",
     "abs": "ref-abs",
+    "addbody": "ref-addbody",
+    "addpoint": "ref-addpoint",
+    "addtriangle": "ref-addtriangle",
+    "addvertex": "ref-addvertex",
     "and": "ref-and",
     "andalso": "ref-andalso",
+    "animate": "ref-animate",
+    "animationcount": "ref-animationcount",
+    "applyimpulse": "ref-applyimpulse",
     "as": "ref-as",
     "asc": "ref-asc",
     "atn": "ref-atn",
     "beep": "ref-beep",
+    "bodydamping": "ref-bodydamping",
+    "bodymaterial": "ref-bodymaterial",
+    "bodysleeping": "ref-bodysleeping",
     "boolean": "ref-boolean",
     "byref": "ref-byref",
     "byte": "ref-byte",
     "byval": "ref-byval",
     "call": "ref-call",
     "camera": "ref-camera",
+    "camera3d": "cls-camera3d",
+    "camera3d.listen": "cls-camera3d-listen",
+    "camera3d.new": "cls-camera3d-new",
+    "camera3d.ortho": "cls-camera3d-ortho",
+    "camera3d.pick": "cls-camera3d-pick",
+    "camera3d.range": "cls-camera3d-range",
+    "camera3d.render": "cls-camera3d-render",
+    "camera3d.zoom": "cls-camera3d-zoom",
+    "camerafov": "ref-camerafov",
     "cameraoff": "ref-cameraoff",
+    "cameraortho": "ref-cameraortho",
+    "camerapick": "ref-camerapick",
+    "cameraproject": "ref-cameraproject",
+    "camerarange": "ref-camerarange",
     "case": "ref-case",
     "catch": "ref-catch",
     "cbyte": "ref-cbyte",
@@ -13071,15 +14206,34 @@
     "cint": "ref-cint",
     "circle": "ref-circle",
     "class": "ref-class",
+    "clearworld": "ref-clearworld",
     "clng": "ref-clng",
     "close": "ref-close",
     "cls": "ref-cls",
+    "collisiona": "ref-collisiona",
+    "collisionb": "ref-collisionb",
+    "collisioncount": "ref-collisioncount",
+    "collisionspeed": "ref-collisionspeed",
     "color": "ref-color",
     "common": "ref-common",
     "const": "ref-const",
     "continue": "ref-continue",
+    "copyentity": "ref-copyentity",
     "cos": "ref-cos",
+    "createcamera": "ref-createcamera",
+    "createcone": "ref-createcone",
+    "createcube": "ref-createcube",
+    "createcylinder": "ref-createcylinder",
+    "createemitter": "ref-createemitter",
     "createimage": "ref-createimage",
+    "createlight": "ref-createlight",
+    "createmesh": "ref-createmesh",
+    "createpivot": "ref-createpivot",
+    "createplane": "ref-createplane",
+    "createpoints": "ref-createpoints",
+    "createsphere": "ref-createsphere",
+    "createtexture": "ref-createtexture",
+    "createtorus": "ref-createtorus",
     "crlf": "ref-crlf",
     "csbyte": "ref-csbyte",
     "cshort": "ref-cshort",
@@ -13354,6 +14508,7 @@
     "rt64": "rt-64",
     "rt67": "rt-67",
     "rt7": "rt-7",
+    "rt73": "rt-73",
     "rt9": "rt-9",
     "rt91": "rt-91",
     "rtrim": "ref-rtrim",
@@ -13563,6 +14718,7 @@
     "wb2403": "wb-2403",
     "wb2404": "wb-2404",
     "wb2405": "wb-2405",
+    "wb2501": "wb-2501",
     "wb3001": "wb-3001",
     "wb3002": "wb-3002",
     "wb3003": "wb-3003",
@@ -13593,6 +14749,7 @@
     "wb6003": "wb-6003",
     "wb6004": "wb-6004",
     "wb6005": "wb-6005",
+    "wb6006": "wb-6006",
     "wb9001": "wb-9001",
     "wb9002": "wb-9002",
     "wb9003": "wb-9003",
