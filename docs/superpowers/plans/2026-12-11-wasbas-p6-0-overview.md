@@ -1110,3 +1110,77 @@ The part plans hold the exact text of each item; this list records that it was a
   - "Forward is −Z for every entity" means three's camera branch of lookAt applied to every kind; three's own mesh branch points +Z at the target.
   - §16: four manual examples use `Light` as an identifier. They pull `g3d.bas` in and still pass `TestExamples`.
   - `Material.Map` pulls the collections prelude in through the fixpoint scan; `pruneUnreachable` drops it.
+
+---
+
+## 19. Execution record (2026-12-11)
+
+**Go:** the user signed off the three demos as they are ("Ja, ausführen"). That includes the Neon City bloom wash at 37–42 s, the cascade sun at 17° and `roll.wav` as a one-shot.
+
+**Commits on local main (not pushed):** 35 task commits `a5ae00447` (A1) .. `c1a87c0c6` (G4) in the §15 batch order, then the review fix `c92a09838`.
+
+| Batch | Tasks → commits |
+|---|---|
+| 1–2 | A1 a5ae00447, A2 8c2b52aa5, A3 620f6ddfe, A4 d5bc88700, B1a 90999f6ab, B1b 4adc60278 |
+| 3–4 | B2 fc8c18228, B3 609a009c5, B4 4cac33ac1, C1 0c5a4e775, C2 abfae1a49, B5a ba234546e |
+| 5–6 | C3 e66725c3e, C4 1702924e3, D1 72bb37e35, D2 490cc7139, B5b f942e506d, B6 3001ca671, B7 e461a901c |
+| 7 | E1 3832f20d6, CR-C7 4b975e4c7, R1 3b0bec48a, R2 9d2955920 |
+| 8 | F1 8af529e11, F2 9d426ad34, G1 d23978e31, R3 4138cde70 |
+| 9 | G2a 3c614a9c1, G2b 583248f33, F3 b100bc35e |
+| 10 | G3a 30dc62c14, G3b b8b655c5f, F4 569439367 |
+| 11–12 | F5 a8f86721e, G4 c1a87c0c6 |
+
+**How it ran:**
+- Each task ran through `C:/disposable/wasbas/p6/exec/run-main.sh`: impacts, then `exec-task.sh` (apply, generate, plan commit block), then a replay comparison.
+- 34 tasks equal the replay commits byte for byte. At G4 only the content hashes in `ui/wasbas-manual/build.json` and the PDF bytes differ (same size, 42,167,092 bytes).
+
+**Impact:**
+- The run stopped at A3: `flushStdout` (CRITICAL, 55) and `assetReply` (CRITICAL, 73).
+- The user decided "Ja, WasBas-intern weiter". A HIGH or CRITICAL whose real callers are all WasBas paths is logged and passed. A real caller outside WasBas stops the run.
+- Acknowledged:
+  - A3 `flushStdout` and `assetReply`: nested functions of `createRunnerSession`; the graph links run through the generic names `finish`, `handle` and `requestFrame` into Storymaker and Pinball.
+  - A4 `runModule` (HIGH, 15): the importers of `node-host.mjs` are all under `scripts/`.
+  - The fix commit: `runModule` again.
+- UNKNOWN on 79 symbol lines, confirmed by the plans' scoped `git grep`.
+
+**detect-changes:**
+- PARTIAL on every task, because of foreign dirty files (Beyond/Robinson, themes, bundles).
+- For the docs-only tasks G2a, G2b, G3a, G3b and G4 the line came back empty.
+- The range check `--scope compare --base-ref 98c37938a` is also PARTIAL: 249 files and 1,044 symbols, including the foreign working tree. The new WasBas files are not mapped yet, because the index is older than they are. The affected flows it lists are Beyond's `applyDelta`.
+
+**Reviews** (on the replay tree, identical code):
+- The reader-agent reviewed batches 1+2, 3+4, 5+6 and 8. The security-agent reviewed A3 and F1.
+- Nothing Critical. Security found nothing above Low.
+- Fixed in `c92a09838` (13 files, equal to replay `e6e3bd287`):
+  1. texture decode up to 4096 per side (2D images keep 2048);
+  2. `light.shadow.map` disposed on FreeEntity, ClearWorld and at run end;
+  3. voices disconnect their gain and panner nodes;
+  4. FreeEntity frees a loaded model's textures unless they are still in use, and model textures count against the 1,024 cap;
+  5. `checkGltf` refuses embedded images over 4096 per side (error 53);
+  6. a non-finite animate speed raises error 5 in JS and in the Go model;
+  7. `node-host` reports a `trap` on `setupError` before `createHost`;
+  8. `answerAsset` rejects backslashes and empty, `.` or `..` segments;
+  9. a script that times out keeps its tag and is marked failed, so a retry cannot run it twice.
+- Accepted without change:
+  - the asset allow-list accepts Windows device stems (latent, gallery only);
+  - an aborted demo copy leaves a folder behind (same as the open P2 minor);
+  - no runtime SRI (an opaque-origin sandbox would need CORS; the hashes are a build-time pin);
+  - `script-src blob:` (CSP from before P6);
+  - the upload route does not enforce the asset caps (no new capability);
+  - the 16 MiB asset route cap (from P3; the decode bomb is closed by fix 5);
+  - primitive geometries stay cached across runs (as the C2 text says);
+  - `Material.ApplyTo` applies the whole material, including no texture.
+- Known gap: `scripts/wasbas-manual/shot.html` wraps `decodeImage` without the new size argument. It affects only manual screenshots of textures over 2048 px.
+
+**Final checks on main** (`c92a09838`):
+- `go test ./internal/wasbas/...`: 29 packages ok.
+- `npm run test:wasbas`: 464 cases, 2,866 runs, 30 demos, plus g3d unit 14, runner 31, runtime 52 and editor 25 checks.
+- `internal/server -run wasbas`: 19 PASS. `TestWasBasG3dBrowser` and `TestWasBasAppBrowser` PASS with `AURAGO_RUN_BROWSER_SMOKE=1`.
+- Handbook `--check`: up to date. Manual tests TestCoverage, TestExamples, TestFresh and TestHashPin PASS.
+- `ui`, `internal/desktop`, `internal/tools` and `internal/agent -run wasbas`: ok.
+- Coordinator browser smoke in the pane (IDE profile, WebGL2): the lit-cube program, cascade, orrery and Neon City run without errors.
+
+**Open:**
+- push (needs the user's yes);
+- deploy and the user's acceptance in the real IDE;
+- the P5b sprite row k (60 Hz Chrome).
