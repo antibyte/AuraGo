@@ -195,6 +195,93 @@ check('real 3D: CameraPick through the screen centre hits a cube 5 m ahead; Pick
   assert.ok(Math.abs(g3d.picked_z() + 4.5) < 0.01, 'PickedZ ' + g3d.picked_z());
 });
 
+// --- audio.js: positional voices (D2) ---
+
+check('EmitSound plays an HRTF voice at its entity; RenderWorld moves it and the listener (D2)', () => {
+  loadVendorNode(['three-core.iife.js']);
+  for (const file of ['gfx3d-scene.js', 'gfx3d.js']) {
+    const key = 'runtime/' + file;
+    if (R.loadedScripts.has(key)) continue;
+    const filename = path.join(RUNTIME_DIR, file);
+    vm.runInThisContext(readFileSync(filename, 'utf8'), { filename });
+    R.loadedScripts.add(key);
+  }
+  // A fake Web Audio context: every AudioParam is {value: 0}; the contexts, sources and panners stay readable.
+  const made = { contexts: [], sources: [], panners: [] };
+  const param = () => ({ value: 0 });
+  const node = (fields) => Object.assign({ connect() {} }, fields);
+  class FakeAudioContext {
+    constructor() {
+      made.contexts.push(this);
+      this.state = 'running';
+      this.currentTime = 0;
+      this.destination = node({});
+      this.listener = {};
+      for (const name of ['position', 'forward', 'up']) for (const axis of 'XYZ') this.listener[name + axis] = param();
+    }
+    resume() {
+      return Promise.resolve();
+    }
+    createGain() {
+      return node({ gain: param() });
+    }
+    createStereoPanner() {
+      return node({ pan: param() });
+    }
+    createPanner() {
+      const panner = node({ positionX: param(), positionY: param(), positionZ: param() });
+      made.panners.push(panner);
+      return panner;
+    }
+    createBufferSource() {
+      const src = node({ playbackRate: param(), loop: false, started: false, stopped: false });
+      src.start = () => {
+        src.started = true;
+      };
+      src.stop = () => {
+        src.stopped = true;
+      };
+      made.sources.push(src);
+      return src;
+    }
+  }
+  const saved = globalThis.AudioContext;
+  globalThis.AudioContext = FakeAudioContext;
+  let device;
+  try {
+    device = R.createAudioDevice();
+  } finally {
+    if (saved === undefined) delete globalThis.AudioContext;
+    else globalThis.AudioContext = saved;
+  }
+  const host = R.createHost({ g3dModel: true, audioDevice: device });
+  const g3d = host.imports.wb_g3d;
+  const STMT = 1;
+  const xyz = (o, name) => ['X', 'Y', 'Z'].map((axis) => o[name + axis].value);
+  const near = (got, want, what) => assert.ok(got.every((v, i) => Math.abs(v - want[i]) < 1e-9), `${what}: want ${want}, got ${got}`);
+  const cam = g3d.create_camera(60, STMT);
+  const box = g3d.create_cube(STMT);
+  g3d.position_entity(box, 1, 2, -3, 0, STMT);
+  host.imports.wb_snd.emit_sound(host.snd.addSound({}), box, 0.5, 1, -1, STMT);
+  assert.equal(made.sources.length, 1, 'one voice');
+  assert.equal(made.sources[0].loop, true, 'a looped EmitSound loops');
+  assert.equal(made.panners.length, 1, 'one PannerNode');
+  const pan = made.panners[0];
+  assert.deepEqual([pan.panningModel, pan.distanceModel, pan.refDistance, pan.rolloffFactor, pan.maxDistance], ['HRTF', 'inverse', 3, 1, 200]);
+  near(xyz(pan, 'position'), [1, 2, -3], 'voice at EmitSound');
+  g3d.position_entity(box, 4, 0.5, 0, 0, STMT);
+  g3d.position_entity(cam, 0, 1, 5, 0, STMT);
+  g3d.rotate_entity(cam, 0, 90, 0, STMT);
+  g3d.render_world(cam, STMT);
+  near(xyz(pan, 'position'), [4, 0.5, 0], 'voice after RenderWorld');
+  const listener = made.contexts[0].listener;
+  near(xyz(listener, 'position'), [0, 1, 5], 'listener position');
+  near(xyz(listener, 'forward'), [-1, 0, 0], 'listener forward (camera yaw 90)');
+  near(xyz(listener, 'up'), [0, 1, 0], 'listener up');
+  g3d.free_entity(box, STMT);
+  assert.equal(made.sources[0].stopped, true, 'FreeEntity stops the looping voice');
+});
+
 // Later tasks add their checks above this line (P6 Part A contract).
 
 let failed = 0;

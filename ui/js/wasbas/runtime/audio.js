@@ -1,8 +1,9 @@
 // WasBas sound (P3 Part 0 §7.3, §7.9). Classic script loaded after core.js, console.js, gfx2d.js and input.js:
-// the sound handles, the checks and the 6 imports of module "wb_snd", plus the runner's Web Audio device.
+// the sound handles, the checks and the 8 imports of module "wb_snd", plus the runner's Web Audio device.
 // DOM-free at load time, so Node loads it through vm. Without options.audioDevice (Node) the imports keep
 // handles and validation only. With the device, effects play on up to 32 voices (a new one stops the oldest)
-// and tones queue behind each other without blocking (P3-17).
+// and tones queue behind each other without blocking (P3-17). P6 (Part 0 §8.2): an EmitSound voice goes through
+// an HRTF PannerNode at its entity; RenderWorld moves the voices and the listener through host.snd.spatial.
 (function () {
   'use strict';
 
@@ -125,15 +126,24 @@
     function liveEntity(h) {
       return !!host.g3d && host.g3d.entities.has(h);
     }
-    // freeEntity stops the looping voices of a freed entity (called by gfx3d-scene.js; D2 adds dev.stopEntity).
+    // freeEntity stops the looping voices of a freed entity (called by gfx3d-scene.js).
     s.freeEntity = function (h) {
       if (dev && typeof dev.stopEntity === 'function') dev.stopEntity(h);
+    };
+    // spatial moves every positional voice to its entity (posOf(h) is [x, y, z], or null for a freed entity) and the
+    // listener to pose ({position, quaternion} or null); gfx3d.js calls it in every RenderWorld (contract B.7).
+    s.spatial = function (posOf, pose) {
+      if (dev && typeof dev.place === 'function') dev.place(posOf, pose);
     };
     def('emit_sound', 'iiddit', function (snd, h, volume, pitch, looped, stmt) {
       const sound = sounds.get(snd);
       if (!sound || !liveEntity(h)) throw new R.WasBasRuntimeError(5, stmt);
       wake();
-      if (dev) dev.play(sound.buffer, clampOr(volume, 0, 4, 1), 0, clampOr(pitch, 0.25, 4, 1), snd, { entity: h, loop: looped !== 0 });
+      if (!dev) return;
+      // The voice starts at the entity's world position (change request D3).
+      const e = host.g3d.worldOf(host.g3d.entities.get(h).obj);
+      const spatial = { entity: h, loop: looped !== 0, position: [e[12], e[13], e[14]] };
+      dev.play(sound.buffer, clampOr(volume, 0, 4, 1), 0, clampOr(pitch, 0.25, 4, 1), snd, spatial);
     });
     def('sound_listener', 'it', function (h, stmt) {
       if (h !== 0 && !liveEntity(h)) throw new R.WasBasRuntimeError(5, stmt);
@@ -185,6 +195,61 @@
       stopNode(voice.src);
     }
 
+    // setPosition places a PannerNode or the AudioListener through its position AudioParams, or through the older
+    // setPosition method where they are missing. A non-finite position is skipped (an AudioParam would throw).
+    function setPosition(node, x, y, z) {
+      if (!Number.isFinite(x + y + z)) return;
+      if (node.positionX) {
+        node.positionX.value = x;
+        node.positionY.value = y;
+        node.positionZ.value = z;
+      } else {
+        node.setPosition(x, y, z);
+      }
+    }
+
+    // listen puts the context listener at pose ({position: [3], quaternion: [x, y, z, w]}, contract B.7): forward is
+    // the pose's -Z axis and up its +Y axis (Part 0 §8.2), through AudioParams where the browser has them, else
+    // through setOrientation.
+    function listen(pose) {
+      const listener = ctx.listener;
+      const q = pose.quaternion;
+      const x = q[0];
+      const y = q[1];
+      const z = q[2];
+      const w = q[3];
+      const fx = -2 * (x * z + w * y);
+      const fy = -2 * (y * z - w * x);
+      const fz = 2 * (x * x + y * y) - 1;
+      const ux = 2 * (x * y - w * z);
+      const uy = 1 - 2 * (x * x + z * z);
+      const uz = 2 * (y * z + w * x);
+      if (!Number.isFinite(fx + fy + fz + ux + uy + uz)) return;
+      setPosition(listener, pose.position[0], pose.position[1], pose.position[2]);
+      if (listener.forwardX) {
+        listener.forwardX.value = fx;
+        listener.forwardY.value = fy;
+        listener.forwardZ.value = fz;
+        listener.upX.value = ux;
+        listener.upY.value = uy;
+        listener.upZ.value = uz;
+      } else {
+        listener.setOrientation(fx, fy, fz, ux, uy, uz);
+      }
+    }
+
+    // spatialNode is the PannerNode of a positional voice (Part 0 §8.2), placed at position [x, y, z] when given.
+    function spatialNode(position) {
+      const panner = ctx.createPanner();
+      panner.panningModel = 'HRTF';
+      panner.distanceModel = 'inverse';
+      panner.refDistance = 3;
+      panner.rolloffFactor = 1;
+      panner.maxDistance = 200;
+      if (position) setPosition(panner, position[0], position[1], position[2]);
+      return panner;
+    }
+
     return {
       start: function () {
         ensure();
@@ -201,7 +266,9 @@
           return ctx.decodeAudioData(bytes);
         });
       },
-      play: function (buffer, volume, pan, pitch, owner) {
+      // play starts a voice; VOICES_MAX covers every voice. spatial ({entity, loop, position}, P6 EmitSound) routes it
+      // through an HRTF PannerNode instead of the stereo panner, loops it when asked and ties it to its entity.
+      play: function (buffer, volume, pan, pitch, owner, spatial) {
         if (!buffer) return;
         ensure();
         if (voices.length >= VOICES_MAX) stopVoice(voices[0]);
@@ -211,7 +278,14 @@
         const gain = ctx.createGain();
         gain.gain.value = volume;
         src.connect(gain);
-        if (typeof ctx.createStereoPanner === 'function') {
+        const voice = { src: src, owner: owner, entity: 0, panner: null };
+        if (spatial) {
+          src.loop = !!spatial.loop;
+          voice.entity = spatial.entity;
+          voice.panner = spatialNode(spatial.position);
+          gain.connect(voice.panner);
+          voice.panner.connect(master);
+        } else if (typeof ctx.createStereoPanner === 'function') {
           const panner = ctx.createStereoPanner();
           panner.pan.value = pan;
           gain.connect(panner);
@@ -219,7 +293,6 @@
         } else {
           gain.connect(master);
         }
-        const voice = { src: src, owner: owner };
         voices.push(voice);
         src.onended = function () {
           remove(voices, voice);
@@ -228,6 +301,21 @@
       },
       stopOwner: function (owner) {
         for (const voice of voices.slice()) if (voice.owner === owner) stopVoice(voice);
+      },
+      // stopEntity stops the looping voices of entity h (FreeEntity, ClearWorld); its one-shot voices play out.
+      stopEntity: function (h) {
+        for (const voice of voices.slice()) if (voice.entity === h && voice.src.loop) stopVoice(voice);
+      },
+      // place moves every positional voice to posOf(entity) (null: the entity was freed and the voice keeps its last
+      // position) and the listener to pose (null: unchanged). host.snd.spatial calls it in every RenderWorld.
+      place: function (posOf, pose) {
+        if (!ctx) return;
+        for (const voice of voices) {
+          if (!voice.panner) continue;
+          const p = posOf(voice.entity);
+          if (p) setPosition(voice.panner, p[0], p[1], p[2]);
+        }
+        if (pose) listen(pose);
       },
       // tone queues freq Hz for ms milliseconds behind the previous tone (or now); freq 0 is a rest.
       tone: function (freq, ms, wave) {
