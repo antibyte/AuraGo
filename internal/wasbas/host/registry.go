@@ -129,6 +129,91 @@ var Registry = []Import{
 	{Module: "wb_io", Name: "save_data", Params: []ValType{VStr, VStr, VI32}, Stmt: true, JSFile: "storage.js", Phase: 4, Doc: "SaveData key, value; 5 key not 1..64 units, 61 quota"},
 	{Module: "wb_io", Name: "load_data", Params: []ValType{VStr}, Results: []ValType{VStr}, JSFile: "storage.js", Phase: 4, Doc: "LoadData(key): the value, or an empty String for a missing key"},
 	{Module: "wb_io", Name: "delete_data", Params: []ValType{VStr, VI32}, Stmt: true, JSFile: "storage.js", Phase: 4, Doc: "DeleteData key; 5 key not 1..64 units; a missing key is no error"},
+	// P6 3D rows (P6 Part 0 section 5.1), indexes 93..175: module wb_g3d in gfx3d.js. 5h = not a live entity
+	// of the needed kind; every Stmt row raises 73 on a device without WebGL2 (real runtime only).
+	{Module: "wb_g3d", Name: "render_world", Params: []ValType{VI32, VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "RenderWorld camera (0 = the newest live camera): advance, place voices, draw; 5h, 5 no live camera"},
+	{Module: "wb_g3d", Name: "clear_color", Params: []ValType{VI32}, JSFile: "gfx3d.js", Phase: 6, Doc: "WorldClearColor color (sRGB 0xRRGGBB)"},
+	{Module: "wb_g3d", Name: "fog", Params: []ValType{VI32, VF64, VF64, VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "WorldFog color, near, far (far 0 = off); 5 near < 0 or 0 < far <= near"},
+	{Module: "wb_g3d", Name: "fog_density", Params: []ValType{VI32, VF64, VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "WorldFogDensity color, density (0 = off); 5 density < 0"},
+	{Module: "wb_g3d", Name: "sky", Params: []ValType{VI32, VI32, VI32}, JSFile: "gfx3d.js", Phase: 6, Doc: "WorldSky top, horizon, ground: a gradient sky dome"},
+	{Module: "wb_g3d", Name: "sun", Params: []ValType{VF64, VF64, VF64, VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "WorldSun elevation, azimuth (degrees), turbidity: a physical sky; 5 turbidity outside 1..20"},
+	{Module: "wb_g3d", Name: "environment", Params: []ValType{VF64, VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "WorldEnvironment intensity of the sky light; 5 < 0"},
+	{Module: "wb_g3d", Name: "shadows", Params: []ValType{VI32}, JSFile: "gfx3d.js", Phase: 6, Doc: "WorldShadows on: shadow maps on or off"},
+	{Module: "wb_g3d", Name: "exposure", Params: []ValType{VF64, VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "WorldExposure exposure of the tone mapping; 5 <= 0"},
+	{Module: "wb_g3d", Name: "bloom", Params: []ValType{VF64, VF64, VF64, VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "WorldBloom strength (0 = off), radius, threshold; 5 negative or radius > 1"},
+	{Module: "wb_g3d", Name: "clear_world", JSFile: "gfx3d.js", Phase: 6, Doc: "ClearWorld: frees every entity and texture; the handle counters and world settings stay"},
+	{Module: "wb_g3d", Name: "create_camera", Params: []ValType{VF64, VI32}, Results: []ValType{VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "CreateCamera(fov): a perspective camera looking along -Z; 5 fov outside 1..179, 7"},
+	{Module: "wb_g3d", Name: "camera_fov", Params: []ValType{VI32, VF64, VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "CameraFOV camera, fov; 5h, 5 outside 1..179"},
+	{Module: "wb_g3d", Name: "camera_range", Params: []ValType{VI32, VF64, VF64, VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "CameraRange camera, near, far; 5h, 5 near <= 0 or far <= near"},
+	{Module: "wb_g3d", Name: "camera_ortho", Params: []ValType{VI32, VF64, VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "CameraOrtho camera, height (0 = perspective); 5h, 5 < 0"},
+	{Module: "wb_g3d", Name: "camera_pick", Params: []ValType{VI32, VF64, VF64, VI32}, Results: []ValType{VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "CameraPick(camera, x, y): the entity under the screen pixel, else 0 (model: 0); 5h"},
+	{Module: "wb_g3d", Name: "picked_entity", Results: []ValType{VI32}, JSFile: "gfx3d.js", Phase: 6, Doc: "PickedEntity(): the entity of the last CameraPick, else 0"},
+	{Module: "wb_g3d", Name: "picked_x", Results: []ValType{VF64}, JSFile: "gfx3d.js", Phase: 6, Doc: "PickedX(): world x of the last pick"},
+	{Module: "wb_g3d", Name: "picked_y", Results: []ValType{VF64}, JSFile: "gfx3d.js", Phase: 6, Doc: "PickedY(): world y of the last pick"},
+	{Module: "wb_g3d", Name: "picked_z", Results: []ValType{VF64}, JSFile: "gfx3d.js", Phase: 6, Doc: "PickedZ(): world z of the last pick"},
+	{Module: "wb_g3d", Name: "camera_project", Params: []ValType{VI32, VF64, VF64, VF64, VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "CameraProject camera, x, y, z: the screen point for ProjectedX/Y (model: 0, 0); 5h"},
+	{Module: "wb_g3d", Name: "projected_x", Results: []ValType{VF64}, JSFile: "gfx3d.js", Phase: 6, Doc: "ProjectedX(): screen x of the last CameraProject"},
+	{Module: "wb_g3d", Name: "projected_y", Results: []ValType{VF64}, JSFile: "gfx3d.js", Phase: 6, Doc: "ProjectedY(): screen y of the last CameraProject"},
+	{Module: "wb_g3d", Name: "create_pivot", Params: []ValType{VI32}, Results: []ValType{VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "CreatePivot(): an empty entity; 7"},
+	{Module: "wb_g3d", Name: "create_cube", Params: []ValType{VI32}, Results: []ValType{VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "CreateCube(): a 1 m cube; 7"},
+	{Module: "wb_g3d", Name: "create_sphere", Params: []ValType{VI32, VI32}, Results: []ValType{VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "CreateSphere(segments): diameter 1 m; 5 segments outside 3..128, 7"},
+	{Module: "wb_g3d", Name: "create_cylinder", Params: []ValType{VI32, VI32}, Results: []ValType{VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "CreateCylinder(segments): 1 m high, diameter 1 m; 5 segments outside 3..128, 7"},
+	{Module: "wb_g3d", Name: "create_cone", Params: []ValType{VI32, VI32}, Results: []ValType{VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "CreateCone(segments): 1 m high, base diameter 1 m; 5 segments outside 3..128, 7"},
+	{Module: "wb_g3d", Name: "create_plane", Params: []ValType{VI32, VI32}, Results: []ValType{VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "CreatePlane(divisions): 1 x 1 m in XZ facing +Y; 5 outside 1..256, 7"},
+	{Module: "wb_g3d", Name: "create_torus", Params: []ValType{VF64, VI32, VI32}, Results: []ValType{VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "CreateTorus(thickness, segments): outer diameter 1 m; 5 thickness outside (0, 1) or segments outside 3..128, 7"},
+	{Module: "wb_g3d", Name: "create_mesh", Params: []ValType{VI32}, Results: []ValType{VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "CreateMesh(): an empty mesh for AddVertex and AddTriangle; 7"},
+	{Module: "wb_g3d", Name: "add_vertex", Params: []ValType{VI32, VF64, VF64, VF64, VF64, VF64, VI32}, Results: []ValType{VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "AddVertex(mesh, x, y, z, u, v): the new vertex index; 5h (not a CreateMesh mesh), 7 at 1,000,000"},
+	{Module: "wb_g3d", Name: "add_triangle", Params: []ValType{VI32, VI32, VI32, VI32, VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "AddTriangle mesh, a, b, c; 5h, 9 vertex index, 7 at 2,000,000"},
+	{Module: "wb_g3d", Name: "vertex_color", Params: []ValType{VI32, VI32, VI32, VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "VertexColor mesh, index, color; 5h, 9 index"},
+	{Module: "wb_g3d", Name: "load_mesh", Params: []ValType{VStr, VI32}, Results: []ValType{VI32}, Suspends: true, Fetch: "res_i32", Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "LoadMesh(path): .glb, .gltf, .obj or .stl from assets; 52 path or extension, 53 missing, 7; real only 53 decode, 73"},
+	{Module: "wb_g3d", Name: "find_child", Params: []ValType{VI32, VStr, VI32}, Results: []ValType{VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "FindChild(entity, name): a named node below the entity, else 0 (model: one placeholder per name); 5h"},
+	{Module: "wb_g3d", Name: "copy_entity", Params: []ValType{VI32, VI32}, Results: []ValType{VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "CopyEntity(entity): a top-level copy with the local transform; 5h (pivot, mesh, model or child), 7"},
+	{Module: "wb_g3d", Name: "free_entity", Params: []ValType{VI32, VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "FreeEntity entity: frees its subtree, handles, bodies and looping voices; 5h"},
+	{Module: "wb_g3d", Name: "position_entity", Params: []ValType{VI32, VF64, VF64, VF64, VI32, VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "PositionEntity entity, x, y, z, global; 5h"},
+	{Module: "wb_g3d", Name: "move_entity", Params: []ValType{VI32, VF64, VF64, VF64, VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "MoveEntity entity, x, y, z along its own axes; 5h"},
+	{Module: "wb_g3d", Name: "translate_entity", Params: []ValType{VI32, VF64, VF64, VF64, VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "TranslateEntity entity, x, y, z along its parent's axes; 5h"},
+	{Module: "wb_g3d", Name: "rotate_entity", Params: []ValType{VI32, VF64, VF64, VF64, VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "RotateEntity entity, pitch, yaw, roll (degrees, order YXZ); 5h"},
+	{Module: "wb_g3d", Name: "turn_entity", Params: []ValType{VI32, VF64, VF64, VF64, VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "TurnEntity entity, pitch, yaw, roll relative to the current rotation; 5h"},
+	{Module: "wb_g3d", Name: "scale_entity", Params: []ValType{VI32, VF64, VF64, VF64, VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "ScaleEntity entity, x, y, z; 5h"},
+	{Module: "wb_g3d", Name: "point_entity", Params: []ValType{VI32, VI32, VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "PointEntity entity, target: turns -Z toward the target's world position; 5h"},
+	{Module: "wb_g3d", Name: "look_at", Params: []ValType{VI32, VF64, VF64, VF64, VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "LookAt entity, x, y, z: turns -Z toward the world point; 5h"},
+	{Module: "wb_g3d", Name: "entity_parent", Params: []ValType{VI32, VI32, VI32, VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "EntityParent entity, parent (0 = scene), keepWorld; 5h, 5 cycle"},
+	{Module: "wb_g3d", Name: "show_entity", Params: []ValType{VI32, VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "ShowEntity entity; 5h"},
+	{Module: "wb_g3d", Name: "hide_entity", Params: []ValType{VI32, VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "HideEntity entity; 5h"},
+	{Module: "wb_g3d", Name: "entity_x", Params: []ValType{VI32, VI32, VI32}, Results: []ValType{VF64}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "EntityX(entity, global): local or world x; 5h"},
+	{Module: "wb_g3d", Name: "entity_y", Params: []ValType{VI32, VI32, VI32}, Results: []ValType{VF64}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "EntityY(entity, global): local or world y; 5h"},
+	{Module: "wb_g3d", Name: "entity_z", Params: []ValType{VI32, VI32, VI32}, Results: []ValType{VF64}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "EntityZ(entity, global): local or world z; 5h"},
+	{Module: "wb_g3d", Name: "entity_pitch", Params: []ValType{VI32, VI32}, Results: []ValType{VF64}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "EntityPitch(entity): local Euler x in degrees; 5h"},
+	{Module: "wb_g3d", Name: "entity_yaw", Params: []ValType{VI32, VI32}, Results: []ValType{VF64}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "EntityYaw(entity): local Euler y in degrees; 5h"},
+	{Module: "wb_g3d", Name: "entity_roll", Params: []ValType{VI32, VI32}, Results: []ValType{VF64}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "EntityRoll(entity): local Euler z in degrees; 5h"},
+	{Module: "wb_g3d", Name: "entity_distance", Params: []ValType{VI32, VI32, VI32}, Results: []ValType{VF64}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "EntityDistance(a, b): the distance of the world positions; 5h"},
+	{Module: "wb_g3d", Name: "entity_pickable", Params: []ValType{VI32, VI32, VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "EntityPickable entity, on; 5h"},
+	{Module: "wb_g3d", Name: "entity_color", Params: []ValType{VI32, VI32, VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "EntityColor entity, color: every mesh material below; 5h"},
+	{Module: "wb_g3d", Name: "entity_pbr", Params: []ValType{VI32, VF64, VF64, VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "EntityPBR entity, metalness, roughness; 5h, 5 outside 0..1"},
+	{Module: "wb_g3d", Name: "entity_emissive", Params: []ValType{VI32, VI32, VF64, VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "EntityEmissive entity, color, intensity; 5h, 5 < 0"},
+	{Module: "wb_g3d", Name: "entity_alpha", Params: []ValType{VI32, VF64, VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "EntityAlpha entity, alpha; 5h, 5 outside 0..1"},
+	{Module: "wb_g3d", Name: "entity_wireframe", Params: []ValType{VI32, VI32, VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "EntityWireframe entity, on; 5h"},
+	{Module: "wb_g3d", Name: "entity_flat", Params: []ValType{VI32, VI32, VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "EntityFlat entity, on: faceted shading; 5h"},
+	{Module: "wb_g3d", Name: "entity_shadow", Params: []ValType{VI32, VI32, VI32, VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "EntityShadow entity, cast, receive; 5h"},
+	{Module: "wb_g3d", Name: "entity_texture", Params: []ValType{VI32, VI32, VStr, VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "EntityTexture entity, texture (0 removes), slot; 5h, 5 unknown texture or slot"},
+	{Module: "wb_g3d", Name: "load_texture", Params: []ValType{VStr, VI32}, Results: []ValType{VI32}, Suspends: true, Fetch: "res_i32", Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "LoadTexture(path): an image file from assets as a texture; 52 path, 53 missing, 7; real only 53 decode"},
+	{Module: "wb_g3d", Name: "create_texture", Params: []ValType{VI32, VI32}, Results: []ValType{VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "CreateTexture(image): a texture with a copy of the image pixels; 5 unknown image, 7"},
+	{Module: "wb_g3d", Name: "texture_repeat", Params: []ValType{VI32, VF64, VF64, VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "TextureRepeat texture, u, v; 5 unknown texture, 5 <= 0"},
+	{Module: "wb_g3d", Name: "free_texture", Params: []ValType{VI32, VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "FreeTexture texture; 5 unknown texture"},
+	{Module: "wb_g3d", Name: "create_light", Params: []ValType{VStr, VI32, VF64, VI32}, Results: []ValType{VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "CreateLight(kind, color, intensity): -1 = the kind's default; 5 kind, 5 intensity < 0 other than -1, 7"},
+	{Module: "wb_g3d", Name: "light_color", Params: []ValType{VI32, VI32, VF64, VI32, VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "LightColor light, color, intensity, ground (hemisphere); 5h, 5 < 0"},
+	{Module: "wb_g3d", Name: "light_range", Params: []ValType{VI32, VF64, VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "LightRange light, distance (point, spot; 0 = endless); 5h, 5 kind, 5 < 0"},
+	{Module: "wb_g3d", Name: "light_cone", Params: []ValType{VI32, VF64, VF64, VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "LightCone light, angle, penumbra (spot); 5h, 5 kind, 5 angle outside (0, 90] or penumbra outside 0..1"},
+	{Module: "wb_g3d", Name: "light_shadow", Params: []ValType{VI32, VI32, VI32, VF64, VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "LightShadow light, on, size, range; 5h, 5 ambient or hemisphere, 5 size not a power of two in 256..4096"},
+	{Module: "wb_g3d", Name: "create_emitter", Params: []ValType{VI32, VI32, VI32}, Results: []ValType{VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "CreateEmitter(max, texture): a particle emitter (model: no particles); 5 max outside 1..20000 or texture, 7"},
+	{Module: "wb_g3d", Name: "emitter_rate", Params: []ValType{VI32, VF64, VF64, VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "EmitterRate emitter, perSecond, life; 5h, 5 rate < 0 or life <= 0"},
+	{Module: "wb_g3d", Name: "emitter_motion", Params: []ValType{VI32, VF64, VF64, VF64, VF64, VF64, VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "EmitterMotion emitter, speed, spread, gx, gy, gz; 5h, 5 spread outside 0..180"},
+	{Module: "wb_g3d", Name: "emitter_look", Params: []ValType{VI32, VI32, VI32, VF64, VF64, VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "EmitterLook emitter, startColor, endColor, startSize, endSize; 5h, 5 size < 0"},
+	{Module: "wb_g3d", Name: "emit_burst", Params: []ValType{VI32, VI32, VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "EmitBurst emitter, count (model: no particles); 5h, 5 count < 0"},
+	{Module: "wb_g3d", Name: "create_points", Params: []ValType{VF64, VI32}, Results: []ValType{VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "CreatePoints(size): an empty point cloud; 5 <= 0, 7"},
+	{Module: "wb_g3d", Name: "add_point", Params: []ValType{VI32, VF64, VF64, VF64, VI32, VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "AddPoint points, x, y, z, color; 5h, 7 at 200,000"},
+	{Module: "wb_g3d", Name: "animate", Params: []ValType{VI32, VI32, VF64, VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "Animate entity, clip (-1 stops), speed (model: no effect); 5h, 5 clip < -1"},
+	{Module: "wb_g3d", Name: "animation_count", Params: []ValType{VI32, VI32}, Results: []ValType{VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 6, Doc: "AnimationCount(entity): the clips of a loaded model (model: 0); 5h"},
 }
 
 // Registry indexes of the imports the Go machine dispatches on.
@@ -240,6 +325,93 @@ const (
 	IdxIoSaveData
 	IdxIoLoadData
 	IdxIoDeleteData
+)
+
+// Registry indexes of the P6 3D imports (P6 Part 0 section 5.1), in row order.
+const (
+	IdxG3dRenderWorld = 93 + iota
+	IdxG3dClearColor
+	IdxG3dFog
+	IdxG3dFogDensity
+	IdxG3dSky
+	IdxG3dSun
+	IdxG3dEnvironment
+	IdxG3dShadows
+	IdxG3dExposure
+	IdxG3dBloom
+	IdxG3dClearWorld
+	IdxG3dCreateCamera
+	IdxG3dCameraFOV
+	IdxG3dCameraRange
+	IdxG3dCameraOrtho
+	IdxG3dCameraPick
+	IdxG3dPickedEntity
+	IdxG3dPickedX
+	IdxG3dPickedY
+	IdxG3dPickedZ
+	IdxG3dCameraProject
+	IdxG3dProjectedX
+	IdxG3dProjectedY
+	IdxG3dCreatePivot
+	IdxG3dCreateCube
+	IdxG3dCreateSphere
+	IdxG3dCreateCylinder
+	IdxG3dCreateCone
+	IdxG3dCreatePlane
+	IdxG3dCreateTorus
+	IdxG3dCreateMesh
+	IdxG3dAddVertex
+	IdxG3dAddTriangle
+	IdxG3dVertexColor
+	IdxG3dLoadMesh
+	IdxG3dFindChild
+	IdxG3dCopyEntity
+	IdxG3dFreeEntity
+	IdxG3dPositionEntity
+	IdxG3dMoveEntity
+	IdxG3dTranslateEntity
+	IdxG3dRotateEntity
+	IdxG3dTurnEntity
+	IdxG3dScaleEntity
+	IdxG3dPointEntity
+	IdxG3dLookAt
+	IdxG3dEntityParent
+	IdxG3dShowEntity
+	IdxG3dHideEntity
+	IdxG3dEntityX
+	IdxG3dEntityY
+	IdxG3dEntityZ
+	IdxG3dEntityPitch
+	IdxG3dEntityYaw
+	IdxG3dEntityRoll
+	IdxG3dEntityDistance
+	IdxG3dEntityPickable
+	IdxG3dEntityColor
+	IdxG3dEntityPBR
+	IdxG3dEntityEmissive
+	IdxG3dEntityAlpha
+	IdxG3dEntityWireframe
+	IdxG3dEntityFlat
+	IdxG3dEntityShadow
+	IdxG3dEntityTexture
+	IdxG3dLoadTexture
+	IdxG3dCreateTexture
+	IdxG3dTextureRepeat
+	IdxG3dFreeTexture
+	IdxG3dCreateLight
+	IdxG3dLightColor
+	IdxG3dLightRange
+	IdxG3dLightCone
+	IdxG3dLightShadow
+	IdxG3dCreateEmitter
+	IdxG3dEmitterRate
+	IdxG3dEmitterMotion
+	IdxG3dEmitterLook
+	IdxG3dEmitBurst
+	IdxG3dCreatePoints
+	IdxG3dAddPoint
+	IdxG3dAnimate
+	IdxG3dAnimationCount
 )
 
 var index = func() map[string]int {
