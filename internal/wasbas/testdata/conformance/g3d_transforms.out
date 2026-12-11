@@ -1,0 +1,28 @@
+pos x 1500
+pos y -2000
+pos z 250
+move x -500
+move z 250
+translate x 0
+translate y -1000
+turn yaw 30000
+b pitch 30000
+b yaw 90000
+b roll 0
+c pitch 0
+c yaw 90000
+c roll 30000
+child world x 8000
+child world z 0
+child local z -1000
+global x 0
+global y 500
+global z -3000
+detached x 4000
+detached y 1000
+detached yaw 90000
+distance 5000
+look yaw -90000
+look pitch -45000
+point pitch 53130
+point yaw -90000

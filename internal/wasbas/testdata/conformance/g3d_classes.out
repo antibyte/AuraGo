@@ -1,0 +1,17 @@
+box x -1000
+box yaw 90000
+world x 9000
+distance 1000
+kept x 9000
+sun pitch -45000
+handles 1 2 3 4 1
+vertices 0 1 2
+twin x 9000
+twin yaw 90000
+child 7
+vy 4500
+awake
+pivot body 5
+freed 5
+freed texture 5
+pick 0

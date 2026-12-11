@@ -1,0 +1,17 @@
+pick 0 0
+picked 0
+projected 0
+child 3 3 clips 0
+mesh 53
+fbx 52
+texture 53
+vx 1500
+vy -2000
+vz 250
+awake
+contacts 0
+collision 9
+child body 5
+no body 5
+sound 5
+listener 5

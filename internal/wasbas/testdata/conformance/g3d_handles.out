@@ -1,0 +1,14 @@
+made 1 2 3
+after free 4
+child freed 5
+child 5 copy 6
+after clear 7
+no camera 5
+cycle 5
+segments 5
+vertices 0 1 2
+vertex index 9
+textures 1024 7
+next texture 1025
+freed texture 5
+cleared 1026 9
