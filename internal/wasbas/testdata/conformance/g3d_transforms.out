@@ -15,9 +15,9 @@ c roll 30000
 child world x 8000
 child world z 0
 child local z -1000
-global x 0
-global y 500
-global z -3000
+global x 4000
+global y 1000
+global z 0
 detached x 4000
 detached y 1000
 detached yaw 90000

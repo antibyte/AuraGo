@@ -39,9 +39,9 @@ P "child world x", EntityX(k, True)
 P "child world z", EntityZ(k, True)
 P "child local z", EntityZ(k)
 PositionEntity k, 4, 1, 0, True
-P "global x", EntityX(k)
-P "global y", EntityY(k)
-P "global z", EntityZ(k)
+P "global x", EntityX(k, True)
+P "global y", EntityY(k, True)
+P "global z", EntityZ(k, True)
 EntityParent k, 0
 P "detached x", EntityX(k)
 P "detached y", EntityY(k)
