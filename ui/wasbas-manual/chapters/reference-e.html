@@ -233,7 +233,7 @@ that range are clamped.</li>
 tenth at 30 m. Beyond 200 m it stays at its 200 m level.</li>
 <li>The listener is the camera of the last RenderWorld, unless SoundListener chose another entity.</li>
 <li>At most 32 voices play at once, counting every sound of the program. A new voice then stops the oldest one.</li>
-<li>A looping voice stops at FreeEntity of its entity, at <a class="wbm-xref" href="#ref-clearworld" data-anchor="ref-clearworld">ClearWorld</a>, at <a class="wbm-xref" href="#ref-stopsound" data-anchor="ref-stopsound">StopSound</a> or <a class="wbm-xref" href="#ref-freesound" data-anchor="ref-freesound">FreeSound</a> of its
+<li>A looping voice stops at <a class="wbm-xref" href="#ref-freeentity" data-anchor="ref-freeentity">FreeEntity</a> of its entity, at <a class="wbm-xref" href="#ref-clearworld" data-anchor="ref-clearworld">ClearWorld</a>, at <a class="wbm-xref" href="#ref-stopsound" data-anchor="ref-stopsound">StopSound</a> or <a class="wbm-xref" href="#ref-freesound" data-anchor="ref-freesound">FreeSound</a> of its
 sound, and when the program ends normally. A one-shot voice plays to its end.</li>
 <li>The interpreter and the Node model mode check the arguments but play nothing. Node has no speaker.</li>
 </ul>
@@ -460,7 +460,7 @@ this version of WasBas; each is compile error WB4001.</li>
 <p><em>Class</em></p>
 <pre class="wbm-syntax">Dim <var>name</var> As New Entity(<var>handle</var>)</pre>
 <p>An <code>Entity</code> holds the handle of a 3D entity and offers the entity builtins as members. It is the base class of
-Mesh, <a class="wbm-xref" href="#cls-camera3d" data-anchor="cls-camera3d">Camera3D</a> and Light, so their objects have every member below. A program can also wrap a handle it
+<a class="wbm-xref" href="#cls-mesh" data-anchor="cls-mesh">Mesh</a>, <a class="wbm-xref" href="#cls-camera3d" data-anchor="cls-camera3d">Camera3D</a> and <a class="wbm-xref" href="#cls-light" data-anchor="cls-light">Light</a>, so their objects have every member below. A program can also wrap a handle it
 already has, as in <code>New Entity(CreatePivot())</code>. <code>Entity</code> is part of the prelude, so a program uses it without an
 <code>Import</code>.</p>
 <p>Each member calls one builtin with the entity's handle:</p>
@@ -474,15 +474,15 @@ already has, as in <code>New Entity(CreatePivot())</code>. <code>Entity</code> i
 <tbody>
 <tr>
 <td><code>Position</code>, <code>Move</code>, <code>Rotate</code>, <code>Turn</code>, <code>Scale</code></td>
-<td>PositionEntity, MoveEntity, RotateEntity, TurnEntity, ScaleEntity</td>
+<td>PositionEntity, <a class="wbm-xref" href="#ref-moveentity" data-anchor="ref-moveentity">MoveEntity</a>, RotateEntity, TurnEntity, ScaleEntity</td>
 </tr>
 <tr>
 <td><code>Forward</code></td>
-<td>MoveEntity along -Z</td>
+<td><a class="wbm-xref" href="#ref-moveentity" data-anchor="ref-moveentity">MoveEntity</a> along -Z</td>
 </tr>
 <tr>
 <td><code>PointAt</code>, <code>Face</code></td>
-<td>PointEntity, LookAt</td>
+<td>PointEntity, <a class="wbm-xref" href="#ref-lookat" data-anchor="ref-lookat">LookAt</a></td>
 </tr>
 <tr>
 <td><code>Parent</code></td>
@@ -490,7 +490,7 @@ already has, as in <code>New Entity(CreatePivot())</code>. <code>Entity</code> i
 </tr>
 <tr>
 <td><code>Show</code>, <code>Hide</code>, <code>Free</code></td>
-<td>ShowEntity, HideEntity, FreeEntity</td>
+<td>ShowEntity, <a class="wbm-xref" href="#ref-hideentity" data-anchor="ref-hideentity">HideEntity</a>, <a class="wbm-xref" href="#ref-freeentity" data-anchor="ref-freeentity">FreeEntity</a></td>
 </tr>
 <tr>
 <td><code>X</code>, <code>Y</code>, <code>Z</code>, <code>Pitch</code>, <code>Yaw</code>, <code>Roll</code></td>
@@ -502,7 +502,7 @@ already has, as in <code>New Entity(CreatePivot())</code>. <code>Entity</code> i
 </tr>
 <tr>
 <td><code>DistanceTo</code>, <code>Child</code></td>
-<td><a class="wbm-xref" href="#ref-entitydistance" data-anchor="ref-entitydistance">EntityDistance</a>, FindChild</td>
+<td><a class="wbm-xref" href="#ref-entitydistance" data-anchor="ref-entitydistance">EntityDistance</a>, <a class="wbm-xref" href="#ref-findchild" data-anchor="ref-findchild">FindChild</a></td>
 </tr>
 <tr>
 <td><code>SetColor</code>, <code>SetPBR</code>, <code>SetEmissive</code>, <code>SetAlpha</code></td>
@@ -530,7 +530,7 @@ already has, as in <code>New Entity(CreatePivot())</code>. <code>Entity</code> i
 <h4 id="cls-entity--remarks">Remarks</h4>
 <ul>
 <li>The object holds only the handle. Two objects with the same handle work on the same entity. An object outlives
-FreeEntity, and its members then raise runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a>.</li>
+<a class="wbm-xref" href="#ref-freeentity" data-anchor="ref-freeentity">FreeEntity</a>, and its members then raise runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a>.</li>
 <li>The members raise the errors of their builtins.</li>
 <li>Builtins without a member, such as <a class="wbm-xref" href="#ref-entitypickable" data-anchor="ref-entitypickable">EntityPickable</a> or <a class="wbm-xref" href="#ref-entitywireframe" data-anchor="ref-entitywireframe">EntityWireframe</a>, take <code>Handle</code>.</li>
 <li><code>Handle</code>, <code>X</code>, <code>Y</code>, <code>Z</code>, <code>Pitch</code>, <code>Yaw</code>, <code>Roll</code>, <code>VX</code>, <code>VY</code>, <code>VZ</code> and <code>Sleeping</code> are properties, read without
@@ -550,7 +550,7 @@ box.Forward(<span class="hl-num">2</span>)
 <pre class="wbm-output">handle 1 at y 1, yaw 45</pre>
 </figure>
 <h4 id="cls-entity--see-also">See also</h4>
-<p>Mesh · <a class="wbm-xref" href="#cls-camera3d" data-anchor="cls-camera3d">Camera3D</a> · Light · Material · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
+<p><a class="wbm-xref" href="#cls-mesh" data-anchor="cls-mesh">Mesh</a> · <a class="wbm-xref" href="#cls-camera3d" data-anchor="cls-camera3d">Camera3D</a> · <a class="wbm-xref" href="#cls-light" data-anchor="cls-light">Light</a> · <a class="wbm-xref" href="#cls-material" data-anchor="cls-material">Material</a> · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
 <section class="wbm-entry" data-anchor="cls-entity-new">
 <h3 id="cls-entity-new">Entity.New</h3>
 <pre class="wbm-syntax">New Entity(<var>handle</var>)</pre>
@@ -612,18 +612,18 @@ lamp.Position(<span class="hl-num">0</span>, <span class="hl-num">3</span>, <spa
 <section class="wbm-entry" data-anchor="cls-entity-move">
 <h3 id="cls-entity-move">Entity.Move</h3>
 <pre class="wbm-syntax"><var>entity</var>.Move(<var>x</var>, <var>y</var>, <var>z</var>)</pre>
-<p>Moves the entity along its own axes with MoveEntity, so a turned entity moves in the direction it faces.</p>
+<p>Moves the entity along its own axes with <a class="wbm-xref" href="#ref-moveentity" data-anchor="ref-moveentity">MoveEntity</a>, so a turned entity moves in the direction it faces.</p>
 <h4 id="cls-entity-move--parameters">Parameters</h4>
 <ul>
 <li><em>x</em>, <em>y</em>, <em>z</em> — the distances in metres along the entity's own X, Y and Z axes, <code>Double</code> values.</li>
 </ul>
 <h4 id="cls-entity-move--see-also">See also</h4>
-<p>MoveEntity · <a class="wbm-xref" href="#cls-entity-forward" data-anchor="cls-entity-forward">Entity.Forward</a> · <a class="wbm-xref" href="#cls-entity-position" data-anchor="cls-entity-position">Entity.Position</a></p>
+<p><a class="wbm-xref" href="#ref-moveentity" data-anchor="ref-moveentity">MoveEntity</a> · <a class="wbm-xref" href="#cls-entity-forward" data-anchor="cls-entity-forward">Entity.Forward</a> · <a class="wbm-xref" href="#cls-entity-position" data-anchor="cls-entity-position">Entity.Position</a></p>
 </section>
 <section class="wbm-entry" data-anchor="cls-entity-forward">
 <h3 id="cls-entity-forward">Entity.Forward</h3>
 <pre class="wbm-syntax"><var>entity</var>.Forward(<var>distance</var>)</pre>
-<p>Moves the entity <em>distance</em> metres in the direction it faces, along its -Z axis. It calls MoveEntity with 0, 0,
+<p>Moves the entity <em>distance</em> metres in the direction it faces, along its -Z axis. It calls <a class="wbm-xref" href="#ref-moveentity" data-anchor="ref-moveentity">MoveEntity</a> with 0, 0,
 -<em>distance</em>.</p>
 <h4 id="cls-entity-forward--parameters">Parameters</h4>
 <ul>
@@ -640,7 +640,7 @@ walker.Forward(<span class="hl-num">3</span>)
 <pre class="wbm-output">x -3, z 0</pre>
 </figure>
 <h4 id="cls-entity-forward--see-also">See also</h4>
-<p><a class="wbm-xref" href="#cls-entity-move" data-anchor="cls-entity-move">Entity.Move</a> · MoveEntity · <a class="wbm-xref" href="#cls-entity-turn" data-anchor="cls-entity-turn">Entity.Turn</a></p>
+<p><a class="wbm-xref" href="#cls-entity-move" data-anchor="cls-entity-move">Entity.Move</a> · <a class="wbm-xref" href="#ref-moveentity" data-anchor="ref-moveentity">MoveEntity</a> · <a class="wbm-xref" href="#cls-entity-turn" data-anchor="cls-entity-turn">Entity.Turn</a></p>
 </section>
 <section class="wbm-entry" data-anchor="cls-entity-rotate">
 <h3 id="cls-entity-rotate">Entity.Rotate</h3>
@@ -702,13 +702,13 @@ spot.PointAt(cube)
 <section class="wbm-entry" data-anchor="cls-entity-face">
 <h3 id="cls-entity-face">Entity.Face</h3>
 <pre class="wbm-syntax"><var>entity</var>.Face(<var>x</var>, <var>y</var>, <var>z</var>)</pre>
-<p>Turns the entity so that its front (-Z) faces the world point <em>x</em>, <em>y</em>, <em>z</em>, with LookAt.</p>
+<p>Turns the entity so that its front (-Z) faces the world point <em>x</em>, <em>y</em>, <em>z</em>, with <a class="wbm-xref" href="#ref-lookat" data-anchor="ref-lookat">LookAt</a>.</p>
 <h4 id="cls-entity-face--parameters">Parameters</h4>
 <ul>
 <li><em>x</em>, <em>y</em>, <em>z</em> — the world point in metres, <code>Double</code> values.</li>
 </ul>
 <h4 id="cls-entity-face--see-also">See also</h4>
-<p>LookAt · <a class="wbm-xref" href="#cls-entity-pointat" data-anchor="cls-entity-pointat">Entity.PointAt</a></p>
+<p><a class="wbm-xref" href="#ref-lookat" data-anchor="ref-lookat">LookAt</a> · <a class="wbm-xref" href="#cls-entity-pointat" data-anchor="cls-entity-pointat">Entity.PointAt</a></p>
 </section>
 <section class="wbm-entry" data-anchor="cls-entity-parent">
 <h3 id="cls-entity-parent">Entity.Parent</h3>
@@ -750,17 +750,17 @@ put down: 8</pre>
 <section class="wbm-entry" data-anchor="cls-entity-hide">
 <h3 id="cls-entity-hide">Entity.Hide</h3>
 <pre class="wbm-syntax"><var>entity</var>.Hide()</pre>
-<p>Hides the entity and everything below it, with HideEntity. A hidden entity is not drawn and not picked.</p>
+<p>Hides the entity and everything below it, with <a class="wbm-xref" href="#ref-hideentity" data-anchor="ref-hideentity">HideEntity</a>. A hidden entity is not drawn and not picked.</p>
 <h4 id="cls-entity-hide--see-also">See also</h4>
-<p><a class="wbm-xref" href="#cls-entity-show" data-anchor="cls-entity-show">Entity.Show</a> · HideEntity</p>
+<p><a class="wbm-xref" href="#cls-entity-show" data-anchor="cls-entity-show">Entity.Show</a> · <a class="wbm-xref" href="#ref-hideentity" data-anchor="ref-hideentity">HideEntity</a></p>
 </section>
 <section class="wbm-entry" data-anchor="cls-entity-free">
 <h3 id="cls-entity-free">Entity.Free</h3>
 <pre class="wbm-syntax"><var>entity</var>.Free()</pre>
-<p>Frees the entity with everything below it, its body and its looping sounds, with FreeEntity. The object stays,
+<p>Frees the entity with everything below it, its body and its looping sounds, with <a class="wbm-xref" href="#ref-freeentity" data-anchor="ref-freeentity">FreeEntity</a>. The object stays,
 but its members then raise runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a>.</p>
 <h4 id="cls-entity-free--see-also">See also</h4>
-<p>FreeEntity · <a class="wbm-xref" href="#ref-clearworld" data-anchor="ref-clearworld">ClearWorld</a></p>
+<p><a class="wbm-xref" href="#ref-freeentity" data-anchor="ref-freeentity">FreeEntity</a> · <a class="wbm-xref" href="#ref-clearworld" data-anchor="ref-clearworld">ClearWorld</a></p>
 </section>
 <section class="wbm-entry" data-anchor="cls-entity-x">
 <h3 id="cls-entity-x">Entity.X</h3>
@@ -869,7 +869,7 @@ b.Position(<span class="hl-num">3</span>, <span class="hl-num">4</span>, <span c
 <section class="wbm-entry" data-anchor="cls-entity-child">
 <h3 id="cls-entity-child">Entity.Child</h3>
 <pre class="wbm-syntax"><var>entity</var>.Child(<var>name</var>)</pre>
-<p>Returns an <code>Entity</code> for the named node below this entity, from FindChild. When no node has that name, the result is
+<p>Returns an <code>Entity</code> for the named node below this entity, from <a class="wbm-xref" href="#ref-findchild" data-anchor="ref-findchild">FindChild</a>. When no node has that name, the result is
 an empty child that can still be moved. It is never <code>Nothing</code>.</p>
 <h4 id="cls-entity-child--parameters">Parameters</h4>
 <ul>
@@ -887,7 +887,7 @@ an empty child that can still be moved. It is never <code>Nothing</code>.</p>
 <pre class="wbm-output">wheel 2, again 2</pre>
 </figure>
 <h4 id="cls-entity-child--see-also">See also</h4>
-<p>FindChild · LoadMesh</p>
+<p><a class="wbm-xref" href="#ref-findchild" data-anchor="ref-findchild">FindChild</a> · <a class="wbm-xref" href="#ref-loadmesh" data-anchor="ref-loadmesh">LoadMesh</a></p>
 </section>
 <section class="wbm-entry" data-anchor="cls-entity-setcolor">
 <h3 id="cls-entity-setcolor">Entity.SetColor</h3>
@@ -898,7 +898,7 @@ an empty child that can still be moved. It is never <code>Nothing</code>.</p>
 <li><em>c</em> — the colour, for example from <a class="wbm-xref" href="#ref-rgb" data-anchor="ref-rgb">RGB</a>.</li>
 </ul>
 <h4 id="cls-entity-setcolor--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-entitycolor" data-anchor="ref-entitycolor">EntityColor</a> · Material</p>
+<p><a class="wbm-xref" href="#ref-entitycolor" data-anchor="ref-entitycolor">EntityColor</a> · <a class="wbm-xref" href="#cls-material" data-anchor="cls-material">Material</a></p>
 </section>
 <section class="wbm-entry" data-anchor="cls-entity-setpbr">
 <h3 id="cls-entity-setpbr">Entity.SetPBR</h3>
@@ -910,7 +910,7 @@ an empty child that can still be moved. It is never <code>Nothing</code>.</p>
 <li><em>r</em> — the roughness, a <code>Double</code> from 0 to 1.</li>
 </ul>
 <h4 id="cls-entity-setpbr--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-entitypbr" data-anchor="ref-entitypbr">EntityPBR</a> · Material</p>
+<p><a class="wbm-xref" href="#ref-entitypbr" data-anchor="ref-entitypbr">EntityPBR</a> · <a class="wbm-xref" href="#cls-material" data-anchor="cls-material">Material</a></p>
 </section>
 <section class="wbm-entry" data-anchor="cls-entity-setemissive">
 <h3 id="cls-entity-setemissive">Entity.SetEmissive</h3>
@@ -969,7 +969,7 @@ cube.SetTexture(<span class="hl-kw">Nothing</span>)
 <li><em>receive</em> — a <code>Boolean</code> that defaults to <code>True</code>: <code>True</code> shows the shadows of others on the entity.</li>
 </ul>
 <h4 id="cls-entity-setshadows--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-entityshadow" data-anchor="ref-entityshadow">EntityShadow</a> · LightShadow</p>
+<p><a class="wbm-xref" href="#ref-entityshadow" data-anchor="ref-entityshadow">EntityShadow</a> · <a class="wbm-xref" href="#ref-lightshadow" data-anchor="ref-lightshadow">LightShadow</a></p>
 </section>
 <section class="wbm-entry" data-anchor="cls-entity-body">
 <h3 id="cls-entity-body">Entity.Body</h3>
@@ -1102,7 +1102,7 @@ bell.Emit(<span class="hl-num">0</span>)</code></pre>
 </ul>
 <h4 id="ref-entityalpha--remarks">Remarks</h4>
 <ul>
-<li>An entity with alpha 0 cannot be seen, but <a class="wbm-xref" href="#ref-camerapick" data-anchor="ref-camerapick">CameraPick</a> still hits it. HideEntity hides it from both.</li>
+<li>An entity with alpha 0 cannot be seen, but <a class="wbm-xref" href="#ref-camerapick" data-anchor="ref-camerapick">CameraPick</a> still hits it. <a class="wbm-xref" href="#ref-hideentity" data-anchor="ref-hideentity">HideEntity</a> hides it from both.</li>
 <li>Transparent surfaces are drawn after the solid ones. Where several transparent entities overlap, the nearer one can
 be drawn first.</li>
 <li>The interpreter and the Node model mode check the value but keep no materials.</li>
@@ -1126,7 +1126,7 @@ be drawn first.</li>
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
 </figure>
 <h4 id="ref-entityalpha--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-entitycolor" data-anchor="ref-entitycolor">EntityColor</a> · HideEntity · <a class="wbm-xref" href="#ref-createtexture" data-anchor="ref-createtexture">CreateTexture</a> · <a class="wbm-xref" href="#3d-look" data-anchor="3d-look">3d-look</a></p>
+<p><a class="wbm-xref" href="#ref-entitycolor" data-anchor="ref-entitycolor">EntityColor</a> · <a class="wbm-xref" href="#ref-hideentity" data-anchor="ref-hideentity">HideEntity</a> · <a class="wbm-xref" href="#ref-createtexture" data-anchor="ref-createtexture">CreateTexture</a> · <a class="wbm-xref" href="#3d-look" data-anchor="3d-look">3d-look</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-entitycolor">
 <h2 id="ref-entitycolor">EntityColor</h2>
@@ -1153,7 +1153,7 @@ be drawn first.</li>
 <ul>
 <li>A colour texture (<a class="wbm-xref" href="#ref-entitytexture" data-anchor="ref-entitytexture">EntityTexture</a>) is tinted by the colour. Use white to show the texture as it is.</li>
 <li>A built mesh multiplies the colour with its vertex colours (VertexColor).</li>
-<li>Lights, cameras, emitters and point clouds have no surface; <code>EntityColor</code> changes nothing on them. LightColor and
+<li>Lights, cameras, emitters and point clouds have no surface; <code>EntityColor</code> changes nothing on them. <a class="wbm-xref" href="#ref-lightcolor" data-anchor="ref-lightcolor">LightColor</a> and
 <a class="wbm-xref" href="#ref-emitterlook" data-anchor="ref-emitterlook">EmitterLook</a> set their colours.</li>
 <li>A <a class="wbm-xref" href="#ref-copyentity" data-anchor="ref-copyentity">CopyEntity</a> copy shares its materials with the original until either one changes its look, so colouring one
 never colours the other.</li>
@@ -1350,7 +1350,7 @@ entity itself or lies below it.</li>
 <ul>
 <li>PositionEntity, <a class="wbm-xref" href="#ref-entityx" data-anchor="ref-entityx">EntityX</a> and the other local builtins work in the parent's space. With <em>global</em> <code>True</code> they
 work in the world.</li>
-<li>HideEntity and FreeEntity of a parent act on everything below it.</li>
+<li><a class="wbm-xref" href="#ref-hideentity" data-anchor="ref-hideentity">HideEntity</a> and <a class="wbm-xref" href="#ref-freeentity" data-anchor="ref-freeentity">FreeEntity</a> of a parent act on everything below it.</li>
 <li>An entity with a parent cannot get a body (<a class="wbm-xref" href="#ref-addbody" data-anchor="ref-addbody">AddBody</a>). A dynamic body moves its entity only while the entity is
 top-level.</li>
 <li>The interpreter and the Node model mode compute parents exactly as the browser does.</li>
@@ -1380,7 +1380,7 @@ moon local z: -2</pre>
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
 </figure>
 <h4 id="ref-entityparent--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-createpivot" data-anchor="ref-createpivot">CreatePivot</a> · <a class="wbm-xref" href="#ref-entityx" data-anchor="ref-entityx">EntityX</a> · FreeEntity · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
+<p><a class="wbm-xref" href="#ref-createpivot" data-anchor="ref-createpivot">CreatePivot</a> · <a class="wbm-xref" href="#ref-entityx" data-anchor="ref-entityx">EntityX</a> · <a class="wbm-xref" href="#ref-freeentity" data-anchor="ref-freeentity">FreeEntity</a> · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-entitypbr">
 <h2 id="ref-entitypbr">EntityPBR</h2>
@@ -1499,7 +1499,7 @@ entity keeps its own setting.</li>
 <h4 id="ref-entitypitch--remarks">Remarks</h4>
 <ul>
 <li>Pitch, yaw and roll apply in the order yaw, then pitch, then roll.</li>
-<li>After RotateEntity the angles read back as they were set. After TurnEntity, LookAt, PointEntity or
+<li>After RotateEntity the angles read back as they were set. After TurnEntity, <a class="wbm-xref" href="#ref-lookat" data-anchor="ref-lookat">LookAt</a>, PointEntity or
 a physics step they are worked out again from the rotation: the pitch then lies from -90 to 90, the yaw and the roll
 from -180 to 180.</li>
 <li>The interpreter and the Node model mode compute the angles exactly as the browser does.</li>
@@ -1582,7 +1582,7 @@ therefore reads back as a roll, as the example shows.</li>
 <h4 id="ref-entityshadow--remarks">Remarks</h4>
 <ul>
 <li>Every new mesh casts and receives shadows. Shadows appear only when WorldShadows is on and a light has
-LightShadow.</li>
+<a class="wbm-xref" href="#ref-lightshadow" data-anchor="ref-lightshadow">LightShadow</a>.</li>
 <li>Turn casting off for entities that should not darken the world, such as glass or a distant backdrop.</li>
 <li>The interpreter and the Node model mode keep no shadow settings.</li>
 </ul>
@@ -1598,7 +1598,7 @@ LightShadow.</li>
 <pre class="wbm-output">pane 1 casts no shadow</pre>
 </figure>
 <h4 id="ref-entityshadow--see-also">See also</h4>
-<p>WorldShadows · LightShadow · <a class="wbm-xref" href="#3d-look" data-anchor="3d-look">3d-look</a></p>
+<p>WorldShadows · <a class="wbm-xref" href="#ref-lightshadow" data-anchor="ref-lightshadow">LightShadow</a> · <a class="wbm-xref" href="#3d-look" data-anchor="3d-look">3d-look</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-entitytexture">
 <h2 id="ref-entitytexture">EntityTexture</h2>
@@ -1615,7 +1615,7 @@ LightShadow.</li>
 <h4 id="ref-entitytexture--parameters">Parameters</h4>
 <ul>
 <li><em>entity</em> — the handle of an entity.</li>
-<li><em>texture</em> — a texture from LoadTexture or <a class="wbm-xref" href="#ref-createtexture" data-anchor="ref-createtexture">CreateTexture</a>, or 0.</li>
+<li><em>texture</em> — a texture from <a class="wbm-xref" href="#ref-loadtexture" data-anchor="ref-loadtexture">LoadTexture</a> or <a class="wbm-xref" href="#ref-createtexture" data-anchor="ref-createtexture">CreateTexture</a>, or 0.</li>
 <li><em>slot</em> — a <code>String</code> in any case that defaults to <code>&quot;color&quot;</code>:
 <ul>
 <li><code>&quot;color&quot;</code> — the picture on the surface, tinted by <a class="wbm-xref" href="#ref-entitycolor" data-anchor="ref-entitycolor">EntityColor</a>;</li>
@@ -1636,7 +1636,7 @@ neither 0 nor a live texture.</li>
 <ul>
 <li><a class="wbm-xref" href="#ref-addvertex" data-anchor="ref-addvertex">AddVertex</a> gives a built mesh its texture coordinates. Primitives and models bring their own.</li>
 <li>A colour texture whose image has transparent pixels cuts those parts out of the surface.</li>
-<li>FreeTexture removes a texture from every slot that shows it.</li>
+<li><a class="wbm-xref" href="#ref-freetexture" data-anchor="ref-freetexture">FreeTexture</a> removes a texture from every slot that shows it.</li>
 <li>The interpreter and the Node model mode check the arguments but keep no materials.</li>
 </ul>
 <h4 id="ref-entitytexture--example">Example</h4>
@@ -1663,7 +1663,7 @@ neither 0 nor a live texture.</li>
 <p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2501" data-anchor="wb-2501">WB2501</a>.</p>
 </figure>
 <h4 id="ref-entitytexture--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-createtexture" data-anchor="ref-createtexture">CreateTexture</a> · LoadTexture · TextureRepeat · <a class="wbm-xref" href="#3d-look" data-anchor="3d-look">3d-look</a></p>
+<p><a class="wbm-xref" href="#ref-createtexture" data-anchor="ref-createtexture">CreateTexture</a> · <a class="wbm-xref" href="#ref-loadtexture" data-anchor="ref-loadtexture">LoadTexture</a> · TextureRepeat · <a class="wbm-xref" href="#3d-look" data-anchor="3d-look">3d-look</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-entitywireframe">
 <h2 id="ref-entitywireframe">EntityWireframe</h2>
@@ -1861,7 +1861,7 @@ neither 0 nor a live texture.</li>
 <pre class="wbm-output">z: 6</pre>
 </figure>
 <h4 id="ref-entityz--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-entityx" data-anchor="ref-entityx">EntityX</a> · <a class="wbm-xref" href="#ref-entityy" data-anchor="ref-entityy">EntityY</a> · MoveEntity</p>
+<p><a class="wbm-xref" href="#ref-entityx" data-anchor="ref-entityx">EntityX</a> · <a class="wbm-xref" href="#ref-entityy" data-anchor="ref-entityy">EntityY</a> · <a class="wbm-xref" href="#ref-moveentity" data-anchor="ref-moveentity">MoveEntity</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-enum">
 <h2 id="ref-enum">Enum</h2>

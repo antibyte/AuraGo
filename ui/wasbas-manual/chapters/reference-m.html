@@ -1,7 +1,8 @@
 <article class="wbm-chapter" data-chapter="reference-m" data-part="reference">
-<header class="wbm-chapter-head"><p class="wbm-chapter-label">Reference M</p><h1 id="reference-m">Map to MyBase</h1><p class="wbm-chapter-summary">The Map class and the builtins and keywords from Max to MyBase, with their forms, rules and examples.</p></header>
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Reference M</p><h1 id="reference-m">Map to MyBase</h1><p class="wbm-chapter-summary">The classes Map, Material and Mesh and the builtins and keywords from Max to MyBase, with their forms, rules and examples.</p></header>
 <p>This part of the reference covers every builtin, keyword and prelude class whose name starts with M. Each entry gives
-the form, the rules and an example. The members of <code>Map</code> have their own entries under the class.</p>
+the form, the rules and an example. The members of <code>Map</code>, <code>Material</code> and <code>Mesh</code> have their own entries under their
+classes.</p>
 <section class="wbm-entry" data-anchor="cls-map">
 <h2 id="cls-map">Map</h2>
 <p><em>Type</em></p>
@@ -339,6 +340,174 @@ key 1: dog</pre>
 <p><a class="wbm-xref" href="#cls-map" data-anchor="cls-map">Map</a> · <a class="wbm-xref" href="#cls-map-keys" data-anchor="cls-map-keys">Map.Keys</a> · <a class="wbm-xref" href="#cls-list" data-anchor="cls-list">List</a></p>
 </section>
 </section>
+<section class="wbm-entry" data-anchor="cls-material">
+<h2 id="cls-material">Material</h2>
+<p><em>Class</em></p>
+<pre class="wbm-syntax">Dim <var>name</var> As New Material()</pre>
+<p>A <code>Material</code> collects the look of a surface in one object, so the same look can go onto many entities. Set its fields,
+then call <code>ApplyTo</code> for each entity. <code>Material</code> is part of the prelude, so a program uses it without an <code>Import</code>.</p>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Field</th>
+<th>Default</th>
+<th>Set by <code>ApplyTo</code> with</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Color</code></td>
+<td><code>&amp;HFFFFFF</code> (white)</td>
+<td><a class="wbm-xref" href="#ref-entitycolor" data-anchor="ref-entitycolor">EntityColor</a></td>
+</tr>
+<tr>
+<td><code>Metalness</code></td>
+<td>0</td>
+<td><a class="wbm-xref" href="#ref-entitypbr" data-anchor="ref-entitypbr">EntityPBR</a></td>
+</tr>
+<tr>
+<td><code>Roughness</code></td>
+<td>0.5</td>
+<td><a class="wbm-xref" href="#ref-entitypbr" data-anchor="ref-entitypbr">EntityPBR</a></td>
+</tr>
+<tr>
+<td><code>Emissive</code></td>
+<td>0 (no glow)</td>
+<td><a class="wbm-xref" href="#ref-entityemissive" data-anchor="ref-entityemissive">EntityEmissive</a></td>
+</tr>
+<tr>
+<td><code>Glow</code></td>
+<td>1</td>
+<td><a class="wbm-xref" href="#ref-entityemissive" data-anchor="ref-entityemissive">EntityEmissive</a>, as the intensity</td>
+</tr>
+<tr>
+<td><code>Alpha</code></td>
+<td>1</td>
+<td><a class="wbm-xref" href="#ref-entityalpha" data-anchor="ref-entityalpha">EntityAlpha</a></td>
+</tr>
+<tr>
+<td><code>Map</code></td>
+<td><code>Nothing</code></td>
+<td><a class="wbm-xref" href="#ref-entitytexture" data-anchor="ref-entitytexture">EntityTexture</a>, slot <code>&quot;color&quot;</code></td>
+</tr>
+</tbody>
+</table></div>
+<h4 id="cls-material--remarks">Remarks</h4>
+<ul>
+<li>A <code>Material</code> is plain data. Changing a field later changes no entity until <code>ApplyTo</code> runs again.</li>
+<li><code>ApplyTo</code> sets every value, so it also undoes earlier look settings of the entity. A <code>Map</code> of <code>Nothing</code> takes the
+colour texture off.</li>
+<li>The values are checked when <code>ApplyTo</code> calls the builtins. A wrong value, such as a <code>Roughness</code> of 2, raises runtime
+error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> there.</li>
+<li>Each entity keeps its own copy of the look, so applying a material to one entity never changes another.</li>
+</ul>
+<h4 id="cls-material--example">Example</h4>
+<figure class="wbm-example" data-example="reference-m-11" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.11</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' One wooden material for three crates</span>
+<span class="hl-kw">Dim</span> wood <span class="hl-kw">As</span> <span class="hl-kw">New</span> Material()
+wood.Color <span class="hl-op">=</span> <span class="hl-fn">RGB</span>(<span class="hl-num">150</span>, <span class="hl-num">100</span>, <span class="hl-num">60</span>)
+wood.Roughness <span class="hl-op">=</span> <span class="hl-num">0.8</span>
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> crate <span class="hl-kw">As</span> Mesh
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">2</span>
+    crate <span class="hl-op">=</span> Mesh.Cube()
+    crate.Position(i <span class="hl-op">*</span> <span class="hl-num">1.5</span>, <span class="hl-num">0.5</span>, <span class="hl-num">0</span>)
+    wood.ApplyTo(crate)
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;last crate &quot;</span> <span class="hl-op">&amp;</span> crate.Handle</code></pre>
+<pre class="wbm-output">last crate 3</pre>
+</figure>
+<h4 id="cls-material--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-entity" data-anchor="cls-entity">Entity</a> · <a class="wbm-xref" href="#cls-mesh" data-anchor="cls-mesh">Mesh</a> · Texture · <a class="wbm-xref" href="#3d-look" data-anchor="3d-look">3d-look</a></p>
+<section class="wbm-entry" data-anchor="cls-material-new">
+<h3 id="cls-material-new">Material.New</h3>
+<pre class="wbm-syntax">New Material()</pre>
+<p>The constructor. It creates a material with the defaults of the table above. It takes no arguments.</p>
+<h4 id="cls-material-new--returns">Returns</h4>
+<p>A new <code>Material</code>.</p>
+<h4 id="cls-material-new--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-material" data-anchor="cls-material">Material</a> · <a class="wbm-xref" href="#cls-material-applyto" data-anchor="cls-material-applyto">Material.ApplyTo</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-material-color">
+<h3 id="cls-material-color">Material.Color</h3>
+<pre class="wbm-syntax"><var>material</var>.Color</pre>
+<p>A field: the colour of the surface, an <code>Integer</code> such as the result of <a class="wbm-xref" href="#ref-rgb" data-anchor="ref-rgb">RGB</a>. The default is white.</p>
+<h4 id="cls-material-color--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-entitycolor" data-anchor="ref-entitycolor">EntityColor</a> · <a class="wbm-xref" href="#cls-material" data-anchor="cls-material">Material</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-material-metalness">
+<h3 id="cls-material-metalness">Material.Metalness</h3>
+<pre class="wbm-syntax"><var>material</var>.Metalness</pre>
+<p>A field: how metallic the surface is, a <code>Double</code> from 0 to 1. The default is 0.</p>
+<h4 id="cls-material-metalness--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-entitypbr" data-anchor="ref-entitypbr">EntityPBR</a> · <a class="wbm-xref" href="#cls-material-roughness" data-anchor="cls-material-roughness">Material.Roughness</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-material-roughness">
+<h3 id="cls-material-roughness">Material.Roughness</h3>
+<pre class="wbm-syntax"><var>material</var>.Roughness</pre>
+<p>A field: how rough the surface is, a <code>Double</code> from 0 (mirror) to 1 (matt). The default is 0.5.</p>
+<h4 id="cls-material-roughness--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-entitypbr" data-anchor="ref-entitypbr">EntityPBR</a> · <a class="wbm-xref" href="#cls-material-metalness" data-anchor="cls-material-metalness">Material.Metalness</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-material-emissive">
+<h3 id="cls-material-emissive">Material.Emissive</h3>
+<pre class="wbm-syntax"><var>material</var>.Emissive</pre>
+<p>A field: the glow colour, an <code>Integer</code>. The default 0 (black) means no glow.</p>
+<h4 id="cls-material-emissive--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-entityemissive" data-anchor="ref-entityemissive">EntityEmissive</a> · <a class="wbm-xref" href="#cls-material-glow" data-anchor="cls-material-glow">Material.Glow</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-material-glow">
+<h3 id="cls-material-glow">Material.Glow</h3>
+<pre class="wbm-syntax"><var>material</var>.Glow</pre>
+<p>A field: the intensity of the glow, a <code>Double</code> of 0 or more. The default is 1. It matters only when <code>Emissive</code> is not
+black.</p>
+<h4 id="cls-material-glow--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-entityemissive" data-anchor="ref-entityemissive">EntityEmissive</a> · WorldBloom</p>
+</section>
+<section class="wbm-entry" data-anchor="cls-material-alpha">
+<h3 id="cls-material-alpha">Material.Alpha</h3>
+<pre class="wbm-syntax"><var>material</var>.Alpha</pre>
+<p>A field: the opacity, a <code>Double</code> from 0 (invisible) to 1 (solid). The default is 1.</p>
+<h4 id="cls-material-alpha--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-entityalpha" data-anchor="ref-entityalpha">EntityAlpha</a> · <a class="wbm-xref" href="#cls-material" data-anchor="cls-material">Material</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-material-map">
+<h3 id="cls-material-map">Material.Map</h3>
+<pre class="wbm-syntax"><var>material</var>.Map</pre>
+<p>A field: the Texture for the colour slot, or <code>Nothing</code> for no texture. The default is <code>Nothing</code>.</p>
+<h4 id="cls-material-map--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-entitytexture" data-anchor="ref-entitytexture">EntityTexture</a> · Texture</p>
+</section>
+<section class="wbm-entry" data-anchor="cls-material-applyto">
+<h3 id="cls-material-applyto">Material.ApplyTo</h3>
+<pre class="wbm-syntax"><var>material</var>.ApplyTo(<var>e</var>)</pre>
+<p>Gives an entity, and every mesh below it, the look of the material. It calls <a class="wbm-xref" href="#ref-entitycolor" data-anchor="ref-entitycolor">EntityColor</a>, <a class="wbm-xref" href="#ref-entitypbr" data-anchor="ref-entitypbr">EntityPBR</a>,
+<a class="wbm-xref" href="#ref-entityemissive" data-anchor="ref-entityemissive">EntityEmissive</a>, <a class="wbm-xref" href="#ref-entityalpha" data-anchor="ref-entityalpha">EntityAlpha</a> and <a class="wbm-xref" href="#ref-entitytexture" data-anchor="ref-entitytexture">EntityTexture</a> in this order.</p>
+<h4 id="cls-material-applyto--parameters">Parameters</h4>
+<ul>
+<li><em>e</em> — an <a class="wbm-xref" href="#cls-entity" data-anchor="cls-entity">Entity</a>, or an object of a class that inherits from it, such as a <a class="wbm-xref" href="#cls-mesh" data-anchor="cls-mesh">Mesh</a>. <code>Nothing</code> raises runtime
+error <a class="wbm-xref" href="#rt-91" data-anchor="rt-91">rt91</a> (Object variable not set).</li>
+</ul>
+<h4 id="cls-material-applyto--errors">Errors</h4>
+<ul>
+<li>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when a field is out of range, the <code>Map</code> texture was freed, or the
+entity was freed.</li>
+</ul>
+<h4 id="cls-material-applyto--example">Example</h4>
+<figure class="wbm-example" data-example="reference-m-12" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.12</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' ApplyTo checks the values: a roughness of 2 is too high</span>
+<span class="hl-kw">Dim</span> m <span class="hl-kw">As</span> <span class="hl-kw">New</span> Material()
+m.Roughness <span class="hl-op">=</span> <span class="hl-num">2</span>
+<span class="hl-kw">Dim</span> cube <span class="hl-kw">As</span> Mesh <span class="hl-op">=</span> Mesh.Cube()
+m.ApplyTo(cube)</code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
+</figure>
+<h4 id="cls-material-applyto--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-material" data-anchor="cls-material">Material</a> · <a class="wbm-xref" href="#cls-entity" data-anchor="cls-entity">Entity</a></p>
+</section>
+</section>
 <section class="wbm-entry" data-anchor="ref-max">
 <h2 id="ref-max">Max</h2>
 <div class="wbm-sig">
@@ -372,8 +541,8 @@ accepts it.</p>
 <li><code>Max</code> compares the values and does not change them.</li>
 </ul>
 <h4 id="ref-max--example">Example</h4>
-<figure class="wbm-example" data-example="reference-m-11" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.11</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-m-13" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.13</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Min and Max keep a value between 0 and 100</span>
 <span class="hl-kw">Dim</span> score <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">130</span>
 <span class="hl-kw">Dim</span> low <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-op">-</span><span class="hl-num">5</span>
@@ -404,8 +573,8 @@ same object.</li>
 not a member, it is compile error WB2209.</li>
 </ul>
 <h4 id="ref-me--example">Example</h4>
-<figure class="wbm-example" data-example="reference-m-12" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.12</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-m-14" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.14</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Methods use fields through Me and return Me, so the result is the same object</span>
 <span class="hl-kw">Class</span> Counter
     Public Count <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
@@ -427,6 +596,233 @@ same object: True</pre>
 </aside>
 <h4 id="ref-me--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-mybase" data-anchor="ref-mybase">MyBase</a> · <a class="wbm-xref" href="#classes" data-anchor="classes">classes</a> · <a class="wbm-xref" href="#ref-nothing" data-anchor="ref-nothing">Nothing</a> · <a class="wbm-xref" href="#wb-2209" data-anchor="wb-2209">WB2209</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-mesh">
+<h2 id="cls-mesh">Mesh</h2>
+<p><em>Class</em></p>
+<pre class="wbm-syntax">Dim <var>name</var> As Mesh = Mesh.Cube()
+Dim <var>name</var> As New Mesh(<var>handle</var>)</pre>
+<p>A <code>Mesh</code> holds the handle of an entity with a shape: a primitive, a built mesh or a loaded model. It inherits every
+member of <a class="wbm-xref" href="#cls-entity" data-anchor="cls-entity">Entity</a>. Its shared functions create the shapes, and its other members build, copy and animate them.
+<code>Mesh</code> is part of the prelude, so a program uses it without an <code>Import</code>.</p>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Member</th>
+<th>Builtin</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Cube</code>, <code>Sphere</code>, <code>Cylinder</code>, <code>Cone</code>, <code>Plane</code>, <code>Torus</code></td>
+<td><a class="wbm-xref" href="#ref-createcube" data-anchor="ref-createcube">CreateCube</a>, <a class="wbm-xref" href="#ref-createsphere" data-anchor="ref-createsphere">CreateSphere</a>, <a class="wbm-xref" href="#ref-createcylinder" data-anchor="ref-createcylinder">CreateCylinder</a>, <a class="wbm-xref" href="#ref-createcone" data-anchor="ref-createcone">CreateCone</a>, <a class="wbm-xref" href="#ref-createplane" data-anchor="ref-createplane">CreatePlane</a>, <a class="wbm-xref" href="#ref-createtorus" data-anchor="ref-createtorus">CreateTorus</a></td>
+</tr>
+<tr>
+<td><code>Load</code>, <code>Build</code></td>
+<td><a class="wbm-xref" href="#ref-loadmesh" data-anchor="ref-loadmesh">LoadMesh</a>, <a class="wbm-xref" href="#ref-createmesh" data-anchor="ref-createmesh">CreateMesh</a></td>
+</tr>
+<tr>
+<td><code>Vertex</code>, <code>Triangle</code></td>
+<td><a class="wbm-xref" href="#ref-addvertex" data-anchor="ref-addvertex">AddVertex</a>, <a class="wbm-xref" href="#ref-addtriangle" data-anchor="ref-addtriangle">AddTriangle</a></td>
+</tr>
+<tr>
+<td><code>Copy</code></td>
+<td><a class="wbm-xref" href="#ref-copyentity" data-anchor="ref-copyentity">CopyEntity</a></td>
+</tr>
+<tr>
+<td><code>Play</code></td>
+<td><a class="wbm-xref" href="#ref-animate" data-anchor="ref-animate">Animate</a></td>
+</tr>
+</tbody>
+</table></div>
+<h4 id="cls-mesh--remarks">Remarks</h4>
+<ul>
+<li>The shared functions are called on the class name, as in <code>Mesh.Sphere(32)</code>. Each returns a new <code>Mesh</code>.</li>
+<li>The path of <code>Load</code> passes through a variable, so the compiler does not check its extension. An unsupported one
+raises runtime error <a class="wbm-xref" href="#rt-52" data-anchor="rt-52">rt52</a> instead of compile error <a class="wbm-xref" href="#wb-6006" data-anchor="wb-6006">WB6006</a>.</li>
+<li>The members raise the errors of their builtins.</li>
+</ul>
+<h4 id="cls-mesh--example">Example</h4>
+<figure class="wbm-example" data-example="reference-m-15" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.15</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Build a triangle with the class, and copy a cube</span>
+<span class="hl-kw">Dim</span> tri <span class="hl-kw">As</span> Mesh <span class="hl-op">=</span> Mesh.Build()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;vertices &quot;</span> <span class="hl-op">&amp;</span> tri.Vertex(<span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> tri.Vertex(<span class="hl-num">1</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> tri.Vertex(<span class="hl-num">0</span>, <span class="hl-num">1</span>, <span class="hl-num">0</span>)
+tri.Triangle(<span class="hl-num">0</span>, <span class="hl-num">1</span>, <span class="hl-num">2</span>)
+<span class="hl-kw">Dim</span> box <span class="hl-kw">As</span> Mesh <span class="hl-op">=</span> Mesh.Cube()
+box.Position(<span class="hl-num">2</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>)
+<span class="hl-kw">Dim</span> twin <span class="hl-kw">As</span> Mesh <span class="hl-op">=</span> box.Copy()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;twin &quot;</span> <span class="hl-op">&amp;</span> twin.Handle <span class="hl-op">&amp;</span> <span class="hl-str">&quot; at x &quot;</span> <span class="hl-op">&amp;</span> twin.X</code></pre>
+<pre class="wbm-output">vertices 0 1 2
+twin 3 at x 2</pre>
+</figure>
+<h4 id="cls-mesh--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-entity" data-anchor="cls-entity">Entity</a> · <a class="wbm-xref" href="#cls-material" data-anchor="cls-material">Material</a> · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
+<section class="wbm-entry" data-anchor="cls-mesh-new">
+<h3 id="cls-mesh-new">Mesh.New</h3>
+<pre class="wbm-syntax">New Mesh(<var>handle</var>)</pre>
+<p>The constructor. It wraps an existing handle and creates no entity. The shared functions below call it.</p>
+<h4 id="cls-mesh-new--parameters">Parameters</h4>
+<ul>
+<li><em>handle</em> — the handle of an entity, an <code>Integer</code>.</li>
+</ul>
+<h4 id="cls-mesh-new--returns">Returns</h4>
+<p>A new <code>Mesh</code>.</p>
+<h4 id="cls-mesh-new--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-mesh" data-anchor="cls-mesh">Mesh</a> · <a class="wbm-xref" href="#cls-entity-new" data-anchor="cls-entity-new">Entity.New</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-mesh-cube">
+<h3 id="cls-mesh-cube">Mesh.Cube</h3>
+<pre class="wbm-syntax">Mesh.Cube()</pre>
+<p>Creates a cube with sides of 1 m, with <a class="wbm-xref" href="#ref-createcube" data-anchor="ref-createcube">CreateCube</a>, and returns it as a <code>Mesh</code>.</p>
+<h4 id="cls-mesh-cube--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-createcube" data-anchor="ref-createcube">CreateCube</a> · <a class="wbm-xref" href="#cls-mesh" data-anchor="cls-mesh">Mesh</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-mesh-sphere">
+<h3 id="cls-mesh-sphere">Mesh.Sphere</h3>
+<pre class="wbm-syntax">Mesh.Sphere(<span class="wbm-opt">[<var>segments</var>]</span>)</pre>
+<p>Creates a sphere 1 m across, with <a class="wbm-xref" href="#ref-createsphere" data-anchor="ref-createsphere">CreateSphere</a>.</p>
+<h4 id="cls-mesh-sphere--parameters">Parameters</h4>
+<ul>
+<li><em>segments</em> — an <code>Integer</code> from 3 to 128 that defaults to 24.</li>
+</ul>
+<h4 id="cls-mesh-sphere--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-createsphere" data-anchor="ref-createsphere">CreateSphere</a> · <a class="wbm-xref" href="#cls-mesh" data-anchor="cls-mesh">Mesh</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-mesh-cylinder">
+<h3 id="cls-mesh-cylinder">Mesh.Cylinder</h3>
+<pre class="wbm-syntax">Mesh.Cylinder(<span class="wbm-opt">[<var>segments</var>]</span>)</pre>
+<p>Creates an upright cylinder 1 m high and 1 m across, with <a class="wbm-xref" href="#ref-createcylinder" data-anchor="ref-createcylinder">CreateCylinder</a>.</p>
+<h4 id="cls-mesh-cylinder--parameters">Parameters</h4>
+<ul>
+<li><em>segments</em> — an <code>Integer</code> from 3 to 128 that defaults to 24.</li>
+</ul>
+<h4 id="cls-mesh-cylinder--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-createcylinder" data-anchor="ref-createcylinder">CreateCylinder</a> · <a class="wbm-xref" href="#cls-mesh" data-anchor="cls-mesh">Mesh</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-mesh-cone">
+<h3 id="cls-mesh-cone">Mesh.Cone</h3>
+<pre class="wbm-syntax">Mesh.Cone(<span class="wbm-opt">[<var>segments</var>]</span>)</pre>
+<p>Creates a cone 1 m high with a base 1 m across, with <a class="wbm-xref" href="#ref-createcone" data-anchor="ref-createcone">CreateCone</a>.</p>
+<h4 id="cls-mesh-cone--parameters">Parameters</h4>
+<ul>
+<li><em>segments</em> — an <code>Integer</code> from 3 to 128 that defaults to 24.</li>
+</ul>
+<h4 id="cls-mesh-cone--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-createcone" data-anchor="ref-createcone">CreateCone</a> · <a class="wbm-xref" href="#cls-mesh" data-anchor="cls-mesh">Mesh</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-mesh-plane">
+<h3 id="cls-mesh-plane">Mesh.Plane</h3>
+<pre class="wbm-syntax">Mesh.Plane(<span class="wbm-opt">[<var>divisions</var>]</span>)</pre>
+<p>Creates a flat square of 1 by 1 m that faces up, with <a class="wbm-xref" href="#ref-createplane" data-anchor="ref-createplane">CreatePlane</a>.</p>
+<h4 id="cls-mesh-plane--parameters">Parameters</h4>
+<ul>
+<li><em>divisions</em> — an <code>Integer</code> from 1 to 256 that defaults to 1.</li>
+</ul>
+<h4 id="cls-mesh-plane--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-createplane" data-anchor="ref-createplane">CreatePlane</a> · <a class="wbm-xref" href="#cls-mesh" data-anchor="cls-mesh">Mesh</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-mesh-torus">
+<h3 id="cls-mesh-torus">Mesh.Torus</h3>
+<pre class="wbm-syntax">Mesh.Torus(<span class="wbm-opt">[<var>thickness</var><span class="wbm-opt">[, <var>segments</var>]</span>]</span>)</pre>
+<p>Creates a ring 1 m across, with <a class="wbm-xref" href="#ref-createtorus" data-anchor="ref-createtorus">CreateTorus</a>.</p>
+<h4 id="cls-mesh-torus--parameters">Parameters</h4>
+<ul>
+<li><em>thickness</em> — the thickness of the tube in metres, above 0 and below 1. The default is 0.25.</li>
+<li><em>segments</em> — an <code>Integer</code> from 3 to 128 that defaults to 32.</li>
+</ul>
+<h4 id="cls-mesh-torus--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-createtorus" data-anchor="ref-createtorus">CreateTorus</a> · <a class="wbm-xref" href="#cls-mesh" data-anchor="cls-mesh">Mesh</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-mesh-load">
+<h3 id="cls-mesh-load">Mesh.Load</h3>
+<pre class="wbm-syntax">Mesh.Load(<var>path</var>)</pre>
+<p>Loads a model from the assets folder with <a class="wbm-xref" href="#ref-loadmesh" data-anchor="ref-loadmesh">LoadMesh</a> and returns it as a <code>Mesh</code>.</p>
+<h4 id="cls-mesh-load--parameters">Parameters</h4>
+<ul>
+<li><em>path</em> — the path of a <code>.glb</code>, <code>.gltf</code>, <code>.obj</code> or <code>.stl</code> file that starts with <code>assets/</code>.</li>
+</ul>
+<h4 id="cls-mesh-load--errors">Errors</h4>
+<ul>
+<li>Runtime error <a class="wbm-xref" href="#rt-52" data-anchor="rt-52">rt52</a> for a bad path or an unsupported extension, runtime error <a class="wbm-xref" href="#rt-53" data-anchor="rt-53">rt53</a> for a missing file, and
+runtime error <a class="wbm-xref" href="#rt-73" data-anchor="rt-73">rt73</a> for a model that needs a missing glTF extension.</li>
+</ul>
+<h4 id="cls-mesh-load--example">Example</h4>
+<figure class="wbm-example" data-example="reference-m-16" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.16</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The checker has no asset files, so the file is not found</span>
+<span class="hl-kw">Dim</span> ship <span class="hl-kw">As</span> Mesh <span class="hl-op">=</span> Mesh.Load(<span class="hl-str">&quot;assets/ship.glb&quot;</span>)</code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-53" data-anchor="rt-53">Error 53</a>: File not found.</p>
+</figure>
+<h4 id="cls-mesh-load--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-loadmesh" data-anchor="ref-loadmesh">LoadMesh</a> · <a class="wbm-xref" href="#cls-mesh" data-anchor="cls-mesh">Mesh</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-mesh-build">
+<h3 id="cls-mesh-build">Mesh.Build</h3>
+<pre class="wbm-syntax">Mesh.Build()</pre>
+<p>Creates an empty mesh for <code>Vertex</code> and <code>Triangle</code>, with <a class="wbm-xref" href="#ref-createmesh" data-anchor="ref-createmesh">CreateMesh</a>.</p>
+<h4 id="cls-mesh-build--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-createmesh" data-anchor="ref-createmesh">CreateMesh</a> · <a class="wbm-xref" href="#cls-mesh-vertex" data-anchor="cls-mesh-vertex">Mesh.Vertex</a> · <a class="wbm-xref" href="#cls-mesh-triangle" data-anchor="cls-mesh-triangle">Mesh.Triangle</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-mesh-vertex">
+<h3 id="cls-mesh-vertex">Mesh.Vertex</h3>
+<pre class="wbm-syntax"><var>mesh</var>.Vertex(<var>x</var>, <var>y</var>, <var>z</var><span class="wbm-opt">[, <var>u</var><span class="wbm-opt">[, <var>v</var>]</span>]</span>)</pre>
+<p>Adds a vertex to a mesh from <code>Build</code> and returns its index, with <a class="wbm-xref" href="#ref-addvertex" data-anchor="ref-addvertex">AddVertex</a>.</p>
+<h4 id="cls-mesh-vertex--parameters">Parameters</h4>
+<ul>
+<li><em>x</em>, <em>y</em>, <em>z</em> — the position in metres.</li>
+<li><em>u</em>, <em>v</em> — the texture coordinates, <code>Double</code> values that default to 0.</li>
+</ul>
+<h4 id="cls-mesh-vertex--returns">Returns</h4>
+<p>An <code>Integer</code>: the index of the vertex, counted from 0.</p>
+<h4 id="cls-mesh-vertex--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-addvertex" data-anchor="ref-addvertex">AddVertex</a> · <a class="wbm-xref" href="#cls-mesh-triangle" data-anchor="cls-mesh-triangle">Mesh.Triangle</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-mesh-triangle">
+<h3 id="cls-mesh-triangle">Mesh.Triangle</h3>
+<pre class="wbm-syntax"><var>mesh</var>.Triangle(<var>a</var>, <var>b</var>, <var>c</var>)</pre>
+<p>Adds a triangle of three vertex indexes to a mesh from <code>Build</code>, with <a class="wbm-xref" href="#ref-addtriangle" data-anchor="ref-addtriangle">AddTriangle</a>. Its front is the side from which
+the corners run counter-clockwise.</p>
+<h4 id="cls-mesh-triangle--parameters">Parameters</h4>
+<ul>
+<li><em>a</em>, <em>b</em>, <em>c</em> — vertex indexes that <code>Vertex</code> returned.</li>
+</ul>
+<h4 id="cls-mesh-triangle--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-addtriangle" data-anchor="ref-addtriangle">AddTriangle</a> · <a class="wbm-xref" href="#cls-mesh-vertex" data-anchor="cls-mesh-vertex">Mesh.Vertex</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-mesh-copy">
+<h3 id="cls-mesh-copy">Mesh.Copy</h3>
+<pre class="wbm-syntax"><var>mesh</var>.Copy()</pre>
+<p>Copies the mesh with everything below it, with <a class="wbm-xref" href="#ref-copyentity" data-anchor="ref-copyentity">CopyEntity</a>, and returns the copy as a new <code>Mesh</code>.</p>
+<h4 id="cls-mesh-copy--returns">Returns</h4>
+<p>A new <code>Mesh</code> for the copy, a top-level entity with the same position, rotation and scale.</p>
+<h4 id="cls-mesh-copy--remarks">Remarks</h4>
+<ul>
+<li>A copy of a mesh from <code>Build</code> is a plain mesh, so <code>Vertex</code> and <code>Triangle</code> on the copy raise runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a>.</li>
+</ul>
+<h4 id="cls-mesh-copy--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-copyentity" data-anchor="ref-copyentity">CopyEntity</a> · <a class="wbm-xref" href="#cls-mesh" data-anchor="cls-mesh">Mesh</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-mesh-play">
+<h3 id="cls-mesh-play">Mesh.Play</h3>
+<pre class="wbm-syntax"><var>mesh</var>.Play(<var>clip</var><span class="wbm-opt">[, <var>speed</var>]</span>)</pre>
+<p>Plays an animation clip of a loaded model in a loop, with <a class="wbm-xref" href="#ref-animate" data-anchor="ref-animate">Animate</a>. Clip -1 stops it.</p>
+<h4 id="cls-mesh-play--parameters">Parameters</h4>
+<ul>
+<li><em>clip</em> — the clip number, from 0, or -1 to stop.</li>
+<li><em>speed</em> — the playing speed, a <code>Double</code> that defaults to 1.</li>
+</ul>
+<h4 id="cls-mesh-play--example">Example</h4>
+<figure class="wbm-example" data-example="reference-m-17" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.17</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' -1 stops a clip; a number below -1 is an error</span>
+<span class="hl-kw">Dim</span> cube <span class="hl-kw">As</span> Mesh <span class="hl-op">=</span> Mesh.Cube()
+cube.Play(<span class="hl-op">-</span><span class="hl-num">2</span>)</code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
+</figure>
+<h4 id="cls-mesh-play--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-animate" data-anchor="ref-animate">Animate</a> · <a class="wbm-xref" href="#ref-animationcount" data-anchor="ref-animationcount">AnimationCount</a> · <a class="wbm-xref" href="#cls-mesh-load" data-anchor="cls-mesh-load">Mesh.Load</a></p>
+</section>
 </section>
 <section class="wbm-entry" data-anchor="ref-mid">
 <h2 id="ref-mid">Mid</h2>
@@ -468,8 +864,8 @@ past the end raises runtime error <a class="wbm-xref" href="#rt-5" data-anchor="
 <li><a class="wbm-xref" href="#strings" data-anchor="strings">strings</a> describes the string functions together, and <a class="wbm-xref" href="#ref-right" data-anchor="ref-right">Right</a> gives the characters at the end of a string.</li>
 </ul>
 <h4 id="ref-mid--example">Example</h4>
-<figure class="wbm-example" data-example="reference-m-13" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.13</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-m-18" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.18</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Mid takes a part of a string; the length is optional</span>
 <span class="hl-kw">Dim</span> word <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;WasBas&quot;</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;[&quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Mid</span>(word, <span class="hl-num">1</span>, <span class="hl-num">3</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;]&quot;</span>
@@ -479,16 +875,16 @@ past the end raises runtime error <a class="wbm-xref" href="#rt-5" data-anchor="
 [Bas]
 []</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-m-14" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.14</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-m-19" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.19</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A start position of 0 is below the first position</span>
 <span class="hl-kw">Dim</span> text <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;abc&quot;</span>
 <span class="hl-kw">Dim</span> start <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">0</span>
 <span class="hl-kw">Print</span> <span class="hl-fn">Mid</span>(text, start)</code></pre>
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
 </figure>
-<figure class="wbm-example" data-example="reference-m-15" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.15</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-m-20" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.20</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
 <span class="hl-com">' In QB mode, MID$ at the start of a statement overwrites characters in place</span>
 s$ <span class="hl-op">=</span> <span class="hl-str">&quot;abcdef&quot;</span>
@@ -528,8 +924,8 @@ aXYdLO</pre>
 elapsed time within one run.</li>
 </ul>
 <h4 id="ref-millisecs--example">Example</h4>
-<figure class="wbm-example" data-example="reference-m-16" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.16</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-m-21" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.21</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The clock is never negative, and each reading is in milliseconds</span>
 <span class="hl-kw">Dim</span> start <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">Millisecs</span>()
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;clock is not negative: &quot;</span> <span class="hl-op">&amp;</span> (start <span class="hl-op">&gt;=</span> <span class="hl-num">0</span>)
@@ -572,8 +968,8 @@ accepts it.</p>
 <li><code>Min</code> compares the values and does not change them.</li>
 </ul>
 <h4 id="ref-min--example">Example</h4>
-<figure class="wbm-example" data-example="reference-m-17" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.17</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-m-22" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.22</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Min picks the smaller price of two shops</span>
 <span class="hl-kw">Dim</span> shopA <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">4.5</span>
 <span class="hl-kw">Dim</span> shopB <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">3.75</span>
@@ -612,8 +1008,8 @@ first, and the result is a <code>Long</code>.</p>
 <li><a class="wbm-xref" href="#operators" data-anchor="operators">operators</a> lists the precedence of all operators.</li>
 </ul>
 <h4 id="ref-mod--example">Example</h4>
-<figure class="wbm-example" data-example="reference-m-18" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.18</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-m-23" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.23</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Mod gives the remainder; its sign follows the first operand</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;17 Mod 5 = &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-num">17</span> <span class="hl-kw">Mod</span> <span class="hl-num">5</span>)
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;-17 Mod 5 = &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-op">-</span><span class="hl-num">17</span> <span class="hl-kw">Mod</span> <span class="hl-num">5</span>)
@@ -624,8 +1020,8 @@ first, and the result is a <code>Long</code>.</p>
 17 Mod -5 = 2
 17 \ 5 = 3</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-m-19" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.19</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-m-24" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.24</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A zero divisor is a division by zero, also for Long numbers</span>
 <span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> <span class="hl-type">Long</span> <span class="hl-op">=</span> <span class="hl-num">7</span>
 <span class="hl-kw">Dim</span> b <span class="hl-kw">As</span> <span class="hl-type">Long</span> <span class="hl-op">=</span> <span class="hl-num">0</span>
@@ -663,8 +1059,8 @@ outside 1 to 3 gives <code>False</code>.</li>
 <li>The mouse and the keyboard are described in <a class="wbm-xref" href="#input-devices" data-anchor="input-devices">input-devices</a>, with <a class="wbm-xref" href="#ref-keydown" data-anchor="ref-keydown">KeyDown</a> for the keys.</li>
 </ul>
 <h4 id="ref-mousedown--example">Example</h4>
-<figure class="wbm-example" data-example="reference-m-20" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.20</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-m-25" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.25</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A headless run has no pointer, so no button is held</span>
 <span class="hl-kw">If</span> <span class="hl-fn">MouseDown</span>(<span class="hl-num">1</span>) <span class="hl-kw">Then</span>
     <span class="hl-kw">Print</span> <span class="hl-str">&quot;left button down&quot;</span>
@@ -707,8 +1103,8 @@ button is held.</li>
 <li>In a run without a pointer, <code>MouseHit</code> always gives <code>False</code>.</li>
 </ul>
 <h4 id="ref-mousehit--example">Example</h4>
-<figure class="wbm-example" data-example="reference-m-21" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.21</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-m-26" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.26</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' No press happens in a headless run, so MouseHit stays False</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;press seen: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">MouseHit</span>(<span class="hl-num">1</span>)</code></pre>
 <pre class="wbm-output">press seen: False</pre>
@@ -742,8 +1138,8 @@ can be passed to them as it is.</li>
 <li><a class="wbm-xref" href="#ref-mousey" data-anchor="ref-mousey">MouseY</a> gives the y position. The two are read together to find where the pointer is.</li>
 </ul>
 <h4 id="ref-mousex--example">Example</h4>
-<figure class="wbm-example" data-example="reference-m-22" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.22</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-m-27" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.27</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The pointer position in a run without a pointer</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;pointer x: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">MouseX</span>()
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;pointer y: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">MouseY</span>()</code></pre>
@@ -777,8 +1173,8 @@ pointer y: 0</pre>
 <li>In a run without a pointer, such as the handbook's checks, <code>MouseY()</code> is 0.</li>
 </ul>
 <h4 id="ref-mousey--example">Example</h4>
-<figure class="wbm-example" data-example="reference-m-23" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.23</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-m-28" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.28</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A position is one x and one y value, both in pixels</span>
 <span class="hl-kw">Dim</span> px <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">MouseX</span>()
 <span class="hl-kw">Dim</span> py <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">MouseY</span>()
@@ -814,8 +1210,8 @@ subtracts it from the new one.</li>
 <li>In a run without a wheel, such as the handbook's checks, the value stays at 0.</li>
 </ul>
 <h4 id="ref-mousez--example">Example</h4>
-<figure class="wbm-example" data-example="reference-m-24" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.24</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-m-29" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.29</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Keep the last reading to get the change since the last frame</span>
 <span class="hl-kw">Dim</span> last <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">0</span>
 <span class="hl-kw">Dim</span> now <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">MouseZ</span>()
@@ -824,6 +1220,48 @@ subtracts it from the new one.</li>
 </figure>
 <h4 id="ref-mousez--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-mousex" data-anchor="ref-mousex">MouseX</a> · <a class="wbm-xref" href="#ref-mousey" data-anchor="ref-mousey">MouseY</a> · <a class="wbm-xref" href="#ref-mousedown" data-anchor="ref-mousedown">MouseDown</a> · <a class="wbm-xref" href="#input-devices" data-anchor="input-devices">input-devices</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-moveentity">
+<h2 id="ref-moveentity">MoveEntity</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · 3d</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>MoveEntity entity As Integer, x As Double, y As Double, z As Double</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<p>Moves an entity along its own axes. A turned entity moves in the direction it faces.</p>
+<h4 id="ref-moveentity--parameters">Parameters</h4>
+<ul>
+<li><em>entity</em> — the handle of an entity.</li>
+<li><em>x</em>, <em>y</em>, <em>z</em> — the distances in metres along the entity's own X, Y and Z axes, <code>Double</code> values. A negative <em>z</em>
+moves forward, since every entity faces -Z.</li>
+</ul>
+<h4 id="ref-moveentity--errors">Errors</h4>
+<ul>
+<li>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when the entity does not exist.</li>
+</ul>
+<h4 id="ref-moveentity--remarks">Remarks</h4>
+<ul>
+<li>The entity's scale does not change the distance.</li>
+<li>TranslateEntity moves along the parent's axes instead, whatever way the entity is turned.</li>
+<li>A dynamic or static body jumps to the new place and wakes up. A kinematic body follows at the next PhysicsStep.</li>
+<li>The interpreter and the Node model mode compute the move exactly as the browser does.</li>
+</ul>
+<h4 id="ref-moveentity--example">Example</h4>
+<figure class="wbm-example" data-example="reference-m-30" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.30</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Turned to a yaw of 90 degrees, moving along -Z goes along -X in the world</span>
+<span class="hl-kw">Dim</span> tank <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreatePivot</span>()
+<span class="hl-fn">RotateEntity</span> tank, <span class="hl-num">0</span>, <span class="hl-num">90</span>, <span class="hl-num">0</span>
+<span class="hl-fn">MoveEntity</span> tank, <span class="hl-num">0</span>, <span class="hl-num">2</span>, <span class="hl-op">-</span><span class="hl-num">5</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;x &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CLng</span>(<span class="hl-fn">EntityX</span>(tank)) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, y &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CLng</span>(<span class="hl-fn">EntityY</span>(tank)) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, z &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CLng</span>(<span class="hl-fn">EntityZ</span>(tank))</code></pre>
+<pre class="wbm-output">x -5, y 2, z 0</pre>
+</figure>
+<h4 id="ref-moveentity--see-also">See also</h4>
+<p>TranslateEntity · PositionEntity · <a class="wbm-xref" href="#cls-entity-forward" data-anchor="cls-entity-forward">Entity.Forward</a> · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-mybase">
 <h2 id="ref-mybase">MyBase</h2>
@@ -852,8 +1290,8 @@ is how a replaced method can still use the original result.</li>
 <li><a class="wbm-xref" href="#inheritance" data-anchor="inheritance">inheritance</a> describes classes that inherit from other classes, and <a class="wbm-xref" href="#ref-me" data-anchor="ref-me">Me</a> names the current object.</li>
 </ul>
 <h4 id="ref-mybase--example">Example</h4>
-<figure class="wbm-example" data-example="reference-m-25" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.25</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-m-31" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.31</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The derived class calls the base constructor and the base method</span>
 <span class="hl-kw">Class</span> Animal
     Public Name <span class="hl-kw">As</span> <span class="hl-type">String</span>

@@ -5715,6 +5715,11 @@
               "level": 2
             },
             {
+              "id": "ref-findchild",
+              "title": "FindChild",
+              "level": 2
+            },
+            {
               "id": "ref-fix",
               "title": "Fix",
               "level": 2
@@ -5735,6 +5740,11 @@
               "level": 2
             },
             {
+              "id": "ref-freeentity",
+              "title": "FreeEntity",
+              "level": 2
+            },
+            {
               "id": "ref-freefile",
               "title": "FreeFile",
               "level": 2
@@ -5747,6 +5757,11 @@
             {
               "id": "ref-freesound",
               "title": "FreeSound",
+              "level": 2
+            },
+            {
+              "id": "ref-freetexture",
+              "title": "FreeTexture",
               "level": 2
             },
             {
@@ -5776,6 +5791,20 @@
             {
               "id": "ref-goto",
               "title": "GoTo",
+              "level": 2
+            }
+          ]
+        },
+        {
+          "id": "reference-h",
+          "label": "Reference H",
+          "title": "HideEntity",
+          "summary": "The builtin HideEntity, with its form, rules and examples.",
+          "file": "chapters/reference-h.html",
+          "sections": [
+            {
+              "id": "ref-hideentity",
+              "title": "HideEntity",
               "level": 2
             }
           ]
@@ -5921,7 +5950,7 @@
           "id": "reference-l",
           "label": "Reference L",
           "title": "LBound to LTrim",
-          "summary": "The keywords, builtins and the List class from LBound to LTrim, with their forms, rules and examples.",
+          "summary": "The keywords, builtins and the classes Light and List from LBound to LTrim, with their forms, rules and examples.",
           "file": "chapters/reference-l.html",
           "sections": [
             {
@@ -5952,6 +5981,56 @@
             {
               "id": "ref-lf",
               "title": "LF",
+              "level": 2
+            },
+            {
+              "id": "cls-light",
+              "title": "Light",
+              "level": 2
+            },
+            {
+              "id": "cls-light-new",
+              "title": "Light.New",
+              "level": 3
+            },
+            {
+              "id": "cls-light-tint",
+              "title": "Light.Tint",
+              "level": 3
+            },
+            {
+              "id": "cls-light-reach",
+              "title": "Light.Reach",
+              "level": 3
+            },
+            {
+              "id": "cls-light-cone",
+              "title": "Light.Cone",
+              "level": 3
+            },
+            {
+              "id": "cls-light-castshadows",
+              "title": "Light.CastShadows",
+              "level": 3
+            },
+            {
+              "id": "ref-lightcolor",
+              "title": "LightColor",
+              "level": 2
+            },
+            {
+              "id": "ref-lightcone",
+              "title": "LightCone",
+              "level": 2
+            },
+            {
+              "id": "ref-lightrange",
+              "title": "LightRange",
+              "level": 2
+            },
+            {
+              "id": "ref-lightshadow",
+              "title": "LightShadow",
               "level": 2
             },
             {
@@ -6050,8 +6129,18 @@
               "level": 2
             },
             {
+              "id": "ref-loadmesh",
+              "title": "LoadMesh",
+              "level": 2
+            },
+            {
               "id": "ref-loadsound",
               "title": "LoadSound",
+              "level": 2
+            },
+            {
+              "id": "ref-loadtexture",
+              "title": "LoadTexture",
               "level": 2
             },
             {
@@ -6075,6 +6164,11 @@
               "level": 2
             },
             {
+              "id": "ref-lookat",
+              "title": "LookAt",
+              "level": 2
+            },
+            {
               "id": "ref-loop",
               "title": "Loop",
               "level": 2
@@ -6090,7 +6184,7 @@
           "id": "reference-m",
           "label": "Reference M",
           "title": "Map to MyBase",
-          "summary": "The Map class and the builtins and keywords from Max to MyBase, with their forms, rules and examples.",
+          "summary": "The classes Map, Material and Mesh and the builtins and keywords from Max to MyBase, with their forms, rules and examples.",
           "file": "chapters/reference-m.html",
           "sections": [
             {
@@ -6144,6 +6238,56 @@
               "level": 3
             },
             {
+              "id": "cls-material",
+              "title": "Material",
+              "level": 2
+            },
+            {
+              "id": "cls-material-new",
+              "title": "Material.New",
+              "level": 3
+            },
+            {
+              "id": "cls-material-color",
+              "title": "Material.Color",
+              "level": 3
+            },
+            {
+              "id": "cls-material-metalness",
+              "title": "Material.Metalness",
+              "level": 3
+            },
+            {
+              "id": "cls-material-roughness",
+              "title": "Material.Roughness",
+              "level": 3
+            },
+            {
+              "id": "cls-material-emissive",
+              "title": "Material.Emissive",
+              "level": 3
+            },
+            {
+              "id": "cls-material-glow",
+              "title": "Material.Glow",
+              "level": 3
+            },
+            {
+              "id": "cls-material-alpha",
+              "title": "Material.Alpha",
+              "level": 3
+            },
+            {
+              "id": "cls-material-map",
+              "title": "Material.Map",
+              "level": 3
+            },
+            {
+              "id": "cls-material-applyto",
+              "title": "Material.ApplyTo",
+              "level": 3
+            },
+            {
               "id": "ref-max",
               "title": "Max",
               "level": 2
@@ -6152,6 +6296,76 @@
               "id": "ref-me",
               "title": "Me",
               "level": 2
+            },
+            {
+              "id": "cls-mesh",
+              "title": "Mesh",
+              "level": 2
+            },
+            {
+              "id": "cls-mesh-new",
+              "title": "Mesh.New",
+              "level": 3
+            },
+            {
+              "id": "cls-mesh-cube",
+              "title": "Mesh.Cube",
+              "level": 3
+            },
+            {
+              "id": "cls-mesh-sphere",
+              "title": "Mesh.Sphere",
+              "level": 3
+            },
+            {
+              "id": "cls-mesh-cylinder",
+              "title": "Mesh.Cylinder",
+              "level": 3
+            },
+            {
+              "id": "cls-mesh-cone",
+              "title": "Mesh.Cone",
+              "level": 3
+            },
+            {
+              "id": "cls-mesh-plane",
+              "title": "Mesh.Plane",
+              "level": 3
+            },
+            {
+              "id": "cls-mesh-torus",
+              "title": "Mesh.Torus",
+              "level": 3
+            },
+            {
+              "id": "cls-mesh-load",
+              "title": "Mesh.Load",
+              "level": 3
+            },
+            {
+              "id": "cls-mesh-build",
+              "title": "Mesh.Build",
+              "level": 3
+            },
+            {
+              "id": "cls-mesh-vertex",
+              "title": "Mesh.Vertex",
+              "level": 3
+            },
+            {
+              "id": "cls-mesh-triangle",
+              "title": "Mesh.Triangle",
+              "level": 3
+            },
+            {
+              "id": "cls-mesh-copy",
+              "title": "Mesh.Copy",
+              "level": 3
+            },
+            {
+              "id": "cls-mesh-play",
+              "title": "Mesh.Play",
+              "level": 3
             },
             {
               "id": "ref-mid",
@@ -6196,6 +6410,11 @@
             {
               "id": "ref-mousez",
               "title": "MouseZ",
+              "level": 2
+            },
+            {
+              "id": "ref-moveentity",
+              "title": "MoveEntity",
               "level": 2
             },
             {

@@ -110,6 +110,57 @@ done with 0
 #### See also
 [[Try]] · [[Catch]] · [[Throw]]
 
+## FindChild {#ref-findchild}
+
+{{signatures FindChild}}
+
+Returns the handle of the named node below an entity, or of an empty child when no node has that name; never 0.
+
+#### Parameters
+- *entity* — the handle of an entity, usually a model from [[LoadMesh]].
+- *name* — the name of the node, a `String`. Upper and lower case do not matter.
+
+#### Returns
+An `Integer` handle. It is never 0.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when the entity does not exist.
+- Runtime error [[rt7]] (Out of memory) when a new handle is needed and 50,000 entities are live.
+
+#### Remarks
+- A model file names its parts, such as `Wheel` or `Door`. A name is also found in the form that three.js stores it:
+  spaces become `_`, and the characters `[ ] . : /` are left out.
+- When no node has the name, `FindChild` makes an empty child below the entity. The child can be moved, and other
+  entities can be attached to it, so a program can mark a point on any entity.
+- The same entity and name give the same handle again while the child lives.
+- A child moves with its model. Move, turn, hide or colour the child to change that part alone. [[FreeEntity]] on a
+  child removes that part from the model.
+- A child cannot have a body. [[CopyEntity]] of a child gives a new top-level model.
+- The interpreter and the Node model mode read no model files, so they always make the empty child.
+
+#### Example
+```basic
+' An empty child marks the top of a pole and moves with it
+Dim pole As Integer = CreateCylinder()
+Dim tip As Integer = FindChild(pole, "tip")
+PositionEntity tip, 0, 1, 0
+PositionEntity pole, 5, 0, 0
+Print "tip " & tip & " at world x " & EntityX(tip, True) & ", y " & EntityY(tip, True)
+```
+```output
+tip 2 at world x 5, y 1
+```
+
+```basic runtime-error=5
+' The cube was freed, so it has no children to find
+Dim cube As Integer = CreateCube()
+FreeEntity cube
+Print FindChild(cube, "lid")
+```
+
+#### See also
+[[LoadMesh]] · [[Entity.Child]] · [[EntityParent]] · [[3d-look]]
+
 ## Fix {#ref-fix}
 
 {{signatures Fix}}
@@ -317,6 +368,53 @@ Earth has 5 letters
 #### See also
 [[loops|Chapter 7: Repeating things]] · [[Do]] · [[While]] · [[Exit]] · [[Continue]]
 
+## FreeEntity {#ref-freeentity}
+
+{{signatures FreeEntity}}
+
+Frees an entity with everything below it, its body and its looping sounds.
+
+#### Parameters
+- *entity* — the handle of an entity.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when the entity does not exist.
+
+#### Remarks
+- The handles of the entity and of every entity below it become invalid, and using one raises runtime error [[rt5]].
+  Handles are not reused: the next entity gets a new number.
+- The bodies of the freed entities leave the physics world. Their looping sounds from [[EmitSound]] stop, and one-shot
+  sounds play to their end.
+- Textures and images stay. [[FreeTexture]] and [[FreeImage]] free them.
+- [[ClearWorld]] frees the whole world at once. To take an entity out of sight for a while, use [[HideEntity]], which
+  keeps the handle.
+
+#### Example
+```basic
+' Freeing a parent frees its child too; the next handle is new
+Dim hub As Integer = CreatePivot()
+Dim cube As Integer = CreateCube()
+EntityParent cube, hub
+FreeEntity hub
+Dim fresh As Integer = CreatePivot()
+Print "new handle: " & fresh
+```
+```output
+new handle: 3
+```
+
+```basic runtime-error=5
+' The cube was freed together with its parent
+Dim hub As Integer = CreatePivot()
+Dim cube As Integer = CreateCube()
+EntityParent cube, hub
+FreeEntity hub
+ShowEntity cube
+```
+
+#### See also
+[[ClearWorld]] · [[HideEntity]] · [[RemoveBody]] · [[3d-scenes]]
+
 ## FreeFile {#ref-freefile}
 
 *Function*
@@ -423,6 +521,47 @@ stops the sound, which is why the program waits a second before it frees it.
 
 #### See also
 [[FreeImage]] · [[LoadSound]] · [[PlaySound]] · [[StopSound]]
+
+## FreeTexture {#ref-freetexture}
+
+{{signatures FreeTexture}}
+
+Frees a texture. Its handle becomes invalid.
+
+#### Parameters
+- *texture* — the handle of a texture from [[LoadTexture]] or [[CreateTexture]].
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when *texture* is not a live texture.
+
+#### Remarks
+- The texture leaves every slot of every entity that showed it.
+- Texture handles are not reused. Freeing makes room under the limit of 1,024 live textures.
+- The image that a texture was made from stays. [[FreeImage]] frees it.
+
+#### Example
+```basic
+' Free a texture; the next one gets a new handle
+Dim img As Integer = CreateImage(4, 4)
+Dim t1 As Integer = CreateTexture(img)
+FreeTexture t1
+Dim t2 As Integer = CreateTexture(img)
+Print "first " & t1 & ", next " & t2
+```
+```output
+first 1, next 2
+```
+
+```basic runtime-error=5
+' A texture can be freed only once
+Dim img As Integer = CreateImage(4, 4)
+Dim t1 As Integer = CreateTexture(img)
+FreeTexture t1
+FreeTexture t1
+```
+
+#### See also
+[[CreateTexture]] · [[LoadTexture]] · [[EntityTexture]] · [[3d-look]]
 
 ## Function {#ref-function}
 

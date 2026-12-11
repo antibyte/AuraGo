@@ -97,6 +97,64 @@ done with 0</pre>
 <h4 id="ref-finally--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-try" data-anchor="ref-try">Try</a> · <a class="wbm-xref" href="#ref-catch" data-anchor="ref-catch">Catch</a> · <a class="wbm-xref" href="#ref-throw" data-anchor="ref-throw">Throw</a></p>
 </section>
+<section class="wbm-entry" data-anchor="ref-findchild">
+<h2 id="ref-findchild">FindChild</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · 3d</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>FindChild(entity As Integer, name As String) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns the handle of the named node below an entity, or of an empty child when no node has that name; never 0.</p>
+<h4 id="ref-findchild--parameters">Parameters</h4>
+<ul>
+<li><em>entity</em> — the handle of an entity, usually a model from <a class="wbm-xref" href="#ref-loadmesh" data-anchor="ref-loadmesh">LoadMesh</a>.</li>
+<li><em>name</em> — the name of the node, a <code>String</code>. Upper and lower case do not matter.</li>
+</ul>
+<h4 id="ref-findchild--returns">Returns</h4>
+<p>An <code>Integer</code> handle. It is never 0.</p>
+<h4 id="ref-findchild--errors">Errors</h4>
+<ul>
+<li>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when the entity does not exist.</li>
+<li>Runtime error <a class="wbm-xref" href="#rt-7" data-anchor="rt-7">rt7</a> (Out of memory) when a new handle is needed and 50,000 entities are live.</li>
+</ul>
+<h4 id="ref-findchild--remarks">Remarks</h4>
+<ul>
+<li>A model file names its parts, such as <code>Wheel</code> or <code>Door</code>. A name is also found in the form that three.js stores it:
+spaces become <code>_</code>, and the characters <code>[ ] . : /</code> are left out.</li>
+<li>When no node has the name, <code>FindChild</code> makes an empty child below the entity. The child can be moved, and other
+entities can be attached to it, so a program can mark a point on any entity.</li>
+<li>The same entity and name give the same handle again while the child lives.</li>
+<li>A child moves with its model. Move, turn, hide or colour the child to change that part alone. <a class="wbm-xref" href="#ref-freeentity" data-anchor="ref-freeentity">FreeEntity</a> on a
+child removes that part from the model.</li>
+<li>A child cannot have a body. <a class="wbm-xref" href="#ref-copyentity" data-anchor="ref-copyentity">CopyEntity</a> of a child gives a new top-level model.</li>
+<li>The interpreter and the Node model mode read no model files, so they always make the empty child.</li>
+</ul>
+<h4 id="ref-findchild--example">Example</h4>
+<figure class="wbm-example" data-example="reference-f-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example F.3</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' An empty child marks the top of a pole and moves with it</span>
+<span class="hl-kw">Dim</span> pole <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCylinder</span>()
+<span class="hl-kw">Dim</span> tip <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">FindChild</span>(pole, <span class="hl-str">&quot;tip&quot;</span>)
+<span class="hl-fn">PositionEntity</span> tip, <span class="hl-num">0</span>, <span class="hl-num">1</span>, <span class="hl-num">0</span>
+<span class="hl-fn">PositionEntity</span> pole, <span class="hl-num">5</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;tip &quot;</span> <span class="hl-op">&amp;</span> tip <span class="hl-op">&amp;</span> <span class="hl-str">&quot; at world x &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">EntityX</span>(tip, <span class="hl-kw">True</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, y &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">EntityY</span>(tip, <span class="hl-kw">True</span>)</code></pre>
+<pre class="wbm-output">tip 2 at world x 5, y 1</pre>
+</figure>
+<figure class="wbm-example" data-example="reference-f-4" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example F.4</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The cube was freed, so it has no children to find</span>
+<span class="hl-kw">Dim</span> cube <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCube</span>()
+<span class="hl-fn">FreeEntity</span> cube
+<span class="hl-kw">Print</span> <span class="hl-fn">FindChild</span>(cube, <span class="hl-str">&quot;lid&quot;</span>)</code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
+</figure>
+<h4 id="ref-findchild--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-loadmesh" data-anchor="ref-loadmesh">LoadMesh</a> · <a class="wbm-xref" href="#cls-entity-child" data-anchor="cls-entity-child">Entity.Child</a> · <a class="wbm-xref" href="#ref-entityparent" data-anchor="ref-entityparent">EntityParent</a> · <a class="wbm-xref" href="#3d-look" data-anchor="3d-look">3d-look</a></p>
+</section>
 <section class="wbm-entry" data-anchor="ref-fix">
 <h2 id="ref-fix">Fix</h2>
 <div class="wbm-sig">
@@ -128,8 +186,8 @@ done with 0</pre>
 <code>Integer</code> directly rounds to the nearest whole number and gives warning WB3101.</li>
 </ul>
 <h4 id="ref-fix--example">Example</h4>
-<figure class="wbm-example" data-example="reference-f-3" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example F.3</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-f-5" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example F.5</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Fix drops the fraction; Int rounds down</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;Fix(3.7) = &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Fix</span>(<span class="hl-num">3.7</span>)
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;Fix(-3.7) = &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Fix</span>(<span class="hl-op">-</span><span class="hl-num">3.7</span>)
@@ -178,8 +236,8 @@ moves at the same speed.</li>
 <li>A run without a display, such as the handbook's checks, counts every frame as exactly 1/60 second.</li>
 </ul>
 <h4 id="ref-fixedstep--example">Example</h4>
-<figure class="wbm-example" data-example="reference-f-4" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example F.4</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-f-6" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example F.6</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Thirty frames, with updates at 120 steps per second</span>
 <span class="hl-kw">Dim</span> frame <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 <span class="hl-kw">Dim</span> updates <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
@@ -222,7 +280,7 @@ display's next refresh, or longer when <code>SetFPS</code> limits the frame rate
 display, such as the handbook's checks, counts every frame as 1/60 second.</li>
 </ul>
 <h4 id="ref-flip--example">Example</h4>
-<figure class="wbm-example" data-example="reference-f-5" data-mode="graphics">
+<figure class="wbm-example" data-example="reference-f-7" data-mode="graphics">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A growing circle</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Each pass draws one frame, and Flip shows it</span>
 <span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
@@ -292,8 +350,8 @@ passes that follow.</li>
 pass.</li>
 </ul>
 <h4 id="ref-for--example">Example</h4>
-<figure class="wbm-example" data-example="reference-f-6" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example F.6</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-f-8" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example F.8</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' For counts with a number; For Each visits the items of an array</span>
 <span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 <span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">10</span> <span class="hl-kw">To</span> <span class="hl-num">0</span> <span class="hl-kw">Step</span> <span class="hl-op">-</span><span class="hl-num">5</span>
@@ -321,6 +379,61 @@ with <code>Dim</code> first. <code>For Each</code> does accept <code>As</code>.<
 <h4 id="ref-for--see-also">See also</h4>
 <p><a class="wbm-xref" href="#loops" data-anchor="loops">Chapter 7: Repeating things</a> · <a class="wbm-xref" href="#ref-do" data-anchor="ref-do">Do</a> · <a class="wbm-xref" href="#ref-while" data-anchor="ref-while">While</a> · <a class="wbm-xref" href="#ref-exit" data-anchor="ref-exit">Exit</a> · <a class="wbm-xref" href="#ref-continue" data-anchor="ref-continue">Continue</a></p>
 </section>
+<section class="wbm-entry" data-anchor="ref-freeentity">
+<h2 id="ref-freeentity">FreeEntity</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · 3d</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>FreeEntity entity As Integer</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<p>Frees an entity with everything below it, its body and its looping sounds.</p>
+<h4 id="ref-freeentity--parameters">Parameters</h4>
+<ul>
+<li><em>entity</em> — the handle of an entity.</li>
+</ul>
+<h4 id="ref-freeentity--errors">Errors</h4>
+<ul>
+<li>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when the entity does not exist.</li>
+</ul>
+<h4 id="ref-freeentity--remarks">Remarks</h4>
+<ul>
+<li>The handles of the entity and of every entity below it become invalid, and using one raises runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a>.
+Handles are not reused: the next entity gets a new number.</li>
+<li>The bodies of the freed entities leave the physics world. Their looping sounds from <a class="wbm-xref" href="#ref-emitsound" data-anchor="ref-emitsound">EmitSound</a> stop, and one-shot
+sounds play to their end.</li>
+<li>Textures and images stay. <a class="wbm-xref" href="#ref-freetexture" data-anchor="ref-freetexture">FreeTexture</a> and <a class="wbm-xref" href="#ref-freeimage" data-anchor="ref-freeimage">FreeImage</a> free them.</li>
+<li><a class="wbm-xref" href="#ref-clearworld" data-anchor="ref-clearworld">ClearWorld</a> frees the whole world at once. To take an entity out of sight for a while, use <a class="wbm-xref" href="#ref-hideentity" data-anchor="ref-hideentity">HideEntity</a>, which
+keeps the handle.</li>
+</ul>
+<h4 id="ref-freeentity--example">Example</h4>
+<figure class="wbm-example" data-example="reference-f-9" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example F.9</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Freeing a parent frees its child too; the next handle is new</span>
+<span class="hl-kw">Dim</span> hub <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreatePivot</span>()
+<span class="hl-kw">Dim</span> cube <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCube</span>()
+<span class="hl-fn">EntityParent</span> cube, hub
+<span class="hl-fn">FreeEntity</span> hub
+<span class="hl-kw">Dim</span> fresh <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreatePivot</span>()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;new handle: &quot;</span> <span class="hl-op">&amp;</span> fresh</code></pre>
+<pre class="wbm-output">new handle: 3</pre>
+</figure>
+<figure class="wbm-example" data-example="reference-f-10" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example F.10</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The cube was freed together with its parent</span>
+<span class="hl-kw">Dim</span> hub <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreatePivot</span>()
+<span class="hl-kw">Dim</span> cube <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCube</span>()
+<span class="hl-fn">EntityParent</span> cube, hub
+<span class="hl-fn">FreeEntity</span> hub
+<span class="hl-fn">ShowEntity</span> cube</code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
+</figure>
+<h4 id="ref-freeentity--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-clearworld" data-anchor="ref-clearworld">ClearWorld</a> · <a class="wbm-xref" href="#ref-hideentity" data-anchor="ref-hideentity">HideEntity</a> · RemoveBody · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
+</section>
 <section class="wbm-entry" data-anchor="ref-freefile">
 <h2 id="ref-freefile">FreeFile</h2>
 <p><em>Function</em></p>
@@ -334,8 +447,8 @@ does not know which numbers are taken.</p>
 <li>Runtime error 67 (Too many files) when all 255 numbers are open. See <a class="wbm-xref" href="#rt-67" data-anchor="rt-67">rt67</a>.</li>
 </ul>
 <h4 id="ref-freefile--example">Example</h4>
-<figure class="wbm-example" data-example="reference-f-7" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example F.7</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-f-11" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example F.11</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
 <span class="hl-com">' FREEFILE skips the numbers that are in use</span>
 OPEN <span class="hl-str">&quot;a.txt&quot;</span> <span class="hl-kw">FOR</span> OUTPUT <span class="hl-kw">AS</span> #<span class="hl-num">1</span>
@@ -375,8 +488,8 @@ Free the images you no longer need, for example the images of a finished level.<
 <li>All images are freed when the program ends.</li>
 </ul>
 <h4 id="ref-freeimage--example">Example</h4>
-<figure class="wbm-example" data-example="reference-f-8" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example F.8</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-f-12" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example F.12</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Each pass makes a scratch image, measures it and frees it again</span>
 <span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 <span class="hl-kw">Dim</span> img <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
@@ -418,8 +531,8 @@ returned, or a sound that is already freed.</p>
 <li>Free the sound effects that the program no longer needs, for example when a level with its own sounds ends.</li>
 </ul>
 <h4 id="ref-freesound--example">Example</h4>
-<figure class="wbm-example" data-example="reference-f-9" data-mode="no-run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example F.9</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-f-13" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example F.13</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Play an effect, give it a second to sound, then free it</span>
 <span class="hl-kw">Dim</span> splash <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">LoadSound</span>(<span class="hl-str">&quot;assets/splash.wav&quot;</span>)
 <span class="hl-fn">PlaySound</span> splash
@@ -431,6 +544,55 @@ returned, or a sound that is already freed.</p>
 stops the sound, which is why the program waits a second before it frees it.</p>
 <h4 id="ref-freesound--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-freeimage" data-anchor="ref-freeimage">FreeImage</a> · <a class="wbm-xref" href="#ref-loadsound" data-anchor="ref-loadsound">LoadSound</a> · <a class="wbm-xref" href="#ref-playsound" data-anchor="ref-playsound">PlaySound</a> · <a class="wbm-xref" href="#ref-stopsound" data-anchor="ref-stopsound">StopSound</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-freetexture">
+<h2 id="ref-freetexture">FreeTexture</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · 3d</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>FreeTexture texture As Integer</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<p>Frees a texture. Its handle becomes invalid.</p>
+<h4 id="ref-freetexture--parameters">Parameters</h4>
+<ul>
+<li><em>texture</em> — the handle of a texture from <a class="wbm-xref" href="#ref-loadtexture" data-anchor="ref-loadtexture">LoadTexture</a> or <a class="wbm-xref" href="#ref-createtexture" data-anchor="ref-createtexture">CreateTexture</a>.</li>
+</ul>
+<h4 id="ref-freetexture--errors">Errors</h4>
+<ul>
+<li>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when <em>texture</em> is not a live texture.</li>
+</ul>
+<h4 id="ref-freetexture--remarks">Remarks</h4>
+<ul>
+<li>The texture leaves every slot of every entity that showed it.</li>
+<li>Texture handles are not reused. Freeing makes room under the limit of 1,024 live textures.</li>
+<li>The image that a texture was made from stays. <a class="wbm-xref" href="#ref-freeimage" data-anchor="ref-freeimage">FreeImage</a> frees it.</li>
+</ul>
+<h4 id="ref-freetexture--example">Example</h4>
+<figure class="wbm-example" data-example="reference-f-14" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example F.14</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Free a texture; the next one gets a new handle</span>
+<span class="hl-kw">Dim</span> img <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span class="hl-num">4</span>, <span class="hl-num">4</span>)
+<span class="hl-kw">Dim</span> t1 <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateTexture</span>(img)
+<span class="hl-fn">FreeTexture</span> t1
+<span class="hl-kw">Dim</span> t2 <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateTexture</span>(img)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;first &quot;</span> <span class="hl-op">&amp;</span> t1 <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, next &quot;</span> <span class="hl-op">&amp;</span> t2</code></pre>
+<pre class="wbm-output">first 1, next 2</pre>
+</figure>
+<figure class="wbm-example" data-example="reference-f-15" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example F.15</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A texture can be freed only once</span>
+<span class="hl-kw">Dim</span> img <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span class="hl-num">4</span>, <span class="hl-num">4</span>)
+<span class="hl-kw">Dim</span> t1 <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateTexture</span>(img)
+<span class="hl-fn">FreeTexture</span> t1
+<span class="hl-fn">FreeTexture</span> t1</code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
+</figure>
+<h4 id="ref-freetexture--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-createtexture" data-anchor="ref-createtexture">CreateTexture</a> · <a class="wbm-xref" href="#ref-loadtexture" data-anchor="ref-loadtexture">LoadTexture</a> · <a class="wbm-xref" href="#ref-entitytexture" data-anchor="ref-entitytexture">EntityTexture</a> · <a class="wbm-xref" href="#3d-look" data-anchor="3d-look">3d-look</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-function">
 <h2 id="ref-function">Function</h2>
@@ -471,8 +633,8 @@ the call.</li>
 <li><code>Function(x) x * 2</code>, with no name, is a lambda: a function written inside an expression.</li>
 </ul>
 <h4 id="ref-function--example">Example</h4>
-<figure class="wbm-example" data-example="reference-f-10" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example F.10</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-f-16" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example F.16</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Two functions: one returns with Return, one assigns to its name</span>
 <span class="hl-kw">Function</span> Square(n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
     <span class="hl-kw">Return</span> n <span class="hl-op">*</span> n

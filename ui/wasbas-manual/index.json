@@ -7485,6 +7485,34 @@
       "chapter": "reference-f",
       "title": "See also"
     },
+    "ref-findchild": {
+      "chapter": "reference-f",
+      "title": "FindChild"
+    },
+    "ref-findchild--parameters": {
+      "chapter": "reference-f",
+      "title": "Parameters"
+    },
+    "ref-findchild--returns": {
+      "chapter": "reference-f",
+      "title": "Returns"
+    },
+    "ref-findchild--errors": {
+      "chapter": "reference-f",
+      "title": "Errors"
+    },
+    "ref-findchild--remarks": {
+      "chapter": "reference-f",
+      "title": "Remarks"
+    },
+    "ref-findchild--example": {
+      "chapter": "reference-f",
+      "title": "Example"
+    },
+    "ref-findchild--see-also": {
+      "chapter": "reference-f",
+      "title": "See also"
+    },
     "ref-fix": {
       "chapter": "reference-f",
       "title": "Fix"
@@ -7585,6 +7613,30 @@
       "chapter": "reference-f",
       "title": "See also"
     },
+    "ref-freeentity": {
+      "chapter": "reference-f",
+      "title": "FreeEntity"
+    },
+    "ref-freeentity--parameters": {
+      "chapter": "reference-f",
+      "title": "Parameters"
+    },
+    "ref-freeentity--errors": {
+      "chapter": "reference-f",
+      "title": "Errors"
+    },
+    "ref-freeentity--remarks": {
+      "chapter": "reference-f",
+      "title": "Remarks"
+    },
+    "ref-freeentity--example": {
+      "chapter": "reference-f",
+      "title": "Example"
+    },
+    "ref-freeentity--see-also": {
+      "chapter": "reference-f",
+      "title": "See also"
+    },
     "ref-freefile": {
       "chapter": "reference-f",
       "title": "FreeFile"
@@ -7650,6 +7702,30 @@
       "title": "Example"
     },
     "ref-freesound--see-also": {
+      "chapter": "reference-f",
+      "title": "See also"
+    },
+    "ref-freetexture": {
+      "chapter": "reference-f",
+      "title": "FreeTexture"
+    },
+    "ref-freetexture--parameters": {
+      "chapter": "reference-f",
+      "title": "Parameters"
+    },
+    "ref-freetexture--errors": {
+      "chapter": "reference-f",
+      "title": "Errors"
+    },
+    "ref-freetexture--remarks": {
+      "chapter": "reference-f",
+      "title": "Remarks"
+    },
+    "ref-freetexture--example": {
+      "chapter": "reference-f",
+      "title": "Example"
+    },
+    "ref-freetexture--see-also": {
       "chapter": "reference-f",
       "title": "See also"
     },
@@ -7755,6 +7831,34 @@
     },
     "ref-goto--see-also": {
       "chapter": "reference-g",
+      "title": "See also"
+    },
+    "reference-h": {
+      "chapter": "reference-h",
+      "title": "HideEntity"
+    },
+    "ref-hideentity": {
+      "chapter": "reference-h",
+      "title": "HideEntity"
+    },
+    "ref-hideentity--parameters": {
+      "chapter": "reference-h",
+      "title": "Parameters"
+    },
+    "ref-hideentity--errors": {
+      "chapter": "reference-h",
+      "title": "Errors"
+    },
+    "ref-hideentity--remarks": {
+      "chapter": "reference-h",
+      "title": "Remarks"
+    },
+    "ref-hideentity--example": {
+      "chapter": "reference-h",
+      "title": "Example"
+    },
+    "ref-hideentity--see-also": {
+      "chapter": "reference-h",
       "title": "See also"
     },
     "reference-i": {
@@ -8449,6 +8553,214 @@
       "chapter": "reference-l",
       "title": "See also"
     },
+    "cls-light": {
+      "chapter": "reference-l",
+      "title": "Light"
+    },
+    "cls-light--remarks": {
+      "chapter": "reference-l",
+      "title": "Remarks"
+    },
+    "cls-light--example": {
+      "chapter": "reference-l",
+      "title": "Example"
+    },
+    "cls-light--see-also": {
+      "chapter": "reference-l",
+      "title": "See also"
+    },
+    "cls-light-new": {
+      "chapter": "reference-l",
+      "title": "Light.New"
+    },
+    "cls-light-new--parameters": {
+      "chapter": "reference-l",
+      "title": "Parameters"
+    },
+    "cls-light-new--returns": {
+      "chapter": "reference-l",
+      "title": "Returns"
+    },
+    "cls-light-new--errors": {
+      "chapter": "reference-l",
+      "title": "Errors"
+    },
+    "cls-light-new--example": {
+      "chapter": "reference-l",
+      "title": "Example"
+    },
+    "cls-light-new--see-also": {
+      "chapter": "reference-l",
+      "title": "See also"
+    },
+    "cls-light-tint": {
+      "chapter": "reference-l",
+      "title": "Light.Tint"
+    },
+    "cls-light-tint--parameters": {
+      "chapter": "reference-l",
+      "title": "Parameters"
+    },
+    "cls-light-tint--example": {
+      "chapter": "reference-l",
+      "title": "Example"
+    },
+    "cls-light-tint--see-also": {
+      "chapter": "reference-l",
+      "title": "See also"
+    },
+    "cls-light-reach": {
+      "chapter": "reference-l",
+      "title": "Light.Reach"
+    },
+    "cls-light-reach--parameters": {
+      "chapter": "reference-l",
+      "title": "Parameters"
+    },
+    "cls-light-reach--errors": {
+      "chapter": "reference-l",
+      "title": "Errors"
+    },
+    "cls-light-reach--see-also": {
+      "chapter": "reference-l",
+      "title": "See also"
+    },
+    "cls-light-cone": {
+      "chapter": "reference-l",
+      "title": "Light.Cone"
+    },
+    "cls-light-cone--parameters": {
+      "chapter": "reference-l",
+      "title": "Parameters"
+    },
+    "cls-light-cone--errors": {
+      "chapter": "reference-l",
+      "title": "Errors"
+    },
+    "cls-light-cone--see-also": {
+      "chapter": "reference-l",
+      "title": "See also"
+    },
+    "cls-light-castshadows": {
+      "chapter": "reference-l",
+      "title": "Light.CastShadows"
+    },
+    "cls-light-castshadows--parameters": {
+      "chapter": "reference-l",
+      "title": "Parameters"
+    },
+    "cls-light-castshadows--errors": {
+      "chapter": "reference-l",
+      "title": "Errors"
+    },
+    "cls-light-castshadows--remarks": {
+      "chapter": "reference-l",
+      "title": "Remarks"
+    },
+    "cls-light-castshadows--example": {
+      "chapter": "reference-l",
+      "title": "Example"
+    },
+    "cls-light-castshadows--see-also": {
+      "chapter": "reference-l",
+      "title": "See also"
+    },
+    "ref-lightcolor": {
+      "chapter": "reference-l",
+      "title": "LightColor"
+    },
+    "ref-lightcolor--parameters": {
+      "chapter": "reference-l",
+      "title": "Parameters"
+    },
+    "ref-lightcolor--errors": {
+      "chapter": "reference-l",
+      "title": "Errors"
+    },
+    "ref-lightcolor--remarks": {
+      "chapter": "reference-l",
+      "title": "Remarks"
+    },
+    "ref-lightcolor--example": {
+      "chapter": "reference-l",
+      "title": "Example"
+    },
+    "ref-lightcolor--see-also": {
+      "chapter": "reference-l",
+      "title": "See also"
+    },
+    "ref-lightcone": {
+      "chapter": "reference-l",
+      "title": "LightCone"
+    },
+    "ref-lightcone--parameters": {
+      "chapter": "reference-l",
+      "title": "Parameters"
+    },
+    "ref-lightcone--errors": {
+      "chapter": "reference-l",
+      "title": "Errors"
+    },
+    "ref-lightcone--remarks": {
+      "chapter": "reference-l",
+      "title": "Remarks"
+    },
+    "ref-lightcone--example": {
+      "chapter": "reference-l",
+      "title": "Example"
+    },
+    "ref-lightcone--see-also": {
+      "chapter": "reference-l",
+      "title": "See also"
+    },
+    "ref-lightrange": {
+      "chapter": "reference-l",
+      "title": "LightRange"
+    },
+    "ref-lightrange--parameters": {
+      "chapter": "reference-l",
+      "title": "Parameters"
+    },
+    "ref-lightrange--errors": {
+      "chapter": "reference-l",
+      "title": "Errors"
+    },
+    "ref-lightrange--remarks": {
+      "chapter": "reference-l",
+      "title": "Remarks"
+    },
+    "ref-lightrange--example": {
+      "chapter": "reference-l",
+      "title": "Example"
+    },
+    "ref-lightrange--see-also": {
+      "chapter": "reference-l",
+      "title": "See also"
+    },
+    "ref-lightshadow": {
+      "chapter": "reference-l",
+      "title": "LightShadow"
+    },
+    "ref-lightshadow--parameters": {
+      "chapter": "reference-l",
+      "title": "Parameters"
+    },
+    "ref-lightshadow--errors": {
+      "chapter": "reference-l",
+      "title": "Errors"
+    },
+    "ref-lightshadow--remarks": {
+      "chapter": "reference-l",
+      "title": "Remarks"
+    },
+    "ref-lightshadow--example": {
+      "chapter": "reference-l",
+      "title": "Example"
+    },
+    "ref-lightshadow--see-also": {
+      "chapter": "reference-l",
+      "title": "See also"
+    },
     "ref-line": {
       "chapter": "reference-l",
       "title": "Line"
@@ -8889,6 +9201,34 @@
       "chapter": "reference-l",
       "title": "See also"
     },
+    "ref-loadmesh": {
+      "chapter": "reference-l",
+      "title": "LoadMesh"
+    },
+    "ref-loadmesh--parameters": {
+      "chapter": "reference-l",
+      "title": "Parameters"
+    },
+    "ref-loadmesh--returns": {
+      "chapter": "reference-l",
+      "title": "Returns"
+    },
+    "ref-loadmesh--errors": {
+      "chapter": "reference-l",
+      "title": "Errors"
+    },
+    "ref-loadmesh--remarks": {
+      "chapter": "reference-l",
+      "title": "Remarks"
+    },
+    "ref-loadmesh--example": {
+      "chapter": "reference-l",
+      "title": "Example"
+    },
+    "ref-loadmesh--see-also": {
+      "chapter": "reference-l",
+      "title": "See also"
+    },
     "ref-loadsound": {
       "chapter": "reference-l",
       "title": "LoadSound"
@@ -8914,6 +9254,34 @@
       "title": "Example"
     },
     "ref-loadsound--see-also": {
+      "chapter": "reference-l",
+      "title": "See also"
+    },
+    "ref-loadtexture": {
+      "chapter": "reference-l",
+      "title": "LoadTexture"
+    },
+    "ref-loadtexture--parameters": {
+      "chapter": "reference-l",
+      "title": "Parameters"
+    },
+    "ref-loadtexture--returns": {
+      "chapter": "reference-l",
+      "title": "Returns"
+    },
+    "ref-loadtexture--errors": {
+      "chapter": "reference-l",
+      "title": "Errors"
+    },
+    "ref-loadtexture--remarks": {
+      "chapter": "reference-l",
+      "title": "Remarks"
+    },
+    "ref-loadtexture--example": {
+      "chapter": "reference-l",
+      "title": "Example"
+    },
+    "ref-loadtexture--see-also": {
       "chapter": "reference-l",
       "title": "See also"
     },
@@ -9010,6 +9378,30 @@
       "title": "Example"
     },
     "ref-long--see-also": {
+      "chapter": "reference-l",
+      "title": "See also"
+    },
+    "ref-lookat": {
+      "chapter": "reference-l",
+      "title": "LookAt"
+    },
+    "ref-lookat--parameters": {
+      "chapter": "reference-l",
+      "title": "Parameters"
+    },
+    "ref-lookat--errors": {
+      "chapter": "reference-l",
+      "title": "Errors"
+    },
+    "ref-lookat--remarks": {
+      "chapter": "reference-l",
+      "title": "Remarks"
+    },
+    "ref-lookat--example": {
+      "chapter": "reference-l",
+      "title": "Example"
+    },
+    "ref-lookat--see-also": {
       "chapter": "reference-l",
       "title": "See also"
     },
@@ -9321,6 +9713,110 @@
       "chapter": "reference-m",
       "title": "See also"
     },
+    "cls-material": {
+      "chapter": "reference-m",
+      "title": "Material"
+    },
+    "cls-material--remarks": {
+      "chapter": "reference-m",
+      "title": "Remarks"
+    },
+    "cls-material--example": {
+      "chapter": "reference-m",
+      "title": "Example"
+    },
+    "cls-material--see-also": {
+      "chapter": "reference-m",
+      "title": "See also"
+    },
+    "cls-material-new": {
+      "chapter": "reference-m",
+      "title": "Material.New"
+    },
+    "cls-material-new--returns": {
+      "chapter": "reference-m",
+      "title": "Returns"
+    },
+    "cls-material-new--see-also": {
+      "chapter": "reference-m",
+      "title": "See also"
+    },
+    "cls-material-color": {
+      "chapter": "reference-m",
+      "title": "Material.Color"
+    },
+    "cls-material-color--see-also": {
+      "chapter": "reference-m",
+      "title": "See also"
+    },
+    "cls-material-metalness": {
+      "chapter": "reference-m",
+      "title": "Material.Metalness"
+    },
+    "cls-material-metalness--see-also": {
+      "chapter": "reference-m",
+      "title": "See also"
+    },
+    "cls-material-roughness": {
+      "chapter": "reference-m",
+      "title": "Material.Roughness"
+    },
+    "cls-material-roughness--see-also": {
+      "chapter": "reference-m",
+      "title": "See also"
+    },
+    "cls-material-emissive": {
+      "chapter": "reference-m",
+      "title": "Material.Emissive"
+    },
+    "cls-material-emissive--see-also": {
+      "chapter": "reference-m",
+      "title": "See also"
+    },
+    "cls-material-glow": {
+      "chapter": "reference-m",
+      "title": "Material.Glow"
+    },
+    "cls-material-glow--see-also": {
+      "chapter": "reference-m",
+      "title": "See also"
+    },
+    "cls-material-alpha": {
+      "chapter": "reference-m",
+      "title": "Material.Alpha"
+    },
+    "cls-material-alpha--see-also": {
+      "chapter": "reference-m",
+      "title": "See also"
+    },
+    "cls-material-map": {
+      "chapter": "reference-m",
+      "title": "Material.Map"
+    },
+    "cls-material-map--see-also": {
+      "chapter": "reference-m",
+      "title": "See also"
+    },
+    "cls-material-applyto": {
+      "chapter": "reference-m",
+      "title": "Material.ApplyTo"
+    },
+    "cls-material-applyto--parameters": {
+      "chapter": "reference-m",
+      "title": "Parameters"
+    },
+    "cls-material-applyto--errors": {
+      "chapter": "reference-m",
+      "title": "Errors"
+    },
+    "cls-material-applyto--example": {
+      "chapter": "reference-m",
+      "title": "Example"
+    },
+    "cls-material-applyto--see-also": {
+      "chapter": "reference-m",
+      "title": "See also"
+    },
     "ref-max": {
       "chapter": "reference-m",
       "title": "Max"
@@ -9362,6 +9858,194 @@
       "title": "Example"
     },
     "ref-me--see-also": {
+      "chapter": "reference-m",
+      "title": "See also"
+    },
+    "cls-mesh": {
+      "chapter": "reference-m",
+      "title": "Mesh"
+    },
+    "cls-mesh--remarks": {
+      "chapter": "reference-m",
+      "title": "Remarks"
+    },
+    "cls-mesh--example": {
+      "chapter": "reference-m",
+      "title": "Example"
+    },
+    "cls-mesh--see-also": {
+      "chapter": "reference-m",
+      "title": "See also"
+    },
+    "cls-mesh-new": {
+      "chapter": "reference-m",
+      "title": "Mesh.New"
+    },
+    "cls-mesh-new--parameters": {
+      "chapter": "reference-m",
+      "title": "Parameters"
+    },
+    "cls-mesh-new--returns": {
+      "chapter": "reference-m",
+      "title": "Returns"
+    },
+    "cls-mesh-new--see-also": {
+      "chapter": "reference-m",
+      "title": "See also"
+    },
+    "cls-mesh-cube": {
+      "chapter": "reference-m",
+      "title": "Mesh.Cube"
+    },
+    "cls-mesh-cube--see-also": {
+      "chapter": "reference-m",
+      "title": "See also"
+    },
+    "cls-mesh-sphere": {
+      "chapter": "reference-m",
+      "title": "Mesh.Sphere"
+    },
+    "cls-mesh-sphere--parameters": {
+      "chapter": "reference-m",
+      "title": "Parameters"
+    },
+    "cls-mesh-sphere--see-also": {
+      "chapter": "reference-m",
+      "title": "See also"
+    },
+    "cls-mesh-cylinder": {
+      "chapter": "reference-m",
+      "title": "Mesh.Cylinder"
+    },
+    "cls-mesh-cylinder--parameters": {
+      "chapter": "reference-m",
+      "title": "Parameters"
+    },
+    "cls-mesh-cylinder--see-also": {
+      "chapter": "reference-m",
+      "title": "See also"
+    },
+    "cls-mesh-cone": {
+      "chapter": "reference-m",
+      "title": "Mesh.Cone"
+    },
+    "cls-mesh-cone--parameters": {
+      "chapter": "reference-m",
+      "title": "Parameters"
+    },
+    "cls-mesh-cone--see-also": {
+      "chapter": "reference-m",
+      "title": "See also"
+    },
+    "cls-mesh-plane": {
+      "chapter": "reference-m",
+      "title": "Mesh.Plane"
+    },
+    "cls-mesh-plane--parameters": {
+      "chapter": "reference-m",
+      "title": "Parameters"
+    },
+    "cls-mesh-plane--see-also": {
+      "chapter": "reference-m",
+      "title": "See also"
+    },
+    "cls-mesh-torus": {
+      "chapter": "reference-m",
+      "title": "Mesh.Torus"
+    },
+    "cls-mesh-torus--parameters": {
+      "chapter": "reference-m",
+      "title": "Parameters"
+    },
+    "cls-mesh-torus--see-also": {
+      "chapter": "reference-m",
+      "title": "See also"
+    },
+    "cls-mesh-load": {
+      "chapter": "reference-m",
+      "title": "Mesh.Load"
+    },
+    "cls-mesh-load--parameters": {
+      "chapter": "reference-m",
+      "title": "Parameters"
+    },
+    "cls-mesh-load--errors": {
+      "chapter": "reference-m",
+      "title": "Errors"
+    },
+    "cls-mesh-load--example": {
+      "chapter": "reference-m",
+      "title": "Example"
+    },
+    "cls-mesh-load--see-also": {
+      "chapter": "reference-m",
+      "title": "See also"
+    },
+    "cls-mesh-build": {
+      "chapter": "reference-m",
+      "title": "Mesh.Build"
+    },
+    "cls-mesh-build--see-also": {
+      "chapter": "reference-m",
+      "title": "See also"
+    },
+    "cls-mesh-vertex": {
+      "chapter": "reference-m",
+      "title": "Mesh.Vertex"
+    },
+    "cls-mesh-vertex--parameters": {
+      "chapter": "reference-m",
+      "title": "Parameters"
+    },
+    "cls-mesh-vertex--returns": {
+      "chapter": "reference-m",
+      "title": "Returns"
+    },
+    "cls-mesh-vertex--see-also": {
+      "chapter": "reference-m",
+      "title": "See also"
+    },
+    "cls-mesh-triangle": {
+      "chapter": "reference-m",
+      "title": "Mesh.Triangle"
+    },
+    "cls-mesh-triangle--parameters": {
+      "chapter": "reference-m",
+      "title": "Parameters"
+    },
+    "cls-mesh-triangle--see-also": {
+      "chapter": "reference-m",
+      "title": "See also"
+    },
+    "cls-mesh-copy": {
+      "chapter": "reference-m",
+      "title": "Mesh.Copy"
+    },
+    "cls-mesh-copy--returns": {
+      "chapter": "reference-m",
+      "title": "Returns"
+    },
+    "cls-mesh-copy--remarks": {
+      "chapter": "reference-m",
+      "title": "Remarks"
+    },
+    "cls-mesh-copy--see-also": {
+      "chapter": "reference-m",
+      "title": "See also"
+    },
+    "cls-mesh-play": {
+      "chapter": "reference-m",
+      "title": "Mesh.Play"
+    },
+    "cls-mesh-play--parameters": {
+      "chapter": "reference-m",
+      "title": "Parameters"
+    },
+    "cls-mesh-play--example": {
+      "chapter": "reference-m",
+      "title": "Example"
+    },
+    "cls-mesh-play--see-also": {
       "chapter": "reference-m",
       "title": "See also"
     },
@@ -9614,6 +10298,30 @@
       "title": "Example"
     },
     "ref-mousez--see-also": {
+      "chapter": "reference-m",
+      "title": "See also"
+    },
+    "ref-moveentity": {
+      "chapter": "reference-m",
+      "title": "MoveEntity"
+    },
+    "ref-moveentity--parameters": {
+      "chapter": "reference-m",
+      "title": "Parameters"
+    },
+    "ref-moveentity--errors": {
+      "chapter": "reference-m",
+      "title": "Errors"
+    },
+    "ref-moveentity--remarks": {
+      "chapter": "reference-m",
+      "title": "Remarks"
+    },
+    "ref-moveentity--example": {
+      "chapter": "reference-m",
+      "title": "Example"
+    },
+    "ref-moveentity--see-also": {
       "chapter": "reference-m",
       "title": "See also"
     },
@@ -15417,17 +16125,21 @@
     "exp": "ref-exp",
     "false": "ref-false",
     "finally": "ref-finally",
+    "findchild": "ref-findchild",
     "fix": "ref-fix",
     "fixedstep": "ref-fixedstep",
     "flip": "ref-flip",
     "for": "ref-for",
+    "freeentity": "ref-freeentity",
     "freefile": "ref-freefile",
     "freeimage": "ref-freeimage",
     "freesound": "ref-freesound",
+    "freetexture": "ref-freetexture",
     "function": "ref-function",
     "getpixel": "ref-getpixel",
     "gosub": "ref-gosub",
     "goto": "ref-goto",
+    "hideentity": "ref-hideentity",
     "if": "ref-if",
     "imageheight": "ref-imageheight",
     "imagewidth": "ref-imagewidth",
@@ -15540,6 +16252,16 @@
     "len": "ref-len",
     "let": "ref-let",
     "lf": "ref-lf",
+    "light": "cls-light",
+    "light.castshadows": "cls-light-castshadows",
+    "light.cone": "cls-light-cone",
+    "light.new": "cls-light-new",
+    "light.reach": "cls-light-reach",
+    "light.tint": "cls-light-tint",
+    "lightcolor": "ref-lightcolor",
+    "lightcone": "ref-lightcone",
+    "lightrange": "ref-lightrange",
+    "lightshadow": "ref-lightshadow",
     "line": "ref-line",
     "line input": "ref-lineinput",
     "lineinput": "ref-lineinput",
@@ -15560,11 +16282,14 @@
     "list.toarray": "cls-list-toarray",
     "loaddata": "ref-loaddata",
     "loadimage": "ref-loadimage",
+    "loadmesh": "ref-loadmesh",
     "loadsound": "ref-loadsound",
+    "loadtexture": "ref-loadtexture",
     "locate": "ref-locate",
     "lof": "ref-lof",
     "log": "ref-log",
     "long": "ref-long",
+    "lookat": "ref-lookat",
     "loop": "ref-loop",
     "ltrim": "ref-ltrim",
     "ltrim$": "ref-ltrim",
@@ -15578,8 +16303,32 @@
     "map.new": "cls-map-new",
     "map.remove": "cls-map-remove",
     "map.values": "cls-map-values",
+    "material": "cls-material",
+    "material.alpha": "cls-material-alpha",
+    "material.applyto": "cls-material-applyto",
+    "material.color": "cls-material-color",
+    "material.emissive": "cls-material-emissive",
+    "material.glow": "cls-material-glow",
+    "material.map": "cls-material-map",
+    "material.metalness": "cls-material-metalness",
+    "material.new": "cls-material-new",
+    "material.roughness": "cls-material-roughness",
     "max": "ref-max",
     "me": "ref-me",
+    "mesh": "cls-mesh",
+    "mesh.build": "cls-mesh-build",
+    "mesh.cone": "cls-mesh-cone",
+    "mesh.copy": "cls-mesh-copy",
+    "mesh.cube": "cls-mesh-cube",
+    "mesh.cylinder": "cls-mesh-cylinder",
+    "mesh.load": "cls-mesh-load",
+    "mesh.new": "cls-mesh-new",
+    "mesh.plane": "cls-mesh-plane",
+    "mesh.play": "cls-mesh-play",
+    "mesh.sphere": "cls-mesh-sphere",
+    "mesh.torus": "cls-mesh-torus",
+    "mesh.triangle": "cls-mesh-triangle",
+    "mesh.vertex": "cls-mesh-vertex",
     "mid": "ref-mid",
     "mid$": "ref-mid",
     "millisecs": "ref-millisecs",
@@ -15590,6 +16339,7 @@
     "mousex": "ref-mousex",
     "mousey": "ref-mousey",
     "mousez": "ref-mousez",
+    "moveentity": "ref-moveentity",
     "mybase": "ref-mybase",
     "new": "ref-new",
     "next": "ref-next",

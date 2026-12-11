@@ -8746,6 +8746,14 @@
       "words": "clauses zero more handle errors must in case such as putting back setting changed needs at least one without both it is compile wb1013 be wb1031 would leave are wb2404 no handles first then continues to next outside ends program jumps have all use this form for cleanup happen while itself further qbasic statement work visual basic net throw"
     },
     {
+      "id": "ref-findchild",
+      "chapter": "reference-f",
+      "kind": "ref",
+      "title": "FindChild",
+      "text": "Returns the handle of the named node below an entity, or of an empty child when no node has that name; never 0. entity — the handle of an entity, usually a model from LoadMesh. name — the name of the node, a String. Upper and lower case do not matter. An Integer handle. It is never 0. Runtime error…",
+      "words": "rt5 illegal function call does exist rt7 out memory new needed 50 000 entities are live file names its parts such as wheel door also found in form three js stores spaces become _ characters left makes can be moved other attached to so program mark point on any same give again while lives moves with move turn hide colour change part alone freeentity removes cannot have body copyentity gives top level interpreter mode read files they always make entityparent 3d look"
+    },
+    {
       "id": "ref-fix",
       "chapter": "reference-f",
       "kind": "ref",
@@ -8778,6 +8786,14 @@
       "words": "first value limit converted to type step amount added after pass 1 when omitted may negative single double fractional item without name is not yet becomes new which exists only inside source any rank literal such 2 3 list class integer count default property compile error wb2115 wb1015 differs from wb2129 gets walk wb1027 starts line if option checked overflows its raises runtime 6 overflow are evaluated changing used in does change tested 0 more while at most least whose already past zero times ends on own holds failed test exit keeps current whatever so assigning body changes passes follow never moves forever unless leaves innermost continue goes walks arrays storage order row by reads qbasic s j i closes two loops wasbas needs one per visual basic net can 10 dim accept chapter 7 repeating things do"
     },
     {
+      "id": "ref-freeentity",
+      "chapter": "reference-f",
+      "kind": "ref",
+      "title": "FreeEntity",
+      "text": "Frees an entity with everything below it, its body and its looping sounds. entity — the handle of an entity. Runtime error rt5 (Illegal function call) when the entity does not exist. The handles of the entity and of every entity below it become invalid, and using one raises runtime error rt5. Handl…",
+      "words": "are reused next gets a new number bodies freed entities leave physics world their from emitsound stop shot play to end textures images stay freetexture freeimage free them clearworld whole at once take out sight for while use hideentity which keeps removebody 3d scenes"
+    },
+    {
       "id": "ref-freefile",
       "chapter": "reference-f",
       "kind": "ref",
@@ -8800,6 +8816,14 @@
       "title": "FreeSound",
       "text": "Stops every voice of a sound and frees it. Its handle becomes invalid. snd — a handle that LoadSound returned. Runtime error 5 (Illegal function call) when snd is not the handle of a live sound: 0, a number that was never returned, or a sound that is already freed. Freeing a sound that is playing s…",
       "words": "at once tones queued with beep are loaded sounds need no free effects program longer needs for example level own ends file assets splash wav in project so handbook does run which why waits second before freeimage playsound stopsound"
+    },
+    {
+      "id": "ref-freetexture",
+      "chapter": "reference-f",
+      "kind": "ref",
+      "title": "FreeTexture",
+      "text": "Frees a texture. Its handle becomes invalid. texture — the handle of a texture from LoadTexture or CreateTexture. Runtime error rt5 (Illegal function call) when texture is not a live texture. The texture leaves every slot of every entity that showed it. Texture handles are not reused. Freeing makes…",
+      "words": "room under limit 1 024 textures image was made stays freeimage entitytexture 3d look"
     },
     {
       "id": "ref-function",
@@ -8840,6 +8864,22 @@
       "title": "GoTo",
       "text": "Statement Continues the program at a label. A label is a name followed by a colon at the start of a line, such as Again:, or a line number at the start of a line, such as 20 Print \"done\". label — the name or the line number of the label. The name is not case-sensitive. Compile error WB2007 when no…",
       "words": "that stands in procedure top level code where another does count wb2008 defined twice same wb2403 jumps into out try catch finally block belongs to one can jump forward backward inside part follows an unconditional cannot be reached until next compiler reports it with warning wb3002 restore also takes which marks place data lines see loops and select say things more clearly use for programs are built around keep new loop sub job gosub do control flow"
+    },
+    {
+      "id": "reference-h",
+      "chapter": "reference-h",
+      "kind": "chapter",
+      "title": "HideEntity",
+      "text": "The builtin HideEntity, with its form, rules and examples.",
+      "words": ""
+    },
+    {
+      "id": "ref-hideentity",
+      "chapter": "reference-h",
+      "kind": "ref",
+      "title": "HideEntity",
+      "text": "Hides an entity and everything below it. A hidden entity is not drawn, and CameraPick does not hit it. entity — the handle of an entity. Runtime error rt5 (Illegal function call) when the entity does not exist. ShowEntity shows the entity again. The handle stays valid all the time. Hiding stops onl…",
+      "words": "only drawing body still moves collides sound from emitsound plays transform builtins work light gives no particles emitter are children stay even one them interpreter node model mode record visibility entityalpha freeentity 3d scenes"
     },
     {
       "id": "reference-i",
@@ -9046,7 +9086,7 @@
       "chapter": "reference-l",
       "kind": "chapter",
       "title": "LBound to LTrim",
-      "text": "The keywords, builtins and the List class from LBound to LTrim, with their forms, rules and examples.",
+      "text": "The keywords, builtins and the classes Light and List from LBound to LTrim, with their forms, rules and examples.",
       "words": ""
     },
     {
@@ -9096,6 +9136,86 @@
       "title": "LF",
       "text": "The line feed character, Chr(10). Put it into a string to start a new line inside the text. LF is one character long. CRLF is a carriage return followed by a line feed, and QUOTE is a double quote. Print ends its line on its own. Use LF only to make a line break in the middle of a string. CRLF · QU…",
       "words": "tab strings"
+    },
+    {
+      "id": "cls-light",
+      "chapter": "reference-l",
+      "kind": "cls",
+      "title": "Light",
+      "text": "Class A Light holds the handle of a light entity. It inherits every member of Entity, so Position, Rotate and Face place and aim the light. It adds the light members below, and each of them calls one builtin. Light is part of the prelude, so a program uses it without an Import. Member Builtin New C…",
+      "words": "createlight tint lightcolor reach lightrange cone lightcone castshadows lightshadow with true kind passes through variable compiler does not check wrong raises runtime error rt5 when runs compile wb2501 only turns shadows on false off directional spot lights shine along their z axis like s front camera3d 3d scenes"
+    },
+    {
+      "id": "cls-light-new",
+      "chapter": "reference-l",
+      "kind": "cls",
+      "title": "Light.New",
+      "text": "The constructor. It creates a light with CreateLight. kind — \"ambient\", \"hemisphere\", \"directional\", \"point\" or \"spot\", in any case. color — the colour, an Integer that defaults to white (&HFFFFFF). intensity — a Double of 0 or more. The default -1 takes the value of the kind. The new Light. Runtim…",
+      "words": "runtime error rt5 illegal function call when is unknown below and not"
+    },
+    {
+      "id": "cls-light-tint",
+      "chapter": "reference-l",
+      "kind": "cls",
+      "title": "Light.Tint",
+      "text": "Sets the colour and the strength of the light, with LightColor. color — the colour of the light. intensity — the strength, a Double of 0 or more. ground — the lower colour of a hemisphere light, an Integer that defaults to 0 (black). Other kinds ignore it. Light · LightColor",
+      "words": ""
+    },
+    {
+      "id": "cls-light-reach",
+      "chapter": "reference-l",
+      "kind": "cls",
+      "title": "Light.Reach",
+      "text": "Sets how far a point or spot light reaches, with LightRange. distance — the reach in metres, a Double of 0 or more. 0 means without limit. Runtime error rt5 (Illegal function call) when the light is not a point or spot light, or distance is below 0. Light · LightRange",
+      "words": ""
+    },
+    {
+      "id": "cls-light-cone",
+      "chapter": "reference-l",
+      "kind": "cls",
+      "title": "Light.Cone",
+      "text": "Sets the cone of a spot light, with LightCone. angle — the angle between the centre and the edge of the cone, in degrees above 0 and up to 90. penumbra — the soft part of the edge, a Double from 0 to 1 that defaults to 0.2. Runtime error rt5 (Illegal function call) when the light is not a spot ligh…",
+      "words": "or value out range"
+    },
+    {
+      "id": "cls-light-castshadows",
+      "chapter": "reference-l",
+      "kind": "cls",
+      "title": "Light.CastShadows",
+      "text": "Turns the shadows of the light on, with LightShadow. size — the size of the shadow map in pixels, a power of two from 256 to 4096 that defaults to 1024. range — the distance in metres that the shadows cover, a Double that defaults to 20. Runtime error rt5 (Illegal function call) when the light is a…",
+      "words": "ambient or hemisphere not allowed appear only while worldshadows"
+    },
+    {
+      "id": "ref-lightcolor",
+      "chapter": "reference-l",
+      "kind": "ref",
+      "title": "LightColor",
+      "text": "Sets the colour and the strength of a light. For a hemisphere light it also sets the ground colour. light — the handle of a light. color — the colour of the light, for example from RGB. intensity — the strength, a Double of 0 or more. 0 turns the light off without hiding it. ground — the lower colo…",
+      "words": "an integer that defaults to black other kinds ignore runtime error rt5 illegal function call when is not live below unlike createlight has no default give every time ambient lights everything evenly keep them low about 2 1 so shapes their shading interpreter node model mode check values but settings tint lightrange 3d scenes"
+    },
+    {
+      "id": "ref-lightcone",
+      "chapter": "reference-l",
+      "kind": "ref",
+      "title": "LightCone",
+      "text": "Sets the cone of a spot light: how wide it is and how soft its edge is. light — the handle of a spot light. angle — the angle between the centre and the edge of the cone, in degrees above 0 and up to 90. penumbra — the share of the cone that fades softly, a Double from 0 to 1 that defaults to 0.2.…",
+      "words": "gives hard all way runtime error rt5 illegal function call when not live or outside new has an 30 points along s z axis aim with rotateentity lookat pointentity interpreter node model mode check values only createlight lightrange 3d scenes"
+    },
+    {
+      "id": "ref-lightrange",
+      "chapter": "reference-l",
+      "kind": "ref",
+      "title": "LightRange",
+      "text": "Sets how far a point or spot light reaches. Beyond that distance the light is gone. light — the handle of a point or spot light. distance — the reach in metres, a Double of 0 or more. 0, the default, means without limit. Runtime error rt5 (Illegal function call) when light is not a live point or sp…",
+      "words": "below and lights grow weaker with square anyway range they also fade smoothly to nothing at so torch its own room only shadows separate lightshadow it interpreter node model mode check values createlight 3d scenes"
+    },
+    {
+      "id": "ref-lightshadow",
+      "chapter": "reference-l",
+      "kind": "ref",
+      "title": "LightShadow",
+      "text": "Turns the shadows of a directional, point or spot light on or off. light — the handle of a directional, point or spot light. on — a Boolean: True turns the shadows on. size — the size of the shadow map in pixels, an Integer that is a power of two from 256 to 4096. The default is 1024. range — the d…",
+      "words": "distance metres cover double defaults 20 0 less uses runtime error rt5 illegal function call when not live ambient hemisphere appear only while worldshadows every mesh casts and receives unless entityshadow says otherwise works out its box around position each side 4 front behind place it above middle area needs lights cast up away s costs about six times as much larger gives sharper more memory time covers ground but blurs interpreter node model mode check values castshadows 3d look"
     },
     {
       "id": "ref-line",
@@ -9250,12 +9370,28 @@
       "words": "drawimage or drawsprite free freeimage when you no longer need runtime error 52 bad number does not part starts dot ends space 53 found missing picture that can be decoded 7 out memory already holds 1024 images handbook s examples read files pictures make their own createimage once load before frame loop in every are described gives"
     },
     {
+      "id": "ref-loadmesh",
+      "chapter": "reference-l",
+      "kind": "ref",
+      "title": "LoadMesh",
+      "text": "Loads a 3D model from the assets folder of the project and returns the handle of the whole model. The program waits until the file is loaded. path — the path of the file. It must start with assets/ and end in one of these formats: .glb, and .gltf when the file holds all its data inside it; .obj, wi…",
+      "words": "without mtl material stl binary or text an integer new top level entity compile error wb6006 string literal another extension runtime rt52 bad name number does not part starts dot ends space variable has rt53 found missing cannot be decoded rt73 advanced feature unavailable needs draco ktx2 compression that wasbas lacks refers to other files meshopt works rt7 out memory 50 000 entities are live parts hang below findchild reaches by animate plays s clips each makes separate copyentity cheaper copies share geometry many face z turn such yaw 180 degrees so front faces like every look builtins as entitycolor change mesh takes body addbody browser usable raises rt5 there gallery example opened read only workspace runs preview loadsound find none stop 53 interpreter node mode check exists then make empty handbook checker no asset load stops"
+    },
+    {
       "id": "ref-loadsound",
       "chapter": "reference-l",
       "kind": "ref",
       "title": "LoadSound",
       "text": "Loads a sound file from the assets folder of the project and returns its handle. The program waits until the file is loaded. path — the path of the file. It must start with assets/, and it may name a subfolder, such as assets/sounds/hit.wav. An Integer: the handle of the sound. Play it with PlaySou…",
       "words": "playsound stop stopsound free freesound when you no longer need runtime error 52 bad or number does not part starts dot ends space 53 found missing cannot be decoded once load before game loop there tones beep system described in"
+    },
+    {
+      "id": "ref-loadtexture",
+      "chapter": "reference-l",
+      "kind": "ref",
+      "title": "LoadTexture",
+      "text": "Loads a picture file from the assets folder of the project as a texture and returns its handle. The program waits until the file is loaded. path — the path of the file. It must start with assets/, and it may name a subfolder, such as assets/textures/wood.png. An Integer texture handle. Texture hand…",
+      "words": "handles have their own count separate entity starting at 1 runtime error rt52 bad or number when does not part starts dot ends space rt53 found missing cannot be decoded wider taller than 4096 pixels rt7 out memory 024 are live reads files that loadimage row 0 top more half transparent cut surface load once before frame loop entitytexture puts on entities texturerepeat tiles interpreter node model mode check exists then return handbook s checker has no asset so every stops 53 there createtexture freetexture 3d look"
     },
     {
       "id": "ref-locate",
@@ -9290,6 +9426,14 @@
       "words": "literal that does not fit so dim big 3000000000 needs no other form operation mixes and uses clng converts value rounds half even outside range of double types"
     },
     {
+      "id": "ref-lookat",
+      "chapter": "reference-l",
+      "kind": "ref",
+      "title": "LookAt",
+      "text": "Turns an entity so that its front (-Z) faces the world point x, y, z. entity — the handle of an entity. x, y, z — the world point in metres, Double values. Runtime error rt5 (Illegal function call) when the entity does not exist. It works for every kind of entity: cameras, lights, meshes and models…",
+      "words": "alike stays upright without roll is coordinates also with a parent once to follow moving target frame pointentity aims at another straight up or down direction yaw defined view use rotateentity pitch 90 interpreter node model mode compute rotation exactly as browser entitypitch 3d scenes"
+    },
+    {
       "id": "ref-loop",
       "chapter": "reference-l",
       "kind": "ref",
@@ -9310,7 +9454,7 @@
       "chapter": "reference-m",
       "kind": "chapter",
       "title": "Map to MyBase",
-      "text": "The Map class and the builtins and keywords from Max to MyBase, with their forms, rules and examples.",
+      "text": "The classes Map, Material and Mesh and the builtins and keywords from Max to MyBase, with their forms, rules and examples.",
       "words": ""
     },
     {
@@ -9394,6 +9538,86 @@
       "words": "lists can be read together"
     },
     {
+      "id": "cls-material",
+      "chapter": "reference-m",
+      "kind": "cls",
+      "title": "Material",
+      "text": "Class A Material collects the look of a surface in one object, so the same look can go onto many entities. Set its fields, then call ApplyTo for each entity. Material is part of the prelude, so a program uses it without an Import. Field Default Set by ApplyTo with Color &HFFFFFF (white) EntityColor…",
+      "words": "metalness 0 entitypbr roughness 5 emissive no glow entityemissive 1 as intensity alpha entityalpha map nothing entitytexture slot plain data changing later changes until runs again sets every value also undoes earlier settings takes colour texture off values are checked when calls builtins wrong such 2 raises runtime error rt5 there keeps own copy applying to never another mesh 3d"
+    },
+    {
+      "id": "cls-material-new",
+      "chapter": "reference-m",
+      "kind": "cls",
+      "title": "Material.New",
+      "text": "The constructor. It creates a material with the defaults of the table above. It takes no arguments. A new Material. Material · Material.ApplyTo",
+      "words": ""
+    },
+    {
+      "id": "cls-material-color",
+      "chapter": "reference-m",
+      "kind": "cls",
+      "title": "Material.Color",
+      "text": "A field: the colour of the surface, an Integer such as the result of RGB. The default is white. EntityColor · Material",
+      "words": ""
+    },
+    {
+      "id": "cls-material-metalness",
+      "chapter": "reference-m",
+      "kind": "cls",
+      "title": "Material.Metalness",
+      "text": "A field: how metallic the surface is, a Double from 0 to 1. The default is 0. EntityPBR · Material.Roughness",
+      "words": ""
+    },
+    {
+      "id": "cls-material-roughness",
+      "chapter": "reference-m",
+      "kind": "cls",
+      "title": "Material.Roughness",
+      "text": "A field: how rough the surface is, a Double from 0 (mirror) to 1 (matt). The default is 0.5. EntityPBR · Material.Metalness",
+      "words": ""
+    },
+    {
+      "id": "cls-material-emissive",
+      "chapter": "reference-m",
+      "kind": "cls",
+      "title": "Material.Emissive",
+      "text": "A field: the glow colour, an Integer. The default 0 (black) means no glow. EntityEmissive · Material.Glow",
+      "words": ""
+    },
+    {
+      "id": "cls-material-glow",
+      "chapter": "reference-m",
+      "kind": "cls",
+      "title": "Material.Glow",
+      "text": "A field: the intensity of the glow, a Double of 0 or more. The default is 1. It matters only when Emissive is not black. EntityEmissive · WorldBloom",
+      "words": ""
+    },
+    {
+      "id": "cls-material-alpha",
+      "chapter": "reference-m",
+      "kind": "cls",
+      "title": "Material.Alpha",
+      "text": "A field: the opacity, a Double from 0 (invisible) to 1 (solid). The default is 1. EntityAlpha · Material",
+      "words": ""
+    },
+    {
+      "id": "cls-material-map",
+      "chapter": "reference-m",
+      "kind": "cls",
+      "title": "Material.Map",
+      "text": "A field: the Texture for the colour slot, or Nothing for no texture. The default is Nothing. EntityTexture · Texture",
+      "words": ""
+    },
+    {
+      "id": "cls-material-applyto",
+      "chapter": "reference-m",
+      "kind": "cls",
+      "title": "Material.ApplyTo",
+      "text": "Gives an entity, and every mesh below it, the look of the material. It calls EntityColor, EntityPBR, EntityEmissive, EntityAlpha and EntityTexture in this order. e — an Entity, or an object of a class that inherits from it, such as a Mesh. Nothing raises runtime error rt91 (Object variable not set)…",
+      "words": "rt5 illegal function call when field is out range map texture was freed"
+    },
+    {
       "id": "ref-max",
       "chapter": "reference-m",
       "kind": "ref",
@@ -9408,6 +9632,118 @@
       "title": "Me",
       "text": "Keyword Inside a method, a property or a constructor of a class or TYPE, Me is the object that the member was called on. Me.name reads or writes a member of the current object. Use it when a parameter or a local variable has the same name as a field, so that the field is the one you mean. Names are…",
       "words": "not case sensitive count and always means reference to copy returning lets caller chain calls then holds exists only an instance used outside for example in shared procedure compile error wb2209 qbasic no classes visual basic net with meaning this entry mybase nothing"
+    },
+    {
+      "id": "cls-mesh",
+      "chapter": "reference-m",
+      "kind": "cls",
+      "title": "Mesh",
+      "text": "Class A Mesh holds the handle of an entity with a shape: a primitive, a built mesh or a loaded model. It inherits every member of Entity. Its shared functions create the shapes, and its other members build, copy and animate them. Mesh is part of the prelude, so a program uses it without an Import.…",
+      "words": "builtin cube sphere cylinder cone plane torus createcube createsphere createcylinder createcone createplane createtorus load loadmesh createmesh vertex triangle addvertex addtriangle copyentity play are called on name as in 32 each returns new path passes through variable compiler does not check extension unsupported one raises runtime error rt52 instead compile wb6006 raise errors their builtins material 3d scenes"
+    },
+    {
+      "id": "cls-mesh-new",
+      "chapter": "reference-m",
+      "kind": "cls",
+      "title": "Mesh.New",
+      "text": "The constructor. It wraps an existing handle and creates no entity. The shared functions below call it. handle — the handle of an entity, an Integer. A new Mesh. Mesh · Entity.New",
+      "words": ""
+    },
+    {
+      "id": "cls-mesh-cube",
+      "chapter": "reference-m",
+      "kind": "cls",
+      "title": "Mesh.Cube",
+      "text": "Creates a cube with sides of 1 m, with CreateCube, and returns it as a Mesh. CreateCube · Mesh",
+      "words": ""
+    },
+    {
+      "id": "cls-mesh-sphere",
+      "chapter": "reference-m",
+      "kind": "cls",
+      "title": "Mesh.Sphere",
+      "text": "Creates a sphere 1 m across, with CreateSphere. segments — an Integer from 3 to 128 that defaults to 24. CreateSphere · Mesh",
+      "words": ""
+    },
+    {
+      "id": "cls-mesh-cylinder",
+      "chapter": "reference-m",
+      "kind": "cls",
+      "title": "Mesh.Cylinder",
+      "text": "Creates an upright cylinder 1 m high and 1 m across, with CreateCylinder. segments — an Integer from 3 to 128 that defaults to 24. CreateCylinder · Mesh",
+      "words": ""
+    },
+    {
+      "id": "cls-mesh-cone",
+      "chapter": "reference-m",
+      "kind": "cls",
+      "title": "Mesh.Cone",
+      "text": "Creates a cone 1 m high with a base 1 m across, with CreateCone. segments — an Integer from 3 to 128 that defaults to 24. CreateCone · Mesh",
+      "words": ""
+    },
+    {
+      "id": "cls-mesh-plane",
+      "chapter": "reference-m",
+      "kind": "cls",
+      "title": "Mesh.Plane",
+      "text": "Creates a flat square of 1 by 1 m that faces up, with CreatePlane. divisions — an Integer from 1 to 256 that defaults to 1. CreatePlane · Mesh",
+      "words": ""
+    },
+    {
+      "id": "cls-mesh-torus",
+      "chapter": "reference-m",
+      "kind": "cls",
+      "title": "Mesh.Torus",
+      "text": "Creates a ring 1 m across, with CreateTorus. thickness — the thickness of the tube in metres, above 0 and below 1. The default is 0.25. segments — an Integer from 3 to 128 that defaults to 32. CreateTorus · Mesh",
+      "words": ""
+    },
+    {
+      "id": "cls-mesh-load",
+      "chapter": "reference-m",
+      "kind": "cls",
+      "title": "Mesh.Load",
+      "text": "Loads a model from the assets folder with LoadMesh and returns it as a Mesh. path — the path of a .glb, .gltf, .obj or .stl file that starts with assets/. Runtime error rt52 for a bad path or an unsupported extension, runtime error rt53 for a missing file, and runtime error rt73 for a model that ne…",
+      "words": "needs"
+    },
+    {
+      "id": "cls-mesh-build",
+      "chapter": "reference-m",
+      "kind": "cls",
+      "title": "Mesh.Build",
+      "text": "Creates an empty mesh for Vertex and Triangle, with CreateMesh. CreateMesh · Mesh.Vertex · Mesh.Triangle",
+      "words": ""
+    },
+    {
+      "id": "cls-mesh-vertex",
+      "chapter": "reference-m",
+      "kind": "cls",
+      "title": "Mesh.Vertex",
+      "text": "Adds a vertex to a mesh from Build and returns its index, with AddVertex. x, y, z — the position in metres. u, v — the texture coordinates, Double values that default to 0. An Integer: the index of the vertex, counted from 0. AddVertex · Mesh.Triangle",
+      "words": ""
+    },
+    {
+      "id": "cls-mesh-triangle",
+      "chapter": "reference-m",
+      "kind": "cls",
+      "title": "Mesh.Triangle",
+      "text": "Adds a triangle of three vertex indexes to a mesh from Build, with AddTriangle. Its front is the side from which the corners run counter-clockwise. a, b, c — vertex indexes that Vertex returned. AddTriangle · Mesh.Vertex",
+      "words": ""
+    },
+    {
+      "id": "cls-mesh-copy",
+      "chapter": "reference-m",
+      "kind": "cls",
+      "title": "Mesh.Copy",
+      "text": "Copies the mesh with everything below it, with CopyEntity, and returns the copy as a new Mesh. A new Mesh for the copy, a top-level entity with the same position, rotation and scale. A copy of a mesh from Build is a plain mesh, so Vertex and Triangle on the copy raise runtime error rt5. CopyEntity…",
+      "words": ""
+    },
+    {
+      "id": "cls-mesh-play",
+      "chapter": "reference-m",
+      "kind": "cls",
+      "title": "Mesh.Play",
+      "text": "Plays an animation clip of a loaded model in a loop, with Animate. Clip -1 stops it. clip — the clip number, from 0, or -1 to stop. speed — the playing speed, a Double that defaults to 1. Animate · AnimationCount · Mesh.Load",
+      "words": ""
     },
     {
       "id": "ref-mid",
@@ -9480,6 +9816,14 @@
       "title": "MouseZ",
       "text": "Returns the total of the mouse wheel steps. Each step down adds 1, and each step up subtracts 1. None. Write it with empty parentheses, as MouseZ(). An Integer: the running total of the wheel steps since the start of the program. None. MouseZ is a running total, not the change since the last call.…",
       "words": "that wants keeps value from new one movement counted in for event direction gives sign run without such handbook s checks stays at 0 mousex mousey mousedown input devices"
+    },
+    {
+      "id": "ref-moveentity",
+      "chapter": "reference-m",
+      "kind": "ref",
+      "title": "MoveEntity",
+      "text": "Moves an entity along its own axes. A turned entity moves in the direction it faces. entity — the handle of an entity. x, y, z — the distances in metres along the entity's own X, Y and Z axes, Double values. A negative z moves forward, since every entity faces -Z. Runtime error rt5 (Illegal functio…",
+      "words": "function call when does not exist scale change distance translateentity parent instead whatever way is dynamic or static body jumps to new place wakes up kinematic follows at next physicsstep interpreter node model mode compute move exactly as browser positionentity 3d scenes"
     },
     {
       "id": "ref-mybase",

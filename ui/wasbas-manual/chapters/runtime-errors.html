@@ -511,7 +511,7 @@ is full. This error is fatal, and it stops the program even inside a <code>Try</
 <p>The name of an asset is not allowed. Assets are the images, sounds and models of the project, and an asset name must
 begin with <code>assets/</code>, followed by a relative path inside that folder. A name without that prefix, such as <code>ship.png</code>,
 raises 52. So does a name with a drive letter or a leading slash, and a name that uses <code>..</code> to leave the folder. The
-builtins that raise it are <code>LoadImage</code>, <code>LoadSound</code>, LoadMesh and LoadTexture, and all four check the name
+builtins that raise it are <code>LoadImage</code>, <code>LoadSound</code>, <a class="wbm-xref" href="#ref-loadmesh" data-anchor="ref-loadmesh">LoadMesh</a> and <a class="wbm-xref" href="#ref-loadtexture" data-anchor="ref-loadtexture">LoadTexture</a>, and all four check the name
 before they look for the file. <code>LoadMesh</code> also raises 52 for a name in a variable whose extension is not <code>.glb</code>,
 <code>.gltf</code>, <code>.obj</code> or <code>.stl</code>; the same name as a string literal is compile error <a class="wbm-xref" href="#wb-6006" data-anchor="wb-6006">WB6006</a>.</p>
 <figure class="wbm-example" data-example="runtime-errors-19" data-mode="runtime-error">
@@ -549,7 +549,7 @@ pic <span class="hl-op">=</span> <span class="hl-fn">LoadImage</span>(<span clas
 </div>
 <h4 id="rt-53--cause">Cause</h4>
 <p>The asset name has the <code>assets/</code> prefix, but no file is found under it, or the file cannot be decoded as an image, a
-sound or a model. The builtins <code>LoadImage</code>, <code>LoadSound</code>, LoadMesh and LoadTexture raise this error. In the
+sound or a model. The builtins <code>LoadImage</code>, <code>LoadSound</code>, <a class="wbm-xref" href="#ref-loadmesh" data-anchor="ref-loadmesh">LoadMesh</a> and <a class="wbm-xref" href="#ref-loadtexture" data-anchor="ref-loadtexture">LoadTexture</a> raise this error. In the
 headless runner there are no asset files, so every name with the <code>assets/</code> prefix raises 53 there. Check the spelling
 of the name and the folder of the project.</p>
 <figure class="wbm-example" data-example="runtime-errors-22" data-mode="runtime-error">
@@ -721,7 +721,7 @@ f% <span class="hl-op">=</span> <span class="hl-fn">FREEFILE</span></code></pre>
 <ul>
 <li><code>3D graphics need WebGL2</code> — the graphics screen runs without WebGL2. The first 3D builtin that the program calls
 raises 73.</li>
-<li><code>glTF extension &lt;name&gt; is not supported</code> — LoadMesh got a model that requires an extension WasBas does not
+<li><code>glTF extension &lt;name&gt; is not supported</code> — <a class="wbm-xref" href="#ref-loadmesh" data-anchor="ref-loadmesh">LoadMesh</a> got a model that requires an extension WasBas does not
 have, such as Draco or KTX2 compression.</li>
 <li><code>external glTF files are not supported</code> — a <code>.gltf</code> file refers to other files for its buffers or images.</li>
 </ul>

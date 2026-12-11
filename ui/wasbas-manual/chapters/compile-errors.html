@@ -3849,7 +3849,7 @@ string, <code>{what}</code> names what it should be, and <code>{choices}</code> 
 <pre class="wbm-output">light 1</pre>
 </figure>
 <p>The compiler checks only a string literal that is written in the call. A word in a variable, or a word that a class
-such as Light passes on, is checked when the program runs, and a wrong one raises runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a>. The
+such as <a class="wbm-xref" href="#cls-light" data-anchor="cls-light">Light</a> passes on, is checked when the program runs, and a wrong one raises runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a>. The
 chapters <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a> and <a class="wbm-xref" href="#physics" data-anchor="physics">physics</a> list the words of each builtin.</p>
 </section>
 <section class="wbm-entry" data-anchor="wb-3001">
@@ -4781,7 +4781,7 @@ file that the compiler looked for. The compiler reports WB6005 at the <code>Impo
 <p class="wbm-template">Mesh file '<var>path</var>' has an unsupported format; use .glb, .gltf, .obj or .stl</p>
 </div>
 <h4 id="wb-6006--cause">Cause</h4>
-<p>LoadMesh gets a string literal whose file extension is not <code>.glb</code>, <code>.gltf</code>, <code>.obj</code> or <code>.stl</code>. Upper and lower
+<p><a class="wbm-xref" href="#ref-loadmesh" data-anchor="ref-loadmesh">LoadMesh</a> gets a string literal whose file extension is not <code>.glb</code>, <code>.gltf</code>, <code>.obj</code> or <code>.stl</code>. Upper and lower
 case do not matter, so <code>.GLB</code> is fine. The placeholder <code>{path}</code> is the path in the call.</p>
 <figure class="wbm-example" data-example="compile-errors-266" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A model format WasBas cannot load</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>

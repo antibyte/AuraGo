@@ -1,11 +1,12 @@
 ---
 id: reference-m
 title: Map to MyBase
-summary: The Map class and the builtins and keywords from Max to MyBase, with their forms, rules and examples.
+summary: The classes Map, Material and Mesh and the builtins and keywords from Max to MyBase, with their forms, rules and examples.
 ---
 
 This part of the reference covers every builtin, keyword and prelude class whose name starts with M. Each entry gives
-the form, the rules and an example. The members of `Map` have their own entries under the class.
+the form, the rules and an example. The members of `Map`, `Material` and `Mesh` have their own entries under their
+classes.
 
 ## Map {#cls-map}
 
@@ -410,6 +411,178 @@ key 1: dog
 #### See also
 [[Map]] · [[Map.Keys]] · [[List]]
 
+## Material {#cls-material}
+
+*Class*
+
+```syntax
+Dim *name* As New Material()
+```
+
+A `Material` collects the look of a surface in one object, so the same look can go onto many entities. Set its fields,
+then call `ApplyTo` for each entity. `Material` is part of the prelude, so a program uses it without an `Import`.
+
+| Field | Default | Set by `ApplyTo` with |
+|---|---|---|
+| `Color` | `&HFFFFFF` (white) | [[EntityColor]] |
+| `Metalness` | 0 | [[EntityPBR]] |
+| `Roughness` | 0.5 | [[EntityPBR]] |
+| `Emissive` | 0 (no glow) | [[EntityEmissive]] |
+| `Glow` | 1 | [[EntityEmissive]], as the intensity |
+| `Alpha` | 1 | [[EntityAlpha]] |
+| `Map` | `Nothing` | [[EntityTexture]], slot `"color"` |
+
+#### Remarks
+- A `Material` is plain data. Changing a field later changes no entity until `ApplyTo` runs again.
+- `ApplyTo` sets every value, so it also undoes earlier look settings of the entity. A `Map` of `Nothing` takes the
+  colour texture off.
+- The values are checked when `ApplyTo` calls the builtins. A wrong value, such as a `Roughness` of 2, raises runtime
+  error [[rt5]] there.
+- Each entity keeps its own copy of the look, so applying a material to one entity never changes another.
+
+#### Example
+```basic
+' One wooden material for three crates
+Dim wood As New Material()
+wood.Color = RGB(150, 100, 60)
+wood.Roughness = 0.8
+Dim i As Integer
+Dim crate As Mesh
+For i = 0 To 2
+    crate = Mesh.Cube()
+    crate.Position(i * 1.5, 0.5, 0)
+    wood.ApplyTo(crate)
+Next
+Print "last crate " & crate.Handle
+```
+```output
+last crate 3
+```
+
+#### See also
+[[Entity]] · [[Mesh]] · [[Texture]] · [[3d-look]]
+
+### Material.New {#cls-material-new}
+
+```syntax
+New Material()
+```
+
+The constructor. It creates a material with the defaults of the table above. It takes no arguments.
+
+#### Returns
+A new `Material`.
+
+#### See also
+[[Material]] · [[Material.ApplyTo]]
+
+### Material.Color {#cls-material-color}
+
+```syntax
+*material*.Color
+```
+
+A field: the colour of the surface, an `Integer` such as the result of [[RGB]]. The default is white.
+
+#### See also
+[[EntityColor]] · [[Material]]
+
+### Material.Metalness {#cls-material-metalness}
+
+```syntax
+*material*.Metalness
+```
+
+A field: how metallic the surface is, a `Double` from 0 to 1. The default is 0.
+
+#### See also
+[[EntityPBR]] · [[Material.Roughness]]
+
+### Material.Roughness {#cls-material-roughness}
+
+```syntax
+*material*.Roughness
+```
+
+A field: how rough the surface is, a `Double` from 0 (mirror) to 1 (matt). The default is 0.5.
+
+#### See also
+[[EntityPBR]] · [[Material.Metalness]]
+
+### Material.Emissive {#cls-material-emissive}
+
+```syntax
+*material*.Emissive
+```
+
+A field: the glow colour, an `Integer`. The default 0 (black) means no glow.
+
+#### See also
+[[EntityEmissive]] · [[Material.Glow]]
+
+### Material.Glow {#cls-material-glow}
+
+```syntax
+*material*.Glow
+```
+
+A field: the intensity of the glow, a `Double` of 0 or more. The default is 1. It matters only when `Emissive` is not
+black.
+
+#### See also
+[[EntityEmissive]] · [[WorldBloom]]
+
+### Material.Alpha {#cls-material-alpha}
+
+```syntax
+*material*.Alpha
+```
+
+A field: the opacity, a `Double` from 0 (invisible) to 1 (solid). The default is 1.
+
+#### See also
+[[EntityAlpha]] · [[Material]]
+
+### Material.Map {#cls-material-map}
+
+```syntax
+*material*.Map
+```
+
+A field: the [[Texture]] for the colour slot, or `Nothing` for no texture. The default is `Nothing`.
+
+#### See also
+[[EntityTexture]] · [[Texture]]
+
+### Material.ApplyTo {#cls-material-applyto}
+
+```syntax
+*material*.ApplyTo(*e*)
+```
+
+Gives an entity, and every mesh below it, the look of the material. It calls [[EntityColor]], [[EntityPBR]],
+[[EntityEmissive]], [[EntityAlpha]] and [[EntityTexture]] in this order.
+
+#### Parameters
+- *e* — an [[Entity]], or an object of a class that inherits from it, such as a [[Mesh]]. `Nothing` raises runtime
+  error [[rt91]] (Object variable not set).
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when a field is out of range, the `Map` texture was freed, or the
+  entity was freed.
+
+#### Example
+```basic runtime-error=5
+' ApplyTo checks the values: a roughness of 2 is too high
+Dim m As New Material()
+m.Roughness = 2
+Dim cube As Mesh = Mesh.Cube()
+m.ApplyTo(cube)
+```
+
+#### See also
+[[Material]] · [[Entity]]
+
 ## Max {#ref-max}
 
 {{signatures Max}}
@@ -496,6 +669,258 @@ same object: True
 
 #### See also
 [[MyBase]] · [[classes]] · [[Nothing]] · [[WB2209]]
+
+## Mesh {#cls-mesh}
+
+*Class*
+
+```syntax
+Dim *name* As Mesh = Mesh.Cube()
+Dim *name* As New Mesh(*handle*)
+```
+
+A `Mesh` holds the handle of an entity with a shape: a primitive, a built mesh or a loaded model. It inherits every
+member of [[Entity]]. Its shared functions create the shapes, and its other members build, copy and animate them.
+`Mesh` is part of the prelude, so a program uses it without an `Import`.
+
+| Member | Builtin |
+|---|---|
+| `Cube`, `Sphere`, `Cylinder`, `Cone`, `Plane`, `Torus` | [[CreateCube]], [[CreateSphere]], [[CreateCylinder]], [[CreateCone]], [[CreatePlane]], [[CreateTorus]] |
+| `Load`, `Build` | [[LoadMesh]], [[CreateMesh]] |
+| `Vertex`, `Triangle` | [[AddVertex]], [[AddTriangle]] |
+| `Copy` | [[CopyEntity]] |
+| `Play` | [[Animate]] |
+
+#### Remarks
+- The shared functions are called on the class name, as in `Mesh.Sphere(32)`. Each returns a new `Mesh`.
+- The path of `Load` passes through a variable, so the compiler does not check its extension. An unsupported one
+  raises runtime error [[rt52]] instead of compile error [[WB6006]].
+- The members raise the errors of their builtins.
+
+#### Example
+```basic
+' Build a triangle with the class, and copy a cube
+Dim tri As Mesh = Mesh.Build()
+Print "vertices " & tri.Vertex(0, 0, 0) & " " & tri.Vertex(1, 0, 0) & " " & tri.Vertex(0, 1, 0)
+tri.Triangle(0, 1, 2)
+Dim box As Mesh = Mesh.Cube()
+box.Position(2, 0, 0)
+Dim twin As Mesh = box.Copy()
+Print "twin " & twin.Handle & " at x " & twin.X
+```
+```output
+vertices 0 1 2
+twin 3 at x 2
+```
+
+#### See also
+[[Entity]] · [[Material]] · [[3d-scenes]]
+
+### Mesh.New {#cls-mesh-new}
+
+```syntax
+New Mesh(*handle*)
+```
+
+The constructor. It wraps an existing handle and creates no entity. The shared functions below call it.
+
+#### Parameters
+- *handle* — the handle of an entity, an `Integer`.
+
+#### Returns
+A new `Mesh`.
+
+#### See also
+[[Mesh]] · [[Entity.New]]
+
+### Mesh.Cube {#cls-mesh-cube}
+
+```syntax
+Mesh.Cube()
+```
+
+Creates a cube with sides of 1 m, with [[CreateCube]], and returns it as a `Mesh`.
+
+#### See also
+[[CreateCube]] · [[Mesh]]
+
+### Mesh.Sphere {#cls-mesh-sphere}
+
+```syntax
+Mesh.Sphere([*segments*])
+```
+
+Creates a sphere 1 m across, with [[CreateSphere]].
+
+#### Parameters
+- *segments* — an `Integer` from 3 to 128 that defaults to 24.
+
+#### See also
+[[CreateSphere]] · [[Mesh]]
+
+### Mesh.Cylinder {#cls-mesh-cylinder}
+
+```syntax
+Mesh.Cylinder([*segments*])
+```
+
+Creates an upright cylinder 1 m high and 1 m across, with [[CreateCylinder]].
+
+#### Parameters
+- *segments* — an `Integer` from 3 to 128 that defaults to 24.
+
+#### See also
+[[CreateCylinder]] · [[Mesh]]
+
+### Mesh.Cone {#cls-mesh-cone}
+
+```syntax
+Mesh.Cone([*segments*])
+```
+
+Creates a cone 1 m high with a base 1 m across, with [[CreateCone]].
+
+#### Parameters
+- *segments* — an `Integer` from 3 to 128 that defaults to 24.
+
+#### See also
+[[CreateCone]] · [[Mesh]]
+
+### Mesh.Plane {#cls-mesh-plane}
+
+```syntax
+Mesh.Plane([*divisions*])
+```
+
+Creates a flat square of 1 by 1 m that faces up, with [[CreatePlane]].
+
+#### Parameters
+- *divisions* — an `Integer` from 1 to 256 that defaults to 1.
+
+#### See also
+[[CreatePlane]] · [[Mesh]]
+
+### Mesh.Torus {#cls-mesh-torus}
+
+```syntax
+Mesh.Torus([*thickness*[, *segments*]])
+```
+
+Creates a ring 1 m across, with [[CreateTorus]].
+
+#### Parameters
+- *thickness* — the thickness of the tube in metres, above 0 and below 1. The default is 0.25.
+- *segments* — an `Integer` from 3 to 128 that defaults to 32.
+
+#### See also
+[[CreateTorus]] · [[Mesh]]
+
+### Mesh.Load {#cls-mesh-load}
+
+```syntax
+Mesh.Load(*path*)
+```
+
+Loads a model from the assets folder with [[LoadMesh]] and returns it as a `Mesh`.
+
+#### Parameters
+- *path* — the path of a `.glb`, `.gltf`, `.obj` or `.stl` file that starts with `assets/`.
+
+#### Errors
+- Runtime error [[rt52]] for a bad path or an unsupported extension, runtime error [[rt53]] for a missing file, and
+  runtime error [[rt73]] for a model that needs a missing glTF extension.
+
+#### Example
+```basic runtime-error=53
+' The checker has no asset files, so the file is not found
+Dim ship As Mesh = Mesh.Load("assets/ship.glb")
+```
+
+#### See also
+[[LoadMesh]] · [[Mesh]]
+
+### Mesh.Build {#cls-mesh-build}
+
+```syntax
+Mesh.Build()
+```
+
+Creates an empty mesh for `Vertex` and `Triangle`, with [[CreateMesh]].
+
+#### See also
+[[CreateMesh]] · [[Mesh.Vertex]] · [[Mesh.Triangle]]
+
+### Mesh.Vertex {#cls-mesh-vertex}
+
+```syntax
+*mesh*.Vertex(*x*, *y*, *z*[, *u*[, *v*]])
+```
+
+Adds a vertex to a mesh from `Build` and returns its index, with [[AddVertex]].
+
+#### Parameters
+- *x*, *y*, *z* — the position in metres.
+- *u*, *v* — the texture coordinates, `Double` values that default to 0.
+
+#### Returns
+An `Integer`: the index of the vertex, counted from 0.
+
+#### See also
+[[AddVertex]] · [[Mesh.Triangle]]
+
+### Mesh.Triangle {#cls-mesh-triangle}
+
+```syntax
+*mesh*.Triangle(*a*, *b*, *c*)
+```
+
+Adds a triangle of three vertex indexes to a mesh from `Build`, with [[AddTriangle]]. Its front is the side from which
+the corners run counter-clockwise.
+
+#### Parameters
+- *a*, *b*, *c* — vertex indexes that `Vertex` returned.
+
+#### See also
+[[AddTriangle]] · [[Mesh.Vertex]]
+
+### Mesh.Copy {#cls-mesh-copy}
+
+```syntax
+*mesh*.Copy()
+```
+
+Copies the mesh with everything below it, with [[CopyEntity]], and returns the copy as a new `Mesh`.
+
+#### Returns
+A new `Mesh` for the copy, a top-level entity with the same position, rotation and scale.
+
+#### Remarks
+- A copy of a mesh from `Build` is a plain mesh, so `Vertex` and `Triangle` on the copy raise runtime error [[rt5]].
+
+#### See also
+[[CopyEntity]] · [[Mesh]]
+
+### Mesh.Play {#cls-mesh-play}
+
+```syntax
+*mesh*.Play(*clip*[, *speed*])
+```
+
+Plays an animation clip of a loaded model in a loop, with [[Animate]]. Clip -1 stops it.
+
+#### Parameters
+- *clip* — the clip number, from 0, or -1 to stop.
+- *speed* — the playing speed, a `Double` that defaults to 1.
+
+#### Example
+```basic runtime-error=5
+' -1 stops a clip; a number below -1 is an error
+Dim cube As Mesh = Mesh.Cube()
+cube.Play(-2)
+```
+
+#### See also
+[[Animate]] · [[AnimationCount]] · [[Mesh.Load]]
 
 ## Mid {#ref-mid}
 
@@ -868,6 +1293,41 @@ wheel steps since last reading: 0
 
 #### See also
 [[MouseX]] · [[MouseY]] · [[MouseDown]] · [[input-devices]]
+
+## MoveEntity {#ref-moveentity}
+
+{{signatures MoveEntity}}
+
+Moves an entity along its own axes. A turned entity moves in the direction it faces.
+
+#### Parameters
+- *entity* — the handle of an entity.
+- *x*, *y*, *z* — the distances in metres along the entity's own X, Y and Z axes, `Double` values. A negative *z*
+  moves forward, since every entity faces -Z.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when the entity does not exist.
+
+#### Remarks
+- The entity's scale does not change the distance.
+- [[TranslateEntity]] moves along the parent's axes instead, whatever way the entity is turned.
+- A dynamic or static body jumps to the new place and wakes up. A kinematic body follows at the next [[PhysicsStep]].
+- The interpreter and the Node model mode compute the move exactly as the browser does.
+
+#### Example
+```basic
+' Turned to a yaw of 90 degrees, moving along -Z goes along -X in the world
+Dim tank As Integer = CreatePivot()
+RotateEntity tank, 0, 90, 0
+MoveEntity tank, 0, 2, -5
+Print "x " & CLng(EntityX(tank)) & ", y " & CLng(EntityY(tank)) & ", z " & CLng(EntityZ(tank))
+```
+```output
+x -5, y 2, z 0
+```
+
+#### See also
+[[TranslateEntity]] · [[PositionEntity]] · [[Entity.Forward]] · [[3d-scenes]]
 
 ## MyBase {#ref-mybase}
 

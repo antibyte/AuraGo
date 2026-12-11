@@ -48,7 +48,7 @@ because <a class="wbm-xref" href="#ref-deltatime" data-anchor="ref-deltatime">De
 <h2 id="3d-scenes--entities-and-handles">Entities and handles</h2>
 <p>Every command that makes an entity returns its handle. A handle is an <code>Integer</code> that names the entity, as <code>CreateImage</code>
 returns one for an image. The first entity of a run gets handle 1, the next one 2, and so on. Cameras, lights, shapes and
-all other entities share this counter. A handle is never given out again in the same run, even after FreeEntity has
+all other entities share this counter. A handle is never given out again in the same run, even after <a class="wbm-xref" href="#ref-freeentity" data-anchor="ref-freeentity">FreeEntity</a> has
 freed its entity. 0 is never a handle. Where a command takes an entity, 0 means &quot;none&quot; or &quot;the scene&quot;, as the entry of
 the command says.</p>
 <figure class="wbm-example" data-example="3d-scenes-2" data-mode="run">
@@ -92,12 +92,12 @@ sphere 4</pre>
 </tr>
 <tr>
 <td>model</td>
-<td>LoadMesh</td>
+<td><a class="wbm-xref" href="#ref-loadmesh" data-anchor="ref-loadmesh">LoadMesh</a></td>
 <td>a model file from the assets folder, see <a class="wbm-xref" href="#3d-look" data-anchor="3d-look">3d-look</a></td>
 </tr>
 <tr>
 <td>child</td>
-<td>FindChild</td>
+<td><a class="wbm-xref" href="#ref-findchild" data-anchor="ref-findchild">FindChild</a></td>
 <td>a named part of a model</td>
 </tr>
 <tr>
@@ -294,7 +294,7 @@ after the turn: world x 10, world z -2</pre>
 world 5, 2
 back on the scene: 5</pre>
 </figure>
-<p>HideEntity hides an entity with its whole group, and ShowEntity shows it again. FreeEntity frees the whole
+<p><a class="wbm-xref" href="#ref-hideentity" data-anchor="ref-hideentity">HideEntity</a> hides an entity with its whole group, and ShowEntity shows it again. <a class="wbm-xref" href="#ref-freeentity" data-anchor="ref-freeentity">FreeEntity</a> frees the whole
 group, and every handle in it becomes invalid.</p>
 <h2 id="3d-scenes--cameras">Cameras</h2>
 <pre class="wbm-syntax"><var>camera</var> = CreateCamera(<span class="wbm-opt">[<var>fov</var>]</span>)
@@ -473,7 +473,7 @@ point behind the camera gives -1, -1. Use it to put a 2D label over a 3D object:
 <p>In the model, <code>CameraProject</code> gives 0, 0.</p>
 <h2 id="3d-scenes--the-3d-classes">The 3D classes</h2>
 <p>The prelude wraps the commands in classes. <a class="wbm-xref" href="#cls-entity" data-anchor="cls-entity">Entity</a> holds a handle and has a member for each transform command.
-Mesh makes shapes, <a class="wbm-xref" href="#cls-camera3d" data-anchor="cls-camera3d">Camera3D</a> makes cameras, and Light makes lights. All three inherit from <code>Entity</code>. Each
+<a class="wbm-xref" href="#cls-mesh" data-anchor="cls-mesh">Mesh</a> makes shapes, <a class="wbm-xref" href="#cls-camera3d" data-anchor="cls-camera3d">Camera3D</a> makes cameras, and <a class="wbm-xref" href="#cls-light" data-anchor="cls-light">Light</a> makes lights. All three inherit from <code>Entity</code>. Each
 member calls its command, so both styles mix freely: the <code>Handle</code> property gives the handle for a command, and
 <code>New Entity(handle)</code> wraps a handle from a command.</p>
 <figure class="wbm-example" data-example="3d-scenes-10" data-mode="run">

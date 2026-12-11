@@ -21221,8 +21221,52 @@
       "id": "reference-f-3",
       "chapter": "reference-f",
       "source": "en/ref/f.md",
-      "line": 135,
+      "line": 142,
       "title": "Example F.3",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' An empty child marks the top of a pole and moves with it\nDim pole As Integer = CreateCylinder()\nDim tip As Integer = FindChild(pole, \"tip\")\nPositionEntity tip, 0, 1, 0\nPositionEntity pole, 5, 0, 0\nPrint \"tip \" & tip & \" at world x \" & EntityX(tip, True) & \", y \" & EntityY(tip, True)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "tip 2 at world x 5, y 1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-f-4",
+      "chapter": "reference-f",
+      "source": "en/ref/f.md",
+      "line": 154,
+      "title": "Example F.4",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The cube was freed, so it has no children to find\nDim cube As Integer = CreateCube()\nFreeEntity cube\nPrint FindChild(cube, \"lid\")\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "reference-f-5",
+      "chapter": "reference-f",
+      "source": "en/ref/f.md",
+      "line": 186,
+      "title": "Example F.5",
       "files": [
         {
           "name": "main.bas",
@@ -21240,11 +21284,11 @@
       "image": ""
     },
     {
-      "id": "reference-f-4",
+      "id": "reference-f-6",
       "chapter": "reference-f",
       "source": "en/ref/f.md",
-      "line": 180,
-      "title": "Example F.4",
+      "line": 231,
+      "title": "Example F.6",
       "files": [
         {
           "name": "main.bas",
@@ -21262,10 +21306,10 @@
       "image": ""
     },
     {
-      "id": "reference-f-5",
+      "id": "reference-f-7",
       "chapter": "reference-f",
       "source": "en/ref/f.md",
-      "line": 221,
+      "line": 272,
       "title": "A growing circle",
       "files": [
         {
@@ -21284,11 +21328,11 @@
       "image": "img/ex-3c4f665396904854.png"
     },
     {
-      "id": "reference-f-6",
+      "id": "reference-f-8",
       "chapter": "reference-f",
       "source": "en/ref/f.md",
-      "line": 292,
-      "title": "Example F.6",
+      "line": 343,
+      "title": "Example F.8",
       "files": [
         {
           "name": "main.bas",
@@ -21306,11 +21350,55 @@
       "image": ""
     },
     {
-      "id": "reference-f-7",
+      "id": "reference-f-9",
       "chapter": "reference-f",
       "source": "en/ref/f.md",
-      "line": 338,
-      "title": "Example F.7",
+      "line": 393,
+      "title": "Example F.9",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Freeing a parent frees its child too; the next handle is new\nDim hub As Integer = CreatePivot()\nDim cube As Integer = CreateCube()\nEntityParent cube, hub\nFreeEntity hub\nDim fresh As Integer = CreatePivot()\nPrint \"new handle: \" & fresh\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "new handle: 3\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-f-10",
+      "chapter": "reference-f",
+      "source": "en/ref/f.md",
+      "line": 406,
+      "title": "Example F.10",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The cube was freed together with its parent\nDim hub As Integer = CreatePivot()\nDim cube As Integer = CreateCube()\nEntityParent cube, hub\nFreeEntity hub\nShowEntity cube\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "reference-f-11",
+      "chapter": "reference-f",
+      "source": "en/ref/f.md",
+      "line": 436,
+      "title": "Example F.11",
       "files": [
         {
           "name": "main.bas",
@@ -21328,11 +21416,11 @@
       "image": ""
     },
     {
-      "id": "reference-f-8",
+      "id": "reference-f-12",
       "chapter": "reference-f",
       "source": "en/ref/f.md",
-      "line": 374,
-      "title": "Example F.8",
+      "line": 472,
+      "title": "Example F.12",
       "files": [
         {
           "name": "main.bas",
@@ -21350,11 +21438,11 @@
       "image": ""
     },
     {
-      "id": "reference-f-9",
+      "id": "reference-f-13",
       "chapter": "reference-f",
       "source": "en/ref/f.md",
-      "line": 412,
-      "title": "Example F.9",
+      "line": 510,
+      "title": "Example F.13",
       "files": [
         {
           "name": "main.bas",
@@ -21372,11 +21460,55 @@
       "image": ""
     },
     {
-      "id": "reference-f-10",
+      "id": "reference-f-14",
       "chapter": "reference-f",
       "source": "en/ref/f.md",
-      "line": 469,
-      "title": "Example F.10",
+      "line": 543,
+      "title": "Example F.14",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Free a texture; the next one gets a new handle\nDim img As Integer = CreateImage(4, 4)\nDim t1 As Integer = CreateTexture(img)\nFreeTexture t1\nDim t2 As Integer = CreateTexture(img)\nPrint \"first \" & t1 & \", next \" & t2\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "first 1, next 2\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-f-15",
+      "chapter": "reference-f",
+      "source": "en/ref/f.md",
+      "line": 555,
+      "title": "Example F.15",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A texture can be freed only once\nDim img As Integer = CreateImage(4, 4)\nDim t1 As Integer = CreateTexture(img)\nFreeTexture t1\nFreeTexture t1\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "reference-f-16",
+      "chapter": "reference-f",
+      "source": "en/ref/f.md",
+      "line": 608,
+      "title": "Example F.16",
       "files": [
         {
           "name": "main.bas",
@@ -21479,6 +21611,50 @@
       "output": "1 is odd\n2 is even\n3 is odd\n4 is even\ndone at 4\n",
       "error": "",
       "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-h-1",
+      "chapter": "reference-h",
+      "source": "en/ref/h.md",
+      "line": 31,
+      "title": "Example H.1",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A door that hides and comes back\nDim door As Integer = CreateCube()\nHideEntity door\nShowEntity door\nPrint \"door \" & door & \" is back\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "door 1 is back\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-h-2",
+      "chapter": "reference-h",
+      "source": "en/ref/h.md",
+      "line": 42,
+      "title": "Example H.2",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A freed entity cannot be hidden\nDim door As Integer = CreateCube()\nFreeEntity door\nHideEntity door\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
       "image": ""
     },
     {
@@ -22079,7 +22255,7 @@
       "id": "reference-l-1",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 34,
+      "line": 35,
       "title": "Example L.1",
       "files": [
         {
@@ -22101,7 +22277,7 @@
       "id": "reference-l-2",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 50,
+      "line": 51,
       "title": "Example L.2",
       "files": [
         {
@@ -22123,7 +22299,7 @@
       "id": "reference-l-3",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 81,
+      "line": 82,
       "title": "Example L.3",
       "files": [
         {
@@ -22145,7 +22321,7 @@
       "id": "reference-l-4",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 118,
+      "line": 119,
       "title": "Example L.4",
       "files": [
         {
@@ -22167,7 +22343,7 @@
       "id": "reference-l-5",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 133,
+      "line": 134,
       "title": "Example L.5",
       "files": [
         {
@@ -22189,7 +22365,7 @@
       "id": "reference-l-6",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 162,
+      "line": 163,
       "title": "Example L.6",
       "files": [
         {
@@ -22211,7 +22387,7 @@
       "id": "reference-l-7",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 195,
+      "line": 196,
       "title": "Example L.7",
       "files": [
         {
@@ -22233,7 +22409,7 @@
       "id": "reference-l-8",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 221,
+      "line": 222,
       "title": "Example L.8",
       "files": [
         {
@@ -22255,7 +22431,271 @@
       "id": "reference-l-9",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 257,
+      "line": 263,
+      "title": "Example L.9",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A warm spot light above the stage, with soft edges and shadows\nDim lamp As New Light(\"spot\", RGB(255, 220, 180), 80)\nlamp.Position(0, 4, 0)\nlamp.Rotate(-90, 0, 0)\nlamp.Cone(25, 0.4)\nlamp.Reach(12)\nlamp.CastShadows(1024, 12)\nPrint \"lamp \" & lamp.Handle & \" at y \" & lamp.Y\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "lamp 1 at y 4\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-l-10",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 300,
+      "title": "Example L.10",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Through the class the kind is checked when the program runs: \"lamp\" is not a kind\nDim lamp As New Light(\"lamp\")\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "reference-l-11",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 322,
+      "title": "Example L.11",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Dim a point light to a warm glow\nDim lamp As New Light(\"point\")\nlamp.Tint(RGB(255, 180, 100), 5)\nPrint \"lamp \" & lamp.Handle & \" dimmed\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "lamp 1 dimmed\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-l-12",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 389,
+      "title": "Example L.12",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A sun with sharper shadows over a smaller area\nWorldShadows True\nDim sun As New Light(\"directional\", RGB(255, 236, 210), 3)\nsun.Rotate(-50, 30, 0)\nsun.CastShadows(2048, 10)\nPrint \"sun \" & sun.Handle & \" casts shadows\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "sun 1 casts shadows\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-l-13",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 426,
+      "title": "Example L.13",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A sky-blue hemisphere light with a green ground colour\nDim fill As Integer = CreateLight(\"hemisphere\")\nLightColor fill, RGB(150, 190, 255), 0.8, RGB(60, 90, 40)\nPrint \"fill \" & fill\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "fill 1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-l-14",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 436,
+      "title": "Example L.14",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A cube is not a light\nDim cube As Integer = CreateCube()\nLightColor cube, RGB(255, 255, 255), 1\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "reference-l-15",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 467,
+      "title": "Example L.15",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A narrow, soft-edged stage light aimed at the middle\nDim stage As Integer = CreateLight(\"spot\", RGB(255, 245, 230), 120)\nPositionEntity stage, 0, 6, 2\nLookAt stage, 0, 0, 0\nLightCone stage, 15, 0.6\nPrint \"stage light \" & stage\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "stage light 1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-l-16",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 479,
+      "title": "Example L.16",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Only a spot light has a cone\nDim bulb As Integer = CreateLight(\"point\")\nLightCone bulb, 30\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "reference-l-17",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 509,
+      "title": "Example L.17",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A torch that lights only the 8 m around it\nDim torch As Integer = CreateLight(\"point\", RGB(255, 170, 90), 20)\nPositionEntity torch, 0, 2, 0\nLightRange torch, 8\nPrint \"torch \" & torch & \" reaches 8 m\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "torch 1 reaches 8 m\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-l-18",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 520,
+      "title": "Example L.18",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A directional light shines everywhere, so it has no range\nDim sun As Integer = CreateLight(\"directional\")\nLightRange sun, 100\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "reference-l-19",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 558,
+      "title": "Example L.19",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A sun that casts shadows over the 20 m around it\nWorldShadows True\nDim sun As Integer = CreateLight(\"directional\", RGB(255, 236, 210), 3)\nRotateEntity sun, -50, 30, 0\nLightShadow sun, True, 2048, 20\nPrint \"shadows from light \" & sun\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "shadows from light 1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-l-20",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 570,
+      "title": "Example L.20",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The size of a shadow map must be a power of two, such as 1024\nDim sun As Integer = CreateLight(\"directional\")\nLightShadow sun, True, 1000\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "reference-l-21",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 601,
       "title": "Lines of two widths",
       "files": [
         {
@@ -22274,11 +22714,11 @@
       "image": "img/ex-659142ea1fb27dc7.png"
     },
     {
-      "id": "reference-l-10",
+      "id": "reference-l-22",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 315,
-      "title": "Example L.10",
+      "line": 659,
+      "title": "Example L.22",
       "files": [
         {
           "name": "main.bas",
@@ -22296,11 +22736,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-11",
+      "id": "reference-l-23",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 332,
-      "title": "Example L.11",
+      "line": 676,
+      "title": "Example L.23",
       "files": [
         {
           "name": "main.bas",
@@ -22318,10 +22758,10 @@
       "image": ""
     },
     {
-      "id": "reference-l-12",
+      "id": "reference-l-24",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 360,
+      "line": 704,
       "title": "Outlines at width 4",
       "files": [
         {
@@ -22340,11 +22780,11 @@
       "image": "img/ex-73569e5e5eec44be.png"
     },
     {
-      "id": "reference-l-13",
+      "id": "reference-l-25",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 403,
-      "title": "Example L.13",
+      "line": 747,
+      "title": "Example L.25",
       "files": [
         {
           "name": "main.bas",
@@ -22362,11 +22802,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-14",
+      "id": "reference-l-26",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 441,
-      "title": "Example L.14",
+      "line": 785,
+      "title": "Example L.26",
       "files": [
         {
           "name": "main.bas",
@@ -22384,11 +22824,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-15",
+      "id": "reference-l-27",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 466,
-      "title": "Example L.15",
+      "line": 810,
+      "title": "Example L.27",
       "files": [
         {
           "name": "main.bas",
@@ -22406,11 +22846,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-16",
+      "id": "reference-l-28",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 490,
-      "title": "Example L.16",
+      "line": 834,
+      "title": "Example L.28",
       "files": [
         {
           "name": "main.bas",
@@ -22428,11 +22868,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-17",
+      "id": "reference-l-29",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 522,
-      "title": "Example L.17",
+      "line": 866,
+      "title": "Example L.29",
       "files": [
         {
           "name": "main.bas",
@@ -22450,11 +22890,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-18",
+      "id": "reference-l-30",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 551,
-      "title": "Example L.18",
+      "line": 895,
+      "title": "Example L.30",
       "files": [
         {
           "name": "main.bas",
@@ -22472,11 +22912,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-19",
+      "id": "reference-l-31",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 584,
-      "title": "Example L.19",
+      "line": 928,
+      "title": "Example L.31",
       "files": [
         {
           "name": "main.bas",
@@ -22494,11 +22934,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-20",
+      "id": "reference-l-32",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 616,
-      "title": "Example L.20",
+      "line": 960,
+      "title": "Example L.32",
       "files": [
         {
           "name": "main.bas",
@@ -22516,11 +22956,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-21",
+      "id": "reference-l-33",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 655,
-      "title": "Example L.21",
+      "line": 999,
+      "title": "Example L.33",
       "files": [
         {
           "name": "main.bas",
@@ -22538,11 +22978,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-22",
+      "id": "reference-l-34",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 670,
-      "title": "Example L.22",
+      "line": 1014,
+      "title": "Example L.34",
       "files": [
         {
           "name": "main.bas",
@@ -22560,11 +23000,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-23",
+      "id": "reference-l-35",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 694,
-      "title": "Example L.23",
+      "line": 1038,
+      "title": "Example L.35",
       "files": [
         {
           "name": "main.bas",
@@ -22582,11 +23022,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-24",
+      "id": "reference-l-36",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 729,
-      "title": "Example L.24",
+      "line": 1073,
+      "title": "Example L.36",
       "files": [
         {
           "name": "main.bas",
@@ -22604,11 +23044,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-25",
+      "id": "reference-l-37",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 762,
-      "title": "Example L.25",
+      "line": 1106,
+      "title": "Example L.37",
       "files": [
         {
           "name": "main.bas",
@@ -22626,11 +23066,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-26",
+      "id": "reference-l-38",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 795,
-      "title": "Example L.26",
+      "line": 1139,
+      "title": "Example L.38",
       "files": [
         {
           "name": "main.bas",
@@ -22648,11 +23088,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-27",
+      "id": "reference-l-39",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 830,
-      "title": "Example L.27",
+      "line": 1174,
+      "title": "Example L.39",
       "files": [
         {
           "name": "main.bas",
@@ -22670,11 +23110,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-28",
+      "id": "reference-l-40",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 869,
-      "title": "Example L.28",
+      "line": 1213,
+      "title": "Example L.40",
       "files": [
         {
           "name": "main.bas",
@@ -22692,11 +23132,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-29",
+      "id": "reference-l-41",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 909,
-      "title": "Example L.29",
+      "line": 1253,
+      "title": "Example L.41",
       "files": [
         {
           "name": "main.bas",
@@ -22714,11 +23154,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-30",
+      "id": "reference-l-42",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 917,
-      "title": "Example L.30",
+      "line": 1261,
+      "title": "Example L.42",
       "files": [
         {
           "name": "main.bas",
@@ -22736,11 +23176,77 @@
       "image": ""
     },
     {
-      "id": "reference-l-31",
+      "id": "reference-l-43",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 950,
-      "title": "Example L.31",
+      "line": 1308,
+      "title": "Example L.43",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Load a ship, turn its front to -Z and play its first clip\nDim ship As Integer = LoadMesh(\"assets/ship.glb\")\nTurnEntity ship, 0, 180, 0\nIf AnimationCount(ship) > 0 Then Animate ship, 0\nPrint \"ship \" & ship & \" has \" & AnimationCount(ship) & \" clips\"\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-l-44",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 1316,
+      "title": "Example L.44",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The checker has no asset files, so the file is not found\nDim ship As Integer = LoadMesh(\"assets/ship.glb\")\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 53,
+      "image": ""
+    },
+    {
+      "id": "reference-l-45",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 1321,
+      "title": "Example L.45",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' An asset name starts with assets/\nDim ship As Integer = LoadMesh(\"ship.glb\")\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 52,
+      "image": ""
+    },
+    {
+      "id": "reference-l-46",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 1354,
+      "title": "Example L.46",
       "files": [
         {
           "name": "main.bas",
@@ -22758,11 +23264,55 @@
       "image": ""
     },
     {
-      "id": "reference-l-32",
+      "id": "reference-l-47",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 981,
-      "title": "Example L.32",
+      "line": 1393,
+      "title": "Example L.47",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The checker has no asset files, so the file is not found\nDim wood As Integer = LoadTexture(\"assets/wood.png\")\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 53,
+      "image": ""
+    },
+    {
+      "id": "reference-l-48",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 1398,
+      "title": "Example L.48",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A wooden floor, its texture repeated 10 times each way\nDim wood As Integer = LoadTexture(\"assets/wood.png\")\nTextureRepeat wood, 10, 10\nDim floor As Integer = CreatePlane()\nScaleEntity floor, 20, 1, 20\nEntityTexture floor, wood\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-l-49",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 1432,
+      "title": "Example L.49",
       "files": [
         {
           "name": "main.bas",
@@ -22780,11 +23330,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-33",
+      "id": "reference-l-50",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 992,
-      "title": "Example L.33",
+      "line": 1443,
+      "title": "Example L.50",
       "files": [
         {
           "name": "main.bas",
@@ -22802,11 +23352,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-34",
+      "id": "reference-l-51",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 1024,
-      "title": "Example L.34",
+      "line": 1475,
+      "title": "Example L.51",
       "files": [
         {
           "name": "main.bas",
@@ -22824,11 +23374,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-35",
+      "id": "reference-l-52",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 1060,
-      "title": "Example L.35",
+      "line": 1511,
+      "title": "Example L.52",
       "files": [
         {
           "name": "main.bas",
@@ -22846,11 +23396,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-36",
+      "id": "reference-l-53",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 1074,
-      "title": "Example L.36",
+      "line": 1525,
+      "title": "Example L.53",
       "files": [
         {
           "name": "main.bas",
@@ -22868,11 +23418,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-37",
+      "id": "reference-l-54",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 1101,
-      "title": "Example L.37",
+      "line": 1552,
+      "title": "Example L.54",
       "files": [
         {
           "name": "main.bas",
@@ -22890,11 +23440,33 @@
       "image": ""
     },
     {
-      "id": "reference-l-38",
+      "id": "reference-l-55",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 1145,
-      "title": "Example L.38",
+      "line": 1590,
+      "title": "Example L.55",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A camera up and in front of the origin looks down at it\nDim cam As Integer = CreateCamera()\nPositionEntity cam, 0, 5, 5\nLookAt cam, 0, 0, 0\nPrint \"pitch \" & CLng(EntityPitch(cam)) & \", yaw \" & CLng(EntityYaw(cam))\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "pitch -45, yaw 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-l-56",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 1634,
+      "title": "Example L.56",
       "files": [
         {
           "name": "main.bas",
@@ -22912,11 +23484,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-39",
+      "id": "reference-l-57",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 1182,
-      "title": "Example L.39",
+      "line": 1671,
+      "title": "Example L.57",
       "files": [
         {
           "name": "main.bas",
@@ -22937,7 +23509,7 @@
       "id": "reference-m-1",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 39,
+      "line": 40,
       "title": "Example M.1",
       "files": [
         {
@@ -22959,7 +23531,7 @@
       "id": "reference-m-2",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 78,
+      "line": 79,
       "title": "Example M.2",
       "files": [
         {
@@ -22981,7 +23553,7 @@
       "id": "reference-m-3",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 112,
+      "line": 113,
       "title": "Example M.3",
       "files": [
         {
@@ -23003,7 +23575,7 @@
       "id": "reference-m-4",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 154,
+      "line": 155,
       "title": "Example M.4",
       "files": [
         {
@@ -23025,7 +23597,7 @@
       "id": "reference-m-5",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 188,
+      "line": 189,
       "title": "Example M.5",
       "files": [
         {
@@ -23047,7 +23619,7 @@
       "id": "reference-m-6",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 227,
+      "line": 228,
       "title": "Example M.6",
       "files": [
         {
@@ -23069,7 +23641,7 @@
       "id": "reference-m-7",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 269,
+      "line": 270,
       "title": "Example M.7",
       "files": [
         {
@@ -23091,7 +23663,7 @@
       "id": "reference-m-8",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 314,
+      "line": 315,
       "title": "Example M.8",
       "files": [
         {
@@ -23113,7 +23685,7 @@
       "id": "reference-m-9",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 354,
+      "line": 355,
       "title": "Example M.9",
       "files": [
         {
@@ -23135,7 +23707,7 @@
       "id": "reference-m-10",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 393,
+      "line": 394,
       "title": "Example M.10",
       "files": [
         {
@@ -23157,8 +23729,52 @@
       "id": "reference-m-11",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 437,
+      "line": 444,
       "title": "Example M.11",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' One wooden material for three crates\nDim wood As New Material()\nwood.Color = RGB(150, 100, 60)\nwood.Roughness = 0.8\nDim i As Integer\nDim crate As Mesh\nFor i = 0 To 2\n    crate = Mesh.Cube()\n    crate.Position(i * 1.5, 0.5, 0)\n    wood.ApplyTo(crate)\nNext\nPrint \"last crate \" & crate.Handle\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "last crate 3\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-m-12",
+      "chapter": "reference-m",
+      "source": "en/ref/m.md",
+      "line": 575,
+      "title": "Example M.12",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' ApplyTo checks the values: a roughness of 2 is too high\nDim m As New Material()\nm.Roughness = 2\nDim cube As Mesh = Mesh.Cube()\nm.ApplyTo(cube)\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "reference-m-13",
+      "chapter": "reference-m",
+      "source": "en/ref/m.md",
+      "line": 610,
+      "title": "Example M.13",
       "files": [
         {
           "name": "main.bas",
@@ -23176,11 +23792,11 @@
       "image": ""
     },
     {
-      "id": "reference-m-12",
+      "id": "reference-m-14",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 475,
-      "title": "Example M.12",
+      "line": 648,
+      "title": "Example M.14",
       "files": [
         {
           "name": "main.bas",
@@ -23198,11 +23814,77 @@
       "image": ""
     },
     {
-      "id": "reference-m-13",
+      "id": "reference-m-15",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 531,
-      "title": "Example M.13",
+      "line": 701,
+      "title": "Example M.15",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Build a triangle with the class, and copy a cube\nDim tri As Mesh = Mesh.Build()\nPrint \"vertices \" & tri.Vertex(0, 0, 0) & \" \" & tri.Vertex(1, 0, 0) & \" \" & tri.Vertex(0, 1, 0)\ntri.Triangle(0, 1, 2)\nDim box As Mesh = Mesh.Cube()\nbox.Position(2, 0, 0)\nDim twin As Mesh = box.Copy()\nPrint \"twin \" & twin.Handle & \" at x \" & twin.X\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "vertices 0 1 2\ntwin 3 at x 2\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-m-16",
+      "chapter": "reference-m",
+      "source": "en/ref/m.md",
+      "line": 834,
+      "title": "Example M.16",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The checker has no asset files, so the file is not found\nDim ship As Mesh = Mesh.Load(\"assets/ship.glb\")\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 53,
+      "image": ""
+    },
+    {
+      "id": "reference-m-17",
+      "chapter": "reference-m",
+      "source": "en/ref/m.md",
+      "line": 916,
+      "title": "Example M.17",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' -1 stops a clip; a number below -1 is an error\nDim cube As Mesh = Mesh.Cube()\ncube.Play(-2)\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "reference-m-18",
+      "chapter": "reference-m",
+      "source": "en/ref/m.md",
+      "line": 956,
+      "title": "Example M.18",
       "files": [
         {
           "name": "main.bas",
@@ -23220,11 +23902,11 @@
       "image": ""
     },
     {
-      "id": "reference-m-14",
+      "id": "reference-m-19",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 544,
-      "title": "Example M.14",
+      "line": 969,
+      "title": "Example M.19",
       "files": [
         {
           "name": "main.bas",
@@ -23242,11 +23924,11 @@
       "image": ""
     },
     {
-      "id": "reference-m-15",
+      "id": "reference-m-20",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 551,
-      "title": "Example M.15",
+      "line": 976,
+      "title": "Example M.20",
       "files": [
         {
           "name": "main.bas",
@@ -23264,11 +23946,11 @@
       "image": ""
     },
     {
-      "id": "reference-m-16",
+      "id": "reference-m-21",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 590,
-      "title": "Example M.16",
+      "line": 1015,
+      "title": "Example M.21",
       "files": [
         {
           "name": "main.bas",
@@ -23286,11 +23968,11 @@
       "image": ""
     },
     {
-      "id": "reference-m-17",
+      "id": "reference-m-22",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 627,
-      "title": "Example M.17",
+      "line": 1052,
+      "title": "Example M.22",
       "files": [
         {
           "name": "main.bas",
@@ -23308,11 +23990,11 @@
       "image": ""
     },
     {
-      "id": "reference-m-18",
+      "id": "reference-m-23",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 672,
-      "title": "Example M.18",
+      "line": 1097,
+      "title": "Example M.23",
       "files": [
         {
           "name": "main.bas",
@@ -23330,11 +24012,11 @@
       "image": ""
     },
     {
-      "id": "reference-m-19",
+      "id": "reference-m-24",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 686,
-      "title": "Example M.19",
+      "line": 1111,
+      "title": "Example M.24",
       "files": [
         {
           "name": "main.bas",
@@ -23352,11 +24034,11 @@
       "image": ""
     },
     {
-      "id": "reference-m-20",
+      "id": "reference-m-25",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 718,
-      "title": "Example M.20",
+      "line": 1143,
+      "title": "Example M.25",
       "files": [
         {
           "name": "main.bas",
@@ -23374,11 +24056,11 @@
       "image": ""
     },
     {
-      "id": "reference-m-21",
+      "id": "reference-m-26",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 758,
-      "title": "Example M.21",
+      "line": 1183,
+      "title": "Example M.26",
       "files": [
         {
           "name": "main.bas",
@@ -23396,11 +24078,11 @@
       "image": ""
     },
     {
-      "id": "reference-m-22",
+      "id": "reference-m-27",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 791,
-      "title": "Example M.22",
+      "line": 1216,
+      "title": "Example M.27",
       "files": [
         {
           "name": "main.bas",
@@ -23418,11 +24100,11 @@
       "image": ""
     },
     {
-      "id": "reference-m-23",
+      "id": "reference-m-28",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 824,
-      "title": "Example M.23",
+      "line": 1249,
+      "title": "Example M.28",
       "files": [
         {
           "name": "main.bas",
@@ -23440,11 +24122,11 @@
       "image": ""
     },
     {
-      "id": "reference-m-24",
+      "id": "reference-m-29",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 859,
-      "title": "Example M.24",
+      "line": 1284,
+      "title": "Example M.29",
       "files": [
         {
           "name": "main.bas",
@@ -23462,11 +24144,33 @@
       "image": ""
     },
     {
-      "id": "reference-m-25",
+      "id": "reference-m-30",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 901,
-      "title": "Example M.25",
+      "line": 1318,
+      "title": "Example M.30",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Turned to a yaw of 90 degrees, moving along -Z goes along -X in the world\nDim tank As Integer = CreatePivot()\nRotateEntity tank, 0, 90, 0\nMoveEntity tank, 0, 2, -5\nPrint \"x \" & CLng(EntityX(tank)) & \", y \" & CLng(EntityY(tank)) & \", z \" & CLng(EntityZ(tank))\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "x -5, y 2, z 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-m-31",
+      "chapter": "reference-m",
+      "source": "en/ref/m.md",
+      "line": 1361,
+      "title": "Example M.31",
       "files": [
         {
           "name": "main.bas",

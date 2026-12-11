@@ -528,7 +528,7 @@ points at.</p>
 <li>Only visible meshes that can be picked are hit. <a class="wbm-xref" href="#ref-entitypickable" data-anchor="ref-entitypickable">EntityPickable</a> turns picking off for an entity and for the
 meshes below it, down to the next entity with a handle. Emitters and point clouds are never hit.</li>
 <li>A hit on a part without its own handle, such as a mesh inside a loaded model, returns the nearest entity above it
-that has a handle: a FindChild child, or else the model.</li>
+that has a handle: a <a class="wbm-xref" href="#ref-findchild" data-anchor="ref-findchild">FindChild</a> child, or else the model.</li>
 <li>PickedEntity gives the same handle again, and PickedX, PickedY and PickedZ give the world point
 that was hit. Each <code>CameraPick</code> replaces them.</li>
 <li>The interpreter and the Node model mode always return 0.</li>
@@ -1221,7 +1221,7 @@ and loaded sounds stay too.</li>
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
 </figure>
 <h4 id="ref-clearworld--see-also">See also</h4>
-<p>FreeEntity · FreeTexture · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
+<p><a class="wbm-xref" href="#ref-freeentity" data-anchor="ref-freeentity">FreeEntity</a> · <a class="wbm-xref" href="#ref-freetexture" data-anchor="ref-freetexture">FreeTexture</a> · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-clng">
 <h2 id="ref-clng">CLng</h2>
@@ -1743,7 +1743,7 @@ odd numbers up to 7: 4</pre>
 <p>Copies an entity with everything below it and returns the handle of the copy. The copy is a new top-level entity.</p>
 <h4 id="ref-copyentity--parameters">Parameters</h4>
 <ul>
-<li><em>entity</em> — the handle of a pivot, a mesh, a model or a FindChild child.</li>
+<li><em>entity</em> — the handle of a pivot, a mesh, a model or a <a class="wbm-xref" href="#ref-findchild" data-anchor="ref-findchild">FindChild</a> child.</li>
 </ul>
 <h4 id="ref-copyentity--returns">Returns</h4>
 <p>An <code>Integer</code>: the handle of the copy.</p>
@@ -1758,7 +1758,7 @@ a point cloud.</li>
 <li>The copy starts with the local position, rotation, scale and visibility of the original, and with its pickable
 setting. It hangs below the world even when the original has a parent, so the copy of a child can appear in
 another place.</li>
-<li>The entities below the original are copied too, but the copies below get no handles. Use FindChild on the copy
+<li>The entities below the original are copied too, but the copies below get no handles. Use <a class="wbm-xref" href="#ref-findchild" data-anchor="ref-findchild">FindChild</a> on the copy
 to reach them.</li>
 <li>Copy and original share their geometry, which saves memory. They also share their materials until either one
 changes its look with a builtin such as <a class="wbm-xref" href="#ref-entitycolor" data-anchor="ref-entitycolor">EntityColor</a>; from then on each has its own.</li>
@@ -1791,7 +1791,7 @@ animated figure.</li>
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
 </figure>
 <h4 id="ref-copyentity--see-also">See also</h4>
-<p>FreeEntity · FindChild · LoadMesh · <a class="wbm-xref" href="#3d-look" data-anchor="3d-look">3d-look</a></p>
+<p><a class="wbm-xref" href="#ref-freeentity" data-anchor="ref-freeentity">FreeEntity</a> · <a class="wbm-xref" href="#ref-findchild" data-anchor="ref-findchild">FindChild</a> · <a class="wbm-xref" href="#ref-loadmesh" data-anchor="ref-loadmesh">LoadMesh</a> · <a class="wbm-xref" href="#3d-look" data-anchor="3d-look">3d-look</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-cos">
 <h2 id="ref-cos">Cos</h2>
@@ -2024,7 +2024,7 @@ smoke or magic.</p>
 <h4 id="ref-createemitter--parameters">Parameters</h4>
 <ul>
 <li><em>max</em> — the most particles that are alive at once, an <code>Integer</code> from 1 to 20,000.</li>
-<li><em>texture</em> — a texture from LoadTexture or <a class="wbm-xref" href="#ref-createtexture" data-anchor="ref-createtexture">CreateTexture</a> for each particle, or 0, the default, for a round
+<li><em>texture</em> — a texture from <a class="wbm-xref" href="#ref-loadtexture" data-anchor="ref-loadtexture">LoadTexture</a> or <a class="wbm-xref" href="#ref-createtexture" data-anchor="ref-createtexture">CreateTexture</a> for each particle, or 0, the default, for a round
 dot. Row 0 of the texture's image is the top of the particle.</li>
 </ul>
 <h4 id="ref-createemitter--returns">Returns</h4>
@@ -2163,17 +2163,17 @@ for hemisphere, 2.5 for directional, 30 for point and 60 for spot.</li>
 </ul>
 <h4 id="ref-createlight--remarks">Remarks</h4>
 <ul>
-<li>A directional or spot light shines along its -Z axis. Turn it with RotateEntity, or aim it with LookAt or
+<li>A directional or spot light shines along its -Z axis. Turn it with RotateEntity, or aim it with <a class="wbm-xref" href="#ref-lookat" data-anchor="ref-lookat">LookAt</a> or
 PointEntity. The position of a directional light does not change its light, only where its shadows are worked
 out.</li>
-<li>Point and spot lights grow weaker with the square of the distance, as real lamps do. LightRange cuts them off at
+<li>Point and spot lights grow weaker with the square of the distance, as real lamps do. <a class="wbm-xref" href="#ref-lightrange" data-anchor="ref-lightrange">LightRange</a> cuts them off at
 a distance.</li>
-<li>A spot light starts with a cone of 30 degrees and a soft edge of 0.2. LightCone changes them.</li>
+<li>A spot light starts with a cone of 30 degrees and a soft edge of 0.2. <a class="wbm-xref" href="#ref-lightcone" data-anchor="ref-lightcone">LightCone</a> changes them.</li>
 <li>A hemisphere light starts at 0, 1, 0, and its position sets which way is up. Its ground colour starts black, and
-LightColor sets it.</li>
+<a class="wbm-xref" href="#ref-lightcolor" data-anchor="ref-lightcolor">LightColor</a> sets it.</li>
 <li>With WorldSun, a directional light of colour <code>RGB(255, 236, 210)</code> and intensity 3, turned with
 <code>RotateEntity light, -elevation, 180 - azimuth, 0</code>, matches the sun in the sky.</li>
-<li>A light casts no shadows until LightShadow turns them on and WorldShadows allows them.</li>
+<li>A light casts no shadows until <a class="wbm-xref" href="#ref-lightshadow" data-anchor="ref-lightshadow">LightShadow</a> turns them on and WorldShadows allows them.</li>
 </ul>
 <h4 id="ref-createlight--example">Example</h4>
 <figure class="wbm-example" data-example="reference-c-64" data-mode="run">
@@ -2192,7 +2192,7 @@ LightColor sets it.</li>
 <p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2501" data-anchor="wb-2501">WB2501</a>.</p>
 </figure>
 <h4 id="ref-createlight--see-also">See also</h4>
-<p>LightColor · LightShadow · LightCone · WorldSun · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
+<p><a class="wbm-xref" href="#ref-lightcolor" data-anchor="ref-lightcolor">LightColor</a> · <a class="wbm-xref" href="#ref-lightshadow" data-anchor="ref-lightshadow">LightShadow</a> · <a class="wbm-xref" href="#ref-lightcone" data-anchor="ref-lightcone">LightCone</a> · WorldSun · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-createmesh">
 <h2 id="ref-createmesh">CreateMesh</h2>
@@ -2284,7 +2284,7 @@ for a light to aim at with PointEntity.</li>
 <pre class="wbm-output">wheel B in the world: 1, -10</pre>
 </figure>
 <h4 id="ref-createpivot--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-entityparent" data-anchor="ref-entityparent">EntityParent</a> · FindChild · PointEntity · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
+<p><a class="wbm-xref" href="#ref-entityparent" data-anchor="ref-entityparent">EntityParent</a> · <a class="wbm-xref" href="#ref-findchild" data-anchor="ref-findchild">FindChild</a> · PointEntity · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-createplane">
 <h2 id="ref-createplane">CreatePlane</h2>
@@ -2460,7 +2460,7 @@ the sphere has half as many. Few segments give a faceted ball; 48 or more look r
 <h4 id="ref-createtexture--errors">Errors</h4>
 <ul>
 <li>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when <em>image</em> is not a live image.</li>
-<li>Runtime error <a class="wbm-xref" href="#rt-7" data-anchor="rt-7">rt7</a> (Out of memory) when 1,024 textures are live. FreeTexture frees one.</li>
+<li>Runtime error <a class="wbm-xref" href="#rt-7" data-anchor="rt-7">rt7</a> (Out of memory) when 1,024 textures are live. <a class="wbm-xref" href="#ref-freetexture" data-anchor="ref-freetexture">FreeTexture</a> frees one.</li>
 </ul>
 <h4 id="ref-createtexture--remarks">Remarks</h4>
 <ul>
@@ -2489,7 +2489,7 @@ texture instead.</li>
 <pre class="wbm-output">texture 1 on floor 1</pre>
 </figure>
 <h4 id="ref-createtexture--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-entitytexture" data-anchor="ref-entitytexture">EntityTexture</a> · TextureRepeat · FreeTexture · LoadTexture · <a class="wbm-xref" href="#3d-look" data-anchor="3d-look">3d-look</a></p>
+<p><a class="wbm-xref" href="#ref-entitytexture" data-anchor="ref-entitytexture">EntityTexture</a> · TextureRepeat · <a class="wbm-xref" href="#ref-freetexture" data-anchor="ref-freetexture">FreeTexture</a> · <a class="wbm-xref" href="#ref-loadtexture" data-anchor="ref-loadtexture">LoadTexture</a> · <a class="wbm-xref" href="#3d-look" data-anchor="3d-look">3d-look</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-createtorus">
 <h2 id="ref-createtorus">CreateTorus</h2>

@@ -81,7 +81,7 @@ collider is measured from the entity's mesh at the moment of the call.</p>
 <h4 id="ref-addbody--parameters">Parameters</h4>
 <ul>
 <li><em>entity</em> — the handle of a top-level entity with a shape: a primitive such as <a class="wbm-xref" href="#ref-createcube" data-anchor="ref-createcube">CreateCube</a>, a <a class="wbm-xref" href="#ref-createmesh" data-anchor="ref-createmesh">CreateMesh</a> mesh
-or a model from LoadMesh.</li>
+or a model from <a class="wbm-xref" href="#ref-loadmesh" data-anchor="ref-loadmesh">LoadMesh</a>.</li>
 <li><em>kind</em> — a <code>String</code>, in any case:
 <ul>
 <li><code>&quot;dynamic&quot;</code> — gravity and collisions move the body, and <a class="wbm-xref" href="#ref-applyimpulse" data-anchor="ref-applyimpulse">ApplyImpulse</a> and SetVelocity act on it;</li>
@@ -97,7 +97,7 @@ it.</li>
 <ul>
 <li>Compile error <a class="wbm-xref" href="#wb-2501" data-anchor="wb-2501">WB2501</a> when <em>kind</em> or <em>shape</em> is a string literal that is not one of the words above.</li>
 <li>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when the entity does not exist, already has a body or has a parent;
-when it is a pivot, camera, light, emitter, point cloud or FindChild child; when <em>kind</em> or <em>shape</em> is unknown;
+when it is a pivot, camera, light, emitter, point cloud or <a class="wbm-xref" href="#ref-findchild" data-anchor="ref-findchild">FindChild</a> child; when <em>kind</em> or <em>shape</em> is unknown;
 when <em>mass</em> is not greater than 0; and when a dynamic body asks for the shape <code>&quot;mesh&quot;</code>.</li>
 <li>In the browser, runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> also when the entity has no usable geometry, for example a <a class="wbm-xref" href="#ref-createmesh" data-anchor="ref-createmesh">CreateMesh</a> mesh
 without triangles, or a <code>&quot;hull&quot;</code> of fewer than 4 points.</li>
@@ -116,7 +116,7 @@ radius;</li>
 <li>Every half size is at least 5 mm, so a <a class="wbm-xref" href="#ref-createplane" data-anchor="ref-createplane">CreatePlane</a> floor becomes a slab 1 cm thick.</li>
 <li>Scale an entity before <code>AddBody</code>. A later ScaleEntity changes the picture but not the collider.</li>
 <li>A new body has friction 0.5, bounce 0 and no damping. <a class="wbm-xref" href="#ref-bodymaterial" data-anchor="ref-bodymaterial">BodyMaterial</a> and <a class="wbm-xref" href="#ref-bodydamping" data-anchor="ref-bodydamping">BodyDamping</a> change them.</li>
-<li>The body belongs to its entity. RemoveBody takes it away, and FreeEntity and <a class="wbm-xref" href="#ref-clearworld" data-anchor="ref-clearworld">ClearWorld</a> free it with the
+<li>The body belongs to its entity. RemoveBody takes it away, and <a class="wbm-xref" href="#ref-freeentity" data-anchor="ref-freeentity">FreeEntity</a> and <a class="wbm-xref" href="#ref-clearworld" data-anchor="ref-clearworld">ClearWorld</a> free it with the
 entity.</li>
 <li>The interpreter and the Node model mode check every rule except the geometry, and record the body, but they do not
 simulate it. The chapter <a class="wbm-xref" href="#physics" data-anchor="physics">physics</a> explains bodies step by step.</li>
@@ -413,7 +413,7 @@ skipped divisor 0</pre>
 </tbody>
 </table>
 </div>
-<p>Plays one animation clip of a model from LoadMesh in a loop, or stops it.</p>
+<p>Plays one animation clip of a model from <a class="wbm-xref" href="#ref-loadmesh" data-anchor="ref-loadmesh">LoadMesh</a> in a loop, or stops it.</p>
 <h4 id="ref-animate--parameters">Parameters</h4>
 <ul>
 <li><em>entity</em> — the handle of the model.</li>
@@ -460,7 +460,7 @@ nothing to play</pre>
 <span class="hl-kw">Loop</span></code></pre>
 </figure>
 <h4 id="ref-animate--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-animationcount" data-anchor="ref-animationcount">AnimationCount</a> · LoadMesh · <a class="wbm-xref" href="#3d-look" data-anchor="3d-look">3d-look</a></p>
+<p><a class="wbm-xref" href="#ref-animationcount" data-anchor="ref-animationcount">AnimationCount</a> · <a class="wbm-xref" href="#ref-loadmesh" data-anchor="ref-loadmesh">LoadMesh</a> · <a class="wbm-xref" href="#3d-look" data-anchor="3d-look">3d-look</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-animationcount">
 <h2 id="ref-animationcount">AnimationCount</h2>
@@ -473,7 +473,7 @@ nothing to play</pre>
 </tbody>
 </table>
 </div>
-<p>Returns the number of animation clips of a model from LoadMesh.</p>
+<p>Returns the number of animation clips of a model from <a class="wbm-xref" href="#ref-loadmesh" data-anchor="ref-loadmesh">LoadMesh</a>.</p>
 <h4 id="ref-animationcount--parameters">Parameters</h4>
 <ul>
 <li><em>entity</em> — the handle of an entity.</li>
@@ -498,7 +498,7 @@ nothing to play</pre>
 <pre class="wbm-output">pivot: 0, cube: 0</pre>
 </figure>
 <h4 id="ref-animationcount--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-animate" data-anchor="ref-animate">Animate</a> · LoadMesh · <a class="wbm-xref" href="#ref-copyentity" data-anchor="ref-copyentity">CopyEntity</a></p>
+<p><a class="wbm-xref" href="#ref-animate" data-anchor="ref-animate">Animate</a> · <a class="wbm-xref" href="#ref-loadmesh" data-anchor="ref-loadmesh">LoadMesh</a> · <a class="wbm-xref" href="#ref-copyentity" data-anchor="ref-copyentity">CopyEntity</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-applyimpulse">
 <h2 id="ref-applyimpulse">ApplyImpulse</h2>

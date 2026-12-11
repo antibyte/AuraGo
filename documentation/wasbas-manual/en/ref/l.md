@@ -1,11 +1,12 @@
 ---
 id: reference-l
 title: LBound to LTrim
-summary: The keywords, builtins and the List class from LBound to LTrim, with their forms, rules and examples.
+summary: The keywords, builtins and the classes Light and List from LBound to LTrim, with their forms, rules and examples.
 ---
 
-This part of the reference covers every keyword, builtin and prelude class whose name starts with L. The class `List`
-has its own entry, and one heading for each of its members. Each entry gives the form, the rules and an example.
+This part of the reference covers every keyword, builtin and prelude class whose name starts with L. The classes `Light`
+and `List` have their own entries, and one heading for each of their members. Each entry gives the form, the rules and
+an example.
 
 ## LBound {#ref-lbound}
 
@@ -231,6 +232,349 @@ length of LF: 1
 
 #### See also
 [[CRLF]] · [[QUOTE]] · [[TAB]] · [[strings]]
+
+## Light {#cls-light}
+
+*Class*
+
+```syntax
+Dim *name* As New Light(*kind*[, *color*[, *intensity*]])
+```
+
+A `Light` holds the handle of a light entity. It inherits every member of [[Entity]], so `Position`, `Rotate` and
+`Face` place and aim the light. It adds the light members below, and each of them calls one builtin. `Light` is part of
+the prelude, so a program uses it without an `Import`.
+
+| Member | Builtin |
+|---|---|
+| `New` | [[CreateLight]] |
+| `Tint` | [[LightColor]] |
+| `Reach` | [[LightRange]] |
+| `Cone` | [[LightCone]] |
+| `CastShadows` | [[LightShadow]] with `True` |
+
+#### Remarks
+- The kind passes through a variable, so the compiler does not check it. A wrong kind raises runtime error [[rt5]]
+  when the program runs, not compile error [[WB2501]].
+- `CastShadows` only turns shadows on. `LightShadow light.Handle, False` turns them off.
+- Directional and spot lights shine along their -Z axis, like every entity's front.
+
+#### Example
+```basic
+' A warm spot light above the stage, with soft edges and shadows
+Dim lamp As New Light("spot", RGB(255, 220, 180), 80)
+lamp.Position(0, 4, 0)
+lamp.Rotate(-90, 0, 0)
+lamp.Cone(25, 0.4)
+lamp.Reach(12)
+lamp.CastShadows(1024, 12)
+Print "lamp " & lamp.Handle & " at y " & lamp.Y
+```
+```output
+lamp 1 at y 4
+```
+
+#### See also
+[[Entity]] · [[CreateLight]] · [[Camera3D]] · [[3d-scenes]]
+
+### Light.New {#cls-light-new}
+
+```syntax
+New Light(*kind*[, *color*[, *intensity*]])
+```
+
+The constructor. It creates a light with [[CreateLight]].
+
+#### Parameters
+- *kind* — `"ambient"`, `"hemisphere"`, `"directional"`, `"point"` or `"spot"`, in any case.
+- *color* — the colour, an `Integer` that defaults to white (`&HFFFFFF`).
+- *intensity* — a `Double` of 0 or more. The default -1 takes the value of the kind.
+
+#### Returns
+The new `Light`.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when *kind* is unknown, or *intensity* is below 0 and not -1.
+
+#### Example
+```basic runtime-error=5
+' Through the class the kind is checked when the program runs: "lamp" is not a kind
+Dim lamp As New Light("lamp")
+```
+
+#### See also
+[[Light]] · [[CreateLight]]
+
+### Light.Tint {#cls-light-tint}
+
+```syntax
+*light*.Tint(*color*, *intensity*[, *ground*])
+```
+
+Sets the colour and the strength of the light, with [[LightColor]].
+
+#### Parameters
+- *color* — the colour of the light.
+- *intensity* — the strength, a `Double` of 0 or more.
+- *ground* — the lower colour of a hemisphere light, an `Integer` that defaults to 0 (black). Other kinds ignore it.
+
+#### Example
+```basic
+' Dim a point light to a warm glow
+Dim lamp As New Light("point")
+lamp.Tint(RGB(255, 180, 100), 5)
+Print "lamp " & lamp.Handle & " dimmed"
+```
+```output
+lamp 1 dimmed
+```
+
+#### See also
+[[Light]] · [[LightColor]]
+
+### Light.Reach {#cls-light-reach}
+
+```syntax
+*light*.Reach(*distance*)
+```
+
+Sets how far a point or spot light reaches, with [[LightRange]].
+
+#### Parameters
+- *distance* — the reach in metres, a `Double` of 0 or more. 0 means without limit.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when the light is not a point or spot light, or *distance* is below 0.
+
+#### See also
+[[Light]] · [[LightRange]]
+
+### Light.Cone {#cls-light-cone}
+
+```syntax
+*light*.Cone(*angle*[, *penumbra*])
+```
+
+Sets the cone of a spot light, with [[LightCone]].
+
+#### Parameters
+- *angle* — the angle between the centre and the edge of the cone, in degrees above 0 and up to 90.
+- *penumbra* — the soft part of the edge, a `Double` from 0 to 1 that defaults to 0.2.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when the light is not a spot light, or a value is out of range.
+
+#### See also
+[[Light]] · [[LightCone]]
+
+### Light.CastShadows {#cls-light-castshadows}
+
+```syntax
+*light*.CastShadows([*size*[, *range*]])
+```
+
+Turns the shadows of the light on, with [[LightShadow]].
+
+#### Parameters
+- *size* — the size of the shadow map in pixels, a power of two from 256 to 4096 that defaults to 1024.
+- *range* — the distance in metres that the shadows cover, a `Double` that defaults to 20.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when the light is ambient or hemisphere, or *size* is not allowed.
+
+#### Remarks
+- Shadows appear only while [[WorldShadows]] is on.
+
+#### Example
+```basic
+' A sun with sharper shadows over a smaller area
+WorldShadows True
+Dim sun As New Light("directional", RGB(255, 236, 210), 3)
+sun.Rotate(-50, 30, 0)
+sun.CastShadows(2048, 10)
+Print "sun " & sun.Handle & " casts shadows"
+```
+```output
+sun 1 casts shadows
+```
+
+#### See also
+[[Light]] · [[LightShadow]] · [[WorldShadows]]
+
+## LightColor {#ref-lightcolor}
+
+{{signatures LightColor}}
+
+Sets the colour and the strength of a light. For a hemisphere light it also sets the ground colour.
+
+#### Parameters
+- *light* — the handle of a light.
+- *color* — the colour of the light, for example from [[RGB]].
+- *intensity* — the strength, a `Double` of 0 or more. 0 turns the light off without hiding it.
+- *ground* — the lower colour of a hemisphere light, an `Integer` that defaults to 0 (black). Other kinds ignore it.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when *light* is not a live light or *intensity* is below 0.
+
+#### Remarks
+- Unlike [[CreateLight]], `LightColor` has no default intensity: give the strength every time.
+- Ambient and hemisphere lights light everything evenly. Keep them low, about 0.2 to 1, so that the shapes keep their
+  shading.
+- The interpreter and the Node model mode check the values but keep no light settings.
+
+#### Example
+```basic
+' A sky-blue hemisphere light with a green ground colour
+Dim fill As Integer = CreateLight("hemisphere")
+LightColor fill, RGB(150, 190, 255), 0.8, RGB(60, 90, 40)
+Print "fill " & fill
+```
+```output
+fill 1
+```
+
+```basic runtime-error=5
+' A cube is not a light
+Dim cube As Integer = CreateCube()
+LightColor cube, RGB(255, 255, 255), 1
+```
+
+#### See also
+[[CreateLight]] · [[Light.Tint]] · [[LightRange]] · [[3d-scenes]]
+
+## LightCone {#ref-lightcone}
+
+{{signatures LightCone}}
+
+Sets the cone of a spot light: how wide it is and how soft its edge is.
+
+#### Parameters
+- *light* — the handle of a spot light.
+- *angle* — the angle between the centre and the edge of the cone, in degrees above 0 and up to 90.
+- *penumbra* — the share of the cone that fades softly, a `Double` from 0 to 1 that defaults to 0.2. 0 gives a hard
+  edge, and 1 fades all the way from the centre.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when *light* is not a live spot light, *angle* is not above 0 and up
+  to 90, or *penumbra* is outside 0 to 1.
+
+#### Remarks
+- A new spot light has an angle of 30 degrees and a penumbra of 0.2.
+- The cone points along the light's -Z axis. Aim it with [[RotateEntity]], [[LookAt]] or [[PointEntity]].
+- The interpreter and the Node model mode check the values only.
+
+#### Example
+```basic
+' A narrow, soft-edged stage light aimed at the middle
+Dim stage As Integer = CreateLight("spot", RGB(255, 245, 230), 120)
+PositionEntity stage, 0, 6, 2
+LookAt stage, 0, 0, 0
+LightCone stage, 15, 0.6
+Print "stage light " & stage
+```
+```output
+stage light 1
+```
+
+```basic runtime-error=5
+' Only a spot light has a cone
+Dim bulb As Integer = CreateLight("point")
+LightCone bulb, 30
+```
+
+#### See also
+[[CreateLight]] · [[Light.Cone]] · [[LightRange]] · [[3d-scenes]]
+
+## LightRange {#ref-lightrange}
+
+{{signatures LightRange}}
+
+Sets how far a point or spot light reaches. Beyond that distance the light is gone.
+
+#### Parameters
+- *light* — the handle of a point or spot light.
+- *distance* — the reach in metres, a `Double` of 0 or more. 0, the default, means without limit.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when *light* is not a live point or spot light, or *distance* is
+  below 0.
+
+#### Remarks
+- Point and spot lights grow weaker with the square of the distance anyway. With a range they also fade smoothly to
+  nothing at that distance, so a torch lights its own room only.
+- The range of the shadows is separate. [[LightShadow]] sets it.
+- The interpreter and the Node model mode check the values only.
+
+#### Example
+```basic
+' A torch that lights only the 8 m around it
+Dim torch As Integer = CreateLight("point", RGB(255, 170, 90), 20)
+PositionEntity torch, 0, 2, 0
+LightRange torch, 8
+Print "torch " & torch & " reaches 8 m"
+```
+```output
+torch 1 reaches 8 m
+```
+
+```basic runtime-error=5
+' A directional light shines everywhere, so it has no range
+Dim sun As Integer = CreateLight("directional")
+LightRange sun, 100
+```
+
+#### See also
+[[CreateLight]] · [[Light.Reach]] · [[LightShadow]] · [[3d-scenes]]
+
+## LightShadow {#ref-lightshadow}
+
+{{signatures LightShadow}}
+
+Turns the shadows of a directional, point or spot light on or off.
+
+#### Parameters
+- *light* — the handle of a directional, point or spot light.
+- *on* — a `Boolean`: `True` turns the shadows on.
+- *size* — the size of the shadow map in pixels, an `Integer` that is a power of two from 256 to 4096. The default is
+  1024.
+- *range* — the distance in metres that the shadows cover, a `Double` that defaults to 20. A range of 0 or less uses 20.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when *light* is not a live light, is an ambient or hemisphere light,
+  or *size* is not a power of two from 256 to 4096.
+
+#### Remarks
+- Shadows appear only while [[WorldShadows]] is on. Every mesh casts and receives shadows unless [[EntityShadow]] says
+  otherwise.
+- A directional light works out its shadows in a box around its position: *range* metres to each side, and 4 ×
+  *range* metres in front and behind. Place it above the middle of the area that needs shadows.
+- Point and spot lights cast shadows up to *range* metres away. A point light's shadow costs about six times as much as
+  a spot light's.
+- A larger *size* gives sharper shadows and costs more memory and time. A larger *range* covers more ground but blurs
+  the shadows.
+- The interpreter and the Node model mode check the values only.
+
+#### Example
+```basic
+' A sun that casts shadows over the 20 m around it
+WorldShadows True
+Dim sun As Integer = CreateLight("directional", RGB(255, 236, 210), 3)
+RotateEntity sun, -50, 30, 0
+LightShadow sun, True, 2048, 20
+Print "shadows from light " & sun
+```
+```output
+shadows from light 1
+```
+
+```basic runtime-error=5
+' The size of a shadow map must be a power of two, such as 1024
+Dim sun As Integer = CreateLight("directional")
+LightShadow sun, True, 1000
+```
+
+#### See also
+[[WorldShadows]] · [[EntityShadow]] · [[Light.CastShadows]] · [[3d-look]]
 
 ## Line {#ref-line}
 
@@ -922,6 +1266,66 @@ Print "loaded " & hero
 #### See also
 [[CreateImage]] · [[DrawImage]] · [[DrawSprite]] · [[FreeImage]] · [[images]]
 
+## LoadMesh {#ref-loadmesh}
+
+{{signatures LoadMesh}}
+
+Loads a 3D model from the assets folder of the project and returns the handle of the whole model. The program waits
+until the file is loaded.
+
+#### Parameters
+- *path* — the path of the file. It must start with `assets/` and end in one of these formats:
+  - `.glb`, and `.gltf` when the file holds all its data inside it;
+  - `.obj`, without its `.mtl` material file;
+  - `.stl`, binary or text.
+
+#### Returns
+An `Integer`: the handle of the model, a new top-level entity.
+
+#### Errors
+- Compile error [[WB6006]] when *path* is a string literal with another extension.
+- Runtime error [[rt52]] (Bad file name or number) when *path* does not start with `assets/`, when a part of it starts
+  with a dot or ends with a dot or a space, or when a path in a variable has another extension.
+- Runtime error [[rt53]] (File not found) when the file is missing or cannot be decoded.
+- Runtime error [[rt73]] (Advanced feature unavailable) when the model needs Draco or KTX2 compression or another glTF
+  extension that WasBas lacks, or when a `.gltf` file refers to other files. Meshopt compression works.
+- Runtime error [[rt7]] (Out of memory) when 50,000 entities are live.
+
+#### Remarks
+- The parts of the model hang below the model entity. [[FindChild]] reaches a part by its name, and [[Animate]] plays
+  the model's clips.
+- Each `LoadMesh` makes a new, separate model. [[CopyEntity]] makes cheaper copies that share the geometry.
+- Many model files face +Z. Turn such a model by a yaw of 180 degrees, so that its front faces -Z like every entity.
+- The look builtins, such as [[EntityColor]], change every mesh of the model.
+- A model takes a body with [[AddBody]] when it has geometry. In the browser, a model without usable geometry raises
+  runtime error [[rt5]] there.
+- A gallery example opened from a read-only workspace runs as a preview without a project folder. There `LoadMesh` and
+  [[LoadSound]] find none of the example's assets and stop with runtime error 53.
+- The interpreter and the Node model mode check the path and that the file exists, then make an empty model without
+  parts or clips. The handbook's checker has no asset files, so every load stops with 53 there.
+
+#### Example
+```basic no-run
+' Load a ship, turn its front to -Z and play its first clip
+Dim ship As Integer = LoadMesh("assets/ship.glb")
+TurnEntity ship, 0, 180, 0
+If AnimationCount(ship) > 0 Then Animate ship, 0
+Print "ship " & ship & " has " & AnimationCount(ship) & " clips"
+```
+
+```basic runtime-error=53
+' The checker has no asset files, so the file is not found
+Dim ship As Integer = LoadMesh("assets/ship.glb")
+```
+
+```basic runtime-error=52
+' An asset name starts with assets/
+Dim ship As Integer = LoadMesh("ship.glb")
+```
+
+#### See also
+[[FindChild]] · [[Animate]] · [[CopyEntity]] · [[Mesh.Load]] · [[3d-look]]
+
 ## LoadSound {#ref-loadsound}
 
 {{signatures LoadSound}}
@@ -955,6 +1359,53 @@ Print "loaded " & hit
 
 #### See also
 [[PlaySound]] · [[StopSound]] · [[FreeSound]] · [[sound]]
+
+## LoadTexture {#ref-loadtexture}
+
+{{signatures LoadTexture}}
+
+Loads a picture file from the assets folder of the project as a texture and returns its handle. The program waits until
+the file is loaded.
+
+#### Parameters
+- *path* — the path of the file. It must start with `assets/`, and it may name a subfolder, such as
+  `assets/textures/wood.png`.
+
+#### Returns
+An `Integer` texture handle. Texture handles have their own count, separate from entity handles, starting at 1.
+
+#### Errors
+- Runtime error [[rt52]] (Bad file name or number) when *path* does not start with `assets/`, or when a part of it
+  starts with a dot or ends with a dot or a space.
+- Runtime error [[rt53]] (File not found) when the file is missing, cannot be decoded as a picture, or is wider or
+  taller than 4096 pixels.
+- Runtime error [[rt7]] (Out of memory) when 1,024 textures are live.
+
+#### Remarks
+- It reads the picture files that [[LoadImage]] reads.
+- Row 0 of the picture is the top of the texture. Pixels that are more than half transparent are cut out of the
+  surface.
+- Load a texture once, before the frame loop. [[EntityTexture]] puts it on entities, and [[TextureRepeat]] tiles it.
+- The interpreter and the Node model mode check the path and that the file exists, then return a texture handle. The
+  handbook's checker has no asset files, so every load stops with 53 there.
+
+#### Example
+```basic runtime-error=53
+' The checker has no asset files, so the file is not found
+Dim wood As Integer = LoadTexture("assets/wood.png")
+```
+
+```basic no-run
+' A wooden floor, its texture repeated 10 times each way
+Dim wood As Integer = LoadTexture("assets/wood.png")
+TextureRepeat wood, 10, 10
+Dim floor As Integer = CreatePlane()
+ScaleEntity floor, 20, 1, 20
+EntityTexture floor, wood
+```
+
+#### See also
+[[CreateTexture]] · [[EntityTexture]] · [[FreeTexture]] · [[3d-look]]
 
 ## Locate {#ref-locate}
 
@@ -1111,6 +1562,44 @@ as Integer: 3000000
 
 #### See also
 [[Integer]] · [[Double]] · [[CLng]] · [[types]]
+
+## LookAt {#ref-lookat}
+
+{{signatures LookAt}}
+
+Turns an entity so that its front (-Z) faces the world point *x*, *y*, *z*.
+
+#### Parameters
+- *entity* — the handle of an entity.
+- *x*, *y*, *z* — the world point in metres, `Double` values.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when the entity does not exist.
+
+#### Remarks
+- It works for every kind of entity: cameras, lights, meshes and models alike. Every entity faces -Z.
+- The entity stays upright, without roll.
+- The point is in world coordinates, also for an entity with a parent.
+- `LookAt` turns the entity once. To follow a moving target, call it in every frame. [[PointEntity]] aims at another
+  entity.
+- Straight up or straight down, the direction of the yaw is not defined. For a view straight down, use
+  [[RotateEntity]] with a pitch of -90.
+- The interpreter and the Node model mode compute the rotation exactly as the browser does.
+
+#### Example
+```basic
+' A camera up and in front of the origin looks down at it
+Dim cam As Integer = CreateCamera()
+PositionEntity cam, 0, 5, 5
+LookAt cam, 0, 0, 0
+Print "pitch " & CLng(EntityPitch(cam)) & ", yaw " & CLng(EntityYaw(cam))
+```
+```output
+pitch -45, yaw 0
+```
+
+#### See also
+[[PointEntity]] · [[RotateEntity]] · [[EntityPitch]] · [[3d-scenes]]
 
 ## Loop {#ref-loop}
 
