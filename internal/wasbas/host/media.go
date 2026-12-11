@@ -70,6 +70,7 @@ type Media struct {
 
 	log cmdLog
 	qb  qbState
+	g3d *G3d
 }
 
 // NewMedia returns the start state of section 7: a 640x360 screen that is not
@@ -484,6 +485,14 @@ func (md *Media) AssetsMissing() []string { return append([]string{}, md.missing
 // Record logs one call of a wb_gfx, wb_in or wb_snd import with its BASIC-visible
 // arguments (int64, float64 or string; section 7.8).
 func (md *Media) Record(name string, args []any) { md.log.record(name, args) }
+
+// G3d returns the run's 3D model (P6 Part 0 §6, contract B.9) and creates it on the first call.
+func (md *Media) G3d() *G3d {
+	if md.g3d == nil {
+		md.g3d = &G3d{md: md, ents: map[int32]*g3dEntity{}, textures: map[int32]bool{}, memo: map[string]int32{}}
+	}
+	return md.g3d
+}
 
 // AllocatedBytes returns the pixel memory the images have taken so far. Like the
 // interpreter's heap count, it never shrinks.
