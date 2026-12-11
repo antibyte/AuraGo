@@ -138,6 +138,11 @@ check('loadVendorNode runs three-core.iife.js in this context and defines WasBas
   loadVendorNode(['three-core.iife.js']);
   assert.equal(typeof globalThis.WasBasThree.Object3D, 'function');
   assert.ok(R.loadedScripts.has('vendor/three-core.iife.js'));
+  // gfx3d-render.js rewrites this line of the Sky shader and replaces this pass's high-pass shader (CR-C7).
+  const T = globalThis.WasBasThree;
+  assert.ok(new T.Sky().material.fragmentShader.includes('gl_FragColor = vec4( texColor, 1.0 );'), 'Sky anchor');
+  const pass = new T.UnrealBloomPass(new T.Vector2(64, 64), 1, 0, 1);
+  assert.ok(pass.materialHighPassFilter.uniforms.luminosityThreshold, 'bloom high pass uniforms');
 });
 
 // --- the real 3D runtime in Node (C3, C4; P6 Part C contract C-C5) ---

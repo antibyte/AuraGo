@@ -3,12 +3,13 @@
 //   - frame(g, camRec, device) draws one RenderWorld picture of the scene record g (host.g3d) through the camera
 //     record camRec. One three WebGLRenderer per device works on the device's own WebGL2 context (gfx-webgl.js,
 //     Part 0 §7.1) and is never resized. The scene goes into a 4x multisampled HalfFloat target (UnsignedByte
-//     without EXT_color_buffer_float), bloom (UnrealBloomPass) adds to that target when its strength is above 0,
-//     and three's OutputShader (ACES filmic, exposure, sRGB) writes an RGBA8 target. The device draws that texture
-//     as one full-screen layer. renderer.resetState() runs before and after the three work.
-//   - The backdrop is a gradient dome (WorldSky) or three's Sky with the WorldSun direction, on the far plane. A twin
-//     without the sun disc becomes the environment map through PMREMGenerator, so PBR metals reflect the sky. The
-//     map is rebuilt when the sky changes or the context comes back.
+//     without EXT_color_buffer_float), bloom (UnrealBloomPass with a clamped, subtractive high pass) adds to that
+//     target when its strength is above 0, and three's OutputShader (ACES filmic, exposure, sRGB) writes an RGBA8
+//     target. The device draws that texture as one full-screen layer. renderer.resetState() runs before and after
+//     the three work.
+//   - The backdrop is a gradient dome (WorldSky) or three's Sky with the WorldSun direction and its radiance times
+//     SKY_SCALE, on the far plane. A twin without the sun disc becomes the environment map through PMREMGenerator,
+//     so PBR metals reflect the sky. The map is rebuilt when the sky changes or the context comes back.
 //   - own(root, list) takes GPU resources made outside a frame (loaded meshes, emitters, point clouds). frame and
 //     dispose move those whose root has a handle into g.owned and free the rest (P6 Part C, CR-C2).
 //   - viewCamera(camRec, w, h) is the three camera a camera record draws with on a w x h screen: its perspective
@@ -25,6 +26,30 @@
   const ENV_FAR = 100;
   const SKY_RAYLEIGH = 2;
   const D2R = Math.PI / 180;
+
+  // three's Sky comes out about ten times too bright for WasBas lights: with the sun at 10 degrees it gives 3.6
+  // overhead and 28 in the aureole, and its environment light outshines a directional light of 3 on the ground four
+  // to eight times (P6 Part C, CR-C7). makeSun multiplies the Sky's output by SKY_SCALE by rewriting SKY_ANCHOR, the
+  // colour line of three 0.186.1's Sky fragment shader.
+  const SKY_SCALE = 0.1;
+  const SKY_ANCHOR = 'gl_FragColor = vec4( texColor, 1.0 );';
+
+  // Bloom's high pass (CR-C7): a texel of luminance v adds min(v - threshold, BLOOM_CLAMP) of light in its own hue,
+  // so a sun disc or a metal glint glows like a bright emitter instead of flooding the frame. three's
+  // LuminosityHighPassShader passes the whole texel once v is above the threshold. Half floats overflow to infinity
+  // above 65504, so the texel is capped first. luminance() comes from three's ShaderMaterial prefix.
+  const BLOOM_CLAMP = 8;
+  const BLOOM_HIGH_PASS = [
+    'uniform sampler2D tDiffuse;',
+    'uniform float luminosityThreshold;',
+    'varying vec2 vUv;',
+    'void main() {',
+    '  vec3 c = min(texture2D(tDiffuse, vUv).rgb, vec3(60000.0));',
+    '  float v = luminance(c);',
+    '  float excess = clamp(v - luminosityThreshold, 0.0, ' + BLOOM_CLAMP.toFixed(1) + ');',
+    '  gl_FragColor = vec4(c * (excess / max(v, 1e-4)), 1.0);',
+    '}',
+  ].join('\n');
 
   // The dome is a box centred on the camera, so its local position is the view direction. z = w puts every fragment
   // on the far plane, behind all geometry, as three's Sky does.
@@ -221,8 +246,16 @@
     return dome;
   }
 
+  // makeSun returns three's Sky with its radiance times SKY_SCALE. The view sky and the environment twin both come
+  // from here, so PMREM bakes the same scaled sky the camera sees. A three without the anchor fails the frame.
   function makeSun(THREE, depthTest) {
     const sky = new THREE.Sky();
+    const src = sky.material.fragmentShader;
+    if (src.indexOf(SKY_ANCHOR) < 0) {
+      throw new Error('wasbas: three Sky shader has no "' + SKY_ANCHOR + '"; update SKY_ANCHOR in gfx3d-render.js');
+    }
+    const scaled = 'gl_FragColor = vec4( texColor * ' + SKY_SCALE.toFixed(6) + ', 1.0 );';
+    sky.material.fragmentShader = src.replace(SKY_ANCHOR, scaled);
     sky.material.depthTest = depthTest;
     sky.material.uniforms.rayleigh.value = SKY_RAYLEIGH;
     sky.frustumCulled = false;
@@ -286,10 +319,13 @@
     });
   }
 
-  // bloom adds UnrealBloomPass's glow of the bright parts to the scene target itself.
+  // bloom adds UnrealBloomPass's glow of the bright parts to the scene target itself. The pass gets the clamped high
+  // pass (BLOOM_HIGH_PASS) once, when it is made; its render() sets the threshold uniform every frame.
   function bloom(THREE, ds, settings, w, h) {
     if (!ds.bloom) {
       ds.bloom = new THREE.UnrealBloomPass(new THREE.Vector2(w, h), settings.strength, settings.radius, settings.threshold);
+      ds.bloom.materialHighPassFilter.fragmentShader = BLOOM_HIGH_PASS;
+      ds.bloom.materialHighPassFilter.needsUpdate = true;
     } else if (ds.bloomW !== w || ds.bloomH !== h) {
       ds.bloom.setSize(w, h);
     }
