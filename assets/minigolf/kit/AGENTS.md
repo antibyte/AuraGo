@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Blender 5.2 modules behind AuraGolf's diorama look. `../generate.py` is a thin CLI
+Blender 5.3 modules behind AuraGolf's diorama look. `../generate.py` is a thin CLI
 over this package (`--out DIR`, `--only kits,courses,previews|all`, `--course N`,
 `--worlds W`, `--save-blend`; `--set p3` is accepted for old command lines and is the only
 course set). The package builds:
@@ -12,6 +12,11 @@ course set). The package builds:
   (`course-NN.glb`, manifest version 2, see "Course pipeline (P3)"),
 - the menu previews (`--only previews`): the dressed showcase course of each world, rendered with
   Cycles (`previews.COURSES`: `pirate-04`, `temple-09`, `moon-18`, camera fitted to the playable area).
+
+`worlds.py` is the world table: `WORLDS`, the active `WORLD_ORDER`, `COURSES_PER_WORLD` (6),
+the terrain kind of every world (`TERRAIN`: `lagoon`, `jungle`, `void`, `lava`, `ice`) and the
+per-world budgets (`BUDGETS`). Modules that used to say "not the moon" read the terrain kind from
+there, and a world that is in no table raises instead of falling through to a default.
 
 `--out` defaults to the runtime folder `ui/3d/minigolf`; kits and previews are written to `--out` as well.
 Build into a scratch folder under `assets/minigolf/build/` (ignored by git) while a course is tuned.
@@ -23,8 +28,14 @@ Nothing here writes `ui/` except `generate.py` through its runtime paths.
 ## Ownership
 
 - MIT licensed like `../LICENSE`; every module starts with a docstring saying so.
-- Blender 5.2.2 headless only. No third-party Python packages; the numpy bundled
+- Blender 5.3.0 headless only. No third-party Python packages; the numpy bundled
   with Blender is used only by the optional `stage.clip_report` diagnostic.
+- The shipped GLBs were exported by Blender 5.2.40. 5.3.0 writes a different
+  `asset.generator` string (two characters), so a rebuild changes the SHA-256 of every
+  file although the geometry is the same: the BIN chunk of a rebuilt course is
+  byte-identical and two runs on 5.3.0 give the same hash. Rewriting the shipped files
+  is therefore a separate decision, never a side effect of a generator change; new
+  courses are patched in one by one with `--course N` and new kits with `--worlds W`.
 - Probe PNGs go to the `--out` folder. Final WebP probe files go to
   `documentation/auragolf/img/p2-stilprobe-<world>.webp`, never from `--quick`.
 
@@ -176,6 +187,10 @@ of the P3 courses; `courses.py` (see "Course pipeline (P3)") drives them for `ge
   the rim inside the pipe (power 0.5, 25 degrees), the others fall from the exit lane downstream. `loop` (R 1.2-1.5, `offset` >= 2.2 m to either side, `sections` default 72, minimum 48) sweeps the
   centreline formula of the plan; the first section is `prev`, the last is flat and offset; floor normal
   `n = T x across`, walls along `n`. Each loop section costs 40 collision triangles (24 floor + 16 rail).
+  The boost speed a loop needs grows with the world's gravity: the spike in `scripts/test-minigolf-physics.mjs`
+  measured 9 m/s at g = 4 with R 1.3, 12 m/s at g = 9.81 with R 1.4 and R 1.5, and at g = 3.71 9 m/s with R 1.3
+  but 11 m/s with R 1.5 (10 m/s left the shell by 7 cm there). Below those speeds the ball loses the track
+  before the apex and falls through the loop.
 - Funnel (`pads_funnel`): polar mesh around the cup, `z(r) = z_cup + depth * (r / R) ** 1.5`; outer ring = the entry
   section's point objects plus evenly spaced rim points, rings joined by a zipper over their angles, first inner
   ring 0.35 m inside the deepest entry point, innermost ring exactly at `CUP_RADIUS` (32 points), rim wall
@@ -196,7 +211,8 @@ of the P3 courses; `courses.py` (see "Course pipeline (P3)") drives them for `ge
   the run-up needs a boost pad whose route arc lies 0 to 1.5 m before the loop entry (design 4.4, measured). Anchor names
   are unique over the course, fork branches included (a repeated name is a `ValueError`). Clearance
   (0.5 m) is checked between route parts more than 4 m apart along the route, never within one loop, always between
-  the two branches of a fork.
+  the two branches of a fork. The route length band and the widest gap are per world (`worlds.BUDGETS[look]`): 10-35 m
+  and 8 m for the three shipped worlds, 10-55 m and 12 m for the later ones.
 - Jump: `ramp` with `lip` (degrees), then `gap` (hazard `water`/`void`, `landing` section stored in
   `track.hazards`), then a flat piece; the pirate probe course covers it. The last section of a lip ramp ends at the lip
   angle and is not `flat` (any profile whose end slope exceeds 0.1 %), so a loop, half-pipe, funnel or pad cannot follow it.
@@ -229,8 +245,8 @@ bake (the previews render that scene), `build_course` exports and describes it. 
 - Island (`footprint.py`): `island.Outline(power 3.0, wobble 0.035)` around the floor points of the layout, the hero
   circle (scale 1.0) and the fixed props plus a 2.5 m margin: centre = middle of the bounding box, half axes keep its
   aspect ratio and grow (1.5 % steps) until the margin samples around the convex hull lie inside the true wobbled
-  outline; a half axis above 20 m fails the build. Top grid cells are 0.35 m (`dress_island.CELL`), coarser when the
-  top would exceed `MAX_TOP_QUADS` (4400) quads.
+  outline; a half axis above the world's `island_half` budget (20 m, later worlds 24 m) fails the build. Top grid
+  cells are 0.35 m (`dress_island.CELL`), coarser when the top would exceed `MAX_TOP_QUADS` (4400) quads.
 - Terrain (`terrain.py`, `bed_field.py`): `top_height(x, y)` = base ground pulled to a bed 6 cm under the nearest
   grounded floor triangle (`section.grounded` and the section centre at most `GROUNDED_MAX` above the start
   height; 1 m cell hash of the triangles; smoothed from 1.1 m to 2.0 m); a second stretch of the track (route arc
@@ -248,12 +264,14 @@ bake (the previews render that scene), `build_course` exports and describes it. 
   floor (wide pads), the asset test needs 1.0 m. Order: fixed parts (`fixed`), the hero of the course data
   (`{"at", "yaw"}`, scale 1.0, 0.95 or 0.9, else a `ValueError` that names the conflict), the fixed props
   (`(name, (x, y), yaw, scale)`), medium props (biggest first, the same kind at least 2.2 m apart; a kind that was
-  placed by hand is not placed again), then scatter. `LIMIT` is 220. `placement.check` repeats the asset test's rules
+  placed by hand is not placed again), then scatter. The limit is the world's `placements` budget (220, later
+  worlds 260). `placement.check` repeats the asset test's rules
   for every placement (corridors, rim share, hero at least 0.9) and fails the build.
 - Manifest entry (`course_entry.py`, contract V2): `bounds` = island outline box + 1.5 m in x/z, y from
   `min(water - 0.4, lowest floor - 4)` (moon: second only) to the highest floor or cannon arc + 6; `water` = sea slab
   (pirate, temple), ponds and, outside the moon, gap volumes. `mechanics`, `obstacles` and `cycle` are passed through
-  from the data. Budgets are enforced by `courses.check_budget`: 1.25 MiB, 36,000 triangles, 32 mesh nodes.
+  from the data. Budgets are enforced by `courses.check_budget` from `worlds.BUDGETS[look]`: the three shipped worlds
+  keep 1.25 MiB, 36,000 triangles and 32 mesh nodes, later worlds get 1.5 MiB, 44,000 triangles and 40 mesh nodes.
 - Structures (supports, bridges, tunnels, ponds, trench walls) are described in "Structures (P3)", the mechanic and
   obstacle parts in "Mechanics and obstacles (P3)".
 

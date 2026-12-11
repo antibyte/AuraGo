@@ -2,14 +2,15 @@
 
 Plain Python, no ``bpy``. All outputs are in runtime coordinates ``(x, z, -y)`` of Blender, rounded to
 millimetres (``q`` rounds to 1/100 mm like the legacy entries). ``bounds`` is the island outline plus 1.5 m in x/z;
-in y it runs from ``min(water level - 0.4, lowest floor - 4.0)`` (on the moon only the second) to the highest
-floor or cannon arc plus 6 m. ``water`` is the sea slab (pirate, temple), the volume of every pond and, outside the
-moon, of every gap; on the moon only ponds (void pools and gaps are holes through the island, falling out of
+in y it runs from ``min(water level - 0.4, lowest floor - 4.0)`` (on void worlds only the second) to the highest
+floor or cannon arc plus 6 m. ``water`` is the sea slab (liquid worlds), the volume of every pond and, outside void
+worlds, of every gap; on void worlds only ponds (void pools and gaps are holes through the island, falling out of
 ``bounds`` ends the shot).
 """
 
 import copy
 
+from . import worlds
 from .mechanic_data import validate_runtime
 from .terrain import POND_DEPTH, POND_DROP, TRENCH_Z, WATER_Z
 from .track import BALL_RADIUS, CUP_RADIUS
@@ -61,7 +62,7 @@ def bounds(track, box):
     """``{"min", "max"}`` for the island outline box ``(min_x, min_y, max_x, max_y)`` (Blender coordinates)."""
     low, high = floor_extent(track)
     bottom = low - BOUNDS_BELOW
-    if track.world != "moon":
+    if not worlds.is_void(track.world):
         bottom = min(WATER_Z - SEA_BELOW, bottom)
     top = high
     apex = cannon_apex(track)
@@ -76,15 +77,15 @@ def volume(x0, y0, x1, y1, z_low, z_high):
 
 
 def water(track, limits):
-    """Water volumes: sea slab, ponds and (outside the moon) gaps."""
+    """Water volumes: sea slab, ponds and (outside void worlds) gaps."""
     out = []
-    if track.world != "moon":
+    if not worlds.is_void(track.world):
         out.append({"min": q([limits["min"][0], WATER_Z - SEA_BELOW, limits["min"][2]]), "max": q([limits["max"][0], WATER_Z, limits["max"][2]])})
     for hazard in track.hazards:
         if hazard.get("kind") == "water" and "polygon" in hazard:
             surface = hazard["z"] - POND_DROP
             out.append(volume(*hazard["min"], *hazard["max"], surface - POND_DEPTH, surface - POND_SURFACE_GAP))
-        elif "rect" in hazard and track.world != "moon":
+        elif "rect" in hazard and not worlds.is_void(track.world):
             out.append(volume(*hazard["min"], *hazard["max"], TRENCH_Z[track.world], hazard["z"][0] - GAP_ABOVE_BOTTOM))
     return out
 

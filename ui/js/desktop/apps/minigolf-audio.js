@@ -41,7 +41,7 @@ function parseManifest(text) {
   if (text.length > MANIFEST_LIMIT) throw new Error('Minigolf audio manifest exceeds its size limit.');
   const data = JSON.parse(text);
   const valid = list => Array.isArray(list) && list.length <= 16 && list.every(path => typeof path === 'string' && AUDIO_PATH_RE.test(path));
-  if (data?.version !== 1 || !data.sfx || typeof data.sfx !== 'object' || !Array.isArray(data.music) || data.music.length > 8) {
+  if (data?.version !== 1 || !data.sfx || typeof data.sfx !== 'object' || !Array.isArray(data.music) || data.music.length > 12) {
     throw new Error('Minigolf audio manifest is invalid.');
   }
   if (!Object.values(data.sfx).every(valid)) throw new Error('Minigolf audio manifest lists an invalid sample path.');

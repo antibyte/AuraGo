@@ -19,14 +19,14 @@ sys.path.insert(0, HERE)
 import bpy  # noqa: E402
 
 from kit import kits  # noqa: E402
+from kit.worlds import COURSES_PER_WORLD, WORLD_ORDER  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 RUNTIME = os.path.join(ROOT, "ui", "3d", "minigolf")
 BUILD = os.path.join(HERE, "build")
 PARTS = ("kits", "courses", "previews")
 MANIFEST_ORDER = ("version", "courses", "kits", "worlds")
-WORLD_ORDER = ("pirate", "temple", "moon")
-COURSE_COUNT = 18
+COURSE_COUNT = len(WORLD_ORDER) * COURSES_PER_WORLD
 
 
 def parse_args():
@@ -35,8 +35,9 @@ def parse_args():
     ap.add_argument("--set", dest="course_set", choices=("p3",), default="p3", help="course set (p3 is the only one)")
     ap.add_argument("--out", default=None, help="output folder for GLBs, manifest and previews (default ui/3d/minigolf)")
     ap.add_argument("--only", default=None, help="kits, courses, previews or all (default kits,courses; with --course: courses)")
-    ap.add_argument("--course", type=int, default=0, help="rebuild one course (1-18) and patch its manifest entry")
-    ap.add_argument("--worlds", default="all", help="worlds whose menu preview to render: pirate, temple, moon (comma separated) or all")
+    ap.add_argument("--course", type=int, default=0, help="rebuild one course (1-%d) and patch its manifest entry" % COURSE_COUNT)
+    ap.add_argument("--worlds", default="all", help="worlds whose kit and menu preview to build: %s (comma separated) or all"
+                    % ", ".join(WORLD_ORDER))
     ap.add_argument("--save-blend", action="store_true")
     args = ap.parse_args(argv)
     args.out = os.path.abspath(args.out) if args.out else RUNTIME
@@ -58,7 +59,7 @@ def parse_args():
     worlds = [w.strip() for w in args.worlds.split(",") if w.strip()]
     args.worlds = list(WORLD_ORDER) if "all" in worlds else worlds
     if not args.worlds or any(world not in WORLD_ORDER for world in args.worlds):
-        ap.error("--worlds takes pirate, temple, moon or all (got %s)" % args.worlds)
+        ap.error("--worlds takes %s or all (got %s)" % (", ".join(WORLD_ORDER), args.worlds))
     args.parts = parts
     return args
 
@@ -94,9 +95,12 @@ def clear_scene():
     bpy.data.orphans_purge(do_local_ids=True, do_linked_ids=True, do_recursive=True)
 
 
-def build_kits(out):
+def build_kits(out, worlds=None):
+    """Build the kits of ``worlds`` (default: every registered kit) and return their manifest entries."""
     entries = {}
     for look in kits.MODULES:
+        if worlds is not None and look not in worlds:
+            continue
         fresh_scene()
         entries[look], _ = kits.build_kit(look, out)
     return entries
@@ -105,7 +109,7 @@ def build_kits(out):
 # -- courses ------------------------------------------------------------------------------------
 
 def world_entries(courses):
-    """Menu worlds (``{id, preview}``) in the order pirate, temple, moon, for the worlds that have a course."""
+    """Menu worlds (``{id, preview}``) in ``WORLD_ORDER``, for the worlds that have a course."""
     present = {course["world"] for course in courses}
     return [{"id": world, "preview": "previews/%s.webp" % world} for world in WORLD_ORDER if world in present]
 
@@ -114,6 +118,9 @@ def build_courses(out, only=0, keep_scene=False, existing=()):
     """Build every course of the data modules (or only course ``only``, patched into ``existing``); returns the entries."""
     from kit import courses
     todo = courses.all_courses()
+    if not only and len(todo) != COURSE_COUNT:
+        raise SystemExit("the data modules hold %d courses, expected %d (%d worlds x %d)" %
+                         (len(todo), COURSE_COUNT, len(WORLD_ORDER), COURSES_PER_WORLD))
     if only:
         todo = [item for item in todo if item[0] == only]
         if not todo:
@@ -134,7 +141,9 @@ def main():
         manifest = {}               # an old manifest of another version is not patched
     manifest["version"] = 2
     if "kits" in args.parts:
-        manifest["kits"] = build_kits(out)
+        built = build_kits(out, args.worlds)
+        # a run for a few worlds keeps the kits of the others (their GLBs stay as they are)
+        manifest["kits"] = built if args.worlds == list(WORLD_ORDER) else {**manifest.get("kits", {}), **built}
         write_manifest(out, manifest)
     if "courses" in args.parts:
         manifest["courses"] = build_courses(out, args.course, args.save_blend, manifest.get("courses", ()))

@@ -76,7 +76,7 @@ const straight = Array.from({ length: 11 }, (_, i) => [0, .16, -i]);
 assert.equal(pathLength(straight), 10);
 assert.equal(introDuration(straight), 3.5);
 assert.equal(introDuration(straight.slice(0, 2)), 2.5);
-assert.equal(introDuration(Array.from({ length: 31 }, (_, i) => [0, 0, -i])), 4.5);
+assert.equal(introDuration(Array.from({ length: 31 }, (_, i) => [0, 0, -i])), 6);
 assert.equal(createIntro([[0, 0, 0]], [0, 0, 0], [0, 0, 0]), null);
 const end = [10, 13, 9], target = [0, 0, -5];
 const intro = createIntro(straight, end, target);
@@ -106,7 +106,7 @@ close(look, target, 'ends on the overview target');
     assert.ok(Math.abs(distance - 16 * 3.4) < 1e-9, `large island distance ${distance}`);
     close(offset.map(value => value / distance), [10, 13, 14].map(value => value / Math.hypot(10, 13, 14)), 'large island keeps the view direction');
     assert.ok(wide.shadowHalf >= 17.5 && wide.waterRadius === 80);
-    assert.ok(Math.hypot(...overviewFor({ island: { center: [0, 0], half: [20, 20] }, tee, cup }).position.map((v, i) => v - [0, .08, 0][i])) <= 60 + 1e-9, 'distance is capped at 60 m');
+    assert.ok(Math.hypot(...overviewFor({ island: { center: [0, 0], half: [30, 30] }, tee, cup }).position.map((v, i) => v - [0, .08, 0][i])) <= 90 + 1e-9, 'distance is capped at 90 m');
 }
 // A large island is framed by its playable area (path and every corridor plus 2.5 m), not by the whole island.
 {
@@ -417,8 +417,8 @@ close(look, target, 'ends on the overview target');
         const first = weather.environment('pirate');
         assert.equal(first.look, weather.look, 'the environment is built from the active look');
         assert.equal(weather.environment('pirate'), first, 'a condition builds its environment once');
-        for (let ordinal = 3; ordinal < 8; ordinal++) { weather.set({ ...weatherCondition(seed, ordinal), kind: 'storm' }, LOOKS.pirate); weather.environment('pirate'); }
-        assert.equal(built.length, 4, 'the cache keeps four environment maps');
+        for (let ordinal = 3; ordinal < 12; ordinal++) { weather.set({ ...weatherCondition(seed, ordinal), kind: 'storm' }, LOOKS.pirate); weather.environment('pirate'); }
+        assert.equal(built.length, 8, 'the cache keeps eight environment maps');
         weather.set(storm, LOOKS.pirate);
         assert.notEqual(weather.environment('pirate'), first, 'the oldest map left the cache');
 

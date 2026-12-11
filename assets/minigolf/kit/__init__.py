@@ -10,4 +10,4 @@ Modules import ``bpy`` and are meant to run under ``blender --background
 --python``; see ``probe.py`` for the entry point.
 """
 
-WORLDS = ("pirate", "temple", "moon")
+from .worlds import WORLD_ORDER, WORLDS  # noqa: F401  (re-exported: every world of the kit, and the ones that are built)

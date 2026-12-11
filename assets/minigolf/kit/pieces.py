@@ -181,17 +181,17 @@ def steps(prev, cursor, count, drop, tread, **style):
     return _finish(sections, cursor) + ({},)
 
 
-def gap(prev, cursor, length, hazard="water", dz=0.0, **style):
+def gap(prev, cursor, length, hazard="water", dz=0.0, max_gap=MAX_GAP, **style):
     """No floor for ``length`` m; the next strip starts with a fresh flat section ``dz`` m higher.
 
     ``extras["hazard"]`` describes the volume under the gap: ``kind`` (``water`` or ``void``), the
     plan rectangle ``rect`` (``center``, ``heading``, ``half`` along/across, lane half width + 0.3 m)
     its axis-aligned ``min``/``max`` in X/Y, the height range ``z`` and the ``landing`` section (the first
-    section of the next strip).
+    section of the next strip). ``max_gap`` is the widest gap of the world (``layout`` passes it).
     """
     _positive(length, "length")
-    if length > MAX_GAP:
-        raise ValueError("gap length must not exceed %g m" % MAX_GAP)
+    if length > max_gap:
+        raise ValueError("gap length must not exceed %g m" % max_gap)
     if hazard not in ("water", "void"):
         raise ValueError("hazard must be 'water' or 'void' (got %r)" % (hazard,))
     st = lane_style(style)

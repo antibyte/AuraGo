@@ -16,7 +16,7 @@ import math
 
 from mathutils import Matrix, Vector, noise
 
-from . import colors, materials, palette, portal_pirate, portal_temple, shapes
+from . import colors, materials, palette, portal_pirate, portal_temple, shapes, worlds
 from . import part_utils as pu
 from .palette import mix
 from .tunnel_plan import CROWN, FOOT, HALF, ROOF, SPRING
@@ -26,6 +26,8 @@ RING_STEP = 0.45
 COLLAR = 0.34               # length of the thick collar at the exit (and the entrance on the moon)
 COLLAR_EXTRA = 0.16
 ROCK = {"pirate": 0.11, "temple": 0.05, "moon": 0.0}      # how far the outside of the roof is pushed by noise (metres)
+SHELL_MATERIAL = {"pirate": "matte", "temple": "matte", "moon": "satin"}
+INNER = {"pirate": ("rock_dark", "coal"), "temple": ("stone_deep", "black"), "moon": ("metal_dark", "black")}   # (wall tone, shadow tone)
 
 
 def profile(extra=0.0, steps=ARCH_STEPS):
@@ -67,21 +69,28 @@ def _outer_colour(look, pal, x, y, z, rel_z, s, off):
         c = (c[0] * k, c[1] * k, c[2] * k, 1.0)
         moss = min(1.0, max(0.0, (rel_z - 1.0 + 0.35 * n) / 0.7)) * 0.8
         return mix(c, mix(pal.c("moss_dark"), pal.c("moss_light"), 0.5 + 0.5 * n), moss)
-    c = mix(pal.c("panel_grey"), pal.c("panel_white"), min(1.0, max(0.0, (rel_z + 0.25) / 2.0)))
-    return mix(c, pal.c("orange"), 0.85) if (s % 1.0) < 0.1 else c
+    if look == "moon":
+        c = mix(pal.c("panel_grey"), pal.c("panel_white"), min(1.0, max(0.0, (rel_z + 0.25) / 2.0)))
+        return mix(c, pal.c("orange"), 0.85) if (s % 1.0) < 0.1 else c
+    raise ValueError("the tunnel roof has no colours for the %s world" % look)
 
 
 def _inner_colour(look, pal, s, depth):
     """Dark inside: lighter close to the entrance, black deeper in (``depth`` is the route length from the first ring)."""
-    base = pal.c({"pirate": "rock_dark", "temple": "stone_deep", "moon": "metal_dark"}[look])
-    black = pal.c("coal" if look == "pirate" else "black")
+    tone, shadow = worlds.pick(INNER, look, "the tunnel inside")
+    base, black = pal.c(tone), pal.c(shadow)
     return mix(mix(base, black, 0.45), black, min(1.0, depth / 2.2) * 0.8)
 
 
 def _shell(look, tunnel, number, index):
     """The roof shell object of one tunnel (None when the portal covers the whole run)."""
     chain, pal = tunnel["chain"], palette.get(look)
-    first = 0.0 if look == "moon" else tunnel["depth"] - 0.12
+    if look == "moon":
+        first = 0.0                      # the moon shell covers the whole run (it has no portal prop)
+    elif look in ("pirate", "temple"):
+        first = tunnel["depth"] - 0.12   # the portal covers the first metres
+    else:
+        raise ValueError("the tunnel shell has no entry for the %s world" % look)
     if chain.length - first < 0.2:
         return None
     arcs = _ring_arcs(first, chain.length)
@@ -113,7 +122,7 @@ def _shell(look, tunnel, number, index):
     obj = shapes.loft("tunnel-roof", rings, closed=True, cap_start=True, cap_end=True, recalc=True)
     shapes.smooth_by_angle(obj.data, 50.0)
     colors.paint_values(obj, cols, ao=0.7)
-    obj.data.materials.append(materials.get("satin" if look == "moon" else "matte"))
+    obj.data.materials.append(materials.get(worlds.pick(SHELL_MATERIAL, look, "the tunnel shell material")))
     return obj
 
 
@@ -138,4 +147,6 @@ def build(look, tunnels, number):
             out.append(place(portal_pirate.build(number + index, index), tunnel["chain"]))
         elif look == "temple":
             out.append(place(portal_temple.build(number + index, index), tunnel["chain"]))
+        elif look != "moon":
+            raise ValueError("the tunnel portal has no entry for the %s world" % look)
     return out

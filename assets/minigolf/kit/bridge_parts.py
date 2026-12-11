@@ -74,10 +74,12 @@ def _railing(p, look, strip, side):
         p.add(curb, "matte", ("stone", "stone_light"), ao=0.65, **PLAIN)
         moss = shapes.tube("moss", [(x, y, z + 0.02) for x, y, z in tops], radius=0.05, seg=5, squash=0.5)
         p.add(moss, "matte", ("moss_dark", "moss_light"), ao=0.5, noise_amp=0.1, **PLAIN)
-    else:
+    elif look == "moon":
         tone = "cyan" if side == 0 else "magenta"
         neon = shapes.tube("neon", [(x, y, z - 0.01) for x, y, z in tops], radius=0.016, seg=5)
         p.add(neon, "emissive", (tone, tone), finish=False, ao=0.0, strength=1.6, jitter=0.0)
+    else:
+        raise ValueError("the bridge railing has no entry for the %s world" % look)
 
 
 def _post(p, look, base, height):
@@ -87,9 +89,11 @@ def _post(p, look, base, height):
     elif look == "temple":
         post = shapes.cylinder("rail-post", 0.065, 0.055, height - 0.03, seg=6)
         p.add(post, "matte", ("stone_dark", "stone_light"), loc=base, ao=0.65, **PLAIN)
-    else:
+    elif look == "moon":
         post = shapes.cylinder("rail-post", 0.035, 0.03, height, seg=6)
         p.add(post, "satin", "orange", loc=base, ao=0.65, **PLAIN)
+    else:
+        raise ValueError("the bridge post has no entry for the %s world" % look)
 
 
 def _underside(p, look, strip):
@@ -104,6 +108,8 @@ def _underside(p, look, strip):
     if look == "temple":
         _slab(p, rows)
         return
+    if look not in ("pirate", "moon"):
+        raise ValueError("the bridge underside has no entry for the %s world" % look)
     depth = 0.08 if look == "pirate" else 0.07
     mat, grad = ("matte", "wood") if look == "pirate" else ("satin", "metal")
     for left, right, up, _ in rows:

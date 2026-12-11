@@ -30,6 +30,7 @@ import bpy  # noqa: E402
 from mathutils import Vector  # noqa: E402
 
 from kit import bake, palette, shapes, stage  # noqa: E402
+from kit.worlds import WORLD_ORDER  # noqa: E402
 
 SCENES = {"pirate": "kit.scene_pirate", "temple": "kit.scene_temple", "moon": "kit.scene_moon"}
 PROPS_MODULES = {"pirate": "kit.props_pirate", "temple": "kit.props_temple", "moon": "kit.props_moon"}
@@ -171,7 +172,7 @@ def main():
     if args.prop:
         results.append(run_prop(args.prop, args))
     else:
-        worlds = ["pirate", "temple", "moon"] if args.world == "all" else [args.world]
+        worlds = list(WORLD_ORDER) if args.world == "all" else [args.world]
         for world in worlds:
             results.append(run_world(world, args))
     print("PROBE_RESULT " + json.dumps(results, indent=1))

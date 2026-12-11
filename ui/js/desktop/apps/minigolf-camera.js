@@ -9,11 +9,11 @@ export function pathLength(path) {
     return total;
 }
 
-export const introDuration = path => Math.min(4.5, Math.max(2.5, .35 * pathLength(path)));
+export const introDuration = path => Math.min(6, Math.max(2.5, .35 * pathLength(path)));
 
 // Overview pose. Small islands (half axis up to 5.5 m, the P2 courses) keep the fixed view of the tee/cup midpoint
 // at offset (10, 13, 14). A larger course is framed by its playable area: the bounding box of `path` and every
-// corridor plus MARGIN on each side, looked at from `clamp(3.4 * half extent, 21.6, 60)` m (a course without routes
+// corridor plus MARGIN on each side, looked at from `clamp(3.4 * half extent, 21.6, 90)` m (a course without routes
 // falls back to its island). The island only sizes the shadow camera (`shadowHalf`, half-width of the sun shadow
 // camera) and the open water disc (`waterRadius`), because both have to cover everything that is drawn.
 // `fogScale` (at most 1) shrinks the fog density in step with the view distance beyond the fixed P2 distance, so
@@ -47,7 +47,7 @@ export function overviewFor(course) {
     const box = playableBox(course), centre = Array.isArray(island.center) ? island.center : [0, 0], height = (tee[1] + cup[1]) / 2;
     const target = box ? [(box.minX + box.maxX) / 2, height, (box.minZ + box.maxZ) / 2] : [centre[0], height, centre[1]];
     const span = box ? Math.max(box.maxX - box.minX, box.maxZ - box.minZ) / 2 + MARGIN : islandSpan;
-    const distance = clamp(span * 3.4, 21.6, 60);
+    const distance = clamp(span * 3.4, 21.6, 90);
     return {
         position: target.map((value, a) => value + VIEW[a] / VIEW_LENGTH * distance), target,
         shadowHalf: Math.max(9, islandSpan + 1.5), waterRadius: Math.max(60, islandSpan * 5), fogScale: Math.min(1, VIEW_LENGTH / distance)

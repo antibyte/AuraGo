@@ -1,7 +1,7 @@
 import { createScene } from './minigolf-scene.js';
 import { TERMINAL_EVENTS } from './minigolf-mechanics.js';
 import { createPhysics, strengthToPower, launchSpeedFor, rollDistance, MAX_ROLL } from './minigolf-physics.js';
-import { createRound, beginShot, cancelShot, resolveShot, underParStreak, advanceHole, validateSave, cloneSave, normalizeBest, recordHole, recordRound } from './minigolf-model.js';
+import { createRound, beginShot, cancelShot, resolveShot, underParStreak, advanceHole, validateSave, cloneSave, normalizeBest, recordHole, recordRound, shotLimit } from './minigolf-model.js';
 import { isWeatherWorld, puddleLayout, randomSeed, weatherCondition, weatherLine, weatherOrdinal } from './minigolf-weather.js';
 import { AUDIO_CREDITS, createAudio } from './minigolf-audio.js';
 import { createView } from './minigolf-views.js';
@@ -394,13 +394,14 @@ export function mountGame(host, context = {}) {
                 message('near_miss'); audio.effect('lip', { pan }); scene.kickFlag?.(1.2);
             }
             if (event.type !== 'cup') {
-                if (finishingPlayer.shots >= 12) message('limit');
-                else if (!finishingPlayer.done && finishingPlayer.shots === 10) view.hud.toast('limit_warning', { n: 2 });
-                else if (!finishingPlayer.done && finishingPlayer.shots === 11) message('limit_last');
+                const limit = shotLimit(course.par);
+                if (finishingPlayer.shots >= limit) message('limit');
+                else if (!finishingPlayer.done && finishingPlayer.shots === limit - 2) view.hud.toast('limit_warning', { n: 2 });
+                else if (!finishingPlayer.done && finishingPlayer.shots === limit - 1) message('limit_last');
             }
             persist();
             if (round.players.every(p => p.done)) {
-                if (recordHole(best, round)) { write(BEST_KEY, best); if (round.mode === 'practice') { newBest = true; view.hud.announce(tr('new_best')); } }
+                if (recordHole(best, round, course)) { write(BEST_KEY, best); if (round.mode === 'practice') { newBest = true; view.hud.announce(tr('new_best')); } }
                 view.update(round, course, false); updatePlaque(null);
                 const finish = () => { if (round.mode === 'practice') nextHole().catch(fail); else showScore(true); };
                 if (reduced) finish();
@@ -624,8 +625,9 @@ export function mountGame(host, context = {}) {
             if (!response.ok) throw Error('manifest');
             const data = await response.json();
             if (disposed) return;
-            // Manifest version 2: the collision meshes come from the GLB (the asset test checks the digest in the manifest).
-            if (data.version !== 2 || !Array.isArray(data.courses) || data.courses.length !== 18 || data.courses.some(c => !/^course-\d{2}\.glb$/.test(c.model) || typeof c.collision?.digest !== 'string')) throw Error('manifest');
+            // Manifest version 2: the collision meshes come from the GLB (the asset test checks the digest in the
+            // manifest), and every world of the manifest ships its six courses.
+            if (data.version !== 2 || !Array.isArray(data.courses) || !Array.isArray(data.worlds) || data.courses.length !== data.worlds.length * 6 || data.courses.some(c => !/^course-\d{2}\.glb$/.test(c.model) || typeof c.collision?.digest !== 'string')) throw Error('manifest');
             manifest = data; view.setCourses(manifest.courses);
             const legacyReset = migrateLegacy();
             worlds = worldIds(manifest.courses);

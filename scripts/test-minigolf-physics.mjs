@@ -581,7 +581,8 @@ assert.deepEqual(await cannonRun(), cannonFirst, 'two cannon runs rest on bit-id
 
 // 8. Loop prototype (feasibility): 8 m run-up, loop radius 1.3 m with a 2.2 m side drift,
 // 6 m run-out, gravity 4. Runtime coordinates, Y up, 48 cross sections around the loop.
-function loopCourse({ boost = true, radius = 1.3, offset = 2.2, runUp = 8, runOut = 6, steps = 48 } = {}) {
+// `gravity` and `speed` are the world's gravity and its boost speed (see the loop matrix below).
+function loopCourse({ boost = true, radius = 1.3, offset = 2.2, runUp = 8, runOut = 6, steps = 48, gravity = 4, speed = 9 } = {}) {
     const WIDTH = 1.72, SPACING = WIDTH / 12, add = (a, b) => a.map((v, i) => v + b[i]), scale = (a, k) => a.map(v => v * k), minus = (a, b) => a.map((v, i) => v - b[i]);
     const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], unit = a => scale(a, 1 / Math.hypot(...a));
     const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -622,26 +623,29 @@ function loopCourse({ boost = true, radius = 1.3, offset = 2.2, runUp = 8, runOu
     face([[endX + 0.14, -0.045, lo], [endX + 0.14, -0.045, hi], [endX + 0.14, 0.24, hi], [endX + 0.14, 0.24, lo]], [1, 0, 0]);
     face([[endX, 0.24, lo], [endX + 0.14, 0.24, lo], [endX + 0.14, 0.24, hi], [endX, 0.24, hi]], [0, 1, 0]);
     return wide({
-        id: 'loop', tee: [0.5, 0.16, 0], cup: [endX - 1, 0, offset], gravity: 4, bounds: { min: [-4, -4, -4], max: [endX + 6, 8, offset + 4] },
+        id: 'loop', tee: [0.5, 0.16, 0], cup: [endX - 1, 0, offset], gravity, bounds: { min: [-4, -4, -4], max: [endX + 6, 8, offset + 4] },
         // The pad sits 1.5 m ahead of the loop; farther away the run-up friction eats the boost.
-        mechanics: boost ? [{ id: 'boost-loop', kind: 'boost', position: [runUp - 1.5, 0.16, 0], half: [0.6, 0.4, WIDTH / 2], yaw: 0, direction: [1, 0], speed: 9 }] : [],
+        mechanics: boost ? [{ id: 'boost-loop', kind: 'boost', position: [runUp - 1.5, 0.16, 0], half: [0.6, 0.4, WIDTH / 2], yaw: 0, direction: [1, 0], speed }] : [],
         colliders: [{ type: 'mesh', surface: 'grass', vertices: Float32Array.from(floor.vertices), indices: Uint32Array.from(floor.indices) }, { type: 'mesh', surface: 'wood', vertices: Float32Array.from(rails.vertices), indices: Uint32Array.from(rails.indices) }]
     });
 }
-async function loopShot(definition, power) {
+async function loopShot(definition, power, { runUp = 8, offset = 2.2, radius = 1.3 } = {}) {
     const events = [];
     const physics = await createPhysics(definition, { onEvent: event => events.push(event) });
     assert.equal(physics.shoot([1, 0], power), true);
-    let apex = 0, exited = false;
+    let apex = 0, exited = false, maxOff = 0;
     for (let step = 0; step < 1800 && !terminalOf(events); step++) {
         physics.step(fixedStep);
         const [x, y, z] = physics.getBall();
         apex = Math.max(apex, y);
-        if (x > 8.4 && Math.abs(z - 2.2) < 1 && y < 0.5) exited = true;
+        if (x > runUp + 0.4 && Math.abs(z - offset) < 1 && y < 0.5) exited = true;
+        // Inside the loop the ball centre stays one ball radius inside the shell; more than a few
+        // centimetres off that circle means it left the track and fell through the loop.
+        if (x > runUp && x < runUp + radius && y > 0.6) maxOff = Math.max(maxOff, Math.abs(Math.hypot(x - runUp, y - radius) - (radius - 0.16)));
     }
     const end = physics.getBall();
     physics.dispose();
-    return { apex, exited, end, boosts: events.filter(event => event.type === 'boost').length, terminal: terminalOf(events)?.type };
+    return { apex, maxOff, exited, end, boosts: events.filter(event => event.type === 'boost').length, terminal: terminalOf(events)?.type };
 }
 {
     const boosted = loopCourse();
@@ -652,6 +656,18 @@ async function loopShot(definition, power) {
     }
     const plain = await loopShot(loopCourse({ boost: false }), 0.15);
     assert.ok(plain.boosts === 0 && plain.apex < 0.3 && !plain.exited && plain.terminal === 'rest' && plain.end[0] < 8, `without a boost power 0.15 stays in the run-up (x=${plain.end[0].toFixed(1)})`);
+}
+// Loop feasibility at the gravity of every world that carries one (the M0 spike). The ball has to hug the
+// track over the apex (centre height 2 * radius - 0.16), stay within 8 cm of the shell all the way round,
+// come out on the far side and rest in the run-out. The boost speeds are the spike result, each with the
+// pad 1.5 m ahead of the loop: 9 m/s carries the moon loop, earth gravity needs 12 m/s, and Mars needs
+// 9 m/s at 1.3 m but 11 m/s at 1.5 m (10 m/s left the shell by 7 cm at power 0.3).
+for (const [world, gravity, radius, speed] of [['volcano', 9.81, 1.4, 12], ['frost', 9.81, 1.5, 12], ['mars', 3.71, 1.3, 9], ['mars', 3.71, 1.5, 11]]) {
+    for (const power of [0.2, 0.3]) {
+        const shot = await loopShot(loopCourse({ gravity, radius, speed }), power, { radius });
+        assert.ok(shot.boosts === 1 && shot.apex >= 2 * radius - 0.19 && shot.maxOff <= 0.08 && shot.exited && shot.terminal === 'rest',
+            `${world} power ${power} with a ${speed} m/s boost passes the ${radius} m loop (apex ${shot.apex.toFixed(2)} m, off ${shot.maxOff.toFixed(2)} m, terminal ${shot.terminal}, ends x=${shot.end[0].toFixed(1)} y=${shot.end[1].toFixed(2)} z=${shot.end[2].toFixed(2)})`);
+    }
 }
 
 // 9. A seam between two separately built strips is welded away: no hop above 1 cm.

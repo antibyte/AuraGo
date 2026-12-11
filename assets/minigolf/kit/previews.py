@@ -17,7 +17,7 @@ import tempfile
 import bpy
 from mathutils import Vector, noise
 
-from . import bake, compose, courses, dress_island, island, kits, materials, palette, scene_moon, scene_pirate, scene_temple, shapes, stage
+from . import bake, compose, courses, dress_island, island, kits, materials, palette, scene_moon, scene_pirate, scene_temple, shapes, stage, worlds
 from .island import smoothstep
 from .palette import mix
 
@@ -40,8 +40,10 @@ def _water_colour(look, pal, off):
     foam = pal.c("foam") if pal.has("foam") else (1.0, 1.0, 1.0, 1.0)
     if look == "pirate":
         shore, light, mid, deep = pal.c("lagoon_shore"), pal.c("lagoon_light"), pal.c("lagoon_mid"), pal.c("lagoon_deep")
-    else:
+    elif look == "temple":
         shore, light, mid, deep = pal.c("water_light"), pal.c("water_light"), pal.c("water"), pal.c("water_deep")
+    else:
+        raise ValueError("the preview water has no colours for the %s world" % look)
 
     def colour(x, y, offset):
         if offset < 0.9:
@@ -133,19 +135,21 @@ def render(look, number, path):
     stage.configure_render(scene, samples=SAMPLES, res=SIZE)
     shapes.set_collection(model)
     try:
-        if look != "moon":
+        if not worlds.is_void(look):
             outline = dresser.terrain.outline
             water = island.build_water(dresser.waterline, outline.center, dress_island.WATER_Z, _water_colour(look, pal, Vector((7.0, -11.0, 0.0))), OFFSETS)
             water.data.materials.append(materials.get("water", bump=0.05))
             bake.commit_colours(water)
-        else:
+        elif look == "moon":
             comp = compose.Composer("moon")
             scene_moon.space(scene, comp, pal)
             for obj in comp.passthrough:
                 bake.commit_colours(obj)
+        else:
+            raise ValueError("the preview backdrop has no entry for the %s world" % look)
     finally:
         shapes.set_collection(None)
-    LIGHTING[look](scene, pal)
+    worlds.pick(LIGHTING, look, "the preview lighting")(scene, pal)
     target, distance = frame(built, dresser.catalog)
     camera = stage.add_camera(scene, target, distance, AZIMUTH, ELEVATION)
     if look == "moon":

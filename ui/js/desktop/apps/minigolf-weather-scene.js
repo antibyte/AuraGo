@@ -9,8 +9,9 @@ import { createWeatherFx } from './minigolf-weather-fx.js';
 const FLAG_WIND_RATE = 2.5;
 // Storm lightning: seconds between two flashes.
 const LIGHTNING_GAP = [4, 11];
-// Environment maps kept per scene; a weather hole adds one per condition.
-const ENVIRONMENT_CACHE = 4;
+// Environment maps kept per scene; a weather hole adds one per condition. Six worlds and their weather
+// variants fit without rebuilding on every hole change.
+const ENVIRONMENT_CACHE = 8;
 
 // Yaw about +Y (atan2(x, z)) in which a flag's cloth extends from its hoist.
 export function flagFly(positions, pivot) {

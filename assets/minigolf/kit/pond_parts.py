@@ -7,13 +7,13 @@ the water level at about the polygon edge, so the enlarged border disappears und
 a light shore tone to the deep tone over ``DEPTH_SPAN`` metres from the edge. The hazard volume in the manifest
 (``course_entry.water``) runs from the pool bottom to ``course_entry.POND_SURFACE_GAP`` (2 cm) under this surface.
 
-Chasms (``void`` pools and gaps on the moon) get no water: the island is cut down to ``terrain.TRENCH_Z`` and the
-walls show the strata of the island.
+Chasms (``void`` pools and gaps of a void world) get no liquid: the island is cut down to ``terrain.TRENCH_Z`` and
+the walls show the strata of the island.
 """
 
 import math
 
-from . import colors, materials, palette, shapes
+from . import colors, materials, palette, shapes, worlds
 from .palette import mix
 from .terrain import POND_DROP, polygon_distance
 
@@ -38,7 +38,7 @@ def surface(hazard, look):
     polygon = [tuple(p) for p in hazard["polygon"]]
     z = hazard["z"] - POND_DROP
     pal = palette.get(look)
-    shore, mid, deep = (pal.c(t) for t in TONES[look])
+    shore, mid, deep = (pal.c(t) for t in worlds.pick(TONES, look, "the pond tones"))
     x0, y0 = hazard["min"][0] - GROW, hazard["min"][1] - GROW
     nx = int(math.ceil((hazard["max"][0] + GROW - x0) / CELL))
     ny = int(math.ceil((hazard["max"][1] + GROW - y0) / CELL))
@@ -63,9 +63,9 @@ def surface(hazard, look):
 
 
 def build(track, look):
-    """The ``pond-water`` objects of the water pools of ``track`` (empty on the moon or without ponds)."""
+    """The ``pond-water`` objects of the water pools of ``track`` (empty on void worlds or without ponds)."""
     out = []
-    if look == "moon":
+    if worlds.is_void(look):
         return out
     for hazard in track.hazards:
         if "polygon" not in hazard or hazard["kind"] != "water":

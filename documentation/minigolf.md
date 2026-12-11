@@ -53,9 +53,10 @@ to rest says that the ball took too long. A ball that is too fast for the cup cl
 course collision geometry and water volumes, shows the bounds, water, tee, cup and
 every ball, and the predicted path (or flat roll distance fallback) of the active player's aim; its toggle is saved. The progress bar in the top bar tints every hole
 with its world colour and fills it once the hole is played. Water and out-of-bounds cost one penalty stroke
-and return the ball to its previous shot position. Twelve unsuccessful putts
-finish the hole with 13. Ten strokes bring a warning that two are left, and the
-eleventh stroke is announced as the last one. A shot that is still moving after 20
+and return the ball to its previous shot position. A hole ends after `max(12, 2 · par + 2)`
+unsuccessful putts and takes one stroke more on the card; on every hole of the first
+three worlds that is twelve putts and 13. Two putts before the end a warning says
+that two are left, and the putt before that is announced as the last one. A shot that is still moving after 20
 seconds comes to rest where it is, even in the air.
 
 The scorecard appears when everyone finishes a hole. Its rows animate in when a
@@ -281,7 +282,7 @@ A turn framing queued during the flight runs after it.
 
 The overview pose adapts to the size of the course. A small island keeps the fixed
 view of the tee-to-cup midpoint; a larger one is framed by its playable area (every
-route of the lane plus 2.5 m), from 21.6 m up to 60 m away. The shadow camera, the
+route of the lane plus 2.5 m), from 21.6 m up to 90 m away. The shadow camera, the
 water disc and the fog follow the island size, and the fog thins with the camera
 distance so the lane stays as clear as on a small course.
 
@@ -400,8 +401,11 @@ CSS transitions. Gameplay obstacles keep moving.
 
 ## Assets and builds
 
-Blender 5.2.2 LTS generates the original scenes, props and collision data from
-`assets/minigolf/`. The runtime files are under `ui/3d/minigolf/`:
+Blender 5.3.0 LTS generates the original scenes, props and collision data from
+`assets/minigolf/`. The shipped GLBs were exported by 5.2.40, which writes a
+different `asset.generator` string; a rebuild on 5.3.0 gives the same geometry
+(the BIN chunk is byte-identical) with new file hashes. The runtime files are under
+`ui/3d/minigolf/`:
 
 - `course-01.glb` to `course-18.glb`, one self-contained GLB per hole,
 - `props-pirate.glb`, `props-temple.glb` and `props-moon.glb`, one prop kit per world,
@@ -476,14 +480,14 @@ separately from the course and kit build (`--only previews`).
 
 The generator is `assets/minigolf/generate.py`, a thin CLI over the `kit/` package
 (see [`assets/minigolf/README.md`](../assets/minigolf/README.md) for the module map).
-Run it from the repository root with Blender 5.2.2:
+Run it from the repository root with Blender 5.3.0:
 
 ```powershell
-& 'D:\Blender 5.2\blender.exe' --background --factory-startup --python assets/minigolf/generate.py -- --only kits,courses
-& 'D:\Blender 5.2\blender.exe' --background --factory-startup --python assets/minigolf/generate.py -- --only kits
-& 'D:\Blender 5.2\blender.exe' --background --factory-startup --python assets/minigolf/generate.py -- --only courses --course 7
-& 'D:\Blender 5.2\blender.exe' --background --factory-startup --python assets/minigolf/generate.py -- --only courses --course 7 --save-blend
-& 'D:\Blender 5.2\blender.exe' --background --factory-startup --python assets/minigolf/generate.py -- --only previews
+& 'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe' --background --factory-startup --python assets/minigolf/generate.py -- --only kits,courses
+& 'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe' --background --factory-startup --python assets/minigolf/generate.py -- --only kits
+& 'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe' --background --factory-startup --python assets/minigolf/generate.py -- --only courses --course 7
+& 'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe' --background --factory-startup --python assets/minigolf/generate.py -- --only courses --course 7 --save-blend
+& 'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe' --background --factory-startup --python assets/minigolf/generate.py -- --only previews
 ```
 
 - `--only kits,courses` (the default), `kits`, `courses`, `previews` or `all`.
@@ -510,16 +514,20 @@ The generator fails earlier for primitive and material limits.
 
 | Item | Limit | Last full build |
 |---|---|---|
-| Runtime package (everything under `ui/3d/minigolf/`) | ≤ 32 MiB | 24,079,863 bytes |
+| Runtime package (everything under `ui/3d/minigolf/`) | ≤ 64 MiB | 24,079,863 bytes |
 | Model pack (`models-v1/`) | ≤ 3 MiB (checked by `scripts/test-minigolf-models.mjs`) | 781,584 bytes |
-| Course GLB | ≤ 1.25 MiB and ≤ 36,000 triangles | largest 1,203,448 bytes (moon-18), most triangles 33,877 (temple-12); 494,664 triangles in all |
-| Mesh nodes per course GLB | ≤ 32 | enforced |
-| Manifest (`manifest.json`) | ≤ 256 KB | 132,124 bytes |
+| Course GLB, first three worlds | ≤ 1.25 MiB and ≤ 36,000 triangles | largest 1,203,448 bytes (moon-18), most triangles 33,877 (temple-12); 494,664 triangles in all |
+| Course GLB, worlds added later | ≤ 1.5 MiB and ≤ 44,000 triangles | — |
+| Mesh nodes per course GLB | ≤ 32 (later worlds 40) | enforced |
+| Manifest (`manifest.json`) | ≤ 384 KB | 132,124 bytes |
 | Kit GLB per world | ≤ 3 MiB and ≤ 60,000 triangles | pirate 1,771,100 bytes (46,745 triangles), temple 1,768,908 bytes (57,226), moon 1,489,072 bytes (41,584) |
 | Single prop | ≤ 15,000 triangles (hero ≤ 20,000) | the temple head, the hero, has 16,444 |
 | Primitives per prop | 3 (hero 4) | enforced by the generator |
 | Materials per world kit | 8 | enforced by the generator |
-| Placed props per course | ≤ 220 | enforced (largest 198, pirate-06) |
+| Placed props per course | ≤ 220 (later worlds 260) | enforced (largest 198, pirate-06) |
+| Route length | 10–35 m (later worlds 10–55 m) | enforced |
+| Par | 2–5 (later worlds 2–6) | enforced |
+| Island half axis | ≤ 20 m (later worlds 24 m) | enforced by the generator |
 | Menu preview | ≤ 80 KB, 640×360 WebP | enforced |
 | Game bundle (`ui/js/vendor/minigolf/game.esm.js`) | ≤ 6 MiB | enforced by `scripts/build-minigolf.mjs` |
 | Frame rate per quality tier | not worse than P2, measured on the same machine | parity at the frame cap, see the benchmark below |

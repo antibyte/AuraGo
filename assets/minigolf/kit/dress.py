@@ -23,7 +23,7 @@ Floors (``floor-*``) and collision rails (``rail-*``) are built by ``build_track
 import copy
 import math
 
-from . import bake, dress_island, dress_parts, footprint, occluders, palette, placement, shapes, structures, trim
+from . import bake, dress_island, dress_parts, footprint, occluders, palette, placement, shapes, structures, trim, worlds
 from . import detail as detail_mod
 from .terrain import Terrain
 
@@ -96,7 +96,7 @@ class Dresser:
 
     def dress(self, coll, built):
         """Build island, shore and trims into ``coll`` (``built`` is the result of ``build_track.build``)."""
-        outline = footprint.fit_outline(self.footprint(), self.number, label=self.where)
+        outline = footprint.fit_outline(self.footprint(), self.number, label=self.where, max_half=worlds.budget(self.look)["max_half"])
         shapes.set_collection(coll)
         try:
             self.terrain = Terrain(self.look, self.number, self.track, outline)
@@ -133,7 +133,7 @@ class Dresser:
         try:
             self.placements = placement.place(self.look, self.number, field, self.terrain.top_height, self.catalog, plan, fixed=fixed,
                                               reserved=tuple(reserved) + tuple(self.reserved), cup=(cup[0], cup[1]), hero=self.hero, props=self.props, water=self.terrain.water_level)
-            placement.check(self.placements, field, self.catalog)
+            placement.check(self.placements, field, self.catalog, limit=worlds.budget(self.look)["placements"])
         except (ValueError, RuntimeError) as exc:
             raise type(exc)(self.where + str(exc)) from None
 

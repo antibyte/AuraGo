@@ -159,12 +159,14 @@ def _colour_fn(look, pal, rng):
                 c = mix(c, mix(moss, moss_l, 0.5 + 0.5 * noise.noise(Vector((arc * 3.0, across * 20.0, 4.0)) + off)), m)
             return c
         return colour, "matte"
-    lo, hi, dark = pal.c("panel_grey"), pal.c("panel_white"), pal.c("metal_dark")
+    if look == "moon":
+        lo, hi, dark = pal.c("panel_grey"), pal.c("panel_white"), pal.c("metal_dark")
 
-    def colour(arc, across, up, top):
-        c = mix(lo, hi, level(up, top) ** 0.8)
-        return mix(c, dark, 0.7 * joint_weight(arc, 0.05))
-    return colour, "satin"
+        def colour(arc, across, up, top):
+            c = mix(lo, hi, level(up, top) ** 0.8)
+            return mix(c, dark, 0.7 * joint_weight(arc, 0.05))
+        return colour, "satin"
+    raise ValueError("the rail trim has no colours for the %s world" % look)
 
 
 def _ring_profile(entry, ground, facets=4):
@@ -257,3 +259,5 @@ def _variants(p, look, run, arc, side):
                 p.add(clamp, "satin", "orange", loc=(point[0] + out[0] * WIDTH / 2, point[1] + out[1] * WIDTH / 2, point[2] - 0.03),
                       rot=(0, 0, math.degrees(math.atan2(out[1], out[0]))), bevel=0.01, segments=1, dens=0, ao=0.6)
             s += CLAMP_SPACING
+    elif look != "temple":       # the temple trim is plain stone without posts
+        raise ValueError("the rail trim has no variants for the %s world" % look)

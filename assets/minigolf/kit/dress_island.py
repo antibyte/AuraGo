@@ -8,7 +8,7 @@ attributes so ``bake.process`` can finish them.
 
 import math
 
-from . import colors, materials, shapes
+from . import colors, materials, shapes, worlds
 from .compose import fbm
 from .island import Layer, build_island, smoothstep
 from .palette import mix
@@ -31,7 +31,7 @@ def strata_color(t, z):
 
 
 def ground_color(t, x, y, z, edge):
-    c = _GROUND[t.look](t, x, y, z, edge)
+    c = worlds.pick(_GROUND, t.look, "the island ground")(t, x, y, z, edge)
     wall = smoothstep(-z, 0.22, 0.4)
     if wall > 0.0:
         c = mix(c, strata_color(t, z), wall)
@@ -86,7 +86,9 @@ _GROUND = {"pirate": _ground_pirate, "temple": _ground_temple, "moon": _ground_m
 
 
 def layers_for(look, pal):
-    """Three strata per world plus a submerged skirt (water worlds) or the floating underside (moon)."""
+    """Three strata per world plus a submerged skirt (liquid worlds) or the floating underside (void worlds)."""
+    if look not in _GROUND:
+        raise ValueError("the island strata have no entry for the %s world" % look)
     if look == "pirate":
         sand, wet = pal.c("sand"), pal.c("sand_wet")
         return [
@@ -108,7 +110,7 @@ def layers_for(look, pal):
                   ledge=0.07, blocks=(0.95, seam, 0.0)),
             Layer(-1.8, seam, seam, off=0.1, bulge=0.0, noise_amp=0.02, steps=1),
         ]
-    reg, reg_l, reg_d = pal.c("regolith"), pal.c("regolith_light"), pal.c("regolith_dark")
+    reg, reg_l, reg_d = pal.c("regolith"), pal.c("regolith_light"), pal.c("regolith_dark")   # the moon
     deep, black, dust = pal.c("regolith_deep"), pal.c("black"), pal.c("dust")
     return [
         Layer(-0.30, mix(reg_l, dust, 0.3), reg, off=0.06, bulge=0.05, noise_amp=0.02, steps=2),
@@ -129,7 +131,7 @@ def grid_for(outline, max_quads=MAX_TOP_QUADS):
 
 
 def build(terrain, number, max_quads=MAX_TOP_QUADS):
-    """Build the island and return ``(island_obj, waterline)`` (waterline empty on the moon)."""
+    """Build the island and return ``(island_obj, waterline)`` (waterline empty on void worlds)."""
     look = terrain.look
     terrain.layers = layers_for(look, terrain.pal)
     nx, ny = grid_for(terrain.outline, max_quads)
@@ -138,7 +140,7 @@ def build(terrain, number, max_quads=MAX_TOP_QUADS):
         return terrain.top_height(x, y)
 
     obj, waterline = build_island(terrain.outline, nx, ny, height, lambda x, y, z, edge: ground_color(terrain, x, y, z, edge),
-                                  terrain.layers, WATER_Z if look != "moon" else -100.0, seed=number, tip=TIP[look],
+                                  terrain.layers, WATER_Z if not worlds.is_void(look) else -100.0, seed=number, tip=TIP[look],
                                   clamp_down=True, warp=terrain.warp)
     obj.data.materials.append(materials.get("matte"))
     return obj, waterline
@@ -147,8 +149,12 @@ def build(terrain, number, max_quads=MAX_TOP_QUADS):
 def build_shore(terrain, waterline):
     """Flat strip 0 to 0.9 m outwards from the waterline; ``uv.x`` is 0 at the line and 1 outside."""
     pal = terrain.pal
-    inner_col, outer_col = ((pal.c("lagoon_shore"), pal.c("lagoon_light")) if terrain.look == "pirate"
-                            else (pal.c("water_light"), pal.c("water")))
+    if terrain.look == "pirate":
+        inner_col, outer_col = pal.c("lagoon_shore"), pal.c("lagoon_light")
+    elif terrain.look == "temple":
+        inner_col, outer_col = pal.c("water_light"), pal.c("water")
+    else:
+        raise ValueError("the shore strip has no colours for the %s world" % terrain.look)
     points = waterline[::2]
     m = len(points)
     verts, uvs, cols, faces = [], [], [], []

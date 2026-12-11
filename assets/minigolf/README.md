@@ -2,7 +2,10 @@
 
 The 18 original low-poly courses, the three world prop kits and the Blender
 generator in this directory were created for AuraGo and are licensed under the
-MIT License in this directory. They are authored in Blender 5.2.2 using metres.
+MIT License in this directory. They are authored in Blender 5.3.0 using metres
+(the shipped GLBs were exported by 5.2.40; 5.3.0 writes a different
+`asset.generator` string, so a rebuild changes the SHA-256 without changing the
+geometry — see `kit/AGENTS.md`).
 Runtime GLBs and manifest coordinates use glTF's Y-up coordinate system.
 
 The player-facing description of the worlds, the look and the budgets is in
@@ -44,6 +47,7 @@ stay in the kits, so a course plays with or without the pack.
 
 | Module | Role |
 |---|---|
+| `worlds.py` | The world table: `WORLDS`, the active `WORLD_ORDER`, `COURSES_PER_WORLD`, the terrain kind of each world (`TERRAIN`) and the per-world budgets (`BUDGETS`); every world dispatch and budget check reads from here. |
 | `dress.py`, `dress_island.py`, `island.py`, `trim.py` | Dressing a P3 course: the `Dresser`, the island strata and mesh, the shore strip, the rail trims (one node from the rail runs), the bake. |
 | `dress_parts.py` | The world style of the functional parts: ball and putter templates, flag, hole digits, tee ring, cup rim. |
 | `placement.py`, `placement_plan.py`, `occluders.py` | Deterministic prop placement (hero and fixed props of the course data, corridors of every route, random dressing scaled with the island) and its rule check; the kit objects used as bake occluders. |
@@ -68,16 +72,16 @@ The contracts for these modules are in [`kit/AGENTS.md`](kit/AGENTS.md).
 
 ## Commands
 
-Run from the repository root with Blender 5.2.2 (the `--` separates Blender's
+Run from the repository root with Blender 5.3.0 (the `--` separates Blender's
 arguments from the generator's):
 
 ```powershell
-& 'D:\Blender 5.2\blender.exe' --background --factory-startup --python assets/minigolf/generate.py -- --only kits,courses
-& 'D:\Blender 5.2\blender.exe' --background --factory-startup --python assets/minigolf/generate.py -- --only kits
-& 'D:\Blender 5.2\blender.exe' --background --factory-startup --python assets/minigolf/generate.py -- --only courses --course 7
-& 'D:\Blender 5.2\blender.exe' --background --factory-startup --python assets/minigolf/generate.py -- --only courses --course 7 --save-blend
-& 'D:\Blender 5.2\blender.exe' --background --factory-startup --python assets/minigolf/generate.py -- --only previews
-& 'D:\Blender 5.2\blender.exe' --background --factory-startup --python assets/minigolf/generate.py -- --only all
+& 'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe' --background --factory-startup --python assets/minigolf/generate.py -- --only kits,courses
+& 'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe' --background --factory-startup --python assets/minigolf/generate.py -- --only kits
+& 'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe' --background --factory-startup --python assets/minigolf/generate.py -- --only courses --course 7
+& 'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe' --background --factory-startup --python assets/minigolf/generate.py -- --only courses --course 7 --save-blend
+& 'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe' --background --factory-startup --python assets/minigolf/generate.py -- --only previews
+& 'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe' --background --factory-startup --python assets/minigolf/generate.py -- --only all
 node scripts/test-minigolf-assets.mjs
 node scripts/test-minigolf-courses.mjs
 ```
@@ -87,8 +91,8 @@ and writes to `ui/3d/minigolf/` unless `--out DIR` names another folder. A scrat
 own (`assets/minigolf/build/` is ignored by git) and is checked with the same tests through the environment:
 
 ```powershell
-& 'D:\Blender 5.2\blender.exe' --background --factory-startup --python assets/minigolf/generate.py -- --out assets/minigolf/build/scratch --only kits,courses
-& 'D:\Blender 5.2\blender.exe' --background --factory-startup --python assets/minigolf/generate.py -- --out assets/minigolf/build/scratch --course 1 --save-blend
+& 'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe' --background --factory-startup --python assets/minigolf/generate.py -- --out assets/minigolf/build/scratch --only kits,courses
+& 'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe' --background --factory-startup --python assets/minigolf/generate.py -- --out assets/minigolf/build/scratch --course 1 --save-blend
 node scripts/minigolf-route-search.mjs --dir assets/minigolf/build/scratch --course pirate-01
 $env:AURAGO_MINIGOLF_DIR = 'assets/minigolf/build/scratch'; $env:AURAGO_MINIGOLF_PARTIAL = '1'   # a subset of the 18 courses is fine
 node scripts/test-minigolf-assets.mjs; node scripts/test-minigolf-courses.mjs
@@ -134,12 +138,15 @@ compare the SHA-256 of every course GLB and of the manifest between the two runs
 | Model pack `models-v1/` (seven GLBs, manifest, notice, AGENTS.md) | 781,584 bytes |
 | Whole `ui/3d/minigolf/` package, including audio, previews and the model pack | 24,079,863 bytes |
 
-The asset test enforces the budgets (course at most 1.25 MiB, 36,000 triangles and
-32 mesh nodes; manifest at most 256 KB; kit at most 3 MiB and 60,000 triangles;
-prop at most 15,000 triangles, hero 20,000; preview at most 80 KB; package at most
-32 MiB). Regenerated sizes can vary with edits; the test is the authoritative
-budget check. Two full `--only kits,courses` runs of this build gave identical SHA-256
-for all 22 files (18 courses, three kits, manifest).
+The asset test enforces the budgets. The three shipped worlds keep a course at
+most 1.25 MiB, 36,000 triangles, 32 mesh nodes and 220 placed props; the worlds
+added later get 1.5 MiB, 44,000 triangles, 40 mesh nodes and 260 props
+(`kit/worlds.py` holds both sets). Manifest at most 384 KB; kit at most 3 MiB and
+60,000 triangles; prop at most 15,000 triangles, hero 20,000; preview at most
+80 KB; package at most 64 MiB. Regenerated sizes can vary with edits; the test is
+the authoritative budget check. Two full `--only kits,courses` runs of this build
+gave identical SHA-256 for all 22 files (18 courses, three kits, manifest), on
+5.2.40 and on 5.3.0 alike.
 
 ## What the asset test checks
 

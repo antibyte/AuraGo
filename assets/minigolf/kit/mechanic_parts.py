@@ -13,7 +13,7 @@ no collision) with glowing arrows.
 
 import math
 
-from . import mech_util, mechanic_cannon, mechanic_portals, obstacle_parts, shapes
+from . import mech_util, mechanic_cannon, mechanic_portals, obstacle_parts, shapes, worlds
 from .mech_util import add_cylinder
 from .prop import Prop
 
@@ -91,10 +91,13 @@ def _moon_bumper(p, r, h):
     add_cylinder(p, (0, 0, h - 0.012), r * 0.55, 0.024, ("cyan", "cyan"), mat="emissive", bevel=0, dens=0, ao=0.0, strength=2.5)
 
 
+BUMPERS = {"pirate": _pirate_bumper, "temple": _temple_bumper, "moon": _moon_bumper}
+
+
 def _bumper(ctx, item):
     r, h = item["radius"], item["height"]
     p = Prop(ctx.world, "bumper-" + item["id"], seed=ctx.seed())
-    {"pirate": _pirate_bumper, "temple": _temple_bumper, "moon": _moon_bumper}[ctx.world](p, r, h)
+    worlds.pick(BUMPERS, ctx.world, "the bumper")(p, r, h)
     obj = p.build()
     radial = max(math.hypot(v.co.x, v.co.y) for v in obj.data.vertices)
     low, top = min(v.co.z for v in obj.data.vertices), max(v.co.z for v in obj.data.vertices)

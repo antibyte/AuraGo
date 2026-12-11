@@ -115,8 +115,13 @@ def restyle(look, model):
             _paint(obj, gold, "satin", 0.4)
             bake.append(obj)
         elif base == "cup-rim":
-            moon = look == "moon"
             _bevel_rim(obj)
-            _paint(obj, pal.c("cyan") if moon else gold, "emissive" if moon else "satin", 0.0 if moon else 0.5)
-            (passthrough if moon else bake).append(obj)
+            if look == "moon":
+                _paint(obj, pal.c("cyan"), "emissive", 0.0)
+                passthrough.append(obj)
+            elif look in ("pirate", "temple"):
+                _paint(obj, gold, "satin", 0.5)
+                bake.append(obj)
+            else:
+                raise ValueError("the cup rim has no style for the %s world" % look)
     return bake, passthrough

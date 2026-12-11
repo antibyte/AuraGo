@@ -2,6 +2,6 @@
   "three": "0.186.1",
   "rapier": "0.21.0",
   "entry": "ui/js/desktop/apps/minigolf-game.js",
-  "bytes": 5451680,
-  "sha256": "cd2c19a8bdb3945dadd390bd1c675f59691d90984a02430b345f48aa7d593209"
+  "bytes": 5452142,
+  "sha256": "b3c8ffa2b119fe278ec2ea303d2fe9d175d769e76e79ce4dbf37e461a9dccd2f"
 }

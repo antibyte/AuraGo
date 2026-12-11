@@ -83,6 +83,11 @@ func TestDesktopMinigolfBrowser(t *testing.T) {
 	if page.MustEval(`()=>golfFixture.assetRequests.some(path=>path.includes('/3d/minigolf/audio/'))`).Bool() {
 		t.Fatal("audio assets were requested before the first user gesture")
 	}
+	// Lazy loading: the start fetches the manifest, the previewed course, the kit of its look and the
+	// model pack of that look - no second course and no second kit, however many worlds the manifest has.
+	if !page.MustEval(`()=>{const paths=golfFixture.assetRequests.map(p=>p.split('?')[0]).filter(p=>p.startsWith('/3d/minigolf/'));const courses=paths.filter(p=>/\/course-\d{2}\.glb$/.test(p)),kits=paths.filter(p=>/\/props-[a-z]+\.glb$/.test(p));return courses.length===1&&kits.length===1&&paths.every(p=>p==='/3d/minigolf/manifest.json'||p.includes('/models-v1/')||courses.includes(p)||kits.includes(p))}`).Bool() {
+		t.Fatalf("the start loaded more than the manifest, one course and one kit: %s", page.MustEval(`()=>JSON.stringify(golfFixture.assetRequests)`).Str())
+	}
 	// The shell bundle collapses .vd-window; the fixture must still hand the game the whole viewport.
 	if !page.MustEval(`()=>[document.querySelector('#golf-host'),document.querySelector('.mg-app')].every(e=>{const b=e.getBoundingClientRect();return Math.abs(b.width-innerWidth)<1&&Math.abs(b.height-innerHeight)<1})`).Bool() {
 		t.Fatalf("the fixture host or .mg-app does not fill the viewport: %s", page.MustEval(`()=>JSON.stringify([innerWidth,innerHeight,...['#golf-host','.mg-app'].map(s=>{const b=document.querySelector(s).getBoundingClientRect();return [b.width,b.height]})])`).Str())
@@ -575,6 +580,13 @@ func TestDesktopMinigolfBrowser(t *testing.T) {
 	if err := json.Unmarshal(manifest, &courseManifest); err != nil {
 		t.Fatal(err)
 	}
+	// The hole grid and the world coverage follow the manifest, so new worlds need no test change.
+	holeCount := len(courseManifest.Courses)
+	wantWorlds := map[string]bool{}
+	for _, course := range courseManifest.Courses {
+		wantWorlds[course.World] = true
+	}
+	holesShown := fmt.Sprintf(`()=>golfFixture.inspect().menuStep==='holes'&&document.querySelectorAll('[data-hole-id]').length===%d`, holeCount)
 	// Menu paths shared by the passes below: the pause panel leads to the start page,
 	// Training to the hole grid, a tile to the player setup, Start into the course.
 	openMenu := func() {
@@ -590,7 +602,7 @@ func TestDesktopMinigolfBrowser(t *testing.T) {
 	openHoles := func() {
 		openMenu()
 		page.MustElement(`[data-round="practice"]`).MustClick()
-		page.MustWait(`()=>golfFixture.inspect().menuStep==='holes'&&document.querySelectorAll('[data-hole-id]').length===18`)
+		page.MustWait(holesShown)
 	}
 	pickHole := func(id string) {
 		page.MustElement(`[data-hole-id="` + id + `"]`).MustClick()
@@ -601,7 +613,7 @@ func TestDesktopMinigolfBrowser(t *testing.T) {
 	worldCaptured := map[string]bool{}
 	// Manifest version 2: the world id is the look, and every course reads its collision from its own GLB. One course per
 	// world is enough for the smoke (the finale of each world: the biggest island, fork, mechanics and obstacles);
-	// AURAGO_MINIGOLF_ALL_COURSES=1 loads all 18 through the menus, which takes a good deal longer.
+	// AURAGO_MINIGOLF_ALL_COURSES=1 loads every course through the menus, which takes a good deal longer.
 	introChecked := false
 	worldsSeen := map[string]bool{}
 	finale := map[string]int{}
@@ -721,10 +733,15 @@ func TestDesktopMinigolfBrowser(t *testing.T) {
 			worldCaptured[course.World] = true
 		}
 	}
-	if len(worldsSeen) != 3 || !worldsSeen["pirate"] || !worldsSeen["temple"] || !worldsSeen["moon"] {
-		t.Fatalf("the courses cover the worlds %v, want pirate, temple and moon", worldsSeen)
+	if len(worldsSeen) != len(wantWorlds) {
+		t.Fatalf("the courses cover the worlds %v, want %v", worldsSeen, wantWorlds)
 	}
-	if artifactDir != "" && len(worldCaptured) != 3 {
+	for world := range wantWorlds {
+		if !worldsSeen[world] {
+			t.Fatalf("no course of the world %s was loaded", world)
+		}
+	}
+	if artifactDir != "" && len(worldCaptured) != len(wantWorlds) {
 		t.Fatalf("captured only %d world screenshots", len(worldCaptured))
 	}
 	if benchmark {
@@ -811,7 +828,7 @@ func TestDesktopMinigolfBrowser(t *testing.T) {
 			shot("home-" + label)
 		}
 		page.MustElement(`[data-round="practice"]`).MustClick()
-		page.MustWait(`()=>golfFixture.inspect().menuStep==='holes'&&document.querySelectorAll('[data-hole-id]').length===18`)
+		page.MustWait(holesShown)
 		layoutOK("holes " + label)
 		shot("holes-" + label)
 		pickHole("pirate-01")

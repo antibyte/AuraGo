@@ -22,12 +22,11 @@ import os
 import bpy
 
 from . import basic_parts, build_track, course_data_moon, course_data_pirate, course_data_temple, cup_parts, export, layout, mechanic_data, mechanic_parts
-from . import course_entry
+from . import course_entry, worlds
 from .course_entry import entry as manifest_entry
 from .dress import Dresser
 
 WORLD_DATA = {"pirate": course_data_pirate, "temple": course_data_temple, "moon": course_data_moon}
-MAX_BYTES, MAX_TRIANGLES, MAX_MESH_NODES = 1280 * 1024, 36000, 32
 
 
 def all_courses():
@@ -61,15 +60,16 @@ def discard_scene(scene, model, home):
     bpy.data.orphans_purge(do_local_ids=True, do_linked_ids=True, do_recursive=True)
 
 
-def check_budget(course_id, size, triangles, mesh_nodes):
-    """Raise when the GLB exceeds a runtime budget (1.25 MiB, 36,000 triangles, 32 mesh nodes)."""
+def check_budget(course_id, size, triangles, mesh_nodes, world):
+    """Raise when the GLB exceeds the budget of its world (``worlds.BUDGETS``: bytes, triangles, mesh nodes)."""
+    limits = worlds.budget(world)
     problems = []
-    if size > MAX_BYTES:
-        problems.append("%d bytes (limit %d)" % (size, MAX_BYTES))
-    if triangles > MAX_TRIANGLES:
-        problems.append("%d triangles (limit %d)" % (triangles, MAX_TRIANGLES))
-    if mesh_nodes > MAX_MESH_NODES:
-        problems.append("%d mesh nodes (limit %d)" % (mesh_nodes, MAX_MESH_NODES))
+    if size > limits["bytes"]:
+        problems.append("%d bytes (limit %d)" % (size, limits["bytes"]))
+    if triangles > limits["triangles"]:
+        problems.append("%d triangles (limit %d)" % (triangles, limits["triangles"]))
+    if mesh_nodes > limits["mesh_nodes"]:
+        problems.append("%d mesh nodes (limit %d)" % (mesh_nodes, limits["mesh_nodes"]))
     if problems:
         raise RuntimeError("%s is over budget: %s" % (course_id, ", ".join(problems)))
 
@@ -127,7 +127,7 @@ def build_course(number, data, world, out, keep_scene=False):
     triangles = export.glb_triangles(glb)
     doc = export.glb_json(glb)
     mesh_nodes = sum(1 for node in doc["nodes"] if "mesh" in node)
-    check_budget(course_id, len(blob), triangles, mesh_nodes)
+    check_budget(course_id, len(blob), triangles, mesh_nodes, world)
     result = manifest_entry(number, data, track, dresser, os.path.basename(glb), len(blob), hashlib.sha256(blob).hexdigest(), triangles,
                             collision, dresser.outline_box())
     print("%s: %d bytes, %d triangles, %d mesh nodes, collision %d nodes %d triangles digest %s, %d props" %

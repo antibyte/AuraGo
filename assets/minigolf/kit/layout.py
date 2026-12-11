@@ -14,20 +14,19 @@ loop) and ``pads_funnel`` (funnel), which this module imports; the layout dispat
 
 Rules checked here besides the piece parameters: a loop needs a ``boost`` mechanic in the course or a flat straight
 run-up of 8 m (``mechanic_data.resolve`` then requires the pad within 1.5 m of route arc before the entry unless the
-run-up is there); the route is 10-35 m long; parts of the route further apart than
-4 m along it keep their distance (clearance), except the turns of one loop; sibling branches of a fork are
-always checked against each other.
+run-up is there); the route stays inside the length budget of its world (``worlds.BUDGETS``); parts of the route
+further apart than 4 m along it keep their distance (clearance), except the turns of one loop; sibling branches of
+a fork are always checked against each other.
 """
 
 import copy
 import math
 
-from . import detail as detail_mod, layout_fork, layout_ponds, pads, pads_funnel, pieces, pieces_moon  # noqa: F401  (the last two register their pieces)
+from . import detail as detail_mod, layout_fork, layout_ponds, pads, pads_funnel, pieces, pieces_moon, worlds  # noqa: F401  (pads_funnel and pieces_moon register their pieces)
 from .track import GRAVITY, LANE_WIDTH, WALL_THICKNESS, Cursor, Strip, Track, distance
 
 PIECES = pieces.PIECES
 PADS = pads.PADS
-LENGTH_RANGE = (10.0, 35.0)
 COVERS = (None, "tunnel")
 DECKS = (None, "bridge")
 BRIDGE_LOOK = {"pirate": "deck", "temple": "deck", "moon": "metal"}   # floor look of a bridge unless the piece sets its own
@@ -123,6 +122,8 @@ def _lane_piece(track, state, cursor, name, params):
         params["sections"] = shared["loop_sections"]
     if name == "loop" and state["run"] < LOOP_RUN_UP - 1e-9 and not shared["boost"]:
         raise ValueError("a loop needs a boost pad before it or a flat straight run-up of %g m (got %.1f m)" % (LOOP_RUN_UP, state["run"]))
+    if name == "gap" and "max_gap" not in params:
+        params["max_gap"] = shared["max_gap"]
     if name == "loop":
         track.loops.append({"arc": prev.arc, "run": state["run"]})   # mechanic_data.resolve checks where the boost pad lies
     length = params.get("length", 0.0) if name == "straight" else 0.0
@@ -202,9 +203,10 @@ def build(course_data, world, check_length=True):
     if world not in GRAVITY:
         raise ValueError("course %d: unknown world %r" % (number, world))
     track = Track(world, number, course_data.get("par", 0))
+    limits = worlds.budget(world)
     mechanics = list(course_data.get("mechanics", []))
     shared = {"samples": [], "alts": [], "forks": 0, "loops": 0, "boost": any(m.get("kind") == "boost" for m in mechanics),
-              "loop_sections": detail_mod.resolve(course_data)["loop_sections"]}
+              "loop_sections": detail_mod.resolve(course_data)["loop_sections"], "max_gap": limits["max_gap"]}
     state = new_state(shared)
     start = course_data["start"]
     at = _point(start["at"])
@@ -216,8 +218,9 @@ def build(course_data, world, check_length=True):
     track.path = path
     track.corridors = [list(path)] + [polyline(alt) for alt in shared["alts"]]
     track.length = sum(distance(path[i], path[i + 1]) for i in range(len(path) - 1))
-    if check_length and not LENGTH_RANGE[0] <= track.length <= LENGTH_RANGE[1]:
-        raise ValueError(where + "the main route is %.1f m long, allowed %g-%g m" % ((track.length,) + LENGTH_RANGE))
+    low, high = limits["length"]
+    if check_length and not low <= track.length <= high:
+        raise ValueError(where + "the main route is %.1f m long, allowed %g-%g m" % (track.length, low, high))
     try:
         _check_clearance(shared["samples"])
     except ValueError as exc:

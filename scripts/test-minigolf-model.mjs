@@ -153,6 +153,14 @@ assert.equal(recordRound(best, templeRound), false);
     assert.deepEqual(aimAlongPath(straight, [-5, 0, 6], cup), cup, 'off the path');
     assert.deepEqual(aimAlongPath([], [0, 0, 0], cup), cup, 'empty path');
     assert.notEqual(aimAlongPath([], [0, 0, 0], cup), cup, 'a copy of the cup');
+    // A deck crossing its own lane: the ball on the deck aims along the deck, the ball under it along the lane.
+    const crossing = [[0, 0, 0], [10, 0, 0], [10, 0, 8], [2, 3, 8], [2, 3, -8]];
+    const deckCup = [2, 3, -8];
+    const deck = aimAlongPath(crossing, [2, 3.16, 0], deckCup);
+    assert.ok(Math.abs(deck[0] - 2) < 1e-6 && Math.abs(deck[1] - 3) < 1e-6 && Math.abs(deck[2] + 3) < 1e-6, `the ball on the deck aims along the deck (${deck})`);
+    const lane = aimAlongPath(crossing, [2, 0.16, 0], deckCup);
+    assert.ok(Math.abs(lane[0] - 5) < 1e-6 && Math.abs(lane[1]) < 1e-6 && Math.abs(lane[2]) < 1e-6, `the ball under the deck aims along the lane (${lane})`);
+    assert.ok(Math.abs(aimAlongPath(straight, [-8, undefined, 0.5], cup)[0] + 5) < 1e-6, 'a ball without a height compares in the plan view');
 }
 
 // --- Round seed: weather and time of day for every player of the round --------

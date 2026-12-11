@@ -4,7 +4,8 @@
 rings), ``fit_outline`` fits a ``island.Outline`` (superellipse ``power`` 3.0, ``wobble`` 0.035) around them, the
 circles of the hero and the fixed props and a margin of 2.5 m. The centre is the middle of the bounding box, the
 half axes keep its aspect ratio and grow until every margin sample lies inside the true wobbled outline. A half
-axis above 20 m is an error: shorten or fold the course.
+axis above the budget of the world (``worlds.BUDGETS``: 20 m for the first release, 24 m for the newer worlds) is
+an error: shorten or fold the course.
 """
 
 import math
@@ -74,8 +75,8 @@ def _required(points, centre, half):
     return worst
 
 
-def fit_outline(points, number, label=""):
-    """``island.Outline`` around ``points`` plus the margin; raises ``ValueError`` when it would exceed ``MAX_HALF``."""
+def fit_outline(points, number, label="", max_half=MAX_HALF):
+    """``island.Outline`` around ``points`` plus the margin; raises ``ValueError`` when it would exceed ``max_half``."""
     points = convex_hull(points)          # the superellipse is convex: the hull corners decide
     xs, ys = [p[0] for p in points], [p[1] for p in points]
     centre = ((min(xs) + max(xs)) / 2.0, (min(ys) + max(ys)) / 2.0)
@@ -92,7 +93,7 @@ def fit_outline(points, number, label=""):
         if all(outline.contains_signed(x, y) < 0.0 for x, y in margin_points):
             break
         scale *= GROW
-    if max(half) > MAX_HALF:
+    if max(half) > max_half:
         raise ValueError("%sthe island needs half axes of %.1f x %.1f m for this layout, the limit is %g m: fold or shorten the "
-                         "course, or move the hero and the props closer" % (label, half[0], half[1], MAX_HALF))
+                         "course, or move the hero and the props closer" % (label, half[0], half[1], max_half))
     return outline

@@ -8,7 +8,8 @@ fixed candidate grid, so a run is byte-stable.
 Rules (asset test): no footprint circle (``radius`` x scale, the kit catalog) enters the corridor around any
 route centre line (the main route, fork branches and shortcuts: ``Track.corridors``) except ``span`` props,
 everything lies inside the island rim with a margin (``rim_share``: how much of its radius a prop needs inside the
-rim, the rest may overhang), and the instance count stays below ``LIMIT``. The corridor here is a little wider
+rim, the rest may overhang), and the instance count stays below the placement budget of the world
+(``worlds.BUDGETS``). The corridor here is a little wider
 than the test's 1.0 m so the rail trims and their posts stay clear. Wide pads (plaza, green, funnel) are covered
 too: free placements also keep ``FLOOR_GAP`` from every floor vertex. The hero stands where the course data puts it
 at scale 1.0; it shrinks in 0.05 steps down to 0.9 when the rim, a corridor or the floor demand it and the build
@@ -18,7 +19,7 @@ fails otherwise. ``check`` applies every rule to every placement, fixed ones too
 import math
 import random
 
-from . import placement_plan
+from . import placement_plan, worlds
 
 CORRIDOR = 1.2
 HERO_CORRIDOR = 1.05      # the hero circle is mostly thin parts: it may come a little closer than free props
@@ -259,6 +260,7 @@ def place(look, number, field, top_height, catalog, plan, fixed=(), reserved=(),
     pond at a point or None (see ``FLOATING``).
     """
     rng = random.Random(1000 + number)
+    limit = worlds.budget(look)["placements"]
     plan = placement_plan.scaled(plan, field.outline.half)
     front = FRONT[look]
     cx, cy = field.outline.center.x, field.outline.center.y
@@ -370,7 +372,7 @@ def place(look, number, field, top_height, catalog, plan, fixed=(), reserved=(),
         rng.shuffle(order)
         placed = 0
         for x, y in order:
-            if placed >= count or len(out) >= LIMIT:
+            if placed >= count or len(out) >= limit:
                 break
             scale = round(rng.uniform(0.85, 1.15), 3)
             if band and not band[0] <= field.edge(x, y) <= band[1]:
@@ -384,18 +386,18 @@ def place(look, number, field, top_height, catalog, plan, fixed=(), reserved=(),
                 continue
             add(name, x, y, rng.uniform(0.0, math.tau), scale)
             placed += 1
-    return out[:LIMIT]
+    return out[:limit]
 
 
-def check(placements, field, catalog):
+def check(placements, field, catalog, limit=LIMIT):
     """Raise when a placement breaks a rule of the asset test (instance limit, corridors, island rim, hero size).
 
     Every placement is checked, the fixed ones too: the footprint keeps clear of every corridor and the centre
     keeps ``EDGE`` plus its ``rim_share`` of the footprint radius inside the island rim (``TOLERANCE`` covers the
     rounding of the scale to millimetres); a hero is at least 0.9 times its modelled size.
     """
-    if not placements or len(placements) > LIMIT:
-        raise RuntimeError("%d placements (limit %d)" % (len(placements), LIMIT))
+    if not placements or len(placements) > limit:
+        raise RuntimeError("%d placements (limit %d)" % (len(placements), limit))
     for name, x, y, z, yaw, scale in placements:
         info = catalog[name]
         if "hero" in info["tags"] and scale < HERO_SCALES[-1] - 1e-9:

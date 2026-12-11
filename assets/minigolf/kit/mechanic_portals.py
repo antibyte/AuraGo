@@ -144,6 +144,8 @@ def build(ctx, item):
     elif ctx.world == "temple":
         _idol_arch(ctx, x, y, z, h, radius, "totem_teal")
         _idol_arch(ctx, ex, ey, ez, eh, radius, "gold")
-    else:
+    elif ctx.world == "moon":
         _pad(ctx, x, y, z, radius, "cyan", RING_SPEED, "mechanic-%s-ring" % item["id"])
         _pad(ctx, ex, ey, ez, radius, "magenta", -RING_SPEED, "mechanic-%s-exit-ring" % item["id"])
+    else:
+        raise ValueError("the teleporter has no entry for the %s world" % ctx.world)

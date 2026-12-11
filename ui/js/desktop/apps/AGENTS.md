@@ -1100,12 +1100,16 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   non-colliding opponents, true cup openings and collision geometry from the
   exported Blender scene. Authoring sources live in `assets/minigolf/` (README and
   `kit/AGENTS.md`); regeneration is deterministic: `generate.py -- --only kits,courses`
-  (plus `--course N` or `--only previews`) under Blender 5.2.2. On Windows rerun a
-  courses build that hits a transient export lock until it reports `Wrote 18 courses`,
-  then validate with `node scripts/test-minigolf-assets.mjs`.
+  (plus `--course N`, `--worlds <ids>` or `--only previews`) under Blender 5.3.0. The
+  course count comes from the worlds, so a full run prints `Wrote <count> courses to <dir>`
+  and `--course N` prints `Patched course N in <dir>`. On Windows rerun a courses build
+  that hits a transient export lock until it reports the courses, then validate with
+  `node scripts/test-minigolf-assets.mjs`.
 - UI modules: `minigolf-shared.js` is DOM- and three-free (palette,
   `MAX_NAME_LENGTH` = 24 code points, `POWER_STOPS`, `FLOOR_SURFACES` for physics
-  and the map, `aimAlongPath(path, ball, cup, options)` for the start-of-turn aim, `createQualityGovernor`). `minigolf-views.js` builds the shell,
+  and the map, `aimAlongPath(path, ball, cup, options)` for the start-of-turn aim, which measures
+  its distances in 3D so a deck crossing its own lane is not the path for a ball under it (a
+  caller without a ball height is compared in the plan view), `createQualityGovernor`). `minigolf-views.js` builds the shell,
   imports `-hud`, `-menus`, `-scorecard` and `-tutorial`, and merges the menus and
   scorecard functions into its view; `-hud` imports `-minimap`. UI factories receive
   `tr`, `esc` and `icon` as arguments. Register each new `tr` module in
@@ -1194,7 +1198,10 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   Only `rest|cup|water|out` end a shot; `impact`, `bumper`, `boost`, `teleport` and `cannon`
   only report (`lip` and `capture` too), and `predict()` returns `zone: 'teleport'|'cannon'|null` and `cup`. Verify with
   `scripts/test-minigolf-collision.mjs` and the mechanics, loop prototype and seam cases in
-  `scripts/test-minigolf-physics.mjs`.
+  `scripts/test-minigolf-physics.mjs`; the loop cases run at the gravity of every world that
+  carries one (4, 9.81, 3.71) and pin the boost speed each loop needs with the pad 1.5 m ahead
+  of it: 9 m/s at R 1.3 (moon), 12 m/s at R 1.4 and R 1.5 (Earth), 9 m/s at R 1.3 and 11 m/s
+  at R 1.5 (Mars).
 - Physics payloads: `lip` `{ speed }` (non-terminal, once per shot, the ball leaves
   the cup opening without dropping); `capture` `{ id, muzzle }` (a cannon takes the
   ball, at the entry); `bumper` adds `at`, `radius` and `speed` (horizontal, before
@@ -1217,7 +1224,7 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   of the hole before it and the clock advances, the night faster than the day.
   `minigolf-weather-fx.js` draws the rain (GPU-animated `LineSegments`) and the puddles
   (one `InstancedMesh`); `minigolf-weather-scene.js` owns the derived look, the
-  environment maps (LRU of 4, key `world:seed:ordinal`), the storm lightning and
+  environment maps (LRU of 8, key `world:seed:ordinal`), the storm lightning and
   `flagFly`/`windFlags`. The scene exposes `setWeather(condition)`, `setPuddles(list)` and
   `stats().weather`; `minigolf-sky.js`, `minigolf-water.js` and `minigolf-sealife.js` take
   `setLook(next)`. Night stars are procedural in the dome shader (`sky.nightStars`), so
@@ -1235,7 +1242,7 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   pose, `shadowHalf`, `waterRadius` and `fogScale`. An island half-axis up to 5.5 m keeps the
   fixed (10, 13, 14) view of the tee/cup midpoint (shadow ±9, water 60, fog scale 1). A larger
   course is framed by its playable area, the plan box of `path` and every `corridors` line plus
-  2.5 m on each side: the camera looks at the box centre from `clamp(3.4 · half extent, 21.6, 60)`
+  2.5 m on each side: the camera looks at the box centre from `clamp(3.4 · half extent, 21.6, 90)`
   m (a course without routes falls back to the island centre and half-axis). Shadow ±max(9, island
   half-axis + 1.5) and water radius max(60, 5 · island half-axis) still cover the whole island.
   `fogScale = min(1, 21.56 / distance)` multiplies the look's `FogExp2` density in `applyLook`, so
@@ -1255,7 +1262,12 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   settings, sound and credits panels.
 - Model and HUD: `cancelShot(round)` (`minigolf-model.js`) drops a discarded shot so
   `beginShot` works again; `underParStreak(player, round, courses)` counts holes under
-  par in a row. `hud.plaqueInfo({ distance, best, weather }, lang?)`, `hud.toast(key, values?)`
+  par in a row. A hole ends after `shotLimit(par)` = `max(12, 2 · par + 2)` shots and
+  records at most `strokeLimit(par)` = `shotLimit(par) + 1` strokes; the same limits bound
+  a saved round, every finished hole's score and a best (`normalizeBest` sums the
+  `strokeLimit`s of the courses of a mode), and `recordHole(best, round, course)` takes the
+  course for its limit. A course without a par keeps 12/13, so existing saves stay valid.
+  `hud.plaqueInfo({ distance, best, weather }, lang?)`, `hud.toast(key, values?)`
   and `hud.update(round, course, busy)` (the chip shows `strokes + 1` while busy) are
   in `minigolf-hud.js` with `formatDistance`; `holeStars(strokes, par)` and
   `starTally(best, courses)` are in `minigolf-menus.js`. New keys go into all 16
@@ -1310,8 +1322,9 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   field), `path` drives the intro flight
   (no path, no flight), `props` are `[name, x, y, z, yaw, scale]` placements, and
   `worlds[].preview` feeds the menu cards. The game does not read `kits`; the scene
-  reads `island` for framing. The game accepts only manifest `version` 2 with 18
-  courses, `course-NN.glb` models and a string `collision.digest` per course; there is no v1 branch and no
+  reads `island` for framing. The game accepts only manifest `version` 2 with one `worlds` entry
+  per six courses (`courses.length === worlds.length * 6`),
+  `course-NN.glb` models and a string `collision.digest` per course; there is no v1 branch and no
   legacy world id (`garden|coast|night`) anywhere: `LEGACY_LOOK`, `WORLD_ALIAS` and the old icons and accents are gone.
 - Node contract: `aurago_hidden` on the `rail-wood|stone|metal` collision nodes hides them at
   load (the collision stays in physics). `rail-trim` is plain decor. `water-shore` takes the
@@ -1347,7 +1360,7 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   `GLIDE_TIME`, `SHAKE_TIME` and `POP_TIME` in `minigolf-scene.js`; toast durations in
   `TOASTS` (`minigolf-hud.js`).
 - Intro flight: `createIntro()` follows the path at 2.2 m behind and 3.2 m above,
-  looking 2.5 m ahead, for 0.35 s per metre clamped to 2.5–4.5 s, and then settles
+  looking 2.5 m ahead, for 0.35 s per metre clamped to 2.5–6 s, and then settles
   on the overview pose. `scene.skipIntro()` ends it (returns true when one was
   running): pointer down on the canvas, wheel, orbit start, a strike burst and
   `setReducedMotion(true)` call it. `focusBall()` ends a running flight as well, and
@@ -1434,7 +1447,8 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   headless Chrome reports `prefers-reduced-motion: reduce`, so the smoke emulates
   `no-preference` only for its first intro check, resets it, and then requires that
   later loads under reduced motion start no flight. It loads the finale of each world of manifest v2
-  (`pirate-06`, `temple-12`, `moon-18`; `AURAGO_MINIGOLF_ALL_COURSES=1` loads all 18) through the menus
+  (the highest course number of the world, today `pirate-06`, `temple-12`, `moon-18`;
+  `AURAGO_MINIGOLF_ALL_COURSES=1` loads every course) through the menus
   (`graphics.look` equals the world id, props and environment present; the moon sky reports
   stars, sparkles and shooting stars and follows the motion preference), checks
   `graphics.post`/`graphics.shadows` against the effective tier, and checks that the ball rests on its tee

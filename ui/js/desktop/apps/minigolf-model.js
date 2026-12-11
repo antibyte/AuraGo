@@ -12,6 +12,11 @@ const validName = name => typeof name === 'string' && name.trim() !== '' && Arra
 
 const isObject = value => !!value && typeof value === 'object' && !Array.isArray(value) && (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null);
 const finitePosition = value => Array.isArray(value) && value.length === 3 && value.every(number => Number.isFinite(number) && Math.abs(number) <= 100000);
+// Shots a hole allows before the player is sent on. Every course so far had 12; the long par 6 finals
+// of the new worlds get two more per par step, so their limit is max(12, 2 * par + 2). A course without
+// a par keeps the old limit, which keeps every existing save valid.
+export const shotLimit = par => Math.max(12, 2 * (Number.isFinite(par) ? par : 0) + 2);
+export const strokeLimit = par => shotLimit(par) + 1;
 // Every `expected` key must be present, no key outside `expected` or `optional` may be.
 const safeKeys = (value, expected, optional = []) => isObject(value) && Object.keys(value).every(key => !['__proto__', 'prototype', 'constructor'].includes(key) && (expected.includes(key) || optional.includes(key))) && expected.every(key => Object.hasOwn(value, key));
 // The round seed (weather and time of day) is an unsigned 32-bit integer.
@@ -78,17 +83,18 @@ export function resolveShot(round, result, course) {
     const player = round.players[round.turnIndex];
     if (!player || player.done || !course || course.id !== round.courseIds[round.holeIndex]) return false;
     activeShots.delete(round);
+    const strokes = strokeLimit(course.par);
     player.shots++;
-    player.strokes = Math.min(13, player.strokes + 1);
+    player.strokes = Math.min(strokes, player.strokes + 1);
     if (result.type === 'water' || result.type === 'out') {
         player.penalties++;
-        player.strokes = Math.min(13, player.strokes + 1);
+        player.strokes = Math.min(strokes, player.strokes + 1);
     } else {
         player.position = result.position.slice();
         if (result.type === 'cup') player.done = true;
     }
-    if (!player.done && player.shots >= 12) {
-        player.strokes = 13;
+    if (!player.done && player.shots >= shotLimit(course.par)) {
+        player.strokes = strokes;
         player.done = true;
     }
     round.turnIndex = nextPlayer(round, round.turnIndex);
@@ -101,8 +107,9 @@ export function advanceHole(round, courses) {
     const nextIndex = round.holeIndex + 1;
     const nextCourse = nextIndex < round.courseIds.length ? byId.get(round.courseIds[nextIndex]) : null;
     if (nextIndex < round.courseIds.length && !nextCourse) throw new TypeError('Minigolf save references an unknown course');
+    const strokes = strokeLimit(byId.get(round.courseIds[round.holeIndex])?.par);
     for (const player of round.players) {
-        player.scores.push(Math.min(13, Math.max(1, player.strokes)));
+        player.scores.push(Math.min(strokes, Math.max(1, player.strokes)));
         player.shots = 0;
         player.strokes = 0;
         player.penalties = 0;
@@ -129,9 +136,11 @@ export function validateSave(data, courses) {
         const byId = courseIndex(courses);
         if (data.courseIds.some(id => typeof id !== 'string' || !byId.has(id)) || new Set(data.courseIds).size !== data.courseIds.length) return false;
         if (!Number.isInteger(data.holeIndex) || data.holeIndex < 0 || data.holeIndex > data.courseIds.length || data.completed !== (data.holeIndex === data.courseIds.length) || !Number.isInteger(data.turnIndex) || data.turnIndex < 0 || data.turnIndex >= data.players.length) return false;
+        // The hole in progress sets the limits of shots, strokes and penalties; every finished hole its own score limit.
+        const hole = byId.get(data.courseIds[data.holeIndex]), shots = shotLimit(hole?.par), strokes = strokeLimit(hole?.par);
         const names = new Set(), colors = new Set();
         for (const player of data.players) {
-            if (!safeKeys(player, ['name', 'color', 'scores', 'position', 'shots', 'strokes', 'penalties', 'done']) || !validName(player.name) || names.has(player.name.toLocaleLowerCase()) || !COLOR_IDS.includes(player.color) || colors.has(player.color) || !finitePosition(player.position) || !Array.isArray(player.scores) || player.scores.length !== data.holeIndex || player.scores.some(score => !Number.isInteger(score) || score < 1 || score > 13) || !Number.isInteger(player.shots) || player.shots < 0 || player.shots > 12 || !Number.isInteger(player.strokes) || player.strokes < 0 || player.strokes > 13 || !Number.isInteger(player.penalties) || player.penalties < 0 || player.penalties > 12 || typeof player.done !== 'boolean') return false;
+            if (!safeKeys(player, ['name', 'color', 'scores', 'position', 'shots', 'strokes', 'penalties', 'done']) || !validName(player.name) || names.has(player.name.toLocaleLowerCase()) || !COLOR_IDS.includes(player.color) || colors.has(player.color) || !finitePosition(player.position) || !Array.isArray(player.scores) || player.scores.length !== data.holeIndex || player.scores.some((score, index) => !Number.isInteger(score) || score < 1 || score > strokeLimit(byId.get(data.courseIds[index])?.par)) || !Number.isInteger(player.shots) || player.shots < 0 || player.shots > shots || !Number.isInteger(player.strokes) || player.strokes < 0 || player.strokes > strokes || !Number.isInteger(player.penalties) || player.penalties < 0 || player.penalties > shots || typeof player.done !== 'boolean') return false;
             names.add(player.name.toLocaleLowerCase());
             colors.add(player.color);
             if (data.completed ? !player.done || player.strokes !== 0 || player.shots !== 0 : player.done && player.shots === 0) return false;
@@ -187,19 +196,23 @@ export function normalizeBest(raw, courses) {
     const worlds = new Set(courses.map(course => course.world).filter(validMode));
     const best = { version: 2, set, rounds: {}, holes: {} };
     if (!isObject(raw) || raw.version !== 2) return best;
+    // A round best is bounded by the strokes its own courses allow.
+    const roundLimit = mode => courses.reduce((total, course) => total + (mode === 'full' || course.world === mode ? strokeLimit(course.par) : 0), 0);
     if (raw.set === set && isObject(raw.rounds)) for (const [mode, value] of Object.entries(raw.rounds)) {
-        if ((mode === 'full' || worlds.has(mode)) && Number.isInteger(value) && value >= 1 && value <= 13 * courses.length) best.rounds[mode] = value;
+        if ((mode === 'full' || worlds.has(mode)) && Number.isInteger(value) && value >= 1 && value <= roundLimit(mode)) best.rounds[mode] = value;
     }
     if (isObject(raw.holes)) for (const [id, value] of Object.entries(raw.holes)) {
-        if (ids.has(id) && Number.isInteger(value) && value >= 1 && value <= 13) best.holes[id] = value;
+        const par = courses.find(course => course.id === id)?.par;
+        if (ids.has(id) && Number.isInteger(value) && value >= 1 && value <= strokeLimit(par)) best.holes[id] = value;
     }
     return best;
 }
 
-export function recordHole(best, round) {
+export function recordHole(best, round, course) {
     const id = round?.courseIds?.[round.holeIndex];
     if (!best?.holes || !id || !round.players.every(player => player.done)) return false;
-    const lowest = Math.min(...round.players.map(player => Math.min(13, Math.max(1, player.strokes))));
+    const strokes = strokeLimit(course?.par);
+    const lowest = Math.min(...round.players.map(player => Math.min(strokes, Math.max(1, player.strokes))));
     if (best.holes[id] && best.holes[id] <= lowest) return false;
     best.holes[id] = lowest;
     return true;

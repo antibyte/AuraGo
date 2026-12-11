@@ -23,29 +23,37 @@ const manifestBytes = await readFile(path.join(assetRoot, 'manifest.json'));
 const manifest = JSON.parse(manifestBytes.toString('utf8'));
 
 const KIB = 1024, MIB = 1024 * 1024;
-const WORLDS = ['pirate', 'temple', 'moon'];
-const FIRST_COURSE = { pirate: 1, temple: 7, moon: 13 };
-const GRAVITY = { pirate: 9.81, temple: 9.81, moon: 4.0 };
-const COURSE_COUNT = 18, BALL_RADIUS = 0.16;
-// Largest sizes a manifest, course, kit, prop or preview may reach (P3 design, section 8).
-const BUDGET = { manifest: 256 * KIB, courseBytes: 1.25 * MIB, courseTriangles: 36_000, meshNodes: 32, placements: 220, kitBytes: 3 * MIB, kitTriangles: 60_000, prop: 15_000, hero: 20_000, preview: 80 * KIB, package: 32 * MIB };
+const COURSES_PER_WORLD = 6;
+// Largest sizes a manifest, kit, prop, preview or the package may reach (P3 design, section 8; the newer worlds need a larger package).
+const BUDGET = { manifest: 384 * KIB, kitBytes: 3 * MIB, kitTriangles: 60_000, prop: 15_000, hero: 20_000, preview: 80 * KIB, package: 64 * MIB };
+// Per-world course budgets: the same numbers as kit/worlds.py (the first release worlds keep theirs, the newer worlds get larger ones).
+const FIRST_RELEASE = { courseBytes: 1.25 * MIB, courseTriangles: 36_000, meshNodes: 32, placements: 220, par: [2, 5], length: [10, 35], half: 20, liquid: true };
+const LARGE = { courseBytes: 1.5 * MIB, courseTriangles: 44_000, meshNodes: 40, placements: 260, par: [2, 6], length: [10, 55], half: 24, liquid: true };
+const WORLD_BUDGET = { pirate: FIRST_RELEASE, temple: FIRST_RELEASE, moon: { ...FIRST_RELEASE, liquid: false }, volcano: LARGE, frost: LARGE, mars: { ...LARGE, liquid: false } };
+const GRAVITY = { pirate: 9.81, temple: 9.81, moon: 4.0, volcano: 9.81, frost: 9.81, mars: 3.71 };
+const BALL_RADIUS = 0.16;
 const REQUIRED_FIELDS = ['id', 'number', 'world', 'par', 'model', 'sha256', 'bytes', 'triangles', 'tee', 'cup', 'cupRadius', 'gravity', 'cycle', 'length', 'bounds', 'water', 'collision', 'obstacles', 'mechanics', 'path', 'corridors', 'props', 'island'];
 const COLLIDER_NODE = { floor: ['grass', 'sand'], rail: ['wood', 'stone', 'metal'] };
 // Placement rules of kit/placement.py: distance of a prop's centre to the island rim (EDGE plus its share of the footprint radius).
 const EDGE = 0.3, RIM_TOLERANCE = 0.01;
 const RIM_SHARE_BY_NAME = { fern: 0.5, bush: 0.5, tuft: 0.5, seaweed: 0.4, shell: 0.6, crab: 0.6, starfish: 0.6 };
 const rimShare = (name, tags) => RIM_SHARE_BY_NAME[name] ?? (tags.includes('tall') ? 0.6 : tags.includes('hero') ? 0.85 : 1.0);
+// The worlds of the manifest, in menu order, and the first course number of each.
+const WORLDS = manifest.worlds.map(world => world.id);
+const FIRST_COURSE = Object.fromEntries(WORLDS.map(world => [world, Math.min(...manifest.courses.filter(course => course.world === world).map(course => course.number))]));
+const COURSE_COUNT = WORLDS.length * COURSES_PER_WORLD;
 const idOf = number => `${WORLDS.filter(world => number >= FIRST_COURSE[world]).pop()}-${String(number).padStart(2, '0')}`;
 
 assert.equal(manifest.version, 2);
 assert.ok(manifestBytes.length <= BUDGET.manifest, `manifest is ${manifestBytes.length} bytes (max ${BUDGET.manifest})`);
+assert.ok(WORLDS.length >= 1 && WORLDS.every(world => WORLD_BUDGET[world] && GRAVITY[world]), `manifest worlds: ${WORLDS.join(', ')}`);
 const numbers = manifest.courses.map(course => course.number);
 if (partial) {
   assert.ok(numbers.length >= 1 && numbers.length <= COURSE_COUNT, `${numbers.length} courses`);
   assert.deepEqual(numbers, [...new Set(numbers)].sort((a, b) => a - b), 'course numbers ascend');
 } else {
   assert.equal(manifest.courses.length, COURSE_COUNT);
-  assert.deepEqual(WORLDS.map(world => manifest.courses.filter(course => course.world === world).length), [6, 6, 6]);
+  assert.deepEqual(WORLDS.map(world => manifest.courses.filter(course => course.world === world).length), WORLDS.map(() => COURSES_PER_WORLD));
   assert.deepEqual(numbers, Array.from({ length: COURSE_COUNT }, (_, i) => i + 1));
 }
 
@@ -178,15 +186,16 @@ function floorHeightsAt(faces, x, z) {
 let totalBytes = 0, totalTriangles = 0, warningCount = 0;
 const placedProps = new Map(WORLDS.map(world => [world, new Set()]));
 for (const course of manifest.courses) {
+  const limits = WORLD_BUDGET[course.world];
   for (const field of REQUIRED_FIELDS) assert.ok(field in course, `${course.id}: manifest field ${field}`);
   assert.equal(course.colliders, undefined, `${course.id}: manifest v2 carries no collider arrays`);
   assert.equal(course.look, undefined, `${course.id}: manifest v2 has no look (the world is the look)`);
   assert.equal(course.id, idOf(course.number), `${course.id}: id of course ${course.number}`);
   assert.equal(course.world, course.id.split('-')[0], `${course.id}: world`);
-  assert.ok(course.par >= 2 && course.par <= 5, `${course.id}: par ${course.par}`);
+  assert.ok(course.par >= limits.par[0] && course.par <= limits.par[1], `${course.id}: par ${course.par}`);
   assert.equal(course.model, `course-${String(course.number).padStart(2, '0')}.glb`);
   assert.equal(course.gravity, GRAVITY[course.world], `${course.id}: gravity`);
-  assert.ok(Number.isFinite(course.length) && course.length >= 10 && course.length <= 35, `${course.id}: length ${course.length}`);
+  assert.ok(Number.isFinite(course.length) && course.length >= limits.length[0] && course.length <= limits.length[1], `${course.id}: length ${course.length}`);
   assert.ok(Math.abs(polylineLength(course.path) - course.length) <= Math.max(0.5, course.length * 0.03), `${course.id}: length ${course.length} vs path ${polylineLength(course.path).toFixed(2)}`);
   const bytes = await readFile(path.join(assetRoot, course.model));
   assert.equal(bytes.length, course.bytes, `${course.id}: byte count`);
@@ -196,10 +205,10 @@ for (const course of manifest.courses) {
   // A numbered name ("scenery-matte.001") means a datablock of another course or part was still around at export time.
   const numbered = [...glb.json.nodes, ...glb.json.meshes].map(entry => entry.name).filter(name => /\.\d{3}$/.test(name ?? ''));
   assert.deepEqual(numbered, [], `${course.id}: numbered node or mesh names`);
-  assert.ok(course.bytes <= BUDGET.courseBytes, `${course.id}: course GLB exceeds ${BUDGET.courseBytes / KIB} KiB (${course.bytes})`);
-  assert.ok(course.triangles <= BUDGET.courseTriangles, `${course.id}: triangle budget (${course.triangles})`);
+  assert.ok(course.bytes <= limits.courseBytes, `${course.id}: course GLB exceeds ${limits.courseBytes / KIB} KiB (${course.bytes})`);
+  assert.ok(course.triangles <= limits.courseTriangles, `${course.id}: triangle budget (${course.triangles})`);
   const meshNodes = glb.json.nodes.filter(node => node.mesh !== undefined).length;
-  assert.ok(meshNodes <= BUDGET.meshNodes, `${course.id}: ${meshNodes} mesh nodes (max ${BUDGET.meshNodes})`);
+  assert.ok(meshNodes <= limits.meshNodes, `${course.id}: ${meshNodes} mesh nodes (max ${limits.meshNodes})`);
 
   // Collision lives in the GLB: visible floor-* nodes and hidden rail-* nodes, welded per surface, fingerprinted by the manifest.
   const colliderNodes = glb.json.nodes.filter(node => node.extras?.aurago_collider !== undefined);
@@ -225,7 +234,7 @@ for (const course of manifest.courses) {
   assert.ok(course.bounds.min.every((v, i) => Number.isFinite(v) && v < course.bounds.max[i]), `${course.id}: bounds`);
   assert.ok(inside(course.bounds, course.tee) && inside(course.bounds, course.cup), `${course.id}: tee and cup inside bounds`);
   assert.ok(Array.isArray(course.water) && course.water.every(volume => vec3(volume.min) && vec3(volume.max) && volume.min.every((v, i) => v < volume.max[i])), `${course.id}: water volumes`);
-  if (course.world !== 'moon') assert.ok(course.water.length > 0, `${course.id}: sea water volume`);
+  if (limits.liquid) assert.ok(course.water.length > 0, `${course.id}: sea water volume`);
   assert.ok(Array.isArray(course.path) && course.path.length >= 8 && course.path.every(vec3), `${course.id}: path points`);
   assert.ok(Math.hypot(course.path[0][0] - course.tee[0], course.path[0][2] - course.tee[2]) <= 0.3, `${course.id}: path starts at the tee`);
   assert.ok(Math.hypot(course.path.at(-1)[0] - course.cup[0], course.path.at(-1)[2] - course.cup[2]) <= 1.0, `${course.id}: path ends at the cup`);
@@ -269,11 +278,11 @@ for (const course of manifest.courses) {
   // Island and placements.
   const catalog = manifest.kits?.[course.world]?.props;
   assert.ok(catalog, `${course.id}: kit catalog for ${course.world}`);
-  assert.ok(course.props.length > 0 && course.props.length <= BUDGET.placements, `${course.id}: ${course.props.length} placements`);
+  assert.ok(course.props.length > 0 && course.props.length <= limits.placements, `${course.id}: ${course.props.length} placements`);
   const island = course.island;
   assert.ok(island && island.center.length === 2 && island.half.length === 2, `${course.id}: island outline`);
   assert.ok([...island.center, ...island.half, island.power, island.wobble].every(Number.isFinite), `${course.id}: island numbers`);
-  assert.ok(island.half.every(value => value > 3 && value <= 20) && island.power >= 2 && island.wobble >= 0 && island.wobble < 0.1, `${course.id}: island outline range`);
+  assert.ok(island.half.every(value => value > 3 && value <= limits.half) && island.power >= 2 && island.wobble >= 0 && island.wobble < 0.1, `${course.id}: island outline range`);
   for (const [name, x, y, z, yaw, scale] of course.props) {
     const prop = catalog[name];
     assert.ok(prop, `${course.id}: unknown prop ${name}`);
@@ -371,4 +380,4 @@ async function treeBytes(dir) {
 }
 const packageBytes = await treeBytes(assetRoot);
 assert.ok(packageBytes <= BUDGET.package, `AuraGolf runtime assets exceed ${BUDGET.package / MIB} MiB: ${packageBytes}`);
-console.log(`Mini golf: ${manifest.courses.length} courses${partial ? ' (partial)' : ''}, ${totalTriangles.toLocaleString()} triangles, ${totalBytes.toLocaleString()} GLB bytes + ${manifestBytes.length.toLocaleString()} manifest bytes = ${runtimeBytes.toLocaleString()} course bytes, 3 kits ${kitBytes.toLocaleString()} bytes, ${packageBytes.toLocaleString()} bytes in total, ${warningCount} glTF warnings (${validator.version()})`);
+console.log(`Mini golf: ${manifest.courses.length} courses${partial ? ' (partial)' : ''}, ${totalTriangles.toLocaleString()} triangles, ${totalBytes.toLocaleString()} GLB bytes + ${manifestBytes.length.toLocaleString()} manifest bytes = ${runtimeBytes.toLocaleString()} course bytes, ${WORLDS.length} kits ${kitBytes.toLocaleString()} bytes, ${packageBytes.toLocaleString()} bytes in total, ${warningCount} glTF warnings (${validator.version()})`);

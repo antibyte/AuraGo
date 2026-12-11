@@ -75,12 +75,14 @@ def panel(p, built):
             add_cylinder(p, (side * (t - 0.007), 0, 0.0), min(0.12, h * 0.28), 0.014, ("gold_light", "gold_light"), mat="glow", axis="x", seg=20, bevel=0, dens=0, ao=0.0, strength=0.7)
             for z, tone in ((h - 0.09, "totem_teal"), (-h + 0.09, "totem_red")):
                 _flat(p, (side * (t - 0.006), 0, z), (0.006, w - 0.1, 0.035), (tone, tone), bevel=0.002, segments=1, ao=0.5)
-    else:
+    elif world == "moon":
         _flat(p, (0, 0, 0), (t - 0.012, w, h), ("panel_dark", "metal"), mat="metal", bevel=0.02, ao=0.5, dens=0.4)
         for side in (-1, 1):
             _hazard(p, side, t - 0.004, w - 0.06, -h + 0.02, -h + 0.18)
             _flat(p, (side * (t - 0.004), 0, h - 0.12), (0.004, w - 0.2, 0.025), ("cyan", "cyan"), mat="emissive", bevel=0, segments=1, ao=0.0, strength=1.6)
             _flat(p, (side * (t - 0.004), 0, 0.0), (0.004, 0.012, h - 0.2), ("panel_dark", "panel_dark"), bevel=0, segments=1, ao=0.3)
+    else:
+        raise ValueError("the obstacle panel has no entry for the %s world" % world)
 
 
 def _base(ctx, x, y, z, side, heading, offset):
@@ -134,8 +136,16 @@ def _door(ctx, built, f):
     for sign in (-1, 1):
         offset = sign * (width / 2 + POST)
         POSTS[world](p, offset, _base(ctx, x, y, z, side, heading, offset), top_rel, depth)
-    add_box(p, (0, 0, top_rel - LINTEL), (depth + 0.02, width / 2 + 2 * POST - 0.01, LINTEL), ("wood_dark", "wood") if world == "pirate" else ("stone", "stone_light") if world == "temple" else ("metal_dark", "metal"),
-            mat="metal" if world == "moon" else "matte", bevel=0.025, noise_amp=0.05, ao=0.6)
+    if world == "pirate":
+        lintel, lintel_mat = ("wood_dark", "wood"), "matte"
+    elif world == "temple":
+        lintel, lintel_mat = ("stone", "stone_light"), "matte"
+    elif world == "moon":
+        lintel, lintel_mat = ("metal_dark", "metal"), "metal"
+    else:
+        raise ValueError("the gate frame has no entry for the %s world" % world)
+    add_box(p, (0, 0, top_rel - LINTEL), (depth + 0.02, width / 2 + 2 * POST - 0.01, LINTEL), lintel,
+            mat=lintel_mat, bevel=0.025, noise_amp=0.05, ao=0.6)
     if world == "pirate":
         for sign in (-1, 1):
             add_cylinder(p, (0, sign * 0.3, top_rel - LINTEL + 0.02), 0.12, 0.05, "iron", mat="metal", axis="x", seg=14, bevel=0.008, ao=0.5)
@@ -150,6 +160,8 @@ def _door(ctx, built, f):
 
 def _gallows(ctx, built, f):
     world = built["world"]
+    if world not in ("pirate", "temple"):       # a gallows carries a pendulum; only those two worlds have one
+        raise ValueError("the gallows has no entry for the %s world" % world)
     px, py, pz = f["pivot"]
     floor = f["floor"]
     side = f["lateral"]
@@ -160,7 +172,7 @@ def _gallows(ctx, built, f):
     for sign in (-1, 1):
         offset = sign * span
         base = _base(ctx, px, py, floor, side, heading, offset)
-        POSTS[world if world != "moon" else "pirate"](p, offset, base, top_rel, 0.13)
+        POSTS[world](p, offset, base, top_rel, 0.13)
         add_box(p, (0, sign * (span - 0.3), top_rel - 0.42), (0.06, 0.04, 0.3), ("wood_dark", "wood") if world == "pirate" else ("bark", "bark_light"),
                 rot=(sign * 45, 0, 0), bevel=0.012, segments=1, dens=0.3, ao=0.6)
     beam = ("wood_dark", "wood") if world == "pirate" else ("bark", "bark_light")
