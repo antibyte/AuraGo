@@ -7,16 +7,17 @@ over this package (`--out DIR`, `--only kits,courses,previews|all`, `--course N`
 `--worlds W`, `--save-blend`; `--set p3` is accepted for old command lines and is the only
 course set). The package builds:
 
-- per-world prop kits (`props-<look>.glb`, one per world of `WORLD_ORDER`: `pirate`, `temple`, `moon`, `volcano`, `frost`),
+- per-world prop kits (`props-<look>.glb`, one per world of `WORLD_ORDER`: `pirate`, `temple`, `moon`, `volcano`, `frost`, `mars`),
 - the courses of `course_data_<world>.py` through the track kit and `courses.py`
   (`course-NN.glb`, manifest version 2, see "Course pipeline (P3)"),
 - the menu previews (`--only previews`): the dressed showcase course of each world, rendered with
-  Cycles (`previews.COURSES`: `pirate-04`, `temple-09`, `moon-18`, `volcano-21`, `frost-29`, camera fitted to the playable area).
+  Cycles (`previews.COURSES`: `pirate-04`, `temple-09`, `moon-18`, `volcano-21`, `frost-29`, `mars-33`, camera fitted to the playable area).
 
 `worlds.py` is the world table: `WORLDS`, the active `WORLD_ORDER`, `COURSES_PER_WORLD` (6),
-the terrain kind of every world (`TERRAIN`: `lagoon`, `jungle`, `void`, `lava`, `ice`) and the
-per-world budgets (`BUDGETS`). Modules that used to say "not the moon" read the terrain kind from
-there, and a world that is in no table raises instead of falling through to a default.
+the terrain kind of every world (`TERRAIN`: `lagoon`, `jungle`, `void`, `lava`, `ice`; the moon and
+mars are both `void`) and the per-world budgets (`BUDGETS`). Modules that used to say "not the
+moon" read the terrain kind from there, and a world that is in no table raises instead of falling
+through to a default.
 
 `--out` defaults to the runtime folder `ui/3d/minigolf`; kits and previews are written to `--out` as well.
 Build into a scratch folder under `assets/minigolf/build/` (ignored by git) while a course is tuned.
@@ -105,6 +106,9 @@ Nothing here writes `ui/` except `generate.py` through its runtime paths.
 - The moon dish is two props, `dishbase` and `dishhead`, placed with one transform
   on the vertical axis x = y = 0 (the head is not based at z = 0). `dishhead`
   carries `spin`, so the runtime turns it about that axis.
+- The Mars dish is a single `dish` prop, so `placement.place` renames the plan entry
+  to `dishbase` only when the catalog holds a `dishhead`: the Mars catalog holds
+  none, so its node keeps the name `prop-mars-dish`.
 
 ### Kit export (`kits.build_kit`)
 
@@ -233,10 +237,11 @@ of the P3 courses; `courses.py` (see "Course pipeline (P3)") drives them for `ge
 ### Course pipeline (P3)
 
 `generate.py [--out DIR]` calls `courses.build_course(number, data, world, out, keep_scene)` for every course
-of `course_data_pirate|temple|moon|volcano|frost.py` (plain literal lists `COURSES`; the shape is documented in `layout` and
+of `course_data_pirate|temple|moon|volcano|frost|mars.py` (plain literal lists `COURSES`; the shape is documented in `layout` and
 `course_data_pirate`; `--course N` rebuilds and patches one entry of `DIR/manifest.json`, a missing manifest is
 created, a partial course set is allowed: the asset and course tests take `AURAGO_MINIGOLF_PARTIAL=1`). Each
-world module holds the six courses of its world (pirate 1-6, temple 7-12, moon 13-18, volcano 19-24, frost 25-30); a course is built, tuned and
+world module holds the six courses of its world (pirate 1-6, temple 7-12, moon 13-18, volcano 19-24, frost 25-30,
+mars 31-36); a course is built, tuned and
 reviewed with `--course N` (Course data tips below). `courses.build_scene` does the building and dressing up to the
 bake (the previews render that scene), `build_course` exports and describes it. The steps:
 
@@ -271,7 +276,7 @@ bake (the previews render that scene), `build_course` exports and describes it. 
   for every placement (corridors, rim share, hero at least 0.9) and fails the build.
 - Manifest entry (`course_entry.py`, contract V2): `bounds` = island outline box + 1.5 m in x/z, y from
   `min(water - 0.4, lowest floor - 4)` (moon: second only) to the highest floor or cannon arc + 6; `water` = sea slab
-  (pirate, temple, volcano, frost), ponds and, outside the moon, gap volumes. `mechanics`, `obstacles` and `cycle` are passed through
+  (pirate, temple, volcano, frost), ponds and, outside the void worlds (moon, mars), gap volumes. `mechanics`, `obstacles` and `cycle` are passed through
   from the data. Budgets are enforced by `courses.check_budget` from `worlds.BUDGETS[look]`: the three shipped worlds
   keep 1.25 MiB, 36,000 triangles and 32 mesh nodes, later worlds get 1.5 MiB, 44,000 triangles and 40 mesh nodes.
 - Structures (supports, bridges, tunnels, ponds, trench walls) are described in "Structures (P3)", the mechanic and
@@ -282,7 +287,7 @@ bake (the previews render that scene), `build_course` exports and describes it. 
 `Dresser.build_structures(coll, built)` (after `dress`, before `place`) calls `structures.build`; its baked objects go to
 `Dresser.extra`, the pond water to `Dresser.ponds` (colours only, hidden from the AO bake) and the `reserved` circles
 to `place`. Modules: `support_plan` / `support_parts`, `bridge_parts`, `loop_shell`, `tunnel_plan` / `tunnel_parts` with
-`portal_pirate` and `portal_temple`, `pond_parts`, `trench_parts`, `detail`, helpers in `part_utils`. `structure_selftest.py`
+`portal_pirate` and `portal_temple`, `portal_mars`, `pond_parts`, `trench_parts`, `detail`, helpers in `part_utils`. `structure_selftest.py`
 checks the rules below. A track without structures builds bit-identically.
 
 - Supports (`support_plan`): a station about every 2 m of route (first and last 0.3 m from the ends of a strip) where
@@ -323,7 +328,8 @@ checks the rules below. A track without structures builds bit-identically.
   `PORTAL` depth around the lane: the pirate skull rock (2.7 m deep, mouth arch cut through it, teeth along the top of
   the arch above 1.3 m, round eye sockets, nose hollow, rocks at the foot) and, in the temple, a course-side copy of the kit
   head (own skull with the mouth cut through, 0.8 x depth, same colours, moss cap, eyes, lips and teeth above 1.3 m; the
-  kit head has only a decorative recess and is not changed). The first `depth` metres of a tunnel must be straight and
+  kit head has only a decorative recess and is not changed). The Mars portal (`portal_mars`) is a basalt arch with an amber
+  service lintel and bollards. The first `depth` metres of a tunnel must be straight and
   level and the run at least `depth + 0.3` m long; another stretch of the track must stay out of the roof volume
   (1.95 m above the floor); all three are `ValueError`s with the course and tunnel number. Roofs and portals have no
   collision: `layout` rejects `cover` on a `loop`, a `halfpipe` or a ramp with `lip`, and the lane has rails, so the ball
@@ -367,11 +373,11 @@ Blender: `mech_util`, `mechanic_parts` (bumper, boost), `mechanic_portals` (tele
   `kind`, placed by `at` `(x, y[, z])` or by `anchor` (a `("anchor", {"name": ...})` of the piece list) plus `offset`
   `(forward, left[, up])`; `heading` defaults to the route direction there (relative to the anchor heading with an anchor);
   `z` is the floor height from the track (the lowest floor where two stretches overlap: give `z`). Unknown keys fail.
-  Mechanics: `bumper` (`radius`, `height`, `kick`, `surface`), `boost` (moon; `length`, `width`, `speed`), `teleport`
+  Mechanics: `bumper` (`radius`, `height`, `kick`, `surface`), `boost` (moon, mars; `length`, `width`, `speed`), `teleport`
   (`radius`, `exit` as `(x, y[, z])` or a placement dict, `exit_heading`, `min_speed`), `cannon` (pirate; `target`, `flight`,
   `delay`, `barrel`, `breech`). Obstacles: `rotate` (pirate anchor weight, temple log; `amplitude`, `length`, `swing`
   `across|along`, `clearance`, `span`), `gate` (all worlds; `travel`, `width`, `height`, `sharp`), `slide` (`width`, `height`,
-  `amplitude`), `boulder` (temple; `radius`, `amplitude`, `move`), `spin` (moon radar arm; `radius`); each with `speed` (rad/s)
+  `amplitude`), `boulder` (temple; `radius`, `amplitude`, `move`), `spin` (moon radar arm, mars radar arm; `radius`); each with `speed` (rad/s)
   or `period` (s), `phase`, `surface`. `cycle * speed / (2 pi)` must be a whole number for every obstacle. The docstrings of
   `mechanic_data` and `obstacle_data` list the defaults.
 - Collision shape = visible core. `obstacle_data` builds one body-frame part list (box, ball, cylinder; Blender axes, X along
@@ -382,7 +388,8 @@ Blender: `mech_util`, `mechanic_parts` (bumper, boost), `mechanic_portals` (tele
   when radius or height differ). Gates, gallows and door posts are scenery in world coordinates beside the rails.
 - Teleporter art: pirate floor hatch (entry) and a lying barrel whose open end is at the exit; temple stone arch with idol
   head (teal glow entry, gold exit); moon transporter pad with a floating ring node `mechanic-<id>-ring` (`<id>-exit-ring`)
-  carrying the node extra `aurago_spin` `{axis: [0, 1, 0], speed}`. The boost pad is a decal draped 5 mm over the floor.
+  carrying the node extra `aurago_spin` `{axis: [0, 1, 0], speed}`; Mars a steel floor plate with a hazard ring and
+  four amber spokes, no ring node. The boost pad is a decal draped 5 mm over the floor.
 - Cannon (`cannon_flight`): `velocity = (target - muzzle - g T^2 / 2) / T` in runtime coordinates, the muzzle sits `barrel`
   m from the breech point along the launch direction (fixed point iteration, elevation 18-72 degrees). Twenty samples of the
   flight must stay inside `bounds` and 0.5 m from floor, rails, obstacles, bumpers, props and the roofs and portals of tunnels
@@ -450,6 +457,26 @@ Blender: `mech_util`, `mechanic_parts` (bumper, boost), `mechanic_portals` (tele
     rows: 16 rows = 2.293 m on moon-17, `R` 3 m, `a` 16 degrees, `s` 7.48 m) and the forward extent is
     `2 R sin a + s cos a` (8.84 m there). Solve `s` from the spacing, then give the jump branch (lip ramp, gap, landing
     ramp) exactly that forward extent, so both ends meet within 1 mm.
+- Mars courses (`course_data_mars`, g = 3.71): the sixth world, a dry Mars. The rails are metal and there is no
+  liquid anywhere.
+  - Every gap is `hazard: "void"` and every pond is `kind: "void"`: `course.water` stays empty and the manifest
+    carries no sea slab, so a chasm is an empty cut into the basalt and a pond is a pit, never a water surface.
+  - A jump flies `v^2 sin(40 deg) / g` = `0.1733 v^2` m, so a gap of 1.9 to 3.6 m wants `v` of about 3.3 to
+    4.6 m/s; the moon factor `0.16` does not apply. A gap with a `dz` below the landing flies further.
+  - A jump off a level edge (a flat piece, then a gap with a negative `dz`) flies `v sqrt(2 h / g)` = `0.544 v` m for
+    `h` = 0.55 m, at most 9.1 m at full power. mars-36 starts 0.55 m above its first landing for that reason: a ramp
+    launches a firm shot at the slope of its upper curve, which at this gravity carries it 22 m and more, over the
+    loop and the fork into the funnel.
+  - The loop speeds are the ones the physics spike measured at g = 3.71: 9 m/s at R 1.3 and 11 m/s at R 1.5
+    (10 m/s leaves the R 1.5 shell by 7 cm). `mechanic_data.check_loops` wants the boost pad at most 1.5 m before
+    the loop entry, so anchor the pad on the straight ahead of the loop and give it an `offset` of 1.5 m
+    (mars-33) or less (mars-36 uses 1.3 m).
+  - Hand-placed props (`props`) and the hero must stand at least 2.2 m outside a gap strip, as on the moon: the
+    trench gives way 2.4 to 3.2 m from the lane, so a prop 2 m from the lane still stands in the cut.
+  - A fork whose side branch jumps a chasm needs a wider spread than the 16 columns of the moon, because the
+    jump's give-way band (2.4 to 3.2 m) has to clear the other branch: mars-35 and mars-36 spread 24 columns
+    (3.44 m). The branch ends stay an even number of columns apart, the detour giving `L = 2 R (1 - cos a) +
+    s sin a` of lateral offset over a forward extent of `2 R sin a + s cos a`.
 
 ### Look
 
@@ -510,7 +537,7 @@ Blender: `mech_util`, `mechanic_parts` (bumper, boost), `mechanic_portals` (tele
 - Probes: `blender --background --factory-startup --python assets/minigolf/kit/probe.py -- --out <scratch> --world all`
   renders the probes of every world (about 2.5 minutes each on 16 cores at 128 samples) and
   prints per-prop and scene triangle counts, bake and render times and the
-  `scene_hash`. Options: `--world pirate|temple|moon|volcano|frost|all`, `--samples N`, `--quick`,
+  `scene_hash`. Options: `--world pirate|temple|moon|volcano|frost|mars|all`, `--samples N`, `--quick`,
   `--prop world:name`, `--view az,el,k`, `--webp-dir`, `--no-webp`, `--save-blend`,
   `--no-render`. `--no-render` rebuilds and bakes only; run it twice and compare
   `scene_hash`.

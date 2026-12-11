@@ -6,14 +6,15 @@ the menu shows them (a world joins it once its prop, course data, portal and sce
 ``TERRAIN`` says what the gaps and ponds of a world are filled with: ``lagoon``, ``jungle``, ``lava`` and ``ice``
 are liquids with a surface, ``void`` is a chasm through the island (no liquid volume, no shore). ``SEA_Z`` is the
 height of that liquid surface around the island (``terrain.WATER_Z``, the sea slab of the manifest); a cup has to
-stay above it (``layout.build``), because the runtime reports ``water`` before ``cup``.
+stay above it (``layout.build``), because the runtime reports ``water`` before ``cup``. The Mars world has no liquid
+at all: every gap and every pond of it is a chasm.
 
 The three worlds of the first release keep their budgets; the newer worlds get larger ones (longer courses with
 loops and chasms). The asset test checks every course against the budget of its own world.
 """
 
 WORLDS = ("pirate", "temple", "moon", "volcano", "frost", "mars")
-WORLD_ORDER = ("pirate", "temple", "moon", "volcano", "frost")
+WORLD_ORDER = ("pirate", "temple", "moon", "volcano", "frost", "mars")
 COURSES_PER_WORLD = 6
 
 TERRAIN = {"pirate": "lagoon", "temple": "jungle", "moon": "void", "volcano": "lava", "frost": "ice", "mars": "void"}

@@ -16,7 +16,7 @@ import math
 
 from mathutils import Matrix, Vector, noise
 
-from . import colors, materials, palette, portal_frost, portal_pirate, portal_temple, portal_volcano, shapes, worlds
+from . import colors, materials, palette, portal_frost, portal_mars, portal_pirate, portal_temple, portal_volcano, shapes, worlds
 from . import part_utils as pu
 from .palette import mix
 from .tunnel_plan import CROWN, FOOT, HALF, ROOF, SPRING
@@ -25,10 +25,10 @@ ARCH_STEPS = 8
 RING_STEP = 0.45
 COLLAR = 0.34               # length of the thick collar at the exit (and the entrance on the moon)
 COLLAR_EXTRA = 0.16
-ROCK = {"pirate": 0.11, "temple": 0.05, "moon": 0.0, "volcano": 0.09, "frost": 0.08}      # how far the outside of the roof is pushed by noise (metres)
-SHELL_MATERIAL = {"pirate": "matte", "temple": "matte", "moon": "satin", "volcano": "matte", "frost": "matte"}
+ROCK = {"pirate": 0.11, "temple": 0.05, "moon": 0.0, "volcano": 0.09, "frost": 0.08, "mars": 0.09}      # how far the outside of the roof is pushed by noise (metres)
+SHELL_MATERIAL = {"pirate": "matte", "temple": "matte", "moon": "satin", "volcano": "matte", "frost": "matte", "mars": "matte"}
 INNER = {"pirate": ("rock_dark", "coal"), "temple": ("stone_deep", "black"), "moon": ("metal_dark", "black"),
-         "volcano": ("basalt_deep", "black"), "frost": ("ice_deep", "black")}   # (wall tone, shadow tone)
+         "volcano": ("basalt_deep", "black"), "frost": ("ice_deep", "black"), "mars": ("rock_deep", "black")}   # (wall tone, shadow tone)
 
 
 def profile(extra=0.0, steps=ARCH_STEPS):
@@ -85,6 +85,13 @@ def _outer_colour(look, pal, x, y, z, rel_z, s, off):
         c = (c[0] * k, c[1] * k, c[2] * k, 1.0)
         vein = max(0.0, noise.noise(Vector((x * 3.2, y * 3.2, z * 3.2)) + off * 1.7) - 0.48) * 1.6      # thin bright seams
         return mix(c, pal.c("ice_light"), min(0.8, vein))
+    if look == "mars":
+        c = mix(pal.c("rock_dark"), pal.c("rock_light"), min(1.0, max(0.0, (rel_z + 0.25) / 2.0)) ** 0.9)
+        k = 1.0 + 0.16 * n
+        c = (c[0] * k, c[1] * k, c[2] * k, 1.0)
+        # a thin amber service seam runs along the basalt shell
+        seam = max(0.0, 1.0 - abs(rel_z - 0.75) / 0.16) * 0.55
+        return mix(c, pal.c("amber"), seam)
     raise ValueError("the tunnel roof has no colours for the %s world" % look)
 
 
@@ -100,7 +107,7 @@ def _shell(look, tunnel, number, index):
     chain, pal = tunnel["chain"], palette.get(look)
     if look == "moon":
         first = 0.0                      # the moon shell covers the whole run (it has no portal prop)
-    elif look in ("pirate", "temple", "volcano", "frost"):
+    elif look in ("pirate", "temple", "volcano", "frost", "mars"):
         first = tunnel["depth"] - 0.12   # the portal covers the first metres
     else:
         raise ValueError("the tunnel shell has no entry for the %s world" % look)
@@ -164,6 +171,8 @@ def build(look, tunnels, number):
             out.append(place(portal_volcano.build(number + index, index), tunnel["chain"]))
         elif look == "frost":
             out.append(place(portal_frost.build(number + index, index), tunnel["chain"]))
+        elif look == "mars":
+            out.append(place(portal_mars.build(number + index, index), tunnel["chain"]))
         elif look != "moon":
             raise ValueError("the tunnel portal has no entry for the %s world" % look)
     return out

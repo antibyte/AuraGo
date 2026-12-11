@@ -40,14 +40,14 @@ TOLERANCE = 0.005  # metres: slack of the rim check for scales rounded to millim
 SETTLE_STEP, SETTLE_STEPS = 0.05, 40  # a fixed special that reaches over the rim moves inwards in these steps (metres)
 
 # front direction of the kit props per look (+1: front towards +Y, -1: towards -Y)
-FRONT = {"pirate": 1.0, "temple": -1.0, "moon": -1.0, "volcano": -1.0, "frost": -1.0}
+FRONT = {"pirate": 1.0, "temple": -1.0, "moon": -1.0, "volcano": -1.0, "frost": -1.0, "mars": -1.0}
 # how a prop is turned: "lane" = front towards the nearest lane point, "camera" = front towards the viewer,
 # "along" = front along the lane direction (to the cup); everything else gets a random yaw
 FACING = {"chest": "lane", "cannon": "lane", "totem": "lane", "idol": "lane", "waterfall": "camera", "solar": "camera",
-          "dishbase": "camera", "dishhead": "camera", "habitat": "lane", "ship": "along", "gate": "along", "head": "mix",
-          "rover": "lane", "skullrock": "camera", "sign": "camera"}
+          "dishbase": "camera", "dishhead": "camera", "dish": "camera", "habitat": "lane", "ship": "along", "gate": "along",
+          "head": "mix", "rover": "lane", "skullrock": "camera", "sign": "camera"}
 YAW_NOISE = {"chest": 0.2, "cannon": 0.2, "totem": 0.25, "idol": 0.25, "waterfall": 0.15, "solar": 0.2, "dishbase": 0.3,
-             "dishhead": 0.3, "habitat": 0.05, "ship": 0.1, "rover": 0.4, "skullrock": 0.3, "sign": 0.15}
+             "dishhead": 0.3, "dish": 0.3, "habitat": 0.05, "ship": 0.1, "rover": 0.4, "skullrock": 0.3, "sign": 0.15}
 # scatter that lives on the beach: distance to the island rim in metres
 SHORE = {"seaweed": (0.3, 1.0), "shell": (0.3, 1.6), "starfish": (0.3, 1.3), "crab": (0.3, 1.8)}
 # share of the radius that is solid for other props / needs room at the island rim (leaves overhang, thin props do not)
@@ -84,6 +84,10 @@ PLANS = {
               "medium": [("pine", 2), ("pine2", 2), ("igloo", 1), ("icearch", 1), ("snowman", 1), ("frozenrock", 1),
                          ("snowboulder", 1), ("lantern", 2), ("sign", 1), ("post", 1)],
               "scatter": [("snowdrift", 4), ("pebble", 10), ("icecrystal", 3), ("icicle", 3)]},
+    "mars": {"hero": "lander",
+             "medium": [("dome", 1), ("dish", 1), ("mast", 1), ("rtg", 1), ("container", 2), ("rockarch", 1),
+                        ("boulder", 2), ("geode", 1), ("marker", 2), ("sign", 1), ("post", 2)],
+             "scatter": [("crater", 3), ("pebble", 10), ("flag", 3)]},
 }
 
 
@@ -347,7 +351,7 @@ def place(look, number, field, top_height, catalog, plan, fixed=(), reserved=(),
         add_fixed(name, x, y, yaw, scale)
 
     skip = {name for name, *_ in fixed} | {name for name, *_ in props}
-    entries = [("dishbase" if name == "dish" else name, count) for name, count in plan["medium"]]  # the dish is two props, one transform
+    entries = [("dishbase" if name == "dish" and "dishhead" in catalog else name, count) for name, count in plan["medium"]]  # the moon dish is two props, one transform
     for key, count in sorted(entries, key=lambda e: -catalog[e[0]]["radius"]):
         if key in skip:
             continue

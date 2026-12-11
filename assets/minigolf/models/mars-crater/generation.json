@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "model": "mars-crater",
+  "date": "2026-12-11",
+  "tripo": {
+    "tool": "tripo_text_to_model",
+    "family": "hd",
+    "model_version": "v3.5-20261108",
+    "quad": false,
+    "face_limit": 2500,
+    "texture": true,
+    "texture_quality": "standard",
+    "pbr": false,
+    "prompt_text": "A flat shallow impact crater with a raised rim, rust-red. Stylized chunky toy-like game prop for a family minigolf diorama. Smooth clean surfaces, flat matte hand-painted colours, no gloss. One single closed solid object, isolated on a plain background: no ground plane, no base, no pedestal, no cast shadow, no text.",
+    "negative_prompt": "ground plane, base, pedestal, grass, floor, sand, water, cast shadow, scenery, background, text, watermark, logo, people, animals, humans, glossy, metallic, photorealistic",
+    "state": "success",
+    "task_id": "01a26632-8e34-7d3c-8a32-7b59444bacaa",
+    "model_id": "01a26633-f2ac-755d-b292-e7e856deed89",
+    "export": {
+      "tool": "tripo_export_model",
+      "format": "glb",
+      "task_id": "01a26635-87c6-72e0-bbc0-c9f4d88df713",
+      "export_id": "01a26635-9a3c-778c-bc0a-889d5e0764bd",
+      "file_name": "mars_crater.glb"
+    },
+    "raw_mesh_sha256": "a6c25f6811b3c36b1e4619102b1d27f00d5902bfbf9618853a9a075ccf07b18c",
+    "raw_mesh_bytes": 420132,
+    "_note": "One text-to-3D task and one export per model, no silent re-runs. The raw download is the signed Tripo export; it stays outside the repository.",
+    "terms": "The model was generated on a personal Tripo Studio account. No open-source licence is granted by AuraGo for it; the Tripo Studio terms of that account apply."
+  },
+  "processing": {
+    "script": "assets/minigolf/models/build.py",
+    "roster": "assets/minigolf/models/models.json"
+  }
+}

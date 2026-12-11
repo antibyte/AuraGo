@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "model": "mars-mast",
+  "date": "2026-12-11",
+  "tripo": {
+    "tool": "tripo_text_to_model",
+    "family": "hd",
+    "model_version": "v3.5-20261108",
+    "quad": false,
+    "face_limit": 2500,
+    "texture": true,
+    "texture_quality": "standard",
+    "pbr": false,
+    "prompt_text": "A weather station mast with small instruments and a small solar panel. Stylized chunky toy-like game prop for a family minigolf diorama. Smooth clean surfaces, flat matte hand-painted colours, no gloss. One single closed solid object, isolated on a plain background: no ground plane, no base, no pedestal, no cast shadow, no text.",
+    "negative_prompt": "ground plane, base, pedestal, grass, floor, sand, water, cast shadow, scenery, background, text, watermark, logo, people, animals, humans, glossy, metallic, photorealistic",
+    "state": "success",
+    "task_id": "01a2663b-44cb-79e0-b3d5-94aefb3d7cff",
+    "model_id": "01a2663c-2867-798a-9f72-2b7312bdae9e",
+    "export": {
+      "tool": "tripo_export_model",
+      "format": "glb",
+      "task_id": "01a2663c-5b4e-71c7-9555-4e6c922a0f88",
+      "export_id": "01a2663c-760a-76f0-8247-e6857efe3881",
+      "file_name": "mars_mast.glb"
+    },
+    "raw_mesh_sha256": "a2e3fa8acb2195d020f2313249b1ef6f3d412f98df0acc8d46e9a79a33c3ea94",
+    "raw_mesh_bytes": 552688,
+    "_note": "One text-to-3D task and one export per model, no silent re-runs. The raw download is the signed Tripo export; it stays outside the repository.",
+    "terms": "The model was generated on a personal Tripo Studio account. No open-source licence is granted by AuraGo for it; the Tripo Studio terms of that account apply."
+  },
+  "processing": {
+    "script": "assets/minigolf/models/build.py",
+    "roster": "assets/minigolf/models/models.json"
+  }
+}

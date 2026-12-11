@@ -45,7 +45,8 @@ export const REVERB_PRESETS = {
   temple: { seconds: 2.2, wet: 0.24, damping: 0.7 },
   moon: { seconds: 1.5, wet: 0.18, damping: 0.4, flutter: 0.012 },
   volcano: { seconds: 1.8, wet: 0.2, damping: 0.55 },
-  frost: { seconds: 2.4, wet: 0.26, damping: 0.3 }
+  frost: { seconds: 2.4, wet: 0.26, damping: 0.3 },
+  mars: { seconds: 1.6, wet: 0.18, damping: 0.45 }
 };
 const EARLY_TAPS = [[0.007, 1.4], [0.013, 1.1], [0.021, 0.9], [0.034, 0.6]];
 
@@ -363,6 +364,24 @@ const AMBIENCE = {
       noiseBurst(ctx, out, { start, dur: 0.18, peak: 0.06, band: [[0, 4200], [0.18, 1600]] });
       tone(ctx, out, { path: [[0, 1568], [0.4, 1568]], start: start + 0.08, dur: 0.5, peak: 0.035 });
       if (random() < 0.4) tone(ctx, out, { path: [[0, 2093], [0.3, 2093]], start: start + 0.3, dur: 0.4, peak: 0.025 });
+    }
+  },
+  mars: {
+    level: 0.38, gap: [8, 18],
+    // A thin dust wind over the plain; now and then a pebble ticks and a distant antenna pings.
+    bed(ctx, out) {
+      const source = noiseLoop(ctx, 'brown', 6, 37);
+      const filter = filterNode(ctx, 'lowpass', 380);
+      const swell = gainOf(ctx, 0.45);
+      source.connect(filter);
+      filter.connect(swell);
+      swell.connect(out);
+      return [source, filter, swell, ...lfo(ctx, 0.04, 0.3, swell.gain)];
+    },
+    event(ctx, out, random) {
+      const start = ctx.currentTime + 0.05;
+      noiseBurst(ctx, out, { start, dur: 0.2, peak: 0.05, band: [[0, 1800], [0.2, 700]] });
+      if (random() < 0.6) tone(ctx, out, { path: [[0, 880], [0.35, 880]], start: start + 0.25, dur: 0.4, peak: 0.03 });
     }
   }
 };

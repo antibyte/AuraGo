@@ -17,14 +17,14 @@ import tempfile
 import bpy
 from mathutils import Vector, noise
 
-from . import bake, compose, courses, dress_island, island, kits, materials, palette, scene_frost, scene_moon, scene_pirate, scene_temple, scene_volcano, shapes, stage, worlds
+from . import bake, compose, courses, dress_island, island, kits, materials, palette, scene_frost, scene_mars, scene_moon, scene_pirate, scene_temple, scene_volcano, shapes, stage, worlds
 from .island import smoothstep
 from .palette import mix
 
 # Pirate: Kraken's Whirlpool (ship, fork over the strait); Temple: Stone Head (the head over its tunnel);
 # Moon: Orbit Loop (habitat, rover and the loop); Volcano: course 21 (the loop over the lava gorge);
-# Frost: course 29 (the loop over the crevasse)
-COURSES = {"pirate": 4, "temple": 9, "moon": 18, "volcano": 21, "frost": 29}
+# Frost: course 29 (the loop over the crevasse); Mars: course 33 (the twin loops over the chasms)
+COURSES = {"pirate": 4, "temple": 9, "moon": 18, "volcano": 21, "frost": 29, "mars": 33}
 SIZE = (640, 360)
 SAMPLES = 96
 MAX_BYTES = 80 * 1024
@@ -33,7 +33,7 @@ AZIMUTH, ELEVATION = -35.0, 38.0
 MARGIN, FILL = 2.5, 0.92       # metres around the playable area, share of the image half-size the content may fill
 OFFSETS = [0.0, 0.07, 0.16, 0.3, 0.5, 0.78, 1.15, 1.6, 2.2, 3.0, 4.0, 5.2, 6.8, 8.8, 11.5, 15, 20, 28, 40, 60]
 LIGHTING = {"pirate": scene_pirate.lighting, "temple": scene_temple.lighting, "moon": scene_moon.lighting,
-            "volcano": scene_volcano.lighting, "frost": scene_frost.lighting}
+            "volcano": scene_volcano.lighting, "frost": scene_frost.lighting, "mars": scene_mars.lighting}
 HIDDEN = ("rail-wood", "rail-stone", "rail-metal", "ball-template", "putter-template")
 
 
@@ -152,6 +152,11 @@ def render(look, number, path):
             scene_moon.space(scene, comp, pal)
             for obj in comp.passthrough:
                 bake.commit_colours(obj)
+        elif look == "mars":
+            comp = compose.Composer("mars")
+            scene_mars.space(scene, comp, pal)
+            for obj in comp.passthrough:
+                bake.commit_colours(obj)
         else:
             raise ValueError("the preview backdrop has no entry for the %s world" % look)
     finally:
@@ -161,6 +166,8 @@ def render(look, number, path):
     camera = stage.add_camera(scene, target, distance, AZIMUTH, ELEVATION)
     if look == "moon":
         scene_moon.place_sky(comp, camera)
+    elif look == "mars":
+        scene_mars.place_sky(comp, camera)
     bpy.ops.render.render(write_still=False)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     return _save_webp(scene, path)

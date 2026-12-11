@@ -22,7 +22,7 @@ const { REVERB_PRESETS, createImpulse, mulberry32 } = await load('minigolf-audio
 assert.equal(AUDIO_MANIFEST_PATH, '/3d/minigolf/audio/manifest.json');
 assert.deepEqual([...REQUIRED_GROUPS].sort(), Object.keys(manifest.sfx).sort(), 'REQUIRED_GROUPS are exactly the manifest groups');
 for (const group of REQUIRED_GROUPS) assert.ok(manifest.sfx[group].length > 0, `${group} has samples`);
-assert.deepEqual(manifest.music.map(track => track.id), ['menu', 'pirate', 'temple', 'moon', 'volcano', 'frost']);
+assert.deepEqual(manifest.music.map(track => track.id), ['menu', 'pirate', 'temple', 'moon', 'volcano', 'frost', 'mars']);
 assert.deepEqual(new Set(AUDIO_CREDITS.map(credit => credit.author)), new Set(manifest.sources.map(source => source.author)));
 for (const source of manifest.sources) {
   const credit = AUDIO_CREDITS.find(item => item.author === source.author && item.title.includes(source.title));
@@ -130,7 +130,7 @@ function make(seed = 1) {
 const impulseContext = new FakeContext();
 const energy = (data, from, to) => { let sum = 0; for (let i = from; i < to; i++) sum += data[i] * data[i]; return sum; };
 const impulses = {};
-for (const id of ['menu', 'pirate', 'temple', 'moon', 'volcano', 'frost']) {
+for (const id of ['menu', 'pirate', 'temple', 'moon', 'volcano', 'frost', 'mars']) {
   const first = createImpulse(impulseContext, id);
   const second = createImpulse(impulseContext, id);
   impulses[id] = first;
@@ -506,6 +506,25 @@ assert.equal(glacier.audio.effect('win'), true);
 assert.equal(glacierContext.sources.filter(source => !source.loop && pathOf(source).startsWith('sfx/')).at(-1).buffer.path, 'sfx/win-frost-1.ogg');
 assert.equal(glacier.errors.length, 0);
 glacier.audio.dispose();
+
+// The mars world: generated music track, ambience and its own win jingle
+const tharsis = make(11);
+assert.equal(await tharsis.audio.unlock(), true);
+const tharsisContext = FakeContext.instances.at(-1);
+const tharsisMusic = () => tharsisContext.sources.filter(source => source.loop && pathOf(source).startsWith('music/'));
+await until(() => tharsisMusic().length === 1, 'tharsis menu music');
+tharsis.audio.setMusic('mars');
+await until(() => tharsisMusic().length === 2, 'mars music');
+assert.equal(tharsisMusic()[1].buffer.path, 'music/mars.ogg');
+assert.deepEqual(tharsis.tracks.at(-1), { id: 'mars', title: 'Tharsis', author: 'YuE2 Studio (local generation)' });
+assert.equal(tharsis.audio.setAmbient('mars'), 'mars');
+await until(() => tharsis.audio.getState().samples.loaded + tharsis.audio.getState().samples.failed === sampleCount, 'mars samples');
+assert.deepEqual(tharsis.audio.getState().samples, { loaded: sampleCount, failed: 0 });
+tharsisContext.currentTime += 1;
+assert.equal(tharsis.audio.effect('win'), true);
+assert.equal(tharsisContext.sources.filter(source => !source.loop && pathOf(source).startsWith('sfx/')).at(-1).buffer.path, 'sfx/win-mars-1.ogg');
+assert.equal(tharsis.errors.length, 0);
+tharsis.audio.dispose();
 // Disposal
 audio.dispose();
 assert.equal(ctx.state, 'closed');

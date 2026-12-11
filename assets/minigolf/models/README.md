@@ -1,10 +1,11 @@
 # Tripo model pack for AuraGolf
 
-Twenty-three props, rebuilt as Tripo models: the pirate `shell`, `skullrock` and `rock`, the temple
+Thirty-one props, rebuilt as Tripo models: the pirate `shell`, `skullrock` and `rock`, the temple
 `bush`, `rock`, `pebble` and `islet`, the first eight props of the Ember Caldera kit, the volcano
-`cone`, `basalt`, `lavarock`, `obsidian`, `geyser`, `brazier`, `ashbush` and `pumice`, and the first
+`cone`, `basalt`, `lavarock`, `obsidian`, `geyser`, `brazier`, `ashbush` and `pumice`, the first
 eight props of the Glacier Crown kit, the frost `glacier`, `icicle`, `icecrystal`, `pine`, `icearch`,
-`igloo`, `snowman` and `frozenrock`.
+`igloo`, `snowman` and `frozenrock`, and the eight props of the Tharsis kit, the mars `lander`,
+`dome`, `crater`, `boulder`, `rockarch`, `dish`, `mast` and `rtg`.
 They replace the kit props of the same name at runtime; without the pack, or when a model fails
 to load, the kit prop stays.
 
@@ -60,7 +61,7 @@ grows.
 | `kind` | Kit material (`matte`). |
 | `ao` | Weight of the ambient occlusion in the vertex colours. |
 | `rotate` | XYZ Euler degrees applied before `yaw` (the shell stands upright in the raw export). |
-| `yaw` | Degrees about the vertical axis: the skull, the frost igloo door and the snowman nose look along +X in the raw export and along +Y or -Y in the kit; the ice arch spans along Y in the raw export and along X in the kit. |
+| `yaw` | Degrees about the vertical axis: the skull, the frost igloo door and the snowman nose look along +X in the raw export and along +Y or -Y in the kit; the ice arch spans along Y in the raw export and along X in the kit; the Mars lander panel and dome airlock look along +X in the raw export and along -Y in the kit, the Mars dish mouth along +Y and along -Y in the kit, and the Mars rock arch spans along Y in the raw export and along X in the kit. |
 
 ## Adding a model
 

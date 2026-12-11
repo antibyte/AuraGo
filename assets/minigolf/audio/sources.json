@@ -13,7 +13,8 @@
     { "id": "oga-hidden-temple", "title": "Hidden Temple", "author": "Eldritch Grim", "page": "https://opengameart.org/content/hidden-temple", "download": "https://opengameart.org/sites/default/files/hidden_temple_0.wav", "file": "hidden_temple_0.wav", "bytes": 11910076, "sha256": "6feaea11112a772b1a4825033fd65f157309ec5216f9a2c074b1efb53954be12", "license": "CC0-1.0", "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/" },
     { "id": "oga-galactic-temple", "title": "Galactic Temple", "author": "yd", "page": "https://opengameart.org/content/galactic-temple", "download": "https://opengameart.org/sites/default/files/GalacticTemple.zip", "file": "GalacticTemple.zip", "bytes": 1083496, "sha256": "4713ef3fb215e51fb2bdc2a6ca8e1f399461108fc2efad63874c4df4dba91c8d", "license": "CC0-1.0", "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/" },
     { "id": "yue2-volcano", "title": "Ember Caldera", "author": "YuE2 Studio (local generation)", "origin": "YuE2 Studio (local generation)", "file": "volcano.flac", "bytes": 15137377, "sha256": "f4ba144d7fd5925f683a15b054177769acb617e0d4d56dcfe79143c2d89f7375", "license": "unverified" },
-    { "id": "yue2-frost", "title": "Glacier Crown", "author": "YuE2 Studio (local generation)", "origin": "YuE2 Studio (local generation)", "file": "frost.flac", "bytes": 21288878, "sha256": "e583b5fc766bf554061518709378cf52b901e8f091e0cafef28d5502ed3c8796", "license": "unverified" }
+    { "id": "yue2-frost", "title": "Glacier Crown", "author": "YuE2 Studio (local generation)", "origin": "YuE2 Studio (local generation)", "file": "frost.flac", "bytes": 21288878, "sha256": "e583b5fc766bf554061518709378cf52b901e8f091e0cafef28d5502ed3c8796", "license": "unverified" },
+    { "id": "yue2-mars", "title": "Tharsis", "author": "YuE2 Studio (local generation)", "origin": "YuE2 Studio (local generation)", "file": "mars.flac", "bytes": 38383298, "sha256": "9fd1a678e9b0edd867262ad2e9dcccdbf86f662a0795161db081ad4acfe77ea3", "license": "unverified" }
   ],
   "sfx": [
     { "group": "strike", "source": "kenney-impact", "members": ["Audio/impactGeneric_light_000.ogg", "Audio/impactGeneric_light_001.ogg", "Audio/impactGeneric_light_002.ogg"] },
@@ -39,7 +40,8 @@
     { "group": "win.temple", "source": "kenney-jingles", "members": ["Audio/Pizzicato jingles/jingles_PIZZI07.ogg"] },
     { "group": "win.moon", "source": "kenney-jingles", "members": ["Audio/8-Bit jingles/jingles_NES00.ogg"] },
     { "group": "win.volcano", "source": "kenney-jingles", "members": ["Audio/Hit jingles/jingles_HIT15.ogg"] },
-    { "group": "win.frost", "source": "kenney-jingles", "members": ["Audio/Steel jingles/jingles_STEEL01.ogg"] }
+    { "group": "win.frost", "source": "kenney-jingles", "members": ["Audio/Steel jingles/jingles_STEEL01.ogg"] },
+    { "group": "win.mars", "source": "kenney-jingles", "members": ["Audio/Sax jingles/jingles_SAX07.ogg"] }
   ],
   "music": [
     { "id": "menu", "source": "oga-happy-clappy", "member": "HappyClappyLoop.wav", "crossfade": 0, "quality": 3, "title": "Happy Clappy Loop", "author": "OwlishMedia" },
@@ -47,6 +49,7 @@
     { "id": "temple", "source": "oga-hidden-temple", "member": "hidden_temple_0.wav", "start": 0, "end": 63.5, "crossfade": 2.5, "quality": 2, "title": "Hidden Temple", "author": "Eldritch Grim" },
     { "id": "moon", "source": "oga-galactic-temple", "member": "GalacticTemple.ogg", "start": 28, "end": 128, "crossfade": 4, "quality": 1, "title": "Galactic Temple", "author": "yd" },
     { "id": "volcano", "source": "yue2-volcano", "member": "volcano.flac", "start": 0, "end": 90.8, "crossfade": 3.5, "quality": 1, "title": "Ember Caldera", "author": "YuE2 Studio (local generation)" },
-    { "id": "frost", "source": "yue2-frost", "member": "frost.flac", "start": 0, "end": 119.1, "crossfade": 3.5, "quality": 1, "title": "Glacier Crown", "author": "YuE2 Studio (local generation)" }
+    { "id": "frost", "source": "yue2-frost", "member": "frost.flac", "start": 0, "end": 119.1, "crossfade": 3.5, "quality": 1, "title": "Glacier Crown", "author": "YuE2 Studio (local generation)" },
+    { "id": "mars", "source": "yue2-mars", "member": "mars.flac", "start": 0, "end": 196.68, "crossfade": 3.5, "quality": 1, "title": "Tharsis", "author": "YuE2 Studio (local generation)" }
   ]
 }

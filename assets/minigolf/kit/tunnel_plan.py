@@ -25,13 +25,13 @@ ROOF = 0.4                   # roof thickness above the inner crown
 FOOT = 0.62                  # the outer mound is this much wider than the opening at its foot
 OPEN_MIN = (1.9, 1.0)        # required opening (width, height) over the floor
 PORTAL = {"pirate": ("skullrock", 2.7), "temple": ("head", 2.9), "moon": ("collar", 0.34), "volcano": ("arch", 2.2),
-          "frost": ("arch", 2.2)}
-PORTAL_RADIUS = {"pirate": 2.5, "temple": 3.5, "moon": 1.9, "volcano": 2.4, "frost": 2.4}
+          "frost": ("arch", 2.2), "mars": ("arch", 2.2)}
+PORTAL_RADIUS = {"pirate": 2.5, "temple": 3.5, "moon": 1.9, "volcano": 2.4, "frost": 2.4, "mars": 2.4}
 STRAIGHT_TOL = (0.04, 0.04)  # lateral and vertical deviation allowed inside the portal depth
 RESERVE_STEP, RESERVE_RADIUS = 1.2, 1.95
 ROOF_TOP = CROWN + ROOF + 0.1   # height of the roof above the floor, for the crossing check
-PORTAL_HEIGHT = {"pirate": 2.8, "temple": 3.6, "moon": 1.9, "volcano": 2.9, "frost": 2.9}   # top of the portal body over the floor (the skull rock is 2.75 m high)
-PORTAL_HALF = {"pirate": 2.1, "temple": 3.0, "moon": HALF + FOOT, "volcano": 2.2, "frost": 2.2}     # half width of the portal body (the skull rock is 2.05 m)
+PORTAL_HEIGHT = {"pirate": 2.8, "temple": 3.6, "moon": 1.9, "volcano": 2.9, "frost": 2.9, "mars": 2.9}   # top of the portal body over the floor (the skull rock is 2.75 m high)
+PORTAL_HALF = {"pirate": 2.1, "temple": 3.0, "moon": HALF + FOOT, "volcano": 2.2, "frost": 2.2, "mars": 2.2}     # half width of the portal body (the skull rock is 2.05 m)
 COVER_STEP = 0.8             # length of one roof box of ``cover_boxes``
 
 

@@ -5,7 +5,7 @@ const deepFreeze = value => {
     return value;
 };
 
-export const LOOK_IDS = Object.freeze(['pirate', 'temple', 'moon', 'volcano', 'frost']);
+export const LOOK_IDS = Object.freeze(['pirate', 'temple', 'moon', 'volcano', 'frost', 'mars']);
 
 // The world id of a manifest v2 course is its look. A course of an unknown world is a broken
 // manifest entry: throw, so the hole fails visibly instead of being drawn in the wrong world.
@@ -82,6 +82,20 @@ export const LOOKS = deepFreeze({
         grade: { contrast: 1.03, saturation: 1.04, vignette: .1 },
         water: { mode: 'ice', shallow: 0x9fdcff, deep: 0x2f6f9f, foam: 0xffffff, level: -1.15 },
         fx: { grass: 0xe8f2fa, sand: 0xf4fbff, wood: 0x9a7a5a, stone: 0xb8c8d6, wall: 'dust', splash: 0xd8f1ff, ambient: 'snow', ambientColor: 0xffffff, gold: 0x9fe8ff, confetti: [0x9fdcff, 0xffffff, 0x4f9fe0, 0xffd27a, 0xe8f2fa] }
+    },
+    // A rust-red mesa under a butterscotch dust sky; the chasms hold no liquid at all and a warm rim light keeps the far side readable.
+    mars: {
+        exposure: 1.0,
+        background: 0xd8a47c,
+        sky: { zenith: 0x9a6a52, horizon: 0xf0c69c, below: 0x2a1410, sun: 0xfff0d8, clouds: .12, cloudColor: 0xf2d6ba, haze: .65, silhouette: .85, silhouetteColor: 0x5c2c1c, stars: 0, earth: false },
+        fog: { color: 0xdcae88, density: .012 },
+        sun: { color: 0xffe4c4, intensity: 2.3, direction: [-.5, .7, .5] },
+        rim: { color: 0xff9a5a, intensity: .5, direction: [.62, .3, -.72] },
+        environment: .7,
+        bloom: { strength: .24, radius: .5, threshold: .85 },
+        grade: { contrast: 1.04, saturation: 1.05, vignette: .12 },
+        water: { mode: 'void', level: -1.15 },
+        fx: { grass: 0xb8664a, sand: 0xcf7d52, wood: 0x9a7a5a, stone: 0xa85a3a, wall: 'dust', splash: 0xdcae88, ambient: 'dust', ambientColor: 0xffc9a0, gold: 0xffd27a, confetti: [0xff6a2a, 0xffd27a, 0xe8ecf2, 0x38f2ff, 0x8a3a22] }
     }
 });
 

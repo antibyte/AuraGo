@@ -200,7 +200,31 @@ def _frost(p, st, rng):
             p.add(pu.beam_between("tie", a, b, 0.14, 0.12), "matte", ("stone_dark", "stone"), ao=0.7, **PLAIN)
 
 
-STYLES = {"pirate": _pirate, "temple": _temple, "moon": _moon, "volcano": _volcano, "frost": _frost}
+# -- mars -----------------------------------------------------------------------------------------
+
+def _mars_leg(p, post, half):
+    """Steel pylon of the base decks: a tapered strut on a base plate with an amber hazard band."""
+    height = post["top"] - post["bottom"]
+    x, y, z = post["x"], post["y"], post["bottom"]
+    shaft = shapes.cylinder("strut", half, half * 0.78, max(0.05, height), seg=8)
+    p.add(shaft, "satin", ("metal_dark", "metal"), loc=(x, y, z), ao=0.7, **PLAIN)
+    plate = shapes.cylinder("strut-plate", half * 2.2, half * 2.1, 0.05, seg=8)
+    p.add(plate, "satin", "metal_dark", loc=(x, y, z), ao=0.7, **PLAIN)
+    if height > 0.45:
+        band = shapes.cylinder("strut-band", half + 0.012, half + 0.012, 0.06, seg=8)
+        p.add(band, "glow", ("amber", "amber"), loc=(x, y, z + height * 0.62), ao=0.0, strength=0.7, **PLAIN)
+
+
+def _mars(p, st, rng):
+    for side in ("left", "right"):
+        if st[side]:
+            _mars_leg(p, st[side], 0.095 if st["kind"] == "frame" else 0.085)
+    if st["kind"] == "beam":
+        _beam(p, st, "satin", ("metal_dark", "metal"), 0.16, 0.11)
+        _braces_moon(p, st)
+
+
+STYLES = {"pirate": _pirate, "temple": _temple, "moon": _moon, "volcano": _volcano, "frost": _frost, "mars": _mars}
 
 
 def _arms(p, st):
@@ -214,7 +238,8 @@ def _arms(p, st):
         a = (post["x"], post["y"], post["top"] - 0.06)
         b = pu.at((centre[0], centre[1], post["top"] - 0.06), (flat, sign * 1.02))
         grade = {"pirate": ("matte", "wood"), "temple": ("matte", ("stone_dark", "stone")), "moon": ("satin", "metal"),
-                 "volcano": ("matte", ("basalt_dark", "basalt")), "frost": ("matte", ("stone_dark", "stone"))}[p.world]
+                 "volcano": ("matte", ("basalt_dark", "basalt")), "frost": ("matte", ("stone_dark", "stone")),
+                 "mars": ("satin", "metal")}[p.world]
         p.add(pu.beam_between("arm", a, b, 0.09, 0.09), grade[0], grade[1], ao=0.7, **PLAIN)
 
 

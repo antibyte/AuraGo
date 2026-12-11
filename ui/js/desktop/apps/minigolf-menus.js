@@ -1,6 +1,6 @@
 import { PALETTE, colorValue, fillText } from './minigolf-shared.js';
 
-export const WORLD_ICONS = { pirate: 'ship', temple: 'temple', moon: 'moon', volcano: 'volcano', frost: 'frost' };
+export const WORLD_ICONS = { pirate: 'ship', temple: 'temple', moon: 'moon', volcano: 'volcano', frost: 'frost', mars: 'mars' };
 
 // 0 without a valid stroke count, 3 under par (an ace on par 2 included), 2 at par, else 1.
 export function holeStars(strokes, par) {

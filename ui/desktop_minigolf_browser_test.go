@@ -8,6 +8,8 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"sort"
+	"strings"
 	"testing"
 	"time"
 
@@ -72,8 +74,42 @@ func TestDesktopMinigolfBrowser(t *testing.T) {
 	for _, paths := range audioManifest.SFX {
 		sfxFiles += len(paths)
 	}
-	if sfxFiles == 0 || len(audioManifest.Music) != 4 {
-		t.Fatalf("unexpected audio manifest: %d effect files, %d music tracks", sfxFiles, len(audioManifest.Music))
+	manifest, err := os.ReadFile("3d/minigolf/manifest.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var courseManifest struct {
+		Courses []struct {
+			ID     string     `json:"id"`
+			World  string     `json:"world"`
+			Number int        `json:"number"`
+			Tee    [3]float64 `json:"tee"`
+		} `json:"courses"`
+	}
+	if err := json.Unmarshal(manifest, &courseManifest); err != nil {
+		t.Fatal(err)
+	}
+	// The worlds in order of first appearance: the round cards, the hole grid and the music tracks follow them.
+	var worldOrder []string
+	seenWorld := map[string]bool{}
+	for _, course := range courseManifest.Courses {
+		if !seenWorld[course.World] {
+			seenWorld[course.World] = true
+			worldOrder = append(worldOrder, course.World)
+		}
+	}
+	// Weather and time of day run in these worlds (minigolf-weather.js); the others keep their fixed sky.
+	weatherWorlds := map[string]bool{"pirate": true, "temple": true, "volcano": true, "frost": true}
+	// The audio manifest carries the menu track and one track per world, in any order.
+	tracks := make([]string, 0, len(audioManifest.Music))
+	for _, track := range audioManifest.Music {
+		tracks = append(tracks, track.ID)
+	}
+	wantTracks := append([]string{"menu"}, worldOrder...)
+	sort.Strings(tracks)
+	sort.Strings(wantTracks)
+	if sfxFiles == 0 || strings.Join(tracks, ",") != strings.Join(wantTracks, ",") {
+		t.Fatalf("unexpected audio manifest: %d effect files, music tracks %v, want the menu track and one per world %v", sfxFiles, tracks, wantTracks)
 	}
 	page.MustNavigate(server.URL + "/fixture").MustWaitLoad()
 	page.MustWait(`()=>!!window.golfFixture?.inspect && window.golfFixture.inspect().loading===false && window.golfFixture.inspect().panel==='menu'`)
@@ -127,10 +163,11 @@ func TestDesktopMinigolfBrowser(t *testing.T) {
 		page.Timeout(2 * time.Second).MustWait(`()=>!golfFixture.inspect().graphics?.intro`)
 	}
 
-	// Home: one card per round kind, in a fixed order.
+	// Home: one card per round kind, in a fixed order: the full round, one card per world of the manifest, then Training.
 	page.MustWait(`()=>golfFixture.inspect().menuStep==='home'`)
-	if rounds := page.MustEval(`()=>[...document.querySelectorAll('[data-round]')].map(e=>e.dataset.round).join(',')`).Str(); rounds != "full,pirate,temple,moon,practice" {
-		t.Fatalf("home cards are %q", rounds)
+	wantRounds := strings.Join(append(append([]string{"full"}, worldOrder...), "practice"), ",")
+	if rounds := page.MustEval(`()=>[...document.querySelectorAll('[data-round]')].map(e=>e.dataset.round).join(',')`).Str(); rounds != wantRounds {
+		t.Fatalf("home cards are %q, want %q", rounds, wantRounds)
 	}
 	layoutOK("home 1280")
 	shot("home-1280")
@@ -564,22 +601,7 @@ func TestDesktopMinigolfBrowser(t *testing.T) {
 		t.Fatal("reopening did not resume the persisted interrupted round")
 	}
 
-	// Cycle all real practice-course choices through the normal menu and renderer.
-	manifest, err := os.ReadFile("3d/minigolf/manifest.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var courseManifest struct {
-		Courses []struct {
-			ID     string     `json:"id"`
-			World  string     `json:"world"`
-			Number int        `json:"number"`
-			Tee    [3]float64 `json:"tee"`
-		} `json:"courses"`
-	}
-	if err := json.Unmarshal(manifest, &courseManifest); err != nil {
-		t.Fatal(err)
-	}
+	// Cycle all real practice-course choices through the normal menu and renderer (the manifest was read above).
 	// The hole grid and the world coverage follow the manifest, so new worlds need no test change.
 	holeCount := len(courseManifest.Courses)
 	wantWorlds := map[string]bool{}
@@ -658,13 +680,11 @@ func TestDesktopMinigolfBrowser(t *testing.T) {
 		} else if !page.MustEval(`()=>{const sky=golfFixture.inspect().graphics?.sky;return !!sky&&sky.stars===0&&sky.meteors===0}`).Bool() {
 			t.Fatalf("%s: the %s sky carries moon effects: %s", course.ID, course.World, page.MustEval(`()=>JSON.stringify(golfFixture.inspect().graphics?.sky)`).Str())
 		}
-		// Weather and time of day run on Pirate Bay and in the Jungle Temple; the moon stays as it was.
-		if course.World == "moon" {
-			if !page.MustEval(`()=>{const s=golfFixture.inspect();return s.weather===null&&s.weatherSetting===true}`).Bool() {
-				t.Fatalf("%s: the moon has weather: %s", course.ID, page.MustEval(`()=>JSON.stringify(golfFixture.inspect().weather)`).Str())
-			}
-		} else {
+		// Weather and time of day run in the weather worlds (see weatherWorlds above); the others keep their fixed sky.
+		if weatherWorlds[course.World] {
 			waitOr(5*time.Second, course.ID+" weather", `()=>{const s=golfFixture.inspect(),w=s.weather,e=document.querySelector('[data-plaque-weather]');return s.weatherSetting===true&&!!w&&['clear','cloudy','rain','storm'].includes(w.kind)&&w.hour>=0&&w.hour<24&&Number.isInteger(s.round.seed)&&w.seed===s.round.seed&&!!e&&!e.hidden&&e.getClientRects().length>0&&/\d{1,2}:\d{2}/.test(e.textContent)}`)
+		} else if !page.MustEval(`()=>{const s=golfFixture.inspect();return s.weather===null&&s.weatherSetting===true}`).Bool() {
+			t.Fatalf("%s: the %s world has weather: %s", course.ID, course.World, page.MustEval(`()=>JSON.stringify(golfFixture.inspect().weather)`).Str())
 		}
 		if course.World != "pirate" {
 			if !page.MustEval(`()=>{const sl=golfFixture.inspect().graphics?.seaLife;return !!sl&&sl.active===false&&sl.drawCalls===0}`).Bool() {

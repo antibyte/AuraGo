@@ -28,7 +28,7 @@ from . import detail as detail_mod
 from .terrain import Terrain
 
 BAKE_TINT = {"pirate": (0.10, 0.10, 0.22), "temple": (0.16, 0.08, 0.10), "moon": (0.14, 0.12, 0.30),
-             "volcano": (0.22, 0.09, 0.06), "frost": (0.12, 0.16, 0.24)}
+             "volcano": (0.22, 0.09, 0.06), "frost": (0.12, 0.16, 0.24), "mars": (0.20, 0.12, 0.09)}
 BAKE_SAMPLES, BAKE_DISTANCE = 160, 1.5
 RAIL_NODES = ("rail-wood", "rail-stone", "rail-metal")
 

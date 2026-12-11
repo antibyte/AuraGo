@@ -200,8 +200,29 @@ def _snowball(p, built):
     p.add(sphere, "matte", "snow", finish=False, fn=paint, ao=0.6)
 
 
+def _mars_radar(p, built):
+    """Mars spin obstacle: a steel hub with a hazard-striped arm and two signal lamps on the blades."""
+    hub, arm = _part(built, "hub")[0], _part(built, "arm")[0]
+    _cyl(p, hub["center"], hub["radius"] - 0.012, 2 * hub["half"], ("metal_dark", "metal"), mat="satin", bevel=0.02, ao=0.5)
+    _cyl(p, (0, 0, hub["half"] - 0.12), hub["radius"], 0.07, "amber", mat="satin", bevel=0.006, segments=1, ao=0.4)
+    _cyl(p, (0, 0, hub["half"] - 0.01), hub["radius"] * 0.6, 0.02, ("signal", "signal"), mat="glow", bevel=0, ao=0.0, strength=1.0)
+    hx, hy, hz = arm["half"]
+    count = max(2, round(2 * hx / 0.1))
+    step = 2 * hx / count
+    for k in range(count):                                  # alternating amber and steel blocks: sharp stripes without dense meshes
+        tone = ("amber_dark", "amber_dark") if k % 2 == 0 else ("metal", "metal")
+        _box(p, (arm["center"][0] - hx + step * (k + 0.5), arm["center"][1], arm["center"][2]), (step / 2, hy, hz), tone, mat="satin", bevel=0, ao=0.5)
+    for blade in _part(built, "blade"):
+        bx, by, bz = blade["center"]
+        bhx, bhy, bhz = blade["half"]
+        _box(p, blade["center"], (bhx - 0.008, bhy, bhz), ("metal_dark", "metal"), mat="satin", bevel=0.015, ao=0.5)
+        for side in (-1, 1):
+            _box(p, (bx + side * (bhx - 0.004), by, bz + 0.1), (0.004, bhy - 0.05, 0.035), ("amber", "amber"), mat="emissive", bevel=0, segments=1, ao=0.0, strength=1.6)
+
+
 BUILDERS = {("pirate", "rotate"): _anchor_weight, ("temple", "rotate"): _log, ("temple", "boulder"): _boulder, ("moon", "spin"): _radar,
-            ("volcano", "rotate"): _lava_bomb, ("frost", "rotate"): _ice_ball, ("frost", "boulder"): _snowball}
+            ("volcano", "rotate"): _lava_bomb, ("frost", "rotate"): _ice_ball, ("frost", "boulder"): _snowball,
+            ("mars", "spin"): _mars_radar}
 
 
 def build(ctx, built):

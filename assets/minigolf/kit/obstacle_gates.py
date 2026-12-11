@@ -33,14 +33,14 @@ def _quad_object(name, verts, faces):
     return shapes.make_object(name, verts, faces, smooth=False)
 
 
-def _hazard(p, side, x, half_width, z0, z1):
+def _hazard(p, side, x, half_width, z0, z1, band=("panel_dark", "panel_dark"), stripe=("orange", "orange")):
     """A dark band with orange diagonal stripes on the face at ``x`` (outward ``side``): flat quads, so no vertex density is needed."""
     def face(points):
         ring = [(side * x, y, z) for y, z in points]
         return ring if side > 0 else ring[::-1]
 
-    band = _quad_object("hazard-band", face([(-half_width, z0), (half_width, z0), (half_width, z1), (-half_width, z1)]), [(0, 1, 2, 3)])
-    p.add(band, "satin", ("panel_dark", "panel_dark"), finish=False, ao=0.4)
+    band_obj = _quad_object("hazard-band", face([(-half_width, z0), (half_width, z0), (half_width, z1), (-half_width, z1)]), [(0, 1, 2, 3)])
+    p.add(band_obj, "satin", band, finish=False, ao=0.4)
     stripes, faces = [], []
     lean, thick = 0.09, 0.1
     y = -half_width
@@ -49,7 +49,7 @@ def _hazard(p, side, x, half_width, z0, z1):
         stripes.extend(face([(y, z0), (y + thick, z0), (y + thick + lean, z1), (y + lean, z1)]))
         faces.append((base, base + 1, base + 2, base + 3))
         y += 2 * thick
-    p.add(_quad_object("hazard-stripes", stripes, faces), "satin", ("orange", "orange"), loc=(side * 0.0005, 0, 0), finish=False, ao=0.4)
+    p.add(_quad_object("hazard-stripes", stripes, faces), "satin", stripe, loc=(side * 0.0005, 0, 0), finish=False, ao=0.4)
 
 
 def panel(p, built):
@@ -95,6 +95,12 @@ def panel(p, built):
             add_cylinder(p, (side * (t - 0.007), 0, 0.0), min(0.12, h * 0.28), 0.014, ("ice_light", "ice_light"), mat="glow", axis="x", seg=20, bevel=0, dens=0, ao=0.0, strength=0.7)
             for z, tone in ((h - 0.09, "ice_light"), (-h + 0.09, "ice_deep")):
                 _flat(p, (side * (t - 0.006), 0, z), (0.006, w - 0.1, 0.035), (tone, tone), mat="glow", bevel=0.002, segments=1, ao=0.0, strength=0.7)
+    elif world == "mars":
+        _flat(p, (0, 0, 0), (t - 0.012, w, h), ("metal_dark", "metal"), mat="metal", bevel=0.02, ao=0.5, dens=0.4)
+        for side in (-1, 1):
+            _hazard(p, side, t - 0.004, w - 0.06, -h + 0.02, -h + 0.18, band=("rock_deep", "rock_deep"), stripe=("amber", "amber"))
+            _flat(p, (side * (t - 0.004), 0, h - 0.12), (0.004, w - 0.2, 0.025), ("amber", "amber"), mat="emissive", bevel=0, segments=1, ao=0.0, strength=1.6)
+            _flat(p, (side * (t - 0.004), 0, 0.0), (0.004, 0.012, h - 0.2), ("metal_dark", "metal_dark"), bevel=0, segments=1, ao=0.3)
     else:
         raise ValueError("the obstacle panel has no entry for the %s world" % world)
 
@@ -144,8 +150,16 @@ def _frost_post(p, centre_y, base, top, depth):
     add_box(p, (0, centre_y, top + 0.03), (depth + 0.03, POST + 0.03, 0.03), ("snow", "snow_light"), bevel=0.012, ao=0.6)
 
 
+def _mars_post(p, centre_y, base, top, depth):
+    add_box(p, (0, centre_y, (base + top) / 2), (depth, POST, (top - base) / 2), ("metal_dark", "metal"), mat="metal", bevel=0.02, ao=0.5)
+    for side in (-1, 1):
+        add_box(p, (-depth + 0.004, centre_y + side * 0.06, (base + top) / 2 + 0.1), (0.004, 0.012, (top - base) / 2 - 0.25), ("amber", "amber"), mat="emissive",
+                bevel=0, segments=1, dens=0, ao=0.0, strength=1.6)
+    add_box(p, (0, centre_y, top + 0.03), (depth + 0.02, POST + 0.02, 0.03), "amber", mat="satin", bevel=0.01, ao=0.4)
+
+
 POSTS = {"pirate": _pirate_post, "temple": _temple_post, "moon": _moon_post, "volcano": _volcano_post,
-         "frost": _frost_post}
+         "frost": _frost_post, "mars": _mars_post}
 
 
 def frame(ctx, built):
@@ -177,6 +191,8 @@ def _door(ctx, built, f):
         lintel, lintel_mat = ("basalt", "basalt_light"), "matte"
     elif world == "frost":
         lintel, lintel_mat = ("ice_light", "snow_light"), "matte"
+    elif world == "mars":
+        lintel, lintel_mat = ("metal", "metal_light"), "metal"
     else:
         raise ValueError("the gate frame has no entry for the %s world" % world)
     add_box(p, (0, 0, top_rel - LINTEL), (depth + 0.02, width / 2 + 2 * POST - 0.01, LINTEL), lintel,
@@ -192,6 +208,8 @@ def _door(ctx, built, f):
         add_box(p, (-depth - 0.004, 0, top_rel - LINTEL), (0.01, width / 2 - 0.1, 0.03), ("lava_light", "lava_light"), mat="glow", bevel=0, segments=1, dens=0, ao=0.0, strength=0.7)
     elif world == "frost":
         add_box(p, (-depth - 0.004, 0, top_rel - LINTEL), (0.01, width / 2 - 0.1, 0.03), ("ice_light", "ice_light"), mat="glow", bevel=0, segments=1, dens=0, ao=0.0, strength=0.7)
+    elif world == "mars":
+        add_box(p, (-depth - 0.004, 0, top_rel - LINTEL), (0.01, width / 2 - 0.1, 0.03), ("amber", "amber"), mat="glow", bevel=0, segments=1, dens=0, ao=0.0, strength=0.7)
     else:
         add_box(p, (-depth - 0.004, 0, top_rel - LINTEL), (0.01, width / 2, 0.025), ("cyan", "cyan"), mat="emissive", bevel=0, segments=1, dens=0, ao=0.0, strength=1.6)
     ctx.add_static(p.build(), (x, y, z), heading)

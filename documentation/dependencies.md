@@ -126,9 +126,9 @@ existing Three.js 0.186.1 (MIT). Its isolated bundle includes the physics WASM;
 the Desktop CSP's existing `wasm-unsafe-eval` is sufficient. Build with
 `npm run build:minigolf`, verify with `node scripts/build-minigolf.mjs --check`
 and `node scripts/build-minigolf-audio.mjs --check`, then run `npm run test:minigolf`.
-AuraGolf's sound effects and four of its six music loops are CC0 recordings listed in the
+AuraGolf's sound effects and four of its seven music loops are CC0 recordings listed in the
 [audio sources](../assets/minigolf/audio/README.md); ambience, interface sounds and
-reverb are synthesized locally. The other two loops (volcano and frost world) are masters
+reverb are synthesized locally. The other three loops (volcano, frost and mars world) are masters
 generated locally with YuE2 Studio whose licence is unverified, so they must not ship in a
 public or commercial release until the terms are clarified. No SoundFont or runtime CDN is introduced.
 Rebuilding the sound pack with `node scripts/build-minigolf-audio.mjs --write --sources <folder>`

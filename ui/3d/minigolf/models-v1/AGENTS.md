@@ -2,17 +2,18 @@
 
 ## Purpose
 
-Tripo-built GLBs that replace twenty-three props of the Pirate Bay, Jungle Temple, Ember Caldera and Glacier Crown kits at runtime.
+Tripo-built GLBs that replace thirty-one props of the Pirate Bay, Jungle Temple, Ember Caldera, Glacier Crown and Tharsis kits at runtime.
 
 ## Ownership
 
-- The pack holds twenty-three GLBs (`pirate-shell.glb`, `pirate-skullrock.glb`, `pirate-rock.glb`,
+- The pack holds thirty-one GLBs (`pirate-shell.glb`, `pirate-skullrock.glb`, `pirate-rock.glb`,
   `temple-bush.glb`, `temple-rock.glb`, `temple-pebble.glb`, `temple-islet.glb`, `volcano-cone.glb`,
   `volcano-basalt.glb`, `volcano-lavarock.glb`, `volcano-obsidian.glb`, `volcano-geyser.glb`,
   `volcano-brazier.glb`, `volcano-ashbush.glb`, `volcano-pumice.glb`, `frost-glacier.glb`,
   `frost-icicle.glb`, `frost-icecrystal.glb`, `frost-pine.glb`, `frost-icearch.glb`,
-  `frost-igloo.glb`, `frost-snowman.glb`, `frost-frozenrock.glb`), `manifest.json` and
-  `NOTICE.txt`.
+  `frost-igloo.glb`, `frost-snowman.glb`, `frost-frozenrock.glb`, `mars-lander.glb`,
+  `mars-dome.glb`, `mars-crater.glb`, `mars-boulder.glb`, `mars-rockarch.glb`, `mars-dish.glb`,
+  `mars-mast.glb`, `mars-rtg.glb`), `manifest.json` and `NOTICE.txt`.
 - Writer: `assets/minigolf/models/build.py` (GLBs and `manifest.json`). The authoring guide is
   `assets/minigolf/models/README.md`.
 - `NOTICE.txt` is maintained by hand. The models are not MIT; the licence of

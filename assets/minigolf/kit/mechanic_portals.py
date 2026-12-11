@@ -10,6 +10,7 @@ None of these parts collide. The ball enters the zone disc of radius ``radius`` 
   (node ``mechanic-<id>-ring`` / ``mechanic-<id>-exit-ring`` with the node extra ``aurago_spin``)
 * volcano: a lava disc on the floor and a basalt gateway over the lane; frost: a frozen plate on the floor
   and an ice gateway over the lane
+* mars: a steel plate on the floor and a steel gateway over the lane (amber at the entry, signal orange at the exit)
 """
 
 import math
@@ -202,6 +203,39 @@ def _ice_gate(ctx, x, y, z, heading, tone):
     ctx.add_static(p.build(), (x, y, z), heading)
 
 
+# -- mars -----------------------------------------------------------------------------------------------------------
+
+def _mars_pad(ctx, x, y, z, radius, tone):
+    """Steel plate on the floor: a hazard ring around a dark disc with four amber spokes."""
+    pal = Prop(ctx.world, "pad").pal
+    dark, light, glow = pal.c("rock_deep"), pal.c("metal"), pal.c(tone)
+    outer = radius + 0.1
+    ground = ctx.floor_z
+    ctx.static.append(draped("pad-disc", [mech_util.circle(x, y, outer - 0.06, 32)], ground, 0.004, lambda px, py, pz: dark, "matte", ao=0.4))
+    ctx.static.append(draped("pad-rim", ring_polygons(x, y, outer - 0.06, outer, 32), ground, 0.007, lambda px, py, pz: light, "metal", ao=0.4))
+    inner_ring = ring_polygons(x, y, radius * 0.72, radius * 0.8, 32)
+    spokes = [[(x + a * math.cos(t) - b * math.sin(t), y + a * math.sin(t) + b * math.cos(t)) for a, b in ((radius * 0.2, -0.03), (radius * 0.64, -0.012), (radius * 0.64, 0.012), (radius * 0.2, 0.03))]
+              for t in (k * math.pi / 2 for k in range(4))]
+    ctx.static.append(draped("pad-glow", inner_ring + spokes, ground, 0.009, lambda px, py, pz: glow, "glow", ao=0.0, strength=1.0))
+
+
+def _mars_gate(ctx, x, y, z, heading, tone):
+    """A steel gateway over the lane: two struts outside the rail trims, a lintel and a glowing lamp."""
+    p = Prop(ctx.world, "mars-gate", seed=ctx.seed())
+    inner = 1.08                       # the rail trim ends 1.03 m from the centre line
+    post, depth, rise = 0.13, 0.18, 1.0
+    for sign in (-1, 1):
+        add_box(p, (0, sign * (inner + post), rise / 2), (depth, post, rise / 2), ("metal_dark", "metal"), mat="satin", bevel=0.03, ao=0.7)
+        add_box(p, (0, sign * (inner + post), 0.07), (depth + 0.03, post + 0.03, 0.07), ("rock_deep", "dust_dark"), bevel=0.02, ao=0.8)
+        add_box(p, (-depth + 0.01, sign * (inner + 0.012), rise / 2), (0.012, 0.012, rise / 2 - 0.05), (tone, tone), mat="glow", bevel=0, segments=1, dens=0, ao=0.0, strength=0.7)
+    wide = inner + 2 * post + 0.03
+    add_box(p, (0, 0, rise + 0.11), (depth + 0.03, wide, 0.11), ("metal", "metal_light"), mat="satin", bevel=0.03, ao=0.7)
+    add_box(p, (-depth - 0.02, 0, rise + 0.2), (0.05, 0.2, 0.16), ("metal_dark", "metal"), mat="satin", bevel=0.03, ao=0.5)
+    add_box(p, (-depth - 0.045, 0, rise + 0.2), (0.012, 0.1, 0.09), (tone, tone), mat="glow", bevel=0, segments=1, dens=0, ao=0.0, strength=1.0)
+    # Lined up with the lane: the incoming ball sees the front (-X side), so the gate is turned to face against the heading.
+    ctx.add_static(p.build(), (x, y, z), heading)
+
+
 def build(ctx, item):
     """Entry and exit decoration of one teleporter."""
     radius = item["radius"]
@@ -225,5 +259,10 @@ def build(ctx, item):
         _ice_gate(ctx, x, y, z, h, "ice_light")
         _frost_pad(ctx, ex, ey, ez, radius, "gold")
         _ice_gate(ctx, ex, ey, ez, eh, "gold")
+    elif ctx.world == "mars":
+        _mars_pad(ctx, x, y, z, radius, "amber")
+        _mars_gate(ctx, x, y, z, h, "amber")
+        _mars_pad(ctx, ex, ey, ez, radius, "signal")
+        _mars_gate(ctx, ex, ey, ez, eh, "signal")
     else:
         raise ValueError("the teleporter has no entry for the %s world" % ctx.world)

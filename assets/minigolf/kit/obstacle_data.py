@@ -22,7 +22,8 @@ Data keys, common to all kinds: ``id``, ``kind``, ``at``/``anchor``/``offset``/`
 * ``slide``   a block that slides across the lane: ``width`` (0.9), ``height`` (0.5), ``amplitude`` (m).
 * ``boulder`` temple stone ball that rolls across the lane (``move: "along"`` for along it): ``radius`` (0.5),
               ``amplitude`` (m, default 0.55).
-* ``spin``    moon radar arm that turns around a vertical hub: ``radius`` (arm half length, 0.75).
+* ``spin``    moon radar arm that turns around a vertical hub (a Mars comms dish arm in the Mars world): ``radius``
+              (arm half length, 0.75).
 """
 
 import math
@@ -30,18 +31,19 @@ import math
 from .mechanic_floor import blender, rounded, runtime
 from .track import LANE_WIDTH, WALL_THICKNESS
 
-WALL_SURFACE = {"pirate": "wood", "temple": "stone", "moon": "metal", "volcano": "stone", "frost": "stone"}
+WALL_SURFACE = {"pirate": "wood", "temple": "stone", "moon": "metal", "volcano": "stone", "frost": "stone", "mars": "metal"}
 SURFACES = ("grass", "sand", "wood", "stone", "metal")
 SINK = 0.02              # gates and arms reach this far into the floor
 POLE = 0.04              # half width of the thin pendulum rods (chain, lianas)
-GATE_THICK = {"pirate": 0.08, "temple": 0.14, "moon": 0.07, "volcano": 0.13, "frost": 0.12}      # half thickness of the panel
+GATE_THICK = {"pirate": 0.08, "temple": 0.14, "moon": 0.07, "volcano": 0.13, "frost": 0.12, "mars": 0.07}      # half thickness of the panel
 GATE_WIDTH = LANE_WIDTH + 2 * WALL_THICKNESS
 POST = 0.13              # half width of a gate post
 ANCHOR_WEIGHT = (0.28, 0.20, 0.30)      # half extents of the pirate weight (along axis, swing direction, height)
 LOG = (0.20, 0.62)                      # temple log: radius, half length
 BOMB = 0.27                             # volcano lava bomb: radius
 KINDS = {"pirate": ("rotate", "gate", "slide"), "temple": ("rotate", "gate", "slide", "boulder"), "moon": ("gate", "slide", "spin"),
-         "volcano": ("rotate", "gate", "slide"), "frost": ("rotate", "gate", "slide", "boulder")}
+         "volcano": ("rotate", "gate", "slide"), "frost": ("rotate", "gate", "slide", "boulder"),
+         "mars": ("gate", "slide", "spin")}
 KEYS = {"id", "kind", "at", "anchor", "offset", "heading", "z", "speed", "period", "phase", "surface", "sharp", "amplitude",
         "length", "swing", "clearance", "span", "travel", "width", "height", "radius", "move"}
 
@@ -209,8 +211,8 @@ def _boulder(world, item, x, y, z, heading, where):
 
 
 def _spin(world, item, x, y, z, heading, where):
-    if world != "moon":
-        raise ValueError("%s: only the moon has a radar arm" % where)
+    if world not in ("moon", "mars"):
+        raise ValueError("%s: only the moon and the mars world have a radar arm" % where)
     arm = _num(item, "radius", 0.75, 0.4, 1.2, where)
     parts = [cylinder("hub", (0, 0, 0), 0.22, 0.30), box("arm", (0, 0, 0.08), (arm, 0.08, 0.11))]
     parts += [box("blade", (sign * (arm - 0.045), 0, 0), (0.045, 0.18, 0.28)) for sign in (-1, 1)]

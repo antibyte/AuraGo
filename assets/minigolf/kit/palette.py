@@ -198,12 +198,35 @@ _FROST_GRADS = {
     "lantern": ("lantern_dark", "lantern"),
 }
 
+_MARS_TONES = {
+    # rust-red dust and the wind-swept plains
+    "dust_light": "#d7a077", "dust": "#b56f46", "dust_dark": "#8a4c2c", "dust_deep": "#5b2f1e",
+    "sand_light": "#e6c49d", "sand": "#cda87c", "sand_dark": "#a37a52",
+    # basalt and the dust-worn rock
+    "rock_deep": "#2f2521", "rock_dark": "#4a3b34", "rock": "#6d5850", "rock_light": "#917a6c",
+    # metal (the rails, the masts, the lander)
+    "metal": "#9aa3ad", "metal_light": "#c6ced7", "metal_dark": "#5b636d",
+    # felt (a cold slate blue, so the lane stands out against the rust)
+    "felt_light": "#4d8296", "felt": "#33606f", "felt_dark": "#1e404c",
+    # accents
+    "amber": "#ffb03a", "amber_dark": "#c2741a", "amber_light": "#ffdb95",
+    "signal": "#ff5a2b", "signal_dark": "#b4330f",
+    "black": "#140f0d",
+}
+_MARS_GRADS = {
+    "dust": ("dust_dark", "dust_light"), "sand": ("sand_dark", "sand_light"),
+    "rock": ("rock_dark", "rock_light"), "rock_deep": ("rock_deep", "rock_dark"),
+    "metal": ("metal_dark", "metal_light"), "felt": ("felt_dark", "felt_light"),
+    "amber": ("amber_dark", "amber_light"), "signal": ("signal_dark", "signal"),
+}
+
 _BUILDERS = {
     "pirate": ("pirate", _PIRATE_TONES, _PIRATE_GRADS),
     "temple": ("temple", _TEMPLE_TONES, _TEMPLE_GRADS),
     "moon": ("moon", _MOON_TONES, _MOON_GRADS),
     "volcano": ("volcano", _VOLCANO_TONES, _VOLCANO_GRADS),
     "frost": ("frost", _FROST_TONES, _FROST_GRADS),
+    "mars": ("mars", _MARS_TONES, _MARS_GRADS),
 }
 _CACHE = {}
 

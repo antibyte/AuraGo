@@ -22,8 +22,8 @@ const partial = process.env.AURAGO_MINIGOLF_PARTIAL === '1';
 const search = process.env.AURAGO_MINIGOLF_SEARCH === '1';
 const only = process.env.AURAGO_MINIGOLF_COURSE || '';
 
-const WORLDS = [['pirate', 1], ['temple', 7], ['moon', 13], ['volcano', 19], ['frost', 25]];
-const COURSE_COUNT = 30;
+const WORLDS = [['pirate', 1], ['temple', 7], ['moon', 13], ['volcano', 19], ['frost', 25], ['mars', 31]];
+const COURSE_COUNT = 36;
 const idOf = number => `${WORLDS.filter(([, first]) => number >= first).pop()[0]}-${String(number).padStart(2, '0')}`;
 const EXPECTED_IDS = Array.from({ length: COURSE_COUNT }, (_, i) => idOf(i + 1));
 const FRAME = 1 / 60;
@@ -67,6 +67,14 @@ const ROUTES = {
     'frost-28': [{"angle":1.2868591863395238,"power":0.85},{"angle":-0.2844757185088193,"power":0.925}],
     'frost-29': [{"angle":1.1726304058771289,"power":0.75},{"angle":0.3389285558269692,"power":0.45}],
     'frost-30': [{"angle":1.6929693744344996,"power":1},{"angle":-1.59793685386688,"power":0.45}],
+    // The Mars routes: course 33 rides the twin loops (the boost pads carry the ball over the apex), course 36 uses
+    // the teleporter for the last stretch, course 35 waits for the radar arm. No Mars course can be aced in one shot.
+    'mars-31': [{"angle":1.059539083693408,"power":0.925},{"angle":-0.16500419030273053,"power":0.15}],
+    'mars-32': [{"angle":1.832595714594046,"power":1},{"angle":-3.0696545025621655,"power":0.15}],
+    'mars-33': [{"angle":1.3089969389957472,"power":0.925},{"angle":1.4442553905705768,"power":0.65}],
+    'mars-34': [{"angle":1.6929693744344996,"power":0.65},{"angle":-0.0656270823150096,"power":0.45}],
+    'mars-35': [{"angle":0.9459902652671893,"power":1},{"angle":1.3557421657358528,"power":1,"wait":3.15}],
+    'mars-36': [{"angle":1.4873022203852855,"power":0.75},{"angle":0.6662273370229155,"power":1}],
 };
 
 // Overshoots across the cup (UI strength 0..1, aimed at the cup) must roll on and rest, never fly off the course: the rim

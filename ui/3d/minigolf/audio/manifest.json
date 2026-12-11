@@ -98,6 +98,9 @@
     ],
     "win.frost": [
       "sfx/win-frost-1.ogg"
+    ],
+    "win.mars": [
+      "sfx/win-mars-1.ogg"
     ]
   },
   "music": [
@@ -142,6 +145,13 @@
       "title": "Glacier Crown",
       "author": "YuE2 Studio (local generation)",
       "seconds": 115.309
+    },
+    {
+      "id": "mars",
+      "file": "music/mars.ogg",
+      "title": "Tharsis",
+      "author": "YuE2 Studio (local generation)",
+      "seconds": 193.179
     }
   ],
   "files": [
@@ -596,6 +606,15 @@
       "license": "CC0-1.0"
     },
     {
+      "path": "sfx/win-mars-1.ogg",
+      "bytes": 21073,
+      "sha256": "bbb06da06bab1bb42e2e57c40a31c77519c26fabd73aa92c3b1397f4d50e3515",
+      "seconds": 1.74,
+      "source": "kenney-jingles",
+      "member": "Audio/Sax jingles/jingles_SAX07.ogg",
+      "license": "CC0-1.0"
+    },
+    {
       "path": "music/menu.ogg",
       "bytes": 300688,
       "sha256": "232e6a09214a765992c98f4e4353bdee8044e34545c579889504371225f97f4f",
@@ -647,6 +666,15 @@
       "seconds": 115.309,
       "source": "yue2-frost",
       "member": "frost.flac",
+      "license": "unverified"
+    },
+    {
+      "path": "music/mars.ogg",
+      "bytes": 1800143,
+      "sha256": "b69c14324659c314e1616d327cfdd6982ca9ebea50ac18c84f21b198196c2db7",
+      "seconds": 193.179,
+      "source": "yue2-mars",
+      "member": "mars.flac",
       "license": "unverified"
     }
   ],
@@ -801,6 +829,16 @@
       "file": "frost.flac",
       "bytes": 21288878,
       "sha256": "e583b5fc766bf554061518709378cf52b901e8f091e0cafef28d5502ed3c8796",
+      "license": "unverified"
+    },
+    {
+      "id": "yue2-mars",
+      "title": "Tharsis",
+      "author": "YuE2 Studio (local generation)",
+      "origin": "YuE2 Studio (local generation)",
+      "file": "mars.flac",
+      "bytes": 38383298,
+      "sha256": "9fd1a678e9b0edd867262ad2e9dcccdbf86f662a0795161db081ad4acfe77ea3",
       "license": "unverified"
     }
   ]

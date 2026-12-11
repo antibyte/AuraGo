@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "model": "mars-dish",
+  "date": "2026-12-11",
+  "tripo": {
+    "tool": "tripo_text_to_model",
+    "family": "hd",
+    "model_version": "v3.5-20261108",
+    "quad": false,
+    "face_limit": 2500,
+    "texture": true,
+    "texture_quality": "standard",
+    "pbr": false,
+    "prompt_text": "A parabolic dish antenna on a tripod, white dish with a small feed horn. Stylized chunky toy-like game prop for a family minigolf diorama. Smooth clean surfaces, flat matte hand-painted colours, no gloss. One single closed solid object, isolated on a plain background: no ground plane, no base, no pedestal, no cast shadow, no text.",
+    "negative_prompt": "ground plane, base, pedestal, grass, floor, sand, water, cast shadow, scenery, background, text, watermark, logo, people, animals, humans, glossy, metallic, photorealistic",
+    "state": "success",
+    "task_id": "01a26639-b153-79b8-a31b-55041ffc743b",
+    "model_id": "01a2663a-be30-7be1-ab36-be445c010a30",
+    "export": {
+      "tool": "tripo_export_model",
+      "format": "glb",
+      "task_id": "01a2663b-4285-796c-8927-e25c626d01a1",
+      "export_id": "01a2663b-5945-7e67-bd02-422c936ac688",
+      "file_name": "mars_dish.glb"
+    },
+    "raw_mesh_sha256": "9970d3f60943808a7db4f10fc164bc4a3c347f1b237282e156c112b58d1ec03d",
+    "raw_mesh_bytes": 412764,
+    "_note": "One text-to-3D task and one export per model, no silent re-runs. The raw download is the signed Tripo export; it stays outside the repository.",
+    "terms": "The model was generated on a personal Tripo Studio account. No open-source licence is granted by AuraGo for it; the Tripo Studio terms of that account apply."
+  },
+  "processing": {
+    "script": "assets/minigolf/models/build.py",
+    "roster": "assets/minigolf/models/models.json"
+  }
+}

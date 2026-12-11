@@ -23,7 +23,7 @@ from .track import ROWS
 POST_OUT = 1.08             # centre of a railing post from the lane centre line
 SAMPLE = 0.9                # route metres between railing posts
 JOIST = 0.55
-RAIL_HEIGHT = {"pirate": 0.62, "temple": 0.5, "moon": 0.46, "volcano": 0.5, "frost": 0.5}      # post top above the floor edge
+RAIL_HEIGHT = {"pirate": 0.62, "temple": 0.5, "moon": 0.46, "volcano": 0.5, "frost": 0.5, "mars": 0.5}      # post top above the floor edge
 PLAIN = {"bevel": 0, "dens": 0, "weighted": False, "smooth_angle": 50.0}
 
 
@@ -88,6 +88,11 @@ def _railing(p, look, strip, side):
         p.add(curb, "matte", ("stone_dark", "stone_light"), ao=0.65, **PLAIN)
         rime = shapes.tube("rime", [(x, y, z + 0.02) for x, y, z in tops], radius=0.04, seg=5, squash=0.5)
         p.add(rime, "glow", ("ice_light", "ice_light"), ao=0.0, strength=0.7, **PLAIN)
+    elif look == "mars":
+        curb = shapes.tube("curb", [(x, y, z - 0.03) for x, y, z in tops], radius=0.075, seg=6, squash=0.8)
+        p.add(curb, "satin", ("metal_dark", "metal_light"), ao=0.65, **PLAIN)
+        strip = shapes.tube("strip", [(x, y, z + 0.02) for x, y, z in tops], radius=0.04, seg=5, squash=0.5)
+        p.add(strip, "glow", ("amber", "amber"), ao=0.0, strength=0.7, **PLAIN)
     else:
         raise ValueError("the bridge railing has no entry for the %s world" % look)
 
@@ -108,6 +113,9 @@ def _post(p, look, base, height):
     elif look == "frost":
         post = shapes.cylinder("rail-post", 0.065, 0.055, height - 0.03, seg=6)
         p.add(post, "matte", ("stone_dark", "stone_light"), loc=base, ao=0.65, **PLAIN)
+    elif look == "mars":
+        post = shapes.cylinder("rail-post", 0.065, 0.055, height - 0.03, seg=6)
+        p.add(post, "satin", ("metal_dark", "metal_light"), loc=base, ao=0.65, **PLAIN)
     else:
         raise ValueError("the bridge post has no entry for the %s world" % look)
 
@@ -130,16 +138,16 @@ def _underside(p, look, strip):
     if look == "frost":
         _slab(p, rows, ("stone_dark", "stone"))
         return
-    if look not in ("pirate", "moon"):
+    if look not in ("pirate", "moon", "mars"):
         raise ValueError("the bridge underside has no entry for the %s world" % look)
-    depth = 0.08 if look == "pirate" else 0.07
+    depth = {"pirate": 0.08, "moon": 0.07, "mars": 0.09}[look]
     mat, grad = ("matte", "wood") if look == "pirate" else ("satin", "metal")
     for left, right, up, _ in rows:
         a, b = pu.at(left, (up, -(depth / 2 + 0.012))), pu.at(right, (up, -(depth / 2 + 0.012)))
         axis = pu.unit(pu.sub(b, a))
         a, b = pu.at(a, (axis, -0.02)), pu.at(b, (axis, 0.02))
         p.add(pu.beam_between("joist", a, b, 0.11, depth), mat, grad, ao=0.7, **PLAIN)
-    sdepth = 0.14 if look == "pirate" else 0.12
+    sdepth = {"pirate": 0.14, "moon": 0.12, "mars": 0.14}[look]
     for k in (0, 1):
         for (l0, r0, u0, _), (l1, r1, u1, _) in zip(rows, rows[1:]):
             e0, e1 = (l0, l1) if k == 0 else (r0, r1)

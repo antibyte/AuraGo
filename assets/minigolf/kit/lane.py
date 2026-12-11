@@ -25,8 +25,9 @@ TEE_MAT = 0.022
 # Stone rail tones (deep, dark, light, cap, cap light) and gradient preset of the worlds that dress their probe lane in stone.
 STONE_STOPS = {"temple": ("stone_deep", "stone_dark", "stone_light", "moss", "moss_light"),
                "volcano": ("basalt_deep", "basalt_dark", "basalt_light", "ember_dark", "basalt"),
-               "frost": ("stone_dark", "stone", "stone_light", "snow_dark", "snow")}
-STONE_GRAD = {"temple": "stone", "volcano": "basalt", "frost": "stone"}
+               "frost": ("stone_dark", "stone", "stone_light", "snow_dark", "snow"),
+               "mars": ("rock_dark", "rock", "rock_light", "dust_dark", "dust")}
+STONE_GRAD = {"temple": "stone", "volcano": "basalt", "frost": "stone", "mars": "rock"}
 
 
 class Lane:
@@ -241,11 +242,13 @@ def _stone_rails(p, lane, rng):
 
 
 def _pole_tones(pal):
-    """Flag pole gradient of a world: white panel (moon), cream (pirate, temple) or dark iron (volcano)."""
+    """Flag pole gradient of a world: white panel (moon), cream (pirate, temple), metal (mars) or dark iron."""
     if pal.has("panel_white"):
         return "panel_grey", "panel_white"
     if pal.has("cream"):
         return "cream_dark", "cream"
+    if pal.has("metal_dark"):
+        return "metal_dark", "metal"
     return "iron_dark", "iron_light"
 
 
@@ -285,7 +288,8 @@ def build_lane(world, style, lane, seed=7, flag=("red", "red"), collar=("gold", 
     pole = shapes.cylinder("flag-pole", 0.016, 0.013, 1.62, seg=10)
     p.add(pole, "satin", _pole_tones(pal), loc=(cup.x, cup.y, -0.22), bevel=0.004, dens=0.1, ao=0.5)
     fin = shapes.sphere("flag-finial", 0.03, seg=12, rings=8)
-    p.add(fin, "satin", ("gold", "gold") if pal.has("gold") else ("orange", "orange"),
+    finial = ("gold", "gold") if pal.has("gold") else (("orange", "orange") if pal.has("orange") else ("amber", "amber"))
+    p.add(fin, "satin", finial,
           loc=(cup.x, cup.y, 1.41), bevel=0, dens=0, ao=0.3)
     spine = [(0.016 + 0.46 * k / 10, 0.045 * math.sin(k * 0.85) * (k / 10) ** 0.7, 1.31) for k in range(11)]
     widths = [0.15 * (1 - 0.75 * (k / 10)) for k in range(11)]

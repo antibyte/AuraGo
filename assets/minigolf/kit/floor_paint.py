@@ -17,6 +17,7 @@ GRADIENTS = {
     "moon": {"felt": "felt", "sand": "regolith", "deck": "metal", "slab": "panel", "metal": "metal"},
     "volcano": {"felt": "felt", "sand": "ash", "deck": "basalt", "slab": "basalt_deep", "metal": "iron"},
     "frost": {"felt": "felt", "sand": "snow", "deck": "wood", "slab": "stone", "metal": "iron"},
+    "mars": {"felt": "felt", "sand": "sand", "deck": "metal", "slab": "rock", "metal": "metal"},
 }
 BANDS = {"felt": (0.62, 0.035), "sand": (0.62, 0.035), "deck": (0.31, 0.07), "slab": (0.9, 0.05), "metal": (0.45, 0.04)}
 LANE_AO = 0.75

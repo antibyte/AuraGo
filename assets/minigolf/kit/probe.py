@@ -3,7 +3,7 @@
 Run with Blender 5.2 from the repository root::
 
     blender --background --factory-startup --python assets/minigolf/kit/probe.py -- \\
-        --out <dir> [--world pirate|temple|moon|volcano|frost|all] [--samples N] [--quick]
+        --out <dir> [--world pirate|temple|moon|volcano|frost|mars|all] [--samples N] [--quick]
 
 Renders one 1600x900 Cycles probe per world (diorama island, lane section, hero
 prop, secondary props, water or space), bakes ambient occlusion into vertex
@@ -33,9 +33,9 @@ from kit import bake, palette, shapes, stage  # noqa: E402
 from kit.worlds import WORLD_ORDER  # noqa: E402
 
 SCENES = {"pirate": "kit.scene_pirate", "temple": "kit.scene_temple", "moon": "kit.scene_moon",
-          "volcano": "kit.scene_volcano", "frost": "kit.scene_frost"}
+          "volcano": "kit.scene_volcano", "frost": "kit.scene_frost", "mars": "kit.scene_mars"}
 PROPS_MODULES = {"pirate": "kit.props_pirate", "temple": "kit.props_temple", "moon": "kit.props_moon",
-                 "volcano": "kit.props_volcano", "frost": "kit.props_frost"}
+                 "volcano": "kit.props_volcano", "frost": "kit.props_frost", "mars": "kit.props_mars"}
 
 
 def parse_args():
@@ -151,7 +151,8 @@ def run_prop(spec, args):
     size = max(hi.x - lo.x, hi.y - lo.y, hi.z - lo.z)
     ground = shapes.grid("preview-ground", 40, 40, size * 4 + 2, size * 4 + 2)
     from kit import colors, materials
-    base = pal.c("sand_wet") if pal.has("sand_wet") else (pal.c("stone") if pal.has("stone") else pal.c("regolith"))
+    base = pal.c("sand_wet") if pal.has("sand_wet") else (pal.c("stone") if pal.has("stone") else
+          (pal.c("regolith") if pal.has("regolith") else pal.c("dust")))
     colors.paint(ground, base, base, ao=0.7)
     ground.data.materials.append(materials.get("matte"))
     scene_mod.lighting(sc, pal)

@@ -232,6 +232,86 @@
       "kind": "matte",
       "ao": 0.7,
       "yaw": 0
+    },
+    {
+      "id": "mars-lander",
+      "look": "mars",
+      "prop": "lander",
+      "raw": "mars_lander.glb",
+      "triangles": 2500,
+      "kind": "matte",
+      "ao": 0.7,
+      "yaw": -90
+    },
+    {
+      "id": "mars-dome",
+      "look": "mars",
+      "prop": "dome",
+      "raw": "mars_dome.glb",
+      "triangles": 2500,
+      "kind": "matte",
+      "ao": 0.7,
+      "yaw": -90
+    },
+    {
+      "id": "mars-crater",
+      "look": "mars",
+      "prop": "crater",
+      "raw": "mars_crater.glb",
+      "triangles": 2500,
+      "kind": "matte",
+      "ao": 0.7,
+      "yaw": 0
+    },
+    {
+      "id": "mars-boulder",
+      "look": "mars",
+      "prop": "boulder",
+      "raw": "mars_boulder.glb",
+      "triangles": 2500,
+      "kind": "matte",
+      "ao": 0.7,
+      "yaw": 0
+    },
+    {
+      "id": "mars-rockarch",
+      "look": "mars",
+      "prop": "rockarch",
+      "raw": "mars_rockarch.glb",
+      "triangles": 2500,
+      "kind": "matte",
+      "ao": 0.7,
+      "yaw": 90
+    },
+    {
+      "id": "mars-dish",
+      "look": "mars",
+      "prop": "dish",
+      "raw": "mars_dish.glb",
+      "triangles": 2500,
+      "kind": "matte",
+      "ao": 0.7,
+      "yaw": 180
+    },
+    {
+      "id": "mars-mast",
+      "look": "mars",
+      "prop": "mast",
+      "raw": "mars_mast.glb",
+      "triangles": 2500,
+      "kind": "matte",
+      "ao": 0.7,
+      "yaw": 0
+    },
+    {
+      "id": "mars-rtg",
+      "look": "mars",
+      "prop": "rtg",
+      "raw": "mars_rtg.glb",
+      "triangles": 2500,
+      "kind": "matte",
+      "ao": 0.7,
+      "yaw": 0
     }
   ]
 }

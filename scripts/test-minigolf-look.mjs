@@ -13,7 +13,7 @@ import { createSceneWeather, flagFly, windFlags } from '../ui/js/desktop/apps/mi
 const close = (actual, expected, message, eps = 1e-6) => expected.forEach((value, i) => assert.ok(Math.abs(actual[i] - value) <= eps, `${message}[${i}]: ${actual[i]} != ${value}`));
 
 // Every look carries the data the renderer reads.
-assert.deepEqual(LOOK_IDS, ['pirate', 'temple', 'moon', 'volcano', 'frost']);
+assert.deepEqual(LOOK_IDS, ['pirate', 'temple', 'moon', 'volcano', 'frost', 'mars']);
 for (const id of LOOK_IDS) {
     const look = LOOKS[id];
     for (const key of ['exposure', 'background', 'sky', 'sun', 'environment', 'bloom', 'water', 'fx']) assert.ok(look[key] !== undefined, `${id}.${key}`);
@@ -34,6 +34,7 @@ function validateGrades() {
 validateGrades();
 assert.equal(LOOKS.moon.water.mode, 'void');
 assert.equal(LOOKS.moon.fog, null);
+assert.equal(LOOKS.mars.water.mode, 'void');
 // The moon sky carries its own effect data: a galactic band, clustered stars and shooting stars.
 assert.ok(LOOKS.moon.sky.galaxy > 0 && LOOKS.moon.sky.galaxy <= 1, 'moon galactic band strength');
 assert.equal(LOOKS.moon.sky.bandPole.length, 3, 'moon galactic pole');
@@ -233,7 +234,7 @@ close(look, target, 'ends on the overview target');
     assert.deepEqual(WEATHER_KINDS, ['clear', 'cloudy', 'rain', 'storm']);
     assert.equal(MAX_PUDDLES, 24);
     assert.equal(isWeatherWorld('pirate') && isWeatherWorld('temple') && isWeatherWorld('volcano') && isWeatherWorld('frost'), true);
-    assert.equal(isWeatherWorld('moon') || isWeatherWorld('garden') || isWeatherWorld(undefined), false);
+    assert.equal(isWeatherWorld('moon') || isWeatherWorld('mars') || isWeatherWorld('garden') || isWeatherWorld(undefined), false);
     assert.equal(normalizeSeed(123456789), 123456789);
     assert.equal(normalizeSeed(-1), 4294967295, 'seeds wrap to unsigned 32 bit');
     assert.equal(normalizeSeed(2 ** 32), 0);
@@ -503,6 +504,7 @@ close(look, target, 'ends on the overview target');
     assert.equal(open(LOOKS.frost).material.uniforms.uIce.value, 1, 'the ice look switches the frost plates on');
     assert.equal(open(LOOKS.pirate).material.uniforms.uIce.value, 0);
     assert.equal(waterOf(LOOKS.moon).group.children.length, 0, 'the void look has no water');
+    assert.equal(waterOf(LOOKS.mars).group.children.length, 0, 'the mars look has no water');
     const lava = waterOf(LOOKS.volcano);
     lava.setLook({ ...LOOKS.volcano, water: { ...LOOKS.volcano.water, mode: 'lagoon' } });
     assert.equal(lava.group.getObjectByName('water-open').material.uniforms.uLava.value, 0, 'setLook follows the mode');
@@ -531,6 +533,7 @@ close(look, target, 'ends on the overview target');
     assert.ok(snowFx.splash >= 26, `ice throws bright shards (${snowFx.splash})`);
     assert.ok(particles(LOOKS.pirate, 'water').splash >= 26, 'the lagoon keeps its splash');
     assert.ok(particles(LOOKS.moon, 'water').splash >= 26, 'the void look puffs dust');
+    assert.ok(particles(LOOKS.mars, 'water').splash >= 26, 'the mars look puffs dust');
     assert.equal(scene.children.length, 0, 'dispose removes every effect node');
 }
 

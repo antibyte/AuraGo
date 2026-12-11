@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "model": "mars-rockarch",
+  "date": "2026-12-11",
+  "tripo": {
+    "tool": "tripo_text_to_model",
+    "family": "hd",
+    "model_version": "v3.5-20261108",
+    "quad": false,
+    "face_limit": 2500,
+    "texture": true,
+    "texture_quality": "standard",
+    "pbr": false,
+    "prompt_text": "A natural rust-red rock arch, one single piece. Stylized chunky toy-like game prop for a family minigolf diorama. Smooth clean surfaces, flat matte hand-painted colours, no gloss. One single closed solid object, isolated on a plain background: no ground plane, no base, no pedestal, no cast shadow, no text.",
+    "negative_prompt": "ground plane, base, pedestal, grass, floor, sand, water, cast shadow, scenery, background, text, watermark, logo, people, animals, humans, glossy, metallic, photorealistic",
+    "state": "success",
+    "task_id": "01a26638-2d25-758a-a40b-fdce4f589137",
+    "model_id": "01a26639-3e31-79ca-992f-88f1be44ae0d",
+    "export": {
+      "tool": "tripo_export_model",
+      "format": "glb",
+      "task_id": "01a26639-af36-7529-84c2-5882cbce15c9",
+      "export_id": "01a26639-c1b3-7b34-ae94-48df934e7234",
+      "file_name": "mars_rockarch.glb"
+    },
+    "raw_mesh_sha256": "66fc25fe5bad8d8cb64d645e420bd3e76857ce47f00a5dd4d080486c62b52801",
+    "raw_mesh_bytes": 429680,
+    "_note": "One text-to-3D task and one export per model, no silent re-runs. The raw download is the signed Tripo export; it stays outside the repository.",
+    "terms": "The model was generated on a personal Tripo Studio account. No open-source licence is granted by AuraGo for it; the Tripo Studio terms of that account apply."
+  },
+  "processing": {
+    "script": "assets/minigolf/models/build.py",
+    "roster": "assets/minigolf/models/models.json"
+  }
+}

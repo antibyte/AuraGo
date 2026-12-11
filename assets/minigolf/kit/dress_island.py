@@ -14,7 +14,7 @@ from .island import Layer, build_island, smoothstep
 from .palette import mix
 from .terrain import HOLLOW_OUTER, WATER_Z, Terrain, clamp01  # noqa: F401  (Terrain: re-exported)
 
-TIP = {"pirate": -2.4, "temple": -2.2, "moon": -3.2, "volcano": -2.3, "frost": -2.3}
+TIP = {"pirate": -2.4, "temple": -2.2, "moon": -3.2, "volcano": -2.3, "frost": -2.3, "mars": -3.2}
 CELL = 0.35               # top grid cell in metres
 MAX_TOP_QUADS = 4400      # larger islands get coarser cells to stay inside the triangle budget
 SHORE_WIDTH = 0.9
@@ -119,8 +119,27 @@ def _ground_frost(t, x, y, z, edge):
     return mix(c, pal.c("ice_deep"), (1.0 - smoothstep(edge, 0.05, 0.8)) * 0.45)   # blue rime at the rim
 
 
+def _ground_mars(t, x, y, z, edge):
+    """Rust-red dust: fine drifts over basalt, pale wind-blown sand and a dark rim of exposed rock."""
+    pal = t.pal
+    n = fbm(x, y, 0.9, t.off * 0.7)
+    c = mix(pal.c("dust"), pal.c("dust_light"), clamp01(0.5 + 0.9 * n))
+    c = mix(c, pal.c("dust_dark"), 0.45 * smoothstep(fbm(x, y, 0.4, t.off * 2.0), 0.1, 0.5))
+    c = mix(c, pal.c("sand_light"), 0.5 * smoothstep(fbm(x, y, 1.3, t.off * 2.9), 0.2, 0.55))
+    d = t.lane_distance(x, y)
+    c = mix(c, pal.c("dust_dark"), 0.35 * (1.0 - smoothstep(d, 1.0, 2.2)))      # trodden dust along the lanes
+    gm = 0.0
+    for gx, gy, gr in t.patches:                                                    # basalt fields away from the track
+        ragged = gr * (0.8 + 0.35 * fbm(x, y, 1.1, t.off * 2.7))
+        gm = max(gm, smoothstep(ragged - math.hypot(x - gx, y - gy), 0.0, 0.3 * gr))
+    gm *= smoothstep(edge, 0.5, 1.2) * smoothstep(d, 1.1, 1.5)
+    if gm > 0.0:
+        c = mix(c, mix(pal.c("rock_dark"), pal.c("rock"), clamp01(0.5 + 0.55 * n)), 0.6 * gm)
+    return mix(c, pal.c("rock_deep"), (1.0 - smoothstep(edge, 0.05, 0.8)) * 0.5)   # exposed rock at the rim
+
+
 _GROUND = {"pirate": _ground_pirate, "temple": _ground_temple, "moon": _ground_moon, "volcano": _ground_volcano,
-           "frost": _ground_frost}
+           "frost": _ground_frost, "mars": _ground_mars}
 
 
 def layers_for(look, pal):
@@ -166,6 +185,17 @@ def layers_for(look, pal):
             Layer(WATER_Z, pal.c("ice"), pal.c("ice_deep"), off=0.14, bulge=0.03, noise_amp=0.03, steps=3,
                   ledge=0.07, blocks=(1.1, pal.c("stone_dark"), 0.0)),
             Layer(-1.9, pal.c("stone_dark"), pal.c("black"), off=0.1, bulge=0.0, noise_amp=0.03, steps=1),
+        ]
+    if look == "mars":
+        return [
+            Layer(-0.36, mix(pal.c("dust"), pal.c("dust_light"), 0.4), pal.c("dust_dark"), off=0.07, bulge=0.05,
+                  noise_amp=0.02, steps=2),
+            Layer(-0.82, pal.c("rock_light"), pal.c("rock"), off=0.035, bulge=0.03, noise_amp=0.025, steps=2,
+                  ledge=0.03, speck=(pal.c("sand_light"), 0.4)),
+            Layer(-1.6, pal.c("rock"), pal.c("rock_dark"), off=0.06, bulge=0.04, noise_amp=0.04, steps=3, ledge=0.05,
+                  scale=0.92, speck=(pal.c("dust_light"), 0.35)),
+            Layer(-2.5, pal.c("rock_dark"), pal.c("rock_deep"), off=0.0, bulge=0.04, noise_amp=0.06, steps=2, scale=0.55),
+            Layer(-3.2, pal.c("rock_deep"), pal.c("black"), off=0.0, bulge=0.03, noise_amp=0.08, steps=1, scale=0.3),
         ]
     reg, reg_l, reg_d = pal.c("regolith"), pal.c("regolith_light"), pal.c("regolith_dark")   # the moon
     deep, black, dust = pal.c("regolith_deep"), pal.c("black"), pal.c("dust")

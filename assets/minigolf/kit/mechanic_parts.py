@@ -21,7 +21,7 @@ PLATE_LIFT = 0.005
 BOOST_FRAME = 0.06
 # (plate, frame, arrows) tones of the boost pad per world
 BOOST_TONES = {"moon": ("panel_dark", "orange", "cyan"), "volcano": ("basalt_deep", "lava", "lava_light"),
-               "frost": ("stone_dark", "ice", "ice_light")}
+               "frost": ("stone_dark", "ice", "ice_light"), "mars": ("rock_deep", "metal", "amber")}
 
 
 class Context:
@@ -112,8 +112,17 @@ def _frost_bumper(p, r, h):
     add_cylinder(p, (0, 0, h - 0.012), r * 0.5, 0.024, ("ice_light", "ice_light"), mat="emissive", bevel=0, dens=0, ao=0.0, strength=2.5)
 
 
+def _mars_bumper(p, r, h):
+    """A steel drum: a dust-caked foot, a brushed body, an amber hazard band and a signal lens; the foot and the band are the full radius."""
+    add_cylinder(p, (0, 0, 0.09), r, 0.18, ("dust_dark", "dust"), bevel=0.02, noise_amp=0.05, ao=0.7)
+    add_cylinder(p, (0, 0, 0.18 + (h - 0.36) / 2), r - 0.014, h - 0.36, ("metal_dark", "metal"), mat="satin", bevel=0.01, ao=0.6)
+    add_cylinder(p, (0, 0, h * 0.5), r, 0.07, ("amber", "amber"), mat="glow", bevel=0.004, segments=1, dens=0, ao=0.0, strength=0.7)
+    add_cylinder(p, (0, 0, h - 0.09), r - 0.01, 0.16, ("metal", "metal_light"), mat="satin", bevel=0.02, ao=0.5)
+    add_cylinder(p, (0, 0, h - 0.012), r * 0.5, 0.024, ("signal", "signal"), mat="emissive", bevel=0, dens=0, ao=0.0, strength=2.5)
+
+
 BUMPERS = {"pirate": _pirate_bumper, "temple": _temple_bumper, "moon": _moon_bumper, "volcano": _volcano_bumper,
-           "frost": _frost_bumper}
+           "frost": _frost_bumper, "mars": _mars_bumper}
 
 
 def _bumper(ctx, item):

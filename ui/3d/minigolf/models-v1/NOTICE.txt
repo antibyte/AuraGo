@@ -37,6 +37,14 @@ Models
 - frost-igloo.glb replaces prop-frost-igloo
 - frost-snowman.glb replaces prop-frost-snowman
 - frost-frozenrock.glb replaces prop-frost-frozenrock
+- mars-lander.glb replaces prop-mars-lander
+- mars-dome.glb replaces prop-mars-dome
+- mars-crater.glb replaces prop-mars-crater
+- mars-boulder.glb replaces prop-mars-boulder
+- mars-rockarch.glb replaces prop-mars-rockarch
+- mars-dish.glb replaces prop-mars-dish
+- mars-mast.glb replaces prop-mars-mast
+- mars-rtg.glb replaces prop-mars-rtg
 
 Terms
 
