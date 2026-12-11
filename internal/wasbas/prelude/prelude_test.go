@@ -38,6 +38,18 @@ var uses = map[string]string{
 		"Dim x As Exception = New Exception(\"m\")\n" +
 		"Dim r As RuntimeError = New RuntimeError(9)\n" +
 		"Print r.Number; r.Message; x.Message\n",
+	"g3d": "Dim cam As New Camera3D(70)\n" +
+		"Dim box As Mesh = Mesh.Cube()\n" +
+		"Dim lamp As New Light(\"point\", &HFFCC88, 40)\n" +
+		"Dim mat As New Material()\n" +
+		"Dim pivot As New Entity(CreatePivot())\n" +
+		"mat.Map = Texture.FromImage(CreateImage(4, 4))\n" +
+		"mat.ApplyTo(box)\n" +
+		"box.Parent(pivot)\n" +
+		"lamp.Reach(12)\n" +
+		"cam.Position(0, 1, 5)\n" +
+		"cam.Render()\n" +
+		"Print box.WorldX(); lamp.Handle\n",
 	"qb": "'$DIALECT: QB\n" +
 		"CLS\n" +
 		"COLOR 20, 1\n" +
