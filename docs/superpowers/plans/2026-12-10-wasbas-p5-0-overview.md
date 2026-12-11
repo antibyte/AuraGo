@@ -237,7 +237,7 @@ Verification:
 
 6. **Docs.** The Developer CLI table documents `--passes` and `passes`. The § Performance section holds no `[[MEASURED:` token.
 
-**P5b scope (outline; plans written after P5a lands):**
+**P5b scope (outline; plans written after P5a lands; the binding P5b contract is §17):**
 - packed i8/i16 arrays (F);
 - escape analysis + SRA of TYPE values (G);
 - wasm peepholes: stackification, `local.tee`, shared trap blocks per function, edge-copy coalescing (H);
@@ -1458,3 +1458,199 @@ Measured on the same machine:
 Before P5a the same packages took 25 / 5 / 8 s.
 
 Under the same load the full WasBas Go suite is green (30 packages), and `npm run test:wasbas` is OK.
+
+## 17. P5b contract (coordinator, 2026-12-11)
+
+This section is the contract for P5b (Parts F, G, H, J, K). Where it disagrees with §1–§16, it wins for P5b. §11 (commands, "never run"), §12 (commit procedure), §15 (output format) and P5-3, P5-4, P5-11, P5-21 and P5-22 stay in force. The user decided on 2026-12-11 that the plans are executed without a further go once the dry run is green ("setze den plan dann ohne nachfrage um"). Nothing is pushed without the user's yes.
+
+Research notes: `C:/disposable/wasbas/p5b/recon/{f,g,h,j,k}.md` (line numbers may have moved) and `C:/disposable/wasbas/p5b/STATUS.md` (the IDE-Run experiments).
+
+### 17.1 Decisions
+
+**P5b-1 Toggles, not passes, for representation and codegen changes.** Three new toggles join `fuelthin` in the `--passes` list. Each is on unless the list turns it off with `-<name>` or `none`; `<name>`, `all` and `default` turn it on again (the `fuelthin` rule of §8).
+
+| Toggle | `compiler.Options` field (nil = on) | Reaches | `wasbas-dev passes` row: PROFILES · DESCRIPTION |
+|---|---|---|---|
+| `packed` | `Packed *bool` | `lower.Options.Packed` | `debug,ide,release` · `Byte, SByte, Short, UShort and Boolean arrays store 8 or 16 bits per element` |
+| `resumeloops` | `ResumeLoops *bool` | `resume.Options.Loops` | `debug,ide,release` · `resumable loops stay reducible: fuel wrapper headers, loop-safe resume entries, rematerialized constants` |
+| `peephole` | `Peephole *bool` | `codegen.Options.Peephole` | `debug,ide,release` · `wasm peepholes: no self-copies on edges, no negation before a branch` |
+
+- `lower.Options{Packed bool}` is new. `lower.ProgramWith(ctx, res, o lower.Options)` is new; `lower.ProgramContext(ctx, res)` keeps its signature and means packed on.
+- `resume.Options.Loops bool` and `codegen.Options.Peephole bool`: the zero value is off (like `Thin`); `runStages` and the build path turn them on unless the `compiler.Options` field is `&false`.
+- The `passes` output gets the rows in this order after the opt rows: `fuelthin`, `packed`, `resumeloops`, `peephole`. With the `sra` row (P5b-2) it prints 18 lines.
+- The `--passes` error text lists the toggles in the same order: `(valid: <opt names>, fuelthin, packed, resumeloops, peephole, default, none, all)`.
+
+**P5b-2 `sra` is an opt pass.** `opt.Options.SRA bool`; `opt.Passes` row `sra` appended after `unroll` with Desc `scalar replacement of TYPE values that do not escape; their fields become SSA values`. It runs in the fixpoint after `copyprop`: `sccp, constfold, copyprop, sra, gvn, licm, range, dce, simplifycfg` (amends P5-7). It uses no `Effects`. `ForProfile` needs no edit (every non-Debug profile turns every row on). `BaseOptions` stays the four P1 passes.
+
+**P5b-3 Differential (amends P5-8).** `TestPassDifferential` (still behind `WASBAS_PASS_DIFF=1`):
+- the per-pass L1 runs (`opt.Passes[4:]`, so `sra` is included) use `Packed: &false`, so each run is P5a's base plus one pass;
+- `pass-packed`: L1, `BaseOptions()`, `Packed: &true`;
+- `pass-fuelthin`: as today, plus `ResumeLoops: &false`;
+- `pass-resumeloops`: L2 IDE-Run, `BaseOptions()`, `FuelThin: &false`, `ResumeLoops: &true`, chaos seed 1.
+- `peephole` changes wasm only; its differential is `npm run test:wasbas` (Node runs every conformance case in three profiles).
+
+**P5b-4 P5-11 gains one clause.** A `struct.new`, `struct.get` or `struct.set` of a TYPE object that does not escape (§17.5) may be removed. Checks are still removed only by `gvn` and `range`.
+
+**P5b-5 Packed arrays include Boolean** (as `s8`). Boolean values are only -1 or 0 (sema rejects Integer → Boolean in both dialects), so packing is lossless. The interpreter keeps charging 8 bytes per element (`interp/heap.go` `alloc(16+8n)`), so `StopMemoryLimit` does not move. Pixel buffers (`$str`), DATA tables (`data_i32`) and demo sources (`mem(...) As Integer`) are not changed. Spec §3.2 lines 115–116 ("stored as i8/i16 in arrays") become true; the P4b amendment ("i32 in arrays until P5") ends.
+
+**P5b-6 The IDE-Run overhead has two causes, and H fixes both (replaces the cause text of row d).** Measured with experiment builds on the five kernels (`STATUS.md`, experiment 2):
+1. A state block of a resume point jumps straight to the continuation block inside a loop. The loop then has a second entry, so codegen's `planRegions` splits it into many regions (Fannkuch 26, sieve `$main` 14), and loop entries, exits and back edges go through the dispatch `br_table`. Without these entries: fannkuch 2.7× → 1.3×, sieve 1.8× → 1.6×.
+2. The fuel check's slow path calls `wb.slice` inside the hot loop body. With the call moved out of the inner loop (a wrapper header, §17.6), sieve 1.6× → 1.01×, spectralnorm 1.2× → 1.1×, nbody 1.1× → 1.08×. The `fuel.dec` compare and branch itself is cheap.
+Fuel checks stay on every back edge; the fuel semantics (§6) do not change.
+
+**P5b-7 Peepholes are small.** Only P1 (no edge copy whose source and target local are the same) and P3 (`if` on `neg x` branches on `x`, when the `neg` has no other use). Stackification, `local.tee`, shared trap blocks and constant rematerialization into traps are not in P5b (they change debug-map offsets and gave no speed in the experiments; recon H §2.1).
+
+**P5b-8 WebGL2 device (J).** WebGL2 is the default for the modern-dialect graphics canvas, with an automatic Canvas2D fallback. AA differences on ellipse, line, triangle and fractional rect edges are accepted. The QB screen stays on Canvas2D. Details in §17.7.
+
+**P5b-9 K decisions.**
+- **SIMD128:** not implemented in P5 (P5-20: no vectorization, and no kernel gains without it). Recorded in the docs with the facts.
+- **JS String Builtins:** not used. Strings are GC i16 arrays, so the builtins would only replace the two host copies per host call, and no kernel loops over host calls. Node 24 accepts `new WebAssembly.Module(bytes, {builtins: ['js-string']})` (coordinator probe `C:/disposable/wasbas/p5b/probe-jsstring.mjs`, 2026-12-11). Recorded in the docs.
+- **Target c is fixed in K** (K1): the `Mid$` slice is fused into the builder add, and `Asc(Mid$(s, k, 1))` reads one code unit without allocating. Kept whatever the measured ratio is; the ratio is reported.
+- **A Function sieve kernel** joins the bench (K2), so row b is measured in full.
+- **The Debug waiver** (row e) covers every kernel, strings included (user, 2026-12-11: "debug darf langsamer sein").
+- **The handbook** chapter `documentation/wasbas-manual/en/40-performance.md` is updated in K3 (it still says the optimizer "has four passes only"), and the handbook is rebuilt with `npm run build:wasbas-manual`.
+- **Sprites (spec §17, 10,000 batched sprites at 60 fps):** measured by the coordinator in a real Chromium with a GPU through the out-of-repo harness of J2, or written as a manual note when no GPU browser is available. SwiftShader numbers are never reported as §17 numbers.
+
+### 17.2 Scope and exit
+
+**P5b exit:**
+1. **Nothing visible changes.** Every conformance program is green at L0, L1, L2 (IDE chaos seeds 1–3) and L2-Release, and in Node (debug, ide, release). The 27 demos are green in `TestDemos` and in the Node demo stage. `.l0.ir` goldens are byte-identical unless §17.4 names them; `.l1.ir` and L2 goldens change only in the Generate steps of the part plans.
+2. **Differential** (spec §19 exit 2): `WASBAS_PASS_DIFF=1` `TestPassDifferential` is green, with the runs of P5b-3.
+3. **Toggles:** `wasbas-dev passes` prints 18 lines; each P5b toggle builds with `-name`.
+4. **Measured and reported** (spec §19 exit 1): K3 writes the final §17 report in `documentation/wasbas.md` § Performance, with causes for misses.
+5. **Sprites:** P5b-9.
+
+### 17.3 Parts, file ownership and order
+
+Paths are under `internal/wasbas/` unless they start at the repo root.
+
+| Task | Creates · Modifies |
+|---|---|
+| **F1** toggles and stubs | **create:** `opt/sra.go` (stub `func sra(pc *passCtx, f *ir.Func) bool { return false }` with the pass comment). **modify:** `opt/registry.go` (`SRA`, row), `opt/opt.go` (fixpoint entry), `opt/registry_test.go`, `compiler/compiler.go` (three fields and their plumbing), `compiler/options_test.go`, `lower/lower.go` (`Options`, `ProgramWith`; `Packed` is carried but not used yet), `resume/resume.go` (field `Loops` only), `codegen/codegen.go` (field `Peephole` only), `cmd/wasbas-dev/passes.go`, `cmd/wasbas-dev/main_test.go`, `conformance/run_test.go` (P5b-3), `documentation/wasbas.md` (§ Developer CLI "Pass lists" paragraph only) |
+| **F2** packed arrays | **modify:** `ir/types.go`, `ir/module.go`, `ir/verify.go`, `ir/print.go`, `ir/*_test.go` (one test), `lower/lower.go` (`irType` of arrays) and `lower/small.go` (`packOf`), `interp/heap.go`, `interp/exec.go`, `interp/compile.go`, `codegen/types.go`, `codegen/select.go` (the `OpDataGet` case only), one codegen test. **create:** `testdata/conformance/{arr_packed_small,arr_packed_boolean,qb_int_packed}.bas` + `.out` |
+| **G1** sra | **replace:** `opt/sra.go` (one `File:` block). **create:** `opt/sra_test.go`, `testdata/conformance/{opt_sra_local,opt_sra_escape}.bas` + `.out`; regenerated `.l1.ir` goldens if any change |
+| **H1** constant rematerialization | **create:** `resume/remat.go`, `resume/remat_test.go`. **modify:** `resume/rewrite.go` (one hook in `rewriteFunc`), regenerated L2 goldens |
+| **H2** fuel wrapper headers | **create:** `resume/wrap.go`, `resume/wrap_test.go`. **modify:** `resume/fuel.go` (the fuel inserters report their back-edge slow blocks), `resume/resume.go` (one hook), `codegen/fuel_test.go` if its loop assertion breaks |
+| **H3** loop-safe resume entries | **create:** `resume/route.go`, `resume/route_test.go`, `testdata/conformance/{resume_loops_nested,resume_loops_qb}.bas` + `.out`. **modify:** `resume/rewrite.go` (hooks: loop chains after `split`, routing after `newEntry`, before `repair`), `resume/resume.go` if `repair` needs extra variables, regenerated L2 goldens |
+| **H4** peepholes | **create:** `codegen/peephole.go`, `codegen/peephole_test.go`. **modify:** `codegen/locals.go` (`edge`), the codegen file that emits `if` terminators (hook only) |
+| **J1** WebGL2 device | **create:** `ui/js/wasbas/runtime/gfx-webgl.js`. **modify:** `scripts/wasbas/node-host.mjs` (`RUNTIME_FILES`), `scripts/wasbas/test-runner-unit.mjs` (fake-GL tests) |
+| **J2** runner integration | **modify:** `ui/js/wasbas/runtime/runner.js`, `internal/server/wasbas_runner.go` (script list), every export or bundle file list that names `gfx2d.js`, `documentation/wasbas.md` (graphics device lines). **create:** one rod test file in `internal/server/`. Out of repo: the sprite harness under `C:/disposable/wasbas/p5b/gfx-bench/` |
+| **K1** strings fusion | **modify:** `opt/strbuild.go`, `rtlib/strbuild.go`, `rtlib/strings.go` or the lowering of `Asc` (writer's choice, §17.8), `rtlib/rtlib.go` if a signature letter is needed, `opt/strbuild_test.go`. **create:** `testdata/conformance/opt_strbuild_slice.bas` + `.out`; regenerated `.l1.ir` goldens if any change |
+| **K2** Function sieve kernel | **create:** `testdata/bench/sievefn.bas`, `scripts/wasbas/bench/sievefn.js`. **modify:** `scripts/wasbas/bench.mjs`, `compiler/bench_test.go` if it lists kernels |
+| **K3** final report | **modify:** `documentation/wasbas.md` (§ Performance, § Profiles notes, the graphics line if J2 left a token), `documentation/wasbas-manual/en/40-performance.md`, the rebuilt `ui/wasbas-manual/**`. Out of repo: `C:/disposable/wasbas/p5b/bench-p5b.json` |
+
+**Shared files and their order:** `documentation/wasbas.md`: F1 (Developer CLI), J2 (graphics lines), K3 (Performance). `lower/lower.go`: F1, F2. `resume/resume.go`: F1 (field), H2, H3. `resume/rewrite.go`: H1, H3. `codegen/select.go`: F2 (`OpDataGet` only); H4 must not anchor in that case. `opt/sra.go`: F1 stub, G1 full rewrite. A later writer bases its Old texts on the earlier part's New text and anchors only on lines that part leaves unchanged.
+
+### 17.4 Part F contract
+
+- **IR.** `ir.HeapType` gains `Pack NarrowKind` (zero = 32-bit storage). It is valid only for `HData` with `Elem == I32`; the verifier rejects anything else. `DataType` and `ArrayType` intern on (elem, pack) and (elem, rank, pack): names `data_s8`, `data_u8`, `data_s16`, `data_u16`, `arr_s8_<rank>` and so on. SByte and Boolean share `s8`. The printer writes `type $data_s8 = data i32 packed s8` and leaves the unpacked form unchanged. Value types and IR ops do not change.
+- **Lowering.** One change: the element heap of `irType(Array)` uses `packOf(elem)`, which is `narrowKindOf` plus Boolean → `s8`, and 0 when `Options.Packed` is false. Store checks (`convert`, `fitSmall`, `checkSmall`) stay exactly as they are; they make packing lossless.
+- **Codegen.** `subType(HData)` with `Pack != 0` gives a mutable `i8` or `i16` array. `OpDataGet` on a packed heap emits `array.get_s` (s8, s16) or `array.get_u` (u8, u16). `array.new`, `set`, `fill` and `copy` are unchanged.
+- **Interpreter.** Packed `intData` sign- or zero-extends on get, and wraps on set and fill, exactly like wasm. Accounting is unchanged (P5b-5).
+- **Goldens:** none of the existing IR goldens contains a packed array, so none changes.
+
+### 17.5 Part G contract
+
+As recon G §3 recommends, with these coordinator answers:
+- **Candidates:** `struct.new` of a heap whose name starts with `T_` (TYPE values). Class, closure cell, frame, builder and array heaps are never candidates.
+- **Webs:** refs joined by `copy` and by edge args into ref block params (union-find over slice indices). Allowed uses are Args[0] of `struct.get`/`struct.set` of the web's heap, `copy`, edge args into a param of the same web, and Args[1] of a `struct.set` whose target is in the same web. Every other use escapes the whole web (recon G §3.3 E1–E6), including calls (un-inlined `$copy_`/`$new_` too), storing into another object or array or global, returns, `ref.cast`, `ref.eq`, `check.null`, `test.null`, and a param fed by a non-web value.
+- **Nested TYPEs escape in v1.** Un-inlined `$copy_`/`$new_` calls are not expanded.
+- **Rewrite:** each field becomes an SSA variable. Block params go on the dominance frontiers and are renamed by a dominator walk. G copies the needed parts of promote's placement and renaming into `sra`-prefixed helpers (§5.0 naming rule; no shared helper).
+- **Determinism:** P5-21. A function without a `T_` `struct.new` returns at once.
+- **Goldens:** no existing golden contains a TYPE, so no `.l1.ir` should change; G checks it.
+
+### 17.6 Part H contract
+
+All of H runs only when `resume.Options.Loops` is true, and changes only resumable functions and the fuel checks of fuelled functions. Profiles: all three (Release has resumable functions too, for example `Sleep` in a game loop).
+
+**H1 constant rematerialization** (`resume/remat.go`, called at the start of `rewriteFunc`, before liveness). Every use of an `OpConst*` value in a block other than the constant's block, or after a resume point in the same block, gets a fresh copy of the constant right before the use (for a terminator: at the end of its block). A constant left without uses is removed. After H1 no constant is live across a block boundary or a resume point, so constants never get frame slots or repair phis.
+
+**H2 fuel wrapper headers** (`resume/wrap.go`, called right after the loop fuel insertion). For every back-edge fuel check whose target header `H` dominates the check block:
+- one wrapper block `W` per `H` is created, with the same param types as `H`, ending in `jump H(W's params)`;
+- every edge into `H` from a block that `H` does not dominate is redirected to `W` with the same args;
+- the slow block (`call.host wb.slice`, then the jump) jumps to `W` instead of `H`, with the same args.
+Thin-loop exit checks and entry checks do not change. After H2 the natural loop of `H` contains no call on the fuel path; the `wb.slice` call sits in the loop of `W`.
+
+**H3 loop-safe resume entries** (`resume/route.go`). Goal: no state block jumps into a loop, so a reducible function stays reducible and codegen's region planner keeps one region per loop nest.
+1. **Loop chains.** After all `split`s and before `fill`, `analysis.Loops(f)` gives, for each resume point `k`, the chain of loop headers containing its join block, outermost first: `H1 … Hn`. If the function is irreducible, H3 does nothing for it (today's behaviour).
+2. **Target.** `T_k` is the block the state block `S_k` continues to on the non-unwinding path (`join_k`, or `fetch_k` for a host call with a fetch import), with the original edge args. **Shortcut:** when `T_k` is `join_k`, has no params and no values (constant copies excepted), and ends with a jump to `Hn`, the route ends at `Hn` with the jump's args instead of entering `Hn`'s loop (the usual case for a `wb.slice` join, whose `Hn` is the wrapper `W`).
+3. **Preheaders.** Every header on a route (passed through or targeted) gets one preheader `P_H`: every edge into `H` from a block that `H` does not dominate goes to `P_H` instead, and `P_H` jumps to `H`. Restored values then merge in `P_H`, outside `H`'s loop, so loop invariants stay invariant (no header phis for them).
+4. **Route param and test.** Every header that a route passes through (not a shortcut target) gets one extra i32 param `route`. `P_H` passes its own `route` param; every other edge into `H` (the back edges) passes a fresh `const.i32 -1`. `H`'s original values and terminator move to a new block; `H` itself tests `route`: -1 goes to the moved body, any routed state `k` goes to the next hop of route `k`. Normal entries into a preheader pass `route = -1`.
+5. **Hops.** `S_k` jumps to `P_{H1}` with `route = k`. From `H_i` the route goes to `P_{H(i+1)}` with `route = k`, and from the innermost passed header to `T_k` (or, for the shortcut, to `P_{Hn}` with the join's jump args, constants copied into the hop block). The args for a header's params are the param value itself when it is live at the resume point (`rp.live`), and a zero value otherwise; `repair` then replaces each such use by the reaching definition. A continuation param fed by `S_k`'s call results gets one extra repair variable whose definition in `S_k` is the result.
+6. **Repair** runs after H3, unchanged except for those extra variables. Frames, frame layout, states, `mode.check`/`mode.set` and the unwinding exits do not change.
+7. **Invariant (H3's test):** after `resume.LowerContext` with `Loops` on, a function that was reducible stays reducible (`analysis.Loops(f).Irreducible` is false), and no state block's successor lies inside a loop.
+
+**H4 peepholes:** P5b-7, in `codegen/peephole.go`, behind `codegen.Options.Peephole`.
+
+**Measurement:** H's last task runs `npm run bench:wasbas -- --runs 3` and records the IDE-Run vs Release line of the five kernels in its commit message (not in the docs; K3 reports). No ratio is gated (P5-4).
+
+### 17.7 Part J contract
+
+- **Device.** `ui/js/wasbas/runtime/gfx-webgl.js` is a classic script, DOM-free at load time. `R.createWebGLDevice(canvas)` returns an object with the same 18 methods and semantics as `R.createCanvasDevice` (`gfx2d.js`), or null when `getContext('webgl2', {alpha: false, antialias: false, premultipliedAlpha: true, preserveDrawingBuffer: false})` fails. `R.createGfxDevice(canvas, mode)` with `mode` `'auto' | 'webgl2' | '2d'` returns `{device, kind, canvas}`; on fallback it replaces the canvas element with a fresh one (a canvas that has a WebGL context cannot give a 2D context).
+- **Drawing.** A persistent multisampled framebuffer (renderbuffer, the logical canvas size) is the back buffer. Sprites and images are batched per (texture, blend); alpha and camera are baked into the vertices, so they never split a batch. Shapes become triangles. Every non-sprite op after a sprite run flushes, so program order holds. Text uses a Canvas2D glyph texture cache keyed by (string, size, colour) through `OffscreenCanvas` or a detached canvas. `present()` resolves the back buffer to the canvas with `blitFramebuffer` (`NEAREST`). `clear` ignores alpha, blend and camera, as the 2D device does.
+- **Blend (premultiplied source):** source-over `ONE, ONE_MINUS_SRC_ALPHA`; lighter `ONE, ONE`; multiply `DST_COLOR, ONE_MINUS_SRC_ALPHA` (exact, because the back buffer is opaque).
+- **Images** are uploaded from the `Int32Array` mirrors (`upload`); the mirror stays the source of truth. `decodeImage` reuses the 2D helper.
+- **Context loss:** on `webglcontextrestored` the device rebuilds programs, buffers and textures from the mirrors; the screen is lost until the next draws. No mid-run device swap.
+- **Runner.** The device is created at the old `createCanvasDevice` call, before the pointer listeners are bound. The mode comes from a runner init option `gfx` (default `'auto'`) that a test can set without an inline script (CSP); J2 chooses the exact channel after reading `runner.js` and the page that starts it. The runner reports the chosen kind where a rod test can read it (for example a `data-gfx` attribute on the canvas). The QB screen does not change.
+- **Lists.** `gfx-webgl.js` joins the server script list after `gfx2d.js`, `RUNTIME_FILES` in `node-host.mjs`, and every export or bundle list that names `gfx2d.js` (J2 greps for it).
+- **Sprite harness** (out of repo, `C:/disposable/wasbas/p5b/gfx-bench/`): a page that loads the runtime files, runs `testdata/bench/sprites.bas` built for Release with the WebGL2 device, and prints the median frame time over 300 frames. The coordinator opens it in the built-in browser pane.
+
+### 17.8 Part K contract
+
+- **K1** (★): in `opt/strbuild.go`, a chain operand that is `rt_str_mid3(s, start, len)` becomes one builder call `rt_sb_add_slice(b, s, start, len)` (new in `rtlib/strbuild.go`) with the same checks in the same order and the same error numbers as `rt_str_mid3` followed by `rt_sb_add`. `Asc(Mid$(s, k, 1))` becomes `rt_str_code_at(s, k)` with the errors of the pair (5 for `k < 1`, and 5 from `Asc` on the empty result when `k > Len(s)`); K1 chooses whether this lives in lowering or in `strbuild`, and says why. Error lines and stmt operands do not change.
+- **K2:** `sievefn.bas` is the module sieve moved into a `Function`, with a JS reference with the same checksum; `bench.mjs` gains the kernel and its fill keys.
+- **K3:** the final §17 report:
+  - a fresh `node scripts/wasbas/bench.mjs --go --json C:/disposable/wasbas/p5b/bench-p5b.json --fill documentation/wasbas.md` on the final HEAD;
+  - `### Targets (spec §17)` gains rows for spec §17 "numeric kernels Release ≤ 1.0× JS" and "goal ≤ 0.8× for integer-heavy kernels", the sprite row (P5b-9), and refreshed compile numbers; rows b, c, d and d (goal) are re-judged; causes are written by hand after the fill (§10 rule);
+  - a new `### Evaluations (P5b)` subsection: SIMD128 and JS String Builtins (P5b-9), packed arrays, `sra`, the resume-loop fix and the WebGL2 device, each in two or three sentences;
+  - `### Not measured yet` keeps only what is still open, and export sizes (P9);
+  - the handbook chapter update and rebuild (P5b-9); `go test ./internal/wasbas/manual -count=1` must pass afterwards.
+
+### 17.9 Tests (P5-3, lean)
+
+| Task | Minimal tests it adds (and no more) |
+|---|---|
+| F1 | `registry_test.go` pins (names, `sra` row); `main_test.go`: `passes` prints 18 lines, `--passes bogus` exits 2 with the new text, `build --passes -packed,-resumeloops,-peephole` builds; `options_test.go`: `BuildWith` with all three `&false` builds |
+| F2 | one `ir` test (verifier accepts `Pack` on `HData`/I32 and rejects it elsewhere; printer form); one codegen test (`Dim a(3) As Byte` reads use `array.get_u`, `SByte` uses `array.get_s`, no plain `array.get` on a packed type); the three conformance programs of recon F §3.4 |
+| G1 | `sra_test.go`: (1) a local TYPE web disappears and the interpreter result is unchanged; (2) an escaping object (call, global, `data.set`) is left alone; (3) a diamond of two `struct.new` into one param becomes field params. Two conformance programs (recon G §4) |
+| H1 | `remat_test.go`: a constant used after a `Sleep` gets no frame slot |
+| H2 | `wrap_test.go`: in an IDE-Run L2 loop function the slow block jumps to a wrapper that jumps to the header, and the header's natural loop has no `call.host` |
+| H3 | `route_test.go`: the invariant of §17.6 item 7 on the bench programs and on two hand-written functions (nested loops with `Sleep 0` in the inner loop; a `For` loop that calls a suspending Sub); an irreducible QB `GOTO` function is left as before. Two conformance programs: `resume_loops_nested` (an outer-loop value used in the inner loop after a suspend; an error after a resume reports its line) and `resume_loops_qb` (QB `DEFINT` loops with `SLEEP 0` and `GOSUB`) |
+| H4 | `peephole_test.go`: a loop function has no `local.get x; local.set x` edge copy and no `i32` negation right before `if`/`br_if`; with `Peephole` off the old bytes come back |
+| J1 | Node fake-GL tests in `test-runner-unit.mjs`: 10,000 sprites of one texture and blend give one draw (or a few chunked draws); a `Rect` between two sprite runs flushes in program order; `SetAlpha`/`Camera` changes do not split a batch; `getContext('webgl2')` returning null gives the 2D device with `kind` `'2d'` |
+| J2 | one rod test with SwiftShader (`use-angle=swiftshader`, `enable-unsafe-swiftshader`, as in `ui/webgl_smoke_browser_test.go`): the P3 graphics smoke program once with `webgl2` and once with `2d`; each run reports its kind and passes the existing colour counts. It is skipped unless the existing browser-test switch is set |
+| K1 | `strbuild_test.go`: the strings kernel loop calls `rt_sb_add_slice` and no `rt_str_mid3`; one conformance program `opt_strbuild_slice` (a `Mid$` chain with start 0 raises 5 at its line; `Asc(Mid$(s, Len(s) + 1, 1))` raises 5 at its line) |
+| K2 | `TestBenchPrograms` covers the kernel; `npm run bench:wasbas -- --runs 1` checksums equal JS |
+| K3 | the fill check of §10; `go test ./internal/wasbas/manual -count=1` |
+
+**After each batch:** §11's after-batch commands. **After batches 9 and 10:** also `WASBAS_PASS_DIFF=1 go test ./internal/wasbas/conformance -run '(?i)(TestPassDifferential)' -count=1`.
+
+### 17.10 Batches
+
+| Batch | Tasks | Needs |
+|---|---|---|
+| 8 ★ | F1, F2 | main after the plan commit |
+| 9 ★ | G1 | batch 8 |
+| 10 ★ | H1, H2, H3, H4 (in this order) | batch 9 |
+| 11 | J1, J2 | batch 10 (order only) |
+| 12 ★ | K1, K2, K3 (in this order) | batch 11 (closes P5) |
+
+One combined review per ★ batch (reader-agent), and for batch 11 one security-agent pass over the runner change (CSP, script list).
+
+### 17.11 Brief changes for the P5b writers
+
+§15 applies with these changes:
+- The header is `# WasBas P5b — Part X: <name>`.
+- Inputs: this §17 first, then `C:/disposable/wasbas/p5b/recon/<x>.md` for your part, then the real code at the current `main`.
+- Plan files and waves:
+
+| Part | Plan file | Wave | Reads first |
+|---|---|---|---|
+| F | `2026-12-11-wasbas-p5b-f-packed.md` | 1 | §17 |
+| J | `2026-12-11-wasbas-p5b-j-webgl.md` | 1 | §17 |
+| K | `2026-12-11-wasbas-p5b-k-report.md` | 1 | §17 |
+| G | `2026-12-11-wasbas-p5b-g-sra.md` | 2 | F (F1's `opt/sra.go` stub, `opt.go` and `registry.go`) |
+| H | `2026-12-11-wasbas-p5b-h-resume-loops.md` | 2 | F (F1's `resume.Options.Loops`, `codegen.Options.Peephole`, F2's `select.go` edit) |
+
+- Nobody writes a `## Contract for later parts` section; §17 is the contract. F's plan must implement §17.1 P5b-1 to P5b-3 with exactly the names and strings given there.
+- K writes the report text with `[[MEASURED:…]]` tokens for every number and leaves the met/missed and cause cells to a Generate step (§10 rule).
