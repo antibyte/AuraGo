@@ -9,10 +9,11 @@
         stone: 0, stick: 1, driftwood: 2, coconut: 3, coconut_open: 4, palm_frond: 5,
         vine: 6, shell: 7, crab: 8, fish: 9, berries: 10, mushroom: 11
     });
-    // What the agent makes of the island (internal/beyond/robinson/craft.go): four things to carry and the rain catcher.
+    // What the agent makes of the island (internal/beyond/robinson/craft.go): five things to carry and the rain catcher.
     const CRAFTED = Object.freeze({
         torch: 0, poultice: 1, basket: 2, fish_cooked: 3, crab_cooked: 4, rain_catcher: 5
     });
+    const CAMP = Object.freeze({ fish_trap: 0, garden: 1, solar_still: 2, hammock: 3, fruit_ration: 4, fish_stew: 5 });
     // The things of the shipwreck and the bandage that is made of its cloth (internal/beyond/robinson/wreck.go).
     const SALVAGE = Object.freeze({
         axe: 0, cloth: 1, rope: 2, rum: 3, nails: 4, hammer: 5, plank: 6, bandage: 7
@@ -149,7 +150,7 @@
     }
 
     BY.art = {
-        BASE: BASE, OBJECT: OBJECT, CRAFTED: CRAFTED, SALVAGE: SALVAGE, WRECK: WRECK, BUILD: BUILD, DECO: DECO,
+        BASE: BASE, OBJECT: OBJECT, CRAFTED: CRAFTED, CAMP: CAMP, SALVAGE: SALVAGE, WRECK: WRECK, BUILD: BUILD, DECO: DECO,
         ACTION: ACTION, AGENT_ROW: AGENT_ROW,
         AGENT_COL: AGENT_COL, FIRE_FRAMES: FIRE_FRAMES, TERRAIN_FRAMES: TERRAIN_FRAMES, SPRAY_FRAMES: SPRAY_FRAMES, COAST_FRAMES: COAST_FRAMES,
         DEATH_FRAMES: DEATH_FRAMES, CORPSE_FRAMES: CORPSE_FRAMES, BLOOD_FRAMES: BLOOD_FRAMES, CORPSE: CORPSE,

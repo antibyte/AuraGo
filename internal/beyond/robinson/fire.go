@@ -121,7 +121,8 @@ func (w *World) destroyOn(x, y int) {
 			continue
 		}
 		switch s.Kind {
-		case StructureShelter, StructureWoodPile, StructureRainCatcher, StructureHut:
+		case StructureShelter, StructureWoodPile, StructureRainCatcher, StructureHut,
+			StructureFishTrap, StructureStill, StructureGarden, StructureHammock:
 			w.removeStructure(s)
 			w.env.removeStructure(s)
 			w.react(ReactionDestroyed)

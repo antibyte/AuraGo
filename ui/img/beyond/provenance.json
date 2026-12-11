@@ -89,6 +89,16 @@
    "codexThread": "01a25215-63e9-7183-892f-eb9067c881da"
   },
   {
+   "file": "camp.webp",
+   "sha256": "48bb285a59b3b20b21b98e6fc615207e0f93d2eee3fd08dad11d6e6502c82621",
+   "bytes": 85456,
+   "prompt": "A transparent 3 by 2 sprite sheet for an original tropical island castaway game. Landscape 1536 by 1024 PNG, exactly three equal square columns and two equal square rows, six isolated distinct icons. Classic hand-painted 2D game sprites seen from a slightly elevated 3/4 front view. Warm honey-colored bamboo and hardwood, saturated jungle greens, rich shadows, clean dark brown ink outlines, bold cel shading, sunny top left edge highlights. Clear silhouettes at small sizes. Top row from left to right: (1) A cylindrical woven bamboo fishing trap lying horizontally, funnel opening facing forward and tied with short rope to a red cork float; (2) a square raised tropical vegetable bed framed in four rough logs, dark soil and lush small green vegetable plants with orange roots peeking out; (3) a rustic solar water still made from a triangular pitched translucent blue cloth canopy on a bamboo frame, water dripping into a round brown bowl underneath. Bottom row from left to right: (4) a sagging woven green leaf hammock slung between two short forked wooden posts; (5) a single portable bundle of dried fruits, bright berries and white coconut slices in a folded fresh palm leaf tied with twine; (6) a generous rustic coconut bowl full of steaming golden fish stew, with visible fish pieces and sliced root vegetables. Center each whole icon within its own cell with a generous 15 percent margin on every side. Aligned row and column centers, wide completely empty transparent gaps, nothing touching between cells. No background, no environment, no ground or cast shadows, no decoration, no checkers, no border, no UI, no lettering or labels, no extra objects. True transparent alpha zero outside the six sprites.\n\nEdit: Remove the entire white background from this six sprite game art sheet. Export a transparent PNG cutout with a true alpha channel, fully transparent empty space with alpha 0 between and outside each sprite and opaque colored objects alpha 255. Preserve the existing six hand-painted island icons, order and layout three columns by two rows (fish trap, vegetable garden, solar water still, hammock, dried fruit pack, fish stew). Keep each object separated by completely transparent wide gutters across the entire sheet. Retain the distinct dark ink outlines and rich painted color. No floor, shadow, grid, paper or background pixels. Do not draw the transparency checkerboard. Landscape 1536 by 1024.",
+   "tool": "Codex ImageGen",
+   "source": "camp.png",
+   "sourceSha256": "be05fd63125c34313d267febf8cadc138c99c6e5a4553dcacdcecaad9bb56a1b",
+   "note": "Original generated art for AuraGo Beyond; not copied from any third-party game or asset pack."
+  },
+  {
    "file": "deco.webp",
    "sha256": "1d8fbdcb91add515c26d08016e1e545be5d4bb6dbe02b4fad20eb40597d60249",
    "bytes": 60892,
@@ -216,6 +226,16 @@
    "sourceSha256": "7e993d162452d13ec1cddccba7d0f4ba0f0fefdfff8d787f0f37b10e2e7e57ef",
    "note": "Original generated art for AuraGo Beyond; not copied from any third-party game or asset pack.",
    "codexThread": "01a24d3b-ae2d-7f52-a3a4-de3cd702d7da"
+  },
+  {
+   "file": "robinson-bg.webp",
+   "sha256": "439d8a1858b45ed59def0a8be17b3830991a5dbeb82e1ab660bea9ae8271087b",
+   "bytes": 231080,
+   "prompt": "Create an original panoramic 16:9 tropical island adventure illustration, landscape full bleed. High-end hand-painted 2D game key art for the start screen of a castaway simulation. A tiny sheltered island cove seen from a slightly elevated angle, a dazzling turquoise tidal lagoon with sunlit shallows, white foam drawing a sinuous curve along a golden sand beach on the right, a very inviting handmade thatched hut with basket and hammock below a group of tilted coconut palms and a tiny campfire with wisps of smoke on the right third. Beyond the shore a broken wooden sailboat wreck off a rocky point, faded blue mountainous volcanic islands, distant seabirds, bright lush billowing clouds against a clear warm sky. Late-afternoon golden sun angled from upper left lighting fronds, strong dark green tropical leaves framing the bottom left corner naturally. Left half mostly tranquil darker rich blue ocean, large clear negative space there for future overlay. Beautiful cinematic natural depth, luminous sky, deep teal shadows, vivid emerald vegetation, detailed textured painterly brush strokes, designed shapes, stylized realism. No people, no text, no UI, no logo, no written labels or borders.",
+   "tool": "Codex ImageGen",
+   "source": "robinson-bg.png",
+   "sourceSha256": "aaaf269bdc8ba8cbb003464eef2d3ec18edd8c588224849095606676f2bca90f",
+   "note": "Original generated art for AuraGo Beyond; not copied from any third-party game or asset pack."
   }
  ]
 }

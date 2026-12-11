@@ -67,12 +67,14 @@ func (c Clock) slot() int { return c.absolute() / WeatherSlotMinutes }
 
 // Tide returns the current tidal state of the island's coast (low, mid or high).
 // It follows a deterministic 12-hour sine cycle with an island-specific phase offset.
-func (w *World) Tide() string {
+func (w *World) Tide() string { return w.tideAt(w.Clock) }
+
+func (w *World) tideAt(clock Clock) string {
 	offset := 0.0
 	if w.DerivedSeed != 0 {
 		offset = lattice(w.DerivedSeed^tideSeed, 0, 0) * 2 * math.Pi
 	}
-	v := math.Sin(2*math.Pi*float64(w.Clock.absolute()-StartHour*60)/float64(TidePeriodMinutes) + offset)
+	v := math.Sin(2*math.Pi*float64(clock.absolute()-StartHour*60)/float64(TidePeriodMinutes) + offset)
 	switch {
 	case v < -0.5:
 		return TideLow

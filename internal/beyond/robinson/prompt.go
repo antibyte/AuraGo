@@ -1,6 +1,7 @@
 package robinson
 
 import (
+	"encoding/json"
 	"fmt"
 	"strconv"
 	"strings"
@@ -118,8 +119,67 @@ func buildSystem(in PromptInput) string {
 	}
 	b.WriteString(". Cooked food is never poisonous and never makes you sick. Use a poultice (use with its object_id) to end poison and sickness and to heal. A basket in your hand lets you carry one object more; a torch warms you by ")
 	fmt.Fprintf(&b, "%d degrees and lets you see %d tiles further.\n", TorchWarmth, TorchSight)
+	b.WriteString("- Use carry_to to stage materials on one tile, then stand there and craft from fresh items within reach. Use only one recipe at a time. A wood pile can be lit, a cairn shields a fire. Build new camp equipment on a free land tile.\n")
+	b.WriteString("- Set a fish_trap in shallows or on sand directly beside them (4 hours, twice as fast at high tide, stops at low tide). Plant a garden on grass or jungle (12 hours, rain doubles growth, heat pauses it). Use forage on the ready tile for fish or a root, even during forage cooldown. Each refills after harvest.\n")
+	b.WriteString("- A solar_still supplies one drink or shell refill after four clear daylight hours (07-18, twice as fast in heat). Rest on a hammock for 8 extra energy/hour. Fruit rations (+42 hunger, +8 thirst) keep for a week in mild weather. Roast berries first to remove possible poison. Fish stew restores 75 hunger and 25 thirst.\n")
 	b.WriteString("- Plan ahead: water first, then food, then fire and shelter before a cold night.\n")
 	return b.String()
+}
+
+// Give the model executable combinations and at most three near misses.
+// Keep the order stable, including when several ingredients would fit.
+func writeCraftOptions(b *strings.Builder, w *World, known []*Object) {
+	shop := w.workshop()
+	var ready, plans []string
+	for _, r := range recipes {
+		if ids := shop.Ready[r.Name]; len(ids) != 0 {
+			encoded, _ := json.Marshal(ids)
+			ready = append(ready, fmt.Sprintf("%s object_ids=%s", r.Name, encoded))
+			continue
+		}
+		if len(plans) == 3 {
+			continue
+		}
+		var missing string
+		var count, total int
+		for typ, need := range r.Needs {
+			total += need
+			if need > shop.Stock[typ] {
+				count += need - shop.Stock[typ]
+				missing = typ
+			}
+		}
+		if count == 0 {
+			plans = append(plans, r.Name+" blocked: "+shop.Blocked[r.Name])
+		} else if count == 1 && total > 1 && shop.Blocked[r.Name] == "" {
+			plans = append(plans, r.Name+" needs one more "+missing+carryHint(w, known, missing))
+		}
+	}
+	if len(ready) > 0 {
+		fmt.Fprintf(b, "Ready to craft: %s\n", strings.Join(ready, "; "))
+	}
+	if len(plans) > 0 {
+		fmt.Fprintf(b, "Nearby recipes: %s\n", strings.Join(plans, "; "))
+	}
+}
+
+// Only suggest a round trip for an ingredient the agent already knows about.
+func carryHint(w *World, known []*Object, typ string) string {
+	if len(w.hand()) >= w.carryLimit() {
+		return ""
+	}
+	for _, o := range known {
+		if o.Type != typ || o.Carried || o.Spoiled || w.inReach(o.X, o.Y) || w.hasOnTop(o.ID) || liveCrab(o) {
+			continue
+		}
+		if w.burning(o.X, o.Y) || w.sharksSeen && w.sharkWater(o.X, o.Y) {
+			continue
+		}
+		if _, _, ok := w.Path(w.agentPoint(), Point{X: o.X, Y: o.Y}); ok {
+			return fmt.Sprintf(" (carry_to object_id=%d x=%d y=%d)", o.ID, w.Agent.X, w.Agent.Y)
+		}
+	}
+	return ""
 }
 
 func renderUser(in PromptInput, log []Entry, objects int) string {
@@ -202,6 +262,7 @@ func renderUser(in PromptInput, log []Entry, objects int) string {
 		fmt.Fprintf(&b, " %d %s", o.ID, o.Type)
 	}
 	b.WriteString("\n")
+	writeCraftOptions(&b, w, known)
 	structures := 0
 	for _, s := range w.Structures {
 		if !s.Removed {
@@ -220,6 +281,15 @@ func renderUser(in PromptInput, log []Entry, objects int) string {
 					state = fmt.Sprintf(" (burning, %d minutes of fuel)", s.Fuel)
 				} else {
 					state = " (burned out)"
+				}
+			}
+			if s.Goal > 0 {
+				state = fmt.Sprintf(" (%d%%)", s.Progress*100/s.Goal)
+				if s.Progress == s.Goal {
+					state = " (ready, forage here)"
+					if s.Kind == StructureStill {
+						state = " (ready, drink here)"
+					}
 				}
 			}
 			if s.Kind == StructureRainCatcher {

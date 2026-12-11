@@ -30,6 +30,8 @@
         if (!core.isObj(f) || typeof f.kind !== 'string') return '';
         const n = Number(f.n) || 0;
         switch (f.kind) {
+            case 'ready':
+                return T.t('desktop.beyond_camp_ready', { name: T.pick('desktop.beyond_build_', f.type) });
             case 'weather':
                 return T.t('desktop.beyond_fact_weather', { weather: T.pick('desktop.beyond_weather_', f.type), wind: n });
             case 'phase':
@@ -127,6 +129,10 @@
             box.dataset.vital = name;
             const label = el('span', 'by-vital-label', T.t('desktop.beyond_robinson_' + name));
             const bar = el('span', 'by-vital-bar');
+            bar.setAttribute('role', 'meter');
+            bar.setAttribute('aria-label', label.textContent);
+            bar.setAttribute('aria-valuemin', '0');
+            bar.setAttribute('aria-valuemax', '100');
             const fill = el('i', 'by-vital-fill');
             bar.appendChild(fill);
             const value = el('span', 'by-vital-value');
@@ -190,6 +196,7 @@
             ['hunger', 'thirst', 'energy', 'health'].forEach(function (name) {
                 const value = core.clamp(Math.round(v[name] || 0), 0, 100);
                 bars[name].fill.style.width = value + '%';
+                bars[name].fill.parentNode.setAttribute('aria-valuenow', String(value));
                 bars[name].value.textContent = String(value);
                 bars[name].fill.parentNode.parentNode.classList.toggle('is-low', value <= 25);
             });
@@ -212,18 +219,170 @@
     }
 
     // ---- sidebar --------------------------------------------------------------
-    function createLog(session) {
+    function createWorkshop(T, focusTile) {
+        const panel = el('div', 'by-workshop');
+        panel.hidden = true;
+        const stations = el('div', 'by-stations');
+        const list = el('ul', 'by-recipes');
+        const icons = new Map();
+        panel.append(stations, el('p', 'by-shop-hint', T.t('desktop.beyond_shop_stock')), list);
+        let last = null;
+
+        function ingredient(name, count, needed) {
+            const chip = el('span', 'by-material', name + ' ' + count + '/' + needed);
+            chip.classList.toggle('is-enough', count >= needed);
+            return chip;
+        }
+
+        function recipeIcon(name) {
+            if (icons.has(name)) return icons.get(name);
+            const icon = el('canvas', 'by-recipe-icon');
+            icon.width = icon.height = 96;
+            icon.setAttribute('aria-hidden', 'true');
+            const art = BY.art;
+            const sprite = BY.robinsonRender.itemSprite(name === 'cairn' ? 'stone' : name);
+            if (sprite) art.load().then(function () {
+                art.drawSpriteCentered(icon.getContext('2d'), sprite.id, sprite.frame, 48, 48, 96, 0);
+            });
+            icons.set(name, icon);
+            return icon;
+        }
+
+        function update(world) {
+            if (!world) {
+                last = null;
+                return;
+            }
+            if (panel.hidden || last === world.workshop) return;
+            const top = last ? panel.scrollTop : 0;
+            last = world.workshop;
+            const stock = last.stock || {};
+            const ready = last.ready || {};
+            const blocked = last.blocked || {};
+            const focused = stations.contains(root.document.activeElement) ? root.document.activeElement.dataset.station : '';
+            core.clear(stations);
+            world.structures.forEach(function (s) {
+                if (!s.goal && s.kind !== 'rain_catcher') return;
+                const ratio = s.goal ? (Number(s.progress) || 0) / s.goal : (Number(s.water) || 0) / 30;
+                const label = T.pick('desktop.beyond_build_', s.kind);
+                const title = ratio >= 1 ? T.t('desktop.beyond_camp_ready', { name: label }) : label;
+                const row = el('button', 'by-station');
+                row.type = 'button';
+                row.dataset.station = String(s.id);
+                row.classList.toggle('is-ready', ratio >= 1);
+                row.append(el('span', '', title + ' · ' + s.x + ', ' + s.y), el('strong', '', Math.floor(100 * ratio) + '%'));
+                row.style.setProperty('--by-production', 100 * ratio + '%');
+                row.addEventListener('click', function () { focusTile(s.x, s.y); });
+                stations.appendChild(row);
+                if (row.dataset.station === focused) row.focus({ preventScroll: true });
+            });
+            const ranked = world.recipes.map(function (recipe) {
+                const names = Object.keys(recipe.needs);
+                const missing = names.reduce(function (sum, key) {
+                    return sum + Math.max(0, recipe.needs[key] - (stock[key] || 0));
+                }, 0);
+                return { recipe: recipe, missing: missing + (blocked[recipe.name] ? 1 : 0) };
+            });
+            ranked.sort(function (a, b) { return a.missing - b.missing; });
+            core.clear(list);
+            ranked.forEach(function (entry) {
+                const r = entry.recipe;
+                const item = el('li', 'by-recipe');
+                item.dataset.recipe = r.name;
+                const title = T.pick(r.structure ? 'desktop.beyond_build_' : 'desktop.beyond_obj_', r.name);
+                const head = el('div', 'by-recipe-head');
+                head.append(el('strong', '', title), el('span', '', T.t('desktop.beyond_robinson_minutes', { minutes: r.minutes })));
+                if (ready[r.name]) {
+                    item.classList.add('is-ready');
+                    head.prepend(el('span', 'by-can-make', '✓'));
+                    head.setAttribute('aria-label', T.t('desktop.beyond_camp_ready', { name: title }));
+                }
+                const parts = el('div', 'by-materials');
+                Object.keys(r.needs).forEach(function (key) {
+                    parts.appendChild(ingredient(T.pick('desktop.beyond_obj_', key), stock[key] || 0, r.needs[key]));
+                });
+                const info = el('div', 'by-recipe-info');
+                info.append(head, parts);
+                const nutrition = [];
+                if (r.hunger) nutrition.push(T.t('desktop.beyond_robinson_hunger') + ' +' + r.hunger);
+                if (r.thirst) nutrition.push(T.t('desktop.beyond_robinson_thirst') + ' +' + r.thirst);
+                const benefit = nutrition.join(' · ') || T.pick('desktop.beyond_shop_', r.name);
+                if (benefit) info.appendChild(el('span', 'by-benefit', benefit));
+                const problem = blocked[r.name];
+                let hint = '';
+                if (problem === 'no_fire') hint = T.t('desktop.beyond_err_fire');
+                if (problem === 'no_tool') hint = T.t('desktop.beyond_robinson_hand') + ' · ' + T.pick('desktop.beyond_obj_', r.tool);
+                if (problem === 'bad_target') hint = T.t('desktop.beyond_shop_occupied');
+                if (problem === 'bad_terrain') {
+                    hint = T.t('desktop.beyond_shop_land');
+                    if (r.name === 'fish_trap') hint = T.t('desktop.beyond_shop_coast');
+                    if (r.name === 'garden') hint = T.t('desktop.beyond_terrain_grass') + ' / ' + T.t('desktop.beyond_terrain_jungle');
+                }
+                if (hint) info.appendChild(el('span', 'by-recipe-hint', hint));
+                item.append(recipeIcon(r.name), info);
+                list.appendChild(item);
+            });
+            panel.scrollTop = top;
+        }
+        return { panel: panel, update: update };
+    }
+
+    function createLog(session, focusTile) {
         const T = session.T;
         const node = el('aside', 'by-side');
 
-        // The diary: only the thoughts of the agent, above the log.
         const journalBox = el('section', 'by-side-box by-side-journal');
-        journalBox.appendChild(el('h2', 'by-side-title', T.t('desktop.beyond_robinson_journal')));
+        const tabs = el('div', 'by-side-tabs');
+        const diary = el('button', 'by-side-title', T.t('desktop.beyond_robinson_journal'));
+        const craft = el('button', 'by-shop-tab', T.t('desktop.beyond_shop'));
+        diary.type = craft.type = 'button';
+        const count = el('span', 'by-shop-count');
+        craft.appendChild(count);
+        tabs.append(diary, craft);
+        journalBox.appendChild(tabs);
+        const intro = el('div', 'by-intro');
+        const portrait = el('canvas', 'by-castaway');
+        portrait.width = portrait.height = 192;
+        portrait.setAttribute('aria-hidden', 'true');
+        BY.art.load().then(function () {
+            BY.art.drawSpriteCentered(portrait.getContext('2d'), 'agent', BY.art.agentFrame('down', 0), 96, 96, 175, 0);
+        });
+        intro.append(portrait, el('p', '', T.t('desktop.beyond_shop_intro')));
+        journalBox.appendChild(intro);
+        const workshop = createWorkshop(T, focusTile);
+        let current = null;
         const journal = el('ul', 'by-journal');
         const journalEmpty = el('p', 'by-hint', T.t('desktop.beyond_robinson_empty_journal'));
         journalBox.appendChild(journalEmpty);
         journalBox.appendChild(journal);
+        journalBox.appendChild(workshop.panel);
         node.appendChild(journalBox);
+
+        function showWorkshop(open) {
+            diary.setAttribute('aria-pressed', String(!open));
+            craft.setAttribute('aria-pressed', String(open));
+            workshop.panel.hidden = !open;
+            journal.hidden = open;
+            journalEmpty.hidden = !current || open || !!journal.childNodes.length;
+            if (open) workshop.update(current);
+            else journal.scrollTop = journal.scrollHeight;
+        }
+        diary.addEventListener('click', function () { showWorkshop(false); });
+        craft.addEventListener('click', function () { showWorkshop(true); });
+        function update(world) {
+            if (!current && world) journalEmpty.hidden = !!journal.childNodes.length;
+            current = world;
+            intro.hidden = !!world;
+            craft.hidden = !world || !world.recipes.length;
+            if (craft.hidden) {
+                workshop.update(null);
+                showWorkshop(false);
+                return;
+            }
+            count.textContent = String(Object.keys(world.workshop.ready || {}).length);
+            workshop.update(world);
+        }
+        update(null);
 
         const logBox = el('section', 'by-side-box by-side-log');
         const list = el('ul', 'by-log');
@@ -276,20 +435,21 @@
         let pending = null;
 
         // The diary keeps the last entries only.
-        function trimJournal() {
+        function trimJournal(follow) {
             while (journal.childNodes.length > MAX_JOURNAL_ITEMS) journal.removeChild(journal.firstChild);
-            journal.scrollTop = journal.scrollHeight;
+            if (follow) journal.scrollTop = journal.scrollHeight;
         }
 
         function addEvent(ev) {
             const data = core.isObj(ev.data) ? ev.data : {};
+            const follow = journal.scrollHeight - journal.scrollTop - journal.clientHeight < 28;
             if (ev.type === 'thought') {
                 // A thought belongs to the diary, not to the log of the actions.
                 const item = el('li', 'by-journal-item');
                 item.appendChild(el('p', 'by-journal-text', core.plain(data.text)));
                 journal.appendChild(item);
                 journalEmpty.hidden = true;
-                trimJournal();
+                trimJournal(follow);
                 // The action of the same step joins this entry.
                 pending = item;
                 return;
@@ -300,12 +460,18 @@
                 const text = actionText(T, data);
                 if (text) {
                     const item = pending || el('li', 'by-journal-item');
+                    const clock = data.world && data.world.clock;
+                    if (clock) item.prepend(el('span', 'by-journal-time', core.clock(clock.minutes)));
                     item.appendChild(el('p', 'by-journal-action', text));
+                    if (data.tool === 'craft') item.classList.add('is-craft');
+                    core.asArray(data.facts).forEach(function (fact) {
+                        if (fact && fact.kind === 'ready') item.appendChild(el('p', 'by-journal-ready', factText(T, fact)));
+                    });
                     if (!pending) {
                         journal.appendChild(item);
                         journalEmpty.hidden = true;
-                        trimJournal();
                     }
+                    trimJournal(follow);
                 }
             }
             pending = null;
@@ -345,7 +511,7 @@
             core.clear(journal);
             pending = null;
             empty.hidden = false;
-            journalEmpty.hidden = false;
+            journalEmpty.hidden = !workshop.panel.hidden;
             core.asArray(events).forEach(addEvent);
         }
 
@@ -372,7 +538,7 @@
             });
         }
 
-        return { node: node, addEvent: addEvent, rebuild: rebuild, setTools: setTools, setPlaces: setPlaces };
+        return { node: node, update: update, addEvent: addEvent, rebuild: rebuild, setTools: setTools, setPlaces: setPlaces };
     }
 
     BY.robinsonLog = { createHud: createHud, createLog: createLog, errorText: errorText, factText: factText };

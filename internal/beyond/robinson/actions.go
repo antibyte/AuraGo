@@ -76,6 +76,7 @@ const (
 	FactLost         = "lost"
 	FactDug          = "dug"
 	FactForaged      = "foraged"
+	FactReady        = "ready"
 	FactFound        = "found"
 	FactFueled       = "fueled"
 	FactRepaired     = "repaired"
@@ -129,15 +130,15 @@ const (
 
 // Limits and fixed values of the tools.
 const (
-	ThrowRange     = 6
-	RestMinMinutes = 30
-	RestMaxMinutes = 480
-	WaitMinMinutes = 10
-	WaitMaxMinutes = 120
-	LookMinRadius  = 1
-	LookMaxRadius  = 12
-	MaxLookFacts   = 40
-	MaxErrorsInRow = 3
+	ThrowRange            = 6
+	RestMinMinutes        = 30
+	RestMaxMinutes        = 480
+	WaitMinMinutes        = 10
+	WaitMaxMinutes        = 120
+	LookMinRadius         = 1
+	LookMaxRadius         = 12
+	MaxLookFacts          = 40
+	MaxErrorsInRow        = 3
 	DigMinutes            = 20
 	DigEnergyCost         = 8
 	DigWaterThirst        = 30
@@ -146,10 +147,10 @@ const (
 	ForageCooldownMinutes = 12 * 60
 	forageSeed            = 0x464F52414745
 	SpringThirst          = 60
-	ShelterFronds  = 3
-	ShelterSticks  = 2
-	StackSize      = 3
-	MaxStackHeight = 6
+	ShelterFronds         = 3
+	ShelterSticks         = 2
+	StackSize             = 3
+	MaxStackHeight        = 6
 	// MaxCraftObjects is the most objects one "craft" call may name; the longest recipe needs six.
 	MaxCraftObjects = 6
 	// BasketBonus is how many more objects the agent carries with a basket in the hand.
@@ -276,6 +277,7 @@ type Effect struct {
 // are only there when a palm burned or a structure burned down. Dug lists the tiles the agent dug
 // in this step, so that a client can draw the holes.
 type WorldDelta struct {
+	Workshop          Workshop    `json:"workshop"`
 	Agent             Agent       `json:"agent"`
 	Clock             Clock       `json:"clock"`
 	Weather           Weather     `json:"weather"`
@@ -406,6 +408,7 @@ func (c *changes) touchDug(p Point) {
 
 func (c *changes) delta(w *World) WorldDelta {
 	d := WorldDelta{
+		Workshop:   w.workshop(),
 		Agent:      w.Agent,
 		Clock:      w.Clock,
 		Weather:    w.Weather(),
@@ -500,7 +503,7 @@ func RejectCall(w *World) Result {
 	w.ErrorsInRow++
 	w.syncHand()
 	w.refreshTemperature()
-	return Result{Error: ErrBadArgs, Facts: []Fact{}, FX: []Effect{}, World: WorldDelta{Agent: w.Agent, Clock: w.Clock, Weather: w.Weather(), Phase: w.Clock.DayPhase(), Tide: w.Tide(), Fires: w.fires(), WaterHoles: w.waterHolePoints()}}
+	return Result{Error: ErrBadArgs, Facts: []Fact{}, FX: []Effect{}, World: WorldDelta{Workshop: w.workshop(), Agent: w.Agent, Clock: w.Clock, Weather: w.Weather(), Phase: w.Clock.DayPhase(), Tide: w.Tide(), Fires: w.fires(), WaterHoles: w.waterHolePoints()}}
 }
 
 func dispatchTool(w *World, call Call, cs *changes) Result {
@@ -1147,10 +1150,7 @@ func useTorch(w *World, torch *Object, target *int, cs *changes) Result {
 func fillShellWater(w *World, shell *Object, cs *changes) Result {
 	switch {
 	case w.springInReach():
-	case w.rainCatcherInReach() != nil:
-		s := w.rainCatcherInReach()
-		s.Water = 0
-		cs.touchStructure(s)
+	case w.collectStoredWater(cs) != nil:
 	case w.waterHoleInReach() != nil:
 		p := w.waterHoleInReach()
 		w.holeWater[w.idx(p.X, p.Y)] = 0
@@ -1619,6 +1619,9 @@ func forage(w *World, call Call, cs *changes) Result {
 	default:
 		return fail(ErrBadTerrain)
 	}
+	if yield := w.harvest(p, cs); yield != "" {
+		return finishForage(w, cs, p, yield)
+	}
 	if w.foraged == nil {
 		w.foraged = make(map[int]int)
 	}
@@ -1686,6 +1689,11 @@ func forage(w *World, call Call, cs *changes) Result {
 			foundType = TypeStone
 		}
 	}
+	return finishForage(w, cs, p, foundType)
+}
+
+func finishForage(w *World, cs *changes, p Point, foundType string) Result {
+	t := w.At(p.X, p.Y)
 	facts := []Fact{at(Fact{Kind: FactForaged, Type: t.String()}, p)}
 	if foundType != "" {
 		o := w.addObject(foundType, p.X, p.Y)
@@ -1833,14 +1841,11 @@ func drink(w *World, call Call, cs *changes) Result {
 		facts := []Fact{{Kind: FactDrank, Type: "spring", N: SpringThirst}}
 		return okResult(DrinkMinutes, facts, []Effect{{Kind: FXDrink, Type: "spring"}})
 	}
-	// A rain catcher within reach holds the rain it collected; drinking empties it.
-	if s := w.rainCatcherInReach(); s != nil {
-		s.Water = 0
-		cs.touchStructure(s)
+	if s := w.collectStoredWater(cs); s != nil {
 		v.Thirst = clampVital(v.Thirst + RainCatcherThirst)
 		w.advance(DrinkMinutes, false)
-		facts := []Fact{{Kind: FactDrank, Object: s.ID, Type: StructureRainCatcher, N: RainCatcherThirst}}
-		return okResult(DrinkMinutes, facts, []Effect{{Kind: FXDrink, Object: s.ID, Type: StructureRainCatcher}})
+		facts := []Fact{{Kind: FactDrank, Object: s.ID, Type: s.Kind, N: RainCatcherThirst}}
+		return okResult(DrinkMinutes, facts, []Effect{{Kind: FXDrink, Object: s.ID, Type: s.Kind}})
 	}
 	// A dug hole with collected rainwater.
 	if p := w.waterHoleInReach(); p != nil {
@@ -1901,13 +1906,16 @@ func (w *World) waterHoleInReach() *Point {
 	return nil
 }
 
-// rainCatcherInReach returns a rain catcher with water that stands on the agent's tile or next to it.
-func (w *World) rainCatcherInReach() *Structure {
+// Drinking and filling a shell draw from the same single-serving store.
+func (w *World) collectStoredWater(cs *changes) *Structure {
 	for _, s := range w.Structures {
-		if s.Removed || s.Kind != StructureRainCatcher || s.Water < RainCatcherMinutes {
+		if s.Removed || !w.inReach(s.X, s.Y) {
 			continue
 		}
-		if w.inReach(s.X, s.Y) {
+		if (s.Kind == StructureRainCatcher && s.Water >= RainCatcherMinutes) ||
+			(s.Kind == StructureStill && s.Goal > 0 && s.Progress >= s.Goal) {
+			s.Water, s.Progress = 0, 0
+			cs.touchStructure(s)
 			return s
 		}
 	}

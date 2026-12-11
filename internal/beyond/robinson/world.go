@@ -50,15 +50,15 @@ var SmoothingPasses = 4
 
 // Hourly rates of the vitals.
 const (
-	hungerPerHour    = 4
-	thirstPerHour    = 6
-	energyPerHour    = 5
-	restPerHour           = 12
-	shelterRestBonus      = 6
-	reinforcedRestBonus   = 8
-	hutRestBonus          = 10
-	healthStarve          = 3
-	healthRecover    = 1
+	hungerPerHour       = 4
+	thirstPerHour       = 6
+	energyPerHour       = 5
+	restPerHour         = 12
+	shelterRestBonus    = 6
+	reinforcedRestBonus = 8
+	hutRestBonus        = 10
+	healthStarve        = 3
+	healthRecover       = 1
 	// advanceChunkMinutes is the step the world takes when time passes: short enough that the
 	// weather and the temperature are evaluated several times per hour.
 	advanceChunkMinutes = 10
@@ -927,6 +927,9 @@ func (w *World) advanceChunk(minutes int, resting bool) {
 			gain *= 0.5
 			w.react(ReactionBadRest)
 		}
+		if w.inHammock() {
+			gain += 8
+		}
 		v.Energy = clampVital(v.Energy + gain*hours)
 	} else {
 		v.Energy = clampVital(v.Energy - energyPerHour*hours)
@@ -1057,6 +1060,8 @@ func (w *World) fires() []Fire {
 
 // Snapshot is the complete state a client starts from after a resync.
 type Snapshot struct {
+	Recipes    []recipe    `json:"recipes"`
+	Workshop   Workshop    `json:"workshop"`
 	Seed       uint64      `json:"seed"`
 	Width      int         `json:"width"`
 	Height     int         `json:"height"`
@@ -1083,6 +1088,7 @@ func (w *World) Snapshot() Snapshot {
 	w.syncHand()
 	w.refreshTemperature()
 	snap := Snapshot{
+		Recipes: recipeList(), Workshop: w.workshop(),
 		Seed: w.Seed, Width: Width, Height: Height,
 		Tiles:  make([]uint8, len(w.Tiles)),
 		Palms:  append([]Point(nil), w.Palms...),

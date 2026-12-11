@@ -108,16 +108,16 @@ and Portuguese. The text remains available in every interface language.
    conditions of the agent, what it carries and the steps of the run with the
    button that fills them up. A thought bubble over the figure shows the latest
    thought of the agent for five seconds.
-4. With the first step of the agent the map jumps to the closest zoom (4×) and
-   keeps him in the middle as long as a zoom level is active. The mouse wheel
-   zooms the island between 1× and 4×, a drag moves it, and a double click
-   brings the whole island back. Hovering over a thing on the map names it:
-   objects, structures, decoration, the sharks of the wreck and the figure.
-5. The sidebar holds the diary (the thoughts of the agent and what it did, in plain
-   text), the log (action, result and what the island did to the agent), the tool
-   list and the map legend with the places of the island. The log, the tool list
-   and the legend are folded; their titles open them.
-6. **Tempo** (1×, 2×, 4×) sets the animation speed; **Stopp** ends the run.
+4. The first step centres the camera on the castaway at 4×. Use the wheel or
+   the − and + buttons to zoom. Drag to pan. Double-click or press the zoom
+   value to see the whole island. The target button finds the castaway again.
+   At close range the camera follows the next move. Hover to identify a sprite.
+5. **Tagebuch** pairs thoughts with timed actions and harvest alerts. **Werkstatt**
+   shows how many recipes the agent can make here, each ingredient count, cooking
+   and building requirements, food values and production progress. Select a camp
+   station to centre the camera on it. The agent chooses what to make. The log,
+   tools and legend expand below these tabs.
+6. **Tempo** (1×, 2×, 4×) sets the animation speed. **Stopp** ends the run.
 
 The steps of the run are counted in the HUD. A run that has used them up ends
 with the reason "limit" and keeps its island: the button that fills the steps
@@ -168,13 +168,13 @@ fails, the run ends with the token-limit message.
 | `throw` | `object_id`, `x`, `y` | Throws up to six tiles; a hit palm drops a coconut, a hit crab is stunned, deep water loses the object | 2 min |
 | `stack` | `object_id`, `target_id` | Puts any object on any other within reach: a stone on a frond, a frond on a stone, a tool on a plank. Three sticks or driftwood become a wood pile, three stones a cairn; a pile of mixed things stays a pile | 3 min |
 | `dig` | `x`, `y` | Digs with the shovel: root, water or nothing; the hole stays visible on the map, acts as a firebreak and collects rainwater | 20 min, energy −8 |
-| `forage` | `x`, `y` (optional) | Searches your tile or a neighbour for biome resources (12h cooldown per tile); widens sight on mountains | 15 min, energy −5 |
+| `forage` | `x`, `y` (optional) | Harvests a ready trap or garden on the current or a neighbouring tile. Otherwise searches the biome (12-hour cooldown per tile) and widens sight on mountains | 15 min, energy −5 |
 | `light_fire` | `target_id` | Lights a wood pile with the lighter | 5 min |
 | `extinguish` | `x`, `y` | Beats out the fire on a tile within reach; a palm frond in the hand or within reach makes it faster | 15 min, 5 min with a frond |
 | `craft` | `object_ids` | Combines the named objects into one new thing (see below) | 5–30 min |
-| `eat` | `object_id` | Eats an open coconut, crab, fish, berries, mushroom or root | 5 min |
-| `drink` | `object_id` (optional) | Drinks at the spring, from a rain catcher that holds water, from an open coconut or from the rum of the wreck | 5 min |
-| `rest` | `minutes` | Sleeps 30–480 minutes; a shelter restores more | — |
+| `eat` | `object_id` | Eats food in reach, including cooked dishes and packed rations | 5 min |
+| `drink` | `object_id` (optional) | Drinks from a spring, full catcher or still, rainwater hole, filled shell, open coconut or rum bottle | 5 min |
+| `rest` | `minutes` | Sleeps 30–480 minutes. A nearby shelter and a hammock on the sleeping tile improve recovery | — |
 | `wait` | `minutes` | Waits 10–120 minutes | — |
 
 The lighter and the shovel are always with the agent and cannot be dropped.
@@ -285,10 +285,12 @@ the same way.
 
 ### Crafting
 
-The agent can combine what it carries or what lies within reach into something new. A
-`craft` call names the objects in `object_ids`; the first recipe whose ingredients they
-match wins, and a combination that fits no recipe answers `no_recipe` without costing
-time. The ingredients are used up either way.
+The agent receives the exact `object_ids` for each available recipe. For a recipe
+one item short it can also get a `carry_to` suggestion to fetch a known ingredient
+and bring it back to the work site. It can stage materials on the ground over several
+trips. The `craft` action checks the full combination, reach, freshness, tools, fire
+and site before consuming ingredients. A failed attempt uses a step and leaves the
+clock and materials intact.
 
 | Recipe | Ingredients | Makes | Time |
 | --- | --- | --- | --- |
@@ -302,13 +304,33 @@ time. The ingredients are used up either way.
 | Plank | driftwood | A board sawn from the driftwood of the beach | 15 min |
 | Rope | 3 vines | A rope twisted from the vines of the jungle | 15 min |
 | Hut | 3 planks + 2 nails + a rope, with the hammer in the hand | A structure on the agent's tile: four posts and a roof of planks | 30 min |
+| Wood pile | 3 sticks | A pile ready for the lighter | 10 min |
+| Cairn | 3 stones | A windbreak that shields a nearby campfire | 10 min |
+| Fish trap | 2 sticks + vine + palm frond | One fish per 4 effective hours | 20 min |
+| Garden | root + 2 sticks + palm frond | One root per 12 effective hours | 25 min |
+| Solar still | cloth + shell + 2 sticks | One drink (+45 thirst) or shell refill per 4 effective hours | 25 min |
+| Hammock | rope + 2 palm fronds + 2 sticks | Rest on its tile for 8 extra energy per hour | 20 min |
+| Fruit ration | berries + open coconut + palm frond | +42 hunger and +8 thirst, keeps for 7 days in mild weather | 15 min |
+| Fish stew | fish + root + open coconut at a burning campfire | +75 hunger and +25 thirst, keeps for 36 hours in mild weather | 15 min |
 
-Cooking needs a burning campfire within reach and answers `no_fire` without one; a crab
-must be stunned first. The hut needs the hammer in the hand and answers `no_tool` without
-it. The plank and the rope are made of what the island gives, so the hut can be built
-without the planks and the rope of the wreck; only the nails come from it. The prompt lists
-all recipes, and the window draws the new things
-from their own sprite sheet.
+Roast berries over a fire before packing a ration to remove any poison. Cooking
+fish, crab or stew requires a burning campfire within reach. Stun a crab first.
+The hammer stays in the agent's hand after building a hut.
+
+### Running a camp
+
+Build a wood pile, cairn, still or hammock on a free land tile. A garden needs grass
+or jungle. A trap needs shallow water or sand sharing an edge with shallow water.
+Fire can destroy the equipment. A cairn can help protect the camp.
+
+The trap works twice as fast at high tide and pauses at low tide. Rain and storms
+double garden growth. Heatwaves pause growth. The still runs in clear weather from
+07:00 until 18:00 and works twice as fast in a heatwave during those hours.
+
+Each station holds one yield and waits until collected. Use `forage` on a ready
+trap or garden to collect its food independently of the tile's usual cooldown.
+Drink near a full still or use a shell to take water away. The next cycle starts
+when the station empties. The diary announces a full station once per cycle.
 
 ### The shipwreck and the sharks
 
@@ -374,18 +396,12 @@ the limits of the server loop were measured before a campfire needed wind to spa
   jungle next to it, started none in 280 nights. Such a spot lay within two tiles of the
   agent's start on every island measured.
 - Rain puts a campfire out in two nights out of three and leaves the fuel. A torch is not
-  affected by rain; an island has four vines, so four torches.
-- Every island carries the same food: 558 hunger, which is 5.8 days at 4 hunger an hour,
-  and 5.3 to 5.6 days of the food that is not poisonous. Beyond that a palm drops a
-  coconut every time something hits it, and one coconut is 25 hunger for about five
-  steps: take a stone, throw it at the palm, walk to the coconut, open it with a stone or
-  a rock within reach, eat it.
-- A routine with a camp at the water costs about 20 steps a day, measured before the
-  wind rule. No scripted agent reached day 7, not even with 300 steps: the runs ended on
-  day 3 or 4, most of them by cold or hunger, so the step limit was not what ended them.
-  The default `robinson.max_steps` is 2000, about 100 days of that routine, and the
-  allowed range is 10 to 10000; the button in the HUD adds 500 steps to a run that used
-  them up. Whether a hundred days can be survived at all is not shown.
+  affected by rain. The agent can forage for more vines to craft torches.
+- Food availability changes as the agent forages, harvests its camp and gathers
+  coconuts. Heat speeds up spoilage. A trap or garden can keep producing over
+  several days if the agent returns to collect the harvest.
+- The default `robinson.max_steps` is 2000. The HUD can add 500 steps when the
+  agent runs out. The configured game-day limit and daily model budget also apply.
 
 ## Costs, limits and safety
 

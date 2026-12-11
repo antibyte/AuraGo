@@ -22,6 +22,8 @@ const (
 	TypePoultice   = "poultice"
 	TypeBasket     = "basket"
 	TypeFishCooked = "fish_cooked"
+	TypeRation     = "fruit_ration"
+	TypeStew       = "fish_stew"
 	TypeCrabCooked = "crab_cooked"
 	TypeBandage    = "bandage"
 	// What the agent finds in the shipwreck (internal/beyond/robinson/wreck.go).
@@ -42,6 +44,10 @@ const (
 	StructureCairn       = "cairn"
 	StructureRainCatcher = "rain_catcher"
 	StructureHut         = "hut"
+	StructureFishTrap    = "fish_trap"
+	StructureGarden      = "garden"
+	StructureStill       = "solar_still"
+	StructureHammock     = "hammock"
 	StructureWreck       = "wreck"
 )
 
@@ -95,6 +101,8 @@ var ObjectTypes = map[string]ObjectType{
 	TypeBasket:      {Name: TypeBasket},
 	// Cooked food is never poisonous and never makes the agent sick (internal/beyond/robinson/poison.go).
 	TypeFishCooked: {Name: TypeFishCooked, Hunger: 35},
+	TypeRation:     {Name: TypeRation, Hunger: 42, Thirst: 8},
+	TypeStew:       {Name: TypeStew, Hunger: 75, Thirst: 25},
 	TypeCrabCooked: {Name: TypeCrabCooked, Hunger: 30},
 	TypeBandage:    {Name: TypeBandage},
 	// The things of the shipwreck.
@@ -143,6 +151,9 @@ type Structure struct {
 	Rain int `json:"rain,omitempty"`
 	// Water counts the minutes of rain a rain catcher has collected; drinking empties it.
 	Water int `json:"water,omitempty"`
+	// Progress and Goal measure effective production minutes for one harvest.
+	Progress int `json:"progress,omitempty"`
+	Goal     int `json:"goal,omitempty"`
 	// Durability tracks storm wear for shelters and huts (0..100).
 	Durability int `json:"durability,omitempty"`
 	// Reinforced marks a shelter lashed with rope against heavy storms.
@@ -172,6 +183,12 @@ func (w *World) addObject(typ string, x, y int) *Object {
 
 func (w *World) addStructure(kind string, x, y int) *Structure {
 	s := &Structure{ID: w.nextID, Kind: kind, X: x, Y: y}
+	switch kind {
+	case StructureFishTrap, StructureStill:
+		s.Goal = 4 * 60
+	case StructureGarden:
+		s.Goal = 12 * 60
+	}
 	if kind == StructureShelter || kind == StructureHut {
 		s.Durability = 100
 	}

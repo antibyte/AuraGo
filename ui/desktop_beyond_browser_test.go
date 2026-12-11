@@ -606,6 +606,15 @@ func beyondBrowserRobinsonScript(t *testing.T, seed uint64, persona beyond.Perso
 	if err != nil {
 		t.Fatalf("robinson.Generate(%d): %v", seed, err)
 	}
+	// The second island opens on a working coastal camp, away from the agent's starting tile.
+	if seed == beyondBrowserSeedB {
+		world.Structures = append(world.Structures,
+			&robinson.Structure{ID: 900, Kind: robinson.StructureGarden, X: 8, Y: 12, Goal: 720, Progress: 360},
+			&robinson.Structure{ID: 901, Kind: robinson.StructureStill, X: 6, Y: 11, Goal: 240, Progress: 180},
+			&robinson.Structure{ID: 902, Kind: robinson.StructureFishTrap, X: 3, Y: 12, Goal: 240, Progress: 240},
+			&robinson.Structure{ID: 903, Kind: robinson.StructureHammock, X: 6, Y: 14},
+		)
+	}
 	s := &beyondBrowserScript{seed: world.Seed, persona: persona, world: world}
 	steps := 0
 	state := func() map[string]any {
@@ -1943,6 +1952,28 @@ func TestDesktopBeyondBrowser(t *testing.T) {
 	}
 	b.wait(20*time.Second, "the tooltip of the burning tile", fmt.Sprintf(`()=>{const t=document.querySelector('.by-tip');return !t.hidden&&t.textContent===%s;}`, js(word("desktop.beyond_fire_tile"))))
 	b.shot("robinson-fire-1280x800")
+	// The same live snapshot drives recipes, the diary and the observer's camera.
+	b.click(".by-shop-tab")
+	b.wait(15*time.Second, "the illustrated workshop", `()=>{
+		const panel = document.querySelector('.by-workshop');
+		const icons = [...panel.querySelectorAll('.by-recipe-icon')];
+		return !panel.hidden && panel.querySelector('[data-recipe="fish_trap"]') &&
+			panel.querySelectorAll('.by-benefit').length === 8 &&
+			panel.querySelector('[data-recipe="fish_stew"] .by-benefit')?.textContent.includes('+75') &&
+			icons.length === 18 && icons.every(c => c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(v => v));
+	}`)
+	b.shot("robinson-workshop-1280x800")
+	page.MustEval(`()=>{
+		const panel = document.querySelector('.by-workshop');
+		const trap = panel.querySelector('[data-recipe="fish_trap"]');
+		panel.scrollTop += trap.getBoundingClientRect().top - panel.getBoundingClientRect().top;
+	}`)
+	b.shot("robinson-camp-1280x800")
+	b.click(".by-side-journal .by-side-title")
+	b.click(".by-camera-button:last-child")
+	b.same("camera centered at maximum zoom", `()=>JSON.stringify([document.querySelector('.by-camera-button:nth-child(3)').disabled, document.querySelector('.by-journal').hidden])`, []bool{true, false})
+	b.click(".by-camera-button:nth-child(2)")
+	b.same("camera reset to whole island", `()=>JSON.stringify(document.querySelector('.by-camera-button').disabled)`, true)
 	if err := page.Mouse.MoveTo(proto.Point{X: 2, Y: 2}); err != nil {
 		t.Fatalf("Robinson: move the pointer off the map: %v; view: %s", err, b.dump())
 	}
@@ -2652,11 +2683,27 @@ func TestDesktopBeyondBrowser(t *testing.T) {
 	b.shot("robinson-finished-1280x800")
 
 	// ---- 5. A new island, and closing the window stops its run -----------------
+	fx.with(func(f *beyondBrowserFixtures) { f.gated = true; f.armed = 0 })
 	b.clickText(".by-robinson .by-toolbar .by-btn", word("desktop.beyond_robinson_new_island"))
 	scriptB := fx.script(beyondBrowserSeedB)
 	b.wait(40*time.Second, "the new island", fmt.Sprintf(`()=>document.querySelector('.by-seed').textContent===%s&&document.querySelector('.by-hint.by-idle').hidden&&document.querySelector('.by-run-status').textContent===%s`,
 		js(word("desktop.beyond_robinson_seed")+": "+strconv.FormatUint(scriptB.seed, 10)), js(status("running", ""))))
 	runB := fx.lastRun(beyond.KindRobinson)
+	b.click(".by-shop-tab")
+	b.wait(15*time.Second, "the production levels of the camp", `()=>{
+		const progress = [...document.querySelectorAll('.by-station strong')].map(e => e.textContent);
+		return document.querySelector('.by-workshop').scrollTop === 0 && progress.join() === '50%,75%,100%' &&
+			document.querySelectorAll('.by-station.is-ready').length === 1;
+	}`)
+	b.click(`.by-station[data-station="900"]`)
+	b.wait(15*time.Second, "the garden centered under the pointer", fmt.Sprintf(`()=>{
+		const canvas = document.querySelector('canvas.by-canvas');
+		const rect = canvas.getBoundingClientRect();
+		canvas.dispatchEvent(new PointerEvent('pointermove', {clientX: rect.left + rect.width/2, clientY: rect.top + rect.height/2 - 18, bubbles:true}));
+		const tip = document.querySelector('.by-tip');
+		return !tip.hidden && tip.textContent === %s;
+	}`, js(word("desktop.beyond_build_garden"))))
+	b.shot("robinson-settlement-1280x800")
 	page.MustEval(`async()=>{window.__byClose=await auditTest.closeWindow(window.__byWin);}`)
 	b.wait(20*time.Second, "the closed window", `()=>auditTest.state.windows.size===0`)
 	b.waitFixture(20*time.Second, "the stop of the closed run", func(f *beyondBrowserFixtures) bool { return f.hasStop(runB) })
@@ -2670,6 +2717,7 @@ func TestDesktopBeyondBrowser(t *testing.T) {
 		t.Fatalf("Robinson: the closed window went on polling: %d polls, then %d", polls, got)
 	}
 	b.check("Robinson closed")
+	fx.with(func(f *beyondBrowserFixtures) { f.gated = false })
 
 	// ---- 6. No model: the banner, no start, a refused cast ---------------------
 	fx.with(func(f *beyondBrowserFixtures) { f.unavailable = "no_model" })
@@ -2783,6 +2831,14 @@ func TestDesktopBeyondBrowser(t *testing.T) {
 	if !page.MustEval(`()=>{const c=document.querySelector('canvas.by-canvas');const r=c.getBoundingClientRect();return r.width>=300&&r.height>=200&&r.right<=window.innerWidth+1&&document.documentElement.scrollWidth<=window.innerWidth+1;}`).Bool() {
 		t.Fatalf("narrow window: the island does not fit: %s; canvas: %s", b.dump(),
 			page.MustEval(`()=>{const c=document.querySelector('canvas.by-canvas');const r=c.getBoundingClientRect();const s=document.querySelector('.by-side').getBoundingClientRect();const m=document.querySelector('.by-robin-main').getBoundingClientRect();const h=document.querySelector('.by-hud').getBoundingClientRect();return JSON.stringify({canvas:[Math.round(r.width),Math.round(r.height),Math.round(r.top),Math.round(r.bottom)],side:[Math.round(s.width),Math.round(s.height),Math.round(s.top),Math.round(s.bottom)],main:[Math.round(m.width),Math.round(m.height)],hud:[Math.round(h.width),Math.round(h.height)],inner:[window.innerWidth,window.innerHeight],scroll:document.documentElement.scrollWidth});}`).Str())
+	}
+	if !page.MustEval(`()=>{
+		const journal = document.querySelector('.by-side-journal').getBoundingClientRect();
+		const app = document.querySelector('.by-app').getBoundingClientRect();
+		const map = document.querySelector('canvas.by-canvas').getBoundingClientRect();
+		return journal.height >= 90 && journal.bottom <= app.bottom + 1 && journal.top > map.bottom;
+	}`).Bool() {
+		t.Fatalf("narrow window: Robinson's journal is clipped or overlaps the island: %s", b.dump())
 	}
 	b.shot("robinson-900x620")
 	b.check("narrow window")

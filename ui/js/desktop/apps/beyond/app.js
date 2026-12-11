@@ -42,7 +42,7 @@
         const st = {
             runId: '', store: null, world: null, queue: null, status: 'idle', reason: '', busy: false,
             disposed: false, raf: 0, tempo: 1, note: '', seed: '', thoughtUntil: 0,
-            steps: 0, budget: 0, zoomed: false
+            steps: 0, budget: 0, zoomed: false, lastAgent: null
         };
 
         const node = el('div', 'by-robinson');
@@ -66,7 +66,7 @@
             tempo.appendChild(b);
             return b;
         });
-        const seedLabel = el('span', 'by-seed');
+        const seedLabel = el('span', 'by-seed by-map-seed');
         const status = el('span', 'by-run-status');
         status.setAttribute('role', 'status');
         toolbar.appendChild(persona);
@@ -85,18 +85,56 @@
         wrap.appendChild(canvas);
         // The thought bubble above the figure and the name of what the pointer is over; both never take a pointer event.
         const thought = el('div', 'by-thought');
+        thought.hidden = true;
         wrap.appendChild(thought);
         const tip = el('div', 'by-tip');
+        tip.hidden = true;
         wrap.appendChild(tip);
         const caption = el('div', 'by-caption');
         wrap.appendChild(caption);
         const idle = el('p', 'by-hint by-idle', T.t('desktop.beyond_robinson_idle'));
-        wrap.appendChild(idle);
+        const cover = el('div', 'by-cover');
+        cover.append(el('h2', '', T.t('desktop.beyond_home_robinson_title')), idle);
+        wrap.appendChild(cover);
+        const camera = el('div', 'by-camera');
+        function mapButton(symbol, key, handler) {
+            const control = button('by-camera-button', symbol, handler);
+            control.title = T.t(key);
+            control.setAttribute('aria-label', control.title);
+            camera.appendChild(control);
+            return control;
+        }
+        function zoom(factor) {
+            renderer.zoomAt(canvas.clientWidth / 2, canvas.clientHeight / 2, factor);
+            syncZoom();
+        }
+        const minus = mapButton('−', 'desktop.beyond_zoom_out', function () { zoom(1 / 1.4); });
+        const overview = mapButton('1×', 'desktop.beyond_zoom_reset', resetCamera);
+        const plus = mapButton('+', 'desktop.beyond_zoom_in', function () { zoom(1.4); });
+        mapButton('◎', 'desktop.beyond_zoom_agent', function () { focusTile(); });
+        wrap.appendChild(camera);
+        function syncZoom() {
+            const level = renderer.state.zoom;
+            minus.disabled = level <= BY.robinsonRender.MIN_ZOOM;
+            plus.disabled = level >= BY.robinsonRender.MAX_ZOOM;
+            overview.textContent = Number(level.toFixed(1)) + '×';
+        }
+        function resetCamera() {
+            renderer.resetView();
+            syncZoom();
+        }
+        function focusTile(x, y) {
+            st.zoomed = true;
+            renderer.setZoom(BY.robinsonRender.MAX_ZOOM);
+            renderer.centerOnAgent(x, y);
+            syncZoom();
+        }
         stage.appendChild(hud.node);
         stage.appendChild(wrap);
-        stage.appendChild(el('p', 'by-hint by-map-hint', T.t('desktop.beyond_robinson_map_hint')));
+        const mapHint = el('p', 'by-hint by-map-hint', T.t('desktop.beyond_robinson_map_hint'));
+        stage.appendChild(mapHint);
         main.appendChild(stage);
-        const log = BY.robinsonLog.createLog(session);
+        const log = BY.robinsonLog.createLog(session, focusTile);
         main.appendChild(log.node);
         node.appendChild(main);
         const note = el('p', 'by-hint');
@@ -158,6 +196,12 @@
             return typeof ctx.isActive !== 'function' || ctx.isActive();
         }
 
+        function updatePanels() {
+            st.lastAgent = st.world.agent;
+            hud.update(st.world, runInfo());
+            log.update(st.world);
+        }
+
         function frame(now) {
             st.raf = 0;
             if (st.disposed || !st.world || !st.queue) return;
@@ -166,9 +210,10 @@
             if (visible()) {
                 st.queue.update(now);
                 renderer.draw(now, st.queue.anim);
-                hud.update(st.world, runInfo());
+                if (st.world.agent !== st.lastAgent) updatePanels();
                 const tool = st.queue.tool();
-                caption.textContent = tool ? T.pick('desktop.beyond_tool_', tool) : (active() ? T.t('desktop.beyond_robinson_waiting') : '');
+                const label = tool ? T.pick('desktop.beyond_tool_', tool) : (active() ? T.t('desktop.beyond_robinson_waiting') : '');
+                if (caption.textContent !== label) caption.textContent = label;
                 if (st.thoughtUntil) placeThought();
                 if (pointer.inside && !pointer.drag) updateTip();
             }
@@ -184,6 +229,7 @@
             startStop.textContent = active() ? T.t('desktop.beyond_stop') : T.t('desktop.beyond_start');
             startStop.disabled = active() ? false : !canStart;
             newIsland.disabled = !canStart;
+            newIsland.hidden = !st.world || active();
             persona.disabled = active();
             tempoButtons.forEach(function (b) {
                 const on = Number(b.dataset.tempo) === st.tempo;
@@ -197,10 +243,13 @@
             status.textContent = [statusText, reasonText].filter(Boolean).join(' · ');
             seedLabel.textContent = st.seed === '' ? '' : T.t('desktop.beyond_robinson_seed') + ': ' + st.seed;
             note.textContent = st.note;
-            idle.hidden = !!st.world;
+            status.dataset.status = st.status;
+            cover.hidden = idle.hidden = !!st.world;
+            camera.hidden = mapHint.hidden = !st.world;
+            node.classList.toggle('is-idle', !st.world);
             // The HUD belongs to an island: without one it would show start values that are not there.
             hud.node.hidden = !st.world;
-            if (st.world) hud.update(st.world, runInfo());
+            if (st.world) updatePanels();
         }
 
         function resetView() {
@@ -212,6 +261,7 @@
             st.budget = 0;
             renderer.setWorld(null);
             log.rebuild([]);
+            log.update(null);
             caption.textContent = '';
             hideThought();
             hideTip();
@@ -338,10 +388,11 @@
             else if (ev.deltaMode === 2) dy *= 400;
             const p = localPoint(ev);
             renderer.zoomAt(p.x, p.y, core.clamp(Math.exp(-dy / WHEEL_SCALE), 0.5, 2));
+            syncZoom();
         };
 
         const onPointerDown = function (ev) {
-            if (!st.world || ev.button !== 0 || pointer.drag) return;
+            if (!st.world || ev.button !== 0 || pointer.drag || camera.contains(ev.target)) return;
             pointer.drag = { id: ev.pointerId, x: ev.clientX, y: ev.clientY };
             wrap.classList.add('is-dragging');
             if (typeof wrap.setPointerCapture === 'function') {
@@ -358,7 +409,7 @@
             const p = localPoint(ev);
             pointer.x = p.x;
             pointer.y = p.y;
-            pointer.inside = true;
+            pointer.inside = !camera.contains(ev.target);
             if (pointer.drag && ev.pointerId === pointer.drag.id) {
                 renderer.panBy(ev.clientX - pointer.drag.x, ev.clientY - pointer.drag.y);
                 pointer.drag.x = ev.clientX;
@@ -387,9 +438,9 @@
             if (!pointer.drag) hideTip();
         };
 
-        const onDoubleClick = function () {
-            if (!st.world) return;
-            renderer.resetView();
+        const onDoubleClick = function (ev) {
+            if (!st.world || camera.contains(ev.target)) return;
+            resetCamera();
             updateTip();
         };
 
@@ -411,7 +462,8 @@
             // The steps of the run travel in the snapshot of the server.
             if (snapshot && Number.isFinite(Number(snapshot.steps))) st.steps = Number(snapshot.steps);
             if (snapshot && Number.isFinite(Number(snapshot.budget))) st.budget = Number(snapshot.budget);
-            hud.update(st.world, runInfo());
+            updatePanels();
+            syncZoom();
             startLoop();
         }
 
@@ -426,11 +478,7 @@
                 if (Number.isFinite(Number(data.budget))) st.budget = Number(data.budget);
                 if (st.world && st.queue) st.queue.push(ev);
                 // The first step of the agent brings the map to the closest zoom and keeps him in the middle.
-                if (!st.zoomed) {
-                    st.zoomed = true;
-                    renderer.setZoom(BY.robinsonRender.MAX_ZOOM);
-                    renderer.centerOnAgent();
-                }
+                if (!st.zoomed) focusTile();
             },
             onStatus: function (status2, reason) {
                 st.status = status2;

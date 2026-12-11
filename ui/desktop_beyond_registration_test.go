@@ -369,8 +369,12 @@ func TestBeyondTextKeysComplete(t *testing.T) {
 	for _, kind := range []string{
 		robinson.StructureCampfire, robinson.StructureWoodPile, robinson.StructureShelter,
 		robinson.StructureCairn, robinson.StructureRainCatcher, robinson.StructureHut, robinson.StructureWreck,
+		robinson.StructureFishTrap, robinson.StructureGarden, robinson.StructureStill, robinson.StructureHammock,
 	} {
 		dynamic("desktop.beyond_build_" + kind)
+	}
+	for _, kind := range []string{robinson.StructureFishTrap, robinson.StructureGarden, robinson.StructureStill, robinson.StructureHammock} {
+		dynamic("desktop.beyond_shop_" + kind)
 	}
 	dynamic("desktop.beyond_fire_tile")
 	// The sharks of the wreck are named on the map.
@@ -462,11 +466,11 @@ func TestBeyondSpriteTables(t *testing.T) {
 		t.Errorf("atlas version is %d, want 1", atlas.Version)
 	}
 	want := map[string]int{
-		"agent": 16, "agent-actions": 6, "objects": 12, "crafted": 6, "salvage": 8, "wreck": 3, "fire": 4,
+		"agent": 16, "agent-actions": 6, "objects": 12, "crafted": 6, "camp": 6, "salvage": 8, "wreck": 3, "fire": 4,
 		"builds": 4, "deco": 6, "terrain": 9, "spray": 6,
 		"coast-beach": 6, "coast-rocks": 6, "coast-shallows": 6,
 		"death": 4, "corpse": 8, "blood": 4,
-		"logo": 1, "icon": 1, "stuhkreis-bg": 1,
+		"logo": 1, "icon": 1, "stuhkreis-bg": 1, "robinson-bg": 1,
 	}
 	if len(atlas.Sheets) != len(want) {
 		t.Errorf("the atlas has %d sheets, want %d", len(atlas.Sheets), len(want))
@@ -516,6 +520,7 @@ func TestBeyondSpriteTables(t *testing.T) {
 	objects := check("OBJECT", want["objects"])
 	crafted := check("CRAFTED", want["crafted"])
 	salvage := check("SALVAGE", want["salvage"])
+	camp := check("CAMP", want["camp"])
 	check("WRECK", want["wreck"])
 	check("BUILD", want["builds"])
 	check("DECO", want["deco"])
@@ -572,6 +577,9 @@ func TestBeyondSpriteTables(t *testing.T) {
 		if _, ok := salvage[typeName]; ok {
 			continue
 		}
+		if _, ok := camp[typeName]; ok {
+			continue
+		}
 		withoutSprite = append(withoutSprite, typeName)
 	}
 	sort.Strings(withoutSprite)
@@ -584,6 +592,7 @@ func TestBeyondSpriteTables(t *testing.T) {
 	for _, kind := range []string{
 		robinson.StructureCampfire, robinson.StructureWoodPile, robinson.StructureShelter,
 		robinson.StructureCairn, robinson.StructureRainCatcher, robinson.StructureHut, robinson.StructureWreck,
+		robinson.StructureFishTrap, robinson.StructureGarden, robinson.StructureStill, robinson.StructureHammock,
 	} {
 		if _, ok := builds[kind]; ok {
 			continue
@@ -592,6 +601,9 @@ func TestBeyondSpriteTables(t *testing.T) {
 			continue
 		}
 		if _, ok := wrecks[kind]; ok {
+			continue
+		}
+		if _, ok := camp[kind]; ok {
 			continue
 		}
 		buildsWithoutSprite = append(buildsWithoutSprite, kind)

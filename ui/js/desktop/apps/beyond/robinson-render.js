@@ -10,7 +10,7 @@
     // Procedural base colours of the nine terrains (deep water, shallow water, sand, grass, jungle, rock, cliff, spring, mountain).
     const BASE = Object.freeze(['#0c3b5e', '#1f7a9c', '#e6d3a1', '#74b24d', '#3f7f38', '#8d8d86', '#5f5a52', '#56b7dc', '#7a736a']);
     const DECO_SIZE = Object.freeze({ palm: 2.3, bush: 1.15, boulder: 1.0, grass: 0.95, log: 1.15, flowers: 0.75 });
-    const BUILD_SIZE = Object.freeze({ campfire: 1.3, wood_pile: 1.2, shelter: 1.9, cairn: 1.0, rain_catcher: 1.5, hut: 1.9, wreck: 2.2 });
+    const BUILD_SIZE = Object.freeze({ campfire: 1.3, wood_pile: 1.2, shelter: 1.9, cairn: 1.0, rain_catcher: 1.5, hut: 1.9, wreck: 2.2, fish_trap: 1.45, garden: 1.7, solar_still: 1.75, hammock: 1.9 });
     const OBJECT_SIZE = 0.82;
     const AGENT_SIZE = 1.7;
     const TILE_FIRE_SIZE = 1.25;
@@ -32,6 +32,23 @@
     // The smallest hit box of a thing on the map, in pixels: a small object stays easy to hover.
     const MIN_HIT = 16;
 
+    function frameOf(table, key) {
+        return Object.prototype.hasOwnProperty.call(table, key) ? table[key] : -1;
+    }
+
+    // Share atlas lookups across drawing, hit testing and the workshop.
+    const sprites = new Map();
+    const sheets = { objects: art.OBJECT, builds: art.BUILD, crafted: art.CRAFTED, salvage: art.SALVAGE, camp: art.CAMP };
+    Object.keys(sheets).forEach(function (id) {
+        Object.keys(sheets[id]).forEach(function (key) {
+            sprites.set(key, { id: id, frame: sheets[id][key] });
+        });
+    });
+
+    function itemSprite(key) {
+        return sprites.get(key);
+    }
+
     function create(canvas) {
         const ctx = canvas.getContext('2d');
         const r = {
@@ -52,10 +69,6 @@
 
         function py(y) {
             return r.oy + (y + 1) * r.tile;
-        }
-
-        function frameOf(table, key) {
-            return Object.prototype.hasOwnProperty.call(table, key) ? table[key] : -1;
         }
 
         // Dual-grid marching squares over tile centres + Chaikin curve subdivision: turns discrete grid
@@ -353,7 +366,7 @@
                     const t = world.terrainAt(w, x, y);
                     drawTerrainTiled(lctx, TERRAIN.DEEP, x * tile, y * tile, x, y, tile, 0.26);
                     if (t <= TERRAIN.SHALLOW) {
-                        r.water.push({ x: x, y: y, deep: t === TERRAIN.DEEP });
+                        r.water.push({ x: x, y: y, deep: t === TERRAIN.DEEP, drift: core.hash3(w.seed, x, y) });
                     }
                 }
             }
@@ -738,21 +751,11 @@
             torch: '#ffb347', poultice: '#8fbf6a', basket: '#b98a4e', fish_cooked: '#c98b52', crab_cooked: '#e07a4f'
         });
 
-        // The sheet and the frame of a type: the plan's own sheet first, the crafted one for what the agent makes,
-        // the salvaged one for what the wreck holds.
-        function typeSprite(table, sheetId, key) {
-            const frame = frameOf(table, key);
-            if (frame >= 0) return { id: sheetId, frame: frame };
-            const crafted = frameOf(art.CRAFTED, key);
-            if (crafted >= 0) return { id: 'crafted', frame: crafted };
-            const salvage = frameOf(art.SALVAGE, key);
-            if (salvage >= 0) return { id: 'salvage', frame: salvage };
-            return null;
-        }
+
 
         function drawObject(o, cx, by, size) {
             if (o.spoiled) ctx.globalAlpha = 0.65;
-            const sp = typeSprite(art.OBJECT, 'objects', o.type);
+            const sp = itemSprite(o.type);
             if (!sp || !art.drawSprite(ctx, sp.id, sp.frame, cx, by, size)) {
                 placeholder(cx, by, size, OBJECT_COLOR[o.type] || '#888');
             }
@@ -779,7 +782,7 @@
 
         function drawStructure(s, cx, by, now) {
             const size = (BUILD_SIZE[s.kind] || 1) * r.tile;
-            const sp = typeSprite(art.BUILD, 'builds', s.kind);
+            const sp = itemSprite(s.kind);
             if (s.kind === 'shelter' && s.durability > 0 && s.durability < 60) {
                 ctx.globalAlpha = 0.8;
             }
@@ -805,6 +808,16 @@
                 ctx.lineTo(cx + size * 0.24, by - size * 0.15);
                 ctx.stroke();
             }
+            if (s.goal && r.tile >= 18) {
+                const ratio = (s.progress || 0) / s.goal;
+                const length = r.tile * 0.8;
+                const y = by - size * 0.86;
+                const h = Math.max(3, r.tile / 12);
+                ctx.fillStyle = 'rgba(9,35,34,.88)';
+                ctx.fillRect(cx - length / 2 - 1, y - 1, length + 2, h + 2);
+                ctx.fillStyle = ratio >= 1 ? '#ffdf75' : '#6bf4ce';
+                ctx.fillRect(cx - length / 2, y, length * ratio, h);
+            }
             if (s.kind === 'rain_catcher' && s.water >= 30) {
                 ctx.fillStyle = '#56b7dc';
                 ctx.beginPath();
@@ -813,6 +826,17 @@
             }
             if (s.kind === 'campfire' && s.burning) {
                 const f = Math.floor(now / FIRE_FRAME_MS) % art.FIRE_FRAMES;
+                if (now && r.tile >= 16) {
+                    const wind = r.world.weather.wind || 0;
+                    for (let i = 0; i < 6; i++) {
+                        const rise = (now / 1800 + i / 6) % 1;
+                        const dx = (wind * 0.13 * rise + Math.sin(i * 35 + rise * 5) * 0.1) * size;
+                        ctx.fillStyle = 'rgba(252,239,210,' + (0.25 * (1 - rise)) + ')';
+                        ctx.beginPath();
+                        ctx.arc(cx + dx, by - (0.95 + rise) * size, size * (0.04 + rise * 0.13), 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
                 if (!art.drawSprite(ctx, 'fire', f, cx, by - size * 0.25, size * 1.15)) {
                     ctx.fillStyle = '#ff9a3c';
                     ctx.beginPath();
@@ -1008,6 +1032,15 @@
                 drawCorpse(w.agent, anim, now);
                 return;
             }
+            // A high-contrast ground marker keeps the castaway visible at island scale.
+            ctx.beginPath();
+            ctx.ellipse(cx, by - r.tile * 0.1, Math.max(8, r.tile * 0.56), Math.max(4, r.tile * 0.23), 0, 0, Math.PI * 2);
+            ctx.lineWidth = Math.max(3, r.tile * 0.08);
+            ctx.strokeStyle = 'rgba(22,51,43,.7)';
+            ctx.stroke();
+            ctx.lineWidth *= 0.52;
+            ctx.strokeStyle = '#ffe299';
+            ctx.stroke();
             // Shadow.
             ctx.fillStyle = 'rgba(0,0,0,0.28)';
             ctx.beginPath();
@@ -1062,19 +1095,27 @@
             const buckets = [[], [], [], []];
             for (let i = 0; i < r.water.length; i++) {
                 const tile = r.water[i];
-                const ph = (still ? 0 : t * 1.2) + tile.x * 0.9 + tile.y * 0.6;
+                const x = px(tile.x);
+                const y = py(tile.y);
+                if (x < -r.tile || y < 0 || x > r.cw + r.tile || y > r.ch + r.tile) continue;
+                const ph = (still ? 0 : t * 1.2) + tile.x * 0.9 + tile.y * 0.6 + tile.drift * 4;
                 const s = Math.sin(ph);
                 if (s < 0.15) continue;
-                const level = s > 0.85 ? 3 : (s > 0.6 ? 2 : (s > 0.38 ? 1 : 0));
-                const w = r.tile * (tile.deep ? 0.5 : 0.62);
-                buckets[level].push(px(tile.x) - w / 2, py(tile.y) - r.tile * (0.55 + 0.1 * Math.sin(ph * 1.7)), w, Math.max(1, r.tile * 0.07));
+                const level = Math.min(3, Math.floor(4 * s));
+                const width = r.tile * (tile.deep ? 0.29 : 0.42) * (0.55 + tile.drift);
+                buckets[level].push(x + (tile.drift - 0.5) * r.tile * 0.75, y - r.tile * (0.28 + 0.44 * tile.drift + 0.08 * Math.sin(ph * 1.7)), width);
             }
-            const alpha = [0.07, 0.1, 0.14, 0.18];
+            const alpha = [0.07, 0.12, 0.19, 0.28];
             for (let b = 0; b < buckets.length; b++) {
-                const rects = buckets[b];
-                if (!rects.length) continue;
-                ctx.fillStyle = 'rgba(255,255,255,' + alpha[b] + ')';
-                for (let i = 0; i < rects.length; i += 4) ctx.fillRect(rects[i], rects[i + 1], rects[i + 2], rects[i + 3]);
+                const marks = buckets[b];
+                ctx.beginPath();
+                for (let i = 0; i < marks.length; i += 3) {
+                    const x = marks[i], y = marks[i + 1], width = marks[i + 2];
+                    ctx.moveTo(x + width / 2, y);
+                    ctx.ellipse(x, y, width / 2, Math.max(0.6, width * 0.047), 0, 0, 2 * Math.PI);
+                }
+                ctx.fillStyle = 'rgba(205,255,255,' + alpha[b] + ')';
+                ctx.fill();
             }
             drawSpray(t, still);
         }
@@ -1215,7 +1256,7 @@
                 if (fires.length < MAX_GLOWS) fires.push({ x: f.x, y: f.y, k: 0.6 });
             });
             if (fires.length) {
-                const flicker = 0.86 + 0.14 * Math.sin(now / 85);
+                const flicker = still ? 0.86 : 0.86 + 0.14 * Math.sin(now / 85);
                 for (let i = 0; i < fires.length; i++) {
                     const cx = px(fires[i].x);
                     const cy = py(fires[i].y) - r.tile * 0.6;
@@ -1328,7 +1369,7 @@
                 const size = OBJECT_SIZE * r.tile;
                 const cx = px(ref.x);
                 const by = py(ref.y) - (ref.stack ? r.tile * 0.22 : 0);
-                const sp = typeSprite(art.OBJECT, 'objects', ref.type);
+                const sp = itemSprite(ref.type);
                 return (sp && spriteBox(sp.id, sp.frame, cx, by, size)) || ellipseBox(cx, by, size);
             }
             if (it.kind === 2) {
@@ -1338,7 +1379,7 @@
                 if (ref.kind === 'wreck') {
                     return spriteBox('wreck', frameOf(art.WRECK, 'wreck'), cx, by, size) || ellipseBox(cx, by, size);
                 }
-                const sp = typeSprite(art.BUILD, 'builds', ref.kind);
+                const sp = itemSprite(ref.kind);
                 return (sp && spriteBox(sp.id, sp.frame, cx, by, size)) || cairnBox(cx, by, size);
             }
             if (it.kind === 4) {
@@ -1393,6 +1434,29 @@
 
         // draw(now, anim) paints one frame. anim: {agent:{x,y,facing,pose,action}|null, hidden:Set, thrown:{type,x,y,lift}|null,
         // particles:[{x,y,size,alpha,color}]}.
+        // Direction follows local solar time. The long shadow is painted on the
+        // ground layer so it cannot obscure food, buildings or the castaway.
+        function drawShadows(items, w) {
+            const sun = core.clamp((720 - w.clock.minutes) / 360, -1, 1);
+            const strength = w.weather.kind === 'clear' || w.weather.kind === 'heatwave' ? 0.24 : 0.12;
+            const reach = 0.22 + 0.44 * Math.abs(sun);
+            ctx.fillStyle = 'rgba(17,47,37,' + strength * (1 - world.nightFactor(w.clock)) + ')';
+            ctx.beginPath();
+            for (const it of items) {
+                const ref = it.ref;
+                if (it.kind > 3) continue;
+                const x = px(ref.x + (ref.dx || 0));
+                const y = py(ref.y + (ref.dy || 0));
+                const size = r.tile * (it.kind === 0 ? (DECO_SIZE[ref.kind] || 1) * ref.scale : BUILD_SIZE[ref.kind] || 0.8);
+                if (x < -size || y < -size || x > r.cw + size || y > r.ch + size) continue;
+                const cx = x + sun * reach * size * 0.46;
+                const cy = y - size * 0.023;
+                ctx.moveTo(cx + size * reach * 0.64, cy);
+                ctx.ellipse(cx, cy, size * reach * 0.64, size * 0.094, 0, 0, Math.PI * 2);
+            }
+            ctx.fill();
+        }
+
         function draw(now, anim) {
             const w = r.world;
             if (!w || !r.tile) return;
@@ -1400,11 +1464,10 @@
             const still = core.reducedMotion();
             // While a zoom level is active, the agent stays in the middle of the canvas when he moves.
             const agent = core.isObj(a.agent) ? a.agent : w.agent;
-            if (r.zoom > MIN_ZOOM && (agent.x !== r.agentX || agent.y !== r.agentY)) {
-                r.agentX = agent.x;
-                r.agentY = agent.y;
-                centerOnAgent(agent.x, agent.y);
-            }
+            const moved = agent.x !== r.agentX || agent.y !== r.agentY;
+            r.agentX = agent.x;
+            r.agentY = agent.y;
+            if (r.zoom > MIN_ZOOM && moved) centerOnAgent(agent.x, agent.y);
             ctx.imageSmoothingEnabled = true;
             ctx.fillStyle = BASE[0];
             ctx.fillRect(0, 0, r.cw, r.ch);
@@ -1424,6 +1487,7 @@
             drawSharks(now, still);
 
             const items = collect(a);
+            drawShadows(items, w);
             for (let i = 0; i < items.length; i++) {
                 const it = items[i];
                 if (it.kind === 0) {
@@ -1432,7 +1496,11 @@
                     const size = (DECO_SIZE[d.kind] || 1) * d.scale * r.tile;
                     const cx = px(d.x + d.dx);
                     const by = py(d.y + d.dy);
+                    if (cx < -size || cx > r.cw + size || by < 0 || by > r.ch + size) continue;
+                    const ahead = d.y + d.dy - agent.y;
+                    if (ahead > 0 && ahead < size / r.tile && Math.abs(d.x + d.dx - agent.x) < 0.7) ctx.globalAlpha = 0.38;
                     if (frame < 0 || !art.drawSprite(ctx, 'deco', frame, cx, by, size)) placeholder(cx, by, size, '#3f7f38');
+                    ctx.globalAlpha = 1;
                 } else if (it.kind === 1) {
                     const o = it.ref;
                     const lift = o.stack ? r.tile * 0.22 : 0;
@@ -1443,7 +1511,7 @@
                     if (it.ref.kind === 'wreck') {
                         drawWreck(it.ref, px(it.ref.x), py(it.ref.y));
                     } else {
-                        drawStructure(it.ref, px(it.ref.x), py(it.ref.y), now);
+                        drawStructure(it.ref, px(it.ref.x), py(it.ref.y), still ? 0 : now);
                     }
                 } else if (it.kind === 4) {
                     drawTileFire(it.ref, px(it.ref.x), py(it.ref.y), now);
@@ -1486,5 +1554,5 @@
         };
     }
 
-    BY.robinsonRender = { create: create, BASE: BASE, MIN_ZOOM: MIN_ZOOM, MAX_ZOOM: MAX_ZOOM };
+    BY.robinsonRender = { create: create, itemSprite: itemSprite, BASE: BASE, MIN_ZOOM: MIN_ZOOM, MAX_ZOOM: MAX_ZOOM };
 })(typeof window !== 'undefined' ? window : globalThis);

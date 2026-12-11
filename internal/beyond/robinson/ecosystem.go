@@ -21,7 +21,9 @@ func shelfLifeMinutes(typ string) int {
 		return 18 * 60
 	case TypeCoconutOpen:
 		return 24 * 60
-	case TypeBerries, TypeMushroom:
+	case TypeRation:
+		return 7 * 24 * 60
+	case TypeBerries, TypeMushroom, TypeStew:
 		return 36 * 60
 	case TypeFishCooked, TypeCrabCooked:
 		return 45 * 60
@@ -43,6 +45,7 @@ func (w *World) updateEcosystem(minutes int) {
 	w.updateRegrowth(minutes)
 	w.updateShelterWear(minutes)
 	w.updateDugHoleWater(minutes)
+	w.updateCamp(minutes)
 }
 
 func (w *World) updateTorches(minutes int) {

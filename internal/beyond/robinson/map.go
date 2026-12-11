@@ -22,6 +22,11 @@ const (
 	SymShelter      = 'H'
 	SymHut          = 'h'
 	SymCairn        = 'C'
+	SymFishTrap     = 'T'
+	SymGarden       = 'G'
+	SymStill        = 'S'
+	SymHammock      = 'M'
+	SymCatcher      = 'R'
 	SymWreck        = 'w'
 	SymFire         = '!'
 	SymAgent        = 'A'
@@ -59,6 +64,16 @@ func structureSymbol(kind string) rune {
 		return SymHut
 	case StructureCairn:
 		return SymCairn
+	case StructureFishTrap:
+		return SymFishTrap
+	case StructureGarden:
+		return SymGarden
+	case StructureStill:
+		return SymStill
+	case StructureHammock:
+		return SymHammock
+	case StructureRainCatcher:
+		return SymCatcher
 	case StructureWreck:
 		return SymWreck
 	default:
@@ -70,7 +85,7 @@ func structureSymbol(kind string) rune {
 func Legend() string {
 	return "legend: ~ deep water (impassable) | , shallow water (slow) | s sand | g grass | j jungle (slow) | " +
 		"r rock (slow) | # cliff (impassable) | * spring (fresh water) | ^ mountain (slow) | P palm | F campfire | " +
-		"W wood pile | H shelter | h hut | C cairn | w shipwreck | ! burning tile | A you"
+		"W wood pile | H shelter | h hut | C cairn | T fish trap | G garden | S solar still | M hammock | R rain catcher | w shipwreck | ! burning tile | A you"
 }
 
 // Map renders the island as an ASCII map with axes and a legend. Objects are not drawn; the prompt

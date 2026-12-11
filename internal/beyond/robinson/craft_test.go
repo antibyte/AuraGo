@@ -384,8 +384,8 @@ func TestCraftIsDeterministic(t *testing.T) {
 }
 
 func TestRecipeTableAndNamesAreComplete(t *testing.T) {
-	if len(recipes) != 10 {
-		t.Fatalf("the table has %d recipes, want 10", len(recipes))
+	if len(recipes) != 18 {
+		t.Fatalf("the table has %d recipes, want 18", len(recipes))
 	}
 	names := map[string]bool{}
 	for _, r := range recipes {
@@ -430,6 +430,7 @@ func TestRecipeTableAndNamesAreComplete(t *testing.T) {
 	structures := map[string]bool{
 		StructureCampfire: true, StructureWoodPile: true, StructureShelter: true,
 		StructureCairn: true, StructureRainCatcher: true, StructureHut: true,
+		StructureFishTrap: true, StructureGarden: true, StructureStill: true, StructureHammock: true,
 	}
 	for _, r := range recipes {
 		for typ := range r.Needs {

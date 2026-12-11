@@ -163,7 +163,7 @@ func ToolSchemas() []ToolSchema {
 		},
 		{
 			Name:        ToolForage,
-			Description: fmt.Sprintf("Search your tile or a neighbouring tile for biome resources (berries, mushrooms, roots, sticks, fronds, vines, shells, driftwood, fish or crabs; 12h cooldown per tile), %d minutes and %d energy. On a mountain it also surveys far around.", ForageMinutes, ForageEnergyCost),
+			Description: fmt.Sprintf("Harvest a ready fish_trap or garden, or search your tile or a neighbouring tile for biome resources (berries, mushrooms, roots, sticks, fronds, vines, shells, driftwood, fish or crabs; 12h cooldown per tile), %d minutes and %d energy. On a mountain it also surveys far around.", ForageMinutes, ForageEnergyCost),
 			Parameters:  objectSchema(pointProps()),
 		},
 		{
@@ -179,13 +179,8 @@ func ToolSchemas() []ToolSchema {
 			Parameters:  objectSchema(pointProps(), "x", "y"),
 		},
 		{
-			Name: ToolCraft,
-			Description: "Combine objects you carry or that lie within reach into one new thing. Recipes: " +
-				"torch = stick + palm_frond + vine (10 minutes); poultice = palm_frond + vine (10); basket = vine + 2 palm_frond (15); " +
-				"rain_catcher = 3 palm_frond + 2 stick (20, a structure that collects rain); " +
-				"bandage = cloth (10, it heals 10); " +
-				"hut = 3 plank + 2 nails + rope (30, a wooden shelter, with a hammer in your hand); " +
-				"fish_cooked = fish and crab_cooked = a stunned crab, both at a burning campfire within reach (5).",
+			Name:        ToolCraft,
+			Description: "Combine fresh objects in your hand or within one tile. Use the exact object_ids shown under Ready to craft or match the recipe list. Do not include tools or fire in object_ids. Build on your tile.",
 			Parameters: objectSchema(map[string]any{
 				"object_ids": map[string]any{
 					"type":        "array",
@@ -196,14 +191,14 @@ func ToolSchemas() []ToolSchema {
 		},
 		{
 			Name:        ToolEat,
-			Description: "Eat an object you carry or that lies within reach: an open coconut, a crab, a fish, berries, a mushroom or a root. Food can be poisonous and raw fish and crab can make you sick; you learn it after eating. Takes 5 minutes.",
+			Description: "Eat an object you carry or that lies within reach: a fruit ration, fish stew, an open coconut, a crab, a fish, berries, a mushroom or a root. Food can be poisonous and raw fish and crab can make you sick; you learn it after eating. Takes 5 minutes.",
 			Parameters: objectSchema(map[string]any{
 				"object_id": idProp("id of the food"),
 			}, "object_id"),
 		},
 		{
 			Name:        ToolDrink,
-			Description: fmt.Sprintf("Drink at the spring, from a full rain catcher (%d thirst), a rainwater hole (%d thirst), a filled shell (%d thirst), an open coconut, or rum from the wreck (with object_id). Takes 5 minutes.", RainCatcherThirst, DugWaterThirst, ShellWaterThirst),
+			Description: fmt.Sprintf("Drink at the spring, from a full rain catcher or solar still (%d thirst), a rainwater hole (%d thirst), a filled shell (%d thirst), an open coconut, or rum from the wreck (with object_id). Takes 5 minutes.", RainCatcherThirst, DugWaterThirst, ShellWaterThirst),
 			Parameters: objectSchema(map[string]any{
 				"object_id": idProp("id of the bottle of rum or filled shell; optional"),
 			}),

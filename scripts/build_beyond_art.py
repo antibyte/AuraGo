@@ -34,15 +34,15 @@ CATALOG = ROOT / "assets" / "beyond" / "art" / "catalog.json"
 
 TOOL = "Codex CLI image generation"
 NANO_BANANA_TOOL = "Nano Banana image generation"
-ALLOWED_TOOLS = {TOOL, NANO_BANANA_TOOL}
+ALLOWED_TOOLS = {TOOL, NANO_BANANA_TOOL, "Codex ImageGen"}
 NOTE = "Original generated art for AuraGo Beyond; not copied from any third-party game or asset pack."
 TOTAL_CAP = 1572864      # 1.5 MB for all ui/img/beyond/*.webp
 MAX_UPSCALE = 1.25
 MIN_TRANSPARENT = 0.25   # share of fully transparent pixels every alpha sheet must reach
 
-SHEETS = ["agent", "agent-actions", "objects", "crafted", "salvage", "wreck", "fire", "builds", "deco",
+SHEETS = ["agent", "agent-actions", "objects", "crafted", "salvage", "wreck", "fire", "builds", "camp", "deco",
           "terrain", "spray", "coast-beach", "coast-rocks", "coast-shallows",
-          "death", "corpse", "blood", "logo", "icon", "stuhkreis-bg"]
+          "death", "corpse", "blood", "logo", "icon", "stuhkreis-bg", "robinson-bg"]
 
 # cols/rows: grid of the final sheet. cell: edge of one square cell in pixels. mode:
 #   sheet  - one shared scale for all cells, anchored bottom-centre (walk cycle, flames)
@@ -70,6 +70,8 @@ SPECS = {
                           cut=2, thr=12, q=90, floor=72, cap=60000),
     "builds":        dict(kind="build", cols=2, rows=2, cell=160, alpha=True, mode="cell",
                           cut=8, thr=24, q=88, floor=68, cap=110000),
+    "camp":          dict(kind="camp", cols=3, rows=2, cell=192, alpha=True, mode="cell",
+                          cut=8, thr=24, q=88, floor=68, cap=180000),
     "deco":          dict(kind="deco", cols=3, rows=2, cell=192, alpha=True, mode="cell",
                           cut=8, thr=24, q=88, floor=68, cap=170000),
     "terrain":       dict(kind="terrain", cols=3, rows=3, cell=256, alpha=False, mode="opaque",
@@ -92,6 +94,8 @@ SPECS = {
                           cut=8, thr=24, q=90, floor=72, cap=200000, min_transparent=0.05),
     "icon":          dict(kind="icon", cols=1, rows=1, cell=512, alpha=True, mode="icon",
                           cut=8, thr=24, q=90, floor=72, cap=70000, min_transparent=0.05),
+    "robinson-bg":   dict(kind="bg", cols=1, rows=1, size=(1600, 900), alpha=False, mode="still",
+                          q=82, floor=60, cap=240000),
     "stuhkreis-bg":  dict(kind="bg", cols=1, rows=1, size=(1600, 900), alpha=False, mode="still",
                           q=82, floor=60, cap=240000),
 }

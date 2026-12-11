@@ -153,6 +153,8 @@
             tiles: core.b64ToBytes(w.tiles),
             palms: core.asArray(w.palms),
             places: core.asArray(w.places),
+            recipes: core.asArray(w.recipes),
+            workshop: core.isObj(w.workshop) ? w.workshop : {},
             objects: new Map(),
             structures: new Map(),
             fires: normalizeFires(w.fires),
@@ -181,6 +183,7 @@
     function applyDelta(world, delta) {
         if (!core.isObj(delta)) return;
         if (core.isObj(delta.agent)) world.agent = normalizeAgent(delta.agent);
+        if (core.isObj(delta.workshop)) world.workshop = delta.workshop;
         if (core.isObj(delta.clock)) world.clock = normalizeClock(delta.clock);
         if (core.isObj(delta.weather)) world.weather = normalizeWeather(delta.weather);
         if (typeof delta.phase === 'string') world.phase = delta.phase;
