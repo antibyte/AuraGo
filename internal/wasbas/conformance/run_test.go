@@ -85,10 +85,12 @@ func TestConformance(t *testing.T) {
 	t.Logf("%d cases in %v (budget 25 s, Part 0 section 11)", len(cases), time.Since(start).Round(time.Millisecond))
 }
 
-// TestPassDifferential (P5-8) compiles every finite case at L1 with the four P1 passes plus
-// one new pass, once per new pass, and checks the expectations. Then it runs the case once at
-// L2 IDE-Run with fuel-check thinning on and chaos seed 1. TestConformance keeps covering all
-// passes together.
+// TestPassDifferential (P5-8, amended by P5b-3) compiles every finite case at L1 with the four
+// P1 passes plus one new pass and packed arrays off, once per new pass, and checks the
+// expectations. Then it runs the case once at L1 with the four P1 passes and packed arrays on,
+// once at L2 IDE-Run with fuel-check thinning on and resumable loops off, and once at L2
+// IDE-Run with thinning off and resumable loops on; both L2 runs use chaos seed 1.
+// TestConformance keeps covering all passes and toggles together.
 func TestPassDifferential(t *testing.T) {
 	if testing.Short() {
 		t.Skip("the per-pass differential does not run under -short")
@@ -107,13 +109,16 @@ func TestPassDifferential(t *testing.T) {
 			}
 			t.Run(c.Name, func(t *testing.T) {
 				t.Parallel()
+				off, on := false, true
 				for _, p := range opt.Passes[4:] {
 					o := opt.BaseOptions()
 					*p.Field(&o) = true
-					runCaseWith(t, c, runSpec{label: "pass-" + p.Name, level: ir.L1, profile: ir.ProfileNone}, c.MaxSteps, compiler.Options{Passes: &o})
+					runCaseWith(t, c, runSpec{label: "pass-" + p.Name, level: ir.L1, profile: ir.ProfileNone}, c.MaxSteps, compiler.Options{Passes: &o, Packed: &off})
 				}
-				base, on := opt.BaseOptions(), true
-				runCaseWith(t, c, runSpec{label: "pass-fuelthin", level: ir.L2, profile: ir.ProfileIDERun, chaos: true, seed: 1}, c.MaxSteps, compiler.Options{Passes: &base, FuelThin: &on})
+				base := opt.BaseOptions()
+				runCaseWith(t, c, runSpec{label: "pass-packed", level: ir.L1, profile: ir.ProfileNone}, c.MaxSteps, compiler.Options{Passes: &base, Packed: &on})
+				runCaseWith(t, c, runSpec{label: "pass-fuelthin", level: ir.L2, profile: ir.ProfileIDERun, chaos: true, seed: 1}, c.MaxSteps, compiler.Options{Passes: &base, FuelThin: &on, ResumeLoops: &off})
+				runCaseWith(t, c, runSpec{label: "pass-resumeloops", level: ir.L2, profile: ir.ProfileIDERun, chaos: true, seed: 1}, c.MaxSteps, compiler.Options{Passes: &base, FuelThin: &off, ResumeLoops: &on})
 			})
 		}
 	})

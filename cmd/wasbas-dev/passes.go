@@ -14,20 +14,36 @@ func init() {
 	register("passes", "(no arguments; prints the optimizer passes, their profiles and what they do)", cmdPasses)
 }
 
-// fuelThinDesc describes fuelthin, which is a resume toggle, not an opt pass (P5-5).
-const fuelThinDesc = "no fuel check in short counted loops; the enclosing check pays their trips"
+// passToggle is a --passes item that is not an opt pass (P5-5, P5b-1): a compiler.Options field
+// that is on when nil.
+type passToggle struct {
+	name     string
+	profiles string
+	desc     string
+	field    func(o *compiler.Options) **bool
+}
 
-// cmdPasses prints the pass table: a header, one row per opt.Passes entry and the fuelthin row.
+// passToggles lists the toggles in the order of the passes table and of the --passes error text.
+var passToggles = []passToggle{
+	{name: "fuelthin", profiles: "debug,ide", desc: "no fuel check in short counted loops; the enclosing check pays their trips", field: func(o *compiler.Options) **bool { return &o.FuelThin }},
+	{name: "packed", profiles: "debug,ide,release", desc: "Byte, SByte, Short, UShort and Boolean arrays store 8 or 16 bits per element", field: func(o *compiler.Options) **bool { return &o.Packed }},
+	{name: "resumeloops", profiles: "debug,ide,release", desc: "resumable loops stay reducible: fuel wrapper headers, loop-safe resume entries, rematerialized constants", field: func(o *compiler.Options) **bool { return &o.ResumeLoops }},
+	{name: "peephole", profiles: "debug,ide,release", desc: "wasm peepholes: no self-copies on edges, no negation before a branch", field: func(o *compiler.Options) **bool { return &o.Peephole }},
+}
+
+// cmdPasses prints the pass table: a header, one row per opt.Passes entry and one row per toggle.
 func cmdPasses(args []string, stdout, stderr io.Writer) int {
 	if len(args) != 0 {
 		fmt.Fprintln(stderr, "passes: takes no arguments")
 		return exitUsage
 	}
-	fmt.Fprintf(stdout, "%-12s %-12s %s\n", "PASS", "PROFILES", "DESCRIPTION")
+	fmt.Fprintf(stdout, "%-12s %-17s %s\n", "PASS", "PROFILES", "DESCRIPTION")
 	for _, p := range opt.Passes {
-		fmt.Fprintf(stdout, "%-12s %-12s %s\n", p.Name, passProfiles(p.Field), p.Desc)
+		fmt.Fprintf(stdout, "%-12s %-17s %s\n", p.Name, passProfiles(p.Field), p.Desc)
 	}
-	fmt.Fprintf(stdout, "%-12s %-12s %s\n", "fuelthin", "debug,ide", fuelThinDesc)
+	for _, tg := range passToggles {
+		fmt.Fprintf(stdout, "%-12s %-17s %s\n", tg.name, tg.profiles, tg.desc)
+	}
 	return exitOK
 }
 
@@ -45,33 +61,38 @@ func passProfiles(field func(o *opt.Options) *bool) string {
 }
 
 // passFlag turns a --passes LIST into compiler options for one IR run (level, profile after
-// the command's own defaults). The empty LIST gives compiler.Options{}.
+// the command's own defaults). The empty LIST gives compiler.Options{}. A toggle item sets its
+// field ("name" on, "-name" off); "default" resets every toggle to nil (on), and "none" and
+// "all" switch every toggle off or on. Every item except a toggle goes to opt.ParsePasses.
 func passFlag(list string, level ir.Level, profile ir.Profile) (compiler.Options, error) {
+	var o compiler.Options
+	setToggle := func(tg passToggle, on bool) { *tg.field(&o) = &on }
 	var rest []string
-	var thin *bool
-	setThin := func(on bool) { thin = &on }
 	for _, item := range strings.Split(list, ",") {
 		item = strings.TrimSpace(item)
+		name, off := strings.CutPrefix(item, "-")
+		if tg, ok := toggleByName(name); ok {
+			setToggle(tg, !off)
+			continue
+		}
 		switch item {
 		case "":
 			continue
-		case "fuelthin", "-fuelthin":
-			setThin(item == "fuelthin")
-			continue
 		case "default":
-			thin = nil
-		case "none":
-			setThin(false)
-		case "all":
-			setThin(true)
+			for _, tg := range passToggles {
+				*tg.field(&o) = nil
+			}
+		case "none", "all":
+			for _, tg := range passToggles {
+				setToggle(tg, item == "all")
+			}
 		default:
-			if !knownPass(strings.TrimPrefix(item, "-")) {
-				return compiler.Options{}, fmt.Errorf("--passes: unknown pass %q (valid: %s, fuelthin, default, none, all)", item, strings.Join(passListNames(), ", "))
+			if !knownPass(name) {
+				return compiler.Options{}, fmt.Errorf("--passes: unknown pass %q (valid: %s, default, none, all)", item, strings.Join(passListNames(), ", "))
 			}
 		}
 		rest = append(rest, item)
 	}
-	o := compiler.Options{FuelThin: thin}
 	if len(rest) > 0 {
 		set, err := opt.ParsePasses(strings.Join(rest, ","), passBase(level, profile))
 		if err != nil {
@@ -105,11 +126,24 @@ func knownPass(name string) bool {
 	return false
 }
 
-// passListNames lists the opt pass names in table order.
+// toggleByName returns the toggle with this name.
+func toggleByName(name string) (passToggle, bool) {
+	for _, tg := range passToggles {
+		if tg.name == name {
+			return tg, true
+		}
+	}
+	return passToggle{}, false
+}
+
+// passListNames lists the opt pass names in table order, then the toggle names.
 func passListNames() []string {
-	names := make([]string, len(opt.Passes))
-	for i, p := range opt.Passes {
-		names[i] = p.Name
+	names := make([]string, 0, len(opt.Passes)+len(passToggles))
+	for _, p := range opt.Passes {
+		names = append(names, p.Name)
+	}
+	for _, tg := range passToggles {
+		names = append(names, tg.name)
 	}
 	return names
 }

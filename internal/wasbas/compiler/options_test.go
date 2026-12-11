@@ -37,3 +37,20 @@ func TestOptionsPassesAndFuelThin(t *testing.T) {
 		t.Fatalf("validate: %v", err)
 	}
 }
+
+// togglesSrc fills a Byte array in a counted loop, so each P5b toggle has something to change.
+const togglesSrc = "Dim b(9) As Byte\nDim i As Integer\nFor i = 0 To 9\n  b(i) = CByte(i * 20)\nNext\nPrint b(9)\n"
+
+// TestOptionsTogglesOff checks P5b-1: a build with packed arrays, resumable loops and peepholes
+// all off still builds and validates.
+func TestOptionsTogglesOff(t *testing.T) {
+	off := false
+	o := Options{Packed: &off, ResumeLoops: &off, Peephole: &off}
+	b := BuildWith(context.Background(), project.Single("main.bas", togglesSrc), ir.ProfileIDERun, o)
+	if diag.HasErrors(b.Diagnostics) || b.Wasm == nil {
+		t.Fatalf("build with the P5b toggles off: %v", b.Diagnostics)
+	}
+	if err := wasm.Validate(b.Wasm); err != nil {
+		t.Fatalf("validate: %v", err)
+	}
+}

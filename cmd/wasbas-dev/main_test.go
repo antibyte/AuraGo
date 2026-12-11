@@ -430,17 +430,21 @@ func TestManualDataCommands(t *testing.T) {
 	}
 }
 
-// TestPassesCommandAndFlag pins the passes table, the --passes error text, and that an empty
-// pass list at L1 prints like L0 except the level (P5 Part 0 §8).
+// TestPassesCommandAndFlag pins the passes table with the toggle rows, the --passes error text,
+// that a build with the three P5b toggles off works, and that an empty pass list at L1 prints
+// like L0 except the level (P5 Part 0 §8, P5b-1).
 func TestPassesCommandAndFlag(t *testing.T) {
-	row := func(a, b, c string) string { return fmt.Sprintf("%-12s %-12s %s\n", a, b, c) }
+	row := func(a, b, c string) string { return fmt.Sprintf("%-12s %-17s %s\n", a, b, c) }
 	want := row("PASS", "PROFILES", "DESCRIPTION")
 	for _, p := range opt.Passes {
 		want += row(p.Name, "ide,release", p.Desc)
 	}
 	want += row("fuelthin", "debug,ide", "no fuel check in short counted loops; the enclosing check pays their trips")
+	want += row("packed", "debug,ide,release", "Byte, SByte, Short, UShort and Boolean arrays store 8 or 16 bits per element")
+	want += row("resumeloops", "debug,ide,release", "resumable loops stay reducible: fuel wrapper headers, loop-safe resume entries, rematerialized constants")
+	want += row("peephole", "debug,ide,release", "wasm peepholes: no self-copies on edges, no negation before a branch")
 	code, stdout, stderr := runCLI(t, "passes")
-	if code != 0 || stderr != "" || stdout != want || strings.Count(stdout, "\n") != 14 {
+	if code != 0 || stderr != "" || stdout != want || strings.Count(stdout, "\n") != 18 {
 		t.Fatalf("passes: exit %d, stderr %q, stdout:\n%s", code, stderr, stdout)
 	}
 	if code, _, stderr := runCLI(t, "passes", "x"); code != 2 || stderr != "passes: takes no arguments\n" {
@@ -449,8 +453,15 @@ func TestPassesCommandAndFlag(t *testing.T) {
 	path := program(t, "Print 1 + 2\n")
 	out := filepath.Join(t.TempDir(), "out.wasm")
 	code, _, stderr = runCLI(t, "build", "--profile", "ide", "-o", out, "--passes", "bogus", path)
-	if want := "build: --passes: unknown pass \"bogus\" (valid: constfold, copyprop, dce, simplifycfg, promote, sccp, gvn, licm, range, strbuild, inline, unroll, fuelthin, default, none, all)\n"; code != 2 || stderr != want {
+	if want := "build: --passes: unknown pass \"bogus\" (valid: constfold, copyprop, dce, simplifycfg, promote, sccp, gvn, licm, range, strbuild, inline, unroll, sra, fuelthin, packed, resumeloops, peephole, default, none, all)\n"; code != 2 || stderr != want {
 		t.Fatalf("build --passes bogus: exit %d, stderr %q", code, stderr)
+	}
+	code, _, stderr = runCLI(t, "build", "--profile", "ide", "-o", out, "--passes", "-packed,-resumeloops,-peephole", path)
+	if code != 0 {
+		t.Fatalf("build --passes -packed,-resumeloops,-peephole: exit %d, stderr %q", code, stderr)
+	}
+	if _, err := os.Stat(out); err != nil {
+		t.Fatalf("build with the P5b toggles off wrote no module: %v", err)
 	}
 	_, l0, _ := runCLI(t, "ir", "--level", "0", path)
 	code, none, stderr := runCLI(t, "ir", "--passes", "none", path)

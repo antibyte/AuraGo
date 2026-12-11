@@ -45,11 +45,17 @@ Exit codes:
 **Pass lists.** `--passes LIST` changes the optimizer passes of one command. LIST is a comma list. Its items apply from left to right, starting from the pass set of the level and profile:
 - `default` restores that set, `none` turns every pass off and `all` turns every pass on.
 - A name that `wasbas-dev passes` lists turns that pass on; `-name` turns it off.
-- `fuelthin` is fuel-check thinning in Debug and IDE-Run builds, not an optimizer pass. It is on unless the list turns it off with `-fuelthin` or `none`. `fuelthin`, `all` and `default` turn it on again.
+- Four items are toggles, not optimizer passes; `wasbas-dev passes` lists them after the passes:
+  - `fuelthin`: fuel-check thinning in Debug and IDE-Run builds;
+  - `packed`: Byte, SByte, Short, UShort and Boolean arrays store 8 or 16 bits per element;
+  - `resumeloops`: resumable loops stay reducible (fuel wrapper headers, loop-safe resume entries, rematerialized constants);
+  - `peephole`: small wasm peepholes (no self-copies on edges, no negation before a branch).
+- A toggle is on unless the list turns it off with `-name` or `none`. `name`, `all` and `default` turn it on again.
 
-Debug at level 2 never optimizes, so only `fuelthin` matters there. Level 0 ignores the list. An unknown item is a usage error (exit code 2). Two examples:
+Debug at level 2 never optimizes, so only the toggles matter there. Level 0 runs no optimizer, so only `packed` matters there. An unknown item is a usage error (exit code 2). Three examples:
 - `--passes default,-inline` keeps the profile's set without inlining.
-- `--passes none,promote` runs only `promote`.
+- `--passes none,promote` runs only `promote`, with every toggle off.
+- `--passes -packed` keeps 32-bit storage for every array.
 
 ### Profiles
 

@@ -28,10 +28,21 @@ func Program(res *sema.Result) (*ir.Module, []diag.Diagnostic) {
 	return ProgramContext(context.Background(), res)
 }
 
+// Options select lowering choices (P5b-1). The zero value turns every choice off; Program and
+// ProgramContext lower with Options{Packed: true}.
+type Options struct {
+	Packed bool // Byte, SByte, Short, UShort and Boolean arrays store 8 or 16 bits per element (P5b Part F)
+}
+
 // ProgramContext is Program with cooperative cancellation: it looks at ctx before
 // every function. Once ctx has ended it returns no module and one WB5006 (limit =
-// the time it ran; the compiler reports its own deadline instead).
+// the time it ran; the compiler reports its own deadline instead). Arrays are packed.
 func ProgramContext(ctx context.Context, res *sema.Result) (m *ir.Module, ds []diag.Diagnostic) {
+	return ProgramWith(ctx, res, Options{Packed: true})
+}
+
+// ProgramWith is ProgramContext with lowering options.
+func ProgramWith(ctx context.Context, res *sema.Result, o Options) (m *ir.Module, ds []diag.Diagnostic) {
 	start := time.Now()
 	defer func() {
 		if r := recover(); r != nil {
@@ -47,6 +58,7 @@ func ProgramContext(ctx context.Context, res *sema.Result) (m *ir.Module, ds []d
 	}
 	l := newLowerer(res)
 	l.ctx = ctx
+	l.packed = o.Packed
 	l.run()
 	if l.stopped {
 		return nil, []diag.Diagnostic{diag.New("WB5006", (&ast.BadExpr{}).Span(), "limit", strconv.FormatInt(time.Since(start).Milliseconds(), 10))}
@@ -69,6 +81,7 @@ type lowerer struct {
 	m       *ir.Module
 	str     *ir.HeapType
 	checked bool
+	packed  bool // P5b-1: small-type and Boolean arrays use packed storage (read by packOf, F2)
 
 	stmtIDs  map[ast.Stmt]int
 	usesData bool

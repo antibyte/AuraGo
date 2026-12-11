@@ -14,9 +14,12 @@ import (
 const ScratchBase = 16
 
 // Options selects the profile; NameSection is set by the compiler for Debug and IDE-Run.
+// Peephole turns on the wasm peepholes of P5b Part H (P5b-1, P5b-7); the zero value keeps
+// today's code.
 type Options struct {
 	Profile     ir.Profile
 	NameSection bool
+	Peephole    bool
 }
 
 // Sizes reports the size of the code bodies, the data segments and the whole binary.

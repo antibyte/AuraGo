@@ -165,6 +165,7 @@ func pipeline(ctx context.Context, m *ir.Module, o Options) (int, error) {
 		{name: "sccp", on: o.SCCP, run: sccp},
 		{name: "constfold", on: o.ConstFold, run: func(_ *passCtx, f *ir.Func) bool { return constFold(f) }},
 		{name: "copyprop", on: o.CopyProp, run: func(_ *passCtx, f *ir.Func) bool { return copyProp(f) }},
+		{name: "sra", on: o.SRA, run: sra},
 		{name: "gvn", on: o.GVN, run: gvn, effects: true},
 		{name: "licm", on: o.LICM, run: licm, effects: true},
 		{name: "range", on: o.Range, run: rangeChecks, effects: true},

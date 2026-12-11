@@ -123,11 +123,18 @@ type IRResult struct {
 	Diagnostics []diag.Diagnostic
 }
 
-// Options override the profile defaults of IR and Build. The zero value keeps them.
+// Options override the profile defaults of IR and Build. The zero value keeps them. The four
+// toggles (P5b-1) are on when nil and off when they point to false; toggleOn reads them.
 type Options struct {
-	Passes   *opt.Options // optimizer pass set; ignored for the Debug profile at L2, which never optimizes
-	FuelThin *bool        // fuel-check thinning for Debug and IDE-Run; nil = on
+	Passes      *opt.Options // optimizer pass set; ignored for the Debug profile at L2, which never optimizes
+	FuelThin    *bool        // fuel-check thinning for Debug and IDE-Run; nil = on
+	Packed      *bool        // 8- and 16-bit storage for Byte, SByte, Short, UShort and Boolean arrays (lower.Options.Packed); nil = on
+	ResumeLoops *bool        // reducible resumable loops (resume.Options.Loops); nil = on
+	Peephole    *bool        // wasm peepholes (codegen.Options.Peephole); nil = on
 }
+
+// toggleOn reads a toggle of Options: nil and a pointer to true are on.
+func toggleOn(b *bool) bool { return b == nil || *b }
 
 // IR: L0 = lower; L1 = lower+opt; L2 = lower(+opt unless profile == ProfileDebug)+resume(profile).
 // profile is ignored below L2; ProfileNone at L2 means ProfileIDERun.
@@ -173,7 +180,7 @@ func Build(ctx context.Context, p *project.Project, profile ir.Profile) *BuildRe
 	return BuildWith(ctx, p, profile, Options{})
 }
 
-// BuildWith is Build with options (pass set and fuel-check thinning).
+// BuildWith is Build with options (pass set and the toggles of P5b-1).
 func BuildWith(ctx context.Context, p *project.Project, profile ir.Profile, o Options) *BuildResult {
 	if profile == ir.ProfileNone {
 		profile = ir.ProfileIDERun
@@ -217,7 +224,7 @@ func runStages(ctx context.Context, p *project.Project, level ir.Level, profile 
 	if ctx.Err() != nil {
 		return st.fail(deadlineDiag())
 	}
-	m, lowerDiags := lower.ProgramContext(ctx, res)
+	m, lowerDiags := lower.ProgramWith(ctx, res, lower.Options{Packed: toggleOn(o.Packed)})
 	if stopped(lowerDiags) {
 		return st.fail(deadlineDiag())
 	}
@@ -260,7 +267,7 @@ func runStages(ctx context.Context, p *project.Project, level ir.Level, profile 
 	if ctx.Err() != nil {
 		return st.fail(deadlineDiag())
 	}
-	if err := resume.LowerContext(ctx, m, resume.Options{Profile: profile, Thin: o.FuelThin == nil || *o.FuelThin}); err != nil {
+	if err := resume.LowerContext(ctx, m, resume.Options{Profile: profile, Thin: toggleOn(o.FuelThin), Loops: toggleOn(o.ResumeLoops)}); err != nil {
 		if isContextErr(err) {
 			return st.fail(deadlineDiag())
 		}
@@ -303,7 +310,7 @@ func runBuild(ctx context.Context, p *project.Project, profile ir.Profile, o Opt
 	if ctx.Err() != nil {
 		return fail(deadlineDiag())
 	}
-	emitted, err := codegen.EmitContext(ctx, st.mod, codegen.Options{Profile: profile, NameSection: profile != ir.ProfileRelease})
+	emitted, err := codegen.EmitContext(ctx, st.mod, codegen.Options{Profile: profile, NameSection: profile != ir.ProfileRelease, Peephole: toggleOn(o.Peephole)})
 	if err != nil {
 		if isContextErr(err) {
 			return fail(deadlineDiag())

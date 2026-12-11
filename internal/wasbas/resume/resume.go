@@ -9,10 +9,12 @@ import (
 
 // Options selects the profile: Debug and IDE-Run insert fuel checks, Release does not.
 // Thin turns on the fuel-check thinning of P5 Part 0 §6.2 (wired by D2); the zero value keeps a
-// check on every back edge.
+// check on every back edge. Loops turns on the loop-safe resume lowering of P5b Part H (P5b-1);
+// the zero value keeps today's lowering.
 type Options struct {
 	Profile ir.Profile
 	Thin    bool
+	Loops   bool
 }
 
 // Lower turns L1 (or L0 for ProfileDebug) into verified L2 in place:
