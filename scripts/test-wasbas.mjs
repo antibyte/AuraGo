@@ -292,6 +292,11 @@ async function main() {
     console.error('wasbas: this Node lacks WasmGC (need Node >= 22)');
     process.exit(1);
   }
+  // P6 (P6 Part 0 §4.1): the vendor bundles must equal a rebuild from the pinned packages, byte for byte.
+  if (spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'build-wasbas-vendor.mjs'), '--check'], { cwd: ROOT, stdio: 'inherit' }).status !== 0) {
+    console.error('wasbas: vendor check failed; run npm run build:wasbas-vendor');
+    process.exit(1);
+  }
   const probes = runProbes(loadProbes());
   console.log(`wasbas: node ${process.version} (V8 ${process.versions.v8}) probes yes: ${probeNames(probes, true)}; no: ${probeNames(probes, false)}`);
   const unit = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'wasbas', 'test-runtime-unit.mjs')], { cwd: ROOT, stdio: 'inherit' });

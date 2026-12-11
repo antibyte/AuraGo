@@ -1,0 +1,23 @@
+{
+  "three": "0.186.1",
+  "rapier": "0.21.0",
+  "esbuild": "0.28.2",
+  "files": {
+    "LICENSES.md": {
+      "bytes": 14079,
+      "sha256": "59e4498a079ffaf382176ea8db19202a874db03530640954a7634a7bfab7cec8"
+    },
+    "rapier.iife.js": {
+      "bytes": 4337504,
+      "sha256": "f7ed32ebbd43084c381e3b05d9bc62f410a6ebbaeb064568de0bb270e71f03f8"
+    },
+    "three-core.iife.js": {
+      "bytes": 764944,
+      "sha256": "766f6b33e36f796514142cb3a8b68116b8720809617b2d87fb04bfdbee013c36"
+    },
+    "three-loaders.iife.js": {
+      "bytes": 105884,
+      "sha256": "8f774c89db357b7bcafa2112bf52d19c9d82e9de160a50c869b7d9fe9f2c70a0"
+    }
+  }
+}
