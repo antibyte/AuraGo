@@ -22,7 +22,10 @@ import (
 	"aurago/internal/wasbas/project"
 )
 
-//go:embed */*.bas */meta.json
+// The assets/ patterns embed the .glb and .wav files of the 3D demos (P6-15);
+// loadAssets checks them.
+//
+//go:embed */*.bas */meta.json */assets/*.glb */assets/*.wav
 var demoFS embed.FS
 
 // modulePattern matches the file name of a demo module.
