@@ -11,7 +11,7 @@ import math
 
 from mathutils import Vector
 
-from . import colors, materials, shapes
+from . import colors, materials, shapes, worlds
 from .palette import mix
 from .prop import Prop
 
@@ -22,6 +22,10 @@ RAIL_WIDTH = 0.14
 RAIL_HEIGHT = 0.24
 RAIL_SINK = 0.10
 TEE_MAT = 0.022
+# Stone rail tones (deep, dark, light, cap, cap light) and gradient preset of the worlds that dress their probe lane in stone.
+STONE_STOPS = {"temple": ("stone_deep", "stone_dark", "stone_light", "moss", "moss_light"),
+               "volcano": ("basalt_deep", "basalt_dark", "basalt_light", "ember_dark", "basalt")}
+STONE_GRAD = {"temple": "stone", "volcano": "basalt"}
 
 
 class Lane:
@@ -196,8 +200,9 @@ def _loft_rails(p, lane, style, rng):
 def _stone_rails(p, lane, rng):
     pal = p.pal
     half = LANE_WIDTH / 2
-    stops = [(0.0, pal.c("stone_deep")), (0.45, pal.c("stone_dark")), (0.78, pal.c("stone_light")),
-             (0.9, pal.c("moss")), (1.0, pal.c("moss_light"))]
+    deep, dark, light, cap, cap_light = (pal.c(name) for name in worlds.pick(STONE_STOPS, p.world, "the stone rail"))
+    grad = worlds.pick(STONE_GRAD, p.world, "the stone rail")
+    stops = [(0.0, deep), (0.45, dark), (0.78, light), (0.9, cap), (1.0, cap_light)]
     for side in (1, -1):
         t = 0.0
         index = 0
@@ -210,12 +215,12 @@ def _stone_rails(p, lane, rng):
             mid = lane.pos(tm) + lane.left(tm) * (side * (half + RAIL_WIDTH / 2))
             height = RAIL_HEIGHT + RAIL_SINK + rng.uniform(-0.012, 0.012)
             blk = shapes.box("rail-block", (RAIL_WIDTH + rng.uniform(0.0, 0.03), chord, height), base=True)
-            p.add(blk, "matte", "stone", stops=stops, loc=(mid.x, mid.y, -RAIL_SINK),
+            p.add(blk, "matte", grad, stops=stops, loc=(mid.x, mid.y, -RAIL_SINK),
                   rot=(0, 0, lane.yaw(tm) + rng.uniform(-2.0, 2.0)), bevel=0.032, segments=3, dens=0.1,
                   noise_amp=0.06, jitter=0.03, ao=0.6)
             if index % 2 == 0:
                 glyph = shapes.box("rail-glyph", (0.07, 0.07, 0.03), base=True)
-                p.add(glyph, "matte", ("stone_deep", "stone_dark"),
+                p.add(glyph, "matte", (deep, dark),
                       loc=(mid.x, mid.y, RAIL_HEIGHT - 0.012), rot=(0, 0, lane.yaw(tm) + 45.0),
                       bevel=0.008, dens=0, ao=0.4)
             t = t1
@@ -229,9 +234,18 @@ def _stone_rails(p, lane, rng):
             a = -span / 2 + span * (j + 0.5) / count
             mid = c + lf * a + tg * (sgn * RAIL_WIDTH / 2)
             blk = shapes.box("rail-end-block", (RAIL_WIDTH, span / count + 0.03, RAIL_HEIGHT + RAIL_SINK), base=True)
-            p.add(blk, "matte", "stone", stops=stops, loc=(mid.x, mid.y, -RAIL_SINK),
+            p.add(blk, "matte", grad, stops=stops, loc=(mid.x, mid.y, -RAIL_SINK),
                   rot=(0, 0, lane.yaw(t_end) + 90.0), bevel=0.032, segments=3, dens=0.1,
                   noise_amp=0.06, jitter=0.03, ao=0.6)
+
+
+def _pole_tones(pal):
+    """Flag pole gradient of a world: white panel (moon), cream (pirate, temple) or dark iron (volcano)."""
+    if pal.has("panel_white"):
+        return "panel_grey", "panel_white"
+    if pal.has("cream"):
+        return "cream_dark", "cream"
+    return "iron_dark", "iron_light"
 
 
 def build_lane(world, style, lane, seed=7, flag=("red", "red"), collar=("gold", "gold"),
@@ -268,8 +282,7 @@ def build_lane(world, style, lane, seed=7, flag=("red", "red"), collar=("gold", 
           strength=glow)
 
     pole = shapes.cylinder("flag-pole", 0.016, 0.013, 1.62, seg=10)
-    p.add(pole, "satin", ("panel_grey", "panel_white") if pal.has("panel_white") else ("cream_dark", "cream"),
-          loc=(cup.x, cup.y, -0.22), bevel=0.004, dens=0.1, ao=0.5)
+    p.add(pole, "satin", _pole_tones(pal), loc=(cup.x, cup.y, -0.22), bevel=0.004, dens=0.1, ao=0.5)
     fin = shapes.sphere("flag-finial", 0.03, seg=12, rings=8)
     p.add(fin, "satin", ("gold", "gold") if pal.has("gold") else ("orange", "orange"),
           loc=(cup.x, cup.y, 1.41), bevel=0, dens=0, ao=0.3)

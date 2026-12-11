@@ -1,7 +1,7 @@
 """Bridge parts: railing and the beam structure under the deck (MIT License, see ../LICENSE).
 
-A strip with ``deck: "bridge"`` (``layout`` gives it the floor look ``deck`` on the pirate and temple worlds and
-``metal`` on the moon unless the piece sets its own) gets
+A strip with ``deck: "bridge"`` (``layout`` gives it the floor look ``deck`` on the pirate and temple worlds,
+``metal`` on the moon and ``slab`` on the volcano unless the piece sets its own) gets
 
 * railing posts along each side that has a rail wall, standing outside the rail trim (the lane edge, the rail and
   the trim reach 1.03 m from the centre line, the posts stand at 1.08 m), joined by a hand rail: ropes on the pirate
@@ -23,7 +23,7 @@ from .track import ROWS
 POST_OUT = 1.08             # centre of a railing post from the lane centre line
 SAMPLE = 0.9                # route metres between railing posts
 JOIST = 0.55
-RAIL_HEIGHT = {"pirate": 0.62, "temple": 0.5, "moon": 0.46}      # post top above the floor edge
+RAIL_HEIGHT = {"pirate": 0.62, "temple": 0.5, "moon": 0.46, "volcano": 0.5}      # post top above the floor edge
 PLAIN = {"bevel": 0, "dens": 0, "weighted": False, "smooth_angle": 50.0}
 
 
@@ -78,6 +78,11 @@ def _railing(p, look, strip, side):
         tone = "cyan" if side == 0 else "magenta"
         neon = shapes.tube("neon", [(x, y, z - 0.01) for x, y, z in tops], radius=0.016, seg=5)
         p.add(neon, "emissive", (tone, tone), finish=False, ao=0.0, strength=1.6, jitter=0.0)
+    elif look == "volcano":
+        curb = shapes.tube("curb", [(x, y, z - 0.03) for x, y, z in tops], radius=0.075, seg=6, squash=0.8)
+        p.add(curb, "matte", ("basalt_dark", "basalt_light"), ao=0.65, **PLAIN)
+        glow = shapes.tube("glow", [(x, y, z + 0.02) for x, y, z in tops], radius=0.04, seg=5, squash=0.5)
+        p.add(glow, "glow", ("lava_light", "lava_light"), ao=0.0, strength=0.7, **PLAIN)
     else:
         raise ValueError("the bridge railing has no entry for the %s world" % look)
 
@@ -92,6 +97,9 @@ def _post(p, look, base, height):
     elif look == "moon":
         post = shapes.cylinder("rail-post", 0.035, 0.03, height, seg=6)
         p.add(post, "satin", "orange", loc=base, ao=0.65, **PLAIN)
+    elif look == "volcano":
+        post = shapes.cylinder("rail-post", 0.065, 0.055, height - 0.03, seg=6)
+        p.add(post, "matte", ("basalt_dark", "basalt_light"), loc=base, ao=0.65, **PLAIN)
     else:
         raise ValueError("the bridge post has no entry for the %s world" % look)
 
@@ -106,7 +114,10 @@ def _underside(p, look, strip):
         up = pu.unit(s.normal)
         rows.append((left, right, up, s))
     if look == "temple":
-        _slab(p, rows)
+        _slab(p, rows, ("stone_dark", "stone"))
+        return
+    if look == "volcano":
+        _slab(p, rows, ("basalt_dark", "basalt"))
         return
     if look not in ("pirate", "moon"):
         raise ValueError("the bridge underside has no entry for the %s world" % look)
@@ -129,7 +140,7 @@ def _underside(p, look, strip):
                   ao=0.7, **PLAIN)
 
 
-def _slab(p, rows):
+def _slab(p, rows, grad):
     """Stone slab 0.2 m thick under the deck: a closed loft of rectangular rings."""
     rings = []
     for left, right, up, _ in rows:
@@ -137,7 +148,7 @@ def _slab(p, rows):
         l, r = pu.at(left, (across, 0.04)), pu.at(right, (across, -0.04))
         rings.append([pu.at(l, (up, -0.012)), pu.at(r, (up, -0.012)), pu.at(r, (up, -0.2)), pu.at(l, (up, -0.2))])
     slab = shapes.loft("slab", rings, closed=True, cap_start=True, cap_end=True, recalc=True)
-    p.add(slab, "matte", ("stone_dark", "stone"), ao=0.7, noise_amp=0.1, **PLAIN)
+    p.add(slab, "matte", grad, ao=0.7, noise_amp=0.1, **PLAIN)
 
 
 def build(look, track, number):

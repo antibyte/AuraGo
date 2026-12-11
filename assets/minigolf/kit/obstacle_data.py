@@ -30,16 +30,18 @@ import math
 from .mechanic_floor import blender, rounded, runtime
 from .track import LANE_WIDTH, WALL_THICKNESS
 
-WALL_SURFACE = {"pirate": "wood", "temple": "stone", "moon": "metal"}
+WALL_SURFACE = {"pirate": "wood", "temple": "stone", "moon": "metal", "volcano": "stone"}
 SURFACES = ("grass", "sand", "wood", "stone", "metal")
 SINK = 0.02              # gates and arms reach this far into the floor
 POLE = 0.04              # half width of the thin pendulum rods (chain, lianas)
-GATE_THICK = {"pirate": 0.08, "temple": 0.14, "moon": 0.07}      # half thickness of the panel
+GATE_THICK = {"pirate": 0.08, "temple": 0.14, "moon": 0.07, "volcano": 0.13}      # half thickness of the panel
 GATE_WIDTH = LANE_WIDTH + 2 * WALL_THICKNESS
 POST = 0.13              # half width of a gate post
 ANCHOR_WEIGHT = (0.28, 0.20, 0.30)      # half extents of the pirate weight (along axis, swing direction, height)
 LOG = (0.20, 0.62)                      # temple log: radius, half length
-KINDS = {"pirate": ("rotate", "gate", "slide"), "temple": ("rotate", "gate", "slide", "boulder"), "moon": ("gate", "slide", "spin")}
+BOMB = 0.27                             # volcano lava bomb: radius
+KINDS = {"pirate": ("rotate", "gate", "slide"), "temple": ("rotate", "gate", "slide", "boulder"), "moon": ("gate", "slide", "spin"),
+         "volcano": ("rotate", "gate", "slide")}
 KEYS = {"id", "kind", "at", "anchor", "offset", "heading", "z", "speed", "period", "phase", "surface", "sharp", "amplitude",
         "length", "swing", "clearance", "span", "travel", "width", "height", "radius", "move"}
 
@@ -137,8 +139,6 @@ def _posts(x, y, side, offset):
 
 
 def _pendulum(world, item, x, y, z, heading, where):
-    if world == "moon":
-        raise ValueError("%s: the moon has no pendulum (use gate, slide or spin)" % where)
     across = item.get("swing", "across")
     if across not in ("across", "along"):
         raise ValueError("%s: swing is 'across' or 'along' the lane" % where)
@@ -150,12 +150,19 @@ def _pendulum(world, item, x, y, z, heading, where):
         parts = [box("core", (0, 0, -length), (hx, hy, hz)),
                  box("chain", (0, 0, -(length - hz) / 2), (POLE, POLE, (length - hz) / 2))]
         low = hz
-    else:
+    elif world == "temple":
         radius, half = LOG
         parts = [cylinder("log", (0, 0, -length), radius, half, "x")]
         for sign in (-1, 1):
             parts.append(box("vine", (sign * (half - 0.14), 0, -(length - radius) / 2), (POLE, POLE, (length - radius) / 2)))
         low = radius
+    elif world == "volcano":
+        radius = BOMB
+        parts = [ball("core", (0, 0, -length), radius),
+                 box("chain", (0, 0, -(length - radius) / 2), (POLE, POLE, (length - radius) / 2))]
+        low = radius
+    else:
+        raise ValueError("%s: the %s world has no pendulum" % (where, world))
     pivot_z = z + clearance + low + length
     amplitude = _num(item, "amplitude", 0.6, 0.1, 1.45, where)
     span = _num(item, "span", LANE_WIDTH / 2 + 0.34, 0.9, 3.0, where)

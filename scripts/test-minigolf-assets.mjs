@@ -5,7 +5,7 @@
 //
 // Environment:
 //   AURAGO_MINIGOLF_DIR=<dir>   asset folder (default ui/3d/minigolf)
-//   AURAGO_MINIGOLF_PARTIAL=1   accept a subset of the 18 courses (staging builds): missing previews are not an
+//   AURAGO_MINIGOLF_PARTIAL=1   accept a subset of the courses (staging builds): missing previews are not an
 //                               error and the "every kit prop is placed" rule is only reported
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';

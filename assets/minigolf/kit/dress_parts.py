@@ -16,10 +16,10 @@ from . import colors, materials, palette, shapes
 from .prop import Prop
 from .track import BALL_RADIUS
 
-FLAG = {"pirate": "red", "temple": "totem_red", "moon": "magenta"}
-PUTTER_HEAD = {"pirate": ("red_dark", "red"), "temple": ("gold_dark", "gold"), "moon": ("orange_dark", "orange")}
-SHAFT = {"pirate": ("iron", "iron_light"), "temple": ("bark", "bark_light"), "moon": ("metal_dark", "metal")}
-POLE = {"pirate": "cream", "temple": "cream", "moon": "panel_white"}
+FLAG = {"pirate": "red", "temple": "totem_red", "moon": "magenta", "volcano": "ember"}
+PUTTER_HEAD = {"pirate": ("red_dark", "red"), "temple": ("gold_dark", "gold"), "moon": ("orange_dark", "orange"), "volcano": ("ember_dark", "ember")}
+SHAFT = {"pirate": ("iron", "iron_light"), "temple": ("bark", "bark_light"), "moon": ("metal_dark", "metal"), "volcano": ("iron_dark", "iron_light")}
+POLE = {"pirate": "cream", "temple": "cream", "moon": "panel_white", "volcano": "pumice"}
 ROUND = ("flag-pole-base",)
 SMALL_BEVEL = 0.008  # hole digit segments and cup rim
 RIM_THICKNESS = 0.02
@@ -119,7 +119,7 @@ def restyle(look, model):
             if look == "moon":
                 _paint(obj, pal.c("cyan"), "emissive", 0.0)
                 passthrough.append(obj)
-            elif look in ("pirate", "temple"):
+            elif look in ("pirate", "temple", "volcano"):
                 _paint(obj, gold, "satin", 0.5)
                 bake.append(obj)
             else:

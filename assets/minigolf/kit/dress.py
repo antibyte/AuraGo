@@ -1,4 +1,4 @@
-"""Dressing of a P3 course as a pirate, temple or moon diorama (MIT License, see ../LICENSE).
+"""Dressing of a P3 course as a pirate, temple, moon or volcano diorama (MIT License, see ../LICENSE).
 
 ``courses.build_course`` builds the floors, rails and cup of the track (``build_track``) and the hole marks
 (``cup_parts``); the ``Dresser`` replaces everything around them with the diorama:
@@ -27,7 +27,7 @@ from . import bake, dress_island, dress_parts, footprint, occluders, palette, pl
 from . import detail as detail_mod
 from .terrain import Terrain
 
-BAKE_TINT = {"pirate": (0.10, 0.10, 0.22), "temple": (0.16, 0.08, 0.10), "moon": (0.14, 0.12, 0.30)}
+BAKE_TINT = {"pirate": (0.10, 0.10, 0.22), "temple": (0.16, 0.08, 0.10), "moon": (0.14, 0.12, 0.30), "volcano": (0.22, 0.09, 0.06)}
 BAKE_SAMPLES, BAKE_DISTANCE = 160, 1.5
 RAIL_NODES = ("rail-wood", "rail-stone", "rail-metal")
 

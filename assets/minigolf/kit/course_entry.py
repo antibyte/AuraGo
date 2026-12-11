@@ -5,7 +5,7 @@ millimetres (``q`` rounds to 1/100 mm like the legacy entries). ``bounds`` is th
 in y it runs from ``min(water level - 0.4, lowest floor - 4.0)`` (on void worlds only the second) to the highest
 floor or cannon arc plus 6 m. ``water`` is the sea slab (liquid worlds), the volume of every pond and, outside void
 worlds, of every gap; on void worlds only ponds (void pools and gaps are holes through the island, falling out of
-``bounds`` ends the shot).
+``bounds`` ends the shot). The sea surface is ``worlds.SEA_Z``; ``layout.build`` keeps every cup above it.
 """
 
 import copy

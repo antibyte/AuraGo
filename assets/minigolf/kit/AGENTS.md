@@ -7,11 +7,11 @@ over this package (`--out DIR`, `--only kits,courses,previews|all`, `--course N`
 `--worlds W`, `--save-blend`; `--set p3` is accepted for old command lines and is the only
 course set). The package builds:
 
-- per-world prop kits (`props-<look>.glb`, one per `pirate`, `temple`, `moon`),
+- per-world prop kits (`props-<look>.glb`, one per world of `WORLD_ORDER`: `pirate`, `temple`, `moon`, `volcano`),
 - the courses of `course_data_<world>.py` through the track kit and `courses.py`
   (`course-NN.glb`, manifest version 2, see "Course pipeline (P3)"),
 - the menu previews (`--only previews`): the dressed showcase course of each world, rendered with
-  Cycles (`previews.COURSES`: `pirate-04`, `temple-09`, `moon-18`, camera fitted to the playable area).
+  Cycles (`previews.COURSES`: `pirate-04`, `temple-09`, `moon-18`, `volcano-21`, camera fitted to the playable area).
 
 `worlds.py` is the world table: `WORLDS`, the active `WORLD_ORDER`, `COURSES_PER_WORLD` (6),
 the terrain kind of every world (`TERRAIN`: `lagoon`, `jungle`, `void`, `lava`, `ice`) and the
@@ -137,7 +137,7 @@ its parts:
 - Export and merge (`export.join_scenery`): every mesh that is not functional is joined per material into
   `scenery-<material>` nodes. Functional names stay single nodes: `floor-*`, `rail-*` (including `rail-trim`),
   `obstacle-*`, `mechanic-*`, `flag`, `ball-template`, `putter-template`, `water-shore`. Builder properties are
-  stripped. A course has at most 32 mesh nodes.
+  stripped. A course has at most 32 mesh nodes (40 in the worlds added later).
 - The manifest `path` is the main route from the tee to the cup (the first of `corridors`).
 - `island` is the rim in runtime coordinates, `{center: [x, z], half: [hx, hz], power, wobble}`: a superellipse
   around `center` (`Dresser.runtime_island`). The true wobbled outline scales its radius by at most `1 +/- wobble`,
@@ -211,7 +211,9 @@ of the P3 courses; `courses.py` (see "Course pipeline (P3)") drives them for `ge
   the run-up needs a boost pad whose route arc lies 0 to 1.5 m before the loop entry (design 4.4, measured). Anchor names
   are unique over the course, fork branches included (a repeated name is a `ValueError`). Clearance
   (0.5 m) is checked between route parts more than 4 m apart along the route, never within one loop, always between
-  the two branches of a fork. The route length band and the widest gap are per world (`worlds.BUDGETS[look]`): 10-35 m
+  the two branches of a fork. The cup of a liquid world stays a hole depth (`CUP_DEPTH`, 0.30 m) above the sea surface
+  (`worlds.SEA_Z`): the runtime reports `water` before `cup`, and its sea disc lies under the whole island, so a deeper
+  hole would show the sea inside it. The route length band and the widest gap are per world (`worlds.BUDGETS[look]`): 10-35 m
   and 8 m for the three shipped worlds, 10-55 m and 12 m for the later ones.
 - Jump: `ramp` with `lip` (degrees), then `gap` (hazard `water`/`void`, `landing` section stored in
   `track.hazards`), then a flat piece; the pirate probe course covers it. The last section of a lip ramp ends at the lip
@@ -231,10 +233,10 @@ of the P3 courses; `courses.py` (see "Course pipeline (P3)") drives them for `ge
 ### Course pipeline (P3)
 
 `generate.py [--out DIR]` calls `courses.build_course(number, data, world, out, keep_scene)` for every course
-of `course_data_pirate|temple|moon.py` (plain literal lists `COURSES`; the shape is documented in `layout` and
+of `course_data_pirate|temple|moon|volcano.py` (plain literal lists `COURSES`; the shape is documented in `layout` and
 `course_data_pirate`; `--course N` rebuilds and patches one entry of `DIR/manifest.json`, a missing manifest is
 created, a partial course set is allowed: the asset and course tests take `AURAGO_MINIGOLF_PARTIAL=1`). Each
-world module holds the six courses of its world (pirate 1-6, temple 7-12, moon 13-18); a course is built, tuned and
+world module holds the six courses of its world (pirate 1-6, temple 7-12, moon 13-18, volcano 19-24); a course is built, tuned and
 reviewed with `--course N` (Course data tips below). `courses.build_scene` does the building and dressing up to the
 bake (the previews render that scene), `build_course` exports and describes it. The steps:
 
@@ -269,7 +271,7 @@ bake (the previews render that scene), `build_course` exports and describes it. 
   for every placement (corridors, rim share, hero at least 0.9) and fails the build.
 - Manifest entry (`course_entry.py`, contract V2): `bounds` = island outline box + 1.5 m in x/z, y from
   `min(water - 0.4, lowest floor - 4)` (moon: second only) to the highest floor or cannon arc + 6; `water` = sea slab
-  (pirate, temple), ponds and, outside the moon, gap volumes. `mechanics`, `obstacles` and `cycle` are passed through
+  (pirate, temple, volcano), ponds and, outside the moon, gap volumes. `mechanics`, `obstacles` and `cycle` are passed through
   from the data. Budgets are enforced by `courses.check_budget` from `worlds.BUDGETS[look]`: the three shipped worlds
   keep 1.25 MiB, 36,000 triangles and 32 mesh nodes, later worlds get 1.5 MiB, 44,000 triangles and 40 mesh nodes.
 - Structures (supports, bridges, tunnels, ponds, trench walls) are described in "Structures (P3)", the mechanic and
@@ -428,8 +430,8 @@ Blender: `mech_util`, `mechanic_parts` (bumper, boost), `mechanic_portals` (tele
   hides the ground behind it too, so it stands over the tee. A fork detour with branch ends `E` columns apart (even) needs the
   straight `s = (L - 2 R (1 - cos a)) / sin a` between its two bends (`L` = the lateral difference) and a forward extent
   `2 R sin a + s cos a` for the other branch. A lip ramp needs `rise` of at least 0.467 x `length` x tan(`lip`) (otherwise it dips
-  first); a deep `steps` run plus a funnel must keep the hole above about -0.85 m (the sea slab ends at -1.15 m and fires the water
-  event before the cup does): raise `start.at` z instead. A funnel of radius 2.6 m needs a depth of 0.26 to 0.38 m at g = 9.81:
+  first); a deep `steps` run plus a funnel must keep the hole above -0.85 m (the hole is 0.30 m deep, the sea surface
+  at -1.15 m, and `layout.build` rejects anything lower): raise `start.at` z instead. A funnel of radius 2.6 m needs a depth of 0.26 to 0.38 m at g = 9.81:
   shallower, balls rest next to the hole, deeper, every ball that enters is caught, so a teleporter exit right in front of it
   makes aces; sand on the bends and a teleporter exit in the middle of the last bend keep the search from a one-shot route.
 - Moon courses (`course_data_moon`, g = 4.0): a shot rolls as far as on Earth but a jump flies 2.5 times as long.
@@ -480,10 +482,10 @@ Blender: `mech_util`, `mechanic_parts` (bumper, boost), `mechanic_portals` (tele
 ## Verification
 
 - Kits: `blender --background --factory-startup --python assets/minigolf/generate.py -- --only kits`
-  (about 15 s) prints one `kit <look>: ...` line per world. Run it twice; the kit
+  (a few seconds per world) prints one `kit <look>: ...` line per world. Run it twice; the kit
   `sha256` values must match.
 - Courses: `-- --only courses --course N` (about 5-15 s) rebuilds one course in a fresh process for iteration. A full run
-  (`-- --only kits,courses`, about two minutes on 16 cores) rebuilds all three kits and every course of the data modules.
+  (`-- --only kits,courses`, about two minutes on 16 cores) rebuilds every kit of `WORLD_ORDER` and every course of the data modules.
   A second full run must give identical GLB and manifest hashes. Without `--out` the result goes to `ui/3d/minigolf`: use
   `--out assets/minigolf/build/<name>` for scratch builds.
 - Track kit: `blender --background --factory-startup --python assets/minigolf/kit/track_selftest.py -- --out <dir>`
@@ -500,15 +502,15 @@ Blender: `mech_util`, `mechanic_parts` (bumper, boost), `mechanic_portals` (tele
   verified route. `--course N` run twice, and once inside a full run, must give identical GLB and manifest-entry hashes. Review
   a course with `--course N --save-blend` (writes `assets/minigolf/build/aura-golf.blend`) and a scratch Cycles render. The asset
   and course tests read the folder from `AURAGO_MINIGOLF_DIR` (default `ui/3d/minigolf`); `AURAGO_MINIGOLF_PARTIAL=1` accepts a
-  subset of the 18 courses: `node scripts/test-minigolf-assets.mjs`, `node scripts/test-minigolf-courses.mjs`. A route that
+  subset of the courses: `node scripts/test-minigolf-assets.mjs`, `node scripts/test-minigolf-courses.mjs`. A route that
   passes the search goes into `ROUTES` of the course test (`AURAGO_MINIGOLF_SEARCH=1` prints new ones).
 - Previews: `-- --only previews` (about a minute per world; `--worlds pirate,temple` limits it) builds the showcase course of
   each world (`previews.COURSES`) and renders it. They are never part of a full run, because Cycles output is not
   bit-reproducible. Review them as images: the playable area and the hero must fit the 640x360 frame.
 - Probes: `blender --background --factory-startup --python assets/minigolf/kit/probe.py -- --out <scratch> --world all`
-  renders the three probes (about 2.5 minutes each on 16 cores at 128 samples) and
+  renders the probes of every world (about 2.5 minutes each on 16 cores at 128 samples) and
   prints per-prop and scene triangle counts, bake and render times and the
-  `scene_hash`. Options: `--world pirate|temple|moon|all`, `--samples N`, `--quick`,
+  `scene_hash`. Options: `--world pirate|temple|moon|volcano|all`, `--samples N`, `--quick`,
   `--prop world:name`, `--view az,el,k`, `--webp-dir`, `--no-webp`, `--save-blend`,
   `--no-render`. `--no-render` rebuilds and bakes only; run it twice and compare
   `scene_hash`.

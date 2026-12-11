@@ -19,6 +19,8 @@ from .prop import Prop
 
 PLATE_LIFT = 0.005
 BOOST_FRAME = 0.06
+# (plate, frame, arrows) tones of the boost pad per world
+BOOST_TONES = {"moon": ("panel_dark", "orange", "cyan"), "volcano": ("basalt_deep", "lava", "lava_light")}
 
 
 class Context:
@@ -91,7 +93,16 @@ def _moon_bumper(p, r, h):
     add_cylinder(p, (0, 0, h - 0.012), r * 0.55, 0.024, ("cyan", "cyan"), mat="emissive", bevel=0, dens=0, ao=0.0, strength=2.5)
 
 
-BUMPERS = {"pirate": _pirate_bumper, "temple": _temple_bumper, "moon": _moon_bumper}
+def _volcano_bumper(p, r, h):
+    """A basalt drum with a glowing lava band, a lighter cap and an ember lens; the foot and the band are the full radius."""
+    add_cylinder(p, (0, 0, 0.09), r, 0.18, ("basalt_deep", "basalt_dark"), bevel=0.02, noise_amp=0.05, ao=0.7)
+    add_cylinder(p, (0, 0, 0.18 + (h - 0.36) / 2), r - 0.014, h - 0.36, ("basalt_dark", "basalt"), bevel=0.01, ao=0.6)
+    add_cylinder(p, (0, 0, h * 0.5), r, 0.07, ("lava_light", "lava_light"), mat="glow", bevel=0.004, segments=1, dens=0, ao=0.0, strength=0.7)
+    add_cylinder(p, (0, 0, h - 0.09), r - 0.01, 0.16, ("basalt", "basalt_light"), bevel=0.02, ao=0.5)
+    add_cylinder(p, (0, 0, h - 0.012), r * 0.5, 0.024, ("ember", "ember"), mat="emissive", bevel=0, dens=0, ao=0.0, strength=2.5)
+
+
+BUMPERS = {"pirate": _pirate_bumper, "temple": _temple_bumper, "moon": _moon_bumper, "volcano": _volcano_bumper}
 
 
 def _bumper(ctx, item):
@@ -121,8 +132,7 @@ def _boost(ctx, item):
         return [(x + u * cos - v * sin, y + u * sin + v * cos) for u, v in points]
 
     pal = Prop(ctx.world, "boost").pal
-    dark, frame = pal.c("panel_dark"), pal.c("orange")
-    cyan = pal.c("cyan")
+    dark, frame, arrow_tone = (pal.c(tone) for tone in worlds.pick(BOOST_TONES, ctx.world, "the boost pad tones"))
     inner = [(-length / 2 + BOOST_FRAME, -width / 2 + BOOST_FRAME), (length / 2 - BOOST_FRAME, -width / 2 + BOOST_FRAME),
              (length / 2 - BOOST_FRAME, width / 2 - BOOST_FRAME), (-length / 2 + BOOST_FRAME, width / 2 - BOOST_FRAME)]
     outer = [(-length / 2, -width / 2), (length / 2, -width / 2), (length / 2, width / 2), (-length / 2, width / 2)]
@@ -132,7 +142,7 @@ def _boost(ctx, item):
     rim = mech_util.draped("boost-frame", frame_quads, ground, PLATE_LIFT, lambda px, py, pz: frame, "satin", ao=0.4)
     depth, arrow, thick = length * 0.075, width * 0.3, length * 0.07
     arrows = mech_util.draped("boost-arrows", [world(_chevron(u0, depth, arrow, thick)) for u0 in (-length / 4.2, 0.0, length / 4.2)],
-                              ground, PLATE_LIFT + 0.003, lambda px, py, pz: cyan, "glow", ao=0.0, strength=1.0)
+                              ground, PLATE_LIFT + 0.003, lambda px, py, pz: arrow_tone, "glow", ao=0.0, strength=1.0)
     ctx.static.extend([base, rim, arrows])
 
 

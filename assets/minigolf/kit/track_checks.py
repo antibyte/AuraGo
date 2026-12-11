@@ -9,7 +9,7 @@ are the data of ``track_selftest``. The checks:
   ONE tuple object, so the Blender floor needs no vertex welding;
 * ``check_geometry``: floor orientation, half-pipe, loop, funnel, fork, jump;
 * ``check_rules``: parameter errors of the new pieces, a curved half-pipe, a loop to the right, the fork
-  options ``main`` and ``exit_offset`` and the error text of a bad branch;
+  options ``main`` and ``exit_offset``, the error text of a bad branch and a cup below the sea surface;
 * ``signature``: a hash of all points and route data, equal for equal builds.
 """
 
@@ -316,6 +316,13 @@ def check_rules():
                                  boost), "moon", check_length=False)
     if not level.strips[1].sections[-1].flat:
         raise AssertionError("a ramp without a lip ends level")
+    # a green below the sea surface of a liquid world: the hole tube would cut the sea surface, the ball could never drop in
+    def lowered(count, drop):
+        return base + [("steps", {"count": count, "drop": drop, "tread": 1.0}), ("straight", {"length": 1.0}), green]
+    for pieces in (lowered(4, 0.3), lowered(3, 0.3)):          # 1.2 m and 0.9 m down: deeper than the hole is
+        if not _fails("lies in the sea", lambda pieces=pieces: layout.build(_course(pieces), "pirate", check_length=False)):
+            raise AssertionError("a cup below the sea surface must be rejected")
+    layout.build(_course(lowered(3, 0.27)), "pirate", check_length=False)     # 0.81 m down: the hole bottom stays above it
     check_loop_boost()
 
 

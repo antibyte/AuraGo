@@ -137,7 +137,28 @@ def _radar(p, built):
             _box(p, (bx + side * (bhx - 0.004), by, bz + 0.1), (0.004, bhy - 0.05, 0.035), ("magenta", "magenta"), mat="emissive", bevel=0, segments=1, ao=0.0, strength=1.6)
 
 
-BUILDERS = {("pirate", "rotate"): _anchor_weight, ("temple", "rotate"): _log, ("temple", "boulder"): _boulder, ("moon", "spin"): _radar}
+def _lava_bomb(p, built):
+    """Volcano pendulum: a basalt ball with glowing cracks on a chain (the ball is exactly the collision sphere)."""
+    core, chain = _part(built, "core")[0], _part(built, "chain")[0]
+    radius = core["radius"]
+    sphere = shapes.ico_sphere("bomb", radius, 4)
+    pal = p.pal
+    dark, light, lava = pal.c("basalt_deep"), pal.c("basalt_light"), pal.c("lava")
+    off = Vector((2.3, 1.1, -4.2))
+
+    def paint(x, y, z):
+        v = Vector((x, y, z))
+        c = mix(dark, light, 0.5 + 0.4 * noise.noise(v * (2.0 / radius) + off))
+        crack = abs(noise.noise(v * (3.2 / radius) + off * 1.7))
+        return mix(c, lava, min(1.0, max(0.0, 0.16 - crack) * 9.0))
+
+    shapes.smooth_by_angle(sphere.data, 60.0)
+    p.add(sphere, "matte", "basalt", finish=False, fn=paint, ao=0.6)
+    _chain(p, chain["center"][2] - chain["half"][2], chain["center"][2] + chain["half"][2])
+
+
+BUILDERS = {("pirate", "rotate"): _anchor_weight, ("temple", "rotate"): _log, ("temple", "boulder"): _boulder, ("moon", "spin"): _radar,
+            ("volcano", "rotate"): _lava_bomb}
 
 
 def build(ctx, built):

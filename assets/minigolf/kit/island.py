@@ -230,8 +230,16 @@ def build_island(outline, nx, ny, height_fn, color_fn, layers, water_z, seed=1,
     return obj, waterline
 
 
-def build_water(waterline, center, water_z, color_fn, offsets, seed=1):
-    """Concentric water rings around ``waterline`` (list of (x, y), CCW)."""
+INNER_OFFSET = 0.35      # colour offset of the interior fan: the near-shore tone, the way the runtime's sea disc shows it
+
+
+def build_water(waterline, center, water_z, color_fn, offsets, seed=1, inner=False):
+    """Concentric water rings around ``waterline`` (list of (x, y), CCW).
+
+    ``inner`` adds a fan from ``center`` to the waterline that fills the island interior: the island covers it except
+    where the ground lies below the water line (the trenches of ``gap`` hazards), which then show the sea the way they
+    do under the runtime's sea disc.
+    """
     m = len(waterline)
     base = [Vector((x, y, 0.0)) for x, y in waterline]
     normals = []
@@ -241,6 +249,7 @@ def build_water(waterline, center, water_z, color_fn, offsets, seed=1):
         normals.append(n.normalized())
     verts, cols, faces = [], [], []
     prev = None
+    first = None
     for ri, off in enumerate(offsets):
         ids = []
         w = smoothstep(off, 0.5, 3.0)
@@ -257,6 +266,14 @@ def build_water(waterline, center, water_z, color_fn, offsets, seed=1):
                 k2 = (k + 1) % m
                 faces.append((ids[k], ids[k2], prev[k2], prev[k]))
         prev = ids
+        if first is None:
+            first = ids
+    if inner:
+        apex = len(verts)
+        verts.append((center[0], center[1], water_z))
+        cols.append(color_fn(center[0], center[1], INNER_OFFSET))
+        for k in range(m):
+            faces.append((apex, first[k], first[(k + 1) % m]))
     obj = shapes.make_object("water", verts, faces)
     colors.paint_values(obj, cols, ao=0.0)
     return obj

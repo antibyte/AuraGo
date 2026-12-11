@@ -20,12 +20,12 @@ import random
 
 from mathutils import Vector
 
-from . import palette
+from . import palette, worlds
 from .bed_field import BedField, grounded_triangles
 from .compose import fbm
 from .island import smoothstep
 
-WATER_Z = -1.15
+WATER_Z = worlds.SEA_Z
 BED_DROP = 0.06
 BED_NEAR, BED_FAR = 1.1, 2.0
 SCAN_REACH = 2.4          # farther than this a point counts as "far from the track" (colours fade out before)
@@ -35,7 +35,7 @@ SAME_STRETCH = 3.0        # route metres: floors this close along the route belo
 HOLLOW_FLAT, HOLLOW_OUTER, HOLLOW_DEPTH = 0.85, 1.2, 0.34
 POND_DROP, POND_DEPTH = 0.25, 0.45
 POOL_IN, POOL_OUT = 0.30, 0.15     # a pool bank slopes from this far inside its polygon to this far outside
-TRENCH_Z = {"pirate": WATER_Z - 0.3, "temple": WATER_Z - 0.3, "moon": -3.0}
+TRENCH_Z = {"pirate": WATER_Z - 0.3, "temple": WATER_Z - 0.3, "moon": -3.0, "volcano": WATER_Z - 0.3}
 TRENCH_PAD, TRENCH_SOFT = 0.05, 0.12
 SNAP_IN, SNAP_OUT = 0.6, 0.2   # grid vertices this close inside or outside a trench edge are snapped onto it (``Terrain.warp``)
 DAM_LATERAL = (2.4, 3.2)  # beyond this lateral distance from the lane a trench gives way to other stretches of the track

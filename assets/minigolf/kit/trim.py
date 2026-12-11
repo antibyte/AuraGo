@@ -28,7 +28,7 @@ TOP_BELOW = 0.025   # the flat top of the profile lies this far under the rail t
 POST_SIZE, POST_SPACING = (0.07, 0.07, 0.32), 1.2
 CLAMP_SIZE, CLAMP_SPACING = (0.21, 0.06, 0.30), 1.5
 NEON_HALF = 0.01
-JOINT = {"pirate": 0.9, "temple": 0.6, "moon": 0.9}
+JOINT = {"pirate": 0.9, "temple": 0.6, "moon": 0.9, "volcano": 0.8}
 UPRIGHT = 0.95      # posts, clamps and the skirt only where the wall stands upright (z of ``up``)
 SIMPLIFY_POSITION, SIMPLIFY_HEIGHT, SIMPLIFY_ANGLE = 0.004, 0.01, math.radians(4.0)   # what thinning a run may change
 
@@ -166,6 +166,19 @@ def _colour_fn(look, pal, rng):
             c = mix(lo, hi, level(up, top) ** 0.8)
             return mix(c, dark, 0.7 * joint_weight(arc, 0.05))
         return colour, "satin"
+    if look == "volcano":
+        lo, mid, hi = pal.c("basalt_dark"), pal.c("basalt"), pal.c("basalt_light")
+        seam, ember = pal.c("basalt_deep"), pal.c("ember_dark")
+
+        def colour(arc, across, up, top):
+            tz = level(up, top)
+            c = mix(lo, mid, tz / 0.6) if tz < 0.6 else mix(mid, hi, (tz - 0.6) / 0.4)
+            k = 1.0 + 0.10 * noise.noise(Vector((arc * 1.7, up * 10.0, across * 8.0)) + off)
+            c = (c[0] * k, c[1] * k, c[2] * k, 1.0)
+            joint = joint_weight(arc, 0.07)
+            c = mix(c, seam, 0.8 * joint)
+            return mix(c, ember, 0.5 * joint * smoothstep(up, top - 0.08, top))     # the joints glow faintly at the top
+        return colour, "matte"
     raise ValueError("the rail trim has no colours for the %s world" % look)
 
 
@@ -259,5 +272,7 @@ def _variants(p, look, run, arc, side):
                 p.add(clamp, "satin", "orange", loc=(point[0] + out[0] * WIDTH / 2, point[1] + out[1] * WIDTH / 2, point[2] - 0.03),
                       rot=(0, 0, math.degrees(math.atan2(out[1], out[0]))), bevel=0.01, segments=1, dens=0, ao=0.6)
             s += CLAMP_SPACING
-    elif look != "temple":       # the temple trim is plain stone without posts
+    elif look in ("temple", "volcano"):       # plain stone trims without posts
+        return
+    else:
         raise ValueError("the rail trim has no variants for the %s world" % look)

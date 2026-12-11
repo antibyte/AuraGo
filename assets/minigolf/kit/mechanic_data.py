@@ -33,9 +33,11 @@ from .track import BALL_RADIUS
 
 ID = re.compile(r"^[a-z][a-z0-9-]{0,31}$")
 WALL_SURFACE = obstacle_data.WALL_SURFACE
-BUMPER = {"pirate": (0.30, 0.52), "temple": (0.30, 0.50), "moon": (0.26, 0.62)}
+BUMPER = {"pirate": (0.30, 0.52), "temple": (0.30, 0.50), "moon": (0.26, 0.62), "volcano": (0.30, 0.54)}
 KICK, BOOST, TELEPORT_RADIUS, MIN_SPEED, CANNON_RADIUS = 5.0, (1.4, 1.0, 9.0), 0.45, 2.0, 0.45
-WORLD_KINDS = {"pirate": ("bumper", "teleport", "cannon"), "temple": ("bumper", "teleport"), "moon": ("bumper", "boost", "teleport")}
+WORLD_KINDS = {"pirate": ("bumper", "teleport", "cannon"), "temple": ("bumper", "teleport"), "moon": ("bumper", "boost", "teleport"),
+               "volcano": ("bumper", "boost", "teleport")}
+TELEPORT_RESERVE = {"volcano": 1.9}      # worlds whose teleporter art stands over the lane (a basalt arch outside the rails)
 PLACE = {"id", "kind", "at", "anchor", "offset", "heading", "z"}
 KEYS = {"bumper": {"radius", "height", "kick", "surface"}, "boost": {"length", "width", "speed"},
         "teleport": {"radius", "exit", "exit_heading", "min_speed"},
@@ -132,6 +134,9 @@ class Resolved:
                      "exit": rounded(runtime((ex, ey, ez + BALL_RADIUS + 0.01))), "direction": _direction(eh),
                      "minSpeed": round(_number(item, "min_speed", MIN_SPEED, 0.0, 10.0, where), 4)})
         self.reserved.extend([(build["x"], build["y"], radius + 0.5), (ex, ey, 0.9)])
+        if self.world in TELEPORT_RESERVE:
+            reach = TELEPORT_RESERVE[self.world]
+            self.reserved.extend([(build["x"], build["y"], reach), (ex, ey, reach)])
 
     def _cannon(self, item, spec, build, where):
         radius = _number(item, "radius", CANNON_RADIUS, 0.25, 0.8, where)

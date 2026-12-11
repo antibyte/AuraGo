@@ -31,8 +31,8 @@ CUP_DEPTH = 0.30         # the collision cup reaches this far below its rim
 
 SURFACES = ("grass", "sand")
 LOOKS = ("felt", "sand", "deck", "slab", "metal")
-RAIL_SURFACES = {"pirate": "wood", "temple": "stone", "moon": "metal"}
-GRAVITY = {"pirate": 9.81, "temple": 9.81, "moon": 4.0}
+RAIL_SURFACES = {"pirate": "wood", "temple": "stone", "moon": "metal", "volcano": "stone"}
+GRAVITY = {"pirate": 9.81, "temple": 9.81, "moon": 4.0, "volcano": 9.81}
 WALL_MODES = {"both": (True, True), "left": (True, False), "right": (False, True), "none": (False, False)}
 STYLE_KEYS = ("surface", "look", "walls", "grounded")
 

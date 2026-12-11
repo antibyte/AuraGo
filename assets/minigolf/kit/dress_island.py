@@ -14,7 +14,7 @@ from .island import Layer, build_island, smoothstep
 from .palette import mix
 from .terrain import HOLLOW_OUTER, WATER_Z, Terrain, clamp01  # noqa: F401  (Terrain: re-exported)
 
-TIP = {"pirate": -2.4, "temple": -2.2, "moon": -3.2}
+TIP = {"pirate": -2.4, "temple": -2.2, "moon": -3.2, "volcano": -2.3}
 CELL = 0.35               # top grid cell in metres
 MAX_TOP_QUADS = 4400      # larger islands get coarser cells to stay inside the triangle budget
 SHORE_WIDTH = 0.9
@@ -82,7 +82,24 @@ def _ground_moon(t, x, y, z, edge):
     return c
 
 
-_GROUND = {"pirate": _ground_pirate, "temple": _ground_temple, "moon": _ground_moon}
+def _ground_volcano(t, x, y, z, edge):
+    pal = t.pal
+    n = fbm(x, y, 0.9, t.off * 0.7)
+    c = mix(pal.c("ash_dark"), pal.c("ash_light"), clamp01(0.5 + 0.9 * n))
+    c = mix(c, pal.c("basalt"), 0.5 * smoothstep(fbm(x, y, 0.4, t.off * 2.0), 0.05, 0.5))
+    d = t.lane_distance(x, y)
+    c = mix(c, pal.c("basalt_dark"), 0.55 * (1.0 - smoothstep(d, 1.0, 2.2)))      # soot along the lanes
+    gm = 0.0
+    for gx, gy, gr in t.patches:                                                    # pumice fields away from the track
+        ragged = gr * (0.8 + 0.35 * fbm(x, y, 1.1, t.off * 2.7))
+        gm = max(gm, smoothstep(ragged - math.hypot(x - gx, y - gy), 0.0, 0.3 * gr))
+    gm *= smoothstep(edge, 0.5, 1.2) * smoothstep(d, 1.1, 1.5)
+    if gm > 0.0:
+        c = mix(c, mix(pal.c("pumice_dark"), pal.c("pumice"), clamp01(0.5 + 0.55 * n)), 0.7 * gm)
+    return mix(c, pal.c("basalt_deep"), (1.0 - smoothstep(edge, 0.05, 0.8)) * 0.6)   # cooled crust at the rim
+
+
+_GROUND = {"pirate": _ground_pirate, "temple": _ground_temple, "moon": _ground_moon, "volcano": _ground_volcano}
 
 
 def layers_for(look, pal):
@@ -109,6 +126,15 @@ def layers_for(look, pal):
             Layer(WATER_Z, pal.c("stone_light"), pal.c("stone_dark"), off=0.12, bulge=0.02, noise_amp=0.01, steps=3,
                   ledge=0.07, blocks=(0.95, seam, 0.0)),
             Layer(-1.8, seam, seam, off=0.1, bulge=0.0, noise_amp=0.02, steps=1),
+        ]
+    if look == "volcano":
+        return [
+            Layer(-0.38, mix(pal.c("ash"), pal.c("ash_light"), 0.4), pal.c("ash_dark"), off=0.07, bulge=0.05, noise_amp=0.02, steps=2),
+            Layer(-0.82, pal.c("basalt_light"), pal.c("basalt"), off=0.035, bulge=0.03, noise_amp=0.02, steps=2,
+                  ledge=0.03, speck=(pal.c("basalt_dark"), 0.35)),
+            Layer(WATER_Z, pal.c("basalt"), pal.c("basalt_dark"), off=0.14, bulge=0.03, noise_amp=0.03, steps=3,
+                  ledge=0.07, blocks=(1.1, pal.c("basalt_deep"), 0.0)),
+            Layer(-1.9, pal.c("basalt_dark"), pal.c("basalt_deep"), off=0.1, bulge=0.0, noise_amp=0.03, steps=1),
         ]
     reg, reg_l, reg_d = pal.c("regolith"), pal.c("regolith_light"), pal.c("regolith_dark")   # the moon
     deep, black, dust = pal.c("regolith_deep"), pal.c("black"), pal.c("dust")
@@ -153,6 +179,8 @@ def build_shore(terrain, waterline):
         inner_col, outer_col = pal.c("lagoon_shore"), pal.c("lagoon_light")
     elif terrain.look == "temple":
         inner_col, outer_col = pal.c("water_light"), pal.c("water")
+    elif terrain.look == "volcano":
+        inner_col, outer_col = pal.c("lava_light"), pal.c("lava")
     else:
         raise ValueError("the shore strip has no colours for the %s world" % terrain.look)
     points = waterline[::2]

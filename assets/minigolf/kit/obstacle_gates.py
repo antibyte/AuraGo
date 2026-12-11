@@ -81,6 +81,13 @@ def panel(p, built):
             _hazard(p, side, t - 0.004, w - 0.06, -h + 0.02, -h + 0.18)
             _flat(p, (side * (t - 0.004), 0, h - 0.12), (0.004, w - 0.2, 0.025), ("cyan", "cyan"), mat="emissive", bevel=0, segments=1, ao=0.0, strength=1.6)
             _flat(p, (side * (t - 0.004), 0, 0.0), (0.004, 0.012, h - 0.2), ("panel_dark", "panel_dark"), bevel=0, segments=1, ao=0.3)
+    elif world == "volcano":
+        _flat(p, (0, 0, 0), (t - 0.012, w, h), ("basalt_dark", "basalt"), bevel=0.03, noise_amp=0.07, ao=0.6, dens=0.4)
+        for side in (-1, 1):
+            add_cylinder(p, (side * (t - 0.014), 0, 0.0), min(0.2, h * 0.45), 0.024, ("basalt", "basalt_light"), axis="x", seg=20, bevel=0.003, segments=1, dens=0, ao=0.4)
+            add_cylinder(p, (side * (t - 0.007), 0, 0.0), min(0.12, h * 0.28), 0.014, ("lava_light", "lava_light"), mat="glow", axis="x", seg=20, bevel=0, dens=0, ao=0.0, strength=0.7)
+            for z, tone in ((h - 0.09, "lava_light"), (-h + 0.09, "ember_dark")):
+                _flat(p, (side * (t - 0.006), 0, z), (0.006, w - 0.1, 0.035), (tone, tone), mat="glow", bevel=0.002, segments=1, ao=0.0, strength=0.7)
     else:
         raise ValueError("the obstacle panel has no entry for the %s world" % world)
 
@@ -114,7 +121,15 @@ def _moon_post(p, centre_y, base, top, depth):
     add_box(p, (0, centre_y, top + 0.03), (depth + 0.02, POST + 0.02, 0.03), "orange", mat="satin", bevel=0.01, ao=0.4)
 
 
-POSTS = {"pirate": _pirate_post, "temple": _temple_post, "moon": _moon_post}
+def _volcano_post(p, centre_y, base, top, depth):
+    add_box(p, (0, centre_y, (base + top) / 2), (depth, POST, (top - base) / 2), ("basalt_deep", "basalt"), bevel=0.03, noise_amp=0.08, ao=0.6)
+    add_box(p, (0, centre_y, base + 0.12), (depth + 0.03, POST + 0.03, 0.12), ("basalt_deep", "basalt_dark"), bevel=0.02, ao=0.7)
+    for z in (top - 0.18, top - 0.3):
+        add_box(p, (0, centre_y, z), (depth + 0.012, POST + 0.012, 0.03), ("lava_light", "lava_light"), mat="glow", bevel=0.006, segments=1, dens=0.25, ao=0.0, strength=0.7)
+    add_box(p, (0, centre_y, top + 0.03), (depth + 0.03, POST + 0.03, 0.03), ("basalt", "basalt_light"), bevel=0.012, ao=0.6)
+
+
+POSTS = {"pirate": _pirate_post, "temple": _temple_post, "moon": _moon_post, "volcano": _volcano_post}
 
 
 def frame(ctx, built):
@@ -142,6 +157,8 @@ def _door(ctx, built, f):
         lintel, lintel_mat = ("stone", "stone_light"), "matte"
     elif world == "moon":
         lintel, lintel_mat = ("metal_dark", "metal"), "metal"
+    elif world == "volcano":
+        lintel, lintel_mat = ("basalt", "basalt_light"), "matte"
     else:
         raise ValueError("the gate frame has no entry for the %s world" % world)
     add_box(p, (0, 0, top_rel - LINTEL), (depth + 0.02, width / 2 + 2 * POST - 0.01, LINTEL), lintel,
@@ -153,6 +170,8 @@ def _door(ctx, built, f):
             p.add(wheel, "metal", "iron", loc=(depth + 0.04, sign * 0.3, top_rel - LINTEL + 0.02), rot=(0, 90, 0), bevel=0, dens=0, ao=0.4)
     elif world == "temple":
         add_box(p, (-depth - 0.004, 0, top_rel - LINTEL), (0.01, width / 2 - 0.1, 0.03), ("totem_teal", "totem_teal"), mat="glow", bevel=0, segments=1, dens=0, ao=0.0, strength=0.7)
+    elif world == "volcano":
+        add_box(p, (-depth - 0.004, 0, top_rel - LINTEL), (0.01, width / 2 - 0.1, 0.03), ("lava_light", "lava_light"), mat="glow", bevel=0, segments=1, dens=0, ao=0.0, strength=0.7)
     else:
         add_box(p, (-depth - 0.004, 0, top_rel - LINTEL), (0.01, width / 2, 0.025), ("cyan", "cyan"), mat="emissive", bevel=0, segments=1, dens=0, ao=0.0, strength=1.6)
     ctx.add_static(p.build(), (x, y, z), heading)
@@ -160,7 +179,7 @@ def _door(ctx, built, f):
 
 def _gallows(ctx, built, f):
     world = built["world"]
-    if world not in ("pirate", "temple"):       # a gallows carries a pendulum; only those two worlds have one
+    if world not in ("pirate", "temple", "volcano"):       # a gallows carries a pendulum; only those worlds have one
         raise ValueError("the gallows has no entry for the %s world" % world)
     px, py, pz = f["pivot"]
     floor = f["floor"]
@@ -169,14 +188,14 @@ def _gallows(ctx, built, f):
     span = f["span"]
     p = Prop(world, "gallows-" + built["id"], seed=ctx.seed())
     top_rel = pz - floor + 0.3
+    beam = {"pirate": ("wood_dark", "wood"), "temple": ("bark", "bark_light"), "volcano": ("basalt_dark", "basalt_light")}[world]
+    clamp = {"pirate": ("iron", "iron_light"), "temple": ("lianas", "jungle_dark"), "volcano": ("iron_dark", "iron_light")}[world]
+    clamp_mat = "matte" if world == "temple" else "metal"
     for sign in (-1, 1):
         offset = sign * span
         base = _base(ctx, px, py, floor, side, heading, offset)
         POSTS[world](p, offset, base, top_rel, 0.13)
-        add_box(p, (0, sign * (span - 0.3), top_rel - 0.42), (0.06, 0.04, 0.3), ("wood_dark", "wood") if world == "pirate" else ("bark", "bark_light"),
-                rot=(sign * 45, 0, 0), bevel=0.012, segments=1, dens=0.3, ao=0.6)
-    beam = ("wood_dark", "wood") if world == "pirate" else ("bark", "bark_light")
+        add_box(p, (0, sign * (span - 0.3), top_rel - 0.42), (0.06, 0.04, 0.3), beam, rot=(sign * 45, 0, 0), bevel=0.012, segments=1, dens=0.3, ao=0.6)
     add_box(p, (0, 0, pz - floor + 0.16), (0.1, span + 0.12, 0.1), beam, bevel=0.025, noise_amp=0.06, ao=0.6)
-    add_box(p, (0, 0, pz - floor + 0.05), (0.11, 0.09, 0.05), "iron" if world == "pirate" else ("lianas", "jungle_dark"), mat="metal" if world == "pirate" else "matte",
-            bevel=0.01, segments=1, dens=0.25, ao=0.5)
+    add_box(p, (0, 0, pz - floor + 0.05), (0.11, 0.09, 0.05), clamp, mat=clamp_mat, bevel=0.01, segments=1, dens=0.25, ao=0.5)
     ctx.add_static(p.build(), (px, py, floor), heading)

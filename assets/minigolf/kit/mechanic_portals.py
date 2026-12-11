@@ -134,6 +134,39 @@ def _pad(ctx, x, y, z, radius, tone, spin, node):
     ctx.moving.append(obj)
 
 
+# -- volcano ---------------------------------------------------------------------------------------------------------
+
+def _lava_pad(ctx, x, y, z, radius, tone):
+    """Flat basalt disc with a glowing ring and four cracks (draped decals, a few millimetres high)."""
+    pal = Prop(ctx.world, "pad").pal
+    dark, light, glow = pal.c("basalt_deep"), pal.c("basalt"), pal.c(tone)
+    outer = radius + 0.1
+    ground = ctx.floor_z
+    ctx.static.append(draped("pad-disc", [mech_util.circle(x, y, outer - 0.06, 32)], ground, 0.004, lambda px, py, pz: dark, "matte", ao=0.4))
+    ctx.static.append(draped("pad-rim", ring_polygons(x, y, outer - 0.06, outer, 32), ground, 0.007, lambda px, py, pz: light, "matte", ao=0.4))
+    inner_ring = ring_polygons(x, y, radius * 0.72, radius * 0.8, 32)
+    cracks = [[(x + a * math.cos(t) - b * math.sin(t), y + a * math.sin(t) + b * math.cos(t)) for a, b in ((radius * 0.18, -0.035), (radius * 0.62, -0.012), (radius * 0.62, 0.012), (radius * 0.18, 0.035))]
+              for t in (k * math.pi / 2 + math.pi / 4 for k in range(4))]
+    ctx.static.append(draped("pad-glow", inner_ring + cracks, ground, 0.009, lambda px, py, pz: glow, "glow", ao=0.0, strength=1.0))
+
+
+def _basalt_arch(ctx, x, y, z, heading, tone):
+    """A basalt gateway over the lane: two columns outside the rail trims, a lintel and a glowing keystone."""
+    p = Prop(ctx.world, "lava-arch", seed=ctx.seed())
+    inner = 1.08                       # the rail trim ends 1.03 m from the centre line
+    post, depth, rise = 0.13, 0.18, 1.0
+    for sign in (-1, 1):
+        add_box(p, (0, sign * (inner + post), rise / 2), (depth, post, rise / 2), ("basalt_dark", "basalt"), bevel=0.03, noise_amp=0.07, ao=0.7)
+        add_box(p, (0, sign * (inner + post), 0.07), (depth + 0.03, post + 0.03, 0.07), ("basalt_deep", "basalt_dark"), bevel=0.02, ao=0.8)
+        add_box(p, (-depth + 0.01, sign * (inner + 0.012), rise / 2), (0.012, 0.012, rise / 2 - 0.05), (tone, tone), mat="glow", bevel=0, segments=1, dens=0, ao=0.0, strength=0.7)
+    wide = inner + 2 * post + 0.03
+    add_box(p, (0, 0, rise + 0.11), (depth + 0.03, wide, 0.11), ("basalt", "basalt_light"), bevel=0.03, noise_amp=0.06, ao=0.7)
+    add_box(p, (-depth - 0.02, 0, rise + 0.2), (0.05, 0.2, 0.16), ("basalt_dark", "basalt_light"), bevel=0.03, ao=0.5)
+    add_box(p, (-depth - 0.045, 0, rise + 0.2), (0.012, 0.1, 0.09), (tone, tone), mat="glow", bevel=0, segments=1, dens=0, ao=0.0, strength=1.0)
+    # Lined up with the lane: the incoming ball sees the front (-X side), so the arch is turned to face against the heading.
+    ctx.add_static(p.build(), (x, y, z), heading)
+
+
 def build(ctx, item):
     """Entry and exit decoration of one teleporter."""
     radius = item["radius"]
@@ -147,5 +180,10 @@ def build(ctx, item):
     elif ctx.world == "moon":
         _pad(ctx, x, y, z, radius, "cyan", RING_SPEED, "mechanic-%s-ring" % item["id"])
         _pad(ctx, ex, ey, ez, radius, "magenta", -RING_SPEED, "mechanic-%s-exit-ring" % item["id"])
+    elif ctx.world == "volcano":
+        _lava_pad(ctx, x, y, z, radius, "lava_light")
+        _basalt_arch(ctx, x, y, z, h, "lava_light")
+        _lava_pad(ctx, ex, ey, ez, radius, "gold")
+        _basalt_arch(ctx, ex, ey, ez, eh, "gold")
     else:
         raise ValueError("the teleporter has no entry for the %s world" % ctx.world)

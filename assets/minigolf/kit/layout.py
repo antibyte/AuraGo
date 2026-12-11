@@ -14,27 +14,32 @@ loop) and ``pads_funnel`` (funnel), which this module imports; the layout dispat
 
 Rules checked here besides the piece parameters: a loop needs a ``boost`` mechanic in the course or a flat straight
 run-up of 8 m (``mechanic_data.resolve`` then requires the pad within 1.5 m of route arc before the entry unless the
-run-up is there); the route stays inside the length budget of its world (``worlds.BUDGETS``); parts of the route
-further apart than 4 m along it keep their distance (clearance), except the turns of one loop; sibling branches of
-a fork are always checked against each other.
+run-up is there); the route stays inside the length budget of its world (``worlds.BUDGETS``); the cup of a liquid
+world stays a hole depth above the sea surface (``worlds.SEA_Z``), because the runtime would report ``water`` before
+``cup`` and the sea surface, drawn under the whole island, would show inside the hole; parts
+of the route further apart than 4 m along it keep their distance (clearance), except the turns of one loop; sibling
+branches of a fork are always checked against each other.
 """
 
 import copy
 import math
 
 from . import detail as detail_mod, layout_fork, layout_ponds, pads, pads_funnel, pieces, pieces_moon, worlds  # noqa: F401  (pads_funnel and pieces_moon register their pieces)
-from .track import GRAVITY, LANE_WIDTH, WALL_THICKNESS, Cursor, Strip, Track, distance
+from .track import CUP_DEPTH, GRAVITY, LANE_WIDTH, WALL_THICKNESS, Cursor, Strip, Track, distance
 
 PIECES = pieces.PIECES
 PADS = pads.PADS
 COVERS = (None, "tunnel")
 DECKS = (None, "bridge")
-BRIDGE_LOOK = {"pirate": "deck", "temple": "deck", "moon": "metal"}   # floor look of a bridge unless the piece sets its own
+BRIDGE_LOOK = {"pirate": "deck", "temple": "deck", "moon": "metal", "volcano": "slab"}   # floor look of a bridge unless the piece sets its own
 NO_COVER = ("loop", "halfpipe")                                       # a ball can reach the roof (the roof has no collision)
 CLEARANCE = 0.5
 SEPARATE_ARC = 4.0       # parts of the route further apart than this must keep their distance
 LOOP_RUN_UP = 8.0
 LOOP_BOOST_REACH = 1.5   # a boost pad this far before the loop entry (route arc) carries the ball through (measured, design 4.4)
+# A cup must lie this far above the sea surface: the runtime counts the ball as holed 0.1 m below the cup floor, and the
+# hole is a tube of CUP_DEPTH (0.30 m) that the sea surface, drawn under the whole island, must not cut.
+CUP_CLEARANCE = CUP_DEPTH
 
 
 def _point(value):
@@ -221,6 +226,9 @@ def build(course_data, world, check_length=True):
     low, high = limits["length"]
     if check_length and not low <= track.length <= high:
         raise ValueError(where + "the main route is %.1f m long, allowed %g-%g m" % (track.length, low, high))
+    if not worlds.is_void(world) and track.cup[2] < worlds.SEA_Z + CUP_CLEARANCE:
+        raise ValueError(where + "the hole at %.3f m lies in the sea (surface %.2f m): it must stay %.2f m above it, or the ball "
+                         "drowns in the cup and the sea shows inside the hole" % (track.cup[2], worlds.SEA_Z, CUP_CLEARANCE))
     try:
         _check_clearance(shared["samples"])
     except ValueError as exc:

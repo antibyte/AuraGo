@@ -5,7 +5,7 @@
 //
 // Environment:
 //   AURAGO_MINIGOLF_DIR=<dir>      asset folder with manifest.json and the course GLBs (default ui/3d/minigolf)
-//   AURAGO_MINIGOLF_PARTIAL=1      accept a subset of the 18 courses (staging builds); a course without a recorded
+//   AURAGO_MINIGOLF_PARTIAL=1      accept a subset of the courses (staging builds); a course without a recorded
 //                                  route is then skipped with a note instead of failing
 //   AURAGO_MINIGOLF_COURSE=<id>    only this course (id, number or <world>-<NN>)
 //   AURAGO_MINIGOLF_SEARCH=1       search every route anew (slow) and print it as a ROUTES line
@@ -22,8 +22,8 @@ const partial = process.env.AURAGO_MINIGOLF_PARTIAL === '1';
 const search = process.env.AURAGO_MINIGOLF_SEARCH === '1';
 const only = process.env.AURAGO_MINIGOLF_COURSE || '';
 
-const WORLDS = [['pirate', 1], ['temple', 7], ['moon', 13]];
-const COURSE_COUNT = 18;
+const WORLDS = [['pirate', 1], ['temple', 7], ['moon', 13], ['volcano', 19]];
+const COURSE_COUNT = 24;
 const idOf = number => `${WORLDS.filter(([, first]) => number >= first).pop()[0]}-${String(number).padStart(2, '0')}`;
 const EXPECTED_IDS = Array.from({ length: COURSE_COUNT }, (_, i) => idOf(i + 1));
 const FRAME = 1 / 60;
@@ -52,6 +52,13 @@ const ROUTES = {
     'moon-16': [{"angle":1.8910303584447268,"power":0.45},{"angle":2.6849503186969588,"power":1}],
     'moon-17': [{"angle":1.3608005039387798,"power":1},{"angle":2.0760866852859885,"power":0.85},{"angle":-1.5593871692981225,"power":0.15}],
     'moon-18': [{"angle":1.312723602389293,"power":1},{"angle":2.071097003039387,"power":0.45}],
+    // The volcano routes of the loop courses (21, 24) ride the loop: the boost pad carries the ball over the top.
+    'volcano-19': [{"angle":1.5707963267948966,"power":1},{"angle":-0.8019011363851207,"power":0.15}],
+    'volcano-20': [{"angle":1.6951921129712477,"power":0.85},{"angle":-2.4755961448824975,"power":0.15}],
+    'volcano-21': [{"angle":1.684242728174528,"power":0.75},{"angle":0.9830925769596247,"power":0.45}],
+    'volcano-22': [{"angle":1.8889746789145438,"power":0.925},{"angle":-1.3049000475089412,"power":0.15}],
+    'volcano-23': [{"angle":1.5707963267948966,"power":0.55},{"angle":-2.7916274046487,"power":0.15}],
+    'volcano-24': [{"angle":1.5533430342749535,"power":0.55},{"angle":-0.01521176169655003,"power":1}],
 };
 
 // Overshoots across the cup (UI strength 0..1, aimed at the cup) must roll on and rest, never fly off the course: the rim
@@ -65,16 +72,16 @@ const OVERSHOOTS = {
 const { manifest, courses: all } = await loadCourses(dir);
 assert.equal(manifest.version, 2, 'manifest version');
 
-// Course set: all 18 (6 pirate, 6 temple, 6 moon) or, with AURAGO_MINIGOLF_PARTIAL=1, any ascending subset.
+// Course set: every course of every world (six per world) or, with AURAGO_MINIGOLF_PARTIAL=1, any ascending subset.
 const ids = all.map(course => course.id);
 if (partial) {
     assert.ok(all.length >= 1 && all.length <= COURSE_COUNT, `partial manifest has ${all.length} courses`);
     all.forEach((course, index) => assert.equal(course.id, idOf(course.number), `course ${index + 1}: id`));
     assert.deepEqual(all.map(course => course.number), [...new Set(all.map(course => course.number))].sort((a, b) => a - b), 'course numbers ascend');
 } else {
-    assert.equal(all.length, COURSE_COUNT, 'manifest has 18 courses');
+    assert.equal(all.length, COURSE_COUNT, `manifest has ${COURSE_COUNT} courses`);
     assert.deepEqual(ids, EXPECTED_IDS, 'course ids');
-    assert.deepEqual(WORLDS.map(([world]) => all.filter(course => course.world === world).length), [6, 6, 6], 'six courses per world');
+    assert.deepEqual(WORLDS.map(([world]) => all.filter(course => course.world === world).length), WORLDS.map(() => 6), 'six courses per world');
 }
 all.forEach(course => assert.equal(course.world, course.id.split('-')[0], `${course.id}: world`));
 const selected = only ? all.filter(course => course.id === only || String(course.number) === only) : all;

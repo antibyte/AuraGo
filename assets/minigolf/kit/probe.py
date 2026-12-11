@@ -3,7 +3,7 @@
 Run with Blender 5.2 from the repository root::
 
     blender --background --factory-startup --python assets/minigolf/kit/probe.py -- \\
-        --out <dir> [--world pirate|temple|moon|all] [--samples N] [--quick]
+        --out <dir> [--world pirate|temple|moon|volcano|all] [--samples N] [--quick]
 
 Renders one 1600x900 Cycles probe per world (diorama island, lane section, hero
 prop, secondary props, water or space), bakes ambient occlusion into vertex
@@ -32,8 +32,8 @@ from mathutils import Vector  # noqa: E402
 from kit import bake, palette, shapes, stage  # noqa: E402
 from kit.worlds import WORLD_ORDER  # noqa: E402
 
-SCENES = {"pirate": "kit.scene_pirate", "temple": "kit.scene_temple", "moon": "kit.scene_moon"}
-PROPS_MODULES = {"pirate": "kit.props_pirate", "temple": "kit.props_temple", "moon": "kit.props_moon"}
+SCENES = {"pirate": "kit.scene_pirate", "temple": "kit.scene_temple", "moon": "kit.scene_moon", "volcano": "kit.scene_volcano"}
+PROPS_MODULES = {"pirate": "kit.props_pirate", "temple": "kit.props_temple", "moon": "kit.props_moon", "volcano": "kit.props_volcano"}
 
 
 def parse_args():

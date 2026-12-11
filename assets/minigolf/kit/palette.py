@@ -146,10 +146,35 @@ _MOON_GRADS = {
     "dark": ("black", "panel_dark"), "solar": ("solar", "solar_light"),
 }
 
+_VOLCANO_TONES = {
+    # lava and embers (``foam`` is the hot crust at the shore of the lava sea)
+    "lava_crust": "#3b1712", "lava_deep": "#8a1f0c", "lava": "#e4571c", "lava_light": "#ff9b2f",
+    "foam": "#ffe38f", "ember": "#ff6a1f", "ember_dark": "#b9340f",
+    # basalt, ash and pumice
+    "basalt_deep": "#211e25", "basalt_dark": "#34313b", "basalt": "#4d4856", "basalt_light": "#6f697b",
+    "ash_dark": "#4b4544", "ash": "#6f6764", "ash_light": "#988f89", "pumice": "#d2c8bb", "pumice_dark": "#a69989",
+    # felt (a cool slate teal, so the lane stands out against the warm ground)
+    "felt_light": "#2f8a86", "felt": "#1f6b6a", "felt_dark": "#134848",
+    # metal
+    "iron": "#3d3a44", "iron_light": "#7a7684", "iron_dark": "#26232b", "black": "#151319",
+    # accents
+    "gold": "#ffc83d", "gold_dark": "#cf8f1c", "gold_light": "#ffe48a",
+    # steam
+    "steam": "#f2ede6", "steam_dark": "#c9c0b8",
+}
+_VOLCANO_GRADS = {
+    "basalt": ("basalt_dark", "basalt_light"), "basalt_deep": ("basalt_deep", "basalt"),
+    "ash": ("ash_dark", "ash_light"), "pumice": ("pumice_dark", "pumice"),
+    "felt": ("felt_dark", "felt_light"), "lava": ("lava_deep", "lava_light"),
+    "iron": ("iron_dark", "iron_light"), "gold": ("gold_dark", "gold_light"),
+    "steam": ("steam_dark", "steam"), "obsidian": ("black", "basalt_dark"),
+}
+
 _BUILDERS = {
     "pirate": ("pirate", _PIRATE_TONES, _PIRATE_GRADS),
     "temple": ("temple", _TEMPLE_TONES, _TEMPLE_GRADS),
     "moon": ("moon", _MOON_TONES, _MOON_GRADS),
+    "volcano": ("volcano", _VOLCANO_TONES, _VOLCANO_GRADS),
 }
 _CACHE = {}
 

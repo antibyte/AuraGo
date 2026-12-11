@@ -4,17 +4,20 @@ Plain Python, no ``bpy``: which worlds the kit knows, which of them are built, w
 budgets their courses get. ``WORLDS`` lists every world; ``WORLD_ORDER`` is the order the generator builds them and
 the menu shows them (a world joins it once its prop, course data, portal and scene modules exist).
 ``TERRAIN`` says what the gaps and ponds of a world are filled with: ``lagoon``, ``jungle``, ``lava`` and ``ice``
-are liquids with a surface, ``void`` is a chasm through the island (no liquid volume, no shore).
+are liquids with a surface, ``void`` is a chasm through the island (no liquid volume, no shore). ``SEA_Z`` is the
+height of that liquid surface around the island (``terrain.WATER_Z``, the sea slab of the manifest); a cup has to
+stay above it (``layout.build``), because the runtime reports ``water`` before ``cup``.
 
 The three worlds of the first release keep their budgets; the newer worlds get larger ones (longer courses with
 loops and chasms). The asset test checks every course against the budget of its own world.
 """
 
 WORLDS = ("pirate", "temple", "moon", "volcano", "frost", "mars")
-WORLD_ORDER = ("pirate", "temple", "moon")
+WORLD_ORDER = ("pirate", "temple", "moon", "volcano")
 COURSES_PER_WORLD = 6
 
 TERRAIN = {"pirate": "lagoon", "temple": "jungle", "moon": "void", "volcano": "lava", "frost": "ice", "mars": "void"}
+SEA_Z = -1.15          # surface height of the liquid worlds (runtime y); the sea slab of the manifest ends here
 
 _FIRST_RELEASE = {"bytes": 1280 * 1024, "triangles": 36000, "mesh_nodes": 32, "placements": 220,
                   "length": (10.0, 35.0), "par": (2, 5), "max_half": 20.0, "max_gap": 8.0}
