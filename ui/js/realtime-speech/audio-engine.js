@@ -7,6 +7,9 @@
     const CONFIRM_SAMPLES = 1536;
     const TURN_SILENCE_SAMPLES = 10400;
     const WAKE_BUFFER_SAMPLES = 48000;
+    // Rolling window kept only for local visualisation taps (Live Speech FX).
+    // It never leaves the page: no samples are sent to a provider from here.
+    const WAVEFORM_SAMPLES = 4096;
 
     function concatFrames(frames) {
         const length = frames.reduce((total, frame) => total + frame.length, 0);
@@ -46,6 +49,11 @@
             this.muted = false;
             this.started = false;
             this.inputMode = 'browser';
+            this.inputAnalyser = null;
+            this.inputAnalyserBins = null;
+            this.waveform = new Float32Array(WAVEFORM_SAMPLES);
+            this.waveformPos = 0;
+            this.waveformCount = 0;
         }
 
         emit(type, detail) {
@@ -94,6 +102,21 @@
             });
             this.sink = this.context.createGain();
             this.sink.gain.value = 0;
+            // Visualisation tap only: the analyser reads the microphone signal
+            // for the Live Speech background FX. It feeds the silent sink like
+            // the worklet path, so it stays inaudible, and a tap failure must
+            // never break the microphone path itself.
+            try {
+                this.inputAnalyser = this.context.createAnalyser();
+                this.inputAnalyser.fftSize = 2048;
+                this.inputAnalyser.smoothingTimeConstant = 0.5;
+                this.inputAnalyserBins = new Uint8Array(this.inputAnalyser.frequencyBinCount);
+                this.source.connect(this.inputAnalyser);
+                this.inputAnalyser.connect(this.sink);
+            } catch (_) {
+                this.inputAnalyser = null;
+                this.inputAnalyserBins = null;
+            }
             this.worklet.port.onmessage = event => {
                 if (this.inputMode !== 'browser') return;
                 const frame = event.data instanceof Float32Array ? event.data : new Float32Array(event.data);
@@ -106,6 +129,11 @@
         }
 
         async closeBrowserInput() {
+            if (this.inputAnalyser) {
+                try { this.inputAnalyser.disconnect(); } catch (_) { }
+                this.inputAnalyser = null;
+                this.inputAnalyserBins = null;
+            }
             if (this.worklet) {
                 this.worklet.port.onmessage = null;
                 try { this.worklet.disconnect(); } catch (_) { }
@@ -188,7 +216,61 @@
             }
         }
 
+        // appendWaveform keeps the most recent samples for local display taps.
+        // Every input mode funnels through processFrame, so the browser
+        // microphone and the server headset bridge share this path.
+        appendWaveform(frame) {
+            for (let i = 0; i < frame.length; i += 1) {
+                this.waveform[this.waveformPos] = frame[i];
+                this.waveformPos = (this.waveformPos + 1) % WAVEFORM_SAMPLES;
+            }
+            this.waveformCount = Math.min(WAVEFORM_SAMPLES, this.waveformCount + frame.length);
+        }
+
+        // getInputWaveform copies the most recent samples, oldest first, into
+        // target and reports whether any audio has been seen. A longer target
+        // is front-padded with silence so the newest samples stay at the end.
+        getInputWaveform(target) {
+            if (!target || !target.length || this.waveformCount === 0) return false;
+            const available = Math.min(target.length, this.waveformCount);
+            const offset = target.length - available;
+            target.fill(0, 0, offset);
+            const start = (this.waveformPos - available + WAVEFORM_SAMPLES) % WAVEFORM_SAMPLES;
+            for (let i = 0; i < available; i += 1) {
+                target[offset + i] = this.waveform[(start + i) % WAVEFORM_SAMPLES];
+            }
+            return true;
+        }
+
+        // getInputSpectrum fills target with byte frequency values (0..255),
+        // log-spaced from 70 Hz to 8 kHz so speech formants spread across the
+        // bars. Only the browser input has an analyser; the external headset
+        // path returns false and callers fall back to the waveform tap.
+        getInputSpectrum(target) {
+            if (!target || !target.length || !this.inputAnalyser || !this.inputAnalyserBins || !this.context) return false;
+            try {
+                this.inputAnalyser.getByteFrequencyData(this.inputAnalyserBins);
+            } catch (_) {
+                return false;
+            }
+            const bins = this.inputAnalyserBins.length;
+            const binHz = (this.context.sampleRate || 48000) / this.inputAnalyser.fftSize;
+            const minHz = 70;
+            const maxHz = Math.min(8000, (this.context.sampleRate || 48000) / 2);
+            for (let i = 0; i < target.length; i += 1) {
+                const fraction = target.length === 1 ? 0 : i / (target.length - 1);
+                const frequency = minHz * Math.pow(maxHz / minHz, fraction);
+                const bin = Math.max(0, Math.min(bins - 1, Math.round(frequency / binHz)));
+                let value = this.inputAnalyserBins[bin];
+                if (bin > 0) value = Math.max(value, this.inputAnalyserBins[bin - 1]);
+                if (bin < bins - 1) value = Math.max(value, this.inputAnalyserBins[bin + 1]);
+                target[i] = value;
+            }
+            return true;
+        }
+
         async processFrame(frame) {
+            this.appendWaveform(frame);
             const rms = frameRMS(frame);
             const speech = !this.muted && await this.vad.isSpeech(frame);
             if (!this.speaking) {
@@ -268,7 +350,8 @@
             PRE_ROLL_SAMPLES,
             CONFIRM_SAMPLES,
             TURN_SILENCE_SAMPLES,
-            WAKE_BUFFER_SAMPLES
+            WAKE_BUFFER_SAMPLES,
+            WAVEFORM_SAMPLES
         },
         concatFrames
     };

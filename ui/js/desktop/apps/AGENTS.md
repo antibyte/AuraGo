@@ -4518,7 +4518,11 @@ buttons and menu popovers remain excluded from those gestures.
   `--vd-mat-accent-2`. Chrome, library cards and the player bar use `--nm-*`
   aliases mapped to `--vd-theme-*` and `--vd-mat-*`. Cover play overlays may stay dark.
 - Live Speech canvas FX stay decorative; the lab panel and realtime surface
-  use `--vd-theme-panel-bg`.
+  use `--vd-theme-panel-bg`. While the FX run, `live-speech.js` puts
+  `is-fx-on` on `.vd-live-speech-app` and the header, lab panel and realtime
+  panel turn glass over the canvas (`color-mix` of the `--vd-mat-*` card/bar
+  tokens with `backdrop-filter` blur, denser in the light scheme); with the
+  FX off they are opaque again.
 - Homepage Studio preview letterbox (`.vd-hp-preview-zone`) and the website
   paper panel (`#f8fafc`) stay work surfaces; chrome uses `--hp-*` aliases
   mapped to `--vd-theme-*`. Icon filters stay light/dark aware. History type
@@ -5393,12 +5397,25 @@ buttons and menu popovers remain excluded from those gestures.
   `live-speech-fx.js` loads before `live-speech.js` and renders the
   audio-reactive background canvas (`window.LiveSpeechFX.create`, per-window
   instance with `setEnabled`/`dispose`, FX toggle persisted under
-  `aurago.desktop.livespeech.fx`). Reactivity comes from the runtime `level`
-  event (mic RMS emitted by `RealtimeAudioGate`) and the optional adapter
-  output taps `getOutputLevel()` / `getOutputSpectrum()` (PCMPlayer for
-  Gemini/xAI, zero-gain MediaStream tap for OpenAI, MediaElement tap for
-  Speech Lab); the FX must keep its pooled particles, DPR cap, and
-  `prefers-reduced-motion` static fallback.
+  `aurago.desktop.livespeech.fx`). On the transparent canvas it draws aurora
+  blobs, a rotating radial voice halo with a pulsing orb and speech-onset
+  ripples, an oscilloscope ribbon from the real microphone waveform, and a
+  full-width bottom spectrum equalizer with peak-hold caps; the panel and
+  header turn glass while it runs (see the material note above), so the
+  visualisation shows through the compact window. Reactivity comes from the
+  runtime `level` event (mic RMS emitted by `RealtimeAudioGate`), the local
+  microphone taps `getInputSpectrum()` / `getInputWaveform()` (the gate's
+  analyser tap on the browser input at 70 Hz–8 kHz log bands and its rolling
+  frame buffer for every input mode, delegated by the runtime; display-only,
+  never sent anywhere) and the optional adapter output taps
+  `getOutputLevel()` / `getOutputSpectrum()` (PCMPlayer for Gemini/xAI,
+  zero-gain MediaStream tap for OpenAI, MediaElement tap for Speech Lab);
+  without a tap the FX fall back to RMS-shaped bars. The FX must keep its
+  pooled particles, DPR cap, and `prefers-reduced-motion` static fallback,
+  and must never feed the avatar mouth. Verify `node --check` on the touched
+  modules, `node scripts/test-live-speech-fx.mjs`,
+  `node scripts/test-realtime-speech.mjs` and
+  `go test ./ui -run TestDesktopLiveSpeechLoadsSpeechLabProvider`.
 - `sip-phone.js` implements the Phone app, an iPhone-inspired SIP softphone
   rendered as a realistic device (brushed titanium frame, separate mute/
   volume/power hardware buttons, glossy Dynamic Island, live status-bar

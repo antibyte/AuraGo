@@ -55,7 +55,8 @@ async function testLocalAudioGate() {
       PRE_ROLL_SAMPLES: 4800,
       CONFIRM_SAMPLES: 1536,
       TURN_SILENCE_SAMPLES: 10400,
-      WAKE_BUFFER_SAMPLES: 48000
+      WAKE_BUFFER_SAMPLES: 48000,
+      WAVEFORM_SAMPLES: 4096
     },
     'V1 timing and wake-buffer constants must remain pinned'
   );
@@ -86,6 +87,45 @@ async function testLocalAudioGate() {
   assert.equal(events.filter(event => event.type === 'speechend').length, 0, '640 ms of silence must keep the turn open');
   await gate.processFrame(frame(0));
   assert.equal(events.filter(event => event.type === 'speechend').length, 1, 'silence crossing 650 ms must close the turn');
+
+  // Visualisation taps: the rolling waveform keeps the newest frames in
+  // chronological order for every input mode, and the spectrum tap stays
+  // unavailable until a browser analyser exists (external headset path).
+  const viz = new audio.RealtimeAudioGate();
+  viz.started = true;
+  const empty = new Float32Array(16);
+  assert.equal(viz.getInputWaveform(empty), false, 'no audio seen yet must report no waveform');
+  assert.equal(viz.getInputSpectrum(new Uint8Array(8)), false, 'no analyser must report no spectrum');
+  for (let value = 1; value <= 9; value++) await viz.processFrame(frame(value / 10));
+  const wave = new Float32Array(1024);
+  assert.equal(viz.getInputWaveform(wave), true, 'processed frames must expose a waveform');
+  assert.ok(Math.abs(wave[1023] - 0.9) < 1e-6, 'newest sample must be the last frame');
+  assert.ok(Math.abs(wave[1023 - 512] - 0.8) < 1e-6, 'previous frame must precede the newest');
+  assert.ok(Math.abs(wave[0] - 0.8) < 1e-6, 'a full target starts at the older retained frame');
+  const full = new Float32Array(4096);
+  assert.equal(viz.getInputWaveform(full), true);
+  assert.ok(Math.abs(full[0] - 0.2) < 1e-6, 'the ring keeps the newest 4096 samples, oldest first');
+  assert.ok(Math.abs(full[512] - 0.3) < 1e-6, 'ring frames must stay in chronological order');
+  const padded = new Float32Array(8192);
+  assert.equal(viz.getInputWaveform(padded), true);
+  assert.equal(padded[0], 0, 'a target longer than the history must front-pad with silence');
+  assert.ok(Math.abs(padded[8191] - 0.9) < 1e-6, 'the newest sample stays last when padded');
+
+  viz.inputAnalyser = {
+    fftSize: 2048,
+    frequencyBinCount: 1024,
+    getByteFrequencyData(target) {
+      target.fill(10);
+      target[42] = 240; // about 1 kHz at 48 kHz / 2048 bins
+    }
+  };
+  viz.inputAnalyserBins = new Uint8Array(1024);
+  viz.context = { sampleRate: 48000 };
+  const bands = new Uint8Array(64);
+  assert.equal(viz.getInputSpectrum(bands), true, 'an analyser must expose a spectrum');
+  const peakBand = bands.indexOf(240);
+  assert.ok(peakBand > 20 && peakBand < 44, `1 kHz peak must land mid-band, got band ${peakBand}`);
+  assert.equal(bands[0], 10, 'the lowest speech band must stay at the noise floor here');
 }
 
 function testAudioWorkletResampling() {

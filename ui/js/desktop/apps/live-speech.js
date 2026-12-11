@@ -49,6 +49,14 @@
         const fx = window.LiveSpeechFX
             ? window.LiveSpeechFX.create({ canvas, runtime: window.AuraRealtimeSpeech, enabled: fxEnabled })
             : null;
+        // While the background FX run, the panel and header turn into glass
+        // (see desktop-app-live-speech.css) so the microphone visualisation
+        // stays visible through them; with FX off they are opaque again.
+        const appRoot = host.querySelector('.vd-live-speech-app');
+        const applyFxClass = () => {
+            if (appRoot) appRoot.classList.toggle('is-fx-on', fxEnabled && !!fx);
+        };
+        applyFxClass();
         const fxToggle = host.querySelector('[data-live-speech-fx-toggle]');
         if (fxToggle) {
             fxToggle.title = text('desktop.live_speech_fx_toggle', 'Background effects');
@@ -59,6 +67,7 @@
                 try { localStorage.setItem(FX_STORAGE_KEY, fxEnabled ? '1' : '0'); } catch (_) { }
                 fxToggle.setAttribute('aria-pressed', String(fxEnabled));
                 if (fx) fx.setEnabled(fxEnabled);
+                applyFxClass();
             });
         }
 

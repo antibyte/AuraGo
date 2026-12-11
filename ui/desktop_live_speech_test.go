@@ -37,6 +37,7 @@ func TestDesktopLiveSpeechLoadsSpeechLabProvider(t *testing.T) {
 		"window.LiveSpeechFX.create",
 		"vd-live-speech-fx",
 		"data-live-speech-fx-toggle",
+		"is-fx-on",
 		"compact: true",
 	} {
 		if !strings.Contains(app, marker) {
@@ -48,12 +49,36 @@ func TestDesktopLiveSpeechLoadsSpeechLabProvider(t *testing.T) {
 		"window.LiveSpeechFX",
 		"prefers-reduced-motion",
 		"getOutputLevel",
+		"getInputSpectrum",
+		"getInputWaveform",
+		"drawBottomBars",
+		"drawWaveRibbon",
 		"runtime.addEventListener('level'",
 		"removeEventListener",
 		"cancelAnimationFrame",
 	} {
 		if !strings.Contains(fx, marker) {
 			t.Fatalf("live-speech fx module missing marker %q", marker)
+		}
+	}
+	gate := readDesktopAssetText(t, "js/realtime-speech/audio-engine.js")
+	for _, marker := range []string{
+		"createAnalyser",
+		"appendWaveform",
+		"getInputSpectrum",
+		"getInputWaveform",
+	} {
+		if !strings.Contains(gate, marker) {
+			t.Fatalf("realtime audio gate missing microphone tap marker %q", marker)
+		}
+	}
+	glass := readDesktopAssetText(t, "css/desktop-app-live-speech.css")
+	for _, marker := range []string{
+		".vd-live-speech-app.is-fx-on .realtime-speech-panel",
+		"backdrop-filter",
+	} {
+		if !strings.Contains(glass, marker) {
+			t.Fatalf("live-speech stylesheet missing glass marker %q", marker)
 		}
 	}
 	adapter := readDesktopAssetText(t, "js/realtime-speech/provider-speech-lab.js")
@@ -71,6 +96,14 @@ func TestDesktopLiveSpeechLoadsSpeechLabProvider(t *testing.T) {
 	core := readDesktopAssetText(t, "js/realtime-speech/core.js")
 	if !strings.Contains(core, `profile.provider === 'speech_lab'`) {
 		t.Fatal("realtime core must treat Speech Lab as a keyless profile")
+	}
+	for _, marker := range []string{
+		"getInputSpectrum(target)",
+		"getInputWaveform(target)",
+	} {
+		if !strings.Contains(core, marker) {
+			t.Fatalf("realtime core missing microphone tap delegate %q", marker)
+		}
 	}
 }
 

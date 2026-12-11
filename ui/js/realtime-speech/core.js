@@ -695,6 +695,22 @@
             return Common.analyserLevel(this.progressOutputAnalyser, this.progressOutputBuffer);
         }
 
+        // Microphone visualisation taps for local display only (Live Speech
+        // FX background). They delegate to the audio gate's analyser and
+        // waveform ring; neither tap sends audio anywhere or affects the
+        // provider stream. Without a running gate they report unavailable.
+        getInputSpectrum(target) {
+            const gate = this.audioGate;
+            if (!gate || typeof gate.getInputSpectrum !== 'function') return false;
+            try { return gate.getInputSpectrum(target) === true; } catch (_) { return false; }
+        }
+
+        getInputWaveform(target) {
+            const gate = this.audioGate;
+            if (!gate || typeof gate.getInputWaveform !== 'function') return false;
+            try { return gate.getInputWaveform(target) === true; } catch (_) { return false; }
+        }
+
         async playActionProgress(action, kind, message) {
             if (!this.sessionId || !this.adapter || !this.adapter.connected || this.userSpeaking ||
                 this.providerSpeaking || this.actionProgressPlayback) return;
