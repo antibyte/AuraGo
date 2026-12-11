@@ -46,6 +46,7 @@ var auraDriftModules = []string{
 	"aura-drift-spider.js",
 	"aura-drift-zombie-view.js",
 	"aura-drift-weapon-meshes.js",
+	"aura-drift-animals.js",
 	"aura-drift-actors.js",
 	"aura-drift-carlight.js",
 	"aura-drift-fx-resources.js",
@@ -62,6 +63,7 @@ var auraDriftModules = []string{
 	"aura-drift-ui-cards.js",
 	"aura-drift-woof-lines.js",
 	"aura-drift-woof.js",
+	"aura-drift-shell-support.js",
 	"aura-drift.js",
 }
 
@@ -139,8 +141,16 @@ func TestAuraDriftAppRegistration(t *testing.T) {
 	if !strings.Contains(uiSource, "aria-hidden") {
 		t.Fatal("pointer-only touch controls must be hidden from screen readers")
 	}
+	/* The stale-loader guard itself lives in aura-drift-shell-support.js; the shell must still
+	   show the error when a stale loader does not know that file. */
+	support := readDesktopAssetText(t, "js/desktop/apps/aura-drift-shell-support.js")
+	for _, marker := range []string{"shellMissingModules", "shellNoopPost"} {
+		if !strings.Contains(support, marker) {
+			t.Fatalf("Aura Drift shell support lost its stale-loader guard %s", marker)
+		}
+	}
 	shell := readDesktopAssetText(t, "js/desktop/apps/aura-drift.js")
-	for _, marker := range []string{"missingModules", "showLoadError", "createNoopPost"} {
+	for _, marker := range []string{"shellMissingModules", "showLoadError"} {
 		if !strings.Contains(shell, marker) {
 			t.Fatalf("Aura Drift shell lost its stale-loader guard %s", marker)
 		}
@@ -473,12 +483,15 @@ func TestAuraDriftKeepsTheCanvasFilledAcrossTierChanges(t *testing.T) {
 	}
 	frame := shell[start:]
 	governor := strings.Index(frame, "governor.sample(dt)")
-	draw := strings.Index(frame, "renderer.render(race, lastPose")
-	if governor < 0 || draw < 0 {
-		t.Fatal("Aura Drift frame loop lost the quality governor or the render")
+	if governor < 0 {
+		t.Fatal("Aura Drift frame loop lost the quality governor")
 	}
-	if governor > draw {
-		t.Fatal("the tier change must be applied before the render: a changed tier empties the drawing buffer, and the empty buffer is composited as a black frame")
+	// The frame draws the race twice: the scene that is prepared before the start (that path
+	// never samples the governor) and the race itself. The render that follows the sample is
+	// the one a tier change has to precede.
+	draw := strings.Index(frame[governor:], "renderer.render(race, lastPose")
+	if draw < 0 {
+		t.Fatal("Aura Drift frame loop must render the race after it sampled the governor")
 	}
 	resize := strings.Index(shell, "function resize()")
 	if resize < 0 {

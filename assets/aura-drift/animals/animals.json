@@ -1,0 +1,83 @@
+{
+  "cow": {
+    "size": ["height", 1.72],
+    "yaw": 57,
+    "gait": "quadruped",
+    "root": "tripo::Root",
+    "head": ["bone_9"],
+    "tail": ["bone_2", "bone_3", "bone_4"],
+    "legs": {
+      "fl": ["tripo::Head_2", "bone_15", "tripo::0_Left_Limb_0", "tripo::0_Left_Limb_1"],
+      "fr": ["bone_10", "bone_11", "tripo::0_Right_Limb_0", "tripo::0_Right_Limb_1"],
+      "rl": ["bone_24", "bone_25", "tripo::1_Left_Limb_0"],
+      "rr": ["bone_21", "bone_22", "bone_23"]
+    },
+    "walk": {"frames": 16, "swing": 32, "duty": 0.55, "lift": 38},
+    "trot": {"frames": 12, "swing": 40, "duty": 0.5, "lift": 50}
+  },
+  "sheep": {
+    "size": ["height", 1.8],
+    "yaw": -90,
+    "gait": "quadruped",
+    "root": "tripo::Root",
+    "head": ["tripo::Head_2"],
+    "tail": ["bone_14"],
+    "legs": {
+      "fl": ["bone_6", "bone_7", "tripo::0_Left_Limb_0"],
+      "fr": ["bone_9", "bone_10", "tripo::0_Right_Limb_0"],
+      "rl": ["bone_16", "bone_17"],
+      "rr": ["bone_18", "bone_19", "tripo::1_Left_Limb_0"]
+    },
+    "walk": {"frames": 13, "swing": 32, "duty": 0.55, "lift": 38},
+    "trot": {"frames": 10, "swing": 40, "duty": 0.5, "lift": 50}
+  },
+  "llama": {
+    "size": ["height", 3.31],
+    "yaw": 90,
+    "gait": "quadruped",
+    "root": "tripo::Root",
+    "head": ["bone_11"],
+    "tail": ["bone_2"],
+    "legs": {
+      "fl": ["tripo::Spine_3", "tripo::Head_0", "tripo::0_Left_Limb_0", "bone_19"],
+      "fr": ["bone_12", "tripo::0_Right_Limb_0", "tripo::0_Right_Limb_1", "tripo::0_Right_Limb_2"],
+      "rl": ["bone_6", "tripo::1_Left_Limb_0", "tripo::1_Left_Limb_1"],
+      "rr": ["bone_3", "tripo::1_Right_Limb_0", "tripo::1_Right_Limb_1"]
+    },
+    "walk": {"frames": 15, "swing": 32, "duty": 0.55, "lift": 36},
+    "trot": {"frames": 11, "swing": 38, "duty": 0.5, "lift": 46}
+  },
+  "penguin": {
+    "size": ["height", 2.18],
+    "yaw": 90,
+    "gait": "biped",
+    "root": "BoneRoot",
+    "head": ["Head"],
+    "legs": {
+      "l": ["L_Thigh", "L_Calf", "L_Foot", "L_ToeBase"],
+      "r": ["R_Thigh", "R_Calf", "R_Foot", "R_ToeBase"]
+    },
+    "flippers": {"l": ["L_Clavicle"], "r": ["R_Clavicle"]},
+    "level_foot": true,
+    "walk": {"frames": 12, "swing": 30, "duty": 0.6, "lift": 30},
+    "trot": {"frames": 9, "swing": 38, "duty": 0.5, "lift": 40}
+  },
+  "crab": {
+    "size": ["span", 2.1],
+    "yaw": 0,
+    "gait": "octopod",
+    "root": "tripo::Root",
+    "legs": {
+      "l1": ["tripo::2_Left_Limb_0", "tripo::2_Left_Limb_1"],
+      "l2": ["tripo::3_Left_Limb_0", "tripo::3_Left_Limb_1"],
+      "l3": ["tripo::2_Right_Limb_0", "tripo::2_Right_Limb_1"],
+      "r1": ["tripo::1_Left_Limb_0", "tripo::1_Left_Limb_1", "tripo::1_Left_Limb_2"],
+      "r2": ["tripo::0_Right_Limb_0", "tripo::0_Right_Limb_1"],
+      "r3": ["tripo::0_Left_Limb_0"]
+    },
+    "claws": {"l": ["tripo::1_Right_Limb_1"], "r": ["bone_8"]},
+    "eyes": ["tripo::Head_0", "tripo::Head_1"],
+    "walk": {"frames": 12, "swing": 22, "duty": 0.5, "lift": 24},
+    "trot": {"frames": 9, "swing": 28, "duty": 0.5, "lift": 32}
+  }
+}

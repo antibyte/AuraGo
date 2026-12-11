@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "model": "crab",
+  "date": "2026-12-11",
+  "tripo": {
+    "tool": "tripo_text_to_model",
+    "family": "hd",
+    "model_version": "v3.5-20261108",
+    "quad": false,
+    "face_limit": 8000,
+    "texture": true,
+    "texture_quality": "standard",
+    "pbr": false,
+    "prompt_text": "A stylized chunky toy-like crab character for a family arcade racing game. Full body, standing on its legs in pure front view, body parallel to the picture plane. Bright red-orange rounded shell with a few cream spots, two eye stalks with big white eyes and black pupils, a small smiling mouth, two large claws raised in front, three pointed legs on each side clearly separated with small dark tips. Smooth clean surfaces, flat matte hand-painted colours, no gloss. One single closed solid character, isolated on a plain background: no ground plane, no base, no sand, no cast shadow, no text.",
+    "negative_prompt": "ground plane, base, pedestal, sand, beach, water, grass, floor, cast shadow, scenery, text, watermark, logo, multiple animals, extra legs, missing legs, fused legs, lying down, human, rider, three-quarter view, turned body",
+    "state": "success",
+    "task_id": "01a26274-ffb6-7a5c-a385-e6ba53e0f367",
+    "model_id": "01a26276-1da6-7793-86ce-9f4f0510ba73",
+    "rig": {
+      "tool": "tripo_rig_model",
+      "topology": "octopod",
+      "task_id": "01a26277-5dd6-7a06-8697-7ae2b7c7f515",
+      "model_id": "01a26277-ae8a-7a73-815d-b219c8390fb1"
+    },
+    "export": {
+      "tool": "tripo_export_model",
+      "format": "glb",
+      "task_id": "01a26277-bad7-7959-a7e6-00f02be74cb4",
+      "export_id": "01a26277-cb9d-7a34-81e9-985a8ad56dc0",
+      "file_name": "crab_rig.glb"
+    },
+    "raw_mesh_sha256": "79fa9e0b6de95f3f8c8cc6116c51dc37441424200a49a3bbfa7062af1b127a4b",
+    "raw_mesh_bytes": 710716,
+    "_note": "One text-to-3D task, one rigging task and one export per animal, no silent re-runs. The raw download is the signed Tripo export; it stays outside the repository.",
+    "terms": "The model was generated on a personal Tripo Studio account. No open-source licence is granted by AuraGo for it; the Tripo Studio terms of that account apply."
+  },
+  "processing": {
+    "script": "assets/aura-drift/animals/build.py",
+    "roster": "assets/aura-drift/animals/animals.json"
+  }
+}

@@ -314,7 +314,7 @@
             polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, fog: false
         });
         let gl = q || AD.QUALITY.high.gl;
-        let slots = [], ghostSlot = null, race = null, night = false, carRim = null, checkAt = 0, time = 0, standIns = -1;
+        let slots = [], ghostSlot = null, race = null, night = false, carRim = null, checkAt = 0, time = 0, standIns = -1, rigged = -1;
         let reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
         const viewer = { x: 0, y: 0 };
         const tmp = { m: new T.Matrix4(), m2: new T.Matrix4(), q: new T.Quaternion(), p: new T.Vector3(), s: new T.Vector3(), e: new T.Euler(), a: new T.Vector3(), v: new T.Vector3(), c: new T.Color() };
@@ -389,7 +389,7 @@
             });
         }
         function clearPools() {
-            for (const name of Object.keys(pools)) for (const o of pools[name].items) o.group.removeFromParent();
+            for (const name of Object.keys(pools)) for (const o of pools[name].items) { o.group.removeFromParent(); if (o.mixer) o.dispose(); }
             for (const m of per) m.dispose();
             per.length = 0;
             for (const k of Object.keys(pools)) delete pools[k];
@@ -438,6 +438,12 @@
         }
         function animalMaker(kind, seed) {
             return () => {
+                const skinned = typeof AD.createAnimalRig === 'function' ? AD.createAnimalRig(T, kind, seed) : null;
+                if (skinned) {
+                    shadowFlags(skinned.model);
+                    skinned.group = grp(skinned.tumble);
+                    return skinned;
+                }
                 const man = AD.assets.manifest(), meta = Object.assign({ height: 1.6, stride: 0.5, bob: 0.05 }, (man && man.animals && man.animals[kind]) || {});
                 const model = AD.assets.animal(kind).clone(true), tumble = new T.Group(), parts = {}, base = {};
                 tumble.position.y = meta.height / 2; model.position.y = -meta.height / 2;
@@ -453,8 +459,9 @@
         makers.cowA = animalMaker('cow', 3);
         makers.cowB = animalMaker('cow', 9);
 
-        /* Leg swing, head bob and tail wag; modes 'idle' 'walk' 'trot' 'fly'. */
-        function animate(a, mode, dt) {
+        /* Leg swing, head bob and tail wag; modes 'idle' 'walk' 'trot' 'fly'. A rigged animal plays its clips instead. */
+        function animate(a, mode, dt, speed) {
+            if (a.mixer) { a.pose(mode, dt, speed); return; }
             const P = a.parts, m = a.meta, kind = a.kind, sd = a.seed, fly = mode === 'fly', moving = mode === 'walk' || mode === 'trot';
             a.phase += dt * (mode === 'trot' ? 14 : mode === 'walk' ? 8 : 0);
             const ph = a.phase, sw = moving ? (m.stride || 0.5) * (mode === 'trot' ? 2.1 : 1.5) : 0, amp = reduced ? 0 : 1;
@@ -488,7 +495,7 @@
         /* ---- per-race instanced features ----------------------------------------------------- */
         let feat = null;
         function buildFeatures() {
-            if (feat) { for (const i of feat.insts) i.dispose(); for (const a of feat.animals) a.group.removeFromParent(); }
+            if (feat) { for (const i of feat.insts) i.dispose(); for (const a of feat.animals) { a.group.removeFromParent(); if (a.mixer) a.dispose(); } }
             feat = null;
             const fs = race && race.features;
             if (!fs) return;
@@ -538,7 +545,8 @@
             void roadZAt;
             (fs.animals || []).forEach((a, i) => { f.animals.push(animalMaker(a.kind, i)()); });
             feat = f;
-            standIns = AD.assets.stats().standIns;
+            const as = AD.assets.stats();
+            standIns = as.standIns; rigged = as.rigged;
         }
 
         const rzOf = (r, x, y) => r && r.track && r.track.maxZ && AD.roadHeight ? AD.roadHeight(r.track, x, y) : 0;
@@ -590,11 +598,14 @@
                 if (!rig) continue;
                 const far = near.findIndex(e => e.i === i) >= cap || near.find(e => e.i === i).d > (gl.casters === 2 ? 420 : 190);
                 rig.group.visible = !far;
-                if (far) continue;
+                if (far) { rig.near = false; continue; }
+                /* Ground speed of the animal, measured from its position: it sets the rate of the gait clip. */
+                const speed = rig.near && dt > 0 ? Math.hypot(a.x - rig.lx, a.y - rig.ly) / dt : 0;
+                rig.near = true; rig.lx = a.x; rig.ly = a.y;
                 rig.group.position.set(a.x, rzOf(r, a.x, a.y) + (a.z || 0), a.y);
                 rig.group.rotation.y = -a.psi;
                 const mode = a.state === 'flying' ? 'fly' : a.state === 'trot' ? 'trot' : a.state === 'walk' ? 'walk' : 'idle';
-                animate(rig, mode, dt);
+                animate(rig, mode, dt, speed);
                 if (mode === 'fly') tumbleAnimal(rig, clamp((r.time - a.t) / 0.78, 0, 1), 0);
                 else tumbleAnimal(rig, 0, mode === 'trot' ? Math.max(0, 1 - (r.time - a.t) / 0.35) : 0);
             }
@@ -782,7 +793,7 @@
                 const cx = T0.x + T0.dx * dist, cy = T0.y + T0.dy * dist;
                 place(o, cx, rzOf(r, cx, cy), cy, yaw);
                 o.group.scale.setScalar(Math.max(0.01, 1 - ease(clamp((age - (T0.len / 7 + 2.5)) / 0.5, 0, 1))));
-                animate(o, moving ? 'trot' : 'idle', dt);
+                animate(o, moving ? 'trot' : 'idle', dt, 7);
                 tumbleAnimal(o, 0, Math.max(0, 1 - age / 0.4));
                 if (age < 0.6 && !reduced) o.tumble.rotation.x = Math.sin(time * 17) * 0.12;
             }
@@ -934,7 +945,7 @@
                 gl = next;
                 for (const s of slots.concat(ghostSlot ? [ghostSlot] : [])) s.rig.setGl(gl);
                 for (const s of slots) s.blob.material.opacity = gl.shadows ? 0.5 : 0.8;
-                if (feat) for (const i of feat.insts) i.shadows(gl.casters === 2);
+                if (feat) { for (const i of feat.insts) i.shadows(gl.casters === 2); for (const a of feat.animals) shadowFlags(a.model); }
                 for (const name of Object.keys(pools)) for (const o of pools[name].items) shadowFlags(o.group);
             },
             update(r, dt, pose, reducedNow) {
@@ -951,7 +962,8 @@
                             slots[i] = makeSlot(slots[i].actor, false);
                         }
                     }
-                    if (AD.assets.stats().standIns !== standIns) rebuildStage();
+                    const as = AD.assets.stats();
+                    if (as.standIns !== standIns || as.rigged !== rigged) rebuildStage();
                 }
                 const lead = r.cars[0] && r.cars[0].v;
                 if (lead) { viewer.x = lead.x; viewer.y = lead.y; }
@@ -1046,6 +1058,7 @@
                 for (const s of slots) if (AD.assets.isStandIn(s.template)) stand++;
                 for (const name of Object.keys(pools)) pooled += pools[name].used();
                 return { cars: slots.length, standIns: stand, crates: race?.features?.crates.length || 0, animals: feat ? feat.animals.length : 0,
+                    skinned: feat ? feat.animals.filter(a => a.mixer).length : 0,
                     pooled: pooled, hazards: race ? race.hazards.length : 0, projectiles: race ? race.projectiles.length : 0 };
             },
             dispose() {
@@ -1053,7 +1066,7 @@
                 dropSlot(ghostSlot);
                 slots = []; ghostSlot = null;
                 clearPools();
-                if (feat) { for (const i of feat.insts) i.dispose(); for (const a of feat.animals) a.group.removeFromParent(); }
+                if (feat) { for (const i of feat.insts) i.dispose(); for (const a of feat.animals) { a.group.removeFromParent(); if (a.mixer) a.dispose(); } }
                 feat = null;
                 for (const x of shared) x.dispose();
                 blobGeo.dispose(); blobMat.dispose(); blobTex.dispose();

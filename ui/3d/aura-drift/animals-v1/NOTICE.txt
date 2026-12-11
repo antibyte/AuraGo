@@ -1,0 +1,22 @@
+AuraGo Aura Drift animals (animals-v1)
+
+These models are NOT covered by the MIT license that applies to the Aura Drift model kit in
+ui/3d/aura-drift/v1/ (see ../v1/LICENSE.txt).
+
+Provenance
+
+- Models: each animal is a text-to-3D mesh with its own texture, generated and rigged with Tripo Studio
+  on a personal account (HD v3.5, triangles, 8000 face limit, 2K texture, no PBR; rigging topologies
+  quadruped, biped and octopod). Prompt, task ID, model ID, the options and the SHA-256 of the raw
+  download are kept in assets/aura-drift/animals/<id>/generation.json.
+- Processing: assets/aura-drift/animals/build.py turns the raw rig to its game size, prunes helper bones
+  no vertex is weighted to, authors the clips idle, walk, trot and flail on the Tripo skeleton and
+  exports the GLB with a 1024 px WebP texture. The raw downloads stay outside the repository.
+
+Terms
+
+No open-source license is granted for these files. The Tripo Studio terms of the generating account
+apply. Check those terms before the models are distributed outside this repository.
+
+The GLBs and manifest.json are built by the script above. Do not edit the built files by hand; this
+notice is maintained by hand.

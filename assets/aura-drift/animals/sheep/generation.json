@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "model": "sheep",
+  "date": "2026-12-11",
+  "tripo": {
+    "tool": "tripo_text_to_model",
+    "family": "hd",
+    "model_version": "v3.5-20261108",
+    "quad": false,
+    "face_limit": 8000,
+    "texture": true,
+    "texture_quality": "standard",
+    "pbr": false,
+    "prompt_text": "A stylized chunky toy-like sheep character for a family arcade racing game. Full body, standing still in pure side profile view with the body parallel to the picture plane, on four straight legs. Fluffy cream-white wool coat, dark brown face, ears and legs, short woolly tail, big friendly dark eyes. All four legs clearly separated with visible dark hooves. Smooth clean surfaces, flat matte hand-painted colours, no gloss. One single closed solid character, isolated on a plain background: no ground plane, no base, no grass, no cast shadow, no text.",
+    "negative_prompt": "ground plane, base, pedestal, grass, floor, cast shadow, scenery, text, watermark, logo, multiple animals, extra legs, missing legs, fused legs, lying down, sitting, human, rider, three-quarter view, turned body",
+    "state": "success",
+    "task_id": "01a2626c-6aff-7b7b-8b01-00d3275a6e28",
+    "model_id": "01a2626d-9de9-7044-a0b8-17cf63eed807",
+    "rig": {
+      "tool": "tripo_rig_model",
+      "topology": "quadruped",
+      "task_id": "01a26271-0e17-7a83-92f8-588e29db1a16",
+      "model_id": "01a26271-57fc-7ef5-aab3-91f78de73325"
+    },
+    "export": {
+      "tool": "tripo_export_model",
+      "format": "glb",
+      "task_id": "01a26271-d193-7c6e-973c-4cbcd4598606",
+      "export_id": "01a26271-e259-726a-a3ae-595b94b2e885",
+      "file_name": "sheep_rig.glb"
+    },
+    "raw_mesh_sha256": "5ce2e24b44714dd9104007396ad8581fab41455cde2ffda5574bbf557cf6f20e",
+    "raw_mesh_bytes": 663688,
+    "_note": "One text-to-3D task, one rigging task and one export per animal, no silent re-runs. The raw download is the signed Tripo export; it stays outside the repository.",
+    "terms": "The model was generated on a personal Tripo Studio account. No open-source licence is granted by AuraGo for it; the Tripo Studio terms of that account apply."
+  },
+  "processing": {
+    "script": "assets/aura-drift/animals/build.py",
+    "roster": "assets/aura-drift/animals/animals.json"
+  }
+}

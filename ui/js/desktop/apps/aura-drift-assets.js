@@ -9,6 +9,7 @@
     'use strict';
     const AD = window.AuraDriftCore;
     const ROOT = '/3d/aura-drift/v1/';
+    const ANIMALS = '/3d/aura-drift/animals-v1/';
     const CONCURRENCY = 4;
     const CORE = ['items.glb', 'track.glb', 'animals.glb', 'shared.glb'];
 
@@ -37,7 +38,7 @@
 
     const st = {
         refs: 0, gen: 0, manifest: null, manifestP: null, files: {}, pending: {}, standIn: {}, standNames: {},
-        asked: 0, done: 0, loaded: 0, failed: 0, manifestSettled: false
+        rigs: {}, rigP: null, asked: 0, done: 0, loaded: 0, failed: 0, manifestSettled: false
     };
     const queue = [];
     let running = 0;
@@ -162,6 +163,33 @@
 
     function carFiles() { return AD.CARS.map(c => 'car-' + c.id + '.glb'); }
 
+    /* The optional rigged animals (ui/3d/aura-drift/animals-v1/): one skinned model per kind with its own
+       clips, which replaces the node model of animals.glb on the road. A missing pack or a model that
+       fails to load leaves the node model in place. */
+    function loadRigs() {
+        if (st.rigP) return st.rigP;
+        const gen = st.gen;
+        st.rigP = AD.assetsFetchJson(ANIMALS + 'manifest.json').then(man => {
+            if (!man || man.version !== 1 || !man.animals) throw new Error('bad animal manifest');
+            const kinds = Object.keys(man.animals).filter(k => /^[a-z]+\.glb$/.test(String((man.animals[k] || {}).file || '')));
+            st.asked += kinds.length;
+            return Promise.all(kinds.map(kind => schedule(() => {
+                const T = T3();
+                if (!T || !T.GLTFLoader) return Promise.reject(new Error('no three'));
+                return AD.assetsFetchBytes(ANIMALS + man.animals[kind].file).then(bytes => new T.GLTFLoader().parseAsync(bytes, ''));
+            }).then(gltf => {
+                st.done++;
+                if (gen !== st.gen || !gltf || !gltf.scene || !gltf.animations || !gltf.animations.length) {
+                    if (gltf && gltf.scene) disposeObject(gltf.scene);
+                    return;
+                }
+                st.loaded++;
+                st.rigs[kind] = { scene: gltf.scene, clips: gltf.animations, meta: man.animals[kind] };
+            }, () => { st.done++; st.failed++; })));
+        }).catch(() => null);
+        return st.rigP;
+    }
+
     function node(file, name) {
         const root = st.files[file];
         return root ? root.getObjectByName(name) || null : null;
@@ -240,8 +268,10 @@
     function disposeAll() {
         for (const root of Object.values(st.files)) disposeObject(root);
         for (const root of Object.values(st.standIn)) disposeObject(root);
+        for (const rig of Object.values(st.rigs)) disposeObject(rig.scene);
         st.gen++;
         st.manifest = null; st.manifestP = null; st.files = {}; st.pending = {}; st.standIn = {}; st.standNames = {};
+        st.rigs = {}; st.rigP = null;
         st.asked = 0; st.done = 0; st.loaded = 0; st.failed = 0; st.manifestSettled = false;
     }
 
@@ -253,7 +283,7 @@
         },
         manifest() { return st.manifest; },
         loadCore() {
-            return loadManifest().then(() => Promise.all(carFiles().concat(CORE).map(loadFile))).then(() => true);
+            return loadManifest().then(() => Promise.all(carFiles().concat(CORE).map(loadFile).concat([loadRigs()]))).then(() => true);
         },
         loadBiome(id) {
             if (!AD.LOOK || !AD.LOOK[id]) return Promise.resolve(false);
@@ -271,6 +301,8 @@
         animal(kind) {
             return standFor('animal', kind, node('animals.glb', 'animal-' + kind), T => shape(T, AD.STAND_INS.animal[kind]));
         },
+        /* The rigged template of the optional animal pack: { scene, clips, meta } or null without the pack. */
+        animalRig(kind) { return st.rigs[kind] || null; },
         prop(biomeId, name) {
             const file = biomeId === 'shared' ? 'shared.glb' : 'scenery-' + biomeId + '.glb';
             return standFor('prop', biomeId + '/' + name, node(file, 'prop-' + name), T => {
@@ -281,7 +313,7 @@
         },
         isStandIn(obj) { return Object.values(st.standIn).indexOf(obj) >= 0; },
         progress() { return st.manifestSettled && st.asked ? Math.min(1, st.done / st.asked) : 0; },
-        stats() { return { loaded: st.loaded, failed: st.failed, standIns: Object.keys(st.standNames).length, names: Object.keys(st.standNames) }; },
+        stats() { return { loaded: st.loaded, failed: st.failed, standIns: Object.keys(st.standNames).length, names: Object.keys(st.standNames), rigged: Object.keys(st.rigs).length }; },
         fetchBytes: AD.assetsFetchBytes,
         fetchJson: AD.assetsFetchJson
     };

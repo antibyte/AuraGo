@@ -118,6 +118,7 @@
                 '/js/desktop/apps/aura-drift-spider.js',
                 '/js/desktop/apps/aura-drift-zombie-view.js',
                 '/js/desktop/apps/aura-drift-weapon-meshes.js',
+                '/js/desktop/apps/aura-drift-animals.js',
                 '/js/desktop/apps/aura-drift-actors.js',
                 '/js/desktop/apps/aura-drift-carlight.js',
                 '/js/desktop/apps/aura-drift-fx-resources.js',
@@ -134,6 +135,7 @@
                 '/js/desktop/apps/aura-drift-ui-cards.js',
                 '/js/desktop/apps/aura-drift-woof-lines.js',
                 '/js/desktop/apps/aura-drift-woof.js',
+                '/js/desktop/apps/aura-drift-shell-support.js',
                 '/js/desktop/apps/aura-drift.js'
             ]
         },

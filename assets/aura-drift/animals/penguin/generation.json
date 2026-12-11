@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "model": "penguin",
+  "date": "2026-12-11",
+  "tripo": {
+    "tool": "tripo_text_to_model",
+    "family": "hd",
+    "model_version": "v3.5-20261108",
+    "quad": false,
+    "face_limit": 8000,
+    "texture": true,
+    "texture_quality": "standard",
+    "pbr": false,
+    "prompt_text": "A stylized chunky toy-like penguin character for a family arcade racing game. Full body, standing upright in pure side profile view, body parallel to the picture plane. Dark navy-blue back and head, white belly and white face patch, orange beak, orange webbed feet, a red knitted scarf around the neck, light blue ski goggles pushed up on the forehead, two flippers held slightly away from the body, short tail. Both feet clearly separated and flat on the ground. Smooth clean surfaces, flat matte hand-painted colours, no gloss. One single closed solid character, isolated on a plain background: no ground plane, no base, no ice, no cast shadow, no text.",
+    "negative_prompt": "ground plane, base, pedestal, ice, snow, grass, floor, cast shadow, scenery, text, watermark, logo, multiple animals, extra legs, missing legs, fused legs, lying down, sitting, human, rider, three-quarter view, turned body",
+    "state": "success",
+    "task_id": "01a26272-9795-75b8-baec-9785a5972768",
+    "model_id": "01a26273-b135-7576-9c75-9f7e025b9213",
+    "rig": {
+      "tool": "tripo_rig_model",
+      "topology": "biped",
+      "task_id": "01a26274-320e-7e8a-9bf6-a6df375a5867",
+      "model_id": "01a26274-66be-7537-b376-4d33bc3ea0be"
+    },
+    "export": {
+      "tool": "tripo_export_model",
+      "format": "glb",
+      "task_id": "01a26274-b54c-71cf-84c1-6295e93c2c74",
+      "export_id": "01a26274-cb05-748f-acc2-e6120c28c6c8",
+      "file_name": "penguin_rig.glb"
+    },
+    "raw_mesh_sha256": "461c403c562c8b11441db11d58e3ce817a9abac7a5683047275ebf36c7d2e9ef",
+    "raw_mesh_bytes": 735496,
+    "_note": "One text-to-3D task, one rigging task and one export per animal, no silent re-runs. The raw download is the signed Tripo export; it stays outside the repository.",
+    "terms": "The model was generated on a personal Tripo Studio account. No open-source licence is granted by AuraGo for it; the Tripo Studio terms of that account apply."
+  },
+  "processing": {
+    "script": "assets/aura-drift/animals/build.py",
+    "roster": "assets/aura-drift/animals/animals.json"
+  }
+}

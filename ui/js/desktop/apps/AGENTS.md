@@ -4557,18 +4557,19 @@ buttons and menu popovers remain excluded from those gestures.
 - `aura-drift-*.js` implements Aura Drift, a first-party offline Virtual Desktop racer:
   a three.js 3D view (default) with a Canvas 2D fallback. The `aura-drift` entry in
   `js/desktop/core/module-loader.js` loads `vendor/aura-drift/three-runtime.js` (three.js
-  0.186.1 IIFE) first, then 50 app modules: core, physics, track, style, conditions, tricks,
+  0.186.1 IIFE) first, then 53 app modules: core, physics, track, style, conditions, tricks,
   features, spider-ai, zombie, weapons, projectiles, modes, ai, race, banter, camera, look, assets, cars, scenery,
-  render, terrain, road, sky, bridges, props, env-fx, pet-decor, landmarks, flora, spider, zombie-view,
-  weapon-meshes, actors, carlight, fx-resources, fx, post, render3d, hud, hud-fx,
-  audio-bank, engine, audio, music, ui, ui-cards, woof-lines, woof, and last `aura-drift.js`, which exposes
+  render, terrain, road, sky, bridges, props, env-fx, pet-decor, landmarks, flora, flora-pack, spider, zombie-view,
+  weapon-meshes, animals, actors, carlight, fx-resources, fx, post, render3d, hud, hud-fx,
+  audio-bank, engine, audio, music, ui, ui-cards, woof-lines, woof, shell-support, and last `aura-drift.js`, which exposes
   `window.AuraDriftApp = { render, dispose, stats }`. Shared state lives on
   `window.AuraDriftCore` (`CARS` 8, `DRIVERS` 8, `WEAPONS` 27, `TRICKS` 16, `MODES` 7,
   `QUALITY` tiers, `CAMERA_MODES` chase, high, drone, bumper, `CAR_VIEW` body heights).
   To stay below the 1100-line JS budget, `aura-drift-spider-ai.js` owns the spider loop planner
   (`AD.SPIDER_SIM`), `aura-drift-weapon-meshes.js` builds 3D weapon/hazard meshes,
   `aura-drift-fx-resources.js` owns `CAR_GEO`, `FEATHER_SETS`, `stepParticles` and `createSkidRibbon`,
-  and `aura-drift-cars.js` owns `AD.drawWeapons2D`.
+  `aura-drift-shell-support.js` owns the stale-loader guard (`AD.shellMissingModules`), the no-op
+  post pass, the menu labels and the daily seed, and `aura-drift-cars.js` owns `AD.drawWeapons2D`.
 - Simulation: fixed 120 Hz via `AD.createScheduler` with a five-substep clamp. Only the seeded
   PRNG (`race.rng`, features rng) drives `AD.stepRace`, so input tapes replay identically at
   30, 60 and 144 render FPS. Presentation never writes simulation state; the ghost runs with
@@ -4711,6 +4712,20 @@ buttons and menu popovers remain excluded from those gestures.
   `/3d/aura-drift/zombie/zombert.json`, with a procedural stand-in until both load or when they fail.
   Model and clip contract: `../../../3d/aura-drift/zombie/AGENTS.md`. Verify
   `node scripts/test-aura-drift-zombie.mjs` and `TestDesktopAuraDriftZombieBrowser`.
+- Rigged animals: `aura-drift-animals.js` owns `AD.createAnimalRig(T, kind, seed)` and the pure
+  `AD.animalClipRate(speed, clipSpeed)`. A template of the optional pack `/3d/aura-drift/animals-v1/`
+  (`cow`, `sheep`, `llama`, `penguin`, `crab`; one skinned GLB each with the clips `idle`, `walk`,
+  `trot`, `flail`) becomes an actor shaped like the node models of `animals.glb` (group > tumble >
+  model) with its own skeleton clone and mixer. `AD.assets.animalRig(kind)` owns the templates and
+  releases them in `disposeAll`; without the pack, or when a model fails, `aura-drift-actors.js`
+  keeps the node models, and a stage built before the pack arrived is rebuilt when
+  `AD.assets.stats().rigged` changes. Modes `idle|walk|trot|fly` cross-fade to the matching clip;
+  the gait rate follows the ground speed measured from the animal's position
+  (`timeScale = v / clip.speed`, 0.6 to 2.4, smoothed), `fly` plays `flail` at rate 1, and `dt = 0`
+  holds the mixer. The cow projectile and its trot-off are rigged as well; the roadside shows keep
+  the node models. Models, clips and provenance belong to
+  `../../../../assets/aura-drift/animals/AGENTS.md` and `../../../3d/aura-drift/animals-v1/AGENTS.md`.
+  Verify `node scripts/test-aura-drift-animals.mjs` and `TestDesktopAuraDriftAnimalsBrowser`.
 - Audio: `aura-drift-audio-bank.js` plays the Ogg pack under `ui/3d/aura-drift/audio`
   (priority loading, sfx variants, four-layer engines per car, one generated song per biome) and
   falls back to the live Web Audio synthesis in `aura-drift-engine.js` and `aura-drift-music.js` when a

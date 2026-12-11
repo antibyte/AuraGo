@@ -177,6 +177,11 @@ Animals run across the track at some crossings: cows (Alps, Salt Flats), llamas 
 City), crabs (Harbour), sheep (Forest, Industrial Zone) and penguins (Glacier). Sheep, penguins
 and crabs count as small animals, which is why Big Bertha plows through them.
 
+They are rigged models with their own clips (idle, walk, trot, flail) from the optional pack
+`ui/3d/aura-drift/animals-v1/`; without it the node models of `animals.glb` cross unchanged. A
+walking animal's clip rate follows its ground speed, a hit one flails and trots back, and the
+Cow Catapult's cow is rigged as well.
+
 ### Landmarks and the giant spider
 
 Six landmarks stand beside the road, one per biome. They are scenery: they sit beyond the road
@@ -464,6 +469,18 @@ so the move does not stutter. It is skipped under reduced motion.
   Its position, warning and collision are simulation in `aura-drift-features.js`; the renderer only
   follows them. Debug helpers: `AuraDriftApp.debug.landmarks()`, `debug.spider()` and
   `debug.warpToSpider(metresBefore, speed)`.
+- Rigged animals: `ui/3d/aura-drift/animals-v1/` holds one skinned GLB per kind (`cow`, `sheep`,
+  `llama`, `penguin`, `crab`; each under 8000 triangles and 0.45 MiB, the pack about 1.93 MiB) with
+  the clips `idle`, `walk`, `trot` and `flail`, plus `manifest.json`, `NOTICE.txt` and `AGENTS.md`.
+  Meshes and skeletons are Tripo output (HD v3.5, 2K texture, rigged with the quadruped, biped and
+  octopod topologies), so they are **not MIT**: `NOTICE.txt` states their terms. AuraGo's
+  `assets/aura-drift/animals/build.py` (Blender 5.3) normalises size and heading, prunes the bones
+  and authors the four clips on that skeleton; the provenance of each model is in
+  `assets/aura-drift/animals/<kind>/generation.json`. The pack is optional: `aura-drift-assets.js`
+  loads it with the core models (`AD.assets.animalRig(kind)`), `aura-drift-animals.js` clones the
+  skeleton per animal and plays the clip of its mode, and without the pack `aura-drift-actors.js`
+  keeps the node models of `animals.glb`. A walking animal's clip rate follows its measured ground
+  speed, a hit one flails and trots back, and the Cow Catapult's cow is rigged as well.
 - Zombie: the model is the desktop pet Zombert, reused from `ui/3d/pets/zombert/model.glb` (1.75 m,
   53 joints; no second copy). `ui/3d/aura-drift/zombie/zombert.json` (about 1 MB) is a clip pack that
   holds only the seven VARCO clips (`zombie-idle`, `zombie-walk`, `zombie-slow-walk`,
@@ -947,6 +964,7 @@ node scripts/test-aura-drift-pets.mjs
 node scripts/test-aura-drift-weather.mjs
 node scripts/test-aura-drift-banter.mjs
 node scripts/test-aura-drift-landmarks.mjs
+node scripts/test-aura-drift-animals.mjs
 node scripts/test-aura-drift-zombie.mjs
 node scripts/test-zombert-varco-motions.mjs
 node scripts/test-desktop-pet-motion.mjs
@@ -1011,6 +1029,16 @@ What each group checks:
   `TestDesktopAuraDriftLandmarksBrowser` runs the live race: the models load, the spider's clips
   advance and a real collision brakes the player. Run it with
   `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test ./ui -run '^TestDesktopAuraDriftLandmarksBrowser$' -count=1 -v`.
+- **Rigged animals** (`scripts/test-aura-drift-animals.mjs`) checks the pack contract: the manifest
+  against the files (bytes, SHA-256, triangles), the budgets, one skinned mesh with one material and
+  at most four influences per vertex, the four clips with their durations and gait speeds, and a
+  `generation.json` per animal that carries no link. It then checks the roster, that every track
+  crosses with an animal the pack holds, and the runtime module against a stubbed three.js (clip
+  rate bounds, mode changes, pause, dispose, no rig without the pack). The browser test
+  `TestDesktopAuraDriftAnimalsBrowser` runs the live race on `alpenpass`: the rigged cows cross,
+  walk and flail, the cow projectile trots off, a stage built before the pack arrived swaps its node
+  models, and a probe renderer shows all five kinds up close. Run it with
+  `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test ./ui -run '^TestDesktopAuraDriftAnimalsBrowser$' -count=1 -v`.
 - **Zombie** (`scripts/test-aura-drift-zombie.mjs`) checks the pack's seven clips against the
   simulation constants (gait speeds, get-up length, 3.25 m scale), placement on all eight tracks (on a
   straight, clear of the spider, crossings, ramps, pads, furniture and destructibles, and the same for

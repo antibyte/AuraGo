@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "model": "cow",
+  "date": "2026-12-11",
+  "tripo": {
+    "tool": "tripo_text_to_model",
+    "family": "hd",
+    "model_version": "v3.5-20261108",
+    "quad": false,
+    "face_limit": 8000,
+    "texture": true,
+    "texture_quality": "standard",
+    "pbr": false,
+    "prompt_text": "A stylized chunky toy-like dairy cow character for a family arcade racing game. Full body, standing still on all four straight legs, seen from the side, head held up. White coat with large black patches, pink muzzle, pink udder, small cream horns, a brass cowbell on a red collar, long tail with a dark tuft. All four legs clearly separated with visible hooves, friendly face with big dark eyes. Smooth clean surfaces, flat matte hand-painted colours, no gloss. One single closed solid character, isolated on a plain background: no ground plane, no base, no grass, no cast shadow, no text.",
+    "negative_prompt": "ground plane, base, pedestal, grass, floor, cast shadow, scenery, text, watermark, logo, multiple animals, extra legs, missing legs, fused legs, lying down, sitting, human, rider",
+    "state": "success",
+    "task_id": "01a2625e-132a-70bc-ac74-2f890ceeb85a",
+    "model_id": "01a2625f-340c-76ae-b529-8c0dbc63ae8a",
+    "rig": {
+      "tool": "tripo_rig_model",
+      "topology": "quadruped",
+      "task_id": "01a26260-26f4-7b4f-9300-2f25d6fb3a0b",
+      "model_id": "01a26260-7d4f-79aa-8586-df094dfba3f8"
+    },
+    "export": {
+      "tool": "tripo_export_model",
+      "format": "glb",
+      "task_id": "01a26268-ac97-78e7-a9a4-14dde98218fa",
+      "export_id": "01a26268-bf50-73c9-9e96-0c09ddb83e56",
+      "file_name": "cow_rig.glb"
+    },
+    "raw_mesh_sha256": "d8ba6e012e2d5de9a4ebb919c9a0cb603ec9f314d95787ad33bc6348be32ea55",
+    "raw_mesh_bytes": 725204,
+    "experiments": [
+      {
+        "tool": "tripo_retarget_model",
+        "motion_id": "preset:quadruped:walk",
+        "task_id": "01a26260-a902-7920-84fb-f35b527988ff",
+        "outcome": "not used: the preset clip moves only the two front legs and the spine, with a swing of about 5 cm, so the pack authors its own clips on the Tripo skeleton"
+      },
+      {
+        "tool": "tripo_export_model",
+        "task_id": "01a26261-3634-70f5-b6bb-a7b298ed3dcf",
+        "export_id": "01a26261-4bb9-79f7-9ecd-acc4a33eabe9",
+        "outcome": "not used: an export with baked animations could not be downloaded (the signed policy was rejected), so the pack exports mesh and skeleton and authors the clips itself"
+      }
+    ],
+    "_note": "One text-to-3D task, one rigging task and one export per animal, no silent re-runs. The raw download is the signed Tripo export; it stays outside the repository.",
+    "terms": "The model was generated on a personal Tripo Studio account. No open-source licence is granted by AuraGo for it; the Tripo Studio terms of that account apply."
+  },
+  "processing": {
+    "script": "assets/aura-drift/animals/build.py",
+    "roster": "assets/aura-drift/animals/animals.json"
+  }
+}

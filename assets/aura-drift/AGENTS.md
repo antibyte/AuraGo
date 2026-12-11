@@ -34,6 +34,11 @@ Own the Blender 5.2 generator of the Aura Drift model pack and its pure-Python k
   models are PRIVATE and not MIT; the notice is `ui/3d/aura-drift/landmarks-v1/NOTICE.txt`. Its
   contract is `landmarks/AGENTS.md`, the pack's `ui/3d/aura-drift/landmarks-v1/AGENTS.md`. These
   models are not written by `generate.py` and are outside the MIT pack.
+- Rigged road animals: `animals/` holds the Tripo-generated and Tripo-rigged cow, sheep, llama, penguin
+  and crab (roster `animals.json`, build `build.py`, per-animal `generation.json` provenance). Its
+  models are PRIVATE and not MIT; the notice is `ui/3d/aura-drift/animals-v1/NOTICE.txt`. Its contract
+  is `animals/AGENTS.md`, the pack's `ui/3d/aura-drift/animals-v1/AGENTS.md`. These models are not
+  written by `generate.py` and are outside the MIT pack.
 - `kit/export.py` stages each GLB beside its destination and atomically replaces it only after
   export succeeds; readers never receive a truncated model. `check_export.py` checks failure
   preservation, successful promotion and staging cleanup with a local exporter fixture.
@@ -70,6 +75,7 @@ Own the Blender 5.2 generator of the Aura Drift model pack and its pure-Python k
 ## Verification
 - `"D:\Blender 5.2\blender.exe" --background --factory-startup --python <abs>/assets/aura-drift/generate.py -- --only cars,manifest --out <abs>`
 - `AURAGO_AURA_DRIFT_ASSETS_PARTIAL=1 node scripts/test-aura-drift-assets.mjs` (partial packs) or without the variable (full pack).
+- `node scripts/test-aura-drift-animals.mjs` (rigged animal pack contract and clip rate helper).
 - `node scripts/build-aura-drift-audio.mjs --check` (audio pack, read-only, no ffmpeg) and `node scripts/test-aura-drift-audio.mjs`.
 - Visual review: `--preview <abs scratch dir>`, then read the PNGs.
 - `"D:\Blender 5.2\blender.exe" --background --factory-startup --python-exit-code 1 --python <abs>/assets/aura-drift/check_export.py` (atomic-export self-check).
@@ -82,3 +88,5 @@ Own the Blender 5.2 generator of the Aura Drift model pack and its pure-Python k
 | Mascot motions | `../../ui/3d/aura-drift/pets/AGENTS.md` | Shared Desktop models, stationary clips, clearance and GPU budgets. |
 | Landmarks and giant spider kit | `landmarks/AGENTS.md` | VARCO landmark and spider sources, roster, spider rig, provenance; models are not MIT. |
 | Landmark pack | `../../ui/3d/aura-drift/landmarks-v1/AGENTS.md` | Built landmark and spider GLBs, manifest, NOTICE; never edited by hand. |
+| Rigged road animals | `animals/AGENTS.md` | Tripo animal sources, roster, authored clips, provenance; models are not MIT. |
+| Animal pack | `../../ui/3d/aura-drift/animals-v1/AGENTS.md` | Built rigged animal GLBs, manifest, NOTICE; never edited by hand. |

@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "model": "llama",
+  "date": "2026-12-11",
+  "tripo": {
+    "tool": "tripo_text_to_model",
+    "family": "hd",
+    "model_version": "v3.5-20261108",
+    "quad": false,
+    "face_limit": 8000,
+    "texture": true,
+    "texture_quality": "standard",
+    "pbr": false,
+    "prompt_text": "A stylized chunky toy-like llama character for a family arcade racing game. Full body, standing still in pure side profile view with the body parallel to the picture plane, on four straight legs. Long neck held upright, cream-white fluffy wool coat, lighter cream face, long upright ears with pink tips, a small pink pompom on each ear, proud haughty expression with arched eyebrows, short fluffy tail, a bright pink saddle blanket with yellow and blue stripes on its back. All four legs clearly separated with visible brown hooves. Smooth clean surfaces, flat matte hand-painted colours, no gloss. One single closed solid character, isolated on a plain background: no ground plane, no base, no grass, no cast shadow, no text.",
+    "negative_prompt": "ground plane, base, pedestal, grass, floor, cast shadow, scenery, text, watermark, logo, multiple animals, extra legs, missing legs, fused legs, lying down, sitting, human, rider, three-quarter view, turned body",
+    "state": "success",
+    "task_id": "01a2626f-8099-75a8-ae60-0f64d4a21937",
+    "model_id": "01a26270-9251-7d6f-b75c-bffb5167f1ee",
+    "rig": {
+      "tool": "tripo_rig_model",
+      "topology": "quadruped",
+      "task_id": "01a26272-1340-7be2-bdcd-47e8c441fe3c",
+      "model_id": "01a26272-3c01-74e8-a1f8-0f530aa5a2cf"
+    },
+    "export": {
+      "tool": "tripo_export_model",
+      "format": "glb",
+      "task_id": "01a26272-5e0b-7efe-af4a-cb906349fc92",
+      "export_id": "01a26272-6e6f-7079-a2e7-6ada0e299ae6",
+      "file_name": "llama_rig.glb"
+    },
+    "raw_mesh_sha256": "daf3f53b515c9df484a0e5bcb0855c47c2f2cd64821c936a548cd56548bb78ae",
+    "raw_mesh_bytes": 731828,
+    "_note": "One text-to-3D task, one rigging task and one export per animal, no silent re-runs. The raw download is the signed Tripo export; it stays outside the repository.",
+    "terms": "The model was generated on a personal Tripo Studio account. No open-source licence is granted by AuraGo for it; the Tripo Studio terms of that account apply."
+  },
+  "processing": {
+    "script": "assets/aura-drift/animals/build.py",
+    "roster": "assets/aura-drift/animals/animals.json"
+  }
+}
