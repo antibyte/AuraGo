@@ -43,6 +43,20 @@ const p3Input = "KeyDown KeyHit MouseX MouseY MouseZ MouseDown MouseHit JoyCount
 
 const p3Sound = "LoadSound PlaySound StopSound FreeSound Sound Beep"
 
+// p6Order is the P6 part of the table order (Phase 6, builtins/g3d.go and
+// builtins/phys.go): one builtin per row 93..193 of P6 Part 0 section 5.
+const p6Order = "RenderWorld WorldClearColor WorldFog WorldFogDensity WorldSky WorldSun WorldEnvironment WorldShadows WorldExposure " +
+	"WorldBloom ClearWorld CreateCamera CameraFOV CameraRange CameraOrtho CameraPick PickedEntity PickedX PickedY PickedZ " +
+	"CameraProject ProjectedX ProjectedY CreatePivot CreateCube CreateSphere CreateCylinder CreateCone CreatePlane CreateTorus " +
+	"CreateMesh AddVertex AddTriangle VertexColor LoadMesh FindChild CopyEntity FreeEntity PositionEntity MoveEntity " +
+	"TranslateEntity RotateEntity TurnEntity ScaleEntity PointEntity LookAt EntityParent ShowEntity HideEntity EntityX EntityY " +
+	"EntityZ EntityPitch EntityYaw EntityRoll EntityDistance EntityPickable EntityColor EntityPBR EntityEmissive EntityAlpha " +
+	"EntityWireframe EntityFlat EntityShadow EntityTexture LoadTexture CreateTexture TextureRepeat FreeTexture CreateLight " +
+	"LightColor LightRange LightCone LightShadow CreateEmitter EmitterRate EmitterMotion EmitterLook EmitBurst CreatePoints " +
+	"AddPoint Animate AnimationCount PhysicsGravity AddBody RemoveBody BodyMaterial BodyDamping ApplyImpulse SetVelocity " +
+	"VelocityX VelocityY VelocityZ BodySleeping PhysicsStep CollisionCount CollisionA CollisionB CollisionSpeed EmitSound " +
+	"SoundListener"
+
 // p4bOrder is the P4b part of the table order (Phase 4, builtins/qb.go).
 const p4bOrder = "CByte CSByte CShort CUShort Point Eof Lof FreeFile SaveData LoadData DeleteData Erl"
 
@@ -61,7 +75,7 @@ func TestTableOrder(t *testing.T) {
 	for i, b := range All {
 		names[i] = b.Name
 	}
-	want := tableOrder + " " + p3Order() + " " + p4bOrder
+	want := tableOrder + " " + p3Order() + " " + p6Order + " " + p4bOrder
 	if got := strings.Join(names, " "); got != want {
 		t.Fatalf("All =\n%s\nwant\n%s", got, want)
 	}
@@ -83,13 +97,13 @@ func TestLookup(t *testing.T) {
 }
 
 func TestRegistryInvariants(t *testing.T) {
-	cats := map[string]bool{"string": true, "math": true, "console": true, "array": true, "data": true, "control": true, "constant": true, "graphics": true, "input": true, "sound": true, "storage": true}
+	cats := map[string]bool{"string": true, "math": true, "console": true, "array": true, "data": true, "control": true, "constant": true, "graphics": true, "input": true, "sound": true, "storage": true, "3d": true, "physics": true}
 	known := map[string]bool{}
 	for _, n := range strings.Fields(hostNames) {
 		known["wb."+n] = true
 	}
 	for _, imp := range host.Registry {
-		if imp.Phase == 3 || imp.Module == "wb_io" {
+		if imp.Phase == 3 || imp.Phase == 6 || imp.Module == "wb_io" {
 			known[imp.Module+"."+imp.Name] = true
 		}
 	}
@@ -98,7 +112,7 @@ func TestRegistryInvariants(t *testing.T) {
 		intr[n] = true
 	}
 	for _, b := range All {
-		if b.DocEN == "" || (b.Phase != 1 && b.Phase != 3 && b.Phase != 4) || !cats[b.Category] || len(b.Overloads) == 0 {
+		if b.DocEN == "" || (b.Phase != 1 && b.Phase != 3 && b.Phase != 4 && b.Phase != 6) || !cats[b.Category] || len(b.Overloads) == 0 {
 			t.Errorf("%s: doc %q phase %d category %q overloads %d", b.Name, b.DocEN, b.Phase, b.Category, len(b.Overloads))
 		}
 		if (b.Kind == ConstKind) != (b.Const != nil) {
@@ -356,5 +370,41 @@ func TestP3Bindings(t *testing.T) {
 	}
 	if r := Lookup("Rect").Overloads[0]; len(r.Params) != 6 || r.Params[5].Type != types.TBoolean || r.Params[5].Default.I != -1 {
 		t.Errorf("Rect = %+v", r)
+	}
+}
+
+// TestP6Bindings checks the Phase 6 builtins of P6 Part 0 section 5: one
+// builtin per Phase 6 row, in row order, each with one host overload whose
+// Stmt, parameters, result and Suspends fit the row, the category of the row's
+// module and a German doc.
+func TestP6Bindings(t *testing.T) {
+	var rows []host.Import
+	for _, imp := range host.Registry {
+		if imp.Phase == 6 {
+			rows = append(rows, imp)
+		}
+	}
+	cat := map[string]string{"wb_g3d": "3d", "wb_phys": "physics", "wb_snd": "sound"}
+	n := 0
+	for _, b := range All {
+		if b.Phase != 6 {
+			continue
+		}
+		if n >= len(rows) || len(b.Overloads) != 1 {
+			t.Fatalf("%s: Phase 6 builtin %d has no row of its own or more than one overload", b.Name, n)
+		}
+		imp, o := rows[n], b.Overloads[0]
+		n++
+		want := len(o.Params)
+		if imp.Stmt {
+			want++
+		}
+		if o.Bind != BindHost || o.Target != imp.Module+"."+imp.Name || o.ErrCode || o.Stmt != imp.Stmt || len(imp.Params) != want ||
+			(o.Result == types.TVoid) != (len(imp.Results) == 0) || b.Suspends != imp.Suspends || b.Category != cat[imp.Module] || b.DocDE == "" {
+			t.Errorf("%s: %+v does not fit row %s.%s", b.Name, o, imp.Module, imp.Name)
+		}
+	}
+	if n != 101 || len(rows) != 101 {
+		t.Errorf("%d Phase 6 builtins and %d Phase 6 rows, want 101 each", n, len(rows))
 	}
 }
