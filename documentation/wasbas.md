@@ -468,14 +468,14 @@ The P5 plan sets these targets for P5a from spec §17; P5b reports the full §17
 | d (goal) | The same five kernels ≤ +10% (the spec §17 goal) | as in row d | missed | Fuel checks and wb.slice polls on every inner-loop back edge in nbody, spectralnorm, fannkuch and sieve, which Release does not emit. |
 | e | Debug ≤ 10× Release on all six kernels | `nbody` 4.15x, `mandelbrot` 1.00x, `spectralnorm` 1.74x, `fannkuch` 2.95x, `sieve` 2.61x, `strings` 20.00x | missed | The Debug build has no optimizer, so in strings the Build loop calls rt_str_concat twice per word and copies the whole text each time, where Release uses rt_sb_add. |
 | f | Hello world: Release ≤ 4 KB (4,096 B) | 724 B | met | - |
-| g | 10k-line program, Go benchmarks in process: Check ≤ 150 ms and Release build ≤ 1.5 s | Check 118.7 ms, Release build 1319.8 ms | met | - |
+| g | 10k-line program, Go benchmarks in process: Check ≤ 150 ms and Release build ≤ 1.5 s | Check 97.6 ms, Release build 675.9 ms | met | - |
 | h | Suspend and resume at call depth 5 ≤ 20 µs | IDE-Run 0.2 µs, Release 0.2 µs | met | - |
 
 ### Compile time
 
 `go test ./internal/wasbas/compiler -run '^$' -bench '^(BenchmarkCheck10k|BenchmarkBuildRelease10k)$' -benchtime 5x -count 1` is what `--go` runs. Both benchmarks compile a generated program of about 10,000 lines in the Go process, so process start is not included. The generator `gen10k` (`internal/wasbas/compiler/bench_test.go`) writes 500 functions with `For`, `If`, `Select Case` and string work, and 500 calls from the main program.
-- `Check` (front end, diagnostics and symbol index): 118.7 ms.
-- Release build (every stage, wasm validation included): 1319.8 ms.
+- `Check` (front end, diagnostics and symbol index): 97.6 ms.
+- Release build (every stage, wasm validation included): 675.9 ms (1,319.8 ms before the optimizer speed-ups: ID-indexed IR tables, skipping unchanged functions, verifying only changed functions).
 
 ### Not measured yet
 
