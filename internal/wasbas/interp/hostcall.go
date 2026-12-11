@@ -124,6 +124,9 @@ func (it *interp) hostCall(mc *host.Machine, h *ir.HostImport, args []any) []any
 	case host.IdxParseF64:
 		return []any{host.ParseF64(args[0].(*strObj).u)}
 	default:
+		if res, ok := it.g3dCall(mc, h, args); ok {
+			return res
+		}
 		if res, ok := it.mediaCall(mc, h, args); ok {
 			return res
 		}

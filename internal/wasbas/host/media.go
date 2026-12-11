@@ -489,7 +489,7 @@ func (md *Media) Record(name string, args []any) { md.log.record(name, args) }
 // G3d returns the run's 3D model (P6 Part 0 §6, contract B.9) and creates it on the first call.
 func (md *Media) G3d() *G3d {
 	if md.g3d == nil {
-		md.g3d = &G3d{md: md, ents: map[int32]*g3dEntity{}, textures: map[int32]bool{}, memo: map[string]int32{}}
+		md.g3d = &G3d{md: md, ents: map[int32]*g3dEntity{}, textures: map[int32]bool{}, memo: map[string]int32{}, bodies: map[int32]*g3dBody{}}
 	}
 	return md.g3d
 }

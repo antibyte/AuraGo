@@ -68,7 +68,8 @@ type g3dEntity struct {
 }
 
 // G3d is the 3D model of one run (Media.G3d). The handle counters start at 1 and never reuse a number; cameras
-// lists the live cameras, oldest first; memo maps "entity:lower-case name" to a FindChild placeholder.
+// lists the live cameras, oldest first; memo maps "entity:lower-case name" to a FindChild placeholder; bodies holds
+// the physics bodies by entity handle (g3dphys.go).
 type G3d struct {
 	md       *Media
 	ents     map[int32]*g3dEntity
@@ -77,9 +78,11 @@ type G3d struct {
 	lastTex  int32
 	cameras  []int32
 	memo     map[string]int32
+	bodies   map[int32]*g3dBody
 }
 
-// Call runs registry row idx, a wb_g3d row, with the arguments a (§5.1, §6.3); any other row gives the zero result.
+// Call runs registry row idx, a Phase 6 row (wb_g3d, wb_phys or a positional wb_snd row), with the arguments a
+// (§5.1-§5.3, §6.3); any other row gives the zero result.
 func (g *G3d) Call(idx int, a G3dArgs) G3dResult {
 	switch {
 	case idx < IdxG3dRenderWorld:
@@ -94,6 +97,8 @@ func (g *G3d) Call(idx int, a G3dArgs) G3dResult {
 		return g.lookRow(idx, a)
 	case idx <= IdxG3dAnimationCount:
 		return g.fxRow(idx, a)
+	case idx <= IdxSndSoundListener:
+		return g.physRow(idx, a)
 	}
 	return G3dResult{}
 }
@@ -161,9 +166,11 @@ func (g *G3d) register(e, parent *g3dEntity) int32 {
 	return e.h
 }
 
-// forget drops handle h from the entity and camera tables (gfx3d-scene.js forget).
+// forget drops handle h from the entity and camera tables and drops its body (gfx3d-scene.js forget, physics.js
+// entityFreed).
 func (g *G3d) forget(h int32) {
 	delete(g.ents, h)
+	delete(g.bodies, h)
 	g.cameras = slices.DeleteFunc(g.cameras, func(c int32) bool { return c == h })
 }
 
