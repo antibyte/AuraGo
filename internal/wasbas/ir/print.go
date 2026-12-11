@@ -108,6 +108,9 @@ func typeLine(h *HeapType) string {
 	case HString:
 		return "type $" + h.Name + " = string"
 	case HData:
+		if h.Pack != NarrowI32 {
+			return "type $" + h.Name + " = data " + h.Elem.String() + " packed " + h.Pack.String()
+		}
 		return "type $" + h.Name + " = data " + h.Elem.String()
 	case HArray:
 		return fmt.Sprintf("type $%s = array %s rank %d", h.Name, heapRef(h.Data), h.Rank)

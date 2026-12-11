@@ -269,9 +269,12 @@ func (fc *fctx) value(v *ir.Value) {
 		a.ArrayLen()
 	case ir.OpDataGet:
 		fc.args(v)
-		if v.Heap != nil && v.Heap.Kind == ir.HString {
+		switch packed, signed := packedRead(v.Heap); {
+		case signed:
+			a.ArrayGetS(fc.heapIdx(v))
+		case packed:
 			a.ArrayGetU(fc.heapIdx(v))
-		} else {
+		default:
 			a.ArrayGet(fc.heapIdx(v))
 		}
 	case ir.OpDataSet:

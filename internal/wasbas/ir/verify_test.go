@@ -239,3 +239,53 @@ func TestVerifyOddValueIDs(t *testing.T) {
 		}
 	}
 }
+
+// TestPackedData is the F2 ir test (P5b Part F): packed data types intern on (elem, pack) and
+// (elem, rank, pack) apart from the unpacked ones, the printer shows the pack, and the verifier
+// accepts Pack only on data of i32.
+func TestPackedData(t *testing.T) {
+	m := newFixture().m
+	a := m.ArrayTypePacked(I32, 1, NarrowS8)
+	d := a.Data
+	if a.Name != "arr_s8_1" || d.Name != "data_s8" || d.Pack != NarrowS8 || a.Pack != NarrowI32 {
+		t.Fatalf("packed array $%s over $%s (pack %s)", a.Name, d.Name, d.Pack)
+	}
+	if m.ArrayTypePacked(I32, 1, NarrowS8) != a || m.DataTypePacked(I32, NarrowS8) != d {
+		t.Fatal("packed types are not interned")
+	}
+	plain := m.DataType(I32)
+	if plain == d || plain.Pack != NarrowI32 || m.ArrayType(I32, 1).Data != plain {
+		t.Fatal("data_i32 and arr_i32_1 must stay apart from the packed types")
+	}
+	if u := m.DataTypePacked(I32, NarrowU16); u.Name != "data_u16" || u == d {
+		t.Fatalf("u16 data is $%s", u.Name)
+	}
+	if err := Verify(m); err != nil {
+		t.Fatalf("packed data of i32 rejected: %v", err)
+	}
+	text := Print(m)
+	for _, want := range []string{
+		"type $data_i32 = data i32\n",
+		"type $data_s8 = data i32 packed s8\n",
+		"type $arr_s8_1 = array $data_s8 rank 1\n",
+		"type $data_u16 = data i32 packed u16\n",
+	} {
+		if !strings.Contains(text, want) {
+			t.Errorf("Print lacks %q:\n%s", want, text)
+		}
+	}
+	for _, c := range []struct {
+		name string
+		mut  func(m *Module)
+	}{
+		{"i64 data", func(m *Module) { m.DataTypePacked(I64, NarrowS8) }},
+		{"struct", func(m *Module) { m.StructType("T_Q", []Field{{Name: "x", Type: I32}}).Pack = NarrowU8 }},
+		{"unknown kind", func(m *Module) { m.DataTypePacked(I32, NarrowKind(9)) }},
+	} {
+		bad := newFixture().m
+		c.mut(bad)
+		if err := Verify(bad); err == nil || !strings.Contains(err.Error(), "packed storage") {
+			t.Errorf("%s: got %v, want a packed storage error", c.name, err)
+		}
+	}
+}

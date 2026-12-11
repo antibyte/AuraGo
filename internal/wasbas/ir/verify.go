@@ -215,6 +215,9 @@ func (v *verifier) module() {
 }
 
 func (v *verifier) heapType(h *HeapType) {
+	if h.Pack != NarrowI32 && (h.Kind != HData || !h.Elem.Equal(I32) || !h.Pack.Valid()) {
+		v.failf("type $%s: packed storage %s needs data of i32", h.Name, h.Pack)
+	}
 	switch h.Kind {
 	case HString:
 	case HData:

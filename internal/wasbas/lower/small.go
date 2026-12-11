@@ -20,6 +20,20 @@ func (l *lowerer) qbAt(n ast.Node) bool { return l.prog.QBFiles[n.Span().Start.F
 // same numbers (B.1, P4b section 7.1).
 func narrowKindOf(t types.Type) ir.NarrowKind { return ir.NarrowKind(types.NarrowKind(t)) }
 
+// packOf is the packed storage of an array of t (P5b Part F, P5b-5): the narrow kind of Byte,
+// SByte, Short and UShort, s8 for Boolean (only -1 and 0 are ever stored), and 0 (32-bit
+// storage) for every other type or when packing is off. The store checks (convert, fitSmall,
+// checkSmall) keep every stored value in range, so packing is lossless.
+func (l *lowerer) packOf(t types.Type) ir.NarrowKind {
+	if !l.packed {
+		return ir.NarrowI32
+	}
+	if t.Kind() == types.Boolean {
+		return ir.NarrowS8
+	}
+	return narrowKindOf(t)
+}
+
 // fitSmall brings the i32 result of small arithmetic back into t: checked mode
 // raises error 6 outside the range, unchecked mode wraps.
 func (fs *fnState) fitSmall(x *ir.Value, t types.Type) *ir.Value {

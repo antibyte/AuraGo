@@ -47,9 +47,15 @@ func newFrame(cf *cfunc) *frame {
 	return fr
 }
 
-// Heap objects. Strings keep UTF-16 units; i32 and i64 elements share []int64.
+// Heap objects. Strings keep UTF-16 units; i32 and i64 elements share []int64. A packed
+// intData (pack != 0, P5b Part F) keeps only the low 8 or 16 bits of each element, like a wasm
+// i8 or i16 array: data.new, data.set and data.fill wrap (packStore), data.get extends
+// (packLoad). It is still charged 8 bytes per element (P5b-5).
 type strObj struct{ u []uint16 }
-type intData struct{ v []int64 }
+type intData struct {
+	v    []int64
+	pack ir.NarrowKind
+}
 type fltData struct{ v []float64 }
 type refData struct{ v []any }
 
@@ -165,6 +171,39 @@ func (it *interp) newData(cls int32, n int64, initI int64, initF float64, initR 
 		v[i] = initR
 	}
 	return &refData{v: v}
+}
+
+// newPacked allocates a packed intData of n elements (pack is an ir.NarrowKind taken from
+// instr.imm), all equal to the wrapped initI. It is charged like every intData (P5b-5).
+func (it *interp) newPacked(pack, n, initI int64) *intData {
+	k := ir.NarrowKind(pack)
+	o := it.newData(dataInt, n, packStore(k, initI), 0, nil).(*intData)
+	o.pack = k
+	return o
+}
+
+// packStore wraps x to the bits a packed element keeps: the low 8 bits for s8 and u8, the low
+// 16 bits for s16 and u16 (wasm array.set and array.fill on an i8 or i16 array).
+func packStore(pack ir.NarrowKind, x int64) int64 {
+	switch pack {
+	case ir.NarrowS8, ir.NarrowU8:
+		return x & 0xFF
+	case ir.NarrowS16, ir.NarrowU16:
+		return x & 0xFFFF
+	}
+	return x
+}
+
+// packLoad extends the stored bits of a packed element to an i32 value: sign-extended for s8
+// and s16 (array.get_s), unchanged for u8 and u16 (array.get_u; the bits are already masked).
+func packLoad(pack ir.NarrowKind, x int64) int64 {
+	switch pack {
+	case ir.NarrowS8:
+		return int64(int8(x))
+	case ir.NarrowS16:
+		return int64(int16(x))
+	}
+	return x
 }
 
 func getAny(fr *frame, r reg) any {

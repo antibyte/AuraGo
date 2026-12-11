@@ -74,6 +74,12 @@ func (g *gen) subType(h *ir.HeapType) wasm.SubType {
 	case ir.HString:
 		return wasm.Array(true, nil, wasm.MutField(wasm.I16))
 	case ir.HData:
+		switch h.Pack {
+		case ir.NarrowS8, ir.NarrowU8:
+			return wasm.Array(true, nil, wasm.MutField(wasm.I8))
+		case ir.NarrowS16, ir.NarrowU16:
+			return wasm.Array(true, nil, wasm.MutField(wasm.I16))
+		}
 		return wasm.Array(true, nil, wasm.MutField(g.valType(h.Elem)))
 	case ir.HFrame:
 		if h.Super == nil {
@@ -87,6 +93,23 @@ func (g *gen) subType(h *ir.HeapType) wasm.SubType {
 		return wasm.Struct(false, []uint32{g.typeIdx[h.Super]}, g.fields(h.Fields)...)
 	}
 	return wasm.Struct(true, nil, g.fields(h.Fields)...)
+}
+
+// packedRead reports how data.get reads an element of h: packed means array.get_s or
+// array.get_u instead of array.get, and signed picks array.get_s. $str is u16; packed data
+// follows its Pack (P5b Part F).
+func packedRead(h *ir.HeapType) (packed, signed bool) {
+	switch {
+	case h == nil:
+		return false, false
+	case h.Kind == ir.HString:
+		return true, false
+	case h.Pack == ir.NarrowS8, h.Pack == ir.NarrowS16:
+		return true, true
+	case h.Pack == ir.NarrowU8, h.Pack == ir.NarrowU16:
+		return true, false
+	}
+	return false, false
 }
 
 // heapTypes lists the non-function types of the rec group in index order.

@@ -443,7 +443,7 @@ func (c *compiler) value(v *ir.Value) (instr, error) {
 		f := c.it.layoutOf(v.Heap).fields[v.AuxInt]
 		return instr{op: opSSetI + opcode(f.k), a: a(0), b: f.i, c: a(1)}, nil
 	case ir.OpDataNew:
-		return instr{op: opDataNew, a: a(0), b: a(1), c: dataClass(v.Heap), d: d}, nil
+		return instr{op: opDataNew, a: a(0), b: a(1), c: dataClass(v.Heap), d: d, imm: int64(v.Heap.Pack)}, nil
 	case ir.OpDataLen:
 		return instr{op: opDataLen, a: a(0), d: d}, nil
 	case ir.OpDataGet:

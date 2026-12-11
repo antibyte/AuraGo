@@ -415,7 +415,11 @@ func (it *interp) run(cf *cfunc, fr *frame, caller *frame, dsts []reg) {
 			case dataRef:
 				R[in.d] = it.newData(in.c, n, 0, 0, R[in.b])
 			default:
-				R[in.d] = it.newData(in.c, n, I[in.b], 0, nil)
+				if in.imm != 0 {
+					R[in.d] = it.newPacked(in.imm, n, I[in.b])
+				} else {
+					R[in.d] = it.newData(in.c, n, I[in.b], 0, nil)
+				}
 			}
 		case opDataLen:
 			switch o := R[in.a].(type) {
@@ -436,7 +440,11 @@ func (it *interp) run(cf *cfunc, fr *frame, caller *frame, dsts []reg) {
 			case *strObj:
 				I[in.d] = int64(o.u[idx])
 			case *intData:
-				I[in.d] = o.v[idx]
+				if o.pack != 0 {
+					I[in.d] = packLoad(o.pack, o.v[idx])
+				} else {
+					I[in.d] = o.v[idx]
+				}
 			case *fltData:
 				F[in.d] = o.v[idx]
 			case *refData:
@@ -450,7 +458,11 @@ func (it *interp) run(cf *cfunc, fr *frame, caller *frame, dsts []reg) {
 			case *strObj:
 				o.u[idx] = uint16(I[in.c])
 			case *intData:
-				o.v[idx] = I[in.c]
+				if o.pack != 0 {
+					o.v[idx] = packStore(o.pack, I[in.c])
+				} else {
+					o.v[idx] = I[in.c]
+				}
 			case *fltData:
 				o.v[idx] = F[in.c]
 			case *refData:
@@ -480,8 +492,12 @@ func (it *interp) run(cf *cfunc, fr *frame, caller *frame, dsts []reg) {
 					o.u[k] = uint16(I[in.c])
 				}
 			case *intData:
+				x := I[in.c]
+				if o.pack != 0 {
+					x = packStore(o.pack, x)
+				}
 				for k := i0; k < i0+n; k++ {
-					o.v[k] = I[in.c]
+					o.v[k] = x
 				}
 			case *fltData:
 				for k := i0; k < i0+n; k++ {

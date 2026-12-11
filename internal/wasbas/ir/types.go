@@ -174,7 +174,9 @@ type Field struct {
 	Type Type
 }
 
-// HeapType is a GC heap type of the module.
+// HeapType is a GC heap type of the module. Pack is the packed storage of an HData of I32
+// (P5b Part F): 0 stores 32 bits per element, NarrowS8/NarrowU8 8 bits and NarrowS16/NarrowU16
+// 16 bits, and the kind's signedness says how data.get extends. Values stay I32.
 type HeapType struct {
 	Index  int
 	Kind   HeapKind
@@ -184,6 +186,7 @@ type HeapType struct {
 	Data   *HeapType
 	Fields []Field
 	Super  *HeapType
+	Pack   NarrowKind
 }
 
 // DerivesFrom reports whether h is b or reaches b through its Super chain.

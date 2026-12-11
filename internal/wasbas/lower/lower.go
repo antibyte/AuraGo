@@ -261,7 +261,7 @@ func (l *lowerer) irType(t types.Type) ir.Type {
 		return ir.Ref(l.str)
 	case types.Array:
 		a := t.(*types.ArrayType)
-		return ir.Ref(l.m.ArrayType(l.irType(a.Elem), a.Rank))
+		return ir.Ref(l.m.ArrayTypePacked(l.irType(a.Elem), a.Rank, l.packOf(a.Elem)))
 	case types.Struct:
 		h := l.structs[t.(*types.StructType)]
 		if h == nil {

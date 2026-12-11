@@ -171,29 +171,50 @@ func (m *Module) StrType() *HeapType {
 	return m.addType(&HeapType{Kind: HString, Name: "str"})
 }
 
-// DataType returns the interned "data_<elem>" array type.
-func (m *Module) DataType(elem Type) *HeapType {
+// DataType returns the interned "data_<elem>" array type with 32-bit storage (pack 0).
+func (m *Module) DataType(elem Type) *HeapType { return m.DataTypePacked(elem, NarrowI32) }
+
+// DataTypePacked returns the data type of elem with packed storage pack, interned on (elem,
+// pack) (P5b Part F): "data_<elem>" for pack 0, else "data_s8", "data_u8", "data_s16" or
+// "data_u16". Only I32 elements may be packed; the verifier checks it.
+func (m *Module) DataTypePacked(elem Type, pack NarrowKind) *HeapType {
 	for _, h := range m.Types {
-		if h.Kind == HData && h.Elem.Equal(elem) {
+		if h.Kind == HData && h.Pack == pack && h.Elem.Equal(elem) {
 			return h
 		}
 	}
-	return m.addType(&HeapType{Kind: HData, Name: "data_" + typeTag(elem), Elem: elem})
+	return m.addType(&HeapType{Kind: HData, Name: "data_" + packTag(elem, pack), Elem: elem, Pack: pack})
 }
 
-// ArrayType returns the interned BASIC array object type "arr_<elem>_<rank>".
+// ArrayType returns the interned BASIC array object type "arr_<elem>_<rank>" over
+// DataType(elem).
 func (m *Module) ArrayType(elem Type, rank int) *HeapType {
+	return m.ArrayTypePacked(elem, rank, NarrowI32)
+}
+
+// ArrayTypePacked returns the BASIC array object type over DataTypePacked(elem, pack), interned
+// on (elem, rank, pack): "arr_<elem>_<rank>" for pack 0, else for example "arr_s8_1".
+func (m *Module) ArrayTypePacked(elem Type, rank int, pack NarrowKind) *HeapType {
 	for _, h := range m.Types {
-		if h.Kind == HArray && h.Rank == rank && h.Data != nil && h.Data.Elem.Equal(elem) {
+		if h.Kind == HArray && h.Rank == rank && h.Data != nil && h.Data.Pack == pack && h.Data.Elem.Equal(elem) {
 			return h
 		}
 	}
-	d := m.DataType(elem)
+	d := m.DataTypePacked(elem, pack)
 	fields := []Field{{Name: "data", Type: Ref(d)}}
 	for i := 0; i < rank; i++ {
 		fields = append(fields, Field{Name: fmt.Sprintf("lb%d", i), Type: I32}, Field{Name: fmt.Sprintf("len%d", i), Type: I32})
 	}
-	return m.addType(&HeapType{Kind: HArray, Name: fmt.Sprintf("arr_%s_%d", typeTag(elem), rank), Rank: rank, Data: d, Fields: fields})
+	return m.addType(&HeapType{Kind: HArray, Name: fmt.Sprintf("arr_%s_%d", packTag(elem, pack), rank), Rank: rank, Data: d, Fields: fields})
+}
+
+// packTag is the name part of elem with packed storage pack: the pack ("s8") when set, else
+// typeTag(elem).
+func packTag(elem Type, pack NarrowKind) string {
+	if pack != NarrowI32 {
+		return pack.String()
+	}
+	return typeTag(elem)
 }
 
 // StructType returns the struct type with this exact name, creating it with fields on first use.
