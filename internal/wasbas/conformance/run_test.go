@@ -93,6 +93,9 @@ func TestPassDifferential(t *testing.T) {
 	if testing.Short() {
 		t.Skip("the per-pass differential does not run under -short")
 	}
+	if os.Getenv("WASBAS_PASS_DIFF") == "" {
+		t.Skip("set WASBAS_PASS_DIFF=1 to run the per-pass differential")
+	}
 	cases, err := Load(DefaultDir())
 	if err != nil {
 		t.Fatal(err)

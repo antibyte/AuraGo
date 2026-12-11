@@ -9,6 +9,7 @@ import (
 type verifyFail struct{ err error }
 
 type verifier struct {
+	checkFn func(*Func) bool // nil: verify every function
 	m       *Module
 	f       *Func
 	blk     *Block
@@ -121,7 +122,11 @@ func (t *blockPos) set(b *Block, pos int) {
 }
 
 // Verify checks the Part 0 §4.8 invariants for m.Level and returns the first violation.
-func Verify(m *Module) (err error) {
+func Verify(m *Module) error { return VerifyFuncs(m, nil) }
+
+// VerifyFuncs is Verify, but it checks the body of f only when check(f) is true (nil checks all).
+// The module-level checks always run, and the functions are visited in module order.
+func VerifyFuncs(m *Module, check func(*Func) bool) (err error) {
 	defer func() {
 		if r := recover(); r != nil {
 			vf, ok := r.(verifyFail)
@@ -131,7 +136,7 @@ func Verify(m *Module) (err error) {
 			err = vf.err
 		}
 	}()
-	v := &verifier{m: m, types: map[*HeapType]bool{}, globals: map[*Global]bool{}, funcs: map[*Func]bool{}}
+	v := &verifier{m: m, types: map[*HeapType]bool{}, globals: map[*Global]bool{}, funcs: map[*Func]bool{}, checkFn: check}
 	v.module()
 	return nil
 }
@@ -203,7 +208,9 @@ func (v *verifier) module() {
 		v.failf("the entry must be \"$main\" with no params and no results")
 	}
 	for _, f := range m.Funcs {
-		v.function(f)
+		if v.checkFn == nil || v.checkFn(f) {
+			v.function(f)
+		}
 	}
 }
 

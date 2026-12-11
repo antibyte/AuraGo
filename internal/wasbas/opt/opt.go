@@ -29,6 +29,67 @@ type passCtx struct {
 	last    *analysis.Effects   // previous snapshot
 	lastMod uint64              // modVer when last was computed
 	clean   map[cleanKey]cleanStamp
+
+	// Incremental verification: the version at which each function last passed, and the module
+	// tables at the last successful verify. A function that passed at its current version, with
+	// unchanged tables, would pass again (ir.Verify reads a callee's Params and Results, but only
+	// a module pass, which bumps epoch, changes those).
+	verified map[*ir.Func]uint64
+	snap     *tableSnap
+}
+
+// tableSnap is a copy of the module tables ir.Verify checks besides the function bodies.
+type tableSnap struct {
+	types   []*ir.HeapType
+	globals []*ir.Global
+	hosts   []*ir.HostImport
+	funcs   []*ir.Func
+	entry   *ir.Func
+}
+
+func sameSlice[T comparable](a, b []T) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
+}
+
+func (s *tableSnap) matches(m *ir.Module) bool {
+	return s != nil && s.entry == m.Entry && sameSlice(s.types, m.Types) && sameSlice(s.globals, m.Globals) &&
+		sameSlice(s.hosts, m.Hosts) && sameSlice(s.funcs, m.Funcs)
+}
+
+// verify checks the module after a pass named name. full forces a complete ir.Verify; otherwise only
+// the functions that changed since they last passed are checked, unless the tables changed.
+func (pc *passCtx) verify(full bool) error {
+	var err error
+	if full || !pc.snap.matches(pc.m) {
+		err = ir.Verify(pc.m)
+	} else {
+		err = ir.VerifyFuncs(pc.m, func(f *ir.Func) bool {
+			v, ok := pc.verified[f]
+			return !ok || v != pc.version(f)
+		})
+	}
+	if err != nil {
+		return err
+	}
+	if pc.verified == nil {
+		pc.verified = map[*ir.Func]uint64{}
+	}
+	for _, f := range pc.m.Funcs {
+		pc.verified[f] = pc.version(f)
+	}
+	pc.snap = &tableSnap{
+		types: append([]*ir.HeapType(nil), pc.m.Types...), globals: append([]*ir.Global(nil), pc.m.Globals...),
+		hosts: append([]*ir.HostImport(nil), pc.m.Hosts...), funcs: append([]*ir.Func(nil), pc.m.Funcs...), entry: pc.m.Entry,
+	}
+	return nil
 }
 
 type cleanKey struct {
@@ -179,7 +240,7 @@ func runStep(pc *passCtx, p pass, always bool) (bool, error) {
 		return c, err
 	}
 	if c || always {
-		if verr := ir.Verify(pc.m); verr != nil {
+		if verr := pc.verify(always); verr != nil {
 			return c, fmt.Errorf("%s: %v", p.name, verr)
 		}
 	}
