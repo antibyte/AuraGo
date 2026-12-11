@@ -1,0 +1,13 @@
+{
+  "id": "neoncity",
+  "order": 30,
+  "tags": ["graphics", "sound", "performance", "showcase"],
+  "title": {
+    "en": "Neon City",
+    "de": "Neon-Stadt"
+  },
+  "description": {
+    "en": "A rainy night over a city of 576 glowing towers. A 60 s flyover dives from the stars into the main avenue, races down a canyon of neon blade signs under lanes of flying cars with light trails while a police cruiser crosses overhead with its siren, and climbs over the skyline again. Press C to fly freely with W A S D, Q E and the arrow keys or a drag. One built mesh with a painted window texture, wet reflective streets, violet haze, strong bloom, 3,200 stars, 61 cars, 5,400 raindrops, and a city hum, whooshes and a siren in 3D sound.",
+    "de": "Eine Regennacht über einer Stadt aus 576 leuchtenden Türmen. Ein Flug von 60 Sekunden taucht aus den Sternen in die Hauptstraße, rast durch eine Schlucht aus Neon-Schildern unter Spuren fliegender Autos mit Lichtschweifen, während ein Polizeigleiter mit Sirene darüber kreuzt, und steigt wieder über die Skyline. Mit C fliegt man frei mit W A S D, Q E und den Pfeiltasten oder durch Ziehen. Ein selbst gebautes Mesh mit gemalter Fenstertextur, nasse spiegelnde Straßen, violetter Dunst, starkes Bloom, 3.200 Sterne, 61 Autos, 5.400 Regentropfen und ein Stadtbrummen, Vorbeiflüge und eine Sirene in 3D-Klang."
+  }
+}
