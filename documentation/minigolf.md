@@ -1,15 +1,18 @@
 # AuraGolf
 
-AuraGolf is the built-in Games app for eighteen low-poly 3D minigolf holes.
+AuraGolf is the built-in Games app for 36 low-poly 3D minigolf holes in six worlds.
 It runs locally in the browser after loading the matching AuraGo web resources.
 WebGL2 and hardware acceleration are required. Blender is an authoring tool,
 not an installation or server dependency.
 
 ## Playing
 
-The start screen lists a round card for all eighteen holes, one card per world
-with its preview (when the build provides one) and best score, and a Practice
-card. Practice opens a hole grid that shows each hole's best score. A saved round
+The start screen lists a round card for all 36 holes, one card per world (six
+worlds) with its preview (when the build provides one) and best score, and a
+Practice card. From 1100 px on the six world cards share one row between the
+full-round card and the Practice card, so the start screen fits a 1280×760
+window without scrolling; narrower windows show the worlds in three, two or one
+column. Practice opens a hole grid that shows each hole's best score. A saved round
 appears as a resume card. All worlds are available immediately. Each hole tile shows up to three stars for
 its best score: three under par, two at par, one above par, and none without a best
 score. The world cards and the all-holes card show the star total. The start flow
@@ -29,7 +32,7 @@ stay readable from the overview camera; they travel away from the ball while the
 scene moves, taper towards the end of the preview, and a small ring marks the
 first rail contact. A color-graded ring marks the
 strength, and the strength readout adds the estimated flat roll distance (full
-strength rolls 28 m on flat felt, on the moon as well). The preview applies bumper kicks and boost pads, and it ends at a teleporter or a cannon, or in the cup when a live ball would drop in; the ring around the cup then glows. Hazard-bound previews tint the final dots red, and pulling back into the dead zone dims the power ring and meter to show a safe cancel. Arrow keys adjust aim and strength while held (Shift gives finer steps); Space putts. C switches between Camera and Aim, M toggles the lane map, F goes to the ball, and O glides back to the course overview. At the start of a turn the aim
+strength rolls 28 m on flat felt, on the moon as well). The preview applies bumper kicks and boost pads, and it ends at a teleporter or a cannon, or in the cup when a live ball would drop in; the ring around the cup then glows. Hazard-bound previews tint the final dots red, and pulling back into the dead zone dims the power ring and meter to show a safe cancel. At a loop the preview ends at the loop's entry and never shows the shot as out of bounds (checked with 5,112 shots on the six courses with loops). Arrow keys adjust aim and strength while held (Shift gives finer steps); Space putts. C switches between Camera and Aim, M toggles the lane map, F goes to the ball, and O glides back to the course overview. At the start of a turn the aim
 follows the course path ahead of the ball, and points at the cup once the ball is
 near it or off the path. A gentle aim assist snaps shots within four degrees toward the cup, and after a penalty the rest marker sits at the penalised player's lie. A left-drag that starts away from the ball
 pans the view along the ground (it stays within the course bounds plus a short
@@ -55,9 +58,10 @@ every ball, and the predicted path (or flat roll distance fallback) of the activ
 with its world colour and fills it once the hole is played. Water and out-of-bounds cost one penalty stroke
 and return the ball to its previous shot position. A hole ends after `max(12, 2 · par + 2)`
 unsuccessful putts and takes one stroke more on the card; on every hole of the first
-three worlds that is twelve putts and 13. Two putts before the end a warning says
+three worlds that is twelve putts and 13, on a par 6 finale fourteen putts and 15. Two putts before the end a warning says
 that two are left, and the putt before that is announced as the last one. A shot that is still moving after 20
-seconds comes to rest where it is, even in the air.
+seconds comes to rest where it is, even in the air; the longest shot of the 36 shipped
+courses takes 12.8 s, so the rule does not fire on them.
 
 The scorecard appears when everyone finishes a hole. Its rows animate in when a
 hole ends, Eagle/Birdie/Par/Bogey results are coloured, and Next hole continues
@@ -102,16 +106,21 @@ simulation has no seed; it gets one when it is loaded, so a resumed round keeps
 the same sky. Old `round.v1` and `best.v1` data is
 removed once without migration; if no v2 progress exists, a one-time notice says
 that progress was reset. The courses of the 18-course P3 set have new ids, so a
-round saved with the old course ids silently no longer resumes, and `best.v2` drops
-the round bests of the old set (hole bests of ids that no longer exist go too).
+round saved with the course ids of the builds before it silently no longer resumes;
+a round of the 18-course set itself still resumes as an 18-hole round, because all
+its ids are still in the manifest. `best.v2` records the course set its round bests
+belong to (the sorted course ids); when the set changes, the round bests of the old
+set are dropped, which happened when the 36-course set replaced the 18-course set,
+while the hole bests of ids that still exist stay.
 
 ## Worlds and courses
 
 Each world has its own diorama look: an island with visible strata at its edge,
 a sky, fog, light and bloom of its own, world props, and a water or space
 underside. The island is as big as its layout, so a long course is a wide
-diorama; the hero prop (ship, stone head, habitat) stands at full size. The
-manifest (version 2) uses the world id as the look: `pirate`, `temple`, `moon`.
+diorama; the hero prop (ship, stone head, habitat, cinder cone, glacier, lander) stands at full size. The
+manifest (version 2) uses the world id as the look: `pirate`, `temple`, `moon`,
+`volcano`, `frost`, `mars`.
 The game accepts only manifest version 2; there are no aliases for the old world
 ids of the earlier builds (`coast`, `garden`, `night`).
 
@@ -120,6 +129,9 @@ ids of the earlier builds (`coast`, `garden`, `night`).
 | Pirate Bay | `pirate` | 1–6 | 9.81 m/s² | wood |
 | Jungle Temple | `temple` | 7–12 | 9.81 m/s² | stone |
 | Moon Station | `moon` | 13–18 | 4.0 m/s² | metal |
+| Ember Caldera | `volcano` | 19–24 | 9.81 m/s² | stone |
+| Glacier Crown | `frost` | 25–30 | 9.81 m/s² | stone |
+| Tharsis | `mars` | 31–36 | 3.71 m/s² | metal |
 
 Every world starts gently and ends with a finale. The route length is the main
 route from the tee to the hole; most holes also have a risky shortcut (a plank
@@ -146,6 +158,24 @@ teleporter, a cannon).
 | 16 | `moon-16` | Beam Station | 4 | 25 m | two teleporters, bridge over a rift, rotating radar arm |
 | 17 | `moon-17` | Zero-G Leap | 4 | 33 m | fork: detour behind a bulkhead door or a long jump over the canyon; two bumpers |
 | 18 | `moon-18` | Orbit Loop | 5 | 35 m | boost plate, vertical loop, fork (blast door detour or half-pipe), funnel |
+| 19 | `volcano-19` | Lava Moat | 3 | 32 m | jump over the first lava river, plaza with a lava pool and two basalt drums, banked turn to the green |
+| 20 | `volcano-20` | Basalt Bridge | 4 | 28 m | elevated fork: left branch a basalt viaduct over the lava river, right branch jumps it; both join before a banked turn |
+| 21 | `volcano-21` | Cinder Loop | 4 | 37 m | elevated fork whose viaduct branch ends in a loop with a boost pad; right branch jumps the lava; green is a funnel |
+| 22 | `volcano-22` | Slag Halfpipe | 5 | 33 m | sweeping half-pipe around a lava pond, sliding block, banked turn, hill, lava bomb pendulum |
+| 23 | `volcano-23` | Obsidian Stair | 5 | 47 m | plaza, teleporter, basalt viaduct, steps down to the lower lane and back under the bridge to the green |
+| 24 | `volcano-24` | Eruption | 6 | 54 m | jump over the first river, boost and loop, plaza with a lava pool, gate, fork (jump or bridge the second river), funnel |
+| 25 | `frost-25` | Ice Gate | 3 | 31 m | ice sheet, closing gate, turn, jump over the first ice channel |
+| 26 | `frost-26` | Ice Cave | 4 | 35 m | glacier tunnel, turn, bumper before the green |
+| 27 | `frost-27` | Crevasse | 4 | 38 m | jump over a real crevasse, bridge over the frozen channel, banked turn, ice gap |
+| 28 | `frost-28` | Snowball Slope | 5 | 47 m | half-pipe, rolling snowball, steps down, jump over ice, sliding block |
+| 29 | `frost-29` | Frost Loop | 5 | 46 m | elevated bridge with a boost pad into the loop, swinging ice ball, chasm before the funnel |
+| 30 | `frost-30` | Avalanche | 6 | 49 m | fork (ice cave or jump the crevasse), teleporter, bumper, jump over ice, funnel |
+| 31 | `mars-31` | Long Jump | 3 | 34 m | two wide jumps over the first chasms with a banked turn between them |
+| 32 | `mars-32` | Crater Rim | 4 | 37 m | two banked curves along the crater rim, jump over the chasm, half-pipe into the green |
+| 33 | `mars-33` | Twin Loop | 5 | 42 m | boost pad into the first loop (radius 1.3 m), turn, second boost into the second loop (radius 1.5 m), jump |
+| 34 | `mars-34` | Canyon Bridge | 4 | 43 m | bridge deck over the chasm under it, steps down to the lane, jump |
+| 35 | `mars-35` | Base Tunnel | 5 | 47 m | fork (base tunnel or jump the chasm), spinning radar arm, bumper, last jump |
+| 36 | `mars-36` | Olympus | 6 | 53 m | jump over the first chasm, boost into the loop, fork whose side branch jumps the second chasm, teleporter, funnel |
 
 - **Pirate Bay:** sand around a turquoise lagoon, a ship as the hero prop,
   palms, barrels, a cannon, a treasure chest, a pier and a lighthouse. Surrounding
@@ -164,46 +194,74 @@ teleporter, a cannon).
   as the hero prop, a dish antenna that turns, a rover, solar panels, landing pads,
   neon posts and craters. There is no open water: a ball that falls over an open
   edge or into a pit leaves the course and counts as out of bounds.
+- **Ember Caldera:** a basalt island under an ash sky with dark clouds, a dark
+  volcano silhouette and a red-brown haze. The lava sea glows by itself and
+  lights the far side of the lane, and an orange rim light adds to it. A cinder
+  cone is the hero prop, with basalt and lava rocks, obsidian, pumice, geysers,
+  vents, braziers, torches and an ash bush. Lava rivers and pools take the place
+  of water, and a ball that falls into them costs a penalty stroke like water.
+- **Glacier Crown:** a glacier island under a pale winter sky with white clouds
+  and a blue-grey silhouette; a cold rim light keeps the far side readable. The
+  glacier is the hero prop, with an igloo, pines, an ice arch, ice crystals,
+  icicles, frozen rocks, snow boulders, snowdrifts, a lantern and a snowman. The
+  channels hold milky ice water; a real crevasse has no liquid at all, so a ball
+  that falls into it counts as out of bounds.
+- **Tharsis:** a rust-red mesa under a butterscotch dust sky with a red
+  silhouette and a warm haze. The island floats like the moon island, but over a
+  dusty void instead of space, and the chasms hold no liquid. A lander is the hero
+  prop, with a dome, a dish, a mast, an RTG, a rock arch, boulders, a geode,
+  containers and markers. Gravity is 3.71 m/s², so the ball stays in the air almost
+  as long as on the moon.
 - **Island:** the island surface runs 6 cm under the lane, also over hills and
   steep bends. The gaps under the jumps are a trench of water on Pirate Bay and
-  Jungle Temple and a chasm into space on Moon Station. Ponds are their own
+  Jungle Temple, lava on Ember Caldera, ice water on Glacier Crown and a chasm
+  without liquid on Moon Station and Tharsis. Ponds are their own
   water surfaces over a hollow, not a trench down to the sea.
 - **Track pieces:** straight, curve, banked curve, ramp with a jump, hill and
-  dip, steps, funnel, tunnel, bridge, fork with two routes, plaza, and on the moon
-  a loop and a half-pipe. Elevated pieces stand on supports, and a thin metal shell
+  dip, steps, funnel, tunnel, bridge, fork with two routes, plaza, and on the moon,
+  Ember Caldera, Glacier Crown and Tharsis a loop and a half-pipe. Elevated pieces stand on supports, and a thin metal shell
   closes the outer side of the loop (the floor has no back face, which the game hides).
-- **Rails:** each world has a trim along its rails: wooden posts (Pirate Bay),
-  stone blocks with joints (Jungle Temple), and metal with a neon strip (Moon
-  Station). The collision rails are part of the course GLB and hidden at runtime.
+- **Rails:** each world has a trim along its rails: wooden planks with posts (Pirate Bay),
+  stone blocks with joints and moss (Jungle Temple), panels with clamps and a neon strip (Moon
+  Station), basalt blocks whose joints glow faintly (Ember Caldera), stone blocks with frost
+  on top and rime in the joints (Glacier Crown), and metal panels with rust-dark seams that
+  glow amber (Tharsis). The collision rails are part of the course GLB and hidden at runtime.
 
 ### Mechanics and moving obstacles
 
-- **Bumper:** a solid barrel (Pirate Bay), stone mushroom (Jungle Temple) or neon
-  pylon (Moon Station) that kicks the ball away at a minimum speed.
-- **Boost plate (moon):** a glowing plate that lifts the ball to a given speed in
-  its direction once per entry. A loop needs one shortly before it.
+- **Bumper:** a solid barrel (Pirate Bay), a neon pylon (Moon Station) or a
+  drum of the world's material (stone on Ember Caldera and Glacier Crown, metal on
+  Tharsis) that kicks the ball away at a minimum speed.
+- **Boost plate (Moon Station, Ember Caldera, Glacier Crown, Tharsis):** a glowing
+  plate that lifts the ball to a given speed in its direction once per entry (9 m/s
+  on the moon and on Tharsis, 12 m/s on Ember Caldera and Glacier Crown). A loop
+  needs one shortly before it.
 - **Teleporter:** a ball entering the ring or hatch reappears at the exit (a
   barrel, an idol arch, a transporter pad with a spinning ring) and keeps a
   minimum speed. They are mostly shortcuts.
 - **Cannon (Pirate Bay):** captures a ball that rolls into it, holds it for a
   moment and fires it along an arc onto a target spot.
 - **Moving obstacles:** swinging anchor and logs, drawbridge, stone and
-  bulkhead doors, a rolling boulder and the radar arm. They are periodic with one
+  bulkhead doors, a rolling boulder and the radar arm; the newer worlds add a
+  sliding block, a lava bomb and an ice ball on a pendulum, a rolling snowball and
+  a second radar arm. They are periodic with one
   shared cycle per course, follow the physics time (also under reduced motion) and
   are drawn from exactly the shape that collides.
-- **Gravity:** Moon Station uses 4 m/s². A full strength putt still rolls 28 m
+- **Gravity:** Moon Station uses 4 m/s² and Tharsis 3.71 m/s². A full strength putt still rolls 28 m
   on flat felt, but the ball stays in the air much longer. A gap that needs full
   strength on Earth is cleared with a gentle putt on the moon (the shortcuts of
   holes 15, 17 and 18, a canyon jump, a long jump and the half-pipe, want strengths
-  of about 0.3 to 0.5), and a harder one flies over the landing. The aim preview shows the flight path. Inside
+  of about 0.3 to 0.5), and a harder one flies over the landing. The aim preview shows the flight path. On Tharsis a ramp would carry a firm
+  shot over the whole course, so the finale takes its first jump off a level ledge. Inside
   a loop or on a steep half-pipe wall the ball glides without rolling friction.
 - **Sparks and sound:** boost, teleporter and cannon have their own sounds and
   spark bursts; a bumper kick has its own cue and flash, and a cannon catch plays a
   short capture cue.
 - **Lighting:** an environment map is built once per world from its sky, with one
-  shadow-casting sun limited to the island and a faint rim light on Moon Station.
+  shadow-casting sun limited to the island and a faint rim light on Moon Station,
+  Ember Caldera, Glacier Crown and Tharsis.
   The renderer uses Neutral tone mapping; exposure is set per world.
-- **Water:** on Pirate Bay and Jungle Temple, one open water disc centered on the island with superellipse lagoon depth, shallow caustics, two-layer wave normals, directional sun glints on high quality, and fog at its rim. A shore strip (`water-shore`) has an animated organic foam edge.
+- **Water:** on Pirate Bay and Jungle Temple, one open water disc centered on the island with superellipse lagoon depth, shallow caustics, two-layer wave normals, directional sun glints on high quality, and fog at its rim. A shore strip (`water-shore`) has an animated organic foam edge. On Ember Caldera the same disc is lava: self-lit crust plates with bright seams and no sky mirror or glints; on Glacier Crown it is ice water: milky plates with white frost ridges, again without mirror and glints. Moon Station and Tharsis draw no water disc at all.
 - **Motion in the scene:** on medium and high, palms, ferns and grass sway, sails
   and flags ripple, torch and lamp flames flicker, and the dish turns. On every
   tier, the flag on the pole waves and the teleporter rings turn, unless reduced motion is on.
@@ -239,8 +297,8 @@ the curated stationary spectator motion packs Aura Drift uses
 
 ## Weather and time of day
 
-Pirate Bay and the Jungle Temple simulate weather and a time of day; the Moon
-Station does not. The switch **Weather & time of day** in Settings turns the
+Pirate Bay, the Jungle Temple, Ember Caldera and Glacier Crown simulate weather
+and a time of day; Moon Station and Tharsis do not. The switch **Weather & time of day** in Settings turns the
 simulation off and on, also in the middle of a round. With it off, every hole
 keeps the plain look of its world and the ball rolls as it always did.
 
@@ -257,18 +315,22 @@ route, never on bridges, rails, slopes, the tee or the cup. A firm shot that
 crosses a puddle loses about a quarter of its roll, a slow putt stops in it, and
 a ball at rest in one comes out with a light tap. Wind only turns the flag and
 slants the rain; it never touches the ball. The aim preview and the estimated
-roll distance in the power meter follow the wetness and the puddles.
+roll distance in the power meter follow the wetness and the puddles. On Ember
+Caldera the same four kinds fall as ash (ash and ash storm) and on Glacier Crown
+as snow (snow and blizzard): only the colour, length and speed of the streaks
+change. Ash and snow never wet the lane and never form puddles, so the ball rolls
+the same in every kind there.
 
 The plaque names the weather and the clock, the hole banner repeats it, and the
-lane map draws the puddles. Reduced motion hides the rain and the lightning;
-the puddles and their braking stay.
+lane map draws the puddles. Reduced motion hides the streaks (rain, ash and snow)
+and the lightning; the puddles and their braking stay.
 
 ## Intro flight
 
 Loading a course flies the camera along its lane, from the tee to the cup, 2.2 m
 behind and 3.2 m above the path while it looks 2.5 m ahead. It then settles into
 the normal overview. The flight takes 0.35 s per metre of lane, between 2.5 and
-4.5 s. Reduced motion skips it, and the overview appears at once.
+6 s. Reduced motion skips it, and the overview appears at once.
 
 Any of these ends the flight at once, in the overview pose:
 
@@ -282,16 +344,28 @@ A turn framing queued during the flight runs after it.
 
 The overview pose adapts to the size of the course. A small island keeps the fixed
 view of the tee-to-cup midpoint; a larger one is framed by its playable area (every
-route of the lane plus 2.5 m), from 21.6 m up to 90 m away. The shadow camera, the
-water disc and the fog follow the island size, and the fog thins with the camera
-distance so the lane stays as clear as on a small course.
+route of the lane plus 2.5 m), from 21.6 m up to 90 m away (mars-36, the largest
+course of this build, is framed from 61.1 m). The shadow camera, the water disc
+and the fog follow the island size, and the fog thins with the camera distance so
+the lane stays as clear as on a small course. The shadow camera is centred on the
+island and its half-width is the larger island half axis plus 1.5 m (9 m on the small
+islands, 24.1 m on mars-36), and the 1024 or 2048 px shadow map is spread over that box.
+Measured against the shipped geometry, the box holds the whole playable floor of all 36
+courses with at least 1.9 m to spare for any sun direction, and its near and far planes
+clear the geometry by at least 14.9 m. It is tight at the rim: with the sun direction of
+the look, 12 courses have a few vertices of the shore strip or the island edge up to
+1.0 m outside the box (the largest on frost-29 and mars-35), and at another time of day
+the rim of a weather world can reach 1.8 m outside it, so a shadow at the very edge of
+an island can be missing.
 
 ## Effects
 
 - **Particles:** sand dust and a sand plume from a rolling ball on sand, water
   splashes with a ring, wood splinters on Pirate Bay, stone dust on Jungle
-  Temple, sparks and dust on Moon Station, and ambient glints, fireflies or
-  floating dust per world.
+  Temple, Ember Caldera, Glacier Crown and Tharsis, sparks and dust on Moon
+  Station, and ambient glints (Pirate Bay), fireflies (Jungle Temple), drifting
+  dust (Moon Station and Tharsis), embers rising from the lava sea (Ember
+  Caldera) or falling snow (Glacier Crown) per world.
 - **Ball trail:** a band in the player's colour behind a ball that moves faster
   than 0.6 m/s. It is on medium and high only.
 - **Ball marking & putter:** a ring round the ball's equator, a pole dot, and subtle dimple shading on a glossy ball make the roll clearly visible, grounded by a height-aware contact shadow on every quality tier. The putter swings with a backswing and follow-through on each stroke (unless reduced motion is active).
@@ -364,12 +438,13 @@ created and nothing is fetched before that gesture. Music starts at 20% and
 effects at 65%. Zero and mute survive reopening; the volumes stay in the
 existing `aurago.desktop.minigolf.settings.v1` key.
 
-Five looping music tracks (`menu`, `pirate`, `temple`, `moon` and `volcano`) play
-from decoded buffers and loop without a gap. Four are CC0 recordings; the
-`volcano` track is generated locally with YuE2 Studio and its licence is
-unverified. A world change crossfades over 1.8 s,
+Seven looping music tracks (`menu`, `pirate`, `temple`, `moon`, `volcano`,
+`frost` and `mars`) play from decoded buffers and loop without a gap. Four are
+CC0 recordings; the `volcano`, `frost` and `mars` tracks are generated locally
+with YuE2 Studio and their licence is unverified. A world change crossfades over 1.8 s,
 and the cup, cannon and win sounds briefly duck the music. Each world plays its
-own track and ambience.
+own track and ambience. The tracks run from 17 s (`menu`) to 193 s (`mars`)
+before they loop.
 
 Effects are recorded CC0 samples with variants, a random pitch (±6%) and a
 random volume (±15%); the same variant never plays twice in a row. Effects are
@@ -381,7 +456,10 @@ are sampled too, and each world has its own win jingle. At most 20 voices play
 at once.
 
 Interface clicks and world ambience are synthesized locally: waves and gulls on
-the pirate world, insects and birds on temple, a hum with beeps on moon. The event cues (bumper, cannon capture, near miss, grade
+the pirate world, insects and birds on temple, a hum with beeps on moon, a lava
+rumble with vent thuds and hisses on volcano, cold wind with ice cracks and a
+chime on frost, and a thin dust wind with pebble ticks and an antenna ping on
+mars. The event cues (bumper, cannon capture, near miss, grade
 tones, new best and turn) are synthesized too, and so are the clicks for cards,
 tiles, switches and selects.
 Effects and ambience send into a reverb built from a locally generated impulse
@@ -403,17 +481,20 @@ CSS transitions. Gameplay obstacles keep moving.
 
 ## Assets and builds
 
-Blender 5.3.0 LTS generates the original scenes, props and collision data from
-`assets/minigolf/`. The shipped GLBs were exported by 5.2.40, which writes a
-different `asset.generator` string; a rebuild on 5.3.0 gives the same geometry
+Blender 5.3.0 generates the original scenes, props and collision data from
+`assets/minigolf/`. The shipped GLBs of holes 1–18 and of the first three kits were
+exported by 5.2.40, everything of the three worlds added later by 5.3.0. The two
+versions write a different `asset.generator` string (the Blender I/O add-on 5.2.40
+or 5.3.43), so a rebuild of an older course on 5.3.0 gives the same geometry
 (the BIN chunk is byte-identical) with new file hashes. The runtime files are under
 `ui/3d/minigolf/`:
 
-- `course-01.glb` to `course-18.glb`, one self-contained GLB per hole,
-- `props-pirate.glb`, `props-temple.glb` and `props-moon.glb`, one prop kit per world,
+- `course-01.glb` to `course-36.glb`, one self-contained GLB per hole,
+- `props-pirate.glb`, `props-temple.glb`, `props-moon.glb`, `props-volcano.glb`,
+  `props-frost.glb` and `props-mars.glb`, one prop kit per world,
 - `previews/<look>.webp`, one menu preview per world,
 - `manifest.json`, the compact course, kit and world index,
-- `models-v1/`, the optional Tripo model pack (seven GLBs, `manifest.json`, `NOTICE.txt`),
+- `models-v1/`, the optional Tripo model pack (31 GLBs, `manifest.json`, `NOTICE.txt`),
 - the audio pack under `audio/`.
 
 Authoring scenes are not included in the web resource archive. All models use
@@ -427,7 +508,8 @@ shore strip (`water-shore`), the flag, the ball and putter templates, the moving
 obstacles (`obstacle-<id>`) and the spinning teleporter rings (`mechanic-<id>-ring`,
 extra `aurago_spin`). Everything else (the island with visible strata, the tee ring,
 the cup rim, the hole number, the static mechanic parts, the dressing) is merged into
-one `scenery-<material>` node per material. A course has at most 32 mesh nodes.
+one `scenery-<material>` node per material. A course has at most 32 mesh nodes
+(40 in the three worlds added later).
 
 Placed props are not in the course GLB. They come from the world's kit: the
 manifest lists each course's placements as `[name, x, y, z, yaw, scale]`, and the
@@ -435,19 +517,26 @@ game draws each primitive of a prop with one `InstancedMesh`.
 
 ### Model pack (Tripo)
 
-Seven props of the Pirate Bay and Jungle Temple kits are replaced by Tripo-built
-models from the optional pack `ui/3d/minigolf/models-v1/`: the pirate shell, skull
-rock and rock, and the temple bush, rock, pebble cluster and islet. Each GLB carries
+31 props of five kits are replaced by Tripo-built models from the optional pack
+`ui/3d/minigolf/models-v1/`: the pirate shell, skull rock and rock, the temple
+bush, rock, pebble cluster and islet, eight props of Ember Caldera (cone, basalt,
+lava rock, obsidian, geyser, brazier, ash bush, pumice), eight of Glacier Crown
+(glacier, icicle, ice crystal, pine, ice arch, igloo, snowman, frozen rock) and
+eight of Tharsis (lander, dome, crater, boulder, rock arch, dish, mast, RTG).
+Each GLB carries
 the kit node name and the kit material contract, so the game loads the pack beside
 the kit and swaps the node of the same name; the kit's prop info (tags, spin,
 radius) is handed over to the replacement. The models are fitted to the footprint of
 the prop they replace (the radius is never larger, the height at most 1.5 times),
 so the placement rules and the collision of the courses do not change. The moon
 keeps its kit props. Without the pack, or when a model fails to load, the kit prop
-stays; `stats().pack` reports how many props the pack replaced. The models are not
+stays; `stats().pack` counts the props the pack has swapped since the scene was created (it
+adds up over the kits of one session: 3 after Pirate Bay, 7 after the Jungle Temple, 15
+after Ember Caldera, 23 after Glacier Crown, 31 after Tharsis). The models are not
 MIT, their provenance is in `assets/minigolf/models/`.
 `TestDesktopMinigolfModelsBrowser` (with `AURAGO_RUN_BROWSER_SMOKE=1`) loads Pirate
-Bay, the Jungle Temple and the Moon with the pack and then a course without it.
+Bay, the Jungle Temple, Ember Caldera and the Moon with the pack and then a course
+without it.
 
 The temple waterfall is a prop of the temple kit: a mossy rock wall with a
 carved channel, a translucent sheet of water with many overlapping streaks,
@@ -470,12 +559,12 @@ constant plus a speed-proportional deceleration per floor surface, rolling
 spin from launch, rails that bounce (wood 0.78, stone 0.82), trimesh
 internal-edge fixing and a 5 mm contact skin so seams do not brake the ball.
 The aim preview re-simulates the shot in a cloned physics world with the same
-rolling code. Each course sets its own gravity (`gravity`, 9.81 or 4.0 m/s²); launch speed and
+rolling code. Each course sets its own gravity (`gravity`, 9.81, 4.0 or 3.71 m/s²); launch speed and
 rolling resistance are unchanged, and metal rails bounce with restitution 0.80.
 
-Menu previews are 640×360 Cycles renders, at most 80 KB each (this build 23,932 to
-33,640 bytes), rendered from the showcase holes `pirate-04`, `temple-09` and `moon-18`
-and framed on the playable area. They are not bit-reproducible, so they are built
+Menu previews are 640×360 Cycles renders, at most 80 KB each (this build 19,640 to
+33,640 bytes), rendered from the showcase holes `pirate-04`, `temple-09`, `moon-18`,
+`volcano-21`, `frost-29` and `mars-33` and framed on the playable area. They are not bit-reproducible, so they are built
 separately from the course and kit build (`--only previews`).
 
 ### Generator
@@ -493,13 +582,15 @@ Run it from the repository root with Blender 5.3.0:
 ```
 
 - `--only kits,courses` (the default), `kits`, `courses`, `previews` or `all`.
-- `--course N` (1–18) rebuilds one course and patches its manifest entry; a full
+- `--course N` (1–36) rebuilds one course and patches its manifest entry; a full
   build must exist first.
 - `--save-blend` writes `assets/minigolf/build/aura-golf.blend` (git-ignored). It is
   allowed only with `--course N`, because a full run deletes each course after its
   export.
 
-A full build takes about two minutes on 16 cores (measured 80–110 s); all three kits take about 15 seconds.
+A full build of the 18-course set took about two minutes on 16 cores (measured 80–110 s) and its three kits about 15 seconds.
+The courses of the three worlds added later were built one by one with `--course N`, because a full run would
+re-export holes 1–18 as well.
 On Windows a transient file lock can abort one export. Run the command again.
 
 Generator output is deterministic. Randomness comes only from seeded
@@ -514,29 +605,68 @@ acceptance check runs the build twice and compares the GLB and manifest hashes.
 The asset test (`scripts/test-minigolf-assets.mjs`) is the authoritative check.
 The generator fails earlier for primitive and material limits.
 
-| Item | Limit | Last full build |
+| Item | Limit | This build |
 |---|---|---|
-| Runtime package (everything under `ui/3d/minigolf/`) | ≤ 64 MiB | 24,079,863 bytes |
-| Model pack (`models-v1/`) | ≤ 3 MiB (checked by `scripts/test-minigolf-models.mjs`) | 781,584 bytes |
+| Runtime package (everything under `ui/3d/minigolf/`) | ≤ 64 MiB | 50,870,806 bytes |
+| Model pack (`models-v1/`, model GLBs) | ≤ 4 MiB (checked by `scripts/test-minigolf-models.mjs`) | 2,749,976 bytes (folder with manifest and notice 2,768,027 bytes) |
 | Course GLB, first three worlds | ≤ 1.25 MiB and ≤ 36,000 triangles | largest 1,203,448 bytes (moon-18), most triangles 33,877 (temple-12); 494,664 triangles in all |
-| Course GLB, worlds added later | ≤ 1.5 MiB and ≤ 44,000 triangles | — |
+| Course GLB, worlds added later | ≤ 1.5 MiB and ≤ 44,000 triangles | largest 1,455,760 bytes and most triangles 39,264 (mars-36) |
 | Mesh nodes per course GLB | ≤ 32 (later worlds 40) | enforced |
-| Manifest (`manifest.json`) | ≤ 384 KB | 132,124 bytes |
-| Kit GLB per world | ≤ 3 MiB and ≤ 60,000 triangles | pirate 1,771,100 bytes (46,745 triangles), temple 1,768,908 bytes (57,226), moon 1,489,072 bytes (41,584) |
+| Manifest (`manifest.json`) | ≤ 384 KB | 278,681 bytes |
+| Kit GLB per world | ≤ 3 MiB and ≤ 60,000 triangles | pirate 1,771,100 bytes (46,745 triangles), temple 1,749,584 bytes (56,602), moon 1,489,072 bytes (41,584), volcano 1,041,544 bytes (35,326), frost 807,292 bytes (29,902), mars 849,524 bytes (31,126) |
 | Single prop | ≤ 15,000 triangles (hero ≤ 20,000) | the temple head, the hero, has 16,444 |
 | Primitives per prop | 3 (hero 4) | enforced by the generator |
 | Materials per world kit | 8 | enforced by the generator |
 | Placed props per course | ≤ 220 (later worlds 260) | enforced (largest 198, pirate-06) |
-| Route length | 10–35 m (later worlds 10–55 m) | enforced |
-| Par | 2–5 (later worlds 2–6) | enforced |
-| Island half axis | ≤ 20 m (later worlds 24 m) | enforced by the generator |
-| Menu preview | ≤ 80 KB, 640×360 WebP | enforced |
-| Game bundle (`ui/js/vendor/minigolf/game.esm.js`) | ≤ 6 MiB | enforced by `scripts/build-minigolf.mjs` |
+| Route length | 10–35 m (later worlds 10–55 m) | 12.0 to 53.7 m (pirate-01, volcano-24) |
+| Par | 2–5 (later worlds 2–6) | 2 to 6 |
+| Island half axis | ≤ 20 m (later worlds 24 m) | largest 22.6 m (mars-36) |
+| Menu preview | ≤ 80 KB, 640×360 WebP | 19,640 to 33,640 bytes |
+| Music (`audio/music/`) | ≤ 6 MiB (checked by `scripts/build-minigolf-audio.mjs`) | 6,086,465 bytes |
+| Sound effects (`audio/sfx/`) | ≤ 2 MiB | 443,892 bytes |
+| Audio manifest | ≤ 128 KiB | 27,107 bytes |
+| Game bundle (`ui/js/vendor/minigolf/game.esm.js`) | ≤ 6 MiB | 5,458,707 bytes, enforced by `scripts/build-minigolf.mjs` |
 | Frame rate per quality tier | not worse than P2, measured on the same machine | parity at the frame cap, see the benchmark below |
 
-Sizes of this build: the 18 course GLBs total 15,206,816 bytes, the manifest is
-132,124 bytes (the collision is no longer listed there), the three kits total
-5,029,080 bytes and the course triangles total 494,664.
+Sizes of this build: the 36 course GLBs total 33,406,364 bytes, the manifest is
+278,681 bytes (the collision is no longer listed there), the six kits total
+7,708,116 bytes, the course triangles total 1,045,653, the model pack holds 31
+models with 2,749,976 bytes, and the audio pack 6,086,465 bytes of music and
+443,892 bytes of sound effects.
+
+### Load time and memory
+
+Measured on all 36 courses in one headless Chrome session (1280×760,
+`AURAGO_RUN_BROWSER_SMOKE=1`, software renderer without a GPU, automatic quality, which
+settles on `low`): the time from the click on Start until the course reports its first
+rendered frame. The session loaded the courses one after another through the normal
+menus, so the heap figures include what the kits and the pack models of the earlier
+courses left in the caches.
+
+| World | Load time | JS heap after load | Triangles drawn | Draw calls | Props |
+|---|---|---|---|---|---|
+| Pirate Bay | 9.8–12.6 s (median 11.1 s) | 25–30 MB | 70,310–141,883 | 40–50 | 16–31 |
+| Jungle Temple | 12.9–13.8 s (median 13.2 s) | 30–39 MB | 93,385–189,574 | 42–49 | 22–38 |
+| Moon Station | 7.0–12.9 s (median 7.6 s) | 38–41 MB | 69,911–115,248 | 43–59 | 19–37 |
+| Ember Caldera | 9.8–10.5 s (median 10.0 s) | 38–44 MB | 67,651–74,823 | 40–45 | 16–21 |
+| Glacier Crown | 9.8–11.3 s (median 10.1 s) | 43–46 MB | 65,461–90,049 | 40–45 | 19–26 |
+| Tharsis | 7.6–10.5 s (median 8.5 s) | 42–46 MB | 87,597–131,549 | 38–43 | 29–50 |
+
+- All 36 courses: 7.0 to 13.8 s, median 10.1 s. The slowest is `temple-08` (13.8 s), the
+  fastest `moon-16` (7.0 s), and the largest course file (`mars-36`, 1,455,760 bytes)
+  loads in 8.7 s.
+- The JS heap after a forced collection grew from 23 MB in the menu to 46 MB after the
+  last course and stayed between 42 and 46 MB over the last 18 courses. One course adds
+  1 to 7 MB while it is loaded and releases most of that when it is left; the baseline
+  creeps up because the kits and the pack models stay cached for the session.
+- A frame draws at most 189,574 triangles in 59 draw calls (`temple-12`); the renderer
+  holds 52 to 179 geometries over the session for the same reason.
+- Repeated on the eight largest islands with the `high` preset (2048 px shadow maps,
+  device pixel ratio 2): 10.4 to 16.7 s to the first frame, and 205,150 to 647,744
+  triangles in 93 to 108 draw calls per frame (`temple-12` is the largest).
+- These numbers come from a software renderer on a machine that was doing other work at
+  the same time. They are not comparable with the benchmark below and are not hardware
+  acceptance.
 
 ### Benchmark
 
@@ -561,7 +691,9 @@ measures `moon-18` (the Moon Station finale with a loop, a fork and a funnel).
 - P3 draws about twice the triangles and 16–17 % more draw calls than P2 because its
   dioramas are larger. Headroom on a faster GPU without a frame cap is not measured.
 
-These numbers are specific to this machine and browser. The benchmark logs them
+These numbers are specific to this machine and browser. The table was measured on
+the three-world build (`moon-18`); the six-world build was not measured again at
+1920×1080 on hardware. The benchmark logs them
 with `go test -v`; a rerun on other hardware is a separate acceptance step.
 
 ### Verification
@@ -590,7 +722,7 @@ seam cases; the collision test reads a small test GLB (hierarchy, transforms,
 welding, digest).
 
 The asset test (`scripts/test-minigolf-assets.mjs`) checks manifest version 2 with
-18 courses (6 per world, ids `pirate-01` to `moon-18`), the budgets above, the
+36 courses (6 per world, ids `pirate-01` to `mars-36`), the budgets above, the
 collision digest of the GLB against the manifest, visible floors and hidden rails,
 an open cup, a tee above the floor, `path` and `corridors`, placements against the
 island rim and every corridor, a hero at scale 0.9 or more, every kit prop placed in
@@ -605,7 +737,7 @@ Both tests read `ui/3d/minigolf` unless the environment says otherwise:
 | Variable | Effect |
 |---|---|
 | `AURAGO_MINIGOLF_DIR=<dir>` | check another asset folder (a scratch build under `assets/minigolf/build/`) |
-| `AURAGO_MINIGOLF_PARTIAL=1` | accept a subset of the 18 courses (a course without a recorded route is skipped) |
+| `AURAGO_MINIGOLF_PARTIAL=1` | accept a subset of the 36 courses (a course without a recorded route is skipped) |
 | `AURAGO_MINIGOLF_SEARCH=1` | course test: search every route anew and print it as a `ROUTES` line (slow) |
 | `AURAGO_MINIGOLF_COURSE=<id>` | course test: only this course (id, number or `<world>-<NN>`) |
 
@@ -621,12 +753,18 @@ $env:AURAGO_RUN_BROWSER_SMOKE='1'; go test -count=1 -v ./ui -run TestDesktopMini
 ```
 
 The smoke loads one course per world through the normal menus (the finales
-`pirate-06`, `temple-12` and `moon-18`; `AURAGO_MINIGOLF_ALL_COURSES=1` loads all 18, which
+`pirate-06`, `temple-12`, `moon-18`, `volcano-24`, `frost-30` and `mars-36`;
+`AURAGO_MINIGOLF_ALL_COURSES=1` loads all 36, which
 takes a good deal longer) and checks each course's look (equal to its world), props and
 environment, that the ball rests on the tee floor (the collision from the GLB is in
-place), and that the intro flight starts and then ends after `skipIntro`. On Moon
+place), and that the intro flight starts and then ends after `skipIntro`. It reads
+the manifest instead of a fixed world list: the audio manifest must carry the menu
+track and one track per world, and the start screen must show the full round, one
+card per world and Training. On Moon
 Station it also checks the starfield and shooting stars and that they follow the motion
-preference; Pirate Bay and Jungle Temple must keep a clear sky. The headless Chrome used here
+preference; the other five worlds must keep a clear sky. The four weather worlds must
+show a weather kind, a clock and the seed of the round, Moon Station and Tharsis
+none. The headless Chrome used here
 reports `prefers-reduced-motion: reduce`, so the smoke emulates `no-preference`
 for the first course to see the flight, then resets the emulation. Later loads
 under reduced motion must start no flight.

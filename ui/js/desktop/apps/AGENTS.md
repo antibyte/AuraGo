@@ -1135,7 +1135,8 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   together (`createKitLoader()`) and swaps the kit node `prop-<look>-<prop>` for the pack node of
   the same name (`applyModelPack()` keeps the kit's `aurago_prop` tags, radius and spin, with the
   height and triangle count of the pack manifest). `kitFor(id)` in `minigolf-scene.js` is the cache,
-  `stats().pack` counts the swapped props, and a missing pack or a model that fails to load leaves
+  `stats().pack` counts the swapped props since the scene was created (it adds up over the kits of
+  one session), and a missing pack or a model that fails to load leaves
   the kit prop in place. Verified by `scripts/test-minigolf-models.mjs` (part of
   `npm run test:minigolf`) and `TestDesktopMinigolfModelsBrowser`.
 - Moon sky effects are data-driven from `LOOKS.moon.sky` (`stars`, `galaxy`, `bandPole`,
@@ -1143,10 +1144,10 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   additionally hides the shooting stars, and the `low` tier keeps the static sky without
   twinkle/sparkle or shooting stars (its `twinkle`/`motion` flags). `scene.stats().sky`
   exposes `{stars, sparks, meteors, activeMeteors, meteorOn, reduced}`; the browser smoke
-  checks the moon field, that Pirate Bay and Temple keep a clear sky (their night stars
-  are shader stars) and that both simulate weather.
+  checks the moon field, that the other five worlds keep a clear sky (their night stars
+  are shader stars) and that the four weather worlds simulate weather.
 - Pirate Bay sea life (`world === 'pirate'` only; `low` tier drops and clears it,
-  switching to `temple`/`moon` clears it): `minigolf-sealife-paths.js` (DOM- and
+  switching to another world clears it): `minigolf-sealife-paths.js` (DOM- and
   three-free deterministic contour loops, superellipse shore clearance, boids
   habitats, surfacing/leap schedules, `seaRemap`, `place`), `minigolf-sealife-shaders.js`
   (reusing `chat/ocean-life-shaders.js` GLSL chunks with lagoon absorption,
@@ -1209,10 +1210,10 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   `SHOT_TIMEOUT` (the ball stays where it is). `predict()` returns `cup` by the live
   `dropsIn` rule. Over the cup opening the rim may lift the ball at most `LIP_HOP` metres (live step and `predict()`, one shared helper), because the rim corner otherwise throws fast balls off the course; pinned by the overshoot cases in `scripts/test-minigolf-courses.mjs`.
 - Existing shots stay bit-identical (`dropsIn` keeps its arithmetic; the new events
-  only read state). The 18 recorded routes in `ROUTES` of
+  only read state). The 36 recorded routes in `ROUTES` of
   `scripts/test-minigolf-courses.mjs` must replay unchanged; a time-limit change
   needs a note.
-- Weather and time of day (`pirate` and `temple` only; the moon keeps its own sky):
+- Weather and time of day (`pirate`, `temple`, `volcano` and `frost`; Moon Station and Tharsis keep their own sky):
   `minigolf-weather.js` is pure data and maths (`WEATHER_WORLDS`, `WEATHER_KINDS`,
   `MAX_PUDDLES` = 24, `normalizeSeed`, `randomSeed`, `isWeatherWorld`,
   `weatherOrdinal(courseIds, courses, index)`, `sunHeight`, `dayPhase`,
@@ -1222,8 +1223,9 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   seed when it loads and is written back) fixes kind, clock, wind, wetness and puddles of
   every hole, so all players of a round play the same sky; a hole never repeats the kind
   of the hole before it and the clock advances, the night faster than the day.
-  `minigolf-weather-fx.js` draws the rain (GPU-animated `LineSegments`) and the puddles
-  (one `InstancedMesh`); `minigolf-weather-scene.js` owns the derived look, the
+  `minigolf-weather-fx.js` draws the rain, ash or snow streaks (GPU-animated `LineSegments`) and the puddles
+  (one `InstancedMesh`); Ember Caldera shows ash and Glacier Crown snow instead of rain, and
+  neither wets the lane nor leaves puddles. `minigolf-weather-scene.js` owns the derived look, the
   environment maps (LRU of 8, key `world:seed:ordinal`), the storm lightning and
   `flagFly`/`windFlags`. The scene exposes `setWeather(condition)`, `setPuddles(list)` and
   `stats().weather`; `minigolf-sky.js`, `minigolf-water.js` and `minigolf-sealife.js` take
@@ -1318,7 +1320,8 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   `InstancedMesh` per prop primitive with cloned, patched materials. A course switch
   disposes the props, sky, water and course tree; `dispose()` also releases the
   PMREM targets, pending kit trees and effects. Manifest use: `world` is the look
-  (`lookOf()`: `pirate|temple|moon`, anything else falls back to `pirate`; the manifest has no `look`
+  (`lookOf()`: `pirate|temple|moon|volcano|frost|mars`, and a course of an unknown world throws
+  instead of being drawn in the wrong one; the manifest has no `look`
   field), `path` drives the intro flight
   (no path, no flight), `props` are `[name, x, y, z, yaw, scale]` placements, and
   `worlds[].preview` feeds the menu cards. The game does not read `kits`; the scene
@@ -1342,9 +1345,9 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   `emissive` and `glow` multiply their emission by `COLOR_0` and take
   `aurago_flicker`; `glass` loses its transmission (transparent at 0.55 opacity).
   `aurago_strength` is not read at runtime; the exported emission is used.
-- Water and sky shaders: `createWater(..., island)` centers the water disc on `island.center`, computes lagoon depth from the superellipse island contour (`uHasIsland`), derives analytic multi-octave wave normals, shallow caustics and directional sun specular glints (`high` tier), and places `#include <fog_fragment>` before `#include <tonemapping_fragment>` / `#include <colorspace_fragment>`. `minigolf-sky.js` shades sunlit clouds, adds a second distant Jungle Temple silhouette ridge, and renders a warm twilight terminator band on Earth.
+- Water and sky shaders: `createWater(..., island)` centers the water disc on `island.center`, computes lagoon depth from the superellipse island contour (`uHasIsland`), derives analytic multi-octave wave normals, shallow caustics and directional sun specular glints (`high` tier), switches on the look's water mode (`lagoon` Pirate Bay, `jungle` Jungle Temple, `lava` Ember Caldera with glowing crust, `ice` Glacier Crown with milky frost plates, `void` for Moon Station and Tharsis without any disc), and places `#include <fog_fragment>` before `#include <tonemapping_fragment>` / `#include <colorspace_fragment>`. `minigolf-sky.js` shades sunlit clouds, adds a second distant Jungle Temple silhouette ridge, and renders a warm twilight terminator band on Earth.
 - Effects: `burst(type, position, speed, info)` types are `strike`, `impact`, `water`,
-  `cup`, `ace`, `win`, `boost`, `teleport`, `cannon`, `spark` (fallback glow burst), `bumper` (gold flash ring sized by `info.radius`) and `dust`; `info.surface` (`sand`) selects the sand cloud on a strike, and `wood`, `stone`, `metal`, `grass` or `sand` select the impact particles. A 6-slot reusable ring pool (`playRing`) avoids overwriting concurrent rings (eagle/birdie cups emit an extra outer gold ring and extra sparkles; teleporters, boost pads and cannons emit dedicated bursts). Ambient glints/fireflies/dust read `ctx.island` bounds so Pirate Bay water glints always spawn outside the island contour. The
+  `cup`, `ace`, `win`, `boost`, `teleport`, `cannon`, `spark` (fallback glow burst), `bumper` (gold flash ring sized by `info.radius`) and `dust`; `info.surface` (`sand`) selects the sand cloud on a strike, and `wood`, `stone`, `metal`, `grass` or `sand` select the impact particles. A `water` burst throws glowing blobs on the lava sea and bright shards on ice instead of the lagoon splash. A 6-slot reusable ring pool (`playRing`) avoids overwriting concurrent rings (eagle/birdie cups emit an extra outer gold ring and extra sparkles; teleporters, boost pads and cannons emit dedicated bursts). Ambient glints, fireflies, embers, snow and dust read `ctx.island` bounds so Pirate Bay water glints always spawn outside the island contour. The
   rolling sand plume follows `update(dt, snapshot)` and its optional
   `snapshot.surface`. The pools are fixed buffers capped by `TIERS.particles`
   (confetti: half); nothing allocates per frame. The ball trail is 28 points (`NormalBlending` with speed-scaled width), on
@@ -1393,8 +1396,8 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   settings fields, and `saveSettings()` keeps unknown stored fields. The v1 round
   and best keys are removed without migration, with a one-time notice when no v2
   progress exists.
-- World ids are `pirate` (holes 1-6), `temple` (7-12) and `moon` (13-18); `WORLD_ICONS`, the accent
-  tables in `css/desktop-app-minigolf.css` and the locale keys `minigolf.<worldId>` cover exactly these three
+- World ids are `pirate` (holes 1-6), `temple` (7-12), `moon` (13-18), `volcano` (19-24), `frost` (25-30) and `mars` (31-36); `WORLD_ICONS`, the accent
+  tables in `css/desktop-app-minigolf.css` and the locale keys `minigolf.<worldId>` cover exactly these six
   (the P1/P2 keys `minigolf.garden|coast|night` are removed from all 16 locales). Optional card previews come from manifest
   `worlds: [{ id, preview }]`; the game accepts only relative image paths (webp,
   png, jpg, avif) without `..`.
@@ -1451,12 +1454,15 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   headless Chrome reports `prefers-reduced-motion: reduce`, so the smoke emulates
   `no-preference` only for its first intro check, resets it, and then requires that
   later loads under reduced motion start no flight. It loads the finale of each world of manifest v2
-  (the highest course number of the world, today `pirate-06`, `temple-12`, `moon-18`;
+  (the highest course number of the world, today `pirate-06`, `temple-12`, `moon-18`, `volcano-24`,
+  `frost-30` and `mars-36`;
   `AURAGO_MINIGOLF_ALL_COURSES=1` loads every course) through the menus
   (`graphics.look` equals the world id, props and environment present; the moon sky reports
-  stars, sparkles and shooting stars and follows the motion preference), checks
+  stars, sparkles and shooting stars and follows the motion preference, the other five worlds keep
+  a clear sky, and the four weather worlds show a weather kind, a clock and the round seed while
+  Moon Station and Tharsis show none), checks
   `graphics.post`/`graphics.shadows` against the effective tier, and checks that the ball rests on its tee
-  floor, which proves that the collision came from the GLB; the world cards are `full,pirate,temple,moon,practice`. `AURAGO_MINIGOLF_BENCHMARK=1`
+  floor, which proves that the collision came from the GLB; the world cards are `full,pirate,temple,moon,volcano,frost,mars,practice`. `AURAGO_MINIGOLF_BENCHMARK=1`
   logs 240-frame 1920×1080 measurements per tier (run with `go test -v`).
   Browser/GPU measurements and human listening remain separate acceptance steps.
   Keep `minigolf.*` in all sixteen Desktop locales, including the
