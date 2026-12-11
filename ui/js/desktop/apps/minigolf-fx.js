@@ -278,8 +278,12 @@ export function createFx(parent, initialLook) {
         }
         if (type === 'water') {
             if (space) return spray(soft, 26, x, y, z, fx.splash, { up: [-.2, .4], out: [.3, 1], size: [.16, .3], life: [.8, 1.4], gravity: 0, drag: 1.5, grow: 1.5, opacity: .5 });
-            playRing(x, look.water.level + .02, z, 0xffffff, false, .9, .6);
-            return spray(soft, 26, x, look.water.level + .02, z, fx.splash, { up: [2, 4.5], out: [.4, 1.4], size: [.06, .12], life: [.6, 1], gravity: 9.8, drag: .2 });
+            const level = look.water.level + .02, mode = look.water.mode;
+            playRing(x, level, z, mode === 'lava' ? fx.splash : 0xffffff, false, .9, .6);
+            // Lava throws glowing blobs and ice bright shards; every other liquid keeps the lagoon splash.
+            if (mode === 'lava') return spray(glow, 26, x, level, z, [fx.splash, 0xffd27a, 0xffffff], { up: [2, 4.5], out: [.4, 1.4], size: [.07, .14], life: [.6, 1], gravity: 9.8, drag: .2 });
+            if (mode === 'ice') return spray(soft, 26, x, level, z, [fx.splash, 0xffffff], { up: [2, 4.5], out: [.5, 1.6], size: [.05, .1], life: [.6, 1], gravity: 9.8, drag: .2 });
+            return spray(soft, 26, x, level, z, fx.splash, { up: [2, 4.5], out: [.4, 1.4], size: [.06, .12], life: [.6, 1], gravity: 9.8, drag: .2 });
         }
         if (type === 'cup' || type === 'ace') {
             if (type === 'ace') [[-1.4, .8], [1.4, -.8], [0, .8]].forEach(([dx, dz], i) => rockets.push({ delay: i * .3, time: 0, x: x + dx, y, z: z + dz, hex: fx.confetti[i % fx.confetti.length], done: false }));
@@ -304,6 +308,9 @@ export function createFx(parent, initialLook) {
             glow.emit(cx + Math.cos(angle) * rx, ctx.waterLevel + .05, cz + Math.sin(angle) * rz, 0, 0, 0, fx.ambientColor, .06, .6);
         } else if (fx.ambient === 'fireflies') {
             glow.emit(cx + between(-hx * .82, hx * .82), ctx.groundY + between(.25, 1.8), cz + between(-hz * .82, hz * .82), between(-.1, .1), between(-.05, .1), between(-.1, .1), fx.ambientColor, .05, 2.5);
+        } else if (fx.ambient === 'embers') {
+            // Glowing embers rise from the lava sea around and under the island.
+            glow.emit(cx + between(-hx * .9, hx * .9), ctx.waterLevel + between(.05, .5), cz + between(-hz * .9, hz * .9), between(-.2, .2), between(.4, 1.2), between(-.2, .2), fx.ambientColor, between(.04, .07), between(1.6, 3.2), -.12, .3);
         } else {
             soft.emit(cx + between(-hx * .85, hx * .85), ctx.groundY + between(-.3, 2), cz + between(-hz * .85, hz * .85), between(-.05, .05), between(0, .05), between(-.05, .05), fx.ambientColor, .12, 3, 0, 0, 0, .25);
         }

@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "model": "volcano-basalt",
+  "date": "2026-12-11",
+  "tripo": {
+    "tool": "tripo_text_to_model",
+    "family": "hd",
+    "model_version": "v3.5-20261108",
+    "quad": false,
+    "face_limit": 2500,
+    "texture": true,
+    "texture_quality": "standard",
+    "pbr": false,
+    "prompt_text": "A cluster of hexagonal basalt columns of different heights standing together, dark grey stone with glowing orange cracks between the columns. Stylized chunky toy-like game prop for a family minigolf diorama. Smooth clean surfaces, flat matte hand-painted colours, no gloss. One single closed solid object, isolated on a plain background: no ground plane, no base, no pedestal, no cast shadow, no text.",
+    "negative_prompt": "ground plane, base, pedestal, grass, floor, sand, water, cast shadow, scenery, background, text, watermark, logo, people, animals, humans, glossy, metallic, photorealistic",
+    "state": "success",
+    "task_id": "01a265ce-2244-7393-a125-842c670b7fc1",
+    "model_id": "01a265cf-c97a-7abd-8de7-63e5b30f84f5",
+    "export": {
+      "tool": "tripo_export_model",
+      "format": "glb",
+      "task_id": "01a265d0-ca97-756d-8221-3e38acabd118",
+      "export_id": "01a265d0-d89e-72a2-a590-f2b21b79d5dc",
+      "file_name": "volcano_basalt.glb"
+    },
+    "raw_mesh_sha256": "88ea86e54321660dd1dd8b4bfb81c09d8855b2c40aaf47e0e647931f8215bc5a",
+    "raw_mesh_bytes": 948756,
+    "_note": "One text-to-3D task and one export per model, no silent re-runs. The raw download is the signed Tripo export; it stays outside the repository.",
+    "terms": "The model was generated on a personal Tripo Studio account. No open-source licence is granted by AuraGo for it; the Tripo Studio terms of that account apply."
+  },
+  "processing": {
+    "script": "assets/minigolf/models/build.py",
+    "roster": "assets/minigolf/models/models.json"
+  }
+}

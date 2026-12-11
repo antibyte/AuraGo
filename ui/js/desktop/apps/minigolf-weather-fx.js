@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { MAX_PUDDLES } from './minigolf-weather.js';
 
-// Rain streaks and puddles for one scene. Both are decoration: the physics owns the
+// Rain or ash streaks and puddles for one scene. Both are decoration: the physics owns the
 // braking, this only shows it. The streaks are animated on the GPU from the shared
 // shader clock, the puddles are one instanced disc per validated puddle.
 const RAIN_BOX = new THREE.Vector3(46, 22, 46);
@@ -10,10 +10,10 @@ const RAIN_LENGTH = 0.85;
 const PUDDLE_DEEP = 0x263330;
 
 const RAIN_VERT = `attribute float aTail;
-uniform float golfTime; uniform vec3 uCenter; uniform vec3 uBox; uniform vec3 uSlant; uniform float uLength;
+uniform float golfTime; uniform vec3 uCenter; uniform vec3 uBox; uniform vec3 uSlant; uniform float uLength; uniform float uSpeed;
 varying float vFade;
 void main() {
-    float fall = 0.8 + 0.4 * fract(position.z * 7.31);
+    float fall = (0.8 + 0.4 * fract(position.z * 7.31)) * uSpeed;
     vec3 p = vec3(position.x, fract(position.z - golfTime * fall * 0.55), position.y) * uBox;
     p.xz += uSlant.xz * (uBox.y - p.y);
     p = mod(p - uCenter + uBox * 0.5, uBox) - uBox * 0.5 + uCenter;
@@ -86,7 +86,7 @@ export function createWeatherFx(parent, state) {
     rainGeometry.setAttribute('aTail', new THREE.BufferAttribute(tails, 1));
     const rainUniforms = {
         golfTime: state.golfTime, uCenter: { value: new THREE.Vector3(0, 9, 0) }, uBox: { value: RAIN_BOX.clone() }, uSlant: { value: new THREE.Vector3() },
-        uLength: { value: RAIN_LENGTH }, uColor: { value: new THREE.Color(0xcfe4f2) }, uOpacity: { value: 0.3 }
+        uLength: { value: RAIN_LENGTH }, uSpeed: { value: 1 }, uColor: { value: new THREE.Color(0xcfe4f2) }, uOpacity: { value: 0.3 }
     };
     const rainMaterial = new THREE.ShaderMaterial({ uniforms: rainUniforms, vertexShader: RAIN_VERT, fragmentShader: RAIN_FRAG, transparent: true, depthWrite: false });
     const rain = new THREE.LineSegments(rainGeometry, rainMaterial);
@@ -123,7 +123,12 @@ export function createWeatherFx(parent, state) {
             rainOn = raining ? Math.min(1, 0.35 + 0.65 * condition.intensity) : 0;
             puddleUniforms.uRain.value = condition?.kind === 'storm' ? 1 : raining ? 0.6 : 0;
             wanted = Math.round(capacity * rainOn);
-            rainUniforms.uOpacity.value = 0.2 + 0.22 * rainOn;
+            // Ash falls slower, shorter and darker than rain.
+            const ash = !!condition?.ash;
+            rainUniforms.uColor.value.set(ash ? 0x9a938c : 0xcfe4f2);
+            rainUniforms.uLength.value = ash ? 0.22 : RAIN_LENGTH;
+            rainUniforms.uSpeed.value = ash ? 0.32 : 1;
+            rainUniforms.uOpacity.value = ash ? 0.3 + 0.3 * rainOn : 0.2 + 0.22 * rainOn;
             const wind = condition?.wind;
             rainUniforms.uSlant.value.set((wind?.x || 0) * 0.09, 0, (wind?.z || 0) * 0.09);
         },

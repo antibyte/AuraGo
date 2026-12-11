@@ -188,7 +188,7 @@ for (const entry of pack.models) {
     assert.ok(entry.triangles <= roster.models.find(model => model.id === entry.id).triangles * 1.1, `${entry.id} stays in its triangle budget`);
 }
 assert.equal(pack.totalBytes, total);
-assert.ok(total <= 3 * 1024 * 1024, `the pack stays below 3 MiB (${total} bytes)`);
+assert.ok(total <= 4 * 1024 * 1024, `the pack stays below 4 MiB (${total} bytes)`);
 await fs.access('ui/3d/minigolf/models-v1/NOTICE.txt');
 
 console.log(`minigolf models: ${pack.models.length} models, ${total} bytes, loader and swap checks passed`);

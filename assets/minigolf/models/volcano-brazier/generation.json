@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "model": "volcano-brazier",
+  "date": "2026-12-11",
+  "tripo": {
+    "tool": "tripo_text_to_model",
+    "family": "hd",
+    "model_version": "v3.5-20261108",
+    "quad": false,
+    "face_limit": 2500,
+    "texture": true,
+    "texture_quality": "standard",
+    "pbr": false,
+    "prompt_text": "A stone fire bowl on a short thick pedestal: a round bowl carved from dark grey stone holding a stylised campfire of chunky orange and yellow flames. Stylized chunky toy-like game prop for a family minigolf diorama. Smooth clean surfaces, flat matte hand-painted colours, no gloss. One single closed solid object, isolated on a plain background: no ground plane, no base, no pedestal, no cast shadow, no text.",
+    "negative_prompt": "ground plane, base, pedestal, grass, floor, sand, water, cast shadow, scenery, background, text, watermark, logo, people, animals, humans, glossy, metallic, photorealistic",
+    "state": "success",
+    "task_id": "01a265df-d24f-7513-821c-e5e68884326f",
+    "model_id": "01a265e1-21b2-7c54-b77d-8c02c3489fbd",
+    "export": {
+      "tool": "tripo_export_model",
+      "format": "glb",
+      "task_id": "01a265e1-7cb7-777e-89c4-09af0cb17a2e",
+      "export_id": "01a265e1-939a-767b-ad06-0f9592758acb",
+      "file_name": "volcano_brazier.glb"
+    },
+    "raw_mesh_sha256": "1c8c5ad01a2e79d5a104157b1bb83b709c98f4384c50755a570e826935778a68",
+    "raw_mesh_bytes": 875068,
+    "_note": "One text-to-3D task and one export per model, no silent re-runs. The raw download is the signed Tripo export; it stays outside the repository.",
+    "terms": "The model was generated on a personal Tripo Studio account. No open-source licence is granted by AuraGo for it; the Tripo Studio terms of that account apply."
+  },
+  "processing": {
+    "script": "assets/minigolf/models/build.py",
+    "roster": "assets/minigolf/models/models.json"
+  }
+}

@@ -1,9 +1,10 @@
 # Tripo model pack for AuraGolf
 
-Seven props of the Pirate Bay and Jungle Temple kits, rebuilt as Tripo models: the pirate `shell`,
-`skullrock` and `rock`, and the temple `bush`, `rock`, `pebble` and `islet`. They replace the kit
-props of the same name at runtime; without the pack, or when a model fails to load, the kit prop
-stays.
+Fifteen props, rebuilt as Tripo models: the pirate `shell`, `skullrock` and `rock`, the temple
+`bush`, `rock`, `pebble` and `islet`, and the first eight props of the Ember Caldera kit, the
+volcano `cone`, `basalt`, `lavarock`, `obsidian`, `geyser`, `brazier`, `ashbush` and `pumice`.
+They replace the kit props of the same name at runtime; without the pack, or when a model fails
+to load, the kit prop stays.
 
 - Pack: `ui/3d/minigolf/models-v1/` (`<id>.glb`, `manifest.json`, `NOTICE.txt`). The models are not
   MIT; see the notice.

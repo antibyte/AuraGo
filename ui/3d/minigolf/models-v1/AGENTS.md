@@ -2,13 +2,15 @@
 
 ## Purpose
 
-Tripo-built GLBs that replace seven props of the Pirate Bay and Jungle Temple kits at runtime.
+Tripo-built GLBs that replace fifteen props of the Pirate Bay, Jungle Temple and Ember Caldera kits at runtime.
 
 ## Ownership
 
-- The pack holds seven GLBs (`pirate-shell.glb`, `pirate-skullrock.glb`, `pirate-rock.glb`,
-  `temple-bush.glb`, `temple-rock.glb`, `temple-pebble.glb`, `temple-islet.glb`), `manifest.json`
-  and `NOTICE.txt`.
+- The pack holds fifteen GLBs (`pirate-shell.glb`, `pirate-skullrock.glb`, `pirate-rock.glb`,
+  `temple-bush.glb`, `temple-rock.glb`, `temple-pebble.glb`, `temple-islet.glb`, `volcano-cone.glb`,
+  `volcano-basalt.glb`, `volcano-lavarock.glb`, `volcano-obsidian.glb`, `volcano-geyser.glb`,
+  `volcano-brazier.glb`, `volcano-ashbush.glb`, `volcano-pumice.glb`), `manifest.json` and
+  `NOTICE.txt`.
 - Writer: `assets/minigolf/models/build.py` (GLBs and `manifest.json`). The authoring guide is
   `assets/minigolf/models/README.md`.
 - `NOTICE.txt` is maintained by hand. The models are not MIT; the licence of
@@ -25,7 +27,7 @@ Tripo-built GLBs that replace seven props of the Pirate Bay and Jungle Temple ki
 - glTF frame: Y up, metres, the base on y = 0, the smallest enclosing plan circle centred on the
   origin. The footprint radius never exceeds the kit radius and the height stays within 1.5 times
   the kit height, so the placement rules of the courses stay valid.
-- Budgets: pack 3 MiB; a model stays within 10 % above its triangle budget in
+- Budgets: pack 4 MiB; a model stays within 10 % above its triangle budget in
   `assets/minigolf/models/models.json`.
 - Each model has a `generation.json` in `assets/minigolf/models/<id>/` with its provenance.
 - No downloads, signed URLs or raw Tripo files in this folder.

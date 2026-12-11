@@ -364,8 +364,10 @@ created and nothing is fetched before that gesture. Music starts at 20% and
 effects at 65%. Zero and mute survive reopening; the volumes stay in the
 existing `aurago.desktop.minigolf.settings.v1` key.
 
-Four looping CC0 music tracks (`menu`, `pirate`, `temple` and `moon`) play from
-decoded buffers and loop without a gap. A world change crossfades over 1.8 s,
+Five looping music tracks (`menu`, `pirate`, `temple`, `moon` and `volcano`) play
+from decoded buffers and loop without a gap. Four are CC0 recordings; the
+`volcano` track is generated locally with YuE2 Studio and its licence is
+unverified. A world change crossfades over 1.8 s,
 and the cup, cannon and win sounds briefly duck the music. Each world plays its
 own track and ambience.
 
@@ -393,7 +395,7 @@ rendering, physics and audio resources.
 
 Nothing is loaded from outside: the sound pack ships with the web resources, and
 there is no CDN, SoundFont or external stream. The in-app credits list every
-track and source under CC0; sources, authors, licenses and hashes are in
+track and source with its licence; sources, authors, licenses and hashes are in
 [`assets/minigolf/audio/README.md`](../assets/minigolf/audio/README.md).
 
 Reduced motion also sets the `data-reduced` flag on the app root, which disables

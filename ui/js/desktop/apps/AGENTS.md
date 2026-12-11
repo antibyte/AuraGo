@@ -1424,9 +1424,13 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   and `kit/AGENTS.md`). A missing preview falls back to the drawn placeholder.
 - Audio comes only from `ui/3d/minigolf/audio/`, generated from
   `assets/minigolf/audio/sources.json` by `scripts/build-minigolf-audio.mjs`.
-  `--check` verifies SHA-256, CC0, the budgets (SFX ≤ 2 MiB, music ≤ 6 MiB,
-  manifest ≤ 128 KB) and stray files. Never hand-edit `manifest.json`; change the
-  recipe and rebuild. `REQUIRED_GROUPS` must equal the manifest SFX groups.
+  `--check` verifies SHA-256, the licences (sound effects must come from a
+  `CC0-1.0` source; music may also come from a locally generated master marked
+  `unverified`), the budgets (SFX ≤ 2 MiB, music ≤ 6 MiB, manifest ≤ 128 KB) and
+  stray files. Never hand-edit `manifest.json`; change the
+  recipe and rebuild. `REQUIRED_GROUPS` must equal the manifest SFX groups and
+  every `AUDIO_CREDITS` entry must carry the licence of its source, which the
+  credits panel shows.
 - `pause()` suspends the context and freezes `position`. `setMusic('menu'|world)`
   and `setAmbient(world)` take the world id as is (unknown ids select the menu track or no ambience). `cup`,
   `cannon` and `win` duck the music. `effect('cannon'|'boost'|'teleport')` exists

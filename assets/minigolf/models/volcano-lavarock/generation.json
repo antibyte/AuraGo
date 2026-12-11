@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "model": "volcano-lavarock",
+  "date": "2026-12-11",
+  "tripo": {
+    "tool": "tripo_text_to_model",
+    "family": "hd",
+    "model_version": "v3.5-20261108",
+    "quad": false,
+    "face_limit": 2500,
+    "texture": true,
+    "texture_quality": "standard",
+    "pbr": false,
+    "prompt_text": "An angular lava rock, dark charcoal stone with glowing orange-red cracks across its faces. Stylized chunky toy-like game prop for a family minigolf diorama. Smooth clean surfaces, flat matte hand-painted colours, no gloss. One single closed solid object, isolated on a plain background: no ground plane, no base, no pedestal, no cast shadow, no text.",
+    "negative_prompt": "ground plane, base, pedestal, grass, floor, sand, water, cast shadow, scenery, background, text, watermark, logo, people, animals, humans, glossy, metallic, photorealistic",
+    "state": "success",
+    "task_id": "01a265d1-dec0-7de5-8de7-5518f06fa630",
+    "model_id": "01a265d3-925a-7ef0-8b70-26f567ef45f2",
+    "export": {
+      "tool": "tripo_export_model",
+      "format": "glb",
+      "task_id": "01a265d4-02de-75e6-a703-84062692bbfc",
+      "export_id": "01a265d4-80e5-7855-bd46-f7bf09b97d65",
+      "file_name": "volcano_lavarock.glb"
+    },
+    "raw_mesh_sha256": "09ae6f2761963a89b0a7de5c13d58086cf6cb7a4df2a723440e30aabafb72c26",
+    "raw_mesh_bytes": 647576,
+    "_note": "One text-to-3D task and one export per model, no silent re-runs. The raw download is the signed Tripo export; it stays outside the repository.",
+    "terms": "The model was generated on a personal Tripo Studio account. No open-source licence is granted by AuraGo for it; the Tripo Studio terms of that account apply."
+  },
+  "processing": {
+    "script": "assets/minigolf/models/build.py",
+    "roster": "assets/minigolf/models/models.json"
+  }
+}

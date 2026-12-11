@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "model": "volcano-cone",
+  "date": "2026-12-11",
+  "tripo": {
+    "tool": "tripo_text_to_model",
+    "family": "hd",
+    "model_version": "v3.5-20261108",
+    "quad": false,
+    "face_limit": 2500,
+    "texture": true,
+    "texture_quality": "standard",
+    "pbr": false,
+    "prompt_text": "A small volcano cone with a glowing crater rim, dark basalt-grey rock with a wide round base tapering up to a crater, the crater rim and inner vent glowing orange-red lava, a few glowing cracks running down the slopes. Stylized chunky toy-like game prop for a family minigolf diorama. Smooth clean surfaces, flat matte hand-painted colours, no gloss. One single closed solid object, isolated on a plain background: no ground plane, no base, no pedestal, no cast shadow, no text.",
+    "negative_prompt": "ground plane, base, pedestal, grass, floor, sand, water, cast shadow, scenery, background, text, watermark, logo, people, animals, humans, glossy, metallic, photorealistic",
+    "state": "success",
+    "task_id": "01a265ca-8f22-703f-bf5e-1c8266d34a2d",
+    "model_id": "01a265cb-de5a-7db0-8dc6-0741cdfe527f",
+    "export": {
+      "tool": "tripo_export_model",
+      "format": "glb",
+      "task_id": "01a265cc-b206-704a-930c-7fef4df6c464",
+      "export_id": "01a265cc-c379-7620-96a2-b1543f48a388",
+      "file_name": "volcano_cone.glb"
+    },
+    "raw_mesh_sha256": "a4c05da4deb2d1242500990f47170ba7b5945fa5bf37488ce6873049eba014f5",
+    "raw_mesh_bytes": 509860,
+    "_note": "One text-to-3D task and one export per model, no silent re-runs. The raw download is the signed Tripo export; it stays outside the repository.",
+    "terms": "The model was generated on a personal Tripo Studio account. No open-source licence is granted by AuraGo for it; the Tripo Studio terms of that account apply."
+  },
+  "processing": {
+    "script": "assets/minigolf/models/build.py",
+    "roster": "assets/minigolf/models/models.json"
+  }
+}

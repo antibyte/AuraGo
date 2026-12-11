@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "model": "volcano-geyser",
+  "date": "2026-12-11",
+  "tripo": {
+    "tool": "tripo_text_to_model",
+    "family": "hd",
+    "model_version": "v3.5-20261108",
+    "quad": false,
+    "face_limit": 2500,
+    "texture": true,
+    "texture_quality": "standard",
+    "pbr": false,
+    "prompt_text": "A small geyser vent: a low ring of rounded grey-brown stones around a dark round opening, with a tall stylised column of white steam rising from the hole and puffing out at the top. Stylized chunky toy-like game prop for a family minigolf diorama. Smooth clean surfaces, flat matte hand-painted colours, no gloss. One single closed solid object, isolated on a plain background: no ground plane, no base, no pedestal, no cast shadow, no text.",
+    "negative_prompt": "ground plane, base, pedestal, grass, floor, sand, water, cast shadow, scenery, background, text, watermark, logo, people, animals, humans, glossy, metallic, photorealistic",
+    "state": "success",
+    "task_id": "01a265dc-aa3d-79ea-8671-cdd6fb3ea006",
+    "model_id": "01a265de-9c6c-79e9-8f0a-ee350fccc582",
+    "export": {
+      "tool": "tripo_export_model",
+      "format": "glb",
+      "task_id": "01a265df-8bca-7b8c-959b-0ce8a77f29b8",
+      "export_id": "01a265df-a251-7402-9eb2-5ba6e10a983b",
+      "file_name": "volcano_geyser.glb"
+    },
+    "raw_mesh_sha256": "655bc4b2a10e59ffcd9068c28bb3b2d83143af285b9ba20084220686ef787456",
+    "raw_mesh_bytes": 513948,
+    "_note": "One text-to-3D task and one export per model, no silent re-runs. The raw download is the signed Tripo export; it stays outside the repository.",
+    "terms": "The model was generated on a personal Tripo Studio account. No open-source licence is granted by AuraGo for it; the Tripo Studio terms of that account apply."
+  },
+  "processing": {
+    "script": "assets/minigolf/models/build.py",
+    "roster": "assets/minigolf/models/models.json"
+  }
+}

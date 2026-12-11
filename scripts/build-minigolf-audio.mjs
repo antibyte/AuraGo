@@ -1,7 +1,7 @@
 // AuraGolf audio pack: sfx/*.ogg, music/*.ogg and manifest.json under ui/3d/minigolf/audio.
 //   node scripts/build-minigolf-audio.mjs                       verify the committed pack (read-only, no ffmpeg)
 //   node scripts/build-minigolf-audio.mjs --check               same as above
-//   node scripts/build-minigolf-audio.mjs --write --sources DIR rebuild the pack from the CC0 downloads in DIR
+//   node scripts/build-minigolf-audio.mjs --write --sources DIR rebuild the pack from the CC0 downloads and generated masters in DIR
 // assets/minigolf/audio/sources.json is the only hand-edited input; see assets/minigolf/audio/README.md.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -14,6 +14,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const recipeFile = path.join(root, 'assets/minigolf/audio/sources.json');
 const outDir = path.join(root, 'ui/3d/minigolf/audio');
 const LICENSE = 'CC0-1.0';
+// A locally generated master (YuE2 Studio) carries no verified licence; only music may use one.
+const GENERATED_LICENSE = 'unverified';
 const LIMITS = { sfx: 2 * 1024 * 1024, music: 6 * 1024 * 1024, manifest: 128 * 1024 };
 const PATH_RE = /^(sfx|music)\/[a-z0-9-]+\.ogg$/;
 const SFX_QUALITY = 4, SFX_PEAK_DB = -1, MUSIC_LUFS = -16, MUSIC_PEAK_DB = -1;
@@ -39,7 +41,9 @@ async function loadRecipe() {
     for (const entry of recipe.music) jobs.push({ ...entry, kind: 'music', path: `music/${entry.id}.ogg` });
     const seen = new Set();
     for (const job of jobs) {
-        if (!ids.has(job.source)) fail(`sources.json: ${job.path} uses unknown source "${job.source}"`);
+        const source = recipe.sources.find(candidate => candidate.id === job.source);
+        if (!source) fail(`sources.json: ${job.path} uses unknown source "${job.source}"`);
+        if (job.kind === 'sfx' && source.license !== LICENSE) fail(`sources.json: ${job.path} must come from a ${LICENSE} source`);
         if (!PATH_RE.test(job.path) || seen.has(job.path)) fail(`sources.json: invalid or duplicate output name ${job.path}`);
         seen.add(job.path);
     }
@@ -62,9 +66,14 @@ async function check() {
     if (raw.length > LIMITS.manifest) bad(`manifest is ${raw.length} bytes (limit ${LIMITS.manifest})`);
     if (manifest.version !== 1) bad('manifest version must be 1');
     if (JSON.stringify(manifest.sources) !== JSON.stringify(recipe.sources)) bad('manifest sources differ from sources.json');
+    const licenseOf = id => recipe.sources.find(source => source.id === id)?.license;
     for (const source of recipe.sources) {
-        if (!/^https:\/\//.test(source.page) || !/^https:\/\//.test(source.download)) bad(`source ${source.id}: page and download must be https URLs`);
-        if (source.license !== LICENSE || !/^[0-9a-f]{64}$/.test(source.sha256)) bad(`source ${source.id}: license must be ${LICENSE} and sha256 a hex digest`);
+        if (!/^[0-9a-f]{64}$/.test(source.sha256)) bad(`source ${source.id}: sha256 must be a hex digest`);
+        if (source.license === LICENSE) {
+            if (!/^https:\/\//.test(source.page) || !/^https:\/\//.test(source.download)) bad(`source ${source.id}: page and download must be https URLs`);
+        } else if (source.license === GENERATED_LICENSE) {
+            if (!source.origin) bad(`source ${source.id}: a generated master needs an origin`);
+        } else bad(`source ${source.id}: license must be ${LICENSE} or ${GENERATED_LICENSE}`);
     }
     const expectedSfx = {};
     for (const job of jobs.filter(job => job.kind === 'sfx')) (expectedSfx[job.group] ??= []).push(job.path);
@@ -76,7 +85,7 @@ async function check() {
     const vorbisId = Buffer.from([1, ...Buffer.from('vorbis')]);
     for (const file of files) {
         if (!PATH_RE.test(file.path)) { bad(`invalid path ${file.path}`); continue; }
-        if (file.license !== LICENSE) bad(`${file.path}: license must be ${LICENSE}`);
+        if (file.license !== licenseOf(file.source)) bad(`${file.path}: license must be ${licenseOf(file.source)}`);
         const bytes = await fs.readFile(path.join(outDir, file.path)).catch(() => null);
         if (!bytes) { bad(`${file.path}: file is missing`); continue; }
         totals[file.path.split('/')[0]] += bytes.length;
@@ -110,8 +119,9 @@ const tarCommand = () => process.platform === 'win32' ? path.join(process.env.Sy
 // or ".." members) and unpacked into a fresh directory below tmp; plain files are used where they are.
 async function materialize(source, sourcesDir, tmp) {
     const file = path.join(sourcesDir, source.file);
-    const bytes = await fs.readFile(file).catch(() => fail(`Missing ${source.file} in ${sourcesDir}; download it from ${source.download}`));
-    if (bytes.length !== source.bytes || sha256(bytes) !== source.sha256) fail(`${source.file} does not match sources.json (expected ${source.bytes} bytes, SHA-256 ${source.sha256}); download it again from ${source.download}`);
+    const hint = source.download ?? source.origin;
+    const bytes = await fs.readFile(file).catch(() => fail(`Missing ${source.file} in ${sourcesDir}; get it from ${hint}`));
+    if (bytes.length !== source.bytes || sha256(bytes) !== source.sha256) fail(`${source.file} does not match sources.json (expected ${source.bytes} bytes, SHA-256 ${source.sha256}); get it again from ${hint}`);
     if (!isArchive(source)) return sourcesDir;
     for (const name of run(tarCommand(), ['-tf', file]).split(/\r?\n/).filter(Boolean)) {
         if (/^([a-zA-Z]:|[\\/])/.test(name) || name.split(/[\\/]/).includes('..')) fail(`${source.file} contains an unsafe member: ${name}`);
@@ -189,7 +199,7 @@ async function write(sourcesDir) {
             const { peak, gain } = encode(job, input, dest, tmp);
             const bytes = await fs.readFile(dest);
             const seconds = round(Number(run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', dest]).trim()), 3);
-            manifest.files.push({ path: job.path, bytes: bytes.length, sha256: sha256(bytes), seconds, source: job.source, member: job.member, license: LICENSE });
+            manifest.files.push({ path: job.path, bytes: bytes.length, sha256: sha256(bytes), seconds, source: job.source, member: job.member, license: source.license });
             if (job.kind === 'sfx') (manifest.sfx[job.group] ??= []).push(job.path);
             else manifest.music.push({ id: job.id, file: job.path, title: job.title, author: job.author, seconds });
             console.log(`${job.path.padEnd(34)} ${String(bytes.length).padStart(8)} B ${seconds.toFixed(3).padStart(8)} s  peak ${peak.toFixed(2)} dB, gain ${gain.toFixed(2)} dB`);

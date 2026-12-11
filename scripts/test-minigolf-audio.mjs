@@ -22,10 +22,17 @@ const { REVERB_PRESETS, createImpulse, mulberry32 } = await load('minigolf-audio
 assert.equal(AUDIO_MANIFEST_PATH, '/3d/minigolf/audio/manifest.json');
 assert.deepEqual([...REQUIRED_GROUPS].sort(), Object.keys(manifest.sfx).sort(), 'REQUIRED_GROUPS are exactly the manifest groups');
 for (const group of REQUIRED_GROUPS) assert.ok(manifest.sfx[group].length > 0, `${group} has samples`);
-assert.deepEqual(manifest.music.map(track => track.id), ['menu', 'pirate', 'temple', 'moon']);
+assert.deepEqual(manifest.music.map(track => track.id), ['menu', 'pirate', 'temple', 'moon', 'volcano']);
 assert.deepEqual(new Set(AUDIO_CREDITS.map(credit => credit.author)), new Set(manifest.sources.map(source => source.author)));
 for (const source of manifest.sources) {
-  assert.ok(AUDIO_CREDITS.some(credit => credit.author === source.author && credit.title.includes(source.title)), `${source.id} is credited`);
+  const credit = AUDIO_CREDITS.find(item => item.author === source.author && item.title.includes(source.title));
+  assert.ok(credit, `${source.id} is credited`);
+  assert.equal(credit.license, source.license, `${source.id} shows its licence`);
+}
+assert.ok(AUDIO_CREDITS.filter(credit => credit.license !== 'CC0-1.0').every(credit => credit.author.startsWith('YuE2 Studio')), 'only locally generated music is not CC0');
+for (const file of manifest.files) {
+  assert.equal(file.license, manifest.sources.find(source => source.id === file.source).license, `${file.path} carries the licence of its source`);
+  if (file.path.startsWith('sfx/')) assert.equal(file.license, 'CC0-1.0', `${file.path} is CC0`);
 }
 for (const file of ['minigolf-audio.js', 'minigolf-audio-engine.js', 'minigolf-audio-music.js', 'minigolf-audio-synth.js']) {
   assert.doesNotMatch(fs.readFileSync(path.join(appsDir, file), 'utf8'), /synth-?studio/i, `${file} does not depend on Synth Studio`);
@@ -123,7 +130,7 @@ function make(seed = 1) {
 const impulseContext = new FakeContext();
 const energy = (data, from, to) => { let sum = 0; for (let i = from; i < to; i++) sum += data[i] * data[i]; return sum; };
 const impulses = {};
-for (const id of ['menu', 'pirate', 'temple', 'moon']) {
+for (const id of ['menu', 'pirate', 'temple', 'moon', 'volcano']) {
   const first = createImpulse(impulseContext, id);
   const second = createImpulse(impulseContext, id);
   impulses[id] = first;
@@ -461,6 +468,25 @@ const cutOff = rapidMusic()[1];
 assert.ok(cutOff.stops.at(-1) <= rapidContext.currentTime + 0.05 + 1e-9, 'a track already fading is cut off quickly');
 assert.deepEqual(down(cutOff, 'gain').gain.last('target'), ['target', 0, 11, 0.01]);
 rapid.audio.dispose();
+
+// The volcano world: generated music track, ambience and its own win jingle
+const ember = make(9);
+assert.equal(await ember.audio.unlock(), true);
+const emberContext = FakeContext.instances.at(-1);
+const emberMusic = () => emberContext.sources.filter(source => source.loop && pathOf(source).startsWith('music/'));
+await until(() => emberMusic().length === 1, 'ember menu music');
+ember.audio.setMusic('volcano');
+await until(() => emberMusic().length === 2, 'volcano music');
+assert.equal(emberMusic()[1].buffer.path, 'music/volcano.ogg');
+assert.deepEqual(ember.tracks.at(-1), { id: 'volcano', title: 'Ember Caldera', author: 'YuE2 Studio (local generation)' });
+assert.equal(ember.audio.setAmbient('volcano'), 'volcano');
+await until(() => ember.audio.getState().samples.loaded + ember.audio.getState().samples.failed === sampleCount, 'volcano samples');
+assert.deepEqual(ember.audio.getState().samples, { loaded: sampleCount, failed: 0 });
+emberContext.currentTime += 1;
+assert.equal(ember.audio.effect('win'), true);
+assert.equal(emberContext.sources.filter(source => !source.loop && pathOf(source).startsWith('sfx/')).at(-1).buffer.path, 'sfx/win-volcano-1.ogg');
+assert.equal(ember.errors.length, 0);
+ember.audio.dispose();
 
 // Disposal
 audio.dispose();

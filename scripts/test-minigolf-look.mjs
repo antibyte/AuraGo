@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as THREE from 'three';
 import { LOOKS, LOOK_IDS, TIERS, lookOf, placementMatrix, tierConfig } from '../ui/js/desktop/apps/minigolf-looks.js';
+import { createFx } from '../ui/js/desktop/apps/minigolf-fx.js';
+import { createWater } from '../ui/js/desktop/apps/minigolf-water.js';
 import { createIntro, introDuration, overviewFor, pathLength } from '../ui/js/desktop/apps/minigolf-camera.js';
 import { MASCOTS, MASCOT_GAP, petDecorCandidates } from '../ui/js/desktop/apps/minigolf-pet-decor.js';
 import { normalizeIsland, shoreClearance } from '../ui/js/desktop/apps/minigolf-sealife-paths.js';
@@ -11,13 +13,13 @@ import { createSceneWeather, flagFly, windFlags } from '../ui/js/desktop/apps/mi
 const close = (actual, expected, message, eps = 1e-6) => expected.forEach((value, i) => assert.ok(Math.abs(actual[i] - value) <= eps, `${message}[${i}]: ${actual[i]} != ${value}`));
 
 // Every look carries the data the renderer reads.
-assert.deepEqual(LOOK_IDS, ['pirate', 'temple', 'moon']);
+assert.deepEqual(LOOK_IDS, ['pirate', 'temple', 'moon', 'volcano']);
 for (const id of LOOK_IDS) {
     const look = LOOKS[id];
     for (const key of ['exposure', 'background', 'sky', 'sun', 'environment', 'bloom', 'water', 'fx']) assert.ok(look[key] !== undefined, `${id}.${key}`);
     assert.equal(look.sun.direction.length, 3, `${id} sun direction`);
     assert.ok(look.fx.confetti.length >= 4, `${id} confetti colours`);
-    assert.ok(['lagoon', 'jungle', 'void'].includes(look.water.mode), `${id} water mode`);
+    assert.ok(['lagoon', 'jungle', 'void', 'lava'].includes(look.water.mode), `${id} water mode`);
 }
 function validateGrades() {
     for (const id of LOOK_IDS) {
@@ -39,17 +41,17 @@ const poleLength = Math.hypot(...LOOKS.moon.sky.bandPole);
 assert.ok(poleLength > 0.9 && poleLength < 1.1, 'moon galactic pole is a direction');
 assert.ok(Math.hypot(...LOOKS.moon.sky.galaxyCore) > 0.9, 'moon galactic core is a direction');
 assert.ok(LOOKS.moon.sky.meteors >= 2, 'moon shooting stars');
-for (const id of ['pirate', 'temple']) {
+for (const id of LOOK_IDS.filter(id => id !== 'moon')) {
     assert.ok(!LOOKS[id].sky.galaxy, `${id} has no galactic band`);
     assert.ok(!LOOKS[id].sky.meteors, `${id} has no shooting stars`);
 }
 
-// The world id of a manifest v2 course is its look; anything else, the P1/P2 world ids included, falls back to pirate.
+// The world id of a manifest v2 course is its look; any other world fails loudly instead of falling back to pirate.
 for (const id of LOOK_IDS) assert.equal(lookOf({ world: id }), id, `${id} is its own look`);
-assert.equal(lookOf({ world: 'coast' }), 'pirate', 'a legacy world id is no longer mapped');
-assert.equal(lookOf({ world: 'garden', look: 'moon' }), 'pirate', 'a look field is not read');
-assert.equal(lookOf({}), 'pirate');
-assert.equal(lookOf(null), 'pirate');
+assert.throws(() => lookOf({ id: 'coast-01', world: 'coast' }), /coast-01.*coast/, 'a legacy world id is not mapped');
+assert.throws(() => lookOf({ world: 'garden', look: 'moon' }), /garden/, 'a look field is not read');
+assert.throws(() => lookOf({}), /unknown/);
+assert.throws(() => lookOf(null), /unknown/);
 
 // Quality tiers.
 assert.deepEqual(['low', 'medium', 'high'].map(tier => TIERS[tier].particles), [60, 160, 320]);
@@ -227,10 +229,10 @@ close(look, target, 'ends on the overview target');
 // ---- Weather and time of day (Pirate Bay, Jungle Temple) ----
 // Pure data and maths: the same seed and hole give every player the same sky, wetness and puddles.
 {
-    assert.deepEqual(WEATHER_WORLDS, ['pirate', 'temple']);
+    assert.deepEqual(WEATHER_WORLDS, ['pirate', 'temple', 'volcano']);
     assert.deepEqual(WEATHER_KINDS, ['clear', 'cloudy', 'rain', 'storm']);
     assert.equal(MAX_PUDDLES, 24);
-    assert.equal(isWeatherWorld('pirate') && isWeatherWorld('temple'), true);
+    assert.equal(isWeatherWorld('pirate') && isWeatherWorld('temple') && isWeatherWorld('volcano'), true);
     assert.equal(isWeatherWorld('moon') || isWeatherWorld('garden') || isWeatherWorld(undefined), false);
     assert.equal(normalizeSeed(123456789), 123456789);
     assert.equal(normalizeSeed(-1), 4294967295, 'seeds wrap to unsigned 32 bit');
@@ -241,7 +243,7 @@ close(look, target, 'ends on the overview target');
     assert.notEqual(normalizeSeed('abc'), normalizeSeed('abd'));
     for (let i = 0; i < 50; i++) { const seed = randomSeed(); assert.ok(Number.isInteger(seed) && seed >= 0 && seed <= 4294967295, `random seed ${seed}`); }
     // The ordinal counts the weather holes before a hole, whatever the round mode.
-    const list = [{ id: 'a', world: 'pirate' }, { id: 'b', world: 'moon' }, { id: 'c', world: 'temple' }, { id: 'd', world: 'pirate' }];
+    const list = [{ id: 'a', world: 'pirate' }, { id: 'b', world: 'moon' }, { id: 'c', world: 'temple' }, { id: 'd', world: 'volcano' }];
     assert.deepEqual([0, 1, 2, 3, 4].map(index => weatherOrdinal(list.map(course => course.id), list, index)), [0, 1, 1, 2, 3], 'weather holes before the index');
     assert.equal(weatherOrdinal(['a'], list), 1, 'the default index is the whole round');
     assert.equal(weatherOrdinal(['a', 'b'], list), 1, 'the default index is the whole round');
@@ -325,6 +327,19 @@ close(look, target, 'ends on the overview target');
     assert.deepEqual(puddleLayout(lane, { ...storm, puddles: 3 }).count, 3, 'a mild shower asks for fewer than the lane could take');
     assert.deepEqual(puddleLayout(lane, null), { specs: [], count: 0 });
     assert.deepEqual(puddleLayout({ id: 'x' }, storm), { specs: [], count: 0 });
+    // A volcano hole gets the same sky, but ash never wets the lane and never leaves puddles.
+    for (let s = 1; s <= 200; s++) {
+        const dry = weatherCondition(s * 7919, s % 12), ash = weatherCondition(s * 7919, s % 12, 'volcano');
+        assert.equal(ash.ash, true);
+        assert.equal(ash.wetness, 0, 'ash keeps the lane dry');
+        assert.equal(ash.puddles, 0, 'ash leaves no puddles');
+        assert.equal(ash.kind, dry.kind);
+        assert.equal(ash.hour, dry.hour);
+        assert.equal(ash.intensity, dry.intensity);
+        assert.deepEqual(puddleSpecs(lane, ash), [], 'no puddle candidates on a volcano hole');
+    }
+    assert.equal(weatherCondition(seed, 0).ash, false);
+    assert.equal(weatherCondition(seed, 0, 'moon').ash, false);
     for (const spec of specs.slice(0, layout.count)) assert.ok(spec.r >= 0.28, 'the kept candidates are the first ones');
 
     // The derived look keeps the shape of LOOKS, never adds star points and hands the light over without a jump.
@@ -359,6 +374,14 @@ close(look, target, 'ends on the overview target');
             }
         }
     }
+    // Lava glows by itself: the derived sea keeps most of its brightness at night.
+    {
+        const night = weatherLook(LOOKS.volcano, { ...weatherCondition(seed, 0), kind: 'clear', hour: 0, phase: 'night', overcast: 0, wetness: 0 });
+        const noon = weatherLook(LOOKS.volcano, { ...weatherCondition(seed, 0), kind: 'clear', hour: 12, phase: 'day', overcast: 0, wetness: 0 });
+        const red = look => look.water.shallow >> 16 & 255;
+        assert.equal(red(noon), red(LOOKS.volcano), 'noon keeps the lava colour');
+        assert.ok(red(night) >= 0.85 * red(noon), `lava stays bright at night (${red(night)} of ${red(noon)})`);
+    }
     // The sun fades out and the moon fades in around sun height -0.20: both are dark at the hand-over.
     const handover = 18 + 24 * Math.asin(0.2) / (Math.PI * 2);
     for (const offset of [-0.05, 0, 0.05]) {
@@ -378,6 +401,9 @@ close(look, target, 'ends on the overview target');
     const rain = { ...weatherCondition(seed, 1), kind: 'rain', hour: 14.5 };
     assert.equal(weatherLine(rain, 4, echo), 'weather_rain · 14:30 · weather_puddles');
     assert.equal(weatherLine({ ...rain, kind: 'storm' }, 0, echo), 'weather_storm · 14:30');
+    assert.equal(weatherLine({ ...rain, ash: true }, 0, echo), 'weather_ash · 14:30', 'ash replaces rain on a volcano hole');
+    assert.equal(weatherLine({ ...rain, kind: 'storm', ash: true }, 0, echo), 'weather_ash_storm · 14:30');
+    assert.equal(weatherLine({ ...rain, kind: 'cloudy', ash: true }, 0, echo), 'weather_cloudy · 14:30', 'a dry sky keeps its name');
     assert.equal(weatherLine(null, 3, echo), '');
 
     // The wind in the flags: the cloth turns downwind at a limited rate, at once under reduced motion.
@@ -447,6 +473,40 @@ close(look, target, 'ends on the overview target');
         weather.dispose();
         assert.equal(scene.children.length, 0, 'dispose removes the rain and the puddles');
     }
+}
+
+// ---- Liquids: the open sea per mode and the splash it throws ----
+{
+    const state = { golfTime: { value: 0 }, golfMotion: { value: 1 } };
+    const waterOf = look => createWater(look, tierConfig('medium'), state, 60, null);
+    const open = look => waterOf(look).group.getObjectByName('water-open');
+    assert.ok(open(LOOKS.pirate) && open(LOOKS.volcano), 'lagoon and lava draw the open sea');
+    assert.equal(open(LOOKS.volcano).material.uniforms.uLava.value, 1, 'the lava look switches the crust on');
+    assert.equal(open(LOOKS.pirate).material.uniforms.uLava.value, 0);
+    assert.equal(waterOf(LOOKS.moon).group.children.length, 0, 'the void look has no water');
+    const lava = waterOf(LOOKS.volcano);
+    lava.setLook({ ...LOOKS.volcano, water: { ...LOOKS.volcano.water, mode: 'lagoon' } });
+    assert.equal(lava.group.getObjectByName('water-open').material.uniforms.uLava.value, 0, 'setLook follows the mode');
+    for (const look of [LOOKS.pirate, LOOKS.volcano]) waterOf(look).dispose();
+
+    // The splash of a liquid follows its mode; the void look puffs dust.
+    const scene = new THREE.Scene();
+    const ctx = { ball: new THREE.Vector3(0, 0, 0), moving: false, speed: 0, surface: 'grass', color: 0xffffff, waterLevel: -1.15, groundY: 0, island: { center: [0, 0], half: [10, 10] } };
+    const particles = (look, type) => {
+        const fx = createFx(scene, look);
+        fx.update(0.3, ctx);
+        const ambient = fx.stats().particles;
+        if (type) fx.burst(type, [1, -1.1, 2], 1);
+        const total = fx.stats().particles;
+        fx.dispose();
+        return { ambient, splash: total - ambient };
+    };
+    const lavaFx = particles(LOOKS.volcano, 'water');
+    assert.ok(lavaFx.ambient > 0, 'embers rise on the volcano');
+    assert.ok(lavaFx.splash >= 26, `lava throws glowing blobs (${lavaFx.splash})`);
+    assert.ok(particles(LOOKS.pirate, 'water').splash >= 26, 'the lagoon keeps its splash');
+    assert.ok(particles(LOOKS.moon, 'water').splash >= 26, 'the void look puffs dust');
+    assert.equal(scene.children.length, 0, 'dispose removes every effect node');
 }
 
 console.log('AuraGolf look tests: ok');

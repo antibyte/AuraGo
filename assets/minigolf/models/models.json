@@ -72,6 +72,86 @@
       "kind": "matte",
       "ao": 0.7,
       "yaw": 0
+    },
+    {
+      "id": "volcano-cone",
+      "look": "volcano",
+      "prop": "cone",
+      "raw": "volcano_cone.glb",
+      "triangles": 2500,
+      "kind": "matte",
+      "ao": 0.7,
+      "yaw": 0
+    },
+    {
+      "id": "volcano-basalt",
+      "look": "volcano",
+      "prop": "basalt",
+      "raw": "volcano_basalt.glb",
+      "triangles": 2500,
+      "kind": "matte",
+      "ao": 0.7,
+      "yaw": 0
+    },
+    {
+      "id": "volcano-lavarock",
+      "look": "volcano",
+      "prop": "lavarock",
+      "raw": "volcano_lavarock.glb",
+      "triangles": 2500,
+      "kind": "matte",
+      "ao": 0.7,
+      "yaw": 0
+    },
+    {
+      "id": "volcano-obsidian",
+      "look": "volcano",
+      "prop": "obsidian",
+      "raw": "volcano_obsidian.glb",
+      "triangles": 2500,
+      "kind": "matte",
+      "ao": 0.7,
+      "yaw": 0
+    },
+    {
+      "id": "volcano-geyser",
+      "look": "volcano",
+      "prop": "geyser",
+      "raw": "volcano_geyser.glb",
+      "triangles": 2500,
+      "kind": "matte",
+      "ao": 0.7,
+      "yaw": 0
+    },
+    {
+      "id": "volcano-brazier",
+      "look": "volcano",
+      "prop": "brazier",
+      "raw": "volcano_brazier.glb",
+      "triangles": 2500,
+      "kind": "matte",
+      "ao": 0.7,
+      "yaw": 0
+    },
+    {
+      "id": "volcano-ashbush",
+      "look": "volcano",
+      "prop": "ashbush",
+      "raw": "volcano_ashbush.glb",
+      "triangles": 2500,
+      "kind": "matte",
+      "ao": 0.7,
+      "yaw": 0
+    },
+    {
+      "id": "volcano-pumice",
+      "look": "volcano",
+      "prop": "pumice",
+      "raw": "volcano_pumice.glb",
+      "triangles": 2500,
+      "kind": "matte",
+      "ao": 0.6,
+      "yaw": 0
     }
   ]
 }

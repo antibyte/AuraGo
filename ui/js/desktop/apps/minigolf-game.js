@@ -190,7 +190,7 @@ export function mountGame(host, context = {}) {
     // Weather and time of day of the current hole; null when the simulation is off or the world has none.
     function holeWeather() {
         if (!settings.weather || !round || !course || !isWeatherWorld(course.world)) return null;
-        return weatherCondition(round.seed, weatherOrdinal(round.courseIds, manifest.courses, round.holeIndex));
+        return weatherCondition(round.seed, weatherOrdinal(round.courseIds, manifest.courses, round.holeIndex), course.world);
     }
     function weatherText() { return condition ? weatherLine(condition, puddleCount, tr) : ''; }
     // Pushes the hole's weather into the physics, the scene, the map and the HUD; also runs when the setting changes.

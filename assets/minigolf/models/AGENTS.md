@@ -9,7 +9,7 @@ provenance. The humans' guide is [`README.md`](README.md).
 - Authoring: this directory. `models.json` is the roster (kit prop, triangle budget, material, AO
   weight, rotation); `build.py` imports the raw Tripo model, fits it to the kit prop, bakes it and
   exports the GLB. Each model has `<id>/generation.json`.
-- Runtime payload: `ui/3d/minigolf/models-v1/` (seven GLBs, `manifest.json`, `NOTICE.txt`). Its contract
+- Runtime payload: `ui/3d/minigolf/models-v1/` (fifteen GLBs, `manifest.json`, `NOTICE.txt`). Its contract
   is [`ui/3d/minigolf/models-v1/AGENTS.md`](../../../ui/3d/minigolf/models-v1/AGENTS.md).
   The GLBs and the manifest are written only by `build.py`; the notice is maintained by hand.
 - Runtime owner: `ui/js/desktop/apps/minigolf-models.js`. Do not change the runtime from this directory.
@@ -28,7 +28,7 @@ provenance. The humans' guide is [`README.md`](README.md).
 - The footprint radius never exceeds the kit radius and the height stays within 1.5 times the kit
   height, so the placement rules of the courses (corridors, floor gap) stay valid.
 - Budgets (checked by `scripts/test-minigolf-models.mjs`): a model stays within 10 % above its
-  triangle budget; the whole pack is at most 3 MiB. The manifest must match the files (bytes,
+  triangle budget; the whole pack is at most 4 MiB. The manifest must match the files (bytes,
   SHA-256, triangle count).
 - Every model has a `generation.json` with its Tripo provenance (prompt, options, task and model
   IDs) and the raw SHA-256. `build.py` refuses a raw file whose SHA-256 differs.

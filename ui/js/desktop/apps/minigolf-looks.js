@@ -5,11 +5,14 @@ const deepFreeze = value => {
     return value;
 };
 
-export const LOOK_IDS = Object.freeze(['pirate', 'temple', 'moon']);
+export const LOOK_IDS = Object.freeze(['pirate', 'temple', 'moon', 'volcano']);
 
-// The world id of a manifest v2 course is its look.
+// The world id of a manifest v2 course is its look. A course of an unknown world is a broken
+// manifest entry: throw, so the hole fails visibly instead of being drawn in the wrong world.
 export function lookOf(course) {
-    return LOOK_IDS.includes(course?.world) ? course.world : 'pirate';
+    const world = course?.world;
+    if (!LOOK_IDS.includes(world)) throw new Error(`AuraGolf course ${course?.id ?? '(unknown)'} has no look for world "${world ?? ''}".`);
+    return world;
 }
 
 export const LOOKS = deepFreeze({
@@ -51,6 +54,20 @@ export const LOOKS = deepFreeze({
         grade: { contrast: 1.02, saturation: 1.05, vignette: .10 },
         water: { mode: 'void', level: -1.15 },
         fx: { grass: 0x9a98b0, sand: 0xb7b4c8, wood: 0xffd27a, stone: 0xc0bcd6, wall: 'sparks', splash: 0xc9c6dd, ambient: 'dust', ambientColor: 0xb8c4ff, gold: 0x38f2ff, confetti: [0x38f2ff, 0xff4fd8, 0xff8a3d, 0xe8ecf2, 0x7fb4ff] }
+    },
+    // Basalt island under an ash sky; the lava sea glows by itself and lights the far side of the lane.
+    volcano: {
+        exposure: 1.05,
+        background: 0x2b1512,
+        sky: { zenith: 0x1b1016, horizon: 0x7a2f18, below: 0x2a0d08, sun: 0xffb46a, clouds: .4, cloudColor: 0x4b3a38, haze: .5, silhouette: .85, silhouetteColor: 0x150b0a, stars: 0, earth: false },
+        fog: { color: 0x4f261a, density: .012 },
+        sun: { color: 0xffc48a, intensity: 2.0, direction: [-.52, .64, .56] },
+        rim: { color: 0xff6a2a, intensity: .6, direction: [.62, .3, -.72] },
+        environment: .6,
+        bloom: { strength: .36, radius: .55, threshold: .8 },
+        grade: { contrast: 1.05, saturation: 1.06, vignette: .14 },
+        water: { mode: 'lava', shallow: 0xff7a1c, deep: 0x7a1206, foam: 0xffe08a, level: -1.15 },
+        fx: { grass: 0x6b625c, sand: 0x8a7868, wood: 0x8a5a3a, stone: 0x8f8a86, wall: 'dust', splash: 0xff8a2a, ambient: 'embers', ambientColor: 0xffb347, gold: 0xffc94a, confetti: [0xff6a2a, 0xffc94a, 0xffe9a8, 0x8a2a12, 0x4a3a34] }
     }
 });
 

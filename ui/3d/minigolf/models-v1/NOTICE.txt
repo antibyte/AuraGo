@@ -21,6 +21,14 @@ Models
 - temple-rock.glb replaces prop-temple-rock
 - temple-pebble.glb replaces prop-temple-pebble
 - temple-islet.glb replaces prop-temple-islet
+- volcano-cone.glb replaces prop-volcano-cone
+- volcano-basalt.glb replaces prop-volcano-basalt
+- volcano-lavarock.glb replaces prop-volcano-lavarock
+- volcano-obsidian.glb replaces prop-volcano-obsidian
+- volcano-geyser.glb replaces prop-volcano-geyser
+- volcano-brazier.glb replaces prop-volcano-brazier
+- volcano-ashbush.glb replaces prop-volcano-ashbush
+- volcano-pumice.glb replaces prop-volcano-pumice
 
 Terms
 

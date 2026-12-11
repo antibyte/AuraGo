@@ -11,7 +11,8 @@
     { "id": "oga-happy-clappy", "title": "Happy Clappy Loop", "author": "OwlishMedia", "page": "https://opengameart.org/content/happy-clappy-loop", "download": "https://opengameart.org/sites/default/files/HappyClappyLoop.wav", "file": "HappyClappyLoop.wav", "bytes": 6162894, "sha256": "1ca66b4e4d41e14a4ccfcc3b758e061cf283b9d5e332c4ea8e00f94f4deb6554", "license": "CC0-1.0", "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/" },
     { "id": "oga-pirate-adventure", "title": "Pirate Adventure", "author": "Eldritch Grim", "page": "https://opengameart.org/content/pirate-adventure", "download": "https://opengameart.org/sites/default/files/pirate_adventure.wav", "file": "pirate_adventure.wav", "bytes": 10935228, "sha256": "54c3bff9b139054685cd3ecb62c2da8815496df5cc8df7c8888d97891dcb5640", "license": "CC0-1.0", "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/" },
     { "id": "oga-hidden-temple", "title": "Hidden Temple", "author": "Eldritch Grim", "page": "https://opengameart.org/content/hidden-temple", "download": "https://opengameart.org/sites/default/files/hidden_temple_0.wav", "file": "hidden_temple_0.wav", "bytes": 11910076, "sha256": "6feaea11112a772b1a4825033fd65f157309ec5216f9a2c074b1efb53954be12", "license": "CC0-1.0", "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/" },
-    { "id": "oga-galactic-temple", "title": "Galactic Temple", "author": "yd", "page": "https://opengameart.org/content/galactic-temple", "download": "https://opengameart.org/sites/default/files/GalacticTemple.zip", "file": "GalacticTemple.zip", "bytes": 1083496, "sha256": "4713ef3fb215e51fb2bdc2a6ca8e1f399461108fc2efad63874c4df4dba91c8d", "license": "CC0-1.0", "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/" }
+    { "id": "oga-galactic-temple", "title": "Galactic Temple", "author": "yd", "page": "https://opengameart.org/content/galactic-temple", "download": "https://opengameart.org/sites/default/files/GalacticTemple.zip", "file": "GalacticTemple.zip", "bytes": 1083496, "sha256": "4713ef3fb215e51fb2bdc2a6ca8e1f399461108fc2efad63874c4df4dba91c8d", "license": "CC0-1.0", "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/" },
+    { "id": "yue2-volcano", "title": "Ember Caldera", "author": "YuE2 Studio (local generation)", "origin": "YuE2 Studio (local generation)", "file": "volcano.flac", "bytes": 15137377, "sha256": "f4ba144d7fd5925f683a15b054177769acb617e0d4d56dcfe79143c2d89f7375", "license": "unverified" }
   ],
   "sfx": [
     { "group": "strike", "source": "kenney-impact", "members": ["Audio/impactGeneric_light_000.ogg", "Audio/impactGeneric_light_001.ogg", "Audio/impactGeneric_light_002.ogg"] },
@@ -35,12 +36,14 @@
     { "group": "roll.hard", "source": "oga-bowling-roll", "members": ["qubodup-bowling-roll/qubodup-bowling_roll-nofadeout.ogg"], "start": 0.3, "end": 3.7, "crossfade": 0.3, "trimSilence": false },
     { "group": "win.pirate", "source": "kenney-jingles", "members": ["Audio/Steel jingles/jingles_STEEL07.ogg"] },
     { "group": "win.temple", "source": "kenney-jingles", "members": ["Audio/Pizzicato jingles/jingles_PIZZI07.ogg"] },
-    { "group": "win.moon", "source": "kenney-jingles", "members": ["Audio/8-Bit jingles/jingles_NES00.ogg"] }
+    { "group": "win.moon", "source": "kenney-jingles", "members": ["Audio/8-Bit jingles/jingles_NES00.ogg"] },
+    { "group": "win.volcano", "source": "kenney-jingles", "members": ["Audio/Hit jingles/jingles_HIT15.ogg"] }
   ],
   "music": [
     { "id": "menu", "source": "oga-happy-clappy", "member": "HappyClappyLoop.wav", "crossfade": 0, "quality": 3, "title": "Happy Clappy Loop", "author": "OwlishMedia" },
     { "id": "pirate", "source": "oga-pirate-adventure", "member": "pirate_adventure.wav", "start": 0, "end": 51.5, "crossfade": 2.5, "quality": 2, "title": "Pirate Adventure", "author": "Eldritch Grim" },
     { "id": "temple", "source": "oga-hidden-temple", "member": "hidden_temple_0.wav", "start": 0, "end": 63.5, "crossfade": 2.5, "quality": 2, "title": "Hidden Temple", "author": "Eldritch Grim" },
-    { "id": "moon", "source": "oga-galactic-temple", "member": "GalacticTemple.ogg", "start": 28, "end": 128, "crossfade": 4, "quality": 1, "title": "Galactic Temple", "author": "yd" }
+    { "id": "moon", "source": "oga-galactic-temple", "member": "GalacticTemple.ogg", "start": 28, "end": 128, "crossfade": 4, "quality": 1, "title": "Galactic Temple", "author": "yd" },
+    { "id": "volcano", "source": "yue2-volcano", "member": "volcano.flac", "start": 0, "end": 90.8, "crossfade": 3.5, "quality": 1, "title": "Ember Caldera", "author": "YuE2 Studio (local generation)" }
   ]
 }

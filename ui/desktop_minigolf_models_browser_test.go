@@ -15,9 +15,9 @@ import (
 )
 
 // TestDesktopMinigolfModelsBrowser drives the live course renderer through the optional model pack
-// (ui/3d/minigolf/models-v1): the pack loads beside the kits, Pirate Bay and the Jungle Temple draw
-// the replaced props, the moon keeps its kit props, every model is fetched once, and a course still
-// plays with its kit props when the pack is missing.
+// (ui/3d/minigolf/models-v1): the pack loads beside the kits, Pirate Bay, the Jungle Temple and
+// Ember Caldera draw the replaced props, the moon keeps its kit props, every model is fetched once,
+// and a course still plays with its kit props when the pack is missing.
 func TestDesktopMinigolfModelsBrowser(t *testing.T) {
 	requirePrecisionBrowserSmoke(t)
 	packData, err := os.ReadFile("3d/minigolf/models-v1/manifest.json")
@@ -35,6 +35,30 @@ func TestDesktopMinigolfModelsBrowser(t *testing.T) {
 	}
 	if len(pack.Models) == 0 {
 		t.Fatal("the model pack has no models")
+	}
+	courseData, err := os.ReadFile("3d/minigolf/manifest.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var courseManifest struct {
+		Courses []struct {
+			ID    string `json:"id"`
+			World string `json:"world"`
+		} `json:"courses"`
+	}
+	if err := json.Unmarshal(courseData, &courseManifest); err != nil {
+		t.Fatal(err)
+	}
+	// The hole grid follows the manifest, so new worlds need no test change here.
+	holeCount := len(courseManifest.Courses)
+	firstCourseOf := func(world string) string {
+		for _, course := range courseManifest.Courses {
+			if course.World == world {
+				return course.ID
+			}
+		}
+		t.Fatalf("the manifest has no course of the world %s", world)
+		return ""
 	}
 	mux := http.NewServeMux()
 	mux.Handle("/", http.FileServer(http.FS(Content)))
@@ -82,7 +106,7 @@ func TestDesktopMinigolfModelsBrowser(t *testing.T) {
 		}
 		page.MustWait(`()=>{const s=golfFixture.inspect();return s.panel==='menu'&&s.menuStep==='home'}`)
 		page.MustElement(`[data-round="practice"]`).MustClick()
-		page.MustWait(`()=>golfFixture.inspect().menuStep==='holes'&&document.querySelectorAll('[data-hole-id]').length===18`)
+		page.MustWait(fmt.Sprintf(`()=>golfFixture.inspect().menuStep==='holes'&&document.querySelectorAll('[data-hole-id]').length===%d`, holeCount))
 		page.MustElement(`[data-hole-id="` + id + `"]`).MustClick()
 		page.MustWait(`()=>golfFixture.inspect().menuStep==='players'`)
 		page.MustElement(`[data-action="start"]`).MustClick()
@@ -100,13 +124,15 @@ func TestDesktopMinigolfModelsBrowser(t *testing.T) {
 	}
 
 	/* ---- with the pack: every model of a look replaces its kit prop --------------------------------- */
-	pirate, temple := 0, 0
+	pirate, temple, volcano := 0, 0, 0
 	for _, model := range pack.Models {
 		switch model.Look {
 		case "pirate":
 			pirate++
 		case "temple":
 			temple++
+		case "volcano":
+			volcano++
 		}
 	}
 	load("pirate-04", "pirate", pirate)
@@ -114,7 +140,9 @@ func TestDesktopMinigolfModelsBrowser(t *testing.T) {
 	// temple-10 is the only course with the rock islet, so all four temple models show up here.
 	load("temple-10", "temple", pirate+temple)
 	shot("temple")
-	load("moon-18", "moon", pirate+temple)
+	load(firstCourseOf("volcano"), "volcano", pirate+temple+volcano)
+	shot("volcano")
+	load("moon-18", "moon", pirate+temple+volcano)
 	shot("moon")
 
 	// How often the page fetched each file of the pack: the manifest once, every model of a loaded look once, no model of the moon.
@@ -128,7 +156,7 @@ func TestDesktopMinigolfModelsBrowser(t *testing.T) {
 	}
 	for _, model := range pack.Models {
 		want := 0
-		if model.Look == "pirate" || model.Look == "temple" {
+		if model.Look == "pirate" || model.Look == "temple" || model.Look == "volcano" {
 			want = 1
 		}
 		if got := count["/3d/minigolf/models-v1/"+model.Model]; got != want {

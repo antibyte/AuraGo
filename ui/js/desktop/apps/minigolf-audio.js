@@ -1,24 +1,25 @@
 import { AUDIO_PATH_RE, clamp, createEngine } from './minigolf-audio-engine.js';
 import { createMusic } from './minigolf-audio-music.js';
-import { REVERB_PRESETS, createAmbience, createImpulse, playCue, playUi } from './minigolf-audio-synth.js';
+import { AMBIENCE_WORLDS, REVERB_PRESETS, createAmbience, createImpulse, playCue, playUi } from './minigolf-audio-synth.js';
 
 export const AUDIO_MANIFEST_PATH = '/3d/minigolf/audio/manifest.json';
 export const REQUIRED_GROUPS = [
   'strike', 'impact.wood.light', 'impact.wood.medium', 'impact.wood.heavy', 'impact.stone',
   'impact.metal.light', 'impact.metal.medium', 'impact.metal.heavy', 'impact.soft.light', 'impact.soft.heavy',
   'cup.rim', 'cup.rattle', 'splash', 'cannon', 'cannon.boom', 'boost', 'teleport',
-  'roll.soft', 'roll.hard', 'win.pirate', 'win.temple', 'win.moon'
+  'roll.soft', 'roll.hard', 'win.pirate', 'win.temple', 'win.moon', 'win.volcano'
 ];
 export const AUDIO_CREDITS = [
-  { title: 'Happy Clappy Loop', author: 'OwlishMedia' },
-  { title: 'Pirate Adventure', author: 'Eldritch Grim' },
-  { title: 'Hidden Temple', author: 'Eldritch Grim' },
-  { title: 'Galactic Temple', author: 'yd' },
-  { title: 'Impact Sounds · Sci-Fi Sounds · Music Jingles', author: 'Kenney' },
-  { title: 'Bowling Ball Rolling', author: 'qubodup' },
-  { title: '30 CC0 SFX Loops', author: 'rubberduck' },
-  { title: '6 Short Water Splashes', author: 'ezwa (cut by qubodup)' },
-  { title: 'Cannon Fire', author: 'Thimras' }
+  { title: 'Happy Clappy Loop', author: 'OwlishMedia', license: 'CC0-1.0' },
+  { title: 'Pirate Adventure', author: 'Eldritch Grim', license: 'CC0-1.0' },
+  { title: 'Hidden Temple', author: 'Eldritch Grim', license: 'CC0-1.0' },
+  { title: 'Galactic Temple', author: 'yd', license: 'CC0-1.0' },
+  { title: 'Ember Caldera', author: 'YuE2 Studio (local generation)', license: 'unverified' },
+  { title: 'Impact Sounds · Sci-Fi Sounds · Music Jingles', author: 'Kenney', license: 'CC0-1.0' },
+  { title: 'Bowling Ball Rolling', author: 'qubodup', license: 'CC0-1.0' },
+  { title: '30 CC0 SFX Loops', author: 'rubberduck', license: 'CC0-1.0' },
+  { title: '6 Short Water Splashes', author: 'ezwa (cut by qubodup)', license: 'CC0-1.0' },
+  { title: 'Cannon Fire', author: 'Thimras', license: 'CC0-1.0' }
 ];
 
 const MANIFEST_LIMIT = 128 * 1024;
@@ -175,7 +176,7 @@ export function createAudio({ assetURL = value => value, onTrack, onError, rando
   }
 
   function setAmbient(world) {
-    const next = world === 'pirate' || world === 'temple' || world === 'moon' ? world : null;
+    const next = AMBIENCE_WORLDS.includes(world) ? world : null;
     if (next === ambientWorld) return ambientWorld;
     ambientWorld = next;
     stopAmbience();

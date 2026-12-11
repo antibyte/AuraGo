@@ -19,6 +19,7 @@ const ICONS = {
     ship: '<path d="M4 16h16l-2 4H6z"/><path d="M12 3v13M12 4l6 9h-6M12 6l-5 7h5"/>',
     temple: '<path d="M3 20h18M5 20v-3h14v3M7 17v-3h10v3M9 14v-3h6v3M11 11V8h2v3"/>',
     moon: '<path d="M15 4a8 8 0 1 0 5 13A7 7 0 0 1 15 4z"/><circle cx="18" cy="7" r="1.5"/>',
+    volcano: '<path d="M4 20l5.5-11h5L20 20z"/><path d="M10.5 9c.4 2 .9 3.2 1.5 4.5.6-1.3 1.1-2.5 1.5-4.5"/><path d="M12 6c-1.2-.3-1.7-1.3-1-2.2M14.6 6.2c.9-.6 1-1.7.3-2.5"/>',
     keyboard: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10"/>',
     touch: '<path d="M9 11V5a2 2 0 0 1 4 0v6M13 10a2 2 0 0 1 4 0v4a6 6 0 0 1-6 6h-1a5 5 0 0 1-4-2l-3-4a1.6 1.6 0 0 1 2.4-2L9 15"/>',
     trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/>',

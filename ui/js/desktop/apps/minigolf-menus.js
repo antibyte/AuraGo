@@ -1,6 +1,6 @@
 import { PALETTE, colorValue, fillText } from './minigolf-shared.js';
 
-export const WORLD_ICONS = { pirate: 'ship', temple: 'temple', moon: 'moon' };
+export const WORLD_ICONS = { pirate: 'ship', temple: 'temple', moon: 'moon', volcano: 'volcano' };
 
 // 0 without a valid stroke count, 3 under par (an ace on par 2 included), 2 at par, else 1.
 export function holeStars(strokes, par) {
@@ -126,7 +126,7 @@ export function createMenus({ showPanel, panel, tr, esc, icon, assetURL, logo })
             const status = info ? `<div class="mg-pause-status"${info.worldId ? ` data-world="${esc(info.worldId)}"` : ''}><span class="mg-eyebrow">${esc(info.world)}</span><strong>${esc(info.hole)}</strong><span>${esc(info.name)}</span></div>` : '';
             showPanel(`<h2>${esc(tr('pause'))}</h2>${status}<p>${esc(tr('paused'))}</p><p class="mg-muted">${esc(tr('leave_hint'))}</p><div class="mg-panel-actions">${button('close', tr('continue'), true, 'play')}${button('help', tr('help_short'), false, 'help')}${button('menu', tr('menu'), false, 'home')}</div>`, 'pause', focus);
         },
-        credits(tracks, focus) { showPanel(`<h2>${esc(tr('credits'))}</h2><p>${esc(tr('credits_body'))}</p><ul class="mg-credits">${tracks.map(item => `<li>${esc(item.title)} · ${esc(item.author)} · CC0</li>`).join('')}</ul><div class="mg-panel-actions">${button('close', tr('close'), true)}</div>`, 'credits', focus); },
+        credits(tracks, focus) { showPanel(`<h2>${esc(tr('credits'))}</h2><p>${esc(tr('credits_body'))}</p><ul class="mg-credits">${tracks.map(item => `<li>${esc(item.title)} · ${esc(item.author)} · ${esc(item.license === 'CC0-1.0' ? 'CC0' : tr('license_unverified'))}</li>`).join('')}</ul><div class="mg-panel-actions">${button('close', tr('close'), true)}</div>`, 'credits', focus); },
         error(key) { showPanel(`<h2>${esc(tr(key))}</h2><div class="mg-panel-actions">${button('retry', tr('retry'), true)}</div>`, key); },
         // Moves colours between player cards without re-rendering, so typing and focus survive.
         syncPlayerColors(list) {

@@ -92,6 +92,9 @@
     ],
     "win.moon": [
       "sfx/win-moon-1.ogg"
+    ],
+    "win.volcano": [
+      "sfx/win-volcano-1.ogg"
     ]
   },
   "music": [
@@ -122,6 +125,13 @@
       "title": "Galactic Temple",
       "author": "yd",
       "seconds": 96
+    },
+    {
+      "id": "volcano",
+      "file": "music/volcano.ogg",
+      "title": "Ember Caldera",
+      "author": "YuE2 Studio (local generation)",
+      "seconds": 87.3
     }
   ],
   "files": [
@@ -558,6 +568,15 @@
       "license": "CC0-1.0"
     },
     {
+      "path": "sfx/win-volcano-1.ogg",
+      "bytes": 13953,
+      "sha256": "80ff4cbb3ca90c95d14587ef5c5edb47767b01ea5eeda326dc259741cc7720e4",
+      "seconds": 1.163,
+      "source": "kenney-jingles",
+      "member": "Audio/Hit jingles/jingles_HIT15.ogg",
+      "license": "CC0-1.0"
+    },
+    {
       "path": "music/menu.ogg",
       "bytes": 300688,
       "sha256": "232e6a09214a765992c98f4e4353bdee8044e34545c579889504371225f97f4f",
@@ -592,6 +611,15 @@
       "source": "oga-galactic-temple",
       "member": "GalacticTemple.ogg",
       "license": "CC0-1.0"
+    },
+    {
+      "path": "music/volcano.ogg",
+      "bytes": 789735,
+      "sha256": "15f2e3638589eed97c0b8439e905bcf2c686926f9259ee0d6c58bf01bf439bef",
+      "seconds": 87.3,
+      "source": "yue2-volcano",
+      "member": "volcano.flac",
+      "license": "unverified"
     }
   ],
   "sources": [
@@ -726,6 +754,16 @@
       "sha256": "4713ef3fb215e51fb2bdc2a6ca8e1f399461108fc2efad63874c4df4dba91c8d",
       "license": "CC0-1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "id": "yue2-volcano",
+      "title": "Ember Caldera",
+      "author": "YuE2 Studio (local generation)",
+      "origin": "YuE2 Studio (local generation)",
+      "file": "volcano.flac",
+      "bytes": 15137377,
+      "sha256": "f4ba144d7fd5925f683a15b054177769acb617e0d4d56dcfe79143c2d89f7375",
+      "license": "unverified"
     }
   ]
 }

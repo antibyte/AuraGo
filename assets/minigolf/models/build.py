@@ -49,6 +49,11 @@ HEIGHT_FACTOR = 1.5
 PLATE = 8.0
 
 
+def floor3(value):
+    """Round down to millimetres, so the manifest never declares more than the build measured."""
+    return math.floor(value * 1000 + 1e-6) / 1000
+
+
 def parse_args():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     parser = argparse.ArgumentParser()
@@ -275,7 +280,7 @@ def build(entry, raw_dir, out_dir, kit, samples):
     result = {
         "id": entry["id"], "look": entry["look"], "prop": entry["prop"], "node": node_name,
         "model": os.path.basename(path), "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(),
-        "triangles": export.glb_triangles(path), "radius": round(radius, 3), "height": round(height, 3),
+        "triangles": export.glb_triangles(path), "radius": floor3(radius), "height": floor3(height),
         "kitRadius": kit_radius, "kitHeight": kit_height, "kind": entry.get("kind", "matte"),
     }
     print("MODEL %s: %d bytes, %d triangles, radius %.3f (kit %.3f), height %.3f (kit %.3f)" % (

@@ -43,7 +43,8 @@ export const REVERB_PRESETS = {
   menu: { seconds: 0.6, wet: 0.06, damping: 0.3 },
   pirate: { seconds: 1.0, wet: 0.12, damping: 0.15 },
   temple: { seconds: 2.2, wet: 0.24, damping: 0.7 },
-  moon: { seconds: 1.5, wet: 0.18, damping: 0.4, flutter: 0.012 }
+  moon: { seconds: 1.5, wet: 0.18, damping: 0.4, flutter: 0.012 },
+  volcano: { seconds: 1.8, wet: 0.2, damping: 0.55 }
 };
 const EARLY_TAPS = [[0.007, 1.4], [0.013, 1.1], [0.021, 0.9], [0.034, 0.6]];
 
@@ -324,8 +325,30 @@ const AMBIENCE = {
       const beeps = 2 + Math.floor(random() * 2);
       for (let i = 0; i < beeps; i++) tone(ctx, out, { path: [[0, i % 2 ? 1760 : 1320]], start: start + i * 0.15, dur: 0.06, peak: 0.06 });
     }
+  },
+  volcano: {
+    level: 0.45, gap: [7, 16],
+    // A deep, slowly swelling rumble of the lava sea; a vent answers with a thud and a hiss.
+    bed(ctx, out) {
+      const source = noiseLoop(ctx, 'brown', 4, 23);
+      const filter = filterNode(ctx, 'lowpass', 240);
+      const swell = gainOf(ctx, 0.6);
+      source.connect(filter);
+      filter.connect(swell);
+      swell.connect(out);
+      return [source, filter, swell, ...lfo(ctx, 0.07, 0.35, swell.gain)];
+    },
+    event(ctx, out, random) {
+      const start = ctx.currentTime + 0.05;
+      tone(ctx, out, { path: [[0, 90], [0.5, 45]], start, dur: 0.5, peak: 0.14 });
+      noiseBurst(ctx, out, { start: start + 0.1, dur: 0.36, peak: 0.05, band: [[0, 2600], [0.36, 900]] });
+      if (random() < 0.5) noiseBurst(ctx, out, { start: start + 0.55 + random() * 0.3, dur: 0.3, peak: 0.03, band: [[0, 3400], [0.3, 1400]] });
+    }
   }
 };
+
+// Every world with an ambience bed; the audio module whitelists against this list.
+export const AMBIENCE_WORLDS = Object.freeze(Object.keys(AMBIENCE));
 
 // Single use: start() builds the bed and the event timers, stop() fades and tears everything down.
 // A world has short `event` sounds and may add `burst`: longer sounds with their own gap, tracked until they end.

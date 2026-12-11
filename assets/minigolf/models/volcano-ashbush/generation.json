@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "model": "volcano-ashbush",
+  "date": "2026-12-11",
+  "tripo": {
+    "tool": "tripo_text_to_model",
+    "family": "hd",
+    "model_version": "v3.5-20261108",
+    "quad": false,
+    "face_limit": 2500,
+    "texture": true,
+    "texture_quality": "standard",
+    "pbr": false,
+    "prompt_text": "A small charred shrub: a low wide clump of blackened bare branches with a few glowing orange embers on the twigs. Stylized chunky toy-like game prop for a family minigolf diorama. Smooth clean surfaces, flat matte hand-painted colours, no gloss. One single closed solid object, isolated on a plain background: no ground plane, no base, no pedestal, no cast shadow, no text.",
+    "negative_prompt": "ground plane, base, pedestal, grass, floor, sand, water, cast shadow, scenery, background, text, watermark, logo, people, animals, humans, glossy, metallic, photorealistic",
+    "state": "success",
+    "task_id": "01a265e1-7f33-79cf-a353-b4d46563235c",
+    "model_id": "01a265e2-e3ec-7916-ace5-e0c1a39eb38a",
+    "export": {
+      "tool": "tripo_export_model",
+      "format": "glb",
+      "task_id": "01a265e3-0976-716f-acdb-e626ae46e083",
+      "export_id": "01a265e3-15d2-7572-a135-ed6bbb4af14c",
+      "file_name": "volcano_ashbush.glb"
+    },
+    "raw_mesh_sha256": "257e769d20c6594a385f714ff8b2220b1db2b9b7e587948c944e3d6954806239",
+    "raw_mesh_bytes": 560788,
+    "_note": "One text-to-3D task and one export per model, no silent re-runs. The raw download is the signed Tripo export; it stays outside the repository.",
+    "terms": "The model was generated on a personal Tripo Studio account. No open-source licence is granted by AuraGo for it; the Tripo Studio terms of that account apply."
+  },
+  "processing": {
+    "script": "assets/minigolf/models/build.py",
+    "roster": "assets/minigolf/models/models.json"
+  }
+}
