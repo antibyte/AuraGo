@@ -2,7 +2,7 @@ package server
 
 // The WasBas runner page (GET|HEAD /api/desktop/wasbas/runner) is the document of the sandboxed
 // iframe in which the WasBas IDE runs compiled programs (Part 0 section 6.1). The page has no
-// inline script or style; its ten assets are named in the CSP, which allows 'wasm-unsafe-eval'
+// inline script or style; its eleven assets are named in the CSP, which allows 'wasm-unsafe-eval'
 // for the module and nothing inline, and connect-src allows only blob: and data:. The sandbox
 // directive has allow-scripts and allow-pointer-lock but no allow-same-origin, so the page has an
 // opaque origin and cannot read the desktop's cookies, storage or API. data-wb-parent names the
@@ -34,6 +34,7 @@ func WasBasRunnerPage(origin string) string {
 		`<script src="` + o + `/js/wasbas/runtime/core.js"></script>` +
 		`<script src="` + o + `/js/wasbas/runtime/console.js"></script>` +
 		`<script src="` + o + `/js/wasbas/runtime/gfx2d.js"></script>` +
+		`<script src="` + o + `/js/wasbas/runtime/gfx-webgl.js"></script>` +
 		`<script src="` + o + `/js/wasbas/runtime/input.js"></script>` +
 		`<script src="` + o + `/js/wasbas/runtime/audio.js"></script>` +
 		`<script src="` + o + `/js/wasbas/runtime/qb-screen.js"></script>` +

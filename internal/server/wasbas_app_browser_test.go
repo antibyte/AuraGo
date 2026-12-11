@@ -78,6 +78,12 @@ func wbnbWords(t *testing.T) map[string]string {
 // build, format, reference, examples, runner page). It opens the page in the installed Chrome and returns it.
 func wbnbPage(t *testing.T, s *Server) *rod.Page {
 	t.Helper()
+	return wbnbPageWith(t, s, nil)
+}
+
+// wbnbPageWith is wbnbPage with a hook that changes the Chrome flags before the launch; nil keeps them.
+func wbnbPageWith(t *testing.T, s *Server, tune func(*launcher.Launcher)) *rod.Page {
+	t.Helper()
 	html := regexp.MustCompile(`(?s)<script\b[^>]*>.*?</script>`).ReplaceAllString(wbnbRead(t, "desktop.html"), "")
 	html = regexp.MustCompile(`\{\{[^}]*\}\}`).ReplaceAllString(html, "")
 	html = strings.Replace(html, "</body>", `<script>window.fixtureWords=`+wbnbRead(t, "lang/desktop/en.json")+`;window.t=(k,v)=>{let s=fixtureWords[k]||k;for(const [key,value] of Object.entries(v||{}))s=s.replaceAll('{{'+key+'}}',value).replaceAll('{'+key+'}',value);return s;};window.fixtureErrors=[];window.failedWasBas=[];addEventListener('error',e=>fixtureErrors.push(e.message));addEventListener('unhandledrejection',e=>fixtureErrors.push(String(e.reason)));window.WebSocket=class extends EventTarget{close(){}};</script><script src="/js/shared/lazy-assets.js"></script><script src="/js/desktop/core/module-loader.js"></script><script src="/audit-shell.js"></script></body>`, 1)
@@ -123,6 +129,9 @@ func wbnbPage(t *testing.T, s *Server) *rod.Page {
 	ctx, cancel := context.WithTimeout(context.Background(), 12*time.Minute)
 	t.Cleanup(cancel)
 	l := launcher.New().Context(ctx).Bin(chrome).Headless(true).NoSandbox(true).Set("disable-gpu").Set("disable-dev-shm-usage")
+	if tune != nil {
+		tune(l)
+	}
 	control, err := l.Launch()
 	if err != nil {
 		t.Skipf("the browser did not start: %v", err)

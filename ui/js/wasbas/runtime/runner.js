@@ -1,6 +1,6 @@
 // WasBas runner (P2 Part 0 §6.2, §6.3, §7.3; P3 Part 0 §6.1, §7.10). Browser-only classic script of the runner
-// iframe (/api/desktop/wasbas/runner, opaque origin), loaded after core.js, console.js, gfx2d.js, input.js,
-// audio.js and screen-view.js.
+// iframe (/api/desktop/wasbas/runner, opaque origin), loaded after core.js, console.js, gfx2d.js, gfx-webgl.js,
+// input.js, audio.js and screen-view.js. P5b: boot draws the graphics canvas with WebGL2 when it can.
 // createRunnerSession(env) is the message protocol and the driver. It instantiates the module and drives
 // wb_main / wb_resume like scripts/wasbas/node-host.mjs:runModule, but with real waiting: slices yield after
 // 8 ms through a MessageChannel tick, Sleep ms waits ms real milliseconds, Sleep without a duration (or with a
@@ -674,7 +674,7 @@
       tickFn = null;
       if (fn) fn();
     };
-    const canvas = document.createElement('canvas');
+    let canvas = document.createElement('canvas');
     canvas.className = 'wb-canvas';
     canvas.hidden = true;
     canvas.tabIndex = 0;
@@ -698,8 +698,15 @@
       element.hidden = shown.qb || shown.gfx;
       if (focused) focusScreen();
     };
+    // The graphics device (P5b-8): WebGL2, or Canvas2D when the browser gives no WebGL2 context. The runner page URL
+    // may ask for one with ?gfx=auto|webgl2|2d (tests do; the IDE never sets it). A fallback puts a fresh canvas in
+    // place of this one, so canvas is read back here, before the pointer listeners below are bound. data-gfx names
+    // the device that runs.
+    const gfx = R.createGfxDevice(canvas, new URLSearchParams(location.search).get('gfx') || 'auto');
+    canvas = gfx.canvas;
+    canvas.dataset.gfx = gfx.kind;
     const session = createRunnerSession({
-      gfxDevice: R.createCanvasDevice(canvas),
+      gfxDevice: gfx.device,
       qbDevice: R.createQbDevice(qbCanvas),
       audioDevice: R.createAudioDevice(),
       gamepads: () => (navigator.getGamepads ? navigator.getGamepads() : []),
