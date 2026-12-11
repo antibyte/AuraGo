@@ -16,6 +16,11 @@ class FakeEl {
     this._attrs = {};
     this._handlers = {};
     this._classes = new Set();
+    this._props = {};
+    this.style = {
+      setProperty: (name, value) => { this._props[name] = value; },
+      getPropertyValue: (name) => this._props[name] || ''
+    };
     this.classList = {
       add: (c) => this._classes.add(c),
       remove: (c) => this._classes.delete(c),
@@ -143,22 +148,50 @@ function loadWidget({ streams, disabledStreams = [], reducedMotion = false } = {
   }
   assert.ok(varies, 'static frame must contain per-pixel noise, not a flat fill');
 
+  els.image.naturalWidth = 640;
+  els.image.naturalHeight = 360;
   els.image.fire('load');
   assert.equal(els.static.hidden, true, 'a recovered frame must hide the static');
   assert.equal(els.image.hidden, false, 'a recovered frame must show the image again');
   assert.equal(els.placeholder.hidden, true, 'a recovered frame must hide the label');
   assert.equal(els.stage.classList.contains('has-static'), false);
+  assert.equal(els.stage.style.getPropertyValue('--vd-cam-aspect'), '640 / 360', 'a loaded frame must give the stage its own aspect ratio');
   const settled = ctxCalls.put;
   await sleep(220);
   assert.equal(ctxCalls.put, settled, 'the static timer must stop after recovery');
 
   els.image.fire('error');
   assert.equal(els.static.hidden, false, 'a second outage must show static again');
+  assert.equal(els.stage.style.getPropertyValue('--vd-cam-aspect'), '640 / 360', 'the outage picture must keep the camera image rectangle');
   cleanups.forEach((fn) => fn());
   const disposed = ctxCalls.put;
   await sleep(220);
   assert.equal(ctxCalls.put, disposed, 'disposal must stop the static timer');
   assert.equal(els.image.src, undefined, 'disposal must drop the image source');
+}
+
+// The static must cover exactly the rectangle the camera image had: the stage
+// keeps the last loaded frame's aspect ratio through the outage, and a frame
+// without a natural size never resets it.
+{
+  const { els, cleanups } = loadWidget({ streams: [{ id: 'cam1', name: 'IPC_1' }] });
+  await sleep(30);
+  assert.equal(els.stage.style.getPropertyValue('--vd-cam-aspect'), '', 'without a frame the stylesheet default ratio applies');
+
+  els.image.naturalWidth = 1280;
+  els.image.naturalHeight = 720;
+  els.image.fire('load');
+  assert.equal(els.stage.style.getPropertyValue('--vd-cam-aspect'), '1280 / 720', 'the stage must follow the frame that loaded');
+
+  els.image.fire('error');
+  assert.equal(els.static.hidden, false, 'a broken stream must show the static canvas');
+  assert.equal(els.stage.style.getPropertyValue('--vd-cam-aspect'), '1280 / 720', 'the static must stay as large as the camera image was');
+
+  els.image.naturalWidth = 0;
+  els.image.naturalHeight = 0;
+  els.image.fire('load');
+  assert.equal(els.stage.style.getPropertyValue('--vd-cam-aspect'), '1280 / 720', 'a frame without a natural size must keep the last known ratio');
+  cleanups.forEach((fn) => fn());
 }
 
 // A disabled camera keeps its text placeholder; no static is shown.

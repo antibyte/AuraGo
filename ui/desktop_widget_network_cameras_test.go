@@ -35,6 +35,8 @@ func TestDesktopNetworkCamerasWidgetRuntimeIsRegistered(t *testing.T) {
 		"function showStatic()",
 		"createImageData",
 		"addEventListener('load'",
+		"applyFrameAspect()",
+		"--vd-cam-aspect",
 		"CAMERA_WIDGET_STATIC_FRAME_MS = 85",
 	} {
 		if !strings.Contains(runtime, want) {
@@ -182,6 +184,7 @@ func TestDesktopNetworkCamerasWidgetStyles(t *testing.T) {
 		".vd-cam-open",
 		".vd-cam-static",
 		".vd-cam-stage.has-static",
+		"aspect-ratio: var(--vd-cam-aspect, 16 / 9);",
 		"var(--vd-accent)",
 	} {
 		if !strings.Contains(css, want) {

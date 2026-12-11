@@ -8773,10 +8773,18 @@
 }
 
 /* ---- picture ----------------------------------------------------------- */
+/* The stage owns the picture rectangle and sizes itself from its width through
+   the camera frame's own aspect ratio (--vd-cam-aspect, set from the frame's
+   natural size; 16:9 = the requested thumbnail format until the first frame
+   arrives). The ratio must not depend on the image being visible: while the
+   stream is interrupted the image is hidden, and a stage sized by its content
+   would collapse to the minimum height and make the static smaller than the
+   picture it replaces. */
 .vd-cam-stage {
     position: relative;
     flex: 1 1 auto;
     min-height: 96px;
+    aspect-ratio: var(--vd-cam-aspect, 16 / 9);
     overflow: hidden;
     border: 1px solid var(--vd-border);
     border-radius: var(--ds-radius-sm);

@@ -19420,6 +19420,21 @@ function renderNetworkCamerasWidget(container, widget) {
         staticCtx.putImageData(staticImage, 0, 0);
     }
 
+    // The stage keeps the camera frame's own aspect ratio (--vd-cam-aspect), so
+    // the picture rectangle is identical whether the image shows or the static
+    // outage picture replaces it. Until the first frame arrives the stylesheet
+    // default (16:9, the requested thumbnail format) applies, and a frame that
+    // reports no natural size leaves the last known ratio alone.
+    function applyFrameAspect() {
+        const width = Number(refs.image && refs.image.naturalWidth) || 0;
+        const height = Number(refs.image && refs.image.naturalHeight) || 0;
+        if (!width || !height || !refs.stage || !refs.stage.style) return;
+        const ratio = width + ' / ' + height;
+        if (refs.stage.style.getPropertyValue('--vd-cam-aspect') !== ratio) {
+            refs.stage.style.setProperty('--vd-cam-aspect', ratio);
+        }
+    }
+
     function stopStaticTimer() {
         if (staticTimer) clearInterval(staticTimer);
         staticTimer = 0;
@@ -19660,6 +19675,7 @@ function renderNetworkCamerasWidget(container, widget) {
         if (state.disposed) return;
         const camera = currentCamera();
         if (!camera || camera.enabled === false) return;
+        applyFrameAspect();
         state.frameFailed = false;
         hideStatic();
         refs.placeholder.hidden = true;
