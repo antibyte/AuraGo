@@ -26,6 +26,7 @@ const BUDGET_FILES = [
   path.join(RUNTIME_DIR, 'screen-view.js'),
   path.join(RUNTIME_DIR, 'runner.js'),
   path.join(ROOT, 'scripts', 'wasbas', 'test-runner-unit.mjs'),
+  path.join(ROOT, 'scripts', 'wasbas', 'test-g3d-unit.mjs'),
 ];
 
 function hexBytes(hex) {
@@ -305,6 +306,7 @@ async function main() {
     process.exit(1);
   }
   if (spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'wasbas', 'test-runner-unit.mjs')], { cwd: ROOT, stdio: 'inherit' }).status !== 0) { console.error('wasbas: runner unit tests failed'); process.exit(1); }
+  if (spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'wasbas', 'test-g3d-unit.mjs')], { cwd: ROOT, stdio: 'inherit' }).status !== 0) { console.error('wasbas: g3d unit tests failed'); process.exit(1); }
   const editorUnit = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'wasbas', 'test-editor-unit.mjs')], { cwd: ROOT, stdio: 'inherit' });
   if (editorUnit.status !== 0) {
     console.error('wasbas: editor unit tests failed');

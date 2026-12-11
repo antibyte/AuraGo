@@ -4,7 +4,8 @@
 // probability 1/2 (mulberry32 seeded with chaosSeed) when chaosSeed is set. P3 (P3 Part 0 §7.9):
 // headless graphics, input and sound without devices; Flip and asset loads are performed at once
 // (every asset is missing); options maxFrames, keyEvents, recordCommands; results frames,
-// commands and assetsMissing.
+// commands and assetsMissing. P6 (P6 Part 0 §4.4): the on-demand 3D runtime files and vendor
+// bundles load with vm (loadVendorNode); runModule options assets and g3dModel.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -27,6 +28,35 @@ export function loadRuntime() {
   }
   runtime = globalThis.WasBasRuntime;
   return runtime;
+}
+
+// VENDOR_DIR holds the bundles of scripts/build-wasbas-vendor.mjs (P6 Part 0 §4.1).
+export const VENDOR_DIR = path.join(REPO_ROOT, 'ui', 'js', 'vendor', 'wasbas');
+const SCRIPT_FILE = /^[a-z0-9][a-z0-9.-]*\.js$/;
+
+// loadScriptsNode runs on-demand scripts ({dir: 'vendor' | 'runtime', file}, as R.scriptsFor lists them) in this
+// context with vm, in order and each once per process (R.loadedScripts). GLTFLoader reads self.URL, so self is set
+// first (P6 Part 0 §4.4). A failure throws an Error "<file>: <reason>".
+function loadScriptsNode(R, list) {
+  globalThis.self ??= globalThis;
+  for (const item of list) {
+    const key = item.dir + '/' + item.file;
+    if (R.loadedScripts.has(key)) continue;
+    const dir = item.dir === 'vendor' ? VENDOR_DIR : item.dir === 'runtime' ? RUNTIME_DIR : '';
+    if (!dir || !SCRIPT_FILE.test(String(item.file))) throw new Error(item.file + ': not an on-demand script');
+    const filename = path.join(dir, item.file);
+    try {
+      vm.runInThisContext(readFileSync(filename, 'utf8'), { filename });
+    } catch (err) {
+      throw new Error(item.file + ': ' + (err && err.message ? err.message : String(err)));
+    }
+    R.loadedScripts.add(key);
+  }
+}
+
+// loadVendorNode loads vendor bundles by file name, for example ['three-core.iife.js'] (P6 Part 0 §4.4).
+export function loadVendorNode(files) {
+  loadScriptsNode(loadRuntime(), files.map((file) => ({ dir: 'vendor', file })));
 }
 
 // mulberry32 returns a deterministic generator of floats in [0, 1).
@@ -84,6 +114,10 @@ function classify(R, err, debugMap, out) {
 // P4c Part J (P4c Part 0 section 8.5): option store ({version, data, files}; default an empty store) is the program's
 // store at the start. finish() closes every open file, which commits OUTPUT and APPEND text, and the result has
 // store, the committed store {version: 1, data, files} (null without storage.js).
+// P6 (P6 Part 0 §4.4): the module compiles first; the on-demand scripts its imports need (R.scriptsFor) load with vm
+// before createHost, and a load failure stops the run as trap "load: <file>: <reason>". Option assets ({path:
+// Uint8Array}) is the headless asset store (host.assetBytes); g3dModel (default true) is the 3D model mode of §6.3,
+// false loads the real three scene, the loaders and Rapier. A performer that returns a Promise is awaited.
 export async function runModule(input, opts = {}) {
   const R = loadRuntime();
   const fuel = opts.fuel > 0 ? opts.fuel : HARNESS_FUEL;
@@ -92,6 +126,24 @@ export async function runModule(input, opts = {}) {
   const chaos = opts.chaosSeed === null || opts.chaosSeed === undefined ? null : mulberry32(opts.chaosSeed);
   let sliceCalls = 0;
   const sliceSuspends = chaos ? () => chaos() < 0.5 : () => ++sliceCalls % 4 === 0;
+  const g3dModel = opts.g3dModel !== false;
+  let module = null;
+  let setupError = '';
+  try {
+    module = input instanceof WebAssembly.Module ? input : await WebAssembly.compile(input);
+  } catch (err) {
+    setupError = 'instantiate: ' + (err && err.message ? err.message : String(err));
+  }
+  if (module) {
+    const names = [...new Set(WebAssembly.Module.imports(module).map((imp) => imp.module))].sort();
+    try {
+      loadScriptsNode(R, R.scriptsFor(names, !g3dModel));
+      await R.initVendor();
+    } catch (err) {
+      setupError = 'load: ' + (err && err.message ? err.message : String(err));
+    }
+  }
+  const assets = opts.assets || null;
   const host = R.createHost({
     stdin: opts.stdin || [],
     keys: opts.keys || '',
@@ -101,6 +153,8 @@ export async function runModule(input, opts = {}) {
     keyEvents: opts.keyEvents || [],
     recordCommands: !!opts.recordCommands,
     store: opts.store,
+    assets: assets ? (p) => (Object.prototype.hasOwnProperty.call(assets, p) ? assets[p] : null) : null,
+    g3dModel,
   });
   const out = { stop: 'done', exitCode: 0, stdout: '', screen: '', error: null, yields: 0, slices: 0, frames: 0, commands: { counts: {}, last: [] }, assetsMissing: [], pix: '' };
   let flush = null;
@@ -127,8 +181,12 @@ export async function runModule(input, opts = {}) {
     return out;
   };
   let instance;
+  if (setupError) {
+    out.stop = 'trap';
+    out.detail = setupError;
+    return finish();
+  }
   try {
-    const module = input instanceof WebAssembly.Module ? input : await WebAssembly.compile(input);
     instance = await WebAssembly.instantiate(module, host.imports);
   } catch (err) {
     out.stop = 'trap';
@@ -154,7 +212,8 @@ export async function runModule(input, opts = {}) {
         out.stop = 'yield_limit';
         return finish();
       }
-      host.perform();
+      const pending = host.perform();
+      if (pending && typeof pending.then === 'function') await pending;
       ex.wb_set_fuel(fuel);
       status = ex.wb_resume();
     }

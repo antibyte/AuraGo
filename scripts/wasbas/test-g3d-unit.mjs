@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
-import { loadRuntime, RUNTIME_DIR } from './node-host.mjs';
+import { loadRuntime, loadVendorNode, RUNTIME_DIR } from './node-host.mjs';
 
 const R = loadRuntime();
 
@@ -130,6 +130,14 @@ check('runner: a failed load ends the run as trap "load: <file>" before any host
   await withCreateHost(calls, () => R.createRunnerSession(env).handle(runMessage('f1', wasmImporting([['wb_phys', 'step']]))));
   assert.deepEqual(calls, []);
   assert.deepEqual(env.posted.at(-1), { type: 'wb:exit', runId: 'f1', status: 'trap', exitCode: 0, error: null, detail: 'load: three-core.iife.js' });
+});
+
+// --- node-host.mjs: vendor loading (A4) ---
+
+check('loadVendorNode runs three-core.iife.js in this context and defines WasBasThree (A4)', () => {
+  loadVendorNode(['three-core.iife.js']);
+  assert.equal(typeof globalThis.WasBasThree.Object3D, 'function');
+  assert.ok(R.loadedScripts.has('vendor/three-core.iife.js'));
 });
 
 // Later tasks add their checks above this line (P6 Part A contract).
