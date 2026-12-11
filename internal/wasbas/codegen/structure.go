@@ -136,7 +136,7 @@ func (s *structurer) term(x *ir.Block, ri *regionInfo) {
 	case ir.TermJump:
 		s.branch(x, t.Succs[0], ri)
 	case ir.TermIf:
-		fc.get(t.Cond)
+		fc.cond(t.Cond)
 		a.If(wasm.BlockEmpty)
 		s.push(ctxOther, nil)
 		s.branch(x, t.Succs[0], ri)

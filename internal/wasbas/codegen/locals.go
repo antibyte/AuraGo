@@ -27,6 +27,8 @@ type fctx struct {
 	// (P5 Part 0 §6.1).
 	fuel    uint32
 	hasFuel bool
+	// negCond holds the i32 negations that peephole P3 folds into their if (peephole.go).
+	negCond map[*ir.Value]bool
 }
 
 // newFctx assigns locals: entry params are the wasm params, other block
@@ -72,6 +74,9 @@ func newFctx(g *gen, f *ir.Func) *fctx {
 				note(x, b, end)
 			}
 		}
+	}
+	if g.o.Peephole {
+		fc.peepNegConds(last)
 	}
 	for i, b := range f.Blocks {
 		if i == 0 {
@@ -185,6 +190,10 @@ func (fc *fctx) set(v *ir.Value) {
 
 // edge moves the edge arguments into the target block's params (parallel copy).
 func (fc *fctx) edge(e ir.Edge) {
+	if fc.g.o.Peephole {
+		fc.edgeNoSelfCopy(e)
+		return
+	}
 	for _, x := range e.Args {
 		fc.get(x)
 	}
@@ -222,6 +231,9 @@ func (fc *fctx) fuelStore() {
 // values emits every value of b in order (not the terminator).
 func (fc *fctx) values(b *ir.Block) error {
 	for _, v := range b.Values {
+		if fc.negCond[v] {
+			continue
+		}
 		fc.value(v)
 		if fc.err != nil {
 			return fmt.Errorf("b%d: %v", b.ID, fc.err)
