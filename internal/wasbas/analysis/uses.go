@@ -28,7 +28,11 @@ type UseMap map[*ir.Value][]Use
 
 // Uses scans f once: blocks in f.Blocks order, values in order, then Cond, return args, edge args.
 func Uses(f *ir.Func) UseMap {
-	u := UseMap{}
+	n := 0
+	for _, b := range f.Blocks {
+		n += len(b.Values)
+	}
+	u := make(UseMap, n)
 	for _, b := range f.Blocks {
 		for _, v := range b.Values {
 			for i, a := range v.Args {

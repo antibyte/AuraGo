@@ -13,13 +13,111 @@ type verifier struct {
 	f       *Func
 	blk     *Block
 	blkPos  int
-	pos     map[*Block]int
+	pos     blockPos
 	types   map[*HeapType]bool
 	globals map[*Global]bool
 	funcs   map[*Func]bool
 	dom     *DomTree
-	defBlk  map[*Value]*Block
-	defIdx  map[*Value]int
+	defs    defTable
+}
+
+// defSlot records where one value is defined.
+type defSlot struct {
+	x   *Value
+	b   *Block
+	idx int
+}
+
+// defTable maps values to their definition by pointer identity. Slots are indexed by
+// Value.ID; a value whose ID is out of range, or whose slot another pointer holds,
+// lives in the fallback map.
+type defTable struct {
+	slots []defSlot
+	extra map[*Value]defSlot
+}
+
+func (t *defTable) reset(n int) {
+	if cap(t.slots) >= n {
+		t.slots = t.slots[:n]
+		clear(t.slots)
+	} else {
+		t.slots = make([]defSlot, n)
+	}
+	t.extra = nil
+}
+
+func (t *defTable) lookup(a *Value) (defSlot, bool) {
+	if uint(a.ID) < uint(len(t.slots)) {
+		if s := t.slots[a.ID]; s.x == a {
+			return s, true
+		}
+	}
+	if t.extra != nil {
+		s, ok := t.extra[a]
+		return s, ok
+	}
+	return defSlot{}, false
+}
+
+// add records a definition; the caller has checked that a is not defined yet.
+func (t *defTable) add(a *Value, b *Block, idx int) {
+	if uint(a.ID) < uint(len(t.slots)) && t.slots[a.ID].x == nil {
+		t.slots[a.ID] = defSlot{a, b, idx}
+		return
+	}
+	if t.extra == nil {
+		t.extra = map[*Value]defSlot{}
+	}
+	t.extra[a] = defSlot{a, b, idx}
+}
+
+type blockSlot struct {
+	b   *Block
+	pos int
+}
+
+// blockPos maps blocks to their position in f.Blocks by pointer identity, with the
+// same ID-indexed slots and fallback map as defTable.
+type blockPos struct {
+	slots []blockSlot
+	extra map[*Block]int
+}
+
+func (t *blockPos) reset(n int) {
+	if cap(t.slots) >= n {
+		t.slots = t.slots[:n]
+		clear(t.slots)
+	} else {
+		t.slots = make([]blockSlot, n)
+	}
+	t.extra = nil
+}
+
+func (t *blockPos) get(b *Block) (int, bool) {
+	if b == nil {
+		return 0, false
+	}
+	if uint(b.ID) < uint(len(t.slots)) {
+		if s := t.slots[b.ID]; s.b == b {
+			return s.pos, true
+		}
+	}
+	if t.extra != nil {
+		i, ok := t.extra[b]
+		return i, ok
+	}
+	return 0, false
+}
+
+func (t *blockPos) set(b *Block, pos int) {
+	if uint(b.ID) < uint(len(t.slots)) && t.slots[b.ID].b == nil {
+		t.slots[b.ID] = blockSlot{b, pos}
+		return
+	}
+	if t.extra == nil {
+		t.extra = map[*Block]int{}
+	}
+	t.extra[b] = pos
 }
 
 // Verify checks the Part 0 §4.8 invariants for m.Level and returns the first violation.
@@ -167,15 +265,15 @@ func (v *verifier) function(f *Func) {
 			v.failf("a resumable function needs NumStates >= 1")
 		}
 	}
-	v.pos = make(map[*Block]int, len(f.Blocks))
+	v.pos.reset(f.nextBlock)
 	for i, b := range f.Blocks {
 		if b == nil || b.Func != f {
 			v.failf("block %d does not belong to the function", i)
 		}
-		if _, dup := v.pos[b]; dup {
+		if _, dup := v.pos.get(b); dup {
 			v.failf("block %d is listed twice", i)
 		}
-		v.pos[b] = i
+		v.pos.set(b, i)
 	}
 	entry := f.Blocks[0]
 	if len(entry.Params) != len(f.Params) {
@@ -193,7 +291,7 @@ func (v *verifier) function(f *Func) {
 			if e.To == nil {
 				v.failf("nil successor")
 			}
-			if _, ok := v.pos[e.To]; !ok {
+			if _, ok := v.pos.get(e.To); !ok {
 				v.failf("successor is not in this function")
 			}
 			if e.To == entry {
@@ -219,8 +317,7 @@ func (v *verifier) function(f *Func) {
 		}
 	}
 	v.dom = f.Dominators()
-	v.defBlk = map[*Value]*Block{}
-	v.defIdx = map[*Value]int{}
+	v.defs.reset(f.nextValue)
 	for i, b := range f.Blocks {
 		v.blk, v.blkPos = b, i
 		for j, p := range b.Params {
@@ -259,18 +356,22 @@ func (v *verifier) function(f *Func) {
 }
 
 func (v *verifier) define(x *Value, b *Block, idx int) {
-	if _, dup := v.defBlk[x]; dup {
+	if _, dup := v.defs.lookup(x); dup {
 		v.failf("v%d is defined twice", x.ID)
 	}
-	v.defBlk[x] = b
-	v.defIdx[x] = idx
+	v.defs.add(x, b, idx)
+}
+
+func (v *verifier) blockIndex(b *Block) int {
+	i, _ := v.pos.get(b)
+	return i
 }
 
 func (v *verifier) use(a *Value, b *Block, idx int, allowTuple bool) {
 	if a == nil {
 		v.failf("nil operand")
 	}
-	db, ok := v.defBlk[a]
+	def, ok := v.defs.lookup(a)
 	if !ok {
 		v.failf("operand v%d is not defined in this function", a.ID)
 	}
@@ -283,14 +384,15 @@ func (v *verifier) use(a *Value, b *Block, idx int, allowTuple bool) {
 	if !v.dom.reachable(b) {
 		return
 	}
+	db := def.b
 	if db == b {
-		if v.defIdx[a] >= idx {
+		if def.idx >= idx {
 			v.failf("v%d is used before its definition", a.ID)
 		}
 		return
 	}
 	if !v.dom.Dominates(db, b) {
-		v.failf("v%d (defined in b%d) does not dominate its use", a.ID, v.pos[db])
+		v.failf("v%d (defined in b%d) does not dominate its use", a.ID, v.blockIndex(db))
 	}
 }
 
@@ -306,12 +408,12 @@ func (v *verifier) term(b *Block) {
 	}
 	for _, e := range t.Succs {
 		if len(e.Args) != len(e.To.Params) {
-			v.failf("edge to b%d passes %d args, want %d", v.pos[e.To], len(e.Args), len(e.To.Params))
+			v.failf("edge to b%d passes %d args, want %d", v.blockIndex(e.To), len(e.Args), len(e.To.Params))
 		}
 		for i, a := range e.Args {
 			v.use(a, b, end, false)
 			if !a.Type.Equal(e.To.Params[i].Type) {
-				v.failf("edge to b%d: arg %d has type %s, want %s", v.pos[e.To], i, a.Type, e.To.Params[i].Type)
+				v.failf("edge to b%d: arg %d has type %s, want %s", v.blockIndex(e.To), i, a.Type, e.To.Params[i].Type)
 			}
 		}
 	}

@@ -4,7 +4,8 @@ package ir
 // (Cooper, Harvey and Kennedy, iterating in reverse postorder).
 type DomTree struct {
 	order    []*Block
-	index    map[*Block]int
+	slots    []int32 // by Block.ID: position in order plus one, 0 when empty
+	extra    map[*Block]int
 	idom     []int
 	children [][]*Block
 	pre      []int
@@ -15,9 +16,9 @@ type DomTree struct {
 func (f *Func) Dominators() *DomTree {
 	rpo := f.RPO()
 	n := len(rpo)
-	d := &DomTree{order: rpo, index: make(map[*Block]int, n), idom: make([]int, n), children: make([][]*Block, n), pre: make([]int, n), post: make([]int, n)}
+	d := &DomTree{order: rpo, slots: make([]int32, f.nextBlock), idom: make([]int, n), children: make([][]*Block, n), pre: make([]int, n), post: make([]int, n)}
 	for i, b := range rpo {
-		d.index[b] = i
+		d.set(b, i)
 		d.idom[i] = -1
 	}
 	if n == 0 {
@@ -26,7 +27,7 @@ func (f *Func) Dominators() *DomTree {
 	preds := make([][]int, n)
 	for i, b := range rpo {
 		for _, e := range b.Term.Succs {
-			if j, ok := d.index[e.To]; ok {
+			if j, ok := d.lookup(e.To); ok {
 				preds[j] = append(preds[j], i)
 			}
 		}
@@ -66,7 +67,7 @@ func (f *Func) Dominators() *DomTree {
 		top := &stack[len(stack)-1]
 		kids := d.children[top.i]
 		if top.c < len(kids) {
-			k := d.index[kids[top.c]]
+			k, _ := d.lookup(kids[top.c])
 			top.c++
 			d.pre[k] = clock
 			clock++
@@ -78,6 +79,35 @@ func (f *Func) Dominators() *DomTree {
 		stack = stack[:len(stack)-1]
 	}
 	return d
+}
+
+// lookup finds b by pointer identity: the ID-indexed slot first, then the fallback
+// map for blocks whose ID is out of range or whose slot another block holds.
+func (d *DomTree) lookup(b *Block) (int, bool) {
+	if b == nil {
+		return 0, false
+	}
+	if uint(b.ID) < uint(len(d.slots)) {
+		if k := int(d.slots[b.ID]); k > 0 && d.order[k-1] == b {
+			return k - 1, true
+		}
+	}
+	if d.extra != nil {
+		i, ok := d.extra[b]
+		return i, ok
+	}
+	return 0, false
+}
+
+func (d *DomTree) set(b *Block, i int) {
+	if uint(b.ID) < uint(len(d.slots)) && d.slots[b.ID] == 0 {
+		d.slots[b.ID] = int32(i + 1)
+		return
+	}
+	if d.extra == nil {
+		d.extra = map[*Block]int{}
+	}
+	d.extra[b] = i
 }
 
 func (d *DomTree) intersect(a, b int) int {
@@ -93,13 +123,13 @@ func (d *DomTree) intersect(a, b int) int {
 }
 
 func (d *DomTree) reachable(b *Block) bool {
-	_, ok := d.index[b]
+	_, ok := d.lookup(b)
 	return ok
 }
 
 // Idom returns the immediate dominator; nil for the entry and unreachable blocks.
 func (d *DomTree) Idom(b *Block) *Block {
-	i, ok := d.index[b]
+	i, ok := d.lookup(b)
 	if !ok || i == 0 {
 		return nil
 	}
@@ -112,8 +142,8 @@ func (d *DomTree) Dominates(a, b *Block) bool {
 	if a == b {
 		return true
 	}
-	ia, oka := d.index[a]
-	ib, okb := d.index[b]
+	ia, oka := d.lookup(a)
+	ib, okb := d.lookup(b)
 	if !oka || !okb {
 		return false
 	}
@@ -122,7 +152,7 @@ func (d *DomTree) Dominates(a, b *Block) bool {
 
 // Children returns the blocks immediately dominated by b, in reverse postorder.
 func (d *DomTree) Children(b *Block) []*Block {
-	i, ok := d.index[b]
+	i, ok := d.lookup(b)
 	if !ok {
 		return nil
 	}

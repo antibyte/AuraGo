@@ -196,3 +196,46 @@ func TestDominators(t *testing.T) {
 		t.Fatal("Children")
 	}
 }
+
+// Values are matched by pointer identity, not by ID: colliding or out-of-range IDs
+// must neither hide a foreign operand nor reject distinct values.
+func TestVerifyOddValueIDs(t *testing.T) {
+	cases := []struct {
+		name string
+		want string // "" = accepted
+		mut  func(fx *fixture)
+	}{
+		{"foreign operand, colliding ID", "not defined in this function", func(fx *fixture) {
+			other := fx.m.NewFunc("Other", FuncUser, nil, nil).Entry()
+			foreign := c32(other, 7)
+			foreign.ID = fx.one.ID
+			fx.b0.NewValue(OpCopy, I32, foreign)
+		}},
+		{"two values with one ID", "", func(fx *fixture) {
+			a, b := c32(fx.b0, 1), c32(fx.b0, 2)
+			b.ID = a.ID
+			fx.b0.NewValue(OpAdd, I32, a, b)
+		}},
+		{"out-of-range IDs", "", func(fx *fixture) {
+			a, b := c32(fx.b0, 1), c32(fx.b0, 2)
+			a.ID, b.ID = 1<<20, -5
+			fx.b0.NewValue(OpAdd, I32, a, b)
+		}},
+		{"same value twice", "defined twice", func(fx *fixture) {
+			a := c32(fx.b0, 1)
+			a.ID = 1 << 20
+			fx.b0.Values = append(fx.b0.Values, a)
+		}},
+	}
+	for _, c := range cases {
+		fx := newFixture()
+		c.mut(fx)
+		err := Verify(fx.m)
+		switch {
+		case c.want == "" && err != nil:
+			t.Errorf("%s: rejected: %v", c.name, err)
+		case c.want != "" && (err == nil || !strings.Contains(err.Error(), c.want)):
+			t.Errorf("%s: got %v, want an error mentioning %q", c.name, err, c.want)
+		}
+	}
+}

@@ -173,18 +173,39 @@ func (f *Func) RPO() []*Block {
 		b *Block
 		i int
 	}
-	visited := make(map[*Block]bool, len(f.Blocks))
+	// seen is indexed by Block.ID and holds the visited pointer; blocks whose ID is out
+	// of range or whose slot another block holds are tracked in extra.
+	seen := make([]*Block, f.nextBlock)
+	var extra map[*Block]bool
+	visit := func(b *Block) bool {
+		if uint(b.ID) < uint(len(seen)) {
+			if seen[b.ID] == b {
+				return false
+			}
+			if seen[b.ID] == nil {
+				seen[b.ID] = b
+				return true
+			}
+		}
+		if extra[b] {
+			return false
+		}
+		if extra == nil {
+			extra = map[*Block]bool{}
+		}
+		extra[b] = true
+		return true
+	}
 	post := make([]*Block, 0, len(f.Blocks))
 	stack := []frame{{f.Blocks[0], 0}}
-	visited[f.Blocks[0]] = true
+	visit(f.Blocks[0])
 	for len(stack) > 0 {
 		top := &stack[len(stack)-1]
 		succs := top.b.Term.Succs
 		if top.i < len(succs) {
 			s := succs[top.i].To
 			top.i++
-			if !visited[s] {
-				visited[s] = true
+			if visit(s) {
 				stack = append(stack, frame{s, 0})
 			}
 			continue
