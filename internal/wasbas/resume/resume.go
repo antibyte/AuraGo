@@ -70,7 +70,7 @@ func LowerContext(ctx context.Context, m *ir.Module, o Options) error {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		if err := rewriteFunc(m, f, ms); err != nil {
+		if err := rewriteFunc(m, f, ms, o.Loops); err != nil {
 			return fmt.Errorf("resume: %s: %v", f.Name, err)
 		}
 	}

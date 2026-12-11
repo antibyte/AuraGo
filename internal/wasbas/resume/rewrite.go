@@ -120,8 +120,9 @@ func hostCall(m *ir.Module, b *ir.Block, name string) (*ir.Value, error) {
 	return v, nil
 }
 
-// rewriteFunc turns the may-suspend function f into a resumable L2 function.
-func rewriteFunc(m *ir.Module, f *ir.Func, ms []bool) error {
+// rewriteFunc turns the may-suspend function f into a resumable L2 function. loops
+// (resume.Options.Loops) turns on the Part H steps of P5b.
+func rewriteFunc(m *ir.Module, f *ir.Func, ms []bool, loops bool) error {
 	f.RemoveUnreachable()
 	normalizeTuples(f)
 	r := &rewriter{m: m, f: f, repl: map[*ir.Value]*ir.Value{}}
@@ -137,6 +138,13 @@ func rewriteFunc(m *ir.Module, f *ir.Func, ms []bool) error {
 	}
 	if len(r.rps) == 0 {
 		return fmt.Errorf("may-suspend function without a resume point")
+	}
+	if loops {
+		calls := make(map[*ir.Value]bool, len(r.rps))
+		for _, rp := range r.rps {
+			calls[rp.call] = true
+		}
+		rematConsts(f, calls)
 	}
 	l := computeLiveness(f)
 	lives := make([][]*ir.Value, len(r.rps))
