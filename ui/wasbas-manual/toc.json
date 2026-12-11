@@ -5307,7 +5307,7 @@
           "id": "reference-e",
           "label": "Reference E",
           "title": "Ellipse to Exp",
-          "summary": "The builtin Ellipse, the keywords, builtins and the Exception class from Else to Exp, with their forms, rules and examples.",
+          "summary": "The builtin Ellipse, the keywords, builtins and the classes Entity and Exception from Else to Exp, with their forms, rules and examples.",
           "file": "chapters/reference-e.html",
           "sections": [
             {
@@ -5326,8 +5326,318 @@
               "level": 2
             },
             {
+              "id": "ref-emitburst",
+              "title": "EmitBurst",
+              "level": 2
+            },
+            {
+              "id": "ref-emitsound",
+              "title": "EmitSound",
+              "level": 2
+            },
+            {
+              "id": "ref-emitterlook",
+              "title": "EmitterLook",
+              "level": 2
+            },
+            {
+              "id": "ref-emittermotion",
+              "title": "EmitterMotion",
+              "level": 2
+            },
+            {
+              "id": "ref-emitterrate",
+              "title": "EmitterRate",
+              "level": 2
+            },
+            {
               "id": "ref-end",
               "title": "End",
+              "level": 2
+            },
+            {
+              "id": "cls-entity",
+              "title": "Entity",
+              "level": 2
+            },
+            {
+              "id": "cls-entity-new",
+              "title": "Entity.New",
+              "level": 3
+            },
+            {
+              "id": "cls-entity-handle",
+              "title": "Entity.Handle",
+              "level": 3
+            },
+            {
+              "id": "cls-entity-position",
+              "title": "Entity.Position",
+              "level": 3
+            },
+            {
+              "id": "cls-entity-move",
+              "title": "Entity.Move",
+              "level": 3
+            },
+            {
+              "id": "cls-entity-forward",
+              "title": "Entity.Forward",
+              "level": 3
+            },
+            {
+              "id": "cls-entity-rotate",
+              "title": "Entity.Rotate",
+              "level": 3
+            },
+            {
+              "id": "cls-entity-turn",
+              "title": "Entity.Turn",
+              "level": 3
+            },
+            {
+              "id": "cls-entity-scale",
+              "title": "Entity.Scale",
+              "level": 3
+            },
+            {
+              "id": "cls-entity-pointat",
+              "title": "Entity.PointAt",
+              "level": 3
+            },
+            {
+              "id": "cls-entity-face",
+              "title": "Entity.Face",
+              "level": 3
+            },
+            {
+              "id": "cls-entity-parent",
+              "title": "Entity.Parent",
+              "level": 3
+            },
+            {
+              "id": "cls-entity-show",
+              "title": "Entity.Show",
+              "level": 3
+            },
+            {
+              "id": "cls-entity-hide",
+              "title": "Entity.Hide",
+              "level": 3
+            },
+            {
+              "id": "cls-entity-free",
+              "title": "Entity.Free",
+              "level": 3
+            },
+            {
+              "id": "cls-entity-x",
+              "title": "Entity.X",
+              "level": 3
+            },
+            {
+              "id": "cls-entity-y",
+              "title": "Entity.Y",
+              "level": 3
+            },
+            {
+              "id": "cls-entity-z",
+              "title": "Entity.Z",
+              "level": 3
+            },
+            {
+              "id": "cls-entity-pitch",
+              "title": "Entity.Pitch",
+              "level": 3
+            },
+            {
+              "id": "cls-entity-yaw",
+              "title": "Entity.Yaw",
+              "level": 3
+            },
+            {
+              "id": "cls-entity-roll",
+              "title": "Entity.Roll",
+              "level": 3
+            },
+            {
+              "id": "cls-entity-worldx",
+              "title": "Entity.WorldX",
+              "level": 3
+            },
+            {
+              "id": "cls-entity-worldy",
+              "title": "Entity.WorldY",
+              "level": 3
+            },
+            {
+              "id": "cls-entity-worldz",
+              "title": "Entity.WorldZ",
+              "level": 3
+            },
+            {
+              "id": "cls-entity-distanceto",
+              "title": "Entity.DistanceTo",
+              "level": 3
+            },
+            {
+              "id": "cls-entity-child",
+              "title": "Entity.Child",
+              "level": 3
+            },
+            {
+              "id": "cls-entity-setcolor",
+              "title": "Entity.SetColor",
+              "level": 3
+            },
+            {
+              "id": "cls-entity-setpbr",
+              "title": "Entity.SetPBR",
+              "level": 3
+            },
+            {
+              "id": "cls-entity-setemissive",
+              "title": "Entity.SetEmissive",
+              "level": 3
+            },
+            {
+              "id": "cls-entity-setalpha",
+              "title": "Entity.SetAlpha",
+              "level": 3
+            },
+            {
+              "id": "cls-entity-settexture",
+              "title": "Entity.SetTexture",
+              "level": 3
+            },
+            {
+              "id": "cls-entity-setshadows",
+              "title": "Entity.SetShadows",
+              "level": 3
+            },
+            {
+              "id": "cls-entity-body",
+              "title": "Entity.Body",
+              "level": 3
+            },
+            {
+              "id": "cls-entity-push",
+              "title": "Entity.Push",
+              "level": 3
+            },
+            {
+              "id": "cls-entity-velocity",
+              "title": "Entity.Velocity",
+              "level": 3
+            },
+            {
+              "id": "cls-entity-vx",
+              "title": "Entity.VX",
+              "level": 3
+            },
+            {
+              "id": "cls-entity-vy",
+              "title": "Entity.VY",
+              "level": 3
+            },
+            {
+              "id": "cls-entity-vz",
+              "title": "Entity.VZ",
+              "level": 3
+            },
+            {
+              "id": "cls-entity-sleeping",
+              "title": "Entity.Sleeping",
+              "level": 3
+            },
+            {
+              "id": "cls-entity-emit",
+              "title": "Entity.Emit",
+              "level": 3
+            },
+            {
+              "id": "ref-entityalpha",
+              "title": "EntityAlpha",
+              "level": 2
+            },
+            {
+              "id": "ref-entitycolor",
+              "title": "EntityColor",
+              "level": 2
+            },
+            {
+              "id": "ref-entitydistance",
+              "title": "EntityDistance",
+              "level": 2
+            },
+            {
+              "id": "ref-entityemissive",
+              "title": "EntityEmissive",
+              "level": 2
+            },
+            {
+              "id": "ref-entityflat",
+              "title": "EntityFlat",
+              "level": 2
+            },
+            {
+              "id": "ref-entityparent",
+              "title": "EntityParent",
+              "level": 2
+            },
+            {
+              "id": "ref-entitypbr",
+              "title": "EntityPBR",
+              "level": 2
+            },
+            {
+              "id": "ref-entitypickable",
+              "title": "EntityPickable",
+              "level": 2
+            },
+            {
+              "id": "ref-entitypitch",
+              "title": "EntityPitch",
+              "level": 2
+            },
+            {
+              "id": "ref-entityroll",
+              "title": "EntityRoll",
+              "level": 2
+            },
+            {
+              "id": "ref-entityshadow",
+              "title": "EntityShadow",
+              "level": 2
+            },
+            {
+              "id": "ref-entitytexture",
+              "title": "EntityTexture",
+              "level": 2
+            },
+            {
+              "id": "ref-entitywireframe",
+              "title": "EntityWireframe",
+              "level": 2
+            },
+            {
+              "id": "ref-entityx",
+              "title": "EntityX",
+              "level": 2
+            },
+            {
+              "id": "ref-entityy",
+              "title": "EntityY",
+              "level": 2
+            },
+            {
+              "id": "ref-entityyaw",
+              "title": "EntityYaw",
+              "level": 2
+            },
+            {
+              "id": "ref-entityz",
+              "title": "EntityZ",
               "level": 2
             },
             {

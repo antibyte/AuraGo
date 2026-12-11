@@ -1,10 +1,11 @@
 ---
 id: reference-e
 title: Ellipse to Exp
-summary: The builtin Ellipse, the keywords, builtins and the Exception class from Else to Exp, with their forms, rules and examples.
+summary: The builtin Ellipse, the keywords, builtins and the classes Entity and Exception from Else to Exp, with their forms, rules and examples.
 ---
 
-This part of the reference covers every keyword and builtin whose name starts with E, and the prelude class `Exception`.
+This part of the reference covers every keyword and builtin whose name starts with E, and the prelude classes `Entity`
+and `Exception`.
 Each entry gives the form, the rules and an example. Where a keyword belongs to a larger statement, its entry explains
 its place there and points to the main entry.
 
@@ -155,6 +156,230 @@ Next
 #### See also
 [[If]] · [[Else]] · [[End]] · [[control-flow]]
 
+## EmitBurst {#ref-emitburst}
+
+{{signatures EmitBurst}}
+
+Makes an emitter release *count* particles at once, for explosions, sparks and puffs of dust.
+
+#### Parameters
+- *emitter* — the handle of an emitter from [[CreateEmitter]].
+- *count* — the number of particles, an `Integer` of 0 or more.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when *emitter* is not a live emitter or *count* is below 0.
+
+#### Remarks
+- The particles start at the emitter's position in the world, with the motion and look that [[EmitterMotion]] and
+  [[EmitterLook]] set.
+- An emitter never holds more particles than the *max* of [[CreateEmitter]]. A burst starts only as many as fit.
+- A burst works on a quiet emitter too, one whose rate is 0, so one emitter can serve many explosions.
+- Each emitter draws its random numbers from its own sequence, so a program shows the same particles on every run.
+- The interpreter and the Node model mode check the arguments but make no particles.
+
+#### Example
+```basic
+' A burst of 300 sparks that fall back down
+Dim sparks As Integer = CreateEmitter(300)
+EmitterMotion sparks, 5, 60, 0, -9.81, 0
+EmitterLook sparks, RGB(255, 220, 120), RGB(255, 60, 0), 0.05, 0.01
+EmitBurst sparks, 300
+Print "burst from emitter " & sparks
+```
+```output
+burst from emitter 1
+```
+
+```basic runtime-error=5
+' A burst cannot have a negative count
+Dim sparks As Integer = CreateEmitter(50)
+EmitBurst sparks, -1
+```
+
+#### See also
+[[CreateEmitter]] · [[EmitterRate]] · [[EmitterMotion]] · [[3d-look]]
+
+## EmitSound {#ref-emitsound}
+
+{{signatures EmitSound}}
+
+Plays a sound from the position of an entity. The sound is louder when the listener is near, and it comes from the
+side where the entity is.
+
+#### Parameters
+- *snd* — the handle of a sound from [[LoadSound]].
+- *entity* — the handle of the entity that the sound comes from.
+- *volume* — a `Double` from 0 to 4 that defaults to 1. Values outside that range are clamped.
+- *pitch* — a `Double` from 0.25 to 4 that defaults to 1. 2 plays an octave higher and twice as fast. Values outside
+  that range are clamped.
+- *looped* — a `Boolean` that defaults to `False`. With `True` the sound repeats until it is stopped.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when *snd* is not a loaded sound or the entity does not exist.
+
+#### Remarks
+- The voice starts at the entity's position in the world. It follows the entity in each [[RenderWorld]].
+- Within 3 m the sound plays at full volume. Farther away it drops as 3 divided by the distance: half at 6 m and a
+  tenth at 30 m. Beyond 200 m it stays at its 200 m level.
+- The listener is the camera of the last [[RenderWorld]], unless [[SoundListener]] chose another entity.
+- At most 32 voices play at once, counting every sound of the program. A new voice then stops the oldest one.
+- A looping voice stops at [[FreeEntity]] of its entity, at [[ClearWorld]], at [[StopSound]] or [[FreeSound]] of its
+  sound, and when the program ends normally. A one-shot voice plays to its end.
+- The interpreter and the Node model mode check the arguments but play nothing. Node has no speaker.
+
+#### Example
+```basic no-run
+' A humming orb that circles the camera; listen with headphones
+Dim cam As Integer = CreateCamera()
+Dim orb As Integer = CreateSphere()
+EntityEmissive orb, RGB(80, 180, 255), 6
+Dim hum As Integer = LoadSound("assets/hum.wav")
+EmitSound hum, orb, 1, 1, True
+Dim t As Double = 0
+Do
+    t += DeltaTime
+    PositionEntity orb, Sin(t) * 5, 0, Cos(t) * 5
+    RenderWorld
+    Flip
+Loop
+```
+
+```basic runtime-error=5
+' Sound 0 was never loaded
+Dim bell As Integer = CreateSphere()
+EmitSound 0, bell
+```
+
+#### See also
+[[SoundListener]] · [[LoadSound]] · [[CollisionSpeed]] · [[3d-sound]]
+
+## EmitterLook {#ref-emitterlook}
+
+{{signatures EmitterLook}}
+
+Sets how the particles of an emitter change their colour and size from birth to death.
+
+#### Parameters
+- *emitter* — the handle of an emitter.
+- *startColor*, *endColor* — the colours at the start and at the end of a particle's life, for example from [[RGB]].
+- *startSize*, *endSize* — the sizes in metres at the start and at the end, `Double` values of 0 or more.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when *emitter* is not a live emitter, or *startSize* or *endSize* is
+  below 0.
+
+#### Remarks
+- Colour and size blend evenly from the start to the end value over the life of each particle.
+- A new emitter is white, with a size of 0.1 m from start to end.
+- Particles add their light. Dark colours fade toward nothing, so an end colour near black makes a soft finish.
+- The new look applies to particles that start afterwards.
+- The interpreter and the Node model mode check the arguments only.
+
+#### Example
+```basic
+' Smoke: grey puffs that grow from 0.2 m to 1.5 m
+Dim smoke As Integer = CreateEmitter(200)
+EmitterRate smoke, 20, 4
+EmitterMotion smoke, 0.6, 15, 0, 0.2, 0
+EmitterLook smoke, RGB(90, 90, 90), RGB(10, 10, 10), 0.2, 1.5
+Print "smoke " & smoke & " rises"
+```
+```output
+smoke 1 rises
+```
+
+#### See also
+[[EmitterMotion]] · [[EmitterRate]] · [[CreateEmitter]] · [[3d-look]]
+
+## EmitterMotion {#ref-emittermotion}
+
+{{signatures EmitterMotion}}
+
+Sets the start speed, the spread and the gravity of the particles of an emitter.
+
+#### Parameters
+- *emitter* — the handle of an emitter.
+- *speed* — the start speed in metres per second, a `Double`. Each particle varies it by up to 20 percent.
+- *spread* — the half angle of the cone in which the particles start, in degrees from 0 to 180. 0 sends every particle
+  along the emitter's +Y axis, 90 fills a half sphere and 180 a full sphere.
+- *gx*, *gy*, *gz* — the gravity of the particles along the world axes, in metres per second squared. -9.81 for *gy*
+  is the gravity of the Earth.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when *emitter* is not a live emitter or *spread* is outside 0 to 180.
+
+#### Remarks
+- The cone points along the emitter's own +Y axis. Turn the emitter to aim it, for example with a pitch of -90 to
+  shoot forward along -Z.
+- The particle gravity is separate from [[PhysicsGravity]] and needs no physics.
+- The new motion applies to particles that start afterwards.
+- The interpreter and the Node model mode check the arguments only.
+
+#### Example
+```basic
+' Sparks in a cone of 45 degrees that fall with gravity
+Dim sparks As Integer = CreateEmitter(400)
+EmitterRate sparks, 200, 1
+EmitterMotion sparks, 6, 45, 0, -9.81, 0
+Print "sparks " & sparks & " fly"
+```
+```output
+sparks 1 fly
+```
+
+```basic runtime-error=5
+' The spread is at most 180 degrees
+Dim sparks As Integer = CreateEmitter(400)
+EmitterMotion sparks, 6, 200, 0, 0, 0
+```
+
+#### See also
+[[EmitterLook]] · [[EmitterRate]] · [[EmitBurst]] · [[3d-look]]
+
+## EmitterRate {#ref-emitterrate}
+
+{{signatures EmitterRate}}
+
+Sets how many particles an emitter makes per second and how many seconds each one lives.
+
+#### Parameters
+- *emitter* — the handle of an emitter.
+- *perSecond* — the particles per second, a `Double` of 0 or more. 0 stops the stream.
+- *life* — the life of each particle in seconds, a `Double` greater than 0.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when *emitter* is not a live emitter, *perSecond* is below 0 or *life*
+  is not greater than 0.
+
+#### Remarks
+- About *perSecond* × *life* particles are alive at once. Give [[CreateEmitter]] a *max* at least that large, or the
+  stream thins out.
+- A rate of 0 stops new particles, and the ones already out live to their end.
+- The particles start in each [[RenderWorld]], by the time of the last frame.
+- The interpreter and the Node model mode check the arguments only.
+
+#### Example
+```basic
+' A campfire: 60 flames per second, each living 0.8 seconds
+Dim fire As Integer = CreateEmitter(100)
+EmitterRate fire, 60, 0.8
+EmitterMotion fire, 1.5, 20, 0, 0.5, 0
+EmitterLook fire, RGB(255, 200, 80), RGB(200, 30, 0), 0.4, 0.1
+Print "fire " & fire & " is burning"
+```
+```output
+fire 1 is burning
+```
+
+```basic runtime-error=5
+' A particle must live longer than 0 seconds
+Dim fire As Integer = CreateEmitter(100)
+EmitterRate fire, 60, 0
+```
+
+#### See also
+[[CreateEmitter]] · [[EmitBurst]] · [[EmitterMotion]] · [[3d-look]]
+
 ## End {#ref-end}
 
 *Statement*
@@ -199,6 +424,1421 @@ Print "not reached"
 
 #### See also
 [[If]] · [[Select]] · [[Stop]] · [[exceptions]]
+
+## Entity {#cls-entity}
+
+*Class*
+
+```syntax
+Dim *name* As New Entity(*handle*)
+```
+
+An `Entity` holds the handle of a 3D entity and offers the entity builtins as members. It is the base class of
+[[Mesh]], [[Camera3D]] and [[Light]], so their objects have every member below. A program can also wrap a handle it
+already has, as in `New Entity(CreatePivot())`. `Entity` is part of the prelude, so a program uses it without an
+`Import`.
+
+Each member calls one builtin with the entity's handle:
+
+| Members | Builtins |
+|---|---|
+| `Position`, `Move`, `Rotate`, `Turn`, `Scale` | [[PositionEntity]], [[MoveEntity]], [[RotateEntity]], [[TurnEntity]], [[ScaleEntity]] |
+| `Forward` | [[MoveEntity]] along -Z |
+| `PointAt`, `Face` | [[PointEntity]], [[LookAt]] |
+| `Parent` | [[EntityParent]] |
+| `Show`, `Hide`, `Free` | [[ShowEntity]], [[HideEntity]], [[FreeEntity]] |
+| `X`, `Y`, `Z`, `Pitch`, `Yaw`, `Roll` | [[EntityX]], [[EntityY]], [[EntityZ]], [[EntityPitch]], [[EntityYaw]], [[EntityRoll]] |
+| `WorldX`, `WorldY`, `WorldZ` | [[EntityX]], [[EntityY]], [[EntityZ]] with *global* `True` |
+| `DistanceTo`, `Child` | [[EntityDistance]], [[FindChild]] |
+| `SetColor`, `SetPBR`, `SetEmissive`, `SetAlpha` | [[EntityColor]], [[EntityPBR]], [[EntityEmissive]], [[EntityAlpha]] |
+| `SetTexture`, `SetShadows` | [[EntityTexture]], [[EntityShadow]] |
+| `Body`, `Push`, `Velocity` | [[AddBody]], [[ApplyImpulse]], [[SetVelocity]] |
+| `VX`, `VY`, `VZ`, `Sleeping` | [[VelocityX]], [[VelocityY]], [[VelocityZ]], [[BodySleeping]] |
+| `Emit` | [[EmitSound]] |
+
+`New` and `Handle` are described with the other members below.
+
+#### Remarks
+- The object holds only the handle. Two objects with the same handle work on the same entity. An object outlives
+  [[FreeEntity]], and its members then raise runtime error [[rt5]].
+- The members raise the errors of their builtins.
+- Builtins without a member, such as [[EntityPickable]] or [[EntityWireframe]], take `Handle`.
+- `Handle`, `X`, `Y`, `Z`, `Pitch`, `Yaw`, `Roll`, `VX`, `VY`, `VZ` and `Sleeping` are properties, read without
+  parentheses.
+- Every entity faces -Z. `Forward` moves along that axis, and `Face` and `PointAt` turn it toward a target.
+- The chapter [[3d-scenes]] shows the 3D classes at work.
+
+#### Example
+```basic
+' Wrap a handle in an Entity and use its members
+Dim box As New Entity(CreateCube())
+box.Position(0, 1, 0)
+box.Turn(0, 45, 0)
+box.Forward(2)
+Print "handle " & box.Handle & " at y " & box.Y & ", yaw " & CLng(box.Yaw)
+```
+```output
+handle 1 at y 1, yaw 45
+```
+
+#### See also
+[[Mesh]] · [[Camera3D]] · [[Light]] · [[Material]] · [[3d-scenes]]
+
+### Entity.New {#cls-entity-new}
+
+```syntax
+New Entity(*handle*)
+```
+
+The constructor. It wraps an existing entity handle and creates no entity.
+
+#### Parameters
+- *handle* — the handle of an entity, an `Integer`.
+
+#### Returns
+A new `Entity`.
+
+#### Remarks
+- The constructor does not check the handle. A wrong handle raises runtime error [[rt5]] at the first member that uses
+  it.
+
+#### Example
+```basic
+' Wrap the handle of a light in an Entity
+Dim lamp As New Entity(CreateLight("point"))
+lamp.Position(0, 3, 0)
+Print "lamp " & lamp.Handle & " at y " & lamp.Y
+```
+```output
+lamp 1 at y 3
+```
+
+#### See also
+[[Entity]] · [[Entity.Handle]]
+
+### Entity.Handle {#cls-entity-handle}
+
+```syntax
+*entity*.Handle
+```
+
+A read-only property: the handle that the object holds. Pass it to builtins that have no member.
+
+#### Returns
+An `Integer`.
+
+#### Example
+```basic
+' Handle passes the entity to a builtin without a member
+Dim cube As New Entity(CreateCube())
+EntityWireframe cube.Handle, True
+Print "wire frame on entity " & cube.Handle
+```
+```output
+wire frame on entity 1
+```
+
+#### See also
+[[Entity]] · [[Entity.New]]
+
+### Entity.Position {#cls-entity-position}
+
+```syntax
+*entity*.Position(*x*, *y*, *z*[, *global*])
+```
+
+Places the entity at *x*, *y*, *z* with [[PositionEntity]]: in its parent's space, or in the world when *global* is
+`True`.
+
+#### Parameters
+- *x*, *y*, *z* — the position in metres, `Double` values.
+- *global* — a `Boolean` that defaults to `False`.
+
+#### See also
+[[PositionEntity]] · [[Entity.Move]] · [[Entity.X]]
+
+### Entity.Move {#cls-entity-move}
+
+```syntax
+*entity*.Move(*x*, *y*, *z*)
+```
+
+Moves the entity along its own axes with [[MoveEntity]], so a turned entity moves in the direction it faces.
+
+#### Parameters
+- *x*, *y*, *z* — the distances in metres along the entity's own X, Y and Z axes, `Double` values.
+
+#### See also
+[[MoveEntity]] · [[Entity.Forward]] · [[Entity.Position]]
+
+### Entity.Forward {#cls-entity-forward}
+
+```syntax
+*entity*.Forward(*distance*)
+```
+
+Moves the entity *distance* metres in the direction it faces, along its -Z axis. It calls [[MoveEntity]] with 0, 0,
+-*distance*.
+
+#### Parameters
+- *distance* — the distance in metres, a `Double`. A negative distance moves backwards.
+
+#### Example
+```basic
+' Turned to a yaw of 90 degrees, the front points along -X
+Dim walker As New Entity(CreatePivot())
+walker.Rotate(0, 90, 0)
+walker.Forward(3)
+Print "x " & CLng(walker.X) & ", z " & CLng(walker.Z)
+```
+```output
+x -3, z 0
+```
+
+#### See also
+[[Entity.Move]] · [[MoveEntity]] · [[Entity.Turn]]
+
+### Entity.Rotate {#cls-entity-rotate}
+
+```syntax
+*entity*.Rotate(*p*, *y*, *r*)
+```
+
+Sets the rotation with [[RotateEntity]], whatever the rotation was before.
+
+#### Parameters
+- *p* — the pitch in degrees: tilt up and down.
+- *y* — the yaw in degrees: turn around the vertical axis.
+- *r* — the roll in degrees: bank to the side.
+
+#### See also
+[[RotateEntity]] · [[Entity.Turn]] · [[Entity.Pitch]]
+
+### Entity.Turn {#cls-entity-turn}
+
+```syntax
+*entity*.Turn(*p*, *y*, *r*)
+```
+
+Turns the entity from its current rotation by *p*, *y* and *r* degrees around its own axes, with [[TurnEntity]].
+
+#### Parameters
+- *p*, *y*, *r* — the extra pitch, yaw and roll in degrees, `Double` values.
+
+#### See also
+[[TurnEntity]] · [[Entity.Rotate]] · [[Entity.Yaw]]
+
+### Entity.Scale {#cls-entity-scale}
+
+```syntax
+*entity*.Scale(*x*, *y*, *z*)
+```
+
+Sets the scale along the entity's own axes with [[ScaleEntity]]. 1 is the original size.
+
+#### Parameters
+- *x*, *y*, *z* — the scale factors, `Double` values.
+
+#### See also
+[[ScaleEntity]] · [[Entity.Position]]
+
+### Entity.PointAt {#cls-entity-pointat}
+
+```syntax
+*entity*.PointAt(*target*)
+```
+
+Turns the entity so that its front (-Z) faces another entity, with [[PointEntity]].
+
+#### Parameters
+- *target* — an `Entity`. `Nothing` raises runtime error [[rt91]] (Object variable not set).
+
+#### Example
+```basic
+' Aim a spot light at a cube
+Dim cube As New Entity(CreateCube())
+cube.Position(3, 4, 0)
+Dim spot As New Entity(CreateLight("spot"))
+spot.PointAt(cube)
+Print "pitch " & CLng(spot.Pitch) & ", yaw " & CLng(spot.Yaw)
+```
+```output
+pitch 53, yaw -90
+```
+
+#### See also
+[[PointEntity]] · [[Entity.Face]]
+
+### Entity.Face {#cls-entity-face}
+
+```syntax
+*entity*.Face(*x*, *y*, *z*)
+```
+
+Turns the entity so that its front (-Z) faces the world point *x*, *y*, *z*, with [[LookAt]].
+
+#### Parameters
+- *x*, *y*, *z* — the world point in metres, `Double` values.
+
+#### See also
+[[LookAt]] · [[Entity.PointAt]]
+
+### Entity.Parent {#cls-entity-parent}
+
+```syntax
+*entity*.Parent(*parent*[, *keepWorld*])
+```
+
+Attaches the entity to another entity with [[EntityParent]]. With `Nothing` it attaches the entity to the world.
+
+#### Parameters
+- *parent* — an `Entity`, or `Nothing` for the world.
+- *keepWorld* — a `Boolean` that defaults to `True`: the entity keeps its place in the world. With `False` it keeps
+  its local position, which is now measured from the parent.
+
+#### Example
+```basic
+' Carry a crate on a cart, then put it down where it is
+Dim cart As New Entity(CreatePivot())
+cart.Position(5, 0, 0)
+Dim crate As New Entity(CreateCube())
+crate.Parent(cart, False)
+Print "on the cart: " & crate.WorldX()
+cart.Position(8, 0, 0)
+Print "cart moved: " & crate.WorldX()
+crate.Parent(Nothing)
+Print "put down: " & crate.X
+```
+```output
+on the cart: 5
+cart moved: 8
+put down: 8
+```
+
+#### See also
+[[EntityParent]] · [[Entity.WorldX]]
+
+### Entity.Show {#cls-entity-show}
+
+```syntax
+*entity*.Show()
+```
+
+Shows a hidden entity again, with [[ShowEntity]].
+
+#### See also
+[[Entity.Hide]] · [[ShowEntity]]
+
+### Entity.Hide {#cls-entity-hide}
+
+```syntax
+*entity*.Hide()
+```
+
+Hides the entity and everything below it, with [[HideEntity]]. A hidden entity is not drawn and not picked.
+
+#### See also
+[[Entity.Show]] · [[HideEntity]]
+
+### Entity.Free {#cls-entity-free}
+
+```syntax
+*entity*.Free()
+```
+
+Frees the entity with everything below it, its body and its looping sounds, with [[FreeEntity]]. The object stays,
+but its members then raise runtime error [[rt5]].
+
+#### See also
+[[FreeEntity]] · [[ClearWorld]]
+
+### Entity.X {#cls-entity-x}
+
+```syntax
+*entity*.X
+```
+
+A read-only property: the x position in the parent's space, from [[EntityX]].
+
+#### Returns
+A `Double` in metres.
+
+#### See also
+[[Entity.WorldX]] · [[Entity.Y]] · [[Entity.Z]]
+
+### Entity.Y {#cls-entity-y}
+
+```syntax
+*entity*.Y
+```
+
+A read-only property: the y position in the parent's space, from [[EntityY]].
+
+#### Returns
+A `Double` in metres.
+
+#### See also
+[[Entity.WorldY]] · [[Entity.X]] · [[Entity.Z]]
+
+### Entity.Z {#cls-entity-z}
+
+```syntax
+*entity*.Z
+```
+
+A read-only property: the z position in the parent's space, from [[EntityZ]].
+
+#### Returns
+A `Double` in metres.
+
+#### See also
+[[Entity.WorldZ]] · [[Entity.X]] · [[Entity.Y]]
+
+### Entity.Pitch {#cls-entity-pitch}
+
+```syntax
+*entity*.Pitch
+```
+
+A read-only property: the pitch in degrees, from [[EntityPitch]].
+
+#### Returns
+A `Double`.
+
+#### See also
+[[Entity.Yaw]] · [[Entity.Roll]] · [[Entity.Rotate]]
+
+### Entity.Yaw {#cls-entity-yaw}
+
+```syntax
+*entity*.Yaw
+```
+
+A read-only property: the yaw in degrees, from [[EntityYaw]].
+
+#### Returns
+A `Double`.
+
+#### See also
+[[Entity.Pitch]] · [[Entity.Roll]] · [[Entity.Turn]]
+
+### Entity.Roll {#cls-entity-roll}
+
+```syntax
+*entity*.Roll
+```
+
+A read-only property: the roll in degrees, from [[EntityRoll]].
+
+#### Returns
+A `Double`.
+
+#### See also
+[[Entity.Pitch]] · [[Entity.Yaw]]
+
+### Entity.WorldX {#cls-entity-worldx}
+
+```syntax
+*entity*.WorldX()
+```
+
+Returns the x position in the world, from [[EntityX]] with *global* `True`.
+
+#### Returns
+A `Double` in metres. For a top-level entity it equals `X`.
+
+#### See also
+[[Entity.X]] · [[Entity.Parent]]
+
+### Entity.WorldY {#cls-entity-worldy}
+
+```syntax
+*entity*.WorldY()
+```
+
+Returns the y position in the world, from [[EntityY]] with *global* `True`.
+
+#### Returns
+A `Double` in metres.
+
+#### See also
+[[Entity.Y]] · [[Entity.WorldX]]
+
+### Entity.WorldZ {#cls-entity-worldz}
+
+```syntax
+*entity*.WorldZ()
+```
+
+Returns the z position in the world, from [[EntityZ]] with *global* `True`.
+
+#### Returns
+A `Double` in metres.
+
+#### See also
+[[Entity.Z]] · [[Entity.WorldX]]
+
+### Entity.DistanceTo {#cls-entity-distanceto}
+
+```syntax
+*entity*.DistanceTo(*other*)
+```
+
+Returns the distance between the two entities in the world, from [[EntityDistance]].
+
+#### Parameters
+- *other* — an `Entity`. `Nothing` raises runtime error [[rt91]] (Object variable not set).
+
+#### Returns
+A `Double` in metres.
+
+#### Example
+```basic
+' Two pivots 5 m apart
+Dim a As New Entity(CreatePivot())
+Dim b As New Entity(CreatePivot())
+b.Position(3, 4, 0)
+Print "distance: " & a.DistanceTo(b)
+```
+```output
+distance: 5
+```
+
+#### See also
+[[EntityDistance]] · [[Entity.WorldX]]
+
+### Entity.Child {#cls-entity-child}
+
+```syntax
+*entity*.Child(*name*)
+```
+
+Returns an `Entity` for the named node below this entity, from [[FindChild]]. When no node has that name, the result is
+an empty child that can still be moved. It is never `Nothing`.
+
+#### Parameters
+- *name* — the name of the node in the model, a `String`. Upper and lower case do not matter.
+
+#### Returns
+A new `Entity`. The same name gives the same handle again.
+
+#### Example
+```basic
+' Child returns the same handle for the same name
+Dim car As New Entity(CreateCube())
+Dim wheel As Entity = car.Child("wheel")
+Print "wheel " & wheel.Handle & ", again " & car.Child("wheel").Handle
+```
+```output
+wheel 2, again 2
+```
+
+#### See also
+[[FindChild]] · [[LoadMesh]]
+
+### Entity.SetColor {#cls-entity-setcolor}
+
+```syntax
+*entity*.SetColor(*c*)
+```
+
+Sets the colour of the entity and of every mesh below it, with [[EntityColor]].
+
+#### Parameters
+- *c* — the colour, for example from [[RGB]].
+
+#### See also
+[[EntityColor]] · [[Material]]
+
+### Entity.SetPBR {#cls-entity-setpbr}
+
+```syntax
+*entity*.SetPBR(*m*, *r*)
+```
+
+Sets how metallic and how rough the entity looks, with [[EntityPBR]].
+
+#### Parameters
+- *m* — the metalness, a `Double` from 0 to 1.
+- *r* — the roughness, a `Double` from 0 to 1.
+
+#### See also
+[[EntityPBR]] · [[Material]]
+
+### Entity.SetEmissive {#cls-entity-setemissive}
+
+```syntax
+*entity*.SetEmissive(*c*[, *i*])
+```
+
+Makes the entity glow in colour *c*, with [[EntityEmissive]].
+
+#### Parameters
+- *c* — the glow colour. 0 (black) turns the glow off.
+- *i* — the intensity, a `Double` of 0 or more that defaults to 1.
+
+#### See also
+[[EntityEmissive]] · [[WorldBloom]]
+
+### Entity.SetAlpha {#cls-entity-setalpha}
+
+```syntax
+*entity*.SetAlpha(*a*)
+```
+
+Sets the opacity of the entity, with [[EntityAlpha]].
+
+#### Parameters
+- *a* — a `Double` from 0 (invisible) to 1 (solid).
+
+#### See also
+[[EntityAlpha]] · [[Entity.Hide]]
+
+### Entity.SetTexture {#cls-entity-settexture}
+
+```syntax
+*entity*.SetTexture(*t*[, *slot*])
+```
+
+Puts a texture into a slot of the entity, with [[EntityTexture]]. `Nothing` removes the texture from the slot.
+
+#### Parameters
+- *t* — a [[Texture]], or `Nothing`.
+- *slot* — `"color"`, `"emissive"`, `"normal"`, `"roughness"` or `"bump"`, a `String` that defaults to `"color"`. The
+  word is checked when the program runs, so a wrong one raises runtime error [[rt5]].
+
+#### Example
+```basic
+' Put a texture on a cube, then take it off again
+Dim cube As New Entity(CreateCube())
+Dim tex As Texture = Texture.FromImage(CreateImage(8, 8))
+cube.SetTexture(tex)
+cube.SetTexture(Nothing)
+Print "texture " & tex.Handle & " is off again"
+```
+```output
+texture 1 is off again
+```
+
+#### See also
+[[EntityTexture]] · [[Texture]]
+
+### Entity.SetShadows {#cls-entity-setshadows}
+
+```syntax
+*entity*.SetShadows(*cast*[, *receive*])
+```
+
+Sets whether the entity casts and receives shadows, with [[EntityShadow]].
+
+#### Parameters
+- *cast* — a `Boolean`: `True` casts shadows.
+- *receive* — a `Boolean` that defaults to `True`: `True` shows the shadows of others on the entity.
+
+#### See also
+[[EntityShadow]] · [[LightShadow]]
+
+### Entity.Body {#cls-entity-body}
+
+```syntax
+*entity*.Body(*kind*, *shape*[, *mass*])
+```
+
+Gives the entity a physics body, with [[AddBody]].
+
+#### Parameters
+- *kind* — `"dynamic"`, `"static"` or `"kinematic"`.
+- *shape* — `"box"`, `"sphere"`, `"capsule"`, `"cylinder"`, `"cone"`, `"hull"` or `"mesh"`.
+- *mass* — the mass in kilograms, a `Double` that defaults to 1.
+
+#### Remarks
+- The words pass through a variable, so the compiler does not check them. A wrong word raises runtime error [[rt5]].
+
+#### See also
+[[AddBody]] · [[Entity.Push]] · [[Entity.Velocity]]
+
+### Entity.Push {#cls-entity-push}
+
+```syntax
+*entity*.Push(*x*, *y*, *z*)
+```
+
+Pushes the entity's dynamic body at its centre with an impulse along the world axes, with [[ApplyImpulse]].
+
+#### Parameters
+- *x*, *y*, *z* — the impulse in newton seconds, `Double` values.
+
+#### See also
+[[ApplyImpulse]] · [[Entity.Velocity]]
+
+### Entity.Velocity {#cls-entity-velocity}
+
+```syntax
+*entity*.Velocity(*x*, *y*, *z*)
+```
+
+Sets the velocity of the entity's body in metres per second, with [[SetVelocity]].
+
+#### Parameters
+- *x*, *y*, *z* — the velocity along the world axes, `Double` values.
+
+#### Example
+```basic
+' Throw a ball upward at 4.5 m/s
+Dim ball As New Entity(CreateSphere())
+ball.Body("dynamic", "sphere")
+ball.Velocity(0, 4.5, 0)
+Print "speed up: " & ball.VY & ", resting: " & ball.Sleeping
+```
+```output
+speed up: 4.5, resting: False
+```
+
+#### See also
+[[SetVelocity]] · [[Entity.VY]] · [[Entity.Push]]
+
+### Entity.VX {#cls-entity-vx}
+
+```syntax
+*entity*.VX
+```
+
+A read-only property: the x velocity of the entity's body, from [[VelocityX]].
+
+#### Returns
+A `Double` in metres per second.
+
+#### See also
+[[Entity.VY]] · [[Entity.VZ]] · [[Entity.Velocity]]
+
+### Entity.VY {#cls-entity-vy}
+
+```syntax
+*entity*.VY
+```
+
+A read-only property: the y velocity of the entity's body, from [[VelocityY]].
+
+#### Returns
+A `Double` in metres per second.
+
+#### See also
+[[Entity.VX]] · [[Entity.VZ]] · [[Entity.Velocity]]
+
+### Entity.VZ {#cls-entity-vz}
+
+```syntax
+*entity*.VZ
+```
+
+A read-only property: the z velocity of the entity's body, from [[VelocityZ]].
+
+#### Returns
+A `Double` in metres per second.
+
+#### See also
+[[Entity.VX]] · [[Entity.VY]] · [[Entity.Velocity]]
+
+### Entity.Sleeping {#cls-entity-sleeping}
+
+```syntax
+*entity*.Sleeping
+```
+
+A read-only property: `True` when the entity's body has come to rest, from [[BodySleeping]].
+
+#### Returns
+A `Boolean`.
+
+#### See also
+[[BodySleeping]] · [[Entity.Body]]
+
+### Entity.Emit {#cls-entity-emit}
+
+```syntax
+*entity*.Emit(*sound*[, *volume*[, *pitch*[, *looped*]]])
+```
+
+Plays a sound from the position of the entity, with [[EmitSound]].
+
+#### Parameters
+- *sound* — the handle of a sound from [[LoadSound]].
+- *volume* — a `Double` from 0 to 4 that defaults to 1.
+- *pitch* — a `Double` from 0.25 to 4 that defaults to 1.
+- *looped* — a `Boolean` that defaults to `False`.
+
+#### Example
+```basic runtime-error=5
+' Sound 0 was never loaded, so there is nothing to play
+Dim bell As New Entity(CreateSphere())
+bell.Emit(0)
+```
+
+#### See also
+[[EmitSound]] · [[Camera3D.Listen]] · [[3d-sound]]
+
+## EntityAlpha {#ref-entityalpha}
+
+{{signatures EntityAlpha}}
+
+Sets the opacity of an entity and of every mesh below it.
+
+#### Parameters
+- *entity* — the handle of an entity.
+- *alpha* — a `Double` from 0 (invisible) to 1 (solid, the default).
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when the entity does not exist or *alpha* is outside 0 to 1.
+
+#### Remarks
+- An entity with alpha 0 cannot be seen, but [[CameraPick]] still hits it. [[HideEntity]] hides it from both.
+- Transparent surfaces are drawn after the solid ones. Where several transparent entities overlap, the nearer one can
+  be drawn first.
+- The interpreter and the Node model mode check the value but keep no materials.
+
+#### Example
+```basic
+' A pane of pale blue glass
+Dim glass As Integer = CreateCube()
+ScaleEntity glass, 2, 1.5, 0.02
+EntityColor glass, RGB(150, 220, 255)
+EntityAlpha glass, 0.3
+Print "glass " & glass
+```
+```output
+glass 1
+```
+
+```basic runtime-error=5
+' Alpha is at most 1
+Dim glass As Integer = CreateCube()
+EntityAlpha glass, 1.5
+```
+
+#### See also
+[[EntityColor]] · [[HideEntity]] · [[CreateTexture]] · [[3d-look]]
+
+## EntityColor {#ref-entitycolor}
+
+{{signatures EntityColor}}
+
+Sets the colour of an entity and of every mesh below it, including the entities attached to it.
+
+#### Parameters
+- *entity* — the handle of an entity.
+- *color* — the colour, for example from [[RGB]].
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when the entity does not exist.
+
+#### Remarks
+- A colour texture ([[EntityTexture]]) is tinted by the colour. Use white to show the texture as it is.
+- A built mesh multiplies the colour with its vertex colours ([[VertexColor]]).
+- Lights, cameras, emitters and point clouds have no surface; `EntityColor` changes nothing on them. [[LightColor]] and
+  [[EmitterLook]] set their colours.
+- A [[CopyEntity]] copy shares its materials with the original until either one changes its look, so colouring one
+  never colours the other.
+- The interpreter and the Node model mode keep no materials.
+
+#### Example
+```basic
+' Colour a whole group through its pivot, then give the roof its own colour
+Dim rig As Integer = CreatePivot()
+Dim cabin As Integer = CreateCube()
+Dim roof As Integer = CreateCone(4)
+EntityParent cabin, rig
+EntityParent roof, rig
+EntityColor rig, RGB(200, 60, 40)
+EntityColor roof, RGB(90, 60, 40)
+Print "group " & rig & " coloured"
+```
+```output
+group 1 coloured
+```
+
+#### See also
+[[EntityPBR]] · [[EntityTexture]] · [[EntityEmissive]] · [[3d-look]]
+
+## EntityDistance {#ref-entitydistance}
+
+{{signatures EntityDistance}}
+
+Returns the distance between two entities in the world.
+
+#### Parameters
+- *a*, *b* — the handles of the two entities.
+
+#### Returns
+A `Double` in metres, measured between the world positions of the two entities, whatever their parents are.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when one of the entities does not exist.
+
+#### Remarks
+- The distance runs between the entities' positions, not between their surfaces.
+- The interpreter and the Node model mode compute it exactly as the browser does.
+
+#### Example
+```basic
+' Two pivots 5 m apart
+Dim q As Integer = CreatePivot()
+Dim r As Integer = CreatePivot()
+PositionEntity q, 3, 4, 0
+Print "distance: " & EntityDistance(q, r)
+```
+```output
+distance: 5
+```
+
+```basic runtime-error=5
+' The second entity was freed
+Dim a As Integer = CreatePivot()
+Dim b As Integer = CreatePivot()
+FreeEntity b
+Print EntityDistance(a, b)
+```
+
+#### See also
+[[EntityX]] · [[PointEntity]] · [[3d-scenes]]
+
+## EntityEmissive {#ref-entityemissive}
+
+{{signatures EntityEmissive}}
+
+Makes an entity and every mesh below it glow in a colour, as if lit from inside.
+
+#### Parameters
+- *entity* — the handle of an entity.
+- *color* — the glow colour. 0 (black), the default of every mesh, turns the glow off.
+- *intensity* — the strength, a `Double` of 0 or more that defaults to 1.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when the entity does not exist or *intensity* is below 0.
+
+#### Remarks
+- The glow does not light other entities. Add a point light ([[CreateLight]]) at the same place for that.
+- With [[WorldBloom]], a part glows when *intensity* × the brightness of *color* rises about 1 above the bloom
+  threshold. Under [[WorldSun]] with threshold 1.5, white needs an intensity of 2.5 or more. A blue orb of
+  `RGB(80, 180, 255)` at intensity 6 reaches about 2.5.
+- An emissive texture ([[EntityTexture]] slot `"emissive"`) shows only where the glow colour is not black.
+- The interpreter and the Node model mode check the value but keep no materials.
+
+#### Example
+```basic
+' A bulb that glows warm white, bright enough for bloom at threshold 1.5
+Dim bulb As Integer = CreateSphere()
+ScaleEntity bulb, 0.2, 0.2, 0.2
+EntityEmissive bulb, RGB(255, 240, 200), 3
+Print "bulb " & bulb & " glows"
+```
+```output
+bulb 1 glows
+```
+
+```basic runtime-error=5
+' The intensity cannot be negative
+Dim bulb As Integer = CreateSphere()
+EntityEmissive bulb, RGB(255, 0, 0), -1
+```
+
+#### See also
+[[WorldBloom]] · [[EntityColor]] · [[CreateLight]] · [[3d-look]]
+
+## EntityFlat {#ref-entityflat}
+
+{{signatures EntityFlat}}
+
+Shades an entity and every mesh below it with flat facets, or smoothly again.
+
+#### Parameters
+- *entity* — the handle of an entity.
+- *on* — a `Boolean`: `True` shows flat facets and `False` shades smoothly.
+
+#### Errors
+- Compile error [[WB2011]] when *on* is a number such as `1`. Write `True` or `False`.
+- Runtime error [[rt5]] (Illegal function call) when the entity does not exist.
+
+#### Remarks
+- Flat facets give a low-poly look, best with few segments, such as `CreateSphere(6)`.
+- The interpreter and the Node model mode keep no materials.
+
+#### Example
+```basic
+' A low-poly gem: few segments, flat facets
+Dim gem As Integer = CreateSphere(6)
+EntityFlat gem, True
+Print "gem " & gem
+```
+```output
+gem 1
+```
+
+```basic error=WB2011
+' Mistake: the switch is a Boolean; write True, not 1
+Dim gem As Integer = CreateSphere(6)
+EntityFlat gem, 1
+```
+
+#### See also
+[[EntityWireframe]] · [[CreateSphere]] · [[3d-look]]
+
+## EntityParent {#ref-entityparent}
+
+{{signatures EntityParent}}
+
+Attaches an entity to a parent entity. From then on the entity moves, turns and scales with its parent.
+
+#### Parameters
+- *entity* — the handle of the entity to attach.
+- *parent* — the handle of the new parent, or 0 for the world.
+- *keepWorld* — a `Boolean` that defaults to `True`. With `True` the entity keeps its place in the world, and its
+  local position changes. With `False` it keeps its local position, which is now measured from the parent.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when the entity or the parent does not exist, or when the parent is the
+  entity itself or lies below it.
+
+#### Remarks
+- [[PositionEntity]], [[EntityX]] and the other local builtins work in the parent's space. With *global* `True` they
+  work in the world.
+- [[HideEntity]] and [[FreeEntity]] of a parent act on everything below it.
+- An entity with a parent cannot get a body ([[AddBody]]). A dynamic body moves its entity only while the entity is
+  top-level.
+- The interpreter and the Node model mode compute parents exactly as the browser does.
+
+#### Example
+```basic
+' A moon on a turned arm: its local z becomes a world x
+Dim arm As Integer = CreatePivot()
+PositionEntity arm, 10, 0, 0
+RotateEntity arm, 0, 90, 0
+Dim moon As Integer = CreateSphere()
+EntityParent moon, arm, False
+PositionEntity moon, 0, 0, -2
+Print "moon in the world: " & CLng(EntityX(moon, True)) & ", " & CLng(EntityZ(moon, True))
+Print "moon local z: " & EntityZ(moon)
+```
+```output
+moon in the world: 8, 0
+moon local z: -2
+```
+
+```basic runtime-error=5
+' An entity cannot hang below its own child
+Dim arm As Integer = CreatePivot()
+Dim moon As Integer = CreateSphere()
+EntityParent moon, arm
+EntityParent arm, moon
+```
+
+#### See also
+[[CreatePivot]] · [[EntityX]] · [[FreeEntity]] · [[3d-scenes]]
+
+## EntityPBR {#ref-entitypbr}
+
+{{signatures EntityPBR}}
+
+Sets how metallic and how rough an entity and every mesh below it look.
+
+#### Parameters
+- *entity* — the handle of an entity.
+- *metalness* — a `Double` from 0 to 1. 0, the default, is plastic, wood or stone; 1 is metal.
+- *roughness* — a `Double` from 0 to 1. 0 is a mirror finish and 1 is fully matt. The default is 0.5.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when the entity does not exist, or *metalness* or *roughness* is
+  outside 0 to 1.
+
+#### Remarks
+- Metal shows little of its own light and much of its surroundings. It looks best with [[WorldSky]] or [[WorldSun]],
+  whose light the metal reflects.
+- A texture in the slot `"roughness"` ([[EntityTexture]]) varies the roughness across the surface.
+- The interpreter and the Node model mode check the values but keep no materials.
+
+#### Example
+```basic
+' Polished gold: fully metallic and fairly smooth
+Dim ring As Integer = CreateTorus()
+EntityColor ring, RGB(255, 200, 80)
+EntityPBR ring, 1, 0.25
+Print "gold ring " & ring
+```
+```output
+gold ring 1
+```
+
+```basic runtime-error=5
+' Metalness runs from 0 to 1
+Dim ring As Integer = CreateTorus()
+EntityPBR ring, 2, 0.5
+```
+
+#### See also
+[[EntityColor]] · [[EntityEmissive]] · [[WorldEnvironment]] · [[3d-look]]
+
+## EntityPickable {#ref-entitypickable}
+
+{{signatures EntityPickable}}
+
+Sets whether [[CameraPick]] can hit an entity.
+
+#### Parameters
+- *entity* — the handle of an entity.
+- *on* — a `Boolean`: `True`, the default of every entity, lets picks hit it, and `False` lets them pass through.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when the entity does not exist.
+
+#### Remarks
+- The setting covers the entity's meshes and the meshes below it, down to the next entity with its own handle. That
+  entity keeps its own setting.
+- Emitters and point clouds are never hit, whatever the setting.
+- A [[CopyEntity]] copy takes the setting of the original.
+- The interpreter and the Node model mode never pick, so the setting has no effect there.
+
+#### Example
+```basic
+' The ground should not catch the clicks meant for the units on it
+Dim ground As Integer = CreatePlane()
+ScaleEntity ground, 50, 1, 50
+EntityPickable ground, False
+Print "ground " & ground & " ignores picks"
+```
+```output
+ground 1 ignores picks
+```
+
+#### See also
+[[CameraPick]] · [[PickedEntity]] · [[physics]]
+
+## EntityPitch {#ref-entitypitch}
+
+{{signatures EntityPitch}}
+
+Returns the pitch of an entity in degrees: how far it tilts up or down.
+
+#### Parameters
+- *entity* — the handle of an entity.
+
+#### Returns
+A `Double` in degrees, relative to the parent. A positive pitch tilts the front (-Z) up.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when the entity does not exist.
+
+#### Remarks
+- Pitch, yaw and roll apply in the order yaw, then pitch, then roll.
+- After [[RotateEntity]] the angles read back as they were set. After [[TurnEntity]], [[LookAt]], [[PointEntity]] or
+  a physics step they are worked out again from the rotation: the pitch then lies from -90 to 90, the yaw and the roll
+  from -180 to 180.
+- The interpreter and the Node model mode compute the angles exactly as the browser does.
+
+#### Example
+```basic
+' Look at a point 1 m lower and 1 m ahead: a pitch of -45 degrees
+Dim cam As Integer = CreateCamera()
+LookAt cam, 0, -1, -1
+Print "pitch: " & CLng(EntityPitch(cam))
+```
+```output
+pitch: -45
+```
+
+#### See also
+[[EntityYaw]] · [[EntityRoll]] · [[RotateEntity]] · [[3d-scenes]]
+
+## EntityRoll {#ref-entityroll}
+
+{{signatures EntityRoll}}
+
+Returns the roll of an entity in degrees: how far it banks to the side.
+
+#### Parameters
+- *entity* — the handle of an entity.
+
+#### Returns
+A `Double` in degrees, relative to the parent.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when the entity does not exist.
+
+#### Remarks
+- The angles follow the rules of [[EntityPitch]].
+- [[TurnEntity]] turns around the entity's own axes. A tilt followed by a turn around the entity's own up axis
+  therefore reads back as a roll, as the example shows.
+
+#### Example
+```basic
+' Tilt 30 degrees, then turn 90 degrees around the own up axis: the tilt becomes a roll
+Dim wing As Integer = CreateCube()
+RotateEntity wing, 30, 0, 0
+TurnEntity wing, 0, 90, 0
+Print "pitch " & CLng(EntityPitch(wing)) & ", yaw " & CLng(EntityYaw(wing)) & ", roll " & CLng(EntityRoll(wing))
+```
+```output
+pitch 0, yaw 90, roll 30
+```
+
+#### See also
+[[EntityPitch]] · [[EntityYaw]] · [[TurnEntity]]
+
+## EntityShadow {#ref-entityshadow}
+
+{{signatures EntityShadow}}
+
+Sets whether an entity and every mesh below it cast shadows and receive them.
+
+#### Parameters
+- *entity* — the handle of an entity.
+- *cast* — a `Boolean`: `True` casts shadows onto other entities.
+- *receive* — a `Boolean` that defaults to `True`: `True` shows the shadows of other entities on this one.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when the entity does not exist.
+
+#### Remarks
+- Every new mesh casts and receives shadows. Shadows appear only when [[WorldShadows]] is on and a light has
+  [[LightShadow]].
+- Turn casting off for entities that should not darken the world, such as glass or a distant backdrop.
+- The interpreter and the Node model mode keep no shadow settings.
+
+#### Example
+```basic
+' A glass pane: shadows fall on it, but it casts none
+Dim pane As Integer = CreateCube()
+ScaleEntity pane, 2, 1.5, 0.02
+EntityAlpha pane, 0.25
+EntityShadow pane, False
+Print "pane " & pane & " casts no shadow"
+```
+```output
+pane 1 casts no shadow
+```
+
+#### See also
+[[WorldShadows]] · [[LightShadow]] · [[3d-look]]
+
+## EntityTexture {#ref-entitytexture}
+
+{{signatures EntityTexture}}
+
+Puts a texture into one slot of an entity and of every mesh below it. Texture 0 removes the texture from the slot.
+
+#### Parameters
+- *entity* — the handle of an entity.
+- *texture* — a texture from [[LoadTexture]] or [[CreateTexture]], or 0.
+- *slot* — a `String` in any case that defaults to `"color"`:
+  - `"color"` — the picture on the surface, tinted by [[EntityColor]];
+  - `"emissive"` — where the surface glows, in the colour of [[EntityEmissive]];
+  - `"normal"` — a normal map, which adds fine bumps to the lighting;
+  - `"roughness"` — its green channel varies the roughness of [[EntityPBR]];
+  - `"bump"` — a grey height map: bright parts look raised.
+
+#### Errors
+- Compile error [[WB2501]] when *slot* is a string literal that is not one of the five words.
+- Runtime error [[rt5]] (Illegal function call) when the entity does not exist, *slot* is unknown, or *texture* is
+  neither 0 nor a live texture.
+
+#### Remarks
+- [[AddVertex]] gives a built mesh its texture coordinates. Primitives and models bring their own.
+- A colour texture whose image has transparent pixels cuts those parts out of the surface.
+- [[FreeTexture]] removes a texture from every slot that shows it.
+- The interpreter and the Node model mode check the arguments but keep no materials.
+
+#### Example
+```basic
+' A checker texture as the colour and as a bump map of a cube
+Dim img As Integer = CreateImage(2, 2)
+SetPixel img, 0, 0, RGB(255, 255, 255)
+SetPixel img, 1, 1, RGB(255, 255, 255)
+SetPixel img, 1, 0, RGB(40, 40, 40)
+SetPixel img, 0, 1, RGB(40, 40, 40)
+Dim checker As Integer = CreateTexture(img)
+Dim cube As Integer = CreateCube()
+EntityTexture cube, checker
+EntityTexture cube, checker, "bump"
+Print "texture " & checker & " on cube " & cube
+```
+```output
+texture 1 on cube 1
+```
+
+```basic error=WB2501
+' Mistake: the colour slot is "color", not "diffuse"
+Dim cube As Integer = CreateCube()
+EntityTexture cube, 0, "diffuse"
+```
+
+#### See also
+[[CreateTexture]] · [[LoadTexture]] · [[TextureRepeat]] · [[3d-look]]
+
+## EntityWireframe {#ref-entitywireframe}
+
+{{signatures EntityWireframe}}
+
+Draws an entity and every mesh below it as a wire frame of its triangles, or solid again.
+
+#### Parameters
+- *entity* — the handle of an entity.
+- *on* — a `Boolean`: `True` draws the wire frame and `False` draws the surface.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when the entity does not exist.
+
+#### Remarks
+- A wire frame shows how a mesh is built, which helps when you build one with [[AddTriangle]].
+- The interpreter and the Node model mode keep no materials.
+
+#### Example
+```basic
+' Show a sphere as its frame of triangles
+Dim ball As Integer = CreateSphere(12)
+EntityWireframe ball, True
+Print "wire ball " & ball
+```
+```output
+wire ball 1
+```
+
+#### See also
+[[EntityFlat]] · [[CreateMesh]] · [[3d-look]]
+
+## EntityX {#ref-entityx}
+
+{{signatures EntityX}}
+
+Returns the x position of an entity: in its parent's space, or in the world when *global* is `True`.
+
+#### Parameters
+- *entity* — the handle of an entity.
+- *global* — a `Boolean` that defaults to `False`.
+
+#### Returns
+A `Double` in metres. For a top-level entity both answers are the same.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when the entity does not exist.
+
+#### Remarks
+- [[EntityY]] and [[EntityZ]] give the other two coordinates in the same way.
+- The interpreter and the Node model mode compute positions exactly as the browser does.
+
+#### Example
+```basic
+' A cube 2 m to the right of a pivot that stands at x 10
+Dim hub As Integer = CreatePivot()
+PositionEntity hub, 10, 0, 0
+Dim kid As Integer = CreateCube()
+EntityParent kid, hub, False
+PositionEntity kid, 2, 0, 0
+Print "local x: " & EntityX(kid) & ", world x: " & EntityX(kid, True)
+```
+```output
+local x: 2, world x: 12
+```
+
+```basic runtime-error=5
+' The ball was freed
+Dim ball As Integer = CreateSphere()
+FreeEntity ball
+Print EntityX(ball)
+```
+
+#### See also
+[[EntityY]] · [[EntityZ]] · [[PositionEntity]] · [[EntityParent]]
+
+## EntityY {#ref-entityy}
+
+{{signatures EntityY}}
+
+Returns the y position of an entity: in its parent's space, or in the world when *global* is `True`.
+
+#### Parameters
+- *entity* — the handle of an entity.
+- *global* — a `Boolean` that defaults to `False`.
+
+#### Returns
+A `Double` in metres. Y points up.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when the entity does not exist.
+
+#### Example
+```basic
+' A ball placed 3 m up
+Dim ball As Integer = CreateSphere()
+PositionEntity ball, 0, 3, 0
+Print "height: " & EntityY(ball)
+```
+```output
+height: 3
+```
+
+#### See also
+[[EntityX]] · [[EntityZ]] · [[PositionEntity]]
+
+## EntityYaw {#ref-entityyaw}
+
+{{signatures EntityYaw}}
+
+Returns the yaw of an entity in degrees: how far it is turned around the vertical axis.
+
+#### Parameters
+- *entity* — the handle of an entity.
+
+#### Returns
+A `Double` in degrees, relative to the parent. Yaw 0 faces -Z, yaw 90 faces -X and yaw -90 faces +X.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when the entity does not exist.
+
+#### Remarks
+- The angles follow the rules of [[EntityPitch]].
+
+#### Example
+```basic
+' Facing +X is a yaw of -90 degrees, because the front is -Z
+Dim cam As Integer = CreateCamera()
+LookAt cam, 1, 0, 0
+Print "yaw: " & CLng(EntityYaw(cam))
+```
+```output
+yaw: -90
+```
+
+#### See also
+[[EntityPitch]] · [[EntityRoll]] · [[TurnEntity]] · [[3d-scenes]]
+
+## EntityZ {#ref-entityz}
+
+{{signatures EntityZ}}
+
+Returns the z position of an entity: in its parent's space, or in the world when *global* is `True`.
+
+#### Parameters
+- *entity* — the handle of an entity.
+- *global* — a `Boolean` that defaults to `False`.
+
+#### Returns
+A `Double` in metres. Every entity faces -Z, so moving forward makes z smaller while the entity is unturned.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when the entity does not exist.
+
+#### Example
+```basic
+' A camera at z 10 moves 4 m forward
+Dim cam As Integer = CreateCamera()
+PositionEntity cam, 0, 0, 10
+MoveEntity cam, 0, 0, -4
+Print "z: " & EntityZ(cam)
+```
+```output
+z: 6
+```
+
+#### See also
+[[EntityX]] · [[EntityY]] · [[MoveEntity]]
 
 ## Enum {#ref-enum}
 

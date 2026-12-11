@@ -204,10 +204,10 @@ PointEntity <var>entity</var>, <var>target</var></pre>
 </tr>
 </tbody>
 </table></div>
-<p>EntityX, EntityY and EntityZ read the place back. They give the place in the parent's space, or in world
-space when their second argument is <code>True</code>. EntityPitch, EntityYaw and EntityRoll read the angles. After
+<p><a class="wbm-xref" href="#ref-entityx" data-anchor="ref-entityx">EntityX</a>, <a class="wbm-xref" href="#ref-entityy" data-anchor="ref-entityy">EntityY</a> and <a class="wbm-xref" href="#ref-entityz" data-anchor="ref-entityz">EntityZ</a> read the place back. They give the place in the parent's space, or in world
+space when their second argument is <code>True</code>. <a class="wbm-xref" href="#ref-entitypitch" data-anchor="ref-entitypitch">EntityPitch</a>, <a class="wbm-xref" href="#ref-entityyaw" data-anchor="ref-entityyaw">EntityYaw</a> and <a class="wbm-xref" href="#ref-entityroll" data-anchor="ref-entityroll">EntityRoll</a> read the angles. After
 <code>RotateEntity</code> they read back as you set them. After any other turn they are worked out again: pitch from -90 to 90, yaw
-and roll from -180 to 180. EntityDistance gives the distance between two entities in world space.</p>
+and roll from -180 to 180. <a class="wbm-xref" href="#ref-entitydistance" data-anchor="ref-entitydistance">EntityDistance</a> gives the distance between two entities in world space.</p>
 <p>The next program moves a pivot. It prints the place in millimetres, rounded with <code>CLng</code>, so that tiny rounding errors of
 the turn do not show:</p>
 <figure class="wbm-example" data-example="3d-scenes-3" data-mode="run">
@@ -472,7 +472,7 @@ point behind the camera gives -1, -1. Use it to put a 2D label over a 3D object:
 </figure>
 <p>In the model, <code>CameraProject</code> gives 0, 0.</p>
 <h2 id="3d-scenes--the-3d-classes">The 3D classes</h2>
-<p>The prelude wraps the commands in classes. Entity holds a handle and has a member for each transform command.
+<p>The prelude wraps the commands in classes. <a class="wbm-xref" href="#cls-entity" data-anchor="cls-entity">Entity</a> holds a handle and has a member for each transform command.
 Mesh makes shapes, <a class="wbm-xref" href="#cls-camera3d" data-anchor="cls-camera3d">Camera3D</a> makes cameras, and Light makes lights. All three inherit from <code>Entity</code>. Each
 member calls its command, so both styles mix freely: the <code>Handle</code> property gives the handle for a command, and
 <code>New Entity(handle)</code> wraps a handle from a command.</p>

@@ -115,7 +115,7 @@ greater than 0.</li>
 <h2 id="cls-camera3d">Camera3D</h2>
 <p><em>Class</em></p>
 <pre class="wbm-syntax">Dim <var>name</var> As New Camera3D(<span class="wbm-opt">[<var>fov</var>]</span>)</pre>
-<p>A <code>Camera3D</code> holds the handle of a camera entity. It inherits every member of Entity, so <code>Position</code>, <code>Turn</code> and
+<p>A <code>Camera3D</code> holds the handle of a camera entity. It inherits every member of <a class="wbm-xref" href="#cls-entity" data-anchor="cls-entity">Entity</a>, so <code>Position</code>, <code>Turn</code> and
 <code>Face</code> move and turn the camera. It adds the camera members below, and each of them calls one builtin. <code>Camera3D</code> is
 part of the prelude, so a program uses it without an <code>Import</code>.</p>
 <div class="wbm-table-wrap"><table class="wbm-table">
@@ -176,7 +176,7 @@ cam.Face(<span class="hl-num">0</span>, <span class="hl-num">0</span>, <span cla
 <pre class="wbm-output">camera 1 at z 6</pre>
 </figure>
 <h4 id="cls-camera3d--see-also">See also</h4>
-<p>Entity · <a class="wbm-xref" href="#ref-createcamera" data-anchor="ref-createcamera">CreateCamera</a> · RenderWorld · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
+<p><a class="wbm-xref" href="#cls-entity" data-anchor="cls-entity">Entity</a> · <a class="wbm-xref" href="#ref-createcamera" data-anchor="ref-createcamera">CreateCamera</a> · RenderWorld · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
 <section class="wbm-entry" data-anchor="cls-camera3d-new">
 <h3 id="cls-camera3d-new">Camera3D.New</h3>
 <pre class="wbm-syntax">New Camera3D(<span class="wbm-opt">[<var>fov</var>]</span>)</pre>
@@ -369,7 +369,7 @@ cam.Listen()
 <pre class="wbm-output">listening from camera 1</pre>
 </figure>
 <h4 id="cls-camera3d-listen--see-also">See also</h4>
-<p><a class="wbm-xref" href="#cls-camera3d" data-anchor="cls-camera3d">Camera3D</a> · SoundListener · EmitSound · <a class="wbm-xref" href="#3d-sound" data-anchor="3d-sound">3d-sound</a></p>
+<p><a class="wbm-xref" href="#cls-camera3d" data-anchor="cls-camera3d">Camera3D</a> · SoundListener · <a class="wbm-xref" href="#ref-emitsound" data-anchor="ref-emitsound">EmitSound</a> · <a class="wbm-xref" href="#3d-sound" data-anchor="3d-sound">3d-sound</a></p>
 </section>
 </section>
 <section class="wbm-entry" data-anchor="ref-camerafov">
@@ -525,7 +525,7 @@ points at.</p>
 </ul>
 <h4 id="ref-camerapick--remarks">Remarks</h4>
 <ul>
-<li>Only visible meshes that can be picked are hit. EntityPickable turns picking off for an entity and for the
+<li>Only visible meshes that can be picked are hit. <a class="wbm-xref" href="#ref-entitypickable" data-anchor="ref-entitypickable">EntityPickable</a> turns picking off for an entity and for the
 meshes below it, down to the next entity with a handle. Emitters and point clouds are never hit.</li>
 <li>A hit on a part without its own handle, such as a mesh inside a loaded model, returns the nearest entity above it
 that has a handle: a FindChild child, or else the model.</li>
@@ -558,7 +558,7 @@ that was hit. Each <code>CameraPick</code> replaces them.</li>
 <span class="hl-kw">Loop</span></code></pre>
 </figure>
 <h4 id="ref-camerapick--see-also">See also</h4>
-<p>PickedEntity · EntityPickable · <a class="wbm-xref" href="#ref-cameraproject" data-anchor="ref-cameraproject">CameraProject</a> · <a class="wbm-xref" href="#physics" data-anchor="physics">physics</a></p>
+<p>PickedEntity · <a class="wbm-xref" href="#ref-entitypickable" data-anchor="ref-entitypickable">EntityPickable</a> · <a class="wbm-xref" href="#ref-cameraproject" data-anchor="ref-cameraproject">CameraProject</a> · <a class="wbm-xref" href="#physics" data-anchor="physics">physics</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-cameraproject">
 <h2 id="ref-cameraproject">CameraProject</h2>
@@ -1199,7 +1199,7 @@ leave one level and build the next.</p>
 <li>The handle counters go on: the first entity after <code>ClearWorld</code> does not get handle 1 again.</li>
 <li>The world settings stay: the clear colour, fog, sky, sun, shadows, exposure and bloom. Images from <a class="wbm-xref" href="#ref-createimage" data-anchor="ref-createimage">CreateImage</a>
 and loaded sounds stay too.</li>
-<li>Looping sounds of EmitSound stop. One-shot sounds play to their end.</li>
+<li>Looping sounds of <a class="wbm-xref" href="#ref-emitsound" data-anchor="ref-emitsound">EmitSound</a> stop. One-shot sounds play to their end.</li>
 </ul>
 <h4 id="ref-clearworld--example">Example</h4>
 <figure class="wbm-example" data-example="reference-c-35" data-mode="run">
@@ -1516,7 +1516,7 @@ that rests on the floor, do not count again until they part and meet again.</li>
 <ul>
 <li>A static body and a sleeping body count as standing still.</li>
 <li>Use the speed to choose how loud an impact sound is, and to ignore gentle touches. The chapter <a class="wbm-xref" href="#3d-sound" data-anchor="3d-sound">3d-sound</a> shows
-this with EmitSound.</li>
+this with <a class="wbm-xref" href="#ref-emitsound" data-anchor="ref-emitsound">EmitSound</a>.</li>
 <li>The interpreter and the Node model mode have no collisions, so every index raises 9 there.</li>
 </ul>
 <h4 id="ref-collisionspeed--example">Example</h4>
@@ -1761,7 +1761,7 @@ another place.</li>
 <li>The entities below the original are copied too, but the copies below get no handles. Use FindChild on the copy
 to reach them.</li>
 <li>Copy and original share their geometry, which saves memory. They also share their materials until either one
-changes its look with a builtin such as EntityColor; from then on each has its own.</li>
+changes its look with a builtin such as <a class="wbm-xref" href="#ref-entitycolor" data-anchor="ref-entitycolor">EntityColor</a>; from then on each has its own.</li>
 <li>A copy of a <a class="wbm-xref" href="#ref-createmesh" data-anchor="ref-createmesh">CreateMesh</a> mesh is a plain mesh, so <a class="wbm-xref" href="#ref-addvertex" data-anchor="ref-addvertex">AddVertex</a> does not work on it. A copy of a child is a model.</li>
 <li>The copy has no body and plays no sound. It has the animation clips of the original. A copy of a skinned model
 keeps its skin bound to the bones of the original. This is a known limit: load the model again for a second
@@ -2037,10 +2037,10 @@ live texture.</li>
 </ul>
 <h4 id="ref-createemitter--remarks">Remarks</h4>
 <ul>
-<li>A new emitter is quiet: its rate is 0. EmitterRate makes it emit steadily, and EmitBurst releases a number
+<li>A new emitter is quiet: its rate is 0. <a class="wbm-xref" href="#ref-emitterrate" data-anchor="ref-emitterrate">EmitterRate</a> makes it emit steadily, and <a class="wbm-xref" href="#ref-emitburst" data-anchor="ref-emitburst">EmitBurst</a> releases a number
 of particles at once.</li>
 <li>By default each particle lives 1 second and starts at 1 m/s along the emitter's +Y axis, without gravity. It is
-white and 0.1 m large. EmitterMotion and EmitterLook change these values.</li>
+white and 0.1 m large. <a class="wbm-xref" href="#ref-emittermotion" data-anchor="ref-emittermotion">EmitterMotion</a> and <a class="wbm-xref" href="#ref-emitterlook" data-anchor="ref-emitterlook">EmitterLook</a> change these values.</li>
 <li>Particles add their light to what is behind them. They fade in over the first tenth of their life and fade out
 over the last fifth.</li>
 <li>Particles move in the world, not with the emitter. When the emitter moves, the particles already out stay behind
@@ -2069,7 +2069,7 @@ no particles.</li>
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
 </figure>
 <h4 id="ref-createemitter--see-also">See also</h4>
-<p>EmitterRate · EmitBurst · EmitterMotion · EmitterLook · <a class="wbm-xref" href="#3d-look" data-anchor="3d-look">3d-look</a></p>
+<p><a class="wbm-xref" href="#ref-emitterrate" data-anchor="ref-emitterrate">EmitterRate</a> · <a class="wbm-xref" href="#ref-emitburst" data-anchor="ref-emitburst">EmitBurst</a> · <a class="wbm-xref" href="#ref-emittermotion" data-anchor="ref-emittermotion">EmitterMotion</a> · <a class="wbm-xref" href="#ref-emitterlook" data-anchor="ref-emitterlook">EmitterLook</a> · <a class="wbm-xref" href="#3d-look" data-anchor="3d-look">3d-look</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-createimage">
 <h2 id="ref-createimage">CreateImage</h2>
@@ -2264,7 +2264,7 @@ move or turn the pivot, and everything below it follows.</p>
 </ul>
 <h4 id="ref-createpivot--remarks">Remarks</h4>
 <ul>
-<li>Attach entities to it with EntityParent. A pivot also makes a good centre to circle a camera around, or a point
+<li>Attach entities to it with <a class="wbm-xref" href="#ref-entityparent" data-anchor="ref-entityparent">EntityParent</a>. A pivot also makes a good centre to circle a camera around, or a point
 for a light to aim at with PointEntity.</li>
 <li>A pivot cannot have a body, since it has no shape.</li>
 </ul>
@@ -2284,7 +2284,7 @@ for a light to aim at with PointEntity.</li>
 <pre class="wbm-output">wheel B in the world: 1, -10</pre>
 </figure>
 <h4 id="ref-createpivot--see-also">See also</h4>
-<p>EntityParent · FindChild · PointEntity · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
+<p><a class="wbm-xref" href="#ref-entityparent" data-anchor="ref-entityparent">EntityParent</a> · FindChild · PointEntity · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-createplane">
 <h2 id="ref-createplane">CreatePlane</h2>
@@ -2302,7 +2302,7 @@ makes floors, water and walls.</p>
 <h4 id="ref-createplane--parameters">Parameters</h4>
 <ul>
 <li><em>divisions</em> — the number of squares along each side, an <code>Integer</code> from 1 to 256 that defaults to 1.
-EntityWireframe shows them as a grid.</li>
+<a class="wbm-xref" href="#ref-entitywireframe" data-anchor="ref-entitywireframe">EntityWireframe</a> shows them as a grid.</li>
 </ul>
 <h4 id="ref-createplane--returns">Returns</h4>
 <p>An <code>Integer</code> handle.</p>
@@ -2335,7 +2335,7 @@ EntityWireframe shows them as a grid.</li>
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
 </figure>
 <h4 id="ref-createplane--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-createcube" data-anchor="ref-createcube">CreateCube</a> · ScaleEntity · EntityTexture · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
+<p><a class="wbm-xref" href="#ref-createcube" data-anchor="ref-createcube">CreateCube</a> · ScaleEntity · <a class="wbm-xref" href="#ref-entitytexture" data-anchor="ref-entitytexture">EntityTexture</a> · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-createpoints">
 <h2 id="ref-createpoints">CreatePoints</h2>
@@ -2415,7 +2415,7 @@ the sphere has half as many. Few segments give a faceted ball; 48 or more look r
 <h4 id="ref-createsphere--remarks">Remarks</h4>
 <ul>
 <li>Like every primitive, the sphere is white, with roughness 0.5 and metalness 0, and it casts and receives shadows.</li>
-<li>EntityFlat shows the facets of a sphere with few segments, for a low-poly look.</li>
+<li><a class="wbm-xref" href="#ref-entityflat" data-anchor="ref-entityflat">EntityFlat</a> shows the facets of a sphere with few segments, for a low-poly look.</li>
 </ul>
 <h4 id="ref-createsphere--example">Example</h4>
 <figure class="wbm-example" data-example="reference-c-72" data-mode="run">
@@ -2436,7 +2436,7 @@ the sphere has half as many. Few segments give a faceted ball; 48 or more look r
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
 </figure>
 <h4 id="ref-createsphere--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-createcube" data-anchor="ref-createcube">CreateCube</a> · EntityFlat · ScaleEntity · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
+<p><a class="wbm-xref" href="#ref-createcube" data-anchor="ref-createcube">CreateCube</a> · <a class="wbm-xref" href="#ref-entityflat" data-anchor="ref-entityflat">EntityFlat</a> · ScaleEntity · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-createtexture">
 <h2 id="ref-createtexture">CreateTexture</h2>
@@ -2468,8 +2468,8 @@ the sphere has half as many. Few segments give a faceted ball; 48 or more look r
 texture instead.</li>
 <li>Row 0 of the image is the top of the texture.</li>
 <li>Pixels that are more than half transparent are cut out of the surface, and the other pixels are shown fully.
-EntityAlpha makes a whole entity see-through.</li>
-<li>EntityTexture puts the texture on an entity, and TextureRepeat tiles it.</li>
+<a class="wbm-xref" href="#ref-entityalpha" data-anchor="ref-entityalpha">EntityAlpha</a> makes a whole entity see-through.</li>
+<li><a class="wbm-xref" href="#ref-entitytexture" data-anchor="ref-entitytexture">EntityTexture</a> puts the texture on an entity, and TextureRepeat tiles it.</li>
 </ul>
 <h4 id="ref-createtexture--example">Example</h4>
 <figure class="wbm-example" data-example="reference-c-74" data-mode="run">
@@ -2489,7 +2489,7 @@ EntityAlpha makes a whole entity see-through.</li>
 <pre class="wbm-output">texture 1 on floor 1</pre>
 </figure>
 <h4 id="ref-createtexture--see-also">See also</h4>
-<p>EntityTexture · TextureRepeat · FreeTexture · LoadTexture · <a class="wbm-xref" href="#3d-look" data-anchor="3d-look">3d-look</a></p>
+<p><a class="wbm-xref" href="#ref-entitytexture" data-anchor="ref-entitytexture">EntityTexture</a> · TextureRepeat · FreeTexture · LoadTexture · <a class="wbm-xref" href="#3d-look" data-anchor="3d-look">3d-look</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-createtorus">
 <h2 id="ref-createtorus">CreateTorus</h2>

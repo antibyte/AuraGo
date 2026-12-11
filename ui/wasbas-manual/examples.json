@@ -19835,7 +19835,7 @@
       "id": "reference-e-1",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 35,
+      "line": 36,
       "title": "Filled and outlined ellipses",
       "files": [
         {
@@ -19857,7 +19857,7 @@
       "id": "reference-e-2",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 75,
+      "line": 76,
       "title": "Example E.2",
       "files": [
         {
@@ -19879,7 +19879,7 @@
       "id": "reference-e-3",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 130,
+      "line": 131,
       "title": "Example E.3",
       "files": [
         {
@@ -19901,8 +19901,206 @@
       "id": "reference-e-4",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 187,
+      "line": 181,
       "title": "Example E.4",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A burst of 300 sparks that fall back down\nDim sparks As Integer = CreateEmitter(300)\nEmitterMotion sparks, 5, 60, 0, -9.81, 0\nEmitterLook sparks, RGB(255, 220, 120), RGB(255, 60, 0), 0.05, 0.01\nEmitBurst sparks, 300\nPrint \"burst from emitter \" & sparks\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "burst from emitter 1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-e-5",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 193,
+      "title": "Example E.5",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A burst cannot have a negative count\nDim sparks As Integer = CreateEmitter(50)\nEmitBurst sparks, -1\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "reference-e-6",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 231,
+      "title": "Example E.6",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A humming orb that circles the camera; listen with headphones\nDim cam As Integer = CreateCamera()\nDim orb As Integer = CreateSphere()\nEntityEmissive orb, RGB(80, 180, 255), 6\nDim hum As Integer = LoadSound(\"assets/hum.wav\")\nEmitSound hum, orb, 1, 1, True\nDim t As Double = 0\nDo\n    t += DeltaTime\n    PositionEntity orb, Sin(t) * 5, 0, Cos(t) * 5\n    RenderWorld\n    Flip\nLoop\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-e-7",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 247,
+      "title": "Example E.7",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Sound 0 was never loaded\nDim bell As Integer = CreateSphere()\nEmitSound 0, bell\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "reference-e-8",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 279,
+      "title": "Example E.8",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Smoke: grey puffs that grow from 0.2 m to 1.5 m\nDim smoke As Integer = CreateEmitter(200)\nEmitterRate smoke, 20, 4\nEmitterMotion smoke, 0.6, 15, 0, 0.2, 0\nEmitterLook smoke, RGB(90, 90, 90), RGB(10, 10, 10), 0.2, 1.5\nPrint \"smoke \" & smoke & \" rises\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "smoke 1 rises\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-e-9",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 319,
+      "title": "Example E.9",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Sparks in a cone of 45 degrees that fall with gravity\nDim sparks As Integer = CreateEmitter(400)\nEmitterRate sparks, 200, 1\nEmitterMotion sparks, 6, 45, 0, -9.81, 0\nPrint \"sparks \" & sparks & \" fly\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "sparks 1 fly\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-e-10",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 330,
+      "title": "Example E.10",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The spread is at most 180 degrees\nDim sparks As Integer = CreateEmitter(400)\nEmitterMotion sparks, 6, 200, 0, 0, 0\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "reference-e-11",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 362,
+      "title": "Example E.11",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A campfire: 60 flames per second, each living 0.8 seconds\nDim fire As Integer = CreateEmitter(100)\nEmitterRate fire, 60, 0.8\nEmitterMotion fire, 1.5, 20, 0, 0.5, 0\nEmitterLook fire, RGB(255, 200, 80), RGB(200, 30, 0), 0.4, 0.1\nPrint \"fire \" & fire & \" is burning\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "fire 1 is burning\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-e-12",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 374,
+      "title": "Example E.12",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A particle must live longer than 0 seconds\nDim fire As Integer = CreateEmitter(100)\nEmitterRate fire, 60, 0\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "reference-e-13",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 412,
+      "title": "Example E.13",
       "files": [
         {
           "name": "main.bas",
@@ -19920,11 +20118,803 @@
       "image": ""
     },
     {
-      "id": "reference-e-5",
+      "id": "reference-e-14",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 234,
-      "title": "Example E.5",
+      "line": 472,
+      "title": "Example E.14",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Wrap a handle in an Entity and use its members\nDim box As New Entity(CreateCube())\nbox.Position(0, 1, 0)\nbox.Turn(0, 45, 0)\nbox.Forward(2)\nPrint \"handle \" & box.Handle & \" at y \" & box.Y & \", yaw \" & CLng(box.Yaw)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "handle 1 at y 1, yaw 45\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-e-15",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 506,
+      "title": "Example E.15",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Wrap the handle of a light in an Entity\nDim lamp As New Entity(CreateLight(\"point\"))\nlamp.Position(0, 3, 0)\nPrint \"lamp \" & lamp.Handle & \" at y \" & lamp.Y\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "lamp 1 at y 3\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-e-16",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 531,
+      "title": "Example E.16",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Handle passes the entity to a builtin without a member\nDim cube As New Entity(CreateCube())\nEntityWireframe cube.Handle, True\nPrint \"wire frame on entity \" & cube.Handle\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "wire frame on entity 1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-e-17",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 587,
+      "title": "Example E.17",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Turned to a yaw of 90 degrees, the front points along -X\nDim walker As New Entity(CreatePivot())\nwalker.Rotate(0, 90, 0)\nwalker.Forward(3)\nPrint \"x \" & CLng(walker.X) & \", z \" & CLng(walker.Z)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "x -3, z 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-e-18",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 657,
+      "title": "Example E.18",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Aim a spot light at a cube\nDim cube As New Entity(CreateCube())\ncube.Position(3, 4, 0)\nDim spot As New Entity(CreateLight(\"spot\"))\nspot.PointAt(cube)\nPrint \"pitch \" & CLng(spot.Pitch) & \", yaw \" & CLng(spot.Yaw)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "pitch 53, yaw -90\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-e-19",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 700,
+      "title": "Example E.19",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Carry a crate on a cart, then put it down where it is\nDim cart As New Entity(CreatePivot())\ncart.Position(5, 0, 0)\nDim crate As New Entity(CreateCube())\ncrate.Parent(cart, False)\nPrint \"on the cart: \" & crate.WorldX()\ncart.Position(8, 0, 0)\nPrint \"cart moved: \" & crate.WorldX()\ncrate.Parent(Nothing)\nPrint \"put down: \" & crate.X\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "on the cart: 5\ncart moved: 8\nput down: 8\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-e-20",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 896,
+      "title": "Example E.20",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Two pivots 5 m apart\nDim a As New Entity(CreatePivot())\nDim b As New Entity(CreatePivot())\nb.Position(3, 4, 0)\nPrint \"distance: \" & a.DistanceTo(b)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "distance: 5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-e-21",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 926,
+      "title": "Example E.21",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Child returns the same handle for the same name\nDim car As New Entity(CreateCube())\nDim wheel As Entity = car.Child(\"wheel\")\nPrint \"wheel \" & wheel.Handle & \", again \" & car.Child(\"wheel\").Handle\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "wheel 2, again 2\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-e-22",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 1011,
+      "title": "Example E.22",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Put a texture on a cube, then take it off again\nDim cube As New Entity(CreateCube())\nDim tex As Texture = Texture.FromImage(CreateImage(8, 8))\ncube.SetTexture(tex)\ncube.SetTexture(Nothing)\nPrint \"texture \" & tex.Handle & \" is off again\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "texture 1 is off again\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-e-23",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 1086,
+      "title": "Example E.23",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Throw a ball upward at 4.5 m/s\nDim ball As New Entity(CreateSphere())\nball.Body(\"dynamic\", \"sphere\")\nball.Velocity(0, 4.5, 0)\nPrint \"speed up: \" & ball.VY & \", resting: \" & ball.Sleeping\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "speed up: 4.5, resting: False\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-e-24",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 1171,
+      "title": "Example E.24",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Sound 0 was never loaded, so there is nothing to play\nDim bell As New Entity(CreateSphere())\nbell.Emit(0)\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "reference-e-25",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 1200,
+      "title": "Example E.25",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A pane of pale blue glass\nDim glass As Integer = CreateCube()\nScaleEntity glass, 2, 1.5, 0.02\nEntityColor glass, RGB(150, 220, 255)\nEntityAlpha glass, 0.3\nPrint \"glass \" & glass\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "glass 1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-e-26",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 1212,
+      "title": "Example E.26",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Alpha is at most 1\nDim glass As Integer = CreateCube()\nEntityAlpha glass, 1.5\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "reference-e-27",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 1244,
+      "title": "Example E.27",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Colour a whole group through its pivot, then give the roof its own colour\nDim rig As Integer = CreatePivot()\nDim cabin As Integer = CreateCube()\nDim roof As Integer = CreateCone(4)\nEntityParent cabin, rig\nEntityParent roof, rig\nEntityColor rig, RGB(200, 60, 40)\nEntityColor roof, RGB(90, 60, 40)\nPrint \"group \" & rig & \" coloured\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "group 1 coloured\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-e-28",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 1282,
+      "title": "Example E.28",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Two pivots 5 m apart\nDim q As Integer = CreatePivot()\nDim r As Integer = CreatePivot()\nPositionEntity q, 3, 4, 0\nPrint \"distance: \" & EntityDistance(q, r)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "distance: 5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-e-29",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 1293,
+      "title": "Example E.29",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The second entity was freed\nDim a As Integer = CreatePivot()\nDim b As Integer = CreatePivot()\nFreeEntity b\nPrint EntityDistance(a, b)\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "reference-e-30",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 1327,
+      "title": "Example E.30",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A bulb that glows warm white, bright enough for bloom at threshold 1.5\nDim bulb As Integer = CreateSphere()\nScaleEntity bulb, 0.2, 0.2, 0.2\nEntityEmissive bulb, RGB(255, 240, 200), 3\nPrint \"bulb \" & bulb & \" glows\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "bulb 1 glows\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-e-31",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 1338,
+      "title": "Example E.31",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The intensity cannot be negative\nDim bulb As Integer = CreateSphere()\nEntityEmissive bulb, RGB(255, 0, 0), -1\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "reference-e-32",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 1366,
+      "title": "Example E.32",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A low-poly gem: few segments, flat facets\nDim gem As Integer = CreateSphere(6)\nEntityFlat gem, True\nPrint \"gem \" & gem\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "gem 1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-e-33",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 1376,
+      "title": "Example E.33",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: the switch is a Boolean; write True, not 1\nDim gem As Integer = CreateSphere(6)\nEntityFlat gem, 1\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2011",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-e-34",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 1410,
+      "title": "Example E.34",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A moon on a turned arm: its local z becomes a world x\nDim arm As Integer = CreatePivot()\nPositionEntity arm, 10, 0, 0\nRotateEntity arm, 0, 90, 0\nDim moon As Integer = CreateSphere()\nEntityParent moon, arm, False\nPositionEntity moon, 0, 0, -2\nPrint \"moon in the world: \" & CLng(EntityX(moon, True)) & \", \" & CLng(EntityZ(moon, True))\nPrint \"moon local z: \" & EntityZ(moon)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "moon in the world: 8, 0\nmoon local z: -2\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-e-35",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 1426,
+      "title": "Example E.35",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' An entity cannot hang below its own child\nDim arm As Integer = CreatePivot()\nDim moon As Integer = CreateSphere()\nEntityParent moon, arm\nEntityParent arm, moon\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "reference-e-36",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 1459,
+      "title": "Example E.36",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Polished gold: fully metallic and fairly smooth\nDim ring As Integer = CreateTorus()\nEntityColor ring, RGB(255, 200, 80)\nEntityPBR ring, 1, 0.25\nPrint \"gold ring \" & ring\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "gold ring 1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-e-37",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 1470,
+      "title": "Example E.37",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Metalness runs from 0 to 1\nDim ring As Integer = CreateTorus()\nEntityPBR ring, 2, 0.5\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "reference-e-38",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 1500,
+      "title": "Example E.38",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The ground should not catch the clicks meant for the units on it\nDim ground As Integer = CreatePlane()\nScaleEntity ground, 50, 1, 50\nEntityPickable ground, False\nPrint \"ground \" & ground & \" ignores picks\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "ground 1 ignores picks\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-e-39",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 1537,
+      "title": "Example E.39",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Look at a point 1 m lower and 1 m ahead: a pitch of -45 degrees\nDim cam As Integer = CreateCamera()\nLookAt cam, 0, -1, -1\nPrint \"pitch: \" & CLng(EntityPitch(cam))\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "pitch: -45\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-e-40",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 1571,
+      "title": "Example E.40",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Tilt 30 degrees, then turn 90 degrees around the own up axis: the tilt becomes a roll\nDim wing As Integer = CreateCube()\nRotateEntity wing, 30, 0, 0\nTurnEntity wing, 0, 90, 0\nPrint \"pitch \" & CLng(EntityPitch(wing)) & \", yaw \" & CLng(EntityYaw(wing)) & \", roll \" & CLng(EntityRoll(wing))\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "pitch 0, yaw 90, roll 30\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-e-41",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 1606,
+      "title": "Example E.41",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A glass pane: shadows fall on it, but it casts none\nDim pane As Integer = CreateCube()\nScaleEntity pane, 2, 1.5, 0.02\nEntityAlpha pane, 0.25\nEntityShadow pane, False\nPrint \"pane \" & pane & \" casts no shadow\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "pane 1 casts no shadow\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-e-42",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 1649,
+      "title": "Example E.42",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A checker texture as the colour and as a bump map of a cube\nDim img As Integer = CreateImage(2, 2)\nSetPixel img, 0, 0, RGB(255, 255, 255)\nSetPixel img, 1, 1, RGB(255, 255, 255)\nSetPixel img, 1, 0, RGB(40, 40, 40)\nSetPixel img, 0, 1, RGB(40, 40, 40)\nDim checker As Integer = CreateTexture(img)\nDim cube As Integer = CreateCube()\nEntityTexture cube, checker\nEntityTexture cube, checker, \"bump\"\nPrint \"texture \" & checker & \" on cube \" & cube\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "texture 1 on cube 1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-e-43",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 1666,
+      "title": "Example E.43",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: the colour slot is \"color\", not \"diffuse\"\nDim cube As Integer = CreateCube()\nEntityTexture cube, 0, \"diffuse\"\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2501",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-e-44",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 1693,
+      "title": "Example E.44",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Show a sphere as its frame of triangles\nDim ball As Integer = CreateSphere(12)\nEntityWireframe ball, True\nPrint \"wire ball \" & ball\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "wire ball 1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-e-45",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 1727,
+      "title": "Example E.45",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A cube 2 m to the right of a pivot that stands at x 10\nDim hub As Integer = CreatePivot()\nPositionEntity hub, 10, 0, 0\nDim kid As Integer = CreateCube()\nEntityParent kid, hub, False\nPositionEntity kid, 2, 0, 0\nPrint \"local x: \" & EntityX(kid) & \", world x: \" & EntityX(kid, True)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "local x: 2, world x: 12\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-e-46",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 1740,
+      "title": "Example E.46",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The ball was freed\nDim ball As Integer = CreateSphere()\nFreeEntity ball\nPrint EntityX(ball)\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "reference-e-47",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 1767,
+      "title": "Example E.47",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A ball placed 3 m up\nDim ball As Integer = CreateSphere()\nPositionEntity ball, 0, 3, 0\nPrint \"height: \" & EntityY(ball)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "height: 3\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-e-48",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 1799,
+      "title": "Example E.48",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Facing +X is a yaw of -90 degrees, because the front is -Z\nDim cam As Integer = CreateCamera()\nLookAt cam, 1, 0, 0\nPrint \"yaw: \" & CLng(EntityYaw(cam))\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "yaw: -90\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-e-49",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 1829,
+      "title": "Example E.49",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A camera at z 10 moves 4 m forward\nDim cam As Integer = CreateCamera()\nPositionEntity cam, 0, 0, 10\nMoveEntity cam, 0, 0, -4\nPrint \"z: \" & EntityZ(cam)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "z: 6\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-e-50",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 1874,
+      "title": "Example E.50",
       "files": [
         {
           "name": "main.bas",
@@ -19942,11 +20932,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-6",
+      "id": "reference-e-51",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 279,
-      "title": "Example E.6",
+      "line": 1919,
+      "title": "Example E.51",
       "files": [
         {
           "name": "main.bas",
@@ -19964,11 +20954,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-7",
+      "id": "reference-e-52",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 320,
-      "title": "Example E.7",
+      "line": 1960,
+      "title": "Example E.52",
       "files": [
         {
           "name": "main.bas",
@@ -19986,11 +20976,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-8",
+      "id": "reference-e-53",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 362,
-      "title": "Example E.8",
+      "line": 2002,
+      "title": "Example E.53",
       "files": [
         {
           "name": "main.bas",
@@ -20008,11 +20998,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-9",
+      "id": "reference-e-54",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 404,
-      "title": "Example E.9",
+      "line": 2044,
+      "title": "Example E.54",
       "files": [
         {
           "name": "main.bas",
@@ -20030,11 +21020,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-10",
+      "id": "reference-e-55",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 448,
-      "title": "Example E.10",
+      "line": 2088,
+      "title": "Example E.55",
       "files": [
         {
           "name": "main.bas",
@@ -20052,11 +21042,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-11",
+      "id": "reference-e-56",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 459,
-      "title": "Example E.11",
+      "line": 2099,
+      "title": "Example E.56",
       "files": [
         {
           "name": "main.bas",
@@ -20074,11 +21064,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-12",
+      "id": "reference-e-57",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 504,
-      "title": "Example E.12",
+      "line": 2144,
+      "title": "Example E.57",
       "files": [
         {
           "name": "main.bas",
@@ -20096,11 +21086,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-13",
+      "id": "reference-e-58",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 552,
-      "title": "Example E.13",
+      "line": 2192,
+      "title": "Example E.58",
       "files": [
         {
           "name": "main.bas",
@@ -20118,11 +21108,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-14",
+      "id": "reference-e-59",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 580,
-      "title": "Example E.14",
+      "line": 2220,
+      "title": "Example E.59",
       "files": [
         {
           "name": "main.bas",
@@ -20140,11 +21130,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-15",
+      "id": "reference-e-60",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 632,
-      "title": "Example E.15",
+      "line": 2272,
+      "title": "Example E.60",
       "files": [
         {
           "name": "main.bas",
@@ -20162,11 +21152,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-16",
+      "id": "reference-e-61",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 676,
-      "title": "Example E.16",
+      "line": 2316,
+      "title": "Example E.61",
       "files": [
         {
           "name": "main.bas",

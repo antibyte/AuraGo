@@ -8102,7 +8102,7 @@
       "chapter": "reference-e",
       "kind": "chapter",
       "title": "Ellipse to Exp",
-      "text": "The builtin Ellipse, the keywords, builtins and the Exception class from Else to Exp, with their forms, rules and examples.",
+      "text": "The builtin Ellipse, the keywords, builtins and the classes Entity and Exception from Else to Exp, with their forms, rules and examples.",
       "words": ""
     },
     {
@@ -8130,12 +8130,508 @@
       "words": "may rely on those tests having failed any number of clauses follow they must come single line has no write you need after compile error wb1018 follows wb1014 stands outside end control flow"
     },
     {
+      "id": "ref-emitburst",
+      "chapter": "reference-e",
+      "kind": "ref",
+      "title": "EmitBurst",
+      "text": "Makes an emitter release count particles at once, for explosions, sparks and puffs of dust. emitter — the handle of an emitter from CreateEmitter. count — the number of particles, an Integer of 0 or more. Runtime error rt5 (Illegal function call) when emitter is not a live emitter or count is below…",
+      "words": "start s position in world with motion look that emittermotion emitterlook set never holds than max burst starts only as many fit works on quiet too one whose rate so can serve each draws its random numbers own sequence program shows same every run interpreter node model mode check arguments but make no emitterrate 3d"
+    },
+    {
+      "id": "ref-emitsound",
+      "chapter": "reference-e",
+      "kind": "ref",
+      "title": "EmitSound",
+      "text": "Plays a sound from the position of an entity. The sound is louder when the listener is near, and it comes from the side where the entity is. snd — the handle of a sound from LoadSound. entity — the handle of the entity that the sound comes from. volume — a Double from 0 to 4 that defaults to 1. Val…",
+      "words": "values outside range are clamped pitch 25 2 octave higher twice as fast looped boolean false with true repeats until stopped runtime error rt5 illegal function call not loaded or does exist voice starts at s in world follows each renderworld within 3 m full farther away drops divided by distance half 6 tenth 30 beyond 200 stays its level camera last unless soundlistener chose another most 32 voices play once counting every program new then stops oldest one looping freeentity clearworld stopsound freesound ends normally shot end interpreter node model mode check arguments but nothing has no speaker collisionspeed 3d"
+    },
+    {
+      "id": "ref-emitterlook",
+      "chapter": "reference-e",
+      "kind": "ref",
+      "title": "EmitterLook",
+      "text": "Sets how the particles of an emitter change their colour and size from birth to death. emitter — the handle of an emitter. startColor, endColor — the colours at the start and at the end of a particle's life, for example from RGB. startSize, endSize — the sizes in metres at the start and at the end,…",
+      "words": "double values 0 or more runtime error rt5 illegal function call when is not live below blend evenly value over each new white with 1 m add light dark fade toward nothing so near black makes soft finish look applies that afterwards interpreter node model mode check arguments only emittermotion emitterrate createemitter 3d"
+    },
+    {
+      "id": "ref-emittermotion",
+      "chapter": "reference-e",
+      "kind": "ref",
+      "title": "EmitterMotion",
+      "text": "Sets the start speed, the spread and the gravity of the particles of an emitter. emitter — the handle of an emitter. speed — the start speed in metres per second, a Double. Each particle varies it by up to 20 percent. spread — the half angle of the cone in which the particles start, in degrees from…",
+      "words": "0 180 sends every along s y axis 90 fills sphere full gx gy gz world axes squared 9 81 for is earth runtime error rt5 illegal function call when not live or outside points own turn aim example with pitch shoot forward z separate physicsgravity needs no physics new motion applies that afterwards interpreter node model mode check arguments only emitterlook emitterrate emitburst 3d look"
+    },
+    {
+      "id": "ref-emitterrate",
+      "chapter": "reference-e",
+      "kind": "ref",
+      "title": "EmitterRate",
+      "text": "Sets how many particles an emitter makes per second and how many seconds each one lives. emitter — the handle of an emitter. perSecond — the particles per second, a Double of 0 or more. 0 stops the stream. life — the life of each particle in seconds, a Double greater than 0. Runtime error rt5 (Ille…",
+      "words": "illegal function call when is not live below about are alive at once give createemitter max least that large thins out rate new ones already to their end start renderworld by time last frame interpreter node model mode check arguments only emitburst emittermotion 3d look"
+    },
+    {
       "id": "ref-end",
       "chapter": "reference-e",
       "kind": "ref",
       "title": "End",
       "text": "Statement On its own, End stops the program at once. With an exit code it stops the program and gives that code to the host. Followed by one of the block words, End closes the block that the word names: End If, End Select, End Sub, End Function, End Type, End Class, End Interface, End Enum, End Pro…",
       "words": "property operator try accessor blocks get set expression 3 using synclock structure module namespace are not supported in this version wasbas each is compile error wb4001 a closed wrong or all wb1013 wb1014 statements after runs executed output printed before stays as cannot be caught like run limits stack overflow 28 out memory 7 see exceptions stop pauses debugger does nothing normal"
+    },
+    {
+      "id": "cls-entity",
+      "chapter": "reference-e",
+      "kind": "cls",
+      "title": "Entity",
+      "text": "Class An Entity holds the handle of a 3D entity and offers the entity builtins as members. It is the base class of Mesh, Camera3D and Light, so their objects have every member below. A program can also wrap a handle it already has, as in New Entity(CreatePivot()). Entity is part of the prelude, so…",
+      "words": "uses without import each calls one builtin with s position move rotate turn scale positionentity moveentity rotateentity turnentity scaleentity forward along z pointat face pointentity lookat parent entityparent show hide free showentity hideentity freeentity x y pitch yaw roll entityx entityy entityz entitypitch entityyaw entityroll worldx worldy worldz global true distanceto child entitydistance findchild setcolor setpbr setemissive setalpha entitycolor entitypbr entityemissive entityalpha settexture setshadows entitytexture entityshadow body push velocity addbody applyimpulse setvelocity vx vy vz sleeping velocityx velocityy velocityz bodysleeping emit emitsound are described other object only two same work on outlives its then raise runtime error rt5 errors such entitypickable or entitywireframe take properties read parentheses faces moves that axis toward target chapter scenes shows classes at material"
+    },
+    {
+      "id": "cls-entity-new",
+      "chapter": "reference-e",
+      "kind": "cls",
+      "title": "Entity.New",
+      "text": "The constructor. It wraps an existing entity handle and creates no entity. handle — the handle of an entity, an Integer. A new Entity. The constructor does not check the handle. A wrong handle raises runtime error rt5 at the first member that uses it. Entity · Entity.Handle",
+      "words": ""
+    },
+    {
+      "id": "cls-entity-handle",
+      "chapter": "reference-e",
+      "kind": "cls",
+      "title": "Entity.Handle",
+      "text": "A read-only property: the handle that the object holds. Pass it to builtins that have no member. An Integer. Entity · Entity.New",
+      "words": ""
+    },
+    {
+      "id": "cls-entity-position",
+      "chapter": "reference-e",
+      "kind": "cls",
+      "title": "Entity.Position",
+      "text": "Places the entity at x, y, z with PositionEntity: in its parent's space, or in the world when global is True. x, y, z — the position in metres, Double values. global — a Boolean that defaults to False. PositionEntity · Entity.Move · Entity.X",
+      "words": ""
+    },
+    {
+      "id": "cls-entity-move",
+      "chapter": "reference-e",
+      "kind": "cls",
+      "title": "Entity.Move",
+      "text": "Moves the entity along its own axes with MoveEntity, so a turned entity moves in the direction it faces. x, y, z — the distances in metres along the entity's own X, Y and Z axes, Double values. MoveEntity · Entity.Forward · Entity.Position",
+      "words": ""
+    },
+    {
+      "id": "cls-entity-forward",
+      "chapter": "reference-e",
+      "kind": "cls",
+      "title": "Entity.Forward",
+      "text": "Moves the entity distance metres in the direction it faces, along its -Z axis. It calls MoveEntity with 0, 0, -distance. distance — the distance in metres, a Double. A negative distance moves backwards. Entity.Move · MoveEntity · Entity.Turn",
+      "words": ""
+    },
+    {
+      "id": "cls-entity-rotate",
+      "chapter": "reference-e",
+      "kind": "cls",
+      "title": "Entity.Rotate",
+      "text": "Sets the rotation with RotateEntity, whatever the rotation was before. p — the pitch in degrees: tilt up and down. y — the yaw in degrees: turn around the vertical axis. r — the roll in degrees: bank to the side. RotateEntity · Entity.Turn · Entity.Pitch",
+      "words": ""
+    },
+    {
+      "id": "cls-entity-turn",
+      "chapter": "reference-e",
+      "kind": "cls",
+      "title": "Entity.Turn",
+      "text": "Turns the entity from its current rotation by p, y and r degrees around its own axes, with TurnEntity. p, y, r — the extra pitch, yaw and roll in degrees, Double values. TurnEntity · Entity.Rotate · Entity.Yaw",
+      "words": ""
+    },
+    {
+      "id": "cls-entity-scale",
+      "chapter": "reference-e",
+      "kind": "cls",
+      "title": "Entity.Scale",
+      "text": "Sets the scale along the entity's own axes with ScaleEntity. 1 is the original size. x, y, z — the scale factors, Double values. ScaleEntity · Entity.Position",
+      "words": ""
+    },
+    {
+      "id": "cls-entity-pointat",
+      "chapter": "reference-e",
+      "kind": "cls",
+      "title": "Entity.PointAt",
+      "text": "Turns the entity so that its front (-Z) faces another entity, with PointEntity. target — an Entity. Nothing raises runtime error rt91 (Object variable not set). PointEntity · Entity.Face",
+      "words": ""
+    },
+    {
+      "id": "cls-entity-face",
+      "chapter": "reference-e",
+      "kind": "cls",
+      "title": "Entity.Face",
+      "text": "Turns the entity so that its front (-Z) faces the world point x, y, z, with LookAt. x, y, z — the world point in metres, Double values. LookAt · Entity.PointAt",
+      "words": ""
+    },
+    {
+      "id": "cls-entity-parent",
+      "chapter": "reference-e",
+      "kind": "cls",
+      "title": "Entity.Parent",
+      "text": "Attaches the entity to another entity with EntityParent. With Nothing it attaches the entity to the world. parent — an Entity, or Nothing for the world. keepWorld — a Boolean that defaults to True: the entity keeps its place in the world. With False it keeps its local position, which is now measure…",
+      "words": "measured from worldx"
+    },
+    {
+      "id": "cls-entity-show",
+      "chapter": "reference-e",
+      "kind": "cls",
+      "title": "Entity.Show",
+      "text": "Shows a hidden entity again, with ShowEntity. Entity.Hide · ShowEntity",
+      "words": ""
+    },
+    {
+      "id": "cls-entity-hide",
+      "chapter": "reference-e",
+      "kind": "cls",
+      "title": "Entity.Hide",
+      "text": "Hides the entity and everything below it, with HideEntity. A hidden entity is not drawn and not picked. Entity.Show · HideEntity",
+      "words": ""
+    },
+    {
+      "id": "cls-entity-free",
+      "chapter": "reference-e",
+      "kind": "cls",
+      "title": "Entity.Free",
+      "text": "Frees the entity with everything below it, its body and its looping sounds, with FreeEntity. The object stays, but its members then raise runtime error rt5. FreeEntity · ClearWorld",
+      "words": ""
+    },
+    {
+      "id": "cls-entity-x",
+      "chapter": "reference-e",
+      "kind": "cls",
+      "title": "Entity.X",
+      "text": "A read-only property: the x position in the parent's space, from EntityX. A Double in metres. Entity.WorldX · Entity.Y · Entity.Z",
+      "words": ""
+    },
+    {
+      "id": "cls-entity-y",
+      "chapter": "reference-e",
+      "kind": "cls",
+      "title": "Entity.Y",
+      "text": "A read-only property: the y position in the parent's space, from EntityY. A Double in metres. Entity.WorldY · Entity.X · Entity.Z",
+      "words": ""
+    },
+    {
+      "id": "cls-entity-z",
+      "chapter": "reference-e",
+      "kind": "cls",
+      "title": "Entity.Z",
+      "text": "A read-only property: the z position in the parent's space, from EntityZ. A Double in metres. Entity.WorldZ · Entity.X · Entity.Y",
+      "words": ""
+    },
+    {
+      "id": "cls-entity-pitch",
+      "chapter": "reference-e",
+      "kind": "cls",
+      "title": "Entity.Pitch",
+      "text": "A read-only property: the pitch in degrees, from EntityPitch. A Double. Entity.Yaw · Entity.Roll · Entity.Rotate",
+      "words": ""
+    },
+    {
+      "id": "cls-entity-yaw",
+      "chapter": "reference-e",
+      "kind": "cls",
+      "title": "Entity.Yaw",
+      "text": "A read-only property: the yaw in degrees, from EntityYaw. A Double. Entity.Pitch · Entity.Roll · Entity.Turn",
+      "words": ""
+    },
+    {
+      "id": "cls-entity-roll",
+      "chapter": "reference-e",
+      "kind": "cls",
+      "title": "Entity.Roll",
+      "text": "A read-only property: the roll in degrees, from EntityRoll. A Double. Entity.Pitch · Entity.Yaw",
+      "words": ""
+    },
+    {
+      "id": "cls-entity-worldx",
+      "chapter": "reference-e",
+      "kind": "cls",
+      "title": "Entity.WorldX",
+      "text": "Returns the x position in the world, from EntityX with global True. A Double in metres. For a top-level entity it equals X. Entity.X · Entity.Parent",
+      "words": ""
+    },
+    {
+      "id": "cls-entity-worldy",
+      "chapter": "reference-e",
+      "kind": "cls",
+      "title": "Entity.WorldY",
+      "text": "Returns the y position in the world, from EntityY with global True. A Double in metres. Entity.Y · Entity.WorldX",
+      "words": ""
+    },
+    {
+      "id": "cls-entity-worldz",
+      "chapter": "reference-e",
+      "kind": "cls",
+      "title": "Entity.WorldZ",
+      "text": "Returns the z position in the world, from EntityZ with global True. A Double in metres. Entity.Z · Entity.WorldX",
+      "words": ""
+    },
+    {
+      "id": "cls-entity-distanceto",
+      "chapter": "reference-e",
+      "kind": "cls",
+      "title": "Entity.DistanceTo",
+      "text": "Returns the distance between the two entities in the world, from EntityDistance. other — an Entity. Nothing raises runtime error rt91 (Object variable not set). A Double in metres. EntityDistance · Entity.WorldX",
+      "words": ""
+    },
+    {
+      "id": "cls-entity-child",
+      "chapter": "reference-e",
+      "kind": "cls",
+      "title": "Entity.Child",
+      "text": "Returns an Entity for the named node below this entity, from FindChild. When no node has that name, the result is an empty child that can still be moved. It is never Nothing. name — the name of the node in the model, a String. Upper and lower case do not matter. A new Entity. The same name gives th…",
+      "words": "handle again loadmesh"
+    },
+    {
+      "id": "cls-entity-setcolor",
+      "chapter": "reference-e",
+      "kind": "cls",
+      "title": "Entity.SetColor",
+      "text": "Sets the colour of the entity and of every mesh below it, with EntityColor. c — the colour, for example from RGB. EntityColor · Material",
+      "words": ""
+    },
+    {
+      "id": "cls-entity-setpbr",
+      "chapter": "reference-e",
+      "kind": "cls",
+      "title": "Entity.SetPBR",
+      "text": "Sets how metallic and how rough the entity looks, with EntityPBR. m — the metalness, a Double from 0 to 1. r — the roughness, a Double from 0 to 1. EntityPBR · Material",
+      "words": ""
+    },
+    {
+      "id": "cls-entity-setemissive",
+      "chapter": "reference-e",
+      "kind": "cls",
+      "title": "Entity.SetEmissive",
+      "text": "Makes the entity glow in colour c, with EntityEmissive. c — the glow colour. 0 (black) turns the glow off. i — the intensity, a Double of 0 or more that defaults to 1. EntityEmissive · WorldBloom",
+      "words": ""
+    },
+    {
+      "id": "cls-entity-setalpha",
+      "chapter": "reference-e",
+      "kind": "cls",
+      "title": "Entity.SetAlpha",
+      "text": "Sets the opacity of the entity, with EntityAlpha. a — a Double from 0 (invisible) to 1 (solid). EntityAlpha · Entity.Hide",
+      "words": ""
+    },
+    {
+      "id": "cls-entity-settexture",
+      "chapter": "reference-e",
+      "kind": "cls",
+      "title": "Entity.SetTexture",
+      "text": "Puts a texture into a slot of the entity, with EntityTexture. Nothing removes the texture from the slot. t — a Texture, or Nothing. slot — \"color\", \"emissive\", \"normal\", \"roughness\" or \"bump\", a String that defaults to \"color\". The word is checked when the program runs, so a wrong one raises runtim…",
+      "words": "runtime error rt5"
+    },
+    {
+      "id": "cls-entity-setshadows",
+      "chapter": "reference-e",
+      "kind": "cls",
+      "title": "Entity.SetShadows",
+      "text": "Sets whether the entity casts and receives shadows, with EntityShadow. cast — a Boolean: True casts shadows. receive — a Boolean that defaults to True: True shows the shadows of others on the entity. EntityShadow · LightShadow",
+      "words": ""
+    },
+    {
+      "id": "cls-entity-body",
+      "chapter": "reference-e",
+      "kind": "cls",
+      "title": "Entity.Body",
+      "text": "Gives the entity a physics body, with AddBody. kind — \"dynamic\", \"static\" or \"kinematic\". shape — \"box\", \"sphere\", \"capsule\", \"cylinder\", \"cone\", \"hull\" or \"mesh\". mass — the mass in kilograms, a Double that defaults to 1. The words pass through a variable, so the compiler does not check them. A wr…",
+      "words": "wrong word raises runtime error rt5 push velocity"
+    },
+    {
+      "id": "cls-entity-push",
+      "chapter": "reference-e",
+      "kind": "cls",
+      "title": "Entity.Push",
+      "text": "Pushes the entity's dynamic body at its centre with an impulse along the world axes, with ApplyImpulse. x, y, z — the impulse in newton seconds, Double values. ApplyImpulse · Entity.Velocity",
+      "words": ""
+    },
+    {
+      "id": "cls-entity-velocity",
+      "chapter": "reference-e",
+      "kind": "cls",
+      "title": "Entity.Velocity",
+      "text": "Sets the velocity of the entity's body in metres per second, with SetVelocity. x, y, z — the velocity along the world axes, Double values. SetVelocity · Entity.VY · Entity.Push",
+      "words": ""
+    },
+    {
+      "id": "cls-entity-vx",
+      "chapter": "reference-e",
+      "kind": "cls",
+      "title": "Entity.VX",
+      "text": "A read-only property: the x velocity of the entity's body, from VelocityX. A Double in metres per second. Entity.VY · Entity.VZ · Entity.Velocity",
+      "words": ""
+    },
+    {
+      "id": "cls-entity-vy",
+      "chapter": "reference-e",
+      "kind": "cls",
+      "title": "Entity.VY",
+      "text": "A read-only property: the y velocity of the entity's body, from VelocityY. A Double in metres per second. Entity.VX · Entity.VZ · Entity.Velocity",
+      "words": ""
+    },
+    {
+      "id": "cls-entity-vz",
+      "chapter": "reference-e",
+      "kind": "cls",
+      "title": "Entity.VZ",
+      "text": "A read-only property: the z velocity of the entity's body, from VelocityZ. A Double in metres per second. Entity.VX · Entity.VY · Entity.Velocity",
+      "words": ""
+    },
+    {
+      "id": "cls-entity-sleeping",
+      "chapter": "reference-e",
+      "kind": "cls",
+      "title": "Entity.Sleeping",
+      "text": "A read-only property: True when the entity's body has come to rest, from BodySleeping. A Boolean. BodySleeping · Entity.Body",
+      "words": ""
+    },
+    {
+      "id": "cls-entity-emit",
+      "chapter": "reference-e",
+      "kind": "cls",
+      "title": "Entity.Emit",
+      "text": "Plays a sound from the position of the entity, with EmitSound. sound — the handle of a sound from LoadSound. volume — a Double from 0 to 4 that defaults to 1. pitch — a Double from 0.25 to 4 that defaults to 1. looped — a Boolean that defaults to False. EmitSound · Camera3D.Listen · 3d-sound",
+      "words": ""
+    },
+    {
+      "id": "ref-entityalpha",
+      "chapter": "reference-e",
+      "kind": "ref",
+      "title": "EntityAlpha",
+      "text": "Sets the opacity of an entity and of every mesh below it. entity — the handle of an entity. alpha — a Double from 0 (invisible) to 1 (solid, the default). Runtime error rt5 (Illegal function call) when the entity does not exist or alpha is outside 0 to 1. An entity with alpha 0 cannot be seen, but…",
+      "words": "camerapick still hits hideentity hides both transparent surfaces are drawn after ones where several entities overlap nearer one can first interpreter node model mode check value keep no materials entitycolor createtexture 3d look"
+    },
+    {
+      "id": "ref-entitycolor",
+      "chapter": "reference-e",
+      "kind": "ref",
+      "title": "EntityColor",
+      "text": "Sets the colour of an entity and of every mesh below it, including the entities attached to it. entity — the handle of an entity. color — the colour, for example from RGB. Runtime error rt5 (Illegal function call) when the entity does not exist. A colour texture (EntityTexture) is tinted by the col…",
+      "words": "use white show as built multiplies with its vertex colours vertexcolor lights cameras emitters point clouds have no surface changes nothing on them lightcolor emitterlook set their copyentity copy shares materials original until either one look so colouring never other interpreter node model mode keep entitypbr entityemissive 3d"
+    },
+    {
+      "id": "ref-entitydistance",
+      "chapter": "reference-e",
+      "kind": "ref",
+      "title": "EntityDistance",
+      "text": "Returns the distance between two entities in the world. a, b — the handles of the two entities. A Double in metres, measured between the world positions of the two entities, whatever their parents are. Runtime error rt5 (Illegal function call) when one of the entities does not exist. The distance r…",
+      "words": "runs surfaces interpreter and node model mode compute it exactly as browser entityx pointentity 3d scenes"
+    },
+    {
+      "id": "ref-entityemissive",
+      "chapter": "reference-e",
+      "kind": "ref",
+      "title": "EntityEmissive",
+      "text": "Makes an entity and every mesh below it glow in a colour, as if lit from inside. entity — the handle of an entity. color — the glow colour. 0 (black), the default of every mesh, turns the glow off. intensity — the strength, a Double of 0 or more that defaults to 1. Runtime error rt5 (Illegal functi…",
+      "words": "function call when does not exist is light other entities add point createlight at same place for with worldbloom part glows brightness rises about above bloom threshold under worldsun 5 white needs 2 blue orb rgb 80 180 255 6 reaches emissive texture entitytexture slot shows only where interpreter node model mode check value but keep no materials entitycolor 3d look"
+    },
+    {
+      "id": "ref-entityflat",
+      "chapter": "reference-e",
+      "kind": "ref",
+      "title": "EntityFlat",
+      "text": "Shades an entity and every mesh below it with flat facets, or smoothly again. entity — the handle of an entity. on — a Boolean: True shows flat facets and False shades smoothly. Compile error WB2011 when on is a number such as 1. Write True or False. Runtime error rt5 (Illegal function call) when t…",
+      "words": "does not exist give low poly look best few segments createsphere 6 interpreter node model mode keep no materials entitywireframe 3d"
+    },
+    {
+      "id": "ref-entityparent",
+      "chapter": "reference-e",
+      "kind": "ref",
+      "title": "EntityParent",
+      "text": "Attaches an entity to a parent entity. From then on the entity moves, turns and scales with its parent. entity — the handle of the entity to attach. parent — the handle of the new parent, or 0 for the world. keepWorld — a Boolean that defaults to True. With True the entity keeps its place in the wo…",
+      "words": "local position changes false it which is now measured runtime error rt5 illegal function call when does not exist itself lies below positionentity entityx other builtins work s space global they hideentity freeentity act everything cannot get body addbody dynamic only while top level interpreter node model mode compute parents exactly as browser createpivot 3d scenes"
+    },
+    {
+      "id": "ref-entitypbr",
+      "chapter": "reference-e",
+      "kind": "ref",
+      "title": "EntityPBR",
+      "text": "Sets how metallic and how rough an entity and every mesh below it look. entity — the handle of an entity. metalness — a Double from 0 to 1. 0, the default, is plastic, wood or stone; 1 is metal. roughness — a Double from 0 to 1. 0 is a mirror finish and 1 is fully matt. The default is 0.5. Runtime…",
+      "words": "error rt5 illegal function call when does not exist outside shows little its own light much surroundings looks best with worldsky worldsun whose reflects texture in slot entitytexture varies across surface interpreter node model mode check values but keep no materials entitycolor entityemissive worldenvironment 3d"
+    },
+    {
+      "id": "ref-entitypickable",
+      "chapter": "reference-e",
+      "kind": "ref",
+      "title": "EntityPickable",
+      "text": "Sets whether CameraPick can hit an entity. entity — the handle of an entity. on — a Boolean: True, the default of every entity, lets picks hit it, and False lets them pass through. Runtime error rt5 (Illegal function call) when the entity does not exist. The setting covers the entity's meshes and t…",
+      "words": "below down to next with its own that keeps emitters point clouds are never whatever copyentity copy takes original interpreter node model mode pick so has no effect there pickedentity physics"
+    },
+    {
+      "id": "ref-entitypitch",
+      "chapter": "reference-e",
+      "kind": "ref",
+      "title": "EntityPitch",
+      "text": "Returns the pitch of an entity in degrees: how far it tilts up or down. entity — the handle of an entity. A Double in degrees, relative to the parent. A positive pitch tilts the front (-Z) up. Runtime error rt5 (Illegal function call) when the entity does not exist. Pitch, yaw and roll apply in the…",
+      "words": "order then after rotateentity angles read back as they were set turnentity lookat pointentity physics step are worked out again from rotation lies 90 180 interpreter node model mode compute exactly browser entityyaw entityroll 3d scenes"
+    },
+    {
+      "id": "ref-entityroll",
+      "chapter": "reference-e",
+      "kind": "ref",
+      "title": "EntityRoll",
+      "text": "Returns the roll of an entity in degrees: how far it banks to the side. entity — the handle of an entity. A Double in degrees, relative to the parent. Runtime error rt5 (Illegal function call) when the entity does not exist. The angles follow the rules of EntityPitch. TurnEntity turns around the en…",
+      "words": "s own axes tilt followed by turn up axis therefore reads back as example shows entityyaw"
+    },
+    {
+      "id": "ref-entityshadow",
+      "chapter": "reference-e",
+      "kind": "ref",
+      "title": "EntityShadow",
+      "text": "Sets whether an entity and every mesh below it cast shadows and receive them. entity — the handle of an entity. cast — a Boolean: True casts shadows onto other entities. receive — a Boolean that defaults to True: True shows the shadows of other entities on this one. Runtime error rt5 (Illegal funct…",
+      "words": "function call when does not exist new receives appear only worldshadows is light has lightshadow turn casting off for should darken world such as glass or distant backdrop interpreter node model mode keep no shadow settings 3d look"
+    },
+    {
+      "id": "ref-entitytexture",
+      "chapter": "reference-e",
+      "kind": "ref",
+      "title": "EntityTexture",
+      "text": "Puts a texture into one slot of an entity and of every mesh below it. Texture 0 removes the texture from the slot. entity — the handle of an entity. texture — a texture from LoadTexture or CreateTexture, or 0. slot — a String in any case that defaults to \"color\": \"color\" — the picture on the surfac…",
+      "words": "surface tinted by entitycolor emissive where glows colour entityemissive normal map which adds fine bumps lighting roughness its green channel varies entitypbr bump grey height bright parts look raised compile error wb2501 when is literal not five words runtime rt5 illegal function call does exist unknown neither nor live addvertex gives built coordinates primitives models bring their own whose image has transparent pixels cuts those out freetexture shows interpreter node model mode check arguments but keep no materials texturerepeat 3d"
+    },
+    {
+      "id": "ref-entitywireframe",
+      "chapter": "reference-e",
+      "kind": "ref",
+      "title": "EntityWireframe",
+      "text": "Draws an entity and every mesh below it as a wire frame of its triangles, or solid again. entity — the handle of an entity. on — a Boolean: True draws the wire frame and False draws the surface. Runtime error rt5 (Illegal function call) when the entity does not exist. A wire frame shows how a mesh…",
+      "words": "is built which helps you build one with addtriangle interpreter node model mode keep no materials entityflat createmesh 3d look"
+    },
+    {
+      "id": "ref-entityx",
+      "chapter": "reference-e",
+      "kind": "ref",
+      "title": "EntityX",
+      "text": "Returns the x position of an entity: in its parent's space, or in the world when global is True. entity — the handle of an entity. global — a Boolean that defaults to False. A Double in metres. For a top-level entity both answers are the same. Runtime error rt5 (Illegal function call) when the enti…",
+      "words": "does not exist entityy and entityz give other two coordinates way interpreter node model mode compute positions exactly as browser positionentity entityparent"
+    },
+    {
+      "id": "ref-entityy",
+      "chapter": "reference-e",
+      "kind": "ref",
+      "title": "EntityY",
+      "text": "Returns the y position of an entity: in its parent's space, or in the world when global is True. entity — the handle of an entity. global — a Boolean that defaults to False. A Double in metres. Y points up. Runtime error rt5 (Illegal function call) when the entity does not exist. EntityX · EntityZ…",
+      "words": "positionentity"
+    },
+    {
+      "id": "ref-entityyaw",
+      "chapter": "reference-e",
+      "kind": "ref",
+      "title": "EntityYaw",
+      "text": "Returns the yaw of an entity in degrees: how far it is turned around the vertical axis. entity — the handle of an entity. A Double in degrees, relative to the parent. Yaw 0 faces -Z, yaw 90 faces -X and yaw -90 faces +X. Runtime error rt5 (Illegal function call) when the entity does not exist. The…",
+      "words": "angles follow rules entitypitch entityroll turnentity 3d scenes"
+    },
+    {
+      "id": "ref-entityz",
+      "chapter": "reference-e",
+      "kind": "ref",
+      "title": "EntityZ",
+      "text": "Returns the z position of an entity: in its parent's space, or in the world when global is True. entity — the handle of an entity. global — a Boolean that defaults to False. A Double in metres. Every entity faces -Z, so moving forward makes z smaller while the entity is unturned. Runtime error rt5…",
+      "words": "illegal function call does not exist entityx entityy moveentity"
     },
     {
       "id": "ref-enum",
