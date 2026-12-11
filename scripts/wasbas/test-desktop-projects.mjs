@@ -1,5 +1,6 @@
 // Unit tests for the WasBas desktop project store (ui/js/desktop/apps/wasbas/wasbas-project.js, Part 0 §8.3, P2-13,
-// P2-14) against an in-memory fake of the desktop file API (GET /api/desktop/files, GET and PUT /api/desktop/file).
+// P2-14) against an in-memory fake of the desktop file API (GET /api/desktop/files, GET and PUT /api/desktop/file,
+// POST /api/desktop/upload for the assets of a 3D demo, P6-15).
 // Run: node scripts/wasbas/test-desktop-projects.mjs
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -12,7 +13,7 @@ const SOURCE = path.join(ROOT, 'ui', 'js', 'desktop', 'apps', 'wasbas', 'wasbas-
 const MANIFEST_TEXT = '{\n  "entry": "src/main.bas"\n}\n';
 
 function loadIDE() {
-  const sandbox = { window: {} };
+  const sandbox = { window: {}, FormData, Blob, atob };
   vm.createContext(sandbox);
   vm.runInContext(readFileSync(SOURCE, 'utf8'), sandbox, { filename: SOURCE });
   return sandbox.window.WasBasIDE;
@@ -46,7 +47,8 @@ function fakeDesktop(initial) {
   async function api(url, options = {}) {
     const method = options.method || 'GET';
     const headers = { ...(options.headers || {}) };
-    calls.push({ url, method, headers, body: options.body ? JSON.parse(options.body) : null });
+    const call = { url, method, headers, body: typeof options.body === 'string' ? JSON.parse(options.body) : null };
+    calls.push(call);
     const u = new URL(url, 'http://desktop.test');
     const p = u.searchParams.get('path') || '';
     if (u.pathname === '/api/desktop/files' && method === 'GET') {
@@ -76,6 +78,14 @@ function fakeDesktop(initial) {
       if (headers['If-Match'] && headers['If-Match'] !== versions.get(body.path)) throw httpError(409, { error: 'file_conflict', code: 'file_conflict' });
       files.set(body.path, body.content);
       return { status: 'ok', path: body.path, version: bump(body.path) };
+    }
+    if (u.pathname === '/api/desktop/upload' && method === 'POST') {
+      const file = options.body.get('file');
+      const target = `${options.body.get('path')}/${file.name}`;
+      if (headers['If-None-Match'] === '*' && files.has(target)) throw httpError(409, { error: 'file_conflict', code: 'file_conflict' });
+      files.set(target, new Uint8Array(await file.arrayBuffer()));
+      call.upload = target;
+      return { status: 'ok', path: target, version: bump(target) };
     }
     throw httpError(404, { error: `unexpected ${method} ${u.pathname}` });
   }
@@ -240,6 +250,37 @@ check('copyExample copies into WasBas/<id>, then <id>-2 …, manifest last, path
   assert.equal((await rejection(store.copyExample({ id: '../x', files: detail.files }))).code, 'bad_name');
   assert.equal((await rejection(store.copyExample({ id: 'evil', files: [{ path: 'src/main.bas', text: '' }, { path: '../escape.bas', text: '' }] }))).code, 'bad_path');
   assert.equal(puts(ws).some((c) => c.body.path.startsWith('WasBas/evil')), false);
+});
+
+check('copyExample uploads the checked assets first, create-only, then the files, wasbas.json last', async () => {
+  const glb = Uint8Array.of(0x67, 0x6c, 0x54, 0x46, 2, 0, 0, 0, 255);
+  const wav = Uint8Array.of(0x52, 0x49, 0x46, 0x46, 0);
+  const b64 = (bytes) => Buffer.from(bytes).toString('base64');
+  const files = [{ path: 'wasbas.json', text: MANIFEST_TEXT }, { path: 'src/main.bas', text: 'Print "O"\n' }];
+  const detail = { id: 'orrery', files, assets: [{ path: 'assets/orrery.glb', data: b64(glb) }, { path: 'assets/tick.wav', data: b64(wav) }] };
+  const ws = fakeDesktop();
+  const store = IDE.createProjects({ api: ws.api, t });
+  assert.deepEqual(plain(await store.copyExample(detail)), { root: 'WasBas/orrery' });
+  const writes = ws.calls.filter((c) => c.method !== 'GET').map((c) => c.upload || c.body.path);
+  assert.deepEqual(writes, ['WasBas/orrery/assets/orrery.glb', 'WasBas/orrery/assets/tick.wav', 'WasBas/orrery/src/main.bas', 'WasBas/orrery/wasbas.json']);
+  assert.deepEqual([...ws.files.get('WasBas/orrery/assets/orrery.glb')], [...glb]);
+  assert.deepEqual([...ws.files.get('WasBas/orrery/assets/tick.wav')], [...wav]);
+  for (const c of ws.calls.filter((c) => c.upload)) assert.equal(c.headers['If-None-Match'], '*');
+  const bad = [
+    { path: 'assets/../x.glb', data: b64(glb) },
+    { path: 'assets/x.exe', data: b64(glb) },
+    { path: 'src/x.wav', data: b64(wav) },
+    { path: 'assets/Tick.wav', data: b64(wav) },
+    { path: 'assets/x.wav', data: 'not base64!' },
+    { path: 'assets/x.wav', data: '' },
+    { path: 'assets/x.wav', data: b64(new Uint8Array(512 * 1024 + 1)) },
+  ];
+  for (const asset of bad) {
+    assert.equal((await rejection(store.copyExample({ id: 'evil', files, assets: [asset] }))).code, 'bad_path', asset.path);
+  }
+  const twice = [{ path: 'assets/x.wav', data: b64(wav) }, { path: 'assets/x.wav', data: b64(wav) }];
+  assert.equal((await rejection(store.copyExample({ id: 'evil', files, assets: twice }))).code, 'bad_path');
+  assert.equal([...ws.files.keys()].some((p) => p.startsWith('WasBas/evil')), false);
 });
 
 check('a read-only store refuses every write with Error("readonly") and still opens', async () => {

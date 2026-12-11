@@ -1,7 +1,8 @@
 /* WasBas projects: the workspace side of the IDE (Part 0 §8.3). A project is a folder WasBas/<name>/ with wasbas.json
    and its .bas files (P2-13); a .bas file anywhere else opens as a one-file project whose folder is not scanned
    (P2-14). All I/O goes through the desktop api(): GET /api/desktop/files (also recursive), GET and PUT
-   /api/desktop/file. A save sends If-Match with the version that was read and a new file If-None-Match: *, so a change
+   /api/desktop/file, and POST /api/desktop/upload for the assets of a 3D demo (P6-15, copyExample). A save sends
+   If-Match with the version that was read and a new file If-None-Match: *, so a change
    made elsewhere is never overwritten silently (the desktop then asks whether to replace it or keep both; "keep both"
    writes another path, which save and createFile return). Rejections carry .code (readonly, bad_name, exists,
    bad_path, file_exists, not_found) and .vars for the message.
@@ -21,6 +22,13 @@
     const NAME_RE = /^[A-Za-z0-9][A-Za-z0-9 _.-]{0,63}$/;
     const SEGMENT_RE = /^[A-Za-z0-9_][A-Za-z0-9 _.-]{0,63}$/;
     const BAS_RE = /\.bas$/i;
+    // The assets of a 3D demo (P6-15): assets/<lowercase name>.glb or .wav, 1 byte to 512 KiB each, together at most
+    // 1 MiB and 32 files. The server's examples package enforces the same limits.
+    const ASSET_RE = /^assets\/[a-z0-9][a-z0-9_-]{0,63}\.(glb|wav)$/;
+    const BASE64_RE = /^[A-Za-z0-9+\/]*={0,2}$/;
+    const MAX_ASSET_BYTES = 512 * 1024;
+    const MAX_DEMO_ASSET_BYTES = 1024 * 1024;
+    const MAX_DEMO_ASSETS = 32;
 
     function mainText(name) {
         return "' " + name + '\nPrint "Hello, WasBas!"\n';
@@ -85,6 +93,29 @@
         err.code = code;
         err.vars = vars || {};
         return err;
+    }
+
+    // exampleAssets checks and decodes detail.assets ([{path, data}], data in base64) before anything is written. A bad
+    // or repeated path, bad base64 or a size over a cap rejects the whole copy with bad_path.
+    function exampleAssets(detail) {
+        const list = detail ? detail.assets : null;
+        if (list == null) return [];
+        if (!Array.isArray(list) || list.length > MAX_DEMO_ASSETS) throw codeError('bad_path', { path: 'assets' });
+        const seen = new Set();
+        let total = 0;
+        return list.map(asset => {
+            const rel = asset && typeof asset.path === 'string' ? asset.path : '';
+            const data = asset && typeof asset.data === 'string' ? asset.data : '';
+            const size = data.length / 4 * 3 - (data.endsWith('==') ? 2 : data.endsWith('=') ? 1 : 0);
+            total += size;
+            if (!ASSET_RE.test(rel) || seen.has(rel) || data.length % 4 !== 0 || size < 1 || size > MAX_ASSET_BYTES
+                || total > MAX_DEMO_ASSET_BYTES || !BASE64_RE.test(data)) throw codeError('bad_path', { path: rel || 'assets' });
+            seen.add(rel);
+            const raw = atob(data);
+            const bytes = new Uint8Array(raw.length);
+            for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+            return { name: rel.slice(rel.indexOf('/') + 1), bytes };
+        });
     }
 
     async function mapLimit(items, limit, fn) {
@@ -254,6 +285,15 @@
             return { version: saved.version, path: relativeTo(root || '', saved.path) };
         }
 
+        // uploadAsset writes one decoded asset create-only into dir (POST /api/desktop/upload) and returns the saved path.
+        async function uploadAsset(dir, asset) {
+            const form = new FormData();
+            form.set('path', dir);
+            form.set('file', new Blob([asset.bytes]), asset.name);
+            const body = await api('/api/desktop/upload', { method: 'POST', headers: { 'If-None-Match': '*' }, body: form });
+            return String((body && body.path) || '');
+        }
+
         async function copyExample(detail) {
             guardWrite();
             const id = String((detail && detail.id) || '');
@@ -263,6 +303,7 @@
                 const rel = normalize(file.path);
                 if (!safeRel(rel) || hidden(rel)) throw codeError('bad_path', { path: file.path });
             }
+            const assets = exampleAssets(detail);
             const used = new Set((await listDir(ROOT)).map(entry => String((entry && entry.name) || '').toLowerCase()));
             let name = '';
             for (let n = 1; n <= 99 && !name; n++) {
@@ -271,6 +312,12 @@
             }
             if (!name) throw codeError('exists', { name: id });
             const root = joinPath(ROOT, name);
+            // Assets first and wasbas.json last: a folder without wasbas.json is not listed, so an interrupted copy
+            // leaves no half project.
+            const assetDir = joinPath(root, 'assets');
+            for (const asset of assets) {
+                if (await uploadAsset(assetDir, asset) !== assetDir + '/' + asset.name) throw codeError('exists', { name });
+            }
             const isManifest = file => normalize(file.path) === MANIFEST;
             for (const file of files.filter(f => !isManifest(f)).concat(files.filter(isManifest))) {
                 const target = joinPath(root, normalize(file.path));

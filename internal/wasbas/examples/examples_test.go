@@ -30,16 +30,19 @@ import (
 var update = flag.Bool("update", false, "rewrite expect.out, expect.screen and expect.log from the L1 interpreter run")
 
 // galleryIDs is the order of the demo gallery (Part 0 section 9.1; P4c CR-L1
-// appends the eight QB demos).
-var galleryIDs = []string{"mandelbrot", "primes", "life", "hanoi", "queens", "sortlab", "pidigits", "calc", "adventure", "snake", "catcher", "breaker", "cave", "swarm", "raytracer", "zxspectrum", "voxelflight", "glowdigger", "stargarden", "qb-starlight", "qb-plasma", "qb-inferno", "qb-tunnel", "qb-metaballs", "qb-ripples", "qb-julia", "qb-vector"}
+// appends the eight QB demos; P6 Part F appends the three 3D demos).
+var galleryIDs = []string{"mandelbrot", "primes", "life", "hanoi", "queens", "sortlab", "pidigits", "calc", "adventure", "snake", "catcher", "breaker", "cave", "swarm", "raytracer", "zxspectrum", "voxelflight", "glowdigger", "stargarden", "qb-starlight", "qb-plasma", "qb-inferno", "qb-tunnel", "qb-metaballs", "qb-ripples", "qb-julia", "qb-vector", "cascade", "orrery", "neoncity"}
 
 // wantDemos is the size of the gallery (Part 0 section 9.3; P4a Part 0
-// section 11.2 adds Star Garden as demo 19; P4c CR-L1 adds the QB demos 20-27).
-const wantDemos = 27
+// section 11.2 adds Star Garden as demo 19; P4c CR-L1 adds the QB demos 20-27;
+// P6 Part 0 section 10.3 adds the 3D demos 28-30).
+const wantDemos = 30
 
 // pendingDemos are gallery demos whose folders a later task adds; the gallery
-// checks skip them. P4c L2b leaves this map empty.
-var pendingDemos = map[string]bool{}
+// checks skip them, and shippedProblems drops their loader problems (after P6
+// F2 their assets/ folders exist before their main.bas). P6 F1 lists the three
+// 3D demos; F3, F4 and F5 each remove their id.
+var pendingDemos = map[string]bool{"cascade": true, "orrery": true, "neoncity": true}
 
 // maxFrames is the largest frames value of an expect.json (Part 0 section 9.3).
 const maxFrames = 6000
@@ -143,7 +146,7 @@ func checkDemo(t *testing.T, id string) {
 			t.Errorf("the module contains %s; demos use their own LCG instead of Rnd and Randomize", name)
 		}
 	}
-	r1 := interp.Run(ctx, l1.Module, interp.Options{Stdin: in.Stdin, Keys: in.Keys, MaxSteps: limit, Timeout: runTimeout, MaxFrames: in.Frames, KeyEvents: in.KeyEvents})
+	r1 := interp.Run(ctx, l1.Module, interp.Options{Stdin: in.Stdin, Keys: in.Keys, MaxSteps: limit, Timeout: runTimeout, MaxFrames: in.Frames, KeyEvents: in.KeyEvents, Assets: demoAssets(d.Assets)})
 	t.Logf("L1: %d steps (limit %d), %d frames", r1.Steps, limit, r1.Frames)
 	if *update {
 		writeGoldens(t, id, in, r1)
@@ -155,7 +158,7 @@ func checkDemo(t *testing.T, id string) {
 	if msgs := diagLines(l2.FileSet, l2.Diagnostics, diag.Error); len(msgs) > 0 || l2.Module == nil {
 		t.Fatalf("L2 compile:\n%s", strings.Join(msgs, "\n"))
 	}
-	opts := interp.Options{Stdin: in.Stdin, Keys: in.Keys, MaxSteps: l2StepFactor * limit, Timeout: runTimeout, Fuel: runFuel, Chaos: true, Seed: 1, MaxFrames: in.Frames, KeyEvents: in.KeyEvents}
+	opts := interp.Options{Stdin: in.Stdin, Keys: in.Keys, MaxSteps: l2StepFactor * limit, Timeout: runTimeout, Fuel: runFuel, Chaos: true, Seed: 1, MaxFrames: in.Frames, KeyEvents: in.KeyEvents, Assets: demoAssets(d.Assets)}
 	checkRun(t, "L2-ide-chaos1", interp.Run(ctx, l2.Module, opts), want)
 
 	for _, prof := range []ir.Profile{ir.ProfileDebug, ir.ProfileIDERun, ir.ProfileRelease} {
@@ -333,6 +336,31 @@ func shippedDemos() ([]string, map[string]int) {
 	return ids, order
 }
 
+// shippedProblems is loadProblems without the folders of pending demos, whose
+// assets/ folders exist before their main.bas (P6 Part F, CR-F3).
+func shippedProblems() []string {
+	var out []string
+	for _, p := range loadProblems() {
+		if id, _, _ := strings.Cut(p, ":"); !pendingDemos[id] {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+// demoAssets serves a demo's assets to the interpreter by their "assets/<name>"
+// path (P6-15).
+func demoAssets(assets []Asset) host.AssetLoader {
+	return func(p string) ([]byte, bool) {
+		for _, a := range assets {
+			if a.Path == p {
+				return a.Data, true
+			}
+		}
+		return nil, false
+	}
+}
+
 // runDetail explains a run that did not end normally.
 func runDetail(r interp.Result) string {
 	switch {
@@ -442,7 +470,7 @@ func readMeta(t *testing.T, id string) meta {
 // TestDemoMeta checks the gallery layout: the ids and their order, the
 // folders and their files, meta.json, and the header and size of main.bas.
 func TestDemoMeta(t *testing.T) {
-	if p := loadProblems(); len(p) > 0 {
+	if p := shippedProblems(); len(p) > 0 {
 		t.Fatalf("the loader skipped demos:\n%s", strings.Join(p, "\n"))
 	}
 	want, order := shippedDemos()
@@ -455,7 +483,7 @@ func TestDemoMeta(t *testing.T) {
 	}
 	var dirs []string
 	for _, e := range entries {
-		if e.IsDir() {
+		if e.IsDir() && !pendingDemos[e.Name()] {
 			dirs = append(dirs, e.Name())
 		}
 	}
@@ -489,6 +517,9 @@ func TestDemoMeta(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, f := range files {
+			if f.IsDir() && f.Name() == assetDir {
+				continue
+			}
 			if f.IsDir() || !(demoFiles[f.Name()] || modulePattern.MatchString(f.Name())) {
 				t.Errorf("%s: unexpected entry %q", id, f.Name())
 			}
@@ -506,6 +537,10 @@ func TestDemoMeta(t *testing.T) {
 		}
 		if _, ok := readOptional(t, id, "expect.out"); !ok {
 			t.Errorf("%s/expect.out is missing", id)
+		}
+		// On disk, so a file the embed patterns would drop is caught too (P6-15).
+		if _, err := loadAssets(os.DirFS("."), id); err != nil {
+			t.Errorf("%s: %v", id, err)
 		}
 	}
 }
@@ -533,6 +568,49 @@ func TestLoadDemoModules(t *testing.T) {
 	}
 	if want := []string{"src/alpha.bas=' alpha.bas\n", "src/zeta.bas=' zeta.bas\n"}; !reflect.DeepEqual(got, want) {
 		t.Errorf("modules = %q, want %q", got, want)
+	}
+}
+
+// TestLoadDemoAssets checks the assets/ folder of a demo (P6-15): sorted
+// "assets/<name>" paths, and a skipped demo for another extension, an upper
+// case or dot name, a subfolder, an empty file, a file over 512 KiB and more
+// than 1 MiB in all.
+func TestLoadDemoAssets(t *testing.T) {
+	base := func(extra fstest.MapFS) fstest.MapFS {
+		fsys := fstest.MapFS{
+			"d/meta.json": {Data: []byte(`{"id":"d","order":1,"tags":["x"],"title":{"en":"T"},"description":{"en":"D"}}`)},
+			"d/main.bas":  {Data: []byte("' d\n")},
+		}
+		for name, file := range extra {
+			fsys[name] = file
+		}
+		return fsys
+	}
+	ds, problems := loadAll(base(fstest.MapFS{
+		"d/assets/zap.wav":   {Data: []byte("RIFF")},
+		"d/assets/model.glb": {Data: []byte("glTF")},
+	}))
+	if len(problems) != 0 || len(ds) != 1 {
+		t.Fatalf("loadAll = %d demos, problems %v", len(ds), problems)
+	}
+	want := []Asset{{Path: "assets/model.glb", Data: []byte("glTF")}, {Path: "assets/zap.wav", Data: []byte("RIFF")}}
+	if !reflect.DeepEqual(ds[0].assets, want) {
+		t.Errorf("assets = %q, want %q", ds[0].assets, want)
+	}
+	half := make([]byte, maxAssetBytes)
+	bad := map[string]fstest.MapFS{
+		"other extension": {"d/assets/notes.txt": {Data: []byte("x")}},
+		"upper case":      {"d/assets/Zap.WAV": {Data: []byte("x")}},
+		"dot name":        {"d/assets/..wav": {Data: []byte("x")}},
+		"folder":          {"d/assets/sub/zap.wav": {Data: []byte("x")}},
+		"empty":           {"d/assets/zap.wav": {}},
+		"over 512 KiB":    {"d/assets/zap.wav": {Data: make([]byte, maxAssetBytes+1)}},
+		"over 1 MiB":      {"d/assets/a.wav": {Data: half}, "d/assets/b.wav": {Data: half}, "d/assets/c.wav": {Data: []byte("x")}},
+	}
+	for name, extra := range bad {
+		if ds, problems := loadAll(base(extra)); len(ds) != 0 || len(problems) != 1 {
+			t.Errorf("%s: loadAll = %d demos, problems %v; want the demo skipped", name, len(ds), problems)
+		}
 	}
 }
 

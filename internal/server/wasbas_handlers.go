@@ -251,10 +251,12 @@ type wasbasExampleList struct {
 }
 
 // wasbasExampleDetail is the answer of GET /api/wasbas/examples/<id>: the summary fields, then
-// the project files (wasbas.json, src/main.bas).
+// the project files (wasbas.json, src/main.bas) and, for a 3D demo, its assets (path and base64
+// data, P6-15; omitted when there are none).
 type wasbasExampleDetail struct {
 	examples.Summary
-	Files []service.File `json:"files"`
+	Files  []service.File   `json:"files"`
+	Assets []examples.Asset `json:"assets,omitempty"`
 }
 
 // handleWasBasReference serves GET|HEAD /api/wasbas/reference?lang=en|de: the language reference
@@ -317,6 +319,6 @@ func handleWasBasExample(s *Server) http.HandlerFunc {
 		for _, f := range detail.Files {
 			files = append(files, service.File{Path: f.Path, Text: f.Text})
 		}
-		writeWasBasJSON(w, http.StatusOK, wasbasExampleDetail{Summary: detail.Summary, Files: files})
+		writeWasBasJSON(w, http.StatusOK, wasbasExampleDetail{Summary: detail.Summary, Files: files, Assets: detail.Assets})
 	}
 }

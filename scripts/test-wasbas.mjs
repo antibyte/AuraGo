@@ -231,6 +231,11 @@ async function runDemos(exe, tmp, failures) {
     }
     const wantLog = frames > 0 ? JSON.parse(readFileSync(logFile, 'utf8')) : null;
     const wantStop = frames > 0 ? 'frame_limit' : 'done';
+    // A 3D demo's assets/ folder is its headless asset store (P6-15, §10.1).
+    const assetDir = path.join(dir, 'assets');
+    const assets = existsSync(assetDir)
+      ? Object.fromEntries(readdirSync(assetDir).sort().map((name) => [`assets/${name}`, new Uint8Array(readFileSync(path.join(assetDir, name)))]))
+      : null;
     for (const profile of DEMO_PROFILES) {
       const label = `demo ${id} (${profile})`;
       const wasmFile = path.join(tmp, `${id}-${profile}.wasm`);
@@ -248,6 +253,7 @@ async function runDemos(exe, tmp, failures) {
         maxFrames: frames,
         recordCommands: frames > 0,
         debugMap,
+        assets,
       });
       runs++;
       const problems = [];

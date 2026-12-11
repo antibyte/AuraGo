@@ -1,7 +1,8 @@
 // Package examples is the WasBas demo gallery (Part 0 sections 4.5 and 9):
 // console and graphics programs that show what WasBas can do, one folder <id>/ each with
-// main.bas, optional module files <name>.bas (Import, spec section 3.9) and
-// meta.json. The test files next to them (expect.out, expect.screen,
+// main.bas, optional module files <name>.bas (Import, spec section 3.9),
+// meta.json and, for a 3D demo, an assets/ folder of .glb and .wav files
+// (P6-15). The test files next to them (expect.out, expect.screen,
 // expect.json) are not embedded.
 package examples
 
@@ -42,11 +43,33 @@ type Summary struct {
 	Order       int      `json:"order"`
 }
 
-// Detail is one demo with its project files.
+// Detail is one demo with its project files and its assets.
 type Detail struct {
 	Summary
-	Files []project.File `json:"-"` // wasbas.json, src/main.bas, then src/<module>.bas sorted
+	Files  []project.File `json:"-"` // wasbas.json, src/main.bas, then src/<module>.bas sorted
+	Assets []Asset        `json:"-"` // assets/<name> sorted; none without an assets/ folder
 }
+
+// Asset is one file of a demo's assets/ folder (P6-15). Path is
+// "assets/<name>", the path a program loads it by; the detail route sends Data
+// as base64.
+type Asset struct {
+	Path string `json:"path"`
+	Data []byte `json:"data"`
+}
+
+// The asset limits of P6-15: the folder name, the size caps per file and per
+// demo, and the number of files per demo. assetPattern is the file name: a
+// lowercase name of up to 64 characters with the extension .glb or .wav. The
+// IDE checks the same limits again before it writes (wasbas-project.js).
+const (
+	assetDir          = "assets"
+	maxAssetBytes     = 512 << 10
+	maxDemoAssetBytes = 1 << 20
+	maxDemoAssets     = 32
+)
+
+var assetPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,63}\.(glb|wav)$`)
 
 // meta is the decoded meta.json of a demo.
 type meta struct {
@@ -62,6 +85,7 @@ type demo struct {
 	meta    meta
 	source  string
 	modules []project.File // module files with their src/ path, sorted by name
+	assets  []Asset        // the assets/ folder, sorted by name (P6-15)
 }
 
 var (
@@ -91,7 +115,11 @@ func Get(id, lang string) (Detail, bool) {
 			{Path: entryPath, Text: d.source},
 		}
 		files = append(files, d.modules...)
-		return Detail{Summary: d.summary(lang), Files: files}, true
+		var assets []Asset
+		for _, a := range d.assets {
+			assets = append(assets, Asset{Path: a.Path, Data: bytes.Clone(a.Data)})
+		}
+		return Detail{Summary: d.summary(lang), Files: files, Assets: assets}, true
 	}
 	return Detail{}, false
 }
@@ -185,7 +213,48 @@ func loadDemo(fsys fs.FS, dir string) (demo, error) {
 		d.modules = append(d.modules, project.File{Path: "src/" + name, Text: strings.ReplaceAll(string(text), "\r\n", "\n")})
 	}
 	sort.Slice(d.modules, func(i, j int) bool { return d.modules[i].Path < d.modules[j].Path })
+	if d.assets, err = loadAssets(fsys, dir); err != nil {
+		return demo{}, err
+	}
 	return d, nil
+}
+
+// loadAssets reads the assets/ folder of the demo in dir (P6-15). A missing
+// folder gives none. Otherwise every entry must be a file named by
+// assetPattern, non-empty and at most maxAssetBytes, and together at most
+// maxDemoAssetBytes in at most maxDemoAssets files; anything else is an error,
+// so the gallery never ships an asset the IDE would refuse.
+func loadAssets(fsys fs.FS, dir string) ([]Asset, error) {
+	entries, err := fs.ReadDir(fsys, path.Join(dir, assetDir))
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	if len(entries) > maxDemoAssets {
+		return nil, fmt.Errorf("%s: %d files, the limit is %d", assetDir, len(entries), maxDemoAssets)
+	}
+	var out []Asset
+	total := 0
+	for _, e := range entries {
+		name := e.Name()
+		if e.IsDir() || !assetPattern.MatchString(name) {
+			return nil, fmt.Errorf("%s/%s: not a .glb or .wav file with a lowercase name", assetDir, name)
+		}
+		data, err := fs.ReadFile(fsys, path.Join(dir, assetDir, name))
+		if err != nil {
+			return nil, err
+		}
+		if len(data) == 0 || len(data) > maxAssetBytes {
+			return nil, fmt.Errorf("%s/%s: %d bytes, want 1 to %d", assetDir, name, len(data), maxAssetBytes)
+		}
+		if total += len(data); total > maxDemoAssetBytes {
+			return nil, fmt.Errorf("%s: more than %d bytes in all", assetDir, maxDemoAssetBytes)
+		}
+		out = append(out, Asset{Path: assetDir + "/" + name, Data: data})
+	}
+	return out, nil
 }
 
 // decodeMeta parses meta.json strictly: unknown fields are an error.

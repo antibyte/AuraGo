@@ -152,6 +152,10 @@ scripts/unkernel/patches/*.patch text eol=lf whitespace=-blank-at-eol,-space-bef
 internal/wasbas/testdata/** text eol=lf
 # The P6 mesh fixtures (scripts/wasbas/make-g3d-assets.mjs --fixtures) are binary.
 internal/wasbas/testdata/g3d/*.glb binary
+# The assets of the P6 3D demos (make-g3d-assets.mjs --demos, P6-15) are binary; without these lines a .glb
+# would fall to the text=auto guess of line 2.
+internal/wasbas/examples/*/assets/*.glb binary
+internal/wasbas/examples/*/assets/*.wav binary
 
 # WasBas Handbook: sources are hashed into build.json; screenshots and the PDF are pinned by SHA-256.
 documentation/wasbas-manual/** text eol=lf
