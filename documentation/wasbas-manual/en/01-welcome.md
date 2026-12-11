@@ -19,8 +19,8 @@ WasBas has three parts that work together:
 
 - **The language.** You write a *program* as a list of statements, and the computer carries them out one after
   another. The language takes its core from QBasic and FreeBASIC, and it adds modern features such as classes,
-  lambdas, collections and exceptions. A library adds graphics, sound and input from the keyboard, the mouse and
-  gamepads.
+  lambdas, collections and exceptions. A library adds 2D and 3D graphics, physics, sound and input from the
+  keyboard, the mouse and gamepads.
 - **The compiler.** WasBas checks your program and turns it into *WebAssembly*, a compact code format that web
   browsers run. The compiler reports every problem it finds before the program runs. The AuraGo agent uses the same
   compiler.

@@ -63,6 +63,7 @@
 :where(.wbm-chapter, .wbm-tint)[data-part="language"] { --wbm-part: #2f6fde; }
 :where(.wbm-chapter, .wbm-tint)[data-part="media"] { --wbm-part: #d85a30; }
 :where(.wbm-chapter, .wbm-tint)[data-part="advanced"] { --wbm-part: #6d4fc4; }
+:where(.wbm-chapter, .wbm-tint)[data-part="3d"] { --wbm-part: #0e7490; }
 :where(.wbm-chapter, .wbm-tint)[data-part="reference"] { --wbm-part: #5f6b7a; }
 :where(.wbm-chapter, .wbm-tint)[data-part="appendix"] { --wbm-part: #6b7280; }
 

@@ -1,0 +1,409 @@
+<article class="wbm-chapter" data-chapter="3d-look" data-part="3d">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Chapter 42</p><h1 id="3d-look">The look of a 3D world</h1><p class="wbm-chapter-summary">Colour entities, share materials, put textures on them, load models and play their animations, and set up sky, fog, shadows, bloom and particles.</p></header>
+<p>Chapter <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a> built a world of white shapes. This chapter gives it a look. Entities get colours and surfaces,
+pictures on their faces and the parts of loaded models. The world gets a sky, fog, shadows and a glow around bright
+parts. Particles add sparks and smoke.</p>
+<aside class="wbm-callout wbm-callout-note">
+<p class="wbm-callout-title">Note</p>
+<p>The look exists only in the browser. In the interpreter and the Node runtimes, every command of this chapter checks
+its arguments, and nothing is drawn. In the interpreter and the Node model mode, <code>LoadMesh</code> makes an empty model once
+it has found the file. <code>FindChild</code> makes an empty child, <code>AnimationCount</code> is 0, and emitters make no particles. The
+handbook has no model or picture files, so the examples that load one are shown without a run.</p>
+</aside>
+<h2 id="3d-look--colour-and-surface">Colour and surface</h2>
+<pre class="wbm-syntax">EntityColor <var>entity</var>, <var>color</var>
+EntityPBR <var>entity</var>, <var>metalness</var>, <var>roughness</var>
+EntityEmissive <var>entity</var>, <var>color</var> <span class="wbm-opt">[, <var>intensity</var>]</span>
+EntityAlpha <var>entity</var>, <var>alpha</var>
+EntityWireframe <var>entity</var>, <var>on</var>
+EntityFlat <var>entity</var>, <var>on</var></pre>
+<p>Each shape has a <em>material</em> that tells how its surface looks. A new shape is white, with a metalness of 0 and a
+roughness of 0.5. <em>metalness</em> is 0 for wood, stone or plastic and 1 for metal. <em>roughness</em> is 0 for a mirror-smooth
+surface and 1 for a matt one. Both must be from 0 to 1. <code>EntityEmissive</code> makes a surface glow by itself, without any
+light. <em>intensity</em> is 1 when you leave it out and must not be negative. <code>EntityAlpha</code> makes a surface see-through: 1 is
+solid and 0 is invisible. <code>EntityWireframe</code> draws only the edges, and <code>EntityFlat</code> shows each face as one flat colour.
+Their <em>on</em> is <code>True</code> or <code>False</code>.</p>
+<p>Each command changes the entity and every shape below it. On a model, it changes all its parts at once.</p>
+<p>CopyEntity makes a copy of an entity with its parts. The copy is a new entity on the scene, with the place, turn
+and size of the source. Its parts get no handles. A copy shares the materials of its source until the first change on
+either side. So painting the copy does not repaint the source, and painting the source does not repaint the copy:</p>
+<figure class="wbm-example" data-example="3d-look-1" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Painting a copy</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The copy starts red like its source; painting it blue leaves the source red</span>
+<span class="hl-kw">Dim</span> red <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateSphere</span>()
+<span class="hl-fn">EntityColor</span> red, <span class="hl-fn">RGB</span>(<span class="hl-num">220</span>, <span class="hl-num">40</span>, <span class="hl-num">40</span>)
+<span class="hl-fn">EntityPBR</span> red, <span class="hl-num">0</span>, <span class="hl-num">0.3</span>
+<span class="hl-kw">Dim</span> blue <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CopyEntity</span>(red)
+<span class="hl-fn">EntityColor</span> blue, <span class="hl-fn">RGB</span>(<span class="hl-num">40</span>, <span class="hl-num">80</span>, <span class="hl-num">220</span>)
+<span class="hl-fn">PositionEntity</span> blue, <span class="hl-num">1.5</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;spheres &quot;</span> <span class="hl-op">&amp;</span> red <span class="hl-op">&amp;</span> <span class="hl-str">&quot; and &quot;</span> <span class="hl-op">&amp;</span> blue</code></pre>
+<pre class="wbm-output">spheres 1 and 2</pre>
+</figure>
+<p>A copy of a model plays the same animations as its source. There is one known limit. A copy of a model with a skeleton
+(a skinned model) keeps its skin on the bones of the source, so it bends only where the source bends. Load the file a
+second time instead. Cameras, lights, emitters and point clouds cannot be copied, and <code>CopyEntity</code> raises runtime error
+5 for them.</p>
+<p>The Material class keeps a set of surface values and applies them to any entity:</p>
+<figure class="wbm-example" data-example="3d-look-2" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">One material for many entities</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' ApplyTo sets colour, metalness, roughness, glow, alpha and texture in one call</span>
+<span class="hl-kw">Dim</span> gold <span class="hl-kw">As</span> <span class="hl-kw">New</span> Material()
+gold.Color <span class="hl-op">=</span> <span class="hl-fn">RGB</span>(<span class="hl-num">230</span>, <span class="hl-num">180</span>, <span class="hl-num">60</span>)
+gold.Metalness <span class="hl-op">=</span> <span class="hl-num">1</span>
+gold.Roughness <span class="hl-op">=</span> <span class="hl-num">0.25</span>
+<span class="hl-kw">Dim</span> ring <span class="hl-kw">As</span> Mesh <span class="hl-op">=</span> Mesh.Torus(<span class="hl-num">0.15</span>)
+<span class="hl-kw">Dim</span> cup <span class="hl-kw">As</span> Mesh <span class="hl-op">=</span> Mesh.Cylinder()
+gold.ApplyTo(ring)
+gold.ApplyTo(cup)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;glow &quot;</span> <span class="hl-op">&amp;</span> gold.Glow <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, alpha &quot;</span> <span class="hl-op">&amp;</span> gold.Alpha</code></pre>
+<pre class="wbm-output">glow 1, alpha 1</pre>
+</figure>
+<h2 id="3d-look--textures">Textures</h2>
+<pre class="wbm-syntax"><var>texture</var> = LoadTexture(<var>path</var>)
+<var>texture</var> = CreateTexture(<var>image</var>)
+TextureRepeat <var>texture</var>, <var>u</var>, <var>v</var>
+EntityTexture <var>entity</var>, <var>texture</var> <span class="wbm-opt">[, <var>slot</var>]</span>
+FreeTexture <var>texture</var></pre>
+<p>A <em>texture</em> is a picture on the faces of a shape. <code>LoadTexture</code> loads a picture file from the assets folder, as
+<code>LoadImage</code> does. <code>CreateTexture</code> copies the pixels of an image that the program made, for example with
+<a class="wbm-xref" href="#ref-createimage" data-anchor="ref-createimage">CreateImage</a> and <a class="wbm-xref" href="#ref-setpixel" data-anchor="ref-setpixel">SetPixel</a>. Later changes to the image do not change the texture. Textures have their own handles,
+counted from 1, apart from the entities. A run holds at most 1,024 live textures.</p>
+<p>Row 0 of the picture is the top of the texture. A transparent pixel leaves a hole in the surface. <code>TextureRepeat</code>
+repeats the picture <em>u</em> times across and <em>v</em> times down a face. Both must be above 0.</p>
+<p><code>EntityTexture</code> puts a texture into one <em>slot</em> of the material:</p>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Slot</th>
+<th>What the picture sets</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&quot;color&quot;</code></td>
+<td>the colour of the surface; this is the default</td>
+</tr>
+<tr>
+<td><code>&quot;emissive&quot;</code></td>
+<td>the parts that glow</td>
+</tr>
+<tr>
+<td><code>&quot;normal&quot;</code></td>
+<td>small bumps that catch the light, as a normal map</td>
+</tr>
+<tr>
+<td><code>&quot;roughness&quot;</code></td>
+<td>rough and smooth parts</td>
+</tr>
+<tr>
+<td><code>&quot;bump&quot;</code></td>
+<td>small bumps, as a height map</td>
+</tr>
+</tbody>
+</table></div>
+<p>A <em>texture</em> of 0 empties the slot. A slot name in quotes is checked before the program runs, and a wrong one is
+WB2501. <code>FreeTexture</code> frees a texture and takes it off every material.</p>
+<figure class="wbm-example" data-example="3d-look-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A checkerboard texture</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Paint an 8 x 8 checkerboard into an image, then put it on a floor 4 x 4 times</span>
+<span class="hl-kw">Dim</span> img <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span class="hl-num">8</span>, <span class="hl-num">8</span>)
+<span class="hl-kw">Dim</span> x <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> y <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> x <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">7</span>
+    <span class="hl-kw">For</span> y <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">7</span>
+        <span class="hl-kw">If</span> (x <span class="hl-op">+</span> y) <span class="hl-kw">Mod</span> <span class="hl-num">2</span> <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span> <span class="hl-fn">SetPixel</span> img, x, y, <span class="hl-fn">RGB</span>(<span class="hl-num">240</span>, <span class="hl-num">240</span>, <span class="hl-num">240</span>) <span class="hl-kw">Else</span> <span class="hl-fn">SetPixel</span> img, x, y, <span class="hl-fn">RGB</span>(<span class="hl-num">40</span>, <span class="hl-num">40</span>, <span class="hl-num">40</span>)
+    <span class="hl-kw">Next</span>
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Dim</span> checks <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateTexture</span>(img)
+<span class="hl-fn">TextureRepeat</span> checks, <span class="hl-num">4</span>, <span class="hl-num">4</span>
+<span class="hl-kw">Dim</span> floor <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreatePlane</span>()
+<span class="hl-fn">ScaleEntity</span> floor, <span class="hl-num">20</span>, <span class="hl-num">1</span>, <span class="hl-num">20</span>
+<span class="hl-fn">EntityTexture</span> floor, checks
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;texture &quot;</span> <span class="hl-op">&amp;</span> checks <span class="hl-op">&amp;</span> <span class="hl-str">&quot; on entity &quot;</span> <span class="hl-op">&amp;</span> floor</code></pre>
+<pre class="wbm-output">texture 1 on entity 1</pre>
+</figure>
+<h2 id="3d-look--models-and-animation">Models and animation</h2>
+<pre class="wbm-syntax"><var>model</var> = LoadMesh(<var>path</var>)
+<var>part</var> = FindChild(<var>entity</var>, <var>name</var>)
+Animate <var>entity</var>, <var>clip</var> <span class="wbm-opt">[, <var>speed</var>]</span>
+<var>count</var> = AnimationCount(<var>entity</var>)</pre>
+<p><code>LoadMesh</code> loads a model file from the assets folder and returns the handle of the whole model. The program waits while
+the file loads. It reads four formats:</p>
+<ul>
+<li><code>.glb</code>, and <code>.gltf</code> when the file holds all its data inside it;</li>
+<li><code>.obj</code>, without its <code>.mtl</code> material file;</li>
+<li><code>.stl</code>, binary or text.</li>
+</ul>
+<p>Files compressed with Meshopt work. A file that needs Draco or KTX2 compression, or a <code>.gltf</code> file that refers to other
+files, raises runtime error 73. Its message names the reason, for example <code>glTF extension KHR_draco_mesh_compression is not supported</code>. A path in quotes with another extension is compile error WB6006. A bad path raises runtime error 52,
+and a missing file, or a file that does not decode, raises 53.</p>
+<p><code>FindChild</code> returns the handle of a named part of a model, such as a wheel. Upper and lower case do not match exactly:
+<code>&quot;wheel&quot;</code> finds <code>Wheel</code>. A name with spaces or dots in the file is also found in the form that three.js stores: spaces
+become <code>_</code>, and the characters <code>[ ] . : /</code> are left out. <code>FindChild</code> never returns 0. When no part has the name, it
+returns an empty child that you can still move. The same name gives the same handle again:</p>
+<figure class="wbm-example" data-example="3d-look-4" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">FindChild never returns 0</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A cube has no part called Lid, so FindChild makes an empty child below it</span>
+<span class="hl-kw">Dim</span> box <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCube</span>()
+<span class="hl-kw">Dim</span> lid <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">FindChild</span>(box, <span class="hl-str">&quot;Lid&quot;</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;lid &quot;</span> <span class="hl-op">&amp;</span> lid <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, again &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">FindChild</span>(box, <span class="hl-str">&quot;LID&quot;</span>)
+<span class="hl-fn">PositionEntity</span> lid, <span class="hl-num">0</span>, <span class="hl-num">0.5</span>, <span class="hl-num">0</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;lid world y &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">EntityY</span>(lid, <span class="hl-kw">True</span>)</code></pre>
+<pre class="wbm-output">lid 2, again 2
+lid world y 0.5</pre>
+</figure>
+<p>A model can bring <em>clips</em>, its animations. <code>AnimationCount</code> gives their number, and <code>Animate</code> plays clip 0, 1 and so on
+in a loop. One clip plays at a time. <em>speed</em> is 1 when you leave it out, and 2 plays twice as fast. Playing the same clip
+again only changes the speed. A clip of -1 stops the animation, and a number past the last clip does nothing. Clips move
+on in each <code>RenderWorld</code>.</p>
+<figure class="wbm-example" data-example="3d-look-5" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A model with a moving part and an animation</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The ship comes from the assets folder of the project</span>
+<span class="hl-kw">Dim</span> ship <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">LoadMesh</span>(<span class="hl-str">&quot;assets/ship.glb&quot;</span>)
+<span class="hl-fn">TurnEntity</span> ship, <span class="hl-num">0</span>, <span class="hl-num">180</span>, <span class="hl-num">0</span>
+<span class="hl-kw">Dim</span> flap <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">FindChild</span>(ship, <span class="hl-str">&quot;LeftFlap&quot;</span>)
+<span class="hl-fn">TurnEntity</span> flap, <span class="hl-num">20</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>
+<span class="hl-kw">If</span> <span class="hl-fn">AnimationCount</span>(ship) <span class="hl-op">&gt;</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span> <span class="hl-fn">Animate</span> ship, <span class="hl-num">0</span></code></pre>
+</figure>
+<p>The ship is turned by 180 degrees because its file has the front along <code>+Z</code>.</p>
+<h2 id="3d-look--sky-sun-and-fog">Sky, sun and fog</h2>
+<pre class="wbm-syntax">WorldClearColor <var>color</var>
+WorldSky <var>top</var>, <var>horizon</var>, <var>ground</var>
+WorldSun <var>elevation</var>, <var>azimuth</var> <span class="wbm-opt">[, <var>turbidity</var>]</span>
+WorldEnvironment <var>intensity</var>
+WorldExposure <var>exposure</var>
+WorldFog <var>color</var>, <var>near</var>, <var>far</var>
+WorldFogDensity <var>color</var>, <var>density</var></pre>
+<p>Without a sky, the background has the colour of <code>WorldClearColor</code>, which starts black. <code>WorldSky</code> paints a smooth sky
+from a <em>top</em> colour through a <em>horizon</em> colour to a <em>ground</em> colour. <code>WorldSun</code> draws a real sky with clouds and a sun.
+<em>elevation</em> is the height of the sun above the horizon in degrees. <em>azimuth</em> is its direction, clockwise from north
+(<code>-Z</code>) towards east (<code>+X</code>). <em>turbidity</em> makes the air hazier, from 1 to 20, and is 2 when you leave it out.
+<code>WorldSky</code> and <code>WorldSun</code> replace each other.</p>
+<p>A sky also lights the world. Metal surfaces mirror it, and other surfaces pick up its colour. <code>WorldEnvironment</code> scales
+that light and starts at 1. <code>WorldExposure</code> makes the whole picture brighter or darker and starts at 1.</p>
+<p><code>WorldSun</code> does not light the world on its own. Pair it with a directional light that shines from the sun's place. The
+sun sky is scaled to the brightness of WasBas lights, so a light of intensity 3 in a warm white works well. Turn it with
+a pitch of <code>-elevation</code> and a yaw of <code>180 - azimuth</code>, and keep the exposure at 1. Intensities from 2.5 to 4 work.</p>
+<figure class="wbm-example" data-example="3d-look-6" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A sun and its light</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The light shines from the sun's place: pitch -elevation, yaw 180 - azimuth</span>
+<span class="hl-kw">Dim</span> elevation <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">30</span>
+<span class="hl-kw">Dim</span> azimuth <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">135</span>
+<span class="hl-fn">WorldSun</span> elevation, azimuth
+<span class="hl-fn">WorldExposure</span> <span class="hl-num">1</span>
+<span class="hl-kw">Dim</span> sun <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateLight</span>(<span class="hl-str">&quot;directional&quot;</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">236</span>, <span class="hl-num">210</span>), <span class="hl-num">3</span>)
+<span class="hl-fn">RotateEntity</span> sun, <span class="hl-op">-</span>elevation, <span class="hl-num">180</span> <span class="hl-op">-</span> azimuth, <span class="hl-num">0</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;light pitch &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CLng</span>(<span class="hl-fn">EntityPitch</span>(sun)) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, yaw &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CLng</span>(<span class="hl-fn">EntityYaw</span>(sun))</code></pre>
+<pre class="wbm-output">light pitch -30, yaw 45</pre>
+</figure>
+<p><em>Fog</em> hides far things in a colour. <code>WorldFog</code> starts the fog at <em>near</em> metres, and at <em>far</em> metres everything is fog.
+A <em>far</em> of 0 switches the fog off. <code>WorldFogDensity</code> makes fog that thickens steadily with the distance, and a
+<em>density</em> of 0 switches it off. Use the fog colour as the clear colour too, so that far things fade into the background.</p>
+<h2 id="3d-look--shadows">Shadows</h2>
+<pre class="wbm-syntax">WorldShadows <var>on</var>
+LightShadow <var>light</var>, <var>on</var> <span class="wbm-opt">[, <var>size</var>]</span> <span class="wbm-opt">[, <var>range</var>]</span>
+EntityShadow <var>entity</var>, <var>cast</var> <span class="wbm-opt">[, <var>receive</var>]</span></pre>
+<p>Shadows need three things: <code>WorldShadows True</code>, a light with <code>LightShadow light, True</code>, and shapes that cast and
+receive them. New shapes do both. <code>EntityShadow</code> changes that, and <em>receive</em> is <code>True</code> when you leave it out. These
+arguments are Booleans, so write <code>True</code> and <code>False</code>.</p>
+<p><em>size</em> is the sharpness of the shadows, a power of two from 256 to 4096, and 1024 when you leave it out. <em>range</em> is in
+metres and is 20 when you leave it out. A directional light's shadows cover a box around the light: <em>range</em> metres to
+each side, and 4 × <em>range</em> metres forward and back along its rays. Put such a light near the middle of the scene. A
+point or spot light casts shadows up to <em>range</em> metres. Ambient and hemisphere lights cast no shadows, and
+<code>LightShadow</code> raises runtime error 5 for them.</p>
+<figure class="wbm-example" data-example="3d-look-7" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A post that casts a shadow</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Shadows need WorldShadows, a light with LightShadow, and shapes that cast them</span>
+<span class="hl-fn">WorldShadows</span> <span class="hl-kw">True</span>
+<span class="hl-kw">Dim</span> sun <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateLight</span>(<span class="hl-str">&quot;directional&quot;</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">236</span>, <span class="hl-num">210</span>), <span class="hl-num">3</span>)
+<span class="hl-fn">RotateEntity</span> sun, <span class="hl-op">-</span><span class="hl-num">40</span>, <span class="hl-num">150</span>, <span class="hl-num">0</span>
+<span class="hl-fn">LightShadow</span> sun, <span class="hl-kw">True</span>, <span class="hl-num">2048</span>, <span class="hl-num">8</span>
+<span class="hl-kw">Dim</span> ground <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreatePlane</span>()
+<span class="hl-fn">ScaleEntity</span> ground, <span class="hl-num">30</span>, <span class="hl-num">1</span>, <span class="hl-num">30</span>
+<span class="hl-fn">EntityShadow</span> ground, <span class="hl-kw">False</span>, <span class="hl-kw">True</span>
+<span class="hl-kw">Dim</span> post <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCylinder</span>()
+<span class="hl-fn">ScaleEntity</span> post, <span class="hl-num">0.3</span>, <span class="hl-num">2</span>, <span class="hl-num">0.3</span>
+<span class="hl-fn">PositionEntity</span> post, <span class="hl-num">0</span>, <span class="hl-num">1</span>, <span class="hl-num">0</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;shadows from light &quot;</span> <span class="hl-op">&amp;</span> sun</code></pre>
+<pre class="wbm-output">shadows from light 1</pre>
+</figure>
+<h2 id="3d-look--glow-with-bloom">Glow with bloom</h2>
+<pre class="wbm-syntax">WorldBloom <var>strength</var>, <var>radius</var>, <var>threshold</var></pre>
+<p><em>Bloom</em> makes very bright parts glow into their surroundings. Only the brightness above <em>threshold</em> glows, and each
+pixel adds at most 8 to the glow. So a sun disc or a gleam on metal gives a glow of limited size. <em>strength</em> scales the
+glow: 0 switches bloom off, and 0.3 to 0.6 suits most scenes. <em>radius</em>, from 0 to 1, spreads it wider.</p>
+<p>The threshold depends on the sky:</p>
+<ul>
+<li>Under <code>WorldSun</code>, use a threshold of 1.5. The sky away from the sun stays below it, and the glare around the sun
+glows.</li>
+<li>With <code>WorldSky</code>, or in a night scene, use 0.85 to 1.</li>
+</ul>
+<p>An emissive surface glows when its intensity times the brightness of its colour is about 1 above the threshold. White
+needs an intensity of 2.5 or more at a threshold of 1.5. The blue <code>RGB(80, 180, 255)</code> has a brightness of about 0.42,
+so it needs 6. Particles are never brighter than their colour, so sparks glow only with a threshold below 1 over a dark
+background, or where many of them overlap. For a sense of scale: in a test scene with the sun at 10 degrees, the sky
+overhead had a brightness of 0.35, the sun disc 3,370, and a blue sphere with an emissive intensity of 6 had 2.54.</p>
+<figure class="wbm-example" data-example="3d-look-8" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A glowing orb under the sun</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Threshold 1.5 under WorldSun; the orb's blue at intensity 6 is above it</span>
+<span class="hl-fn">WorldSun</span> <span class="hl-num">20</span>, <span class="hl-num">200</span>
+<span class="hl-fn">WorldExposure</span> <span class="hl-num">1</span>
+<span class="hl-fn">WorldBloom</span> <span class="hl-num">0.5</span>, <span class="hl-num">0.4</span>, <span class="hl-num">1.5</span>
+<span class="hl-kw">Dim</span> sun <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateLight</span>(<span class="hl-str">&quot;directional&quot;</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">236</span>, <span class="hl-num">210</span>), <span class="hl-num">3</span>)
+<span class="hl-fn">RotateEntity</span> sun, <span class="hl-op">-</span><span class="hl-num">20</span>, <span class="hl-op">-</span><span class="hl-num">20</span>, <span class="hl-num">0</span>
+<span class="hl-kw">Dim</span> orb <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateSphere</span>(<span class="hl-num">48</span>)
+<span class="hl-fn">EntityEmissive</span> orb, <span class="hl-fn">RGB</span>(<span class="hl-num">80</span>, <span class="hl-num">180</span>, <span class="hl-num">255</span>), <span class="hl-num">6</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;orb &quot;</span> <span class="hl-op">&amp;</span> orb</code></pre>
+<pre class="wbm-output">orb 2</pre>
+</figure>
+<h2 id="3d-look--particles-and-point-clouds">Particles and point clouds</h2>
+<pre class="wbm-syntax"><var>emitter</var> = CreateEmitter(<var>max</var> <span class="wbm-opt">[, <var>texture</var>]</span>)
+EmitterRate <var>emitter</var>, <var>perSecond</var>, <var>life</var>
+EmitterMotion <var>emitter</var>, <var>speed</var>, <var>spread</var>, <var>gx</var>, <var>gy</var>, <var>gz</var>
+EmitterLook <var>emitter</var>, <var>startColor</var>, <var>endColor</var>, <var>startSize</var>, <var>endSize</var>
+EmitBurst <var>emitter</var>, <var>count</var>
+<var>cloud</var> = CreatePoints(<span class="wbm-opt">[<var>size</var>]</span>)
+AddPoint <var>cloud</var>, <var>x</var>, <var>y</var>, <var>z</var>, <var>color</var></pre>
+<p>An emitter sends out <em>particles</em>, small glowing dots for sparks, smoke or magic. <em>max</em> is the number that can live at
+once, from 1 to 20,000. <code>EmitterRate</code> makes <em>perSecond</em> new particles each second, and each lives <em>life</em> seconds. A rate
+of 0 makes particles only on <code>EmitBurst</code>. <code>EmitterMotion</code> sends them along the emitter's <code>+Y</code> axis at <em>speed</em> metres per
+second, inside a cone of <em>spread</em> degrees (0 is a straight line, 180 is every direction). <em>gx</em>, <em>gy</em> and <em>gz</em> pull them
+like gravity, in metres per second squared. <code>EmitterLook</code> blends the colour and the size from start to end. Sizes are
+in metres.</p>
+<p>Particles add their light to what lies behind them. They fade in at the start and out at the end of their life. Once
+out, they move on their own, so a moving emitter leaves a trail. With a <em>texture</em>, each particle shows that picture
+instead of a soft dot. A new emitter makes no particles until you set a rate or call <code>EmitBurst</code>.</p>
+<figure class="wbm-example" data-example="3d-look-9" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A fountain of sparks</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' 300 sparks a second rise in a 30 degree cone and fall back</span>
+<span class="hl-kw">Dim</span> sparks <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateEmitter</span>(<span class="hl-num">2000</span>)
+<span class="hl-fn">PositionEntity</span> sparks, <span class="hl-num">0</span>, <span class="hl-num">1</span>, <span class="hl-num">0</span>
+<span class="hl-fn">EmitterRate</span> sparks, <span class="hl-num">300</span>, <span class="hl-num">1.2</span>
+<span class="hl-fn">EmitterMotion</span> sparks, <span class="hl-num">2</span>, <span class="hl-num">30</span>, <span class="hl-num">0</span>, <span class="hl-op">-</span><span class="hl-num">3</span>, <span class="hl-num">0</span>
+<span class="hl-fn">EmitterLook</span> sparks, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">220</span>, <span class="hl-num">120</span>), <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">40</span>, <span class="hl-num">0</span>), <span class="hl-num">0.05</span>, <span class="hl-num">0.01</span>
+<span class="hl-fn">EmitBurst</span> sparks, <span class="hl-num">50</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;emitter &quot;</span> <span class="hl-op">&amp;</span> sparks</code></pre>
+<pre class="wbm-output">emitter 1</pre>
+</figure>
+<p>A <em>point cloud</em> is a set of fixed dots, such as stars. <code>CreatePoints</code> makes an empty cloud, and <em>size</em> is the size of
+each dot in screen pixels, at any distance. <code>AddPoint</code> adds a dot at a place in the cloud's own space, so the dots move
+with the cloud. A cloud holds up to 200,000 dots.</p>
+<figure class="wbm-example" data-example="3d-look-10" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A ring of stars</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' 360 white dots on a circle of 50 metres</span>
+<span class="hl-kw">Dim</span> stars <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreatePoints</span>(<span class="hl-num">2</span>)
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">359</span>
+    <span class="hl-fn">AddPoint</span> stars, <span class="hl-num">50</span> <span class="hl-op">*</span> <span class="hl-fn">Cos</span>(i <span class="hl-op">*</span> <span class="hl-num">3.14159265</span> <span class="hl-op">/</span> <span class="hl-num">180</span>), <span class="hl-num">10</span>, <span class="hl-num">50</span> <span class="hl-op">*</span> <span class="hl-fn">Sin</span>(i <span class="hl-op">*</span> <span class="hl-num">3.14159265</span> <span class="hl-op">/</span> <span class="hl-num">180</span>), <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">255</span>, <span class="hl-num">255</span>)
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;cloud &quot;</span> <span class="hl-op">&amp;</span> stars</code></pre>
+<pre class="wbm-output">cloud 1</pre>
+</figure>
+<h2 id="3d-look--common-mistakes">Common mistakes</h2>
+<h3 id="3d-look--a-model-format-that-wasbas-does-not-read">A model format that WasBas does not read</h3>
+<p>A path in quotes is checked before the program runs. An <code>.fbx</code> file is not one of the four formats:</p>
+<figure class="wbm-example" data-example="3d-look-11" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">An unsupported model format</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: LoadMesh reads .glb, .gltf, .obj and .stl</span>
+<span class="hl-kw">Dim</span> ship <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">LoadMesh</span>(<span class="hl-str">&quot;assets/ship.fbx&quot;</span>)</code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB6006</code>.</p>
+</figure>
+<p>Export the model as <code>.glb</code> from your 3D editor.</p>
+<h3 id="3d-look--a-model-that-is-not-in-the-project">A model that is not in the project</h3>
+<p>When the file is missing, <code>LoadMesh</code> raises runtime error 53:</p>
+<figure class="wbm-example" data-example="3d-look-12" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A model that is not in the project</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The handbook has no assets, so the file is missing here</span>
+<span class="hl-kw">Dim</span> ship <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">LoadMesh</span>(<span class="hl-str">&quot;assets/ship.glb&quot;</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;loaded &quot;</span> <span class="hl-op">&amp;</span> ship</code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-53" data-anchor="rt-53">Error 53</a>: File not found.</p>
+</figure>
+<h3 id="3d-look--a-number-where-a-boolean-belongs">A number where a Boolean belongs</h3>
+<p><code>WorldShadows</code>, <code>LightShadow</code>, <code>EntityShadow</code>, <code>EntityWireframe</code> and <code>EntityFlat</code> take <code>True</code> or <code>False</code>. A number does
+not compile:</p>
+<figure class="wbm-example" data-example="3d-look-13" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A number for a Boolean argument</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: write WorldShadows True</span>
+<span class="hl-fn">WorldShadows</span> <span class="hl-num">1</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-2011" data-anchor="wb-2011">WB2011</a>.</p>
+</figure>
+<h3 id="3d-look--shadows-from-a-light-that-cannot-cast-them">Shadows from a light that cannot cast them</h3>
+<p>Ambient and hemisphere lights have no direction, so they cast no shadows:</p>
+<figure class="wbm-example" data-example="3d-look-14" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Shadows from an ambient light</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: only directional, point and spot lights cast shadows</span>
+<span class="hl-kw">Dim</span> fill <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateLight</span>(<span class="hl-str">&quot;ambient&quot;</span>)
+<span class="hl-fn">LightShadow</span> fill, <span class="hl-kw">True</span></code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
+</figure>
+<h3 id="3d-look--a-texture-slot-with-another-spelling">A texture slot with another spelling</h3>
+<p>The slot names are fixed. A slot in quotes is checked before the program runs:</p>
+<figure class="wbm-example" data-example="3d-look-15" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A texture slot that does not exist</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: the slot is called color</span>
+<span class="hl-kw">Dim</span> box <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCube</span>()
+<span class="hl-kw">Dim</span> tex <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateTexture</span>(<span class="hl-fn">CreateImage</span>(<span class="hl-num">4</span>, <span class="hl-num">4</span>))
+<span class="hl-fn">EntityTexture</span> box, tex, <span class="hl-str">&quot;colour&quot;</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2501</code>.</p>
+</figure>
+<h2 id="3d-look--summary">Summary</h2>
+<ul>
+<li><code>EntityColor</code>, <code>EntityPBR</code>, <code>EntityEmissive</code>, <code>EntityAlpha</code>, <code>EntityWireframe</code> and <code>EntityFlat</code> change an entity and
+every shape below it. The <code>Material</code> class applies a set of values at once.</li>
+<li>A <code>CopyEntity</code> copy shares materials with its source until the first change on either side.</li>
+<li>Textures have their own handles. <code>EntityTexture</code> puts one into the <code>color</code>, <code>emissive</code>, <code>normal</code>, <code>roughness</code> or
+<code>bump</code> slot.</li>
+<li><code>LoadMesh</code> reads <code>.glb</code>, <code>.gltf</code>, <code>.obj</code> and <code>.stl</code>. <code>FindChild</code> finds a part, and it never returns 0. <code>Animate</code>
+plays a clip.</li>
+<li><code>WorldSun</code> needs a directional light of about 3, turned by pitch <code>-elevation</code> and yaw <code>180 - azimuth</code>, at exposure 1.</li>
+<li>Shadows need <code>WorldShadows True</code>, <code>LightShadow light, True</code> and shapes that cast them.</li>
+<li>Bloom: a threshold of 1.5 under <code>WorldSun</code>, 0.85 to 1 otherwise, and a strength of 0.3 to 0.6.</li>
+<li>Emitters send out particles that add light. Point clouds show fixed dots of a size in pixels.</li>
+</ul>
+<h2 id="3d-look--exercises">Exercises</h2>
+<ol>
+<li>Make three metal spheres side by side in a loop, with the roughness 0, 0.5 and 1. Print each handle with its
+roughness.</li>
+<li>Set up a night: a dark blue clear colour, fog of the same colour from 5 to 40 metres, and a warm point light of 40
+candela that reaches 15 metres, 2.5 metres up. Print <code>night ready</code>.</li>
+<li>What does <code>WorldFog 0, 10, 5</code> do?</li>
+</ol>
+<h2 id="3d-look--solutions">Solutions</h2>
+<h3 id="3d-look--exercise-1">Exercise 1</h3>
+<p>The roughness is half the loop counter:</p>
+<figure class="wbm-example" data-example="3d-look-16" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 1: three roughness values</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> ball <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> rough <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">2</span>
+    ball <span class="hl-op">=</span> <span class="hl-fn">CreateSphere</span>(<span class="hl-num">32</span>)
+    <span class="hl-fn">PositionEntity</span> ball, i <span class="hl-op">*</span> <span class="hl-num">1.2</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>
+    rough <span class="hl-op">=</span> i <span class="hl-op">*</span> <span class="hl-num">0.5</span>
+    <span class="hl-fn">EntityPBR</span> ball, <span class="hl-num">1</span>, rough
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;sphere &quot;</span> <span class="hl-op">&amp;</span> ball <span class="hl-op">&amp;</span> <span class="hl-str">&quot; roughness &quot;</span> <span class="hl-op">&amp;</span> rough
+<span class="hl-kw">Next</span></code></pre>
+<pre class="wbm-output">sphere 1 roughness 0
+sphere 2 roughness 0.5
+sphere 3 roughness 1</pre>
+</figure>
+<h3 id="3d-look--exercise-2">Exercise 2</h3>
+<p>The clear colour and the fog colour are the same, so far things fade into the night:</p>
+<figure class="wbm-example" data-example="3d-look-17" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 2: a night scene</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-fn">WorldClearColor</span> <span class="hl-fn">RGB</span>(<span class="hl-num">5</span>, <span class="hl-num">8</span>, <span class="hl-num">20</span>)
+<span class="hl-fn">WorldFog</span> <span class="hl-fn">RGB</span>(<span class="hl-num">5</span>, <span class="hl-num">8</span>, <span class="hl-num">20</span>), <span class="hl-num">5</span>, <span class="hl-num">40</span>
+<span class="hl-kw">Dim</span> lamp <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateLight</span>(<span class="hl-str">&quot;point&quot;</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">190</span>, <span class="hl-num">120</span>), <span class="hl-num">40</span>)
+<span class="hl-fn">PositionEntity</span> lamp, <span class="hl-num">0</span>, <span class="hl-num">2.5</span>, <span class="hl-num">0</span>
+<span class="hl-fn">LightRange</span> lamp, <span class="hl-num">15</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;night ready&quot;</span></code></pre>
+<pre class="wbm-output">night ready</pre>
+</figure>
+<h3 id="3d-look--exercise-3">Exercise 3</h3>
+<p>The fog would end before it starts, because <em>far</em> is above 0 but not above <em>near</em>. <code>WorldFog</code> raises runtime error 5:</p>
+<figure class="wbm-example" data-example="3d-look-18" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 3: far before near</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-fn">WorldFog</span> <span class="hl-num">0</span>, <span class="hl-num">10</span>, <span class="hl-num">5</span></code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
+</figure>
+</article>

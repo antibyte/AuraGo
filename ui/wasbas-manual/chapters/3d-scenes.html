@@ -1,0 +1,609 @@
+<article class="wbm-chapter" data-chapter="3d-scenes" data-part="3d">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Chapter 41</p><h1 id="3d-scenes">3D scenes</h1><p class="wbm-chapter-summary">Build a 3D world from a camera, lights and shapes, move, turn and group its entities, and draw it under the 2D picture.</p></header>
+<p>The chapters before this one draw on a flat screen. This chapter adds depth. A <em>3D world</em> holds shapes at places in
+space, lights that shine on them and a camera that looks at them. Each <code>RenderWorld</code> draws what the camera sees, with
+light, shade and perspective. The program then draws its 2D picture on top and calls <code>Flip</code>, as in the game loops of
+Part III.</p>
+<p>Everything in a 3D world is an <em>entity</em>: a camera, a light, a cube, a loaded model, or an invisible point that holds
+other entities. This chapter makes entities, moves and turns them, joins them into groups and draws the world. Chapter
+<a class="wbm-xref" href="#3d-look" data-anchor="3d-look">3d-look</a> gives them colours, textures, a sky and shadows. Chapter <a class="wbm-xref" href="#physics" data-anchor="physics">physics</a> lets them fall and collide, and chapter
+<a class="wbm-xref" href="#3d-sound" data-anchor="3d-sound">3d-sound</a> lets them make sounds.</p>
+<h2 id="3d-scenes--where-3d-runs">Where 3D runs</h2>
+<p>The WasBas IDE runs 3D programs in the browser and draws them with WebGL2, the 3D interface of the browser. Without
+WebGL2, the first 3D command stops the program with runtime error 73, Advanced feature unavailable. The message
+then ends with <code>3D graphics need WebGL2</code>.</p>
+<p>WasBas can also run a program outside the IDE:</p>
+<ul>
+<li>The interpreter, which checks every example of this handbook, and the Node runtime in its model mode keep a model of
+the world. They keep the handle, place, turn, size and parent of every entity, and they check every call. They draw
+nothing. They do not pick, load model files, play animations, move particles or simulate physics.</li>
+<li>The Node runtime in its real mode loads models, picks and simulates physics as the browser does. It has no screen and
+no speaker.</li>
+</ul>
+<p>So the examples in this chapter print places and angles. In the IDE, the same programs also draw. A program that only
+makes sense on the screen is shown without a run.</p>
+<h2 id="3d-scenes--a-first-scene">A first scene</h2>
+<p>A 3D program needs a camera, a light and something to look at. The next program makes all three. It turns the cube a
+little in every frame:</p>
+<figure class="wbm-example" data-example="3d-scenes-1" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A turning cube</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A camera, a light and a cube; each frame turns the cube and draws the world</span>
+<span class="hl-kw">Dim</span> cam <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCamera</span>()
+<span class="hl-fn">PositionEntity</span> cam, <span class="hl-num">0</span>, <span class="hl-num">1.5</span>, <span class="hl-num">4</span>
+<span class="hl-fn">LookAt</span> cam, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>
+<span class="hl-kw">Dim</span> sun <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateLight</span>(<span class="hl-str">&quot;directional&quot;</span>)
+<span class="hl-fn">RotateEntity</span> sun, <span class="hl-op">-</span><span class="hl-num">45</span>, <span class="hl-num">30</span>, <span class="hl-num">0</span>
+<span class="hl-kw">Dim</span> cube <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCube</span>()
+<span class="hl-fn">EntityColor</span> cube, <span class="hl-fn">RGB</span>(<span class="hl-num">230</span>, <span class="hl-num">120</span>, <span class="hl-num">40</span>)
+<span class="hl-kw">Do</span>
+    <span class="hl-fn">TurnEntity</span> cube, <span class="hl-num">0</span>, <span class="hl-num">60</span> <span class="hl-op">*</span> <span class="hl-fn">DeltaTime</span>(), <span class="hl-num">0</span>
+    <span class="hl-fn">RenderWorld</span>
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Loop</span></code></pre>
+</figure>
+<p><code>CreateCamera</code> makes the camera, <code>CreateLight</code> the light, and <code>CreateCube</code> a cube of 1 metre on each side.
+<code>PositionEntity</code> puts the camera 1.5 metres up and 4 metres back. <code>LookAt</code> turns it towards the middle of the world. The
+light is turned so that it shines down at 45 degrees. In the loop, <code>TurnEntity</code> turns the cube by 60 degrees per second,
+because <a class="wbm-xref" href="#ref-deltatime" data-anchor="ref-deltatime">DeltaTime</a> is the length of one frame in seconds. <code>RenderWorld</code> draws the world, and <code>Flip</code> shows the frame.</p>
+<h2 id="3d-scenes--entities-and-handles">Entities and handles</h2>
+<p>Every command that makes an entity returns its handle. A handle is an <code>Integer</code> that names the entity, as <code>CreateImage</code>
+returns one for an image. The first entity of a run gets handle 1, the next one 2, and so on. Cameras, lights, shapes and
+all other entities share this counter. A handle is never given out again in the same run, even after FreeEntity has
+freed its entity. 0 is never a handle. Where a command takes an entity, 0 means &quot;none&quot; or &quot;the scene&quot;, as the entry of
+the command says.</p>
+<figure class="wbm-example" data-example="3d-scenes-2" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Handles count up from 1</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Every entity takes the next handle; a freed handle is never given out again</span>
+<span class="hl-kw">Dim</span> cam <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCamera</span>()
+<span class="hl-kw">Dim</span> lamp <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateLight</span>(<span class="hl-str">&quot;point&quot;</span>)
+<span class="hl-kw">Dim</span> box <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCube</span>()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;camera &quot;</span> <span class="hl-op">&amp;</span> cam <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, light &quot;</span> <span class="hl-op">&amp;</span> lamp <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, cube &quot;</span> <span class="hl-op">&amp;</span> box
+<span class="hl-fn">FreeEntity</span> box
+<span class="hl-kw">Dim</span> ball <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateSphere</span>()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;sphere &quot;</span> <span class="hl-op">&amp;</span> ball</code></pre>
+<pre class="wbm-output">camera 1, light 2, cube 3
+sphere 4</pre>
+</figure>
+<p>A handle that names no live entity, or an entity of the wrong kind, stops the program with runtime error 5,
+<a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Illegal function call</a>. A run holds at most 50,000 live entities. One more raises runtime error 7.</p>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Kind</th>
+<th>Made by</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>pivot</td>
+<td>CreatePivot</td>
+<td>an invisible point that holds other entities</td>
+</tr>
+<tr>
+<td>mesh</td>
+<td>CreateCube, CreateSphere, CreateCylinder, CreateCone, CreatePlane, CreateTorus</td>
+<td>a ready-made shape</td>
+</tr>
+<tr>
+<td>built mesh</td>
+<td>CreateMesh</td>
+<td>a shape that you build from corners and triangles</td>
+</tr>
+<tr>
+<td>model</td>
+<td>LoadMesh</td>
+<td>a model file from the assets folder, see <a class="wbm-xref" href="#3d-look" data-anchor="3d-look">3d-look</a></td>
+</tr>
+<tr>
+<td>child</td>
+<td>FindChild</td>
+<td>a named part of a model</td>
+</tr>
+<tr>
+<td>camera</td>
+<td>CreateCamera</td>
+<td>the eye that the world is drawn from</td>
+</tr>
+<tr>
+<td>light</td>
+<td>CreateLight</td>
+<td>a light source</td>
+</tr>
+<tr>
+<td>emitter, points</td>
+<td>CreateEmitter, CreatePoints</td>
+<td>particles and point clouds, see <a class="wbm-xref" href="#3d-look" data-anchor="3d-look">3d-look</a></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="3d-scenes--units-axes-and-angles">Units, axes and angles</h2>
+<p>Distances are in metres, and angles are in degrees. The X axis points to the right, the Y axis points up, and the Z axis
+points out of the screen, towards you. A new entity stands at (0, 0, 0) and faces into the screen.</p>
+<p>Forward is <code>-Z</code> for every entity. Cameras, lights, shapes and models all look along their own <code>-Z</code> axis. three.js, the
+3D library that WasBas uses, turns only its cameras and lights this way. WasBas uses the rule for every kind of entity.
+So a model whose front points along <code>+Z</code> in its file drives backwards when you move it forward. Turn it by 180 degrees
+once after you load it.</p>
+<p>Three angles describe a turn, the <em>pitch</em>, the <em>yaw</em> and the <em>roll</em>:</p>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Angle</th>
+<th>Turns about</th>
+<th>A positive angle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>pitch</td>
+<td>the X axis</td>
+<td>raises the front</td>
+</tr>
+<tr>
+<td>yaw</td>
+<td>the Y axis</td>
+<td>turns to the left, seen from above</td>
+</tr>
+<tr>
+<td>roll</td>
+<td>the Z axis</td>
+<td>tilts to the left</td>
+</tr>
+</tbody>
+</table></div>
+<p>WasBas applies the yaw first. Then it applies the pitch about the turned X axis, and then the roll about the turned Z
+axis. This order keeps the horizon level when a camera looks up and then turns.</p>
+<h2 id="3d-scenes--moving-and-turning">Moving and turning</h2>
+<pre class="wbm-syntax">PositionEntity <var>entity</var>, <var>x</var>, <var>y</var>, <var>z</var> <span class="wbm-opt">[, <var>global</var>]</span>
+MoveEntity <var>entity</var>, <var>x</var>, <var>y</var>, <var>z</var>
+TranslateEntity <var>entity</var>, <var>x</var>, <var>y</var>, <var>z</var>
+RotateEntity <var>entity</var>, <var>pitch</var>, <var>yaw</var>, <var>roll</var>
+TurnEntity <var>entity</var>, <var>pitch</var>, <var>yaw</var>, <var>roll</var>
+ScaleEntity <var>entity</var>, <var>x</var>, <var>y</var>, <var>z</var>
+LookAt <var>entity</var>, <var>x</var>, <var>y</var>, <var>z</var>
+PointEntity <var>entity</var>, <var>target</var></pre>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PositionEntity</code></td>
+<td>puts the entity at (<em>x</em>, <em>y</em>, <em>z</em>) in the space of its parent; with <em>global</em> <code>True</code>, in world space</td>
+</tr>
+<tr>
+<td><code>MoveEntity</code></td>
+<td>moves along the entity's own axes; <code>MoveEntity e, 0, 0, -1</code> is one metre forward</td>
+</tr>
+<tr>
+<td><code>TranslateEntity</code></td>
+<td>moves along the parent's axes, whatever the entity's turn</td>
+</tr>
+<tr>
+<td><code>RotateEntity</code></td>
+<td>sets the turn</td>
+</tr>
+<tr>
+<td><code>TurnEntity</code></td>
+<td>adds a turn about the entity's own axes</td>
+</tr>
+<tr>
+<td><code>ScaleEntity</code></td>
+<td>sets the size factors; 1, 1, 1 is the size it was made with</td>
+</tr>
+<tr>
+<td><code>LookAt</code></td>
+<td>turns the entity so that <code>-Z</code> faces a point in world space</td>
+</tr>
+<tr>
+<td><code>PointEntity</code></td>
+<td>turns the entity so that <code>-Z</code> faces another entity</td>
+</tr>
+</tbody>
+</table></div>
+<p>EntityX, EntityY and EntityZ read the place back. They give the place in the parent's space, or in world
+space when their second argument is <code>True</code>. EntityPitch, EntityYaw and EntityRoll read the angles. After
+<code>RotateEntity</code> they read back as you set them. After any other turn they are worked out again: pitch from -90 to 90, yaw
+and roll from -180 to 180. EntityDistance gives the distance between two entities in world space.</p>
+<p>The next program moves a pivot. It prints the place in millimetres, rounded with <code>CLng</code>, so that tiny rounding errors of
+the turn do not show:</p>
+<figure class="wbm-example" data-example="3d-scenes-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Moving along the entity's own axes</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' MoveEntity follows the entity's turn; TranslateEntity does not</span>
+<span class="hl-kw">Sub</span> Report(label <span class="hl-kw">As</span> <span class="hl-type">String</span>, e <span class="hl-kw">As</span> <span class="hl-type">Integer</span>)
+    <span class="hl-kw">Print</span> label <span class="hl-op">&amp;</span> <span class="hl-str">&quot;: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CLng</span>(<span class="hl-fn">EntityX</span>(e) <span class="hl-op">*</span> <span class="hl-num">1000</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CLng</span>(<span class="hl-fn">EntityY</span>(e) <span class="hl-op">*</span> <span class="hl-num">1000</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CLng</span>(<span class="hl-fn">EntityZ</span>(e) <span class="hl-op">*</span> <span class="hl-num">1000</span>)
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+
+<span class="hl-kw">Dim</span> rover <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreatePivot</span>()
+<span class="hl-fn">PositionEntity</span> rover, <span class="hl-num">1</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>
+Report <span class="hl-str">&quot;start&quot;</span>, rover
+<span class="hl-fn">MoveEntity</span> rover, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-op">-</span><span class="hl-num">2</span>
+Report <span class="hl-str">&quot;forward 2&quot;</span>, rover
+<span class="hl-fn">RotateEntity</span> rover, <span class="hl-num">0</span>, <span class="hl-num">90</span>, <span class="hl-num">0</span>
+<span class="hl-fn">MoveEntity</span> rover, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-op">-</span><span class="hl-num">2</span>
+Report <span class="hl-str">&quot;turned left, forward 2&quot;</span>, rover
+<span class="hl-fn">TranslateEntity</span> rover, <span class="hl-num">0</span>, <span class="hl-num">0.5</span>, <span class="hl-num">0</span>
+Report <span class="hl-str">&quot;lifted&quot;</span>, rover
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;yaw &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CLng</span>(<span class="hl-fn">EntityYaw</span>(rover))</code></pre>
+<pre class="wbm-output">start: 1000, 0, 0
+forward 2: 1000, 0, -2000
+turned left, forward 2: -1000, 0, -2000
+lifted: -1000, 500, -2000
+yaw 90</pre>
+</figure>
+<p>The second <code>MoveEntity</code> moves the rover to the left, because a yaw of 90 degrees has turned its front to the left.
+<code>TranslateEntity</code> lifts it straight up, whatever its turn.</p>
+<p><code>LookAt</code> and <code>PointEntity</code> turn an entity so that its front faces a point or another entity:</p>
+<figure class="wbm-example" data-example="3d-scenes-4" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Facing a point and an entity</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' LookAt turns -Z towards a point; PointEntity turns it towards an entity</span>
+<span class="hl-kw">Dim</span> eye <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreatePivot</span>()
+<span class="hl-fn">LookAt</span> eye, <span class="hl-num">1</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;right: yaw &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CLng</span>(<span class="hl-fn">EntityYaw</span>(eye))
+<span class="hl-fn">LookAt</span> eye, <span class="hl-num">0</span>, <span class="hl-op">-</span><span class="hl-num">1</span>, <span class="hl-op">-</span><span class="hl-num">1</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;down: pitch &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CLng</span>(<span class="hl-fn">EntityPitch</span>(eye))
+<span class="hl-kw">Dim</span> kite <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreatePivot</span>()
+<span class="hl-fn">PositionEntity</span> kite, <span class="hl-num">3</span>, <span class="hl-num">4</span>, <span class="hl-num">0</span>
+<span class="hl-fn">PointEntity</span> eye, kite
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;kite: pitch &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CLng</span>(<span class="hl-fn">EntityPitch</span>(eye)) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, yaw &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CLng</span>(<span class="hl-fn">EntityYaw</span>(eye))
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;distance &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">EntityDistance</span>(eye, kite)</code></pre>
+<pre class="wbm-output">right: yaw -90
+down: pitch -45
+kite: pitch 53, yaw -90
+distance 5</pre>
+</figure>
+<h2 id="3d-scenes--groups-of-entities">Groups of entities</h2>
+<pre class="wbm-syntax">EntityParent <var>entity</var>, <var>parent</var> <span class="wbm-opt">[, <var>keepWorld</var>]</span></pre>
+<p><code>EntityParent</code> puts an entity below another one. The child then moves, turns and scales with its parent. A <em>parent</em> of
+0 puts the entity back on the scene. With <em>keepWorld</em> <code>True</code>, the default, the child keeps its place in the world, and
+its own numbers change. With <code>False</code>, the child keeps its own numbers, so it jumps to the same offset from the new
+parent. A parent inside the entity's own group stops the program with runtime error 5.</p>
+<figure class="wbm-example" data-example="3d-scenes-5" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A moon that follows its planet</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' With keepWorld False, the moon's numbers are an offset from the planet</span>
+<span class="hl-kw">Dim</span> planet <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateSphere</span>()
+<span class="hl-fn">PositionEntity</span> planet, <span class="hl-num">10</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>
+<span class="hl-kw">Dim</span> moon <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateSphere</span>(<span class="hl-num">12</span>)
+<span class="hl-fn">ScaleEntity</span> moon, <span class="hl-num">0.3</span>, <span class="hl-num">0.3</span>, <span class="hl-num">0.3</span>
+<span class="hl-fn">EntityParent</span> moon, planet, <span class="hl-kw">False</span>
+<span class="hl-fn">PositionEntity</span> moon, <span class="hl-num">2</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;local x &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">EntityX</span>(moon)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;world x &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">EntityX</span>(moon, <span class="hl-kw">True</span>)
+<span class="hl-fn">TurnEntity</span> planet, <span class="hl-num">0</span>, <span class="hl-num">90</span>, <span class="hl-num">0</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;after the turn: world x &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CLng</span>(<span class="hl-fn">EntityX</span>(moon, <span class="hl-kw">True</span>)) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, world z &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CLng</span>(<span class="hl-fn">EntityZ</span>(moon, <span class="hl-kw">True</span>))</code></pre>
+<pre class="wbm-output">local x 2
+world x 12
+after the turn: world x 10, world z -2</pre>
+</figure>
+<figure class="wbm-example" data-example="3d-scenes-6" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Keeping the place in the world</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' With keepWorld True, the flag stays where it is, and its own numbers change</span>
+<span class="hl-kw">Dim</span> hub <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreatePivot</span>()
+<span class="hl-fn">PositionEntity</span> hub, <span class="hl-num">4</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>
+<span class="hl-kw">Dim</span> flag <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCube</span>()
+<span class="hl-fn">PositionEntity</span> flag, <span class="hl-num">5</span>, <span class="hl-num">2</span>, <span class="hl-num">0</span>
+<span class="hl-fn">EntityParent</span> flag, hub
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;local &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">EntityX</span>(flag) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">EntityY</span>(flag)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;world &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">EntityX</span>(flag, <span class="hl-kw">True</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">EntityY</span>(flag, <span class="hl-kw">True</span>)
+<span class="hl-fn">EntityParent</span> flag, <span class="hl-num">0</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;back on the scene: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">EntityX</span>(flag)</code></pre>
+<pre class="wbm-output">local 1, 2
+world 5, 2
+back on the scene: 5</pre>
+</figure>
+<p>HideEntity hides an entity with its whole group, and ShowEntity shows it again. FreeEntity frees the whole
+group, and every handle in it becomes invalid.</p>
+<h2 id="3d-scenes--cameras">Cameras</h2>
+<pre class="wbm-syntax"><var>camera</var> = CreateCamera(<span class="wbm-opt">[<var>fov</var>]</span>)
+CameraFOV <var>camera</var>, <var>fov</var>
+CameraRange <var>camera</var>, <var>near</var>, <var>far</var>
+CameraOrtho <var>camera</var>, <var>height</var></pre>
+<p><em>fov</em> is the <em>field of view</em>: the angle from the bottom to the top of the picture, in degrees. It is 60 when you leave it
+out, and it must be from 1 to 179. The width follows from the shape of the screen. A small angle zooms in. <code>CameraFOV</code>
+changes it later.</p>
+<p>A camera draws only what lies between <em>near</em> and <em>far</em> metres in front of it. They start at 0.1 and 1000. <code>CameraRange</code>
+changes them: <em>near</em> must be above 0, and <em>far</em> above <em>near</em>. <code>CameraOrtho</code> switches to a picture without perspective.
+<em>height</em> is the number of metres from the bottom to the top of the picture. A <em>height</em> of 0 switches perspective back
+on. Values outside these ranges raise runtime error 5.</p>
+<p>A program can make several cameras. <code>RenderWorld cam</code> draws from one of them. <code>RenderWorld</code> alone draws from the camera
+that was made last and is still alive.</p>
+<h2 id="3d-scenes--lights">Lights</h2>
+<pre class="wbm-syntax"><var>light</var> = CreateLight(<var>kind</var> <span class="wbm-opt">[, <var>color</var>]</span> <span class="wbm-opt">[, <var>intensity</var>]</span>)
+LightColor <var>light</var>, <var>color</var>, <var>intensity</var> <span class="wbm-opt">[, <var>ground</var>]</span>
+LightRange <var>light</var>, <var>distance</var>
+LightCone <var>light</var>, <var>angle</var> <span class="wbm-opt">[, <var>penumbra</var>]</span></pre>
+<p><em>kind</em> is one of five words, in any case. <em>color</em> is white when you leave it out. An <em>intensity</em> of -1, the default,
+picks the kind's own value:</p>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Kind</th>
+<th>Default intensity</th>
+<th>The light</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&quot;ambient&quot;</code></td>
+<td>0.4</td>
+<td>the same from every side, without shading</td>
+</tr>
+<tr>
+<td><code>&quot;hemisphere&quot;</code></td>
+<td>1</td>
+<td>the colour from above, a <em>ground</em> colour from below</td>
+</tr>
+<tr>
+<td><code>&quot;directional&quot;</code></td>
+<td>2.5</td>
+<td>parallel rays like sunlight, along the light's <code>-Z</code></td>
+</tr>
+<tr>
+<td><code>&quot;point&quot;</code></td>
+<td>30</td>
+<td>from one point to every side</td>
+</tr>
+<tr>
+<td><code>&quot;spot&quot;</code></td>
+<td>60</td>
+<td>a cone along the light's <code>-Z</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>A directional light shines the same everywhere, so only its turn matters. A hemisphere light starts at (0, 1, 0), so
+its colour comes from above. Point and spot lights get weaker with the square of the distance. Their intensity is in
+candela. <code>LightRange</code> cuts them off at a distance in metres, and 0 means no limit. <code>LightCone</code> sets the angle between the
+middle of a spot's cone and its edge, above 0 and up to 90 degrees. <em>penumbra</em> softens the edge, from 0 to 1, and is 0.2
+when you leave it out. A new spot has an angle of 30 degrees. <code>LightColor</code> changes colour and intensity later. Its
+<em>ground</em> colour is used only by a hemisphere light.</p>
+<p>A word that is not a light kind is compile error WB2501 when you write it in quotes. A word in a variable is checked
+when the program runs and gives runtime error 5.</p>
+<figure class="wbm-example" data-example="3d-scenes-7" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Lights are entities</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Lights have handles, places and turns like every other entity</span>
+<span class="hl-kw">Dim</span> fill <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateLight</span>(<span class="hl-str">&quot;hemisphere&quot;</span>)
+<span class="hl-fn">LightColor</span> fill, <span class="hl-fn">RGB</span>(<span class="hl-num">190</span>, <span class="hl-num">210</span>, <span class="hl-num">255</span>), <span class="hl-num">0.8</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">70</span>, <span class="hl-num">60</span>, <span class="hl-num">50</span>)
+<span class="hl-kw">Dim</span> lamp <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateLight</span>(<span class="hl-str">&quot;Point&quot;</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">200</span>, <span class="hl-num">140</span>), <span class="hl-num">40</span>)
+<span class="hl-fn">PositionEntity</span> lamp, <span class="hl-num">0</span>, <span class="hl-num">3</span>, <span class="hl-num">0</span>
+<span class="hl-fn">LightRange</span> lamp, <span class="hl-num">12</span>
+<span class="hl-kw">Dim</span> torch <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateLight</span>(<span class="hl-str">&quot;spot&quot;</span>)
+<span class="hl-fn">LightCone</span> torch, <span class="hl-num">25</span>, <span class="hl-num">0.3</span>
+<span class="hl-fn">LookAt</span> torch, <span class="hl-op">-</span><span class="hl-num">10</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;fill at y &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">EntityY</span>(fill)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;lamp at y &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">EntityY</span>(lamp)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;torch yaw &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CLng</span>(<span class="hl-fn">EntityYaw</span>(torch))</code></pre>
+<pre class="wbm-output">fill at y 1
+lamp at y 3
+torch yaw 90</pre>
+</figure>
+<h2 id="3d-scenes--shapes">Shapes</h2>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Command</th>
+<th>The shape</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CreateCube()</code></td>
+<td>a cube of 1 metre on each side</td>
+</tr>
+<tr>
+<td><code>CreateSphere([segments])</code></td>
+<td>a ball 1 metre across</td>
+</tr>
+<tr>
+<td><code>CreateCylinder([segments])</code></td>
+<td>a cylinder 1 metre across and 1 metre high, along Y</td>
+</tr>
+<tr>
+<td><code>CreateCone([segments])</code></td>
+<td>a cone 1 metre across and 1 metre high, tip up</td>
+</tr>
+<tr>
+<td><code>CreatePlane([divisions])</code></td>
+<td>a flat square of 1 by 1 metre in the X-Z plane, facing up</td>
+</tr>
+<tr>
+<td><code>CreateTorus([thickness] [, segments])</code></td>
+<td>a ring 1 metre across, with a tube <em>thickness</em> metres thick</td>
+</tr>
+<tr>
+<td><code>CreatePivot()</code></td>
+<td>no shape: an invisible point</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>segments</em> is the number of steps around a round shape, from 3 to 128, and 24 when you leave it out (32 for the torus).
+More steps look smoother. <em>divisions</em> splits the plane into a grid, from 1 to 256. <em>thickness</em> is above 0 and below 1,
+and 0.25 when you leave it out. Every shape is centred on its own (0, 0, 0). Use <code>ScaleEntity</code> for other sizes: a floor
+of 20 by 20 metres is a plane scaled by 20, 1, 20.</p>
+<p><code>CreateMesh</code> makes an empty shape that you build yourself. AddVertex adds a corner and returns its index, starting
+at 0. AddTriangle joins three corners. The front of a triangle is the side from which its corners run
+counter-clockwise, and only the front is drawn. VertexColor colours one corner, and the colour blends across the
+triangle. A built shape holds up to 1,000,000 corners and 2,000,000 triangles. An index that is not a corner raises
+runtime error 9.</p>
+<figure class="wbm-example" data-example="3d-scenes-8" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A triangle of your own</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A built mesh starts empty; AddVertex returns the index of the new corner</span>
+<span class="hl-kw">Dim</span> tri <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateMesh</span>()
+<span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">AddVertex</span>(tri, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>)
+<span class="hl-kw">Dim</span> b <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">AddVertex</span>(tri, <span class="hl-num">1</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>)
+<span class="hl-kw">Dim</span> c <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">AddVertex</span>(tri, <span class="hl-num">0</span>, <span class="hl-num">1</span>, <span class="hl-num">0</span>)
+<span class="hl-fn">AddTriangle</span> tri, a, b, c
+<span class="hl-fn">VertexColor</span> tri, a, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>)
+<span class="hl-fn">VertexColor</span> tri, b, <span class="hl-fn">RGB</span>(<span class="hl-num">0</span>, <span class="hl-num">255</span>, <span class="hl-num">0</span>)
+<span class="hl-fn">VertexColor</span> tri, c, <span class="hl-fn">RGB</span>(<span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">255</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;corners &quot;</span> <span class="hl-op">&amp;</span> a <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> b <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> c</code></pre>
+<pre class="wbm-output">corners 0, 1, 2</pre>
+</figure>
+<p>The corners run counter-clockwise when you look from <code>+Z</code>, so the triangle faces a camera in front of it.</p>
+<h2 id="3d-scenes--drawing-the-world">Drawing the world</h2>
+<pre class="wbm-syntax">RenderWorld <span class="wbm-opt">[<var>camera</var>]</span>
+CameraProject <var>camera</var>, <var>x</var>, <var>y</var>, <var>z</var></pre>
+<p><code>RenderWorld</code> draws the world over the whole screen. Before it draws, it moves animations, particles and sounds on by
+one frame. The screen has the size that <a class="wbm-xref" href="#ref-screen" data-anchor="ref-screen">Screen</a> set, or 640 by 360 pixels. Draw your 2D picture after <code>RenderWorld</code>,
+because <code>RenderWorld</code> covers everything that was drawn before it in the frame. Then call <code>Flip</code>. Without a live camera,
+<code>RenderWorld</code> raises runtime error 5.</p>
+<p><code>CameraProject</code> finds the screen pixel of a point in the world. ProjectedX and ProjectedY then give the pixel. A
+point behind the camera gives -1, -1. Use it to put a 2D label over a 3D object:</p>
+<figure class="wbm-example" data-example="3d-scenes-9" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A label over a turning cube</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The label follows the top of the cube; the 2D text is drawn after RenderWorld</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">640</span>, <span class="hl-num">360</span>
+<span class="hl-kw">Dim</span> cam <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCamera</span>(<span class="hl-num">50</span>)
+<span class="hl-fn">PositionEntity</span> cam, <span class="hl-num">0</span>, <span class="hl-num">1</span>, <span class="hl-num">4</span>
+<span class="hl-fn">LookAt</span> cam, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>
+<span class="hl-kw">Dim</span> sun <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateLight</span>(<span class="hl-str">&quot;directional&quot;</span>)
+<span class="hl-fn">RotateEntity</span> sun, <span class="hl-op">-</span><span class="hl-num">40</span>, <span class="hl-num">30</span>, <span class="hl-num">0</span>
+<span class="hl-kw">Dim</span> cube <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCube</span>()
+<span class="hl-kw">Do</span>
+    <span class="hl-fn">TurnEntity</span> cube, <span class="hl-num">0</span>, <span class="hl-num">45</span> <span class="hl-op">*</span> <span class="hl-fn">DeltaTime</span>(), <span class="hl-num">0</span>
+    <span class="hl-fn">RenderWorld</span>
+    <span class="hl-fn">CameraProject</span> cam, <span class="hl-fn">EntityX</span>(cube, <span class="hl-kw">True</span>), <span class="hl-fn">EntityY</span>(cube, <span class="hl-kw">True</span>) <span class="hl-op">+</span> <span class="hl-num">0.9</span>, <span class="hl-fn">EntityZ</span>(cube, <span class="hl-kw">True</span>)
+    <span class="hl-kw">If</span> <span class="hl-fn">ProjectedX</span>() <span class="hl-op">&gt;=</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span> <span class="hl-fn">DrawText</span> <span class="hl-fn">ProjectedX</span>() <span class="hl-op">-</span> <span class="hl-num">20</span>, <span class="hl-fn">ProjectedY</span>(), <span class="hl-str">&quot;cube&quot;</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">255</span>, <span class="hl-num">255</span>)
+    <span class="hl-fn">DrawText</span> <span class="hl-num">10</span>, <span class="hl-num">10</span>, <span class="hl-str">&quot;yaw &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CLng</span>(<span class="hl-fn">EntityYaw</span>(cube)), <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">255</span>, <span class="hl-num">255</span>)
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Loop</span></code></pre>
+</figure>
+<p>In the model, <code>CameraProject</code> gives 0, 0.</p>
+<h2 id="3d-scenes--the-3d-classes">The 3D classes</h2>
+<p>The prelude wraps the commands in classes. Entity holds a handle and has a member for each transform command.
+Mesh makes shapes, Camera3D makes cameras, and Light makes lights. All three inherit from <code>Entity</code>. Each
+member calls its command, so both styles mix freely: the <code>Handle</code> property gives the handle for a command, and
+<code>New Entity(handle)</code> wraps a handle from a command.</p>
+<figure class="wbm-example" data-example="3d-scenes-10" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">The same scene with classes</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Camera3D, Mesh and Light inherit the transform members of Entity</span>
+<span class="hl-kw">Dim</span> cam <span class="hl-kw">As</span> <span class="hl-kw">New</span> Camera3D(<span class="hl-num">60</span>)
+cam.Position(<span class="hl-num">0</span>, <span class="hl-num">2</span>, <span class="hl-num">6</span>)
+<span class="hl-kw">Dim</span> box <span class="hl-kw">As</span> Mesh <span class="hl-op">=</span> Mesh.Cube()
+box.Position(<span class="hl-num">1</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>)
+box.Rotate(<span class="hl-num">0</span>, <span class="hl-num">90</span>, <span class="hl-num">0</span>)
+box.Forward(<span class="hl-num">2</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;box at x &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CLng</span>(box.X) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, yaw &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CLng</span>(box.Yaw)
+<span class="hl-kw">Dim</span> sun <span class="hl-kw">As</span> <span class="hl-kw">New</span> Light(<span class="hl-str">&quot;directional&quot;</span>)
+sun.Face(<span class="hl-num">0</span>, <span class="hl-op">-</span><span class="hl-num">1</span>, <span class="hl-op">-</span><span class="hl-num">1</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;sun pitch &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CLng</span>(sun.Pitch)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;handles &quot;</span> <span class="hl-op">&amp;</span> cam.Handle <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> box.Handle <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> sun.Handle</code></pre>
+<pre class="wbm-output">box at x -1, yaw 90
+sun pitch -45
+handles 1, 2, 3</pre>
+</figure>
+<p><code>Forward(2)</code> is <code>MoveEntity h, 0, 0, -2</code>, and <code>Face</code> is <code>LookAt</code>. <code>cam.Render()</code> draws from this camera.</p>
+<h2 id="3d-scenes--common-mistakes">Common mistakes</h2>
+<h3 id="3d-scenes--drawing-without-a-camera">Drawing without a camera</h3>
+<p><code>RenderWorld</code> needs a live camera. Without one, the program stops with runtime error 5:</p>
+<figure class="wbm-example" data-example="3d-scenes-11" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A world without a camera</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: no CreateCamera before RenderWorld</span>
+<span class="hl-kw">Dim</span> cube <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCube</span>()
+<span class="hl-fn">RenderWorld</span></code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
+</figure>
+<p>Make a camera first. It does not need to be the first entity.</p>
+<h3 id="3d-scenes--a-light-kind-that-does-not-exist">A light kind that does not exist</h3>
+<p>The kind of a light is one of five words. A kind in quotes is checked before the program runs:</p>
+<figure class="wbm-example" data-example="3d-scenes-12" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A light kind that does not exist</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: there is no light kind called lamp</span>
+<span class="hl-kw">Dim</span> lamp <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateLight</span>(<span class="hl-str">&quot;lamp&quot;</span>)</code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2501</code>.</p>
+</figure>
+<p>Use <code>&quot;point&quot;</code> for a lamp. Upper and lower case do not matter.</p>
+<h3 id="3d-scenes--using-an-entity-after-freeentity">Using an entity after FreeEntity</h3>
+<p>A freed handle names nothing, and every command with it raises runtime error 5:</p>
+<figure class="wbm-example" data-example="3d-scenes-13" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A handle after FreeEntity</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: the box no longer exists</span>
+<span class="hl-kw">Dim</span> box <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCube</span>()
+<span class="hl-fn">FreeEntity</span> box
+<span class="hl-fn">PositionEntity</span> box, <span class="hl-num">0</span>, <span class="hl-num">1</span>, <span class="hl-num">0</span></code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
+</figure>
+<p>Set the variable to 0 after <code>FreeEntity</code>, and test it before you use it.</p>
+<h3 id="3d-scenes--a-group-that-holds-itself">A group that holds itself</h3>
+<p>An entity cannot hang below its own child, because the group would hold itself:</p>
+<figure class="wbm-example" data-example="3d-scenes-14" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A group cannot hold itself</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: the hub is the arm's parent, so the arm cannot be the hub's parent</span>
+<span class="hl-kw">Dim</span> hub <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreatePivot</span>()
+<span class="hl-kw">Dim</span> arm <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreatePivot</span>()
+<span class="hl-fn">EntityParent</span> arm, hub
+<span class="hl-fn">EntityParent</span> hub, arm</code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
+</figure>
+<h2 id="3d-scenes--summary">Summary</h2>
+<ul>
+<li>A 3D world is made of entities. Each one has a handle from 1 upwards, shared by all kinds and never reused in a run.</li>
+<li>Distances are metres, and angles are degrees. Y points up, and forward is <code>-Z</code> for every entity.</li>
+<li>A turn is a yaw, then a pitch, then a roll. <code>RotateEntity</code> sets it, and <code>TurnEntity</code> adds to it.</li>
+<li><code>MoveEntity</code> follows the entity's own axes. <code>PositionEntity</code> and <code>TranslateEntity</code> use the parent's axes.</li>
+<li><code>EntityParent</code> builds groups. <em>keepWorld</em> <code>True</code> keeps the place in the world.</li>
+<li>Cameras have a field of view, a near and far range, and an orthographic mode. Lights come in five kinds.</li>
+<li><code>RenderWorld</code> draws the world from a camera. Draw 2D after it, then call <code>Flip</code>.</li>
+<li>The browser draws with WebGL2, and without it 3D raises runtime error 73. The interpreter and the Node model mode keep
+places and turns but draw, pick and simulate nothing.</li>
+</ul>
+<h2 id="3d-scenes--exercises">Exercises</h2>
+<ol>
+<li>Place a pivot at (2, 0, 0). Turn it by 180 degrees with <code>TurnEntity</code>, and move it 3 metres forward. Print its place in
+whole metres.</li>
+<li>A clock hand: a pivot holds a thin cube at (0, 1, 0). Turn the pivot by a roll of -90 degrees, and print the world
+place of the cube in whole metres.</li>
+<li>Make a camera, then three cubes in a loop. Free the second cube and make a sphere. Print the handle of the sphere.</li>
+<li>One of these lines compiles and one does not: <code>CreateLight(&quot;Spot&quot;)</code> and <code>CreateLight(&quot;torch&quot;)</code>. Which one fails, and
+why?</li>
+</ol>
+<h2 id="3d-scenes--solutions">Solutions</h2>
+<h3 id="3d-scenes--exercise-1">Exercise 1</h3>
+<p>After the half turn, forward points along <code>+Z</code>:</p>
+<figure class="wbm-example" data-example="3d-scenes-15" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 1: half a turn, then forward</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> p <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreatePivot</span>()
+<span class="hl-fn">PositionEntity</span> p, <span class="hl-num">2</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>
+<span class="hl-fn">TurnEntity</span> p, <span class="hl-num">0</span>, <span class="hl-num">180</span>, <span class="hl-num">0</span>
+<span class="hl-fn">MoveEntity</span> p, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-op">-</span><span class="hl-num">3</span>
+<span class="hl-kw">Print</span> <span class="hl-fn">CLng</span>(<span class="hl-fn">EntityX</span>(p)) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CLng</span>(<span class="hl-fn">EntityY</span>(p)) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CLng</span>(<span class="hl-fn">EntityZ</span>(p))</code></pre>
+<pre class="wbm-output">2, 0, 3</pre>
+</figure>
+<h3 id="3d-scenes--exercise-2">Exercise 2</h3>
+<p>A negative roll turns clockwise, seen from the front, so the hand moves from 12 o'clock to 3 o'clock:</p>
+<figure class="wbm-example" data-example="3d-scenes-16" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 2: a clock hand</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> hub <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreatePivot</span>()
+<span class="hl-kw">Dim</span> hand <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCube</span>()
+<span class="hl-fn">ScaleEntity</span> hand, <span class="hl-num">0.1</span>, <span class="hl-num">1</span>, <span class="hl-num">0.1</span>
+<span class="hl-fn">EntityParent</span> hand, hub
+<span class="hl-fn">PositionEntity</span> hand, <span class="hl-num">0</span>, <span class="hl-num">1</span>, <span class="hl-num">0</span>
+<span class="hl-fn">TurnEntity</span> hub, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-op">-</span><span class="hl-num">90</span>
+<span class="hl-kw">Print</span> <span class="hl-fn">CLng</span>(<span class="hl-fn">EntityX</span>(hand, <span class="hl-kw">True</span>)) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CLng</span>(<span class="hl-fn">EntityY</span>(hand, <span class="hl-kw">True</span>)) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CLng</span>(<span class="hl-fn">EntityZ</span>(hand, <span class="hl-kw">True</span>))</code></pre>
+<pre class="wbm-output">1, 0, 0</pre>
+</figure>
+<h3 id="3d-scenes--exercise-3">Exercise 3</h3>
+<p>The camera is 1 and the cubes are 2, 3 and 4. Freeing cube 3 does not free its number, so the sphere gets 5:</p>
+<figure class="wbm-example" data-example="3d-scenes-17" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 3: handles are not reused</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> cam <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCamera</span>()
+<span class="hl-kw">Dim</span> cubes(<span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">3</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">3</span>
+    cubes(i) <span class="hl-op">=</span> <span class="hl-fn">CreateCube</span>()
+<span class="hl-kw">Next</span>
+<span class="hl-fn">FreeEntity</span> cubes(<span class="hl-num">2</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;sphere &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CreateSphere</span>()</code></pre>
+<pre class="wbm-output">sphere 5</pre>
+</figure>
+<h3 id="3d-scenes--exercise-4">Exercise 4</h3>
+<p><code>&quot;Spot&quot;</code> compiles, because the case of a light kind does not matter. <code>&quot;torch&quot;</code> is not a light kind, so the checker
+reports WB2501:</p>
+<figure class="wbm-example" data-example="3d-scenes-18" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 4: torch is not a light kind</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> torch <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateLight</span>(<span class="hl-str">&quot;torch&quot;</span>)</code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2501</code>.</p>
+</figure>
+</article>

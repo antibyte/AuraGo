@@ -15630,6 +15630,1260 @@
       "image": ""
     },
     {
+      "id": "3d-scenes-1",
+      "chapter": "3d-scenes",
+      "source": "en/41-3d-scenes.md",
+      "line": 39,
+      "title": "A turning cube",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A camera, a light and a cube; each frame turns the cube and draws the world\nDim cam As Integer = CreateCamera()\nPositionEntity cam, 0, 1.5, 4\nLookAt cam, 0, 0, 0\nDim sun As Integer = CreateLight(\"directional\")\nRotateEntity sun, -45, 30, 0\nDim cube As Integer = CreateCube()\nEntityColor cube, RGB(230, 120, 40)\nDo\n    TurnEntity cube, 0, 60 * DeltaTime(), 0\n    RenderWorld\n    Flip\nLoop\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "3d-scenes-2",
+      "chapter": "3d-scenes",
+      "source": "en/41-3d-scenes.md",
+      "line": 68,
+      "title": "Handles count up from 1",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Every entity takes the next handle; a freed handle is never given out again\nDim cam As Integer = CreateCamera()\nDim lamp As Integer = CreateLight(\"point\")\nDim box As Integer = CreateCube()\nPrint \"camera \" & cam & \", light \" & lamp & \", cube \" & box\nFreeEntity box\nDim ball As Integer = CreateSphere()\nPrint \"sphere \" & ball\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "camera 1, light 2, cube 3\nsphere 4\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "3d-scenes-3",
+      "chapter": "3d-scenes",
+      "source": "en/41-3d-scenes.md",
+      "line": 150,
+      "title": "Moving along the entity's own axes",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' MoveEntity follows the entity's turn; TranslateEntity does not\nSub Report(label As String, e As Integer)\n    Print label & \": \" & CLng(EntityX(e) * 1000) & \", \" & CLng(EntityY(e) * 1000) & \", \" & CLng(EntityZ(e) * 1000)\nEnd Sub\n\nDim rover As Integer = CreatePivot()\nPositionEntity rover, 1, 0, 0\nReport \"start\", rover\nMoveEntity rover, 0, 0, -2\nReport \"forward 2\", rover\nRotateEntity rover, 0, 90, 0\nMoveEntity rover, 0, 0, -2\nReport \"turned left, forward 2\", rover\nTranslateEntity rover, 0, 0.5, 0\nReport \"lifted\", rover\nPrint \"yaw \" & CLng(EntityYaw(rover))\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "start: 1000, 0, 0\nforward 2: 1000, 0, -2000\nturned left, forward 2: -1000, 0, -2000\nlifted: -1000, 500, -2000\nyaw 90\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "3d-scenes-4",
+      "chapter": "3d-scenes",
+      "source": "en/41-3d-scenes.md",
+      "line": 181,
+      "title": "Facing a point and an entity",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' LookAt turns -Z towards a point; PointEntity turns it towards an entity\nDim eye As Integer = CreatePivot()\nLookAt eye, 1, 0, 0\nPrint \"right: yaw \" & CLng(EntityYaw(eye))\nLookAt eye, 0, -1, -1\nPrint \"down: pitch \" & CLng(EntityPitch(eye))\nDim kite As Integer = CreatePivot()\nPositionEntity kite, 3, 4, 0\nPointEntity eye, kite\nPrint \"kite: pitch \" & CLng(EntityPitch(eye)) & \", yaw \" & CLng(EntityYaw(eye))\nPrint \"distance \" & EntityDistance(eye, kite)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "right: yaw -90\ndown: pitch -45\nkite: pitch 53, yaw -90\ndistance 5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "3d-scenes-5",
+      "chapter": "3d-scenes",
+      "source": "en/41-3d-scenes.md",
+      "line": 212,
+      "title": "A moon that follows its planet",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' With keepWorld False, the moon's numbers are an offset from the planet\nDim planet As Integer = CreateSphere()\nPositionEntity planet, 10, 0, 0\nDim moon As Integer = CreateSphere(12)\nScaleEntity moon, 0.3, 0.3, 0.3\nEntityParent moon, planet, False\nPositionEntity moon, 2, 0, 0\nPrint \"local x \" & EntityX(moon)\nPrint \"world x \" & EntityX(moon, True)\nTurnEntity planet, 0, 90, 0\nPrint \"after the turn: world x \" & CLng(EntityX(moon, True)) & \", world z \" & CLng(EntityZ(moon, True))\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "local x 2\nworld x 12\nafter the turn: world x 10, world z -2\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "3d-scenes-6",
+      "chapter": "3d-scenes",
+      "source": "en/41-3d-scenes.md",
+      "line": 231,
+      "title": "Keeping the place in the world",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' With keepWorld True, the flag stays where it is, and its own numbers change\nDim hub As Integer = CreatePivot()\nPositionEntity hub, 4, 0, 0\nDim flag As Integer = CreateCube()\nPositionEntity flag, 5, 2, 0\nEntityParent flag, hub\nPrint \"local \" & EntityX(flag) & \", \" & EntityY(flag)\nPrint \"world \" & EntityX(flag, True) & \", \" & EntityY(flag, True)\nEntityParent flag, 0\nPrint \"back on the scene: \" & EntityX(flag)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "local 1, 2\nworld 5, 2\nback on the scene: 5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "3d-scenes-7",
+      "chapter": "3d-scenes",
+      "source": "en/41-3d-scenes.md",
+      "line": 303,
+      "title": "Lights are entities",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Lights have handles, places and turns like every other entity\nDim fill As Integer = CreateLight(\"hemisphere\")\nLightColor fill, RGB(190, 210, 255), 0.8, RGB(70, 60, 50)\nDim lamp As Integer = CreateLight(\"Point\", RGB(255, 200, 140), 40)\nPositionEntity lamp, 0, 3, 0\nLightRange lamp, 12\nDim torch As Integer = CreateLight(\"spot\")\nLightCone torch, 25, 0.3\nLookAt torch, -10, 0, 0\nPrint \"fill at y \" & EntityY(fill)\nPrint \"lamp at y \" & EntityY(lamp)\nPrint \"torch yaw \" & CLng(EntityYaw(torch))\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "fill at y 1\nlamp at y 3\ntorch yaw 90\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "3d-scenes-8",
+      "chapter": "3d-scenes",
+      "source": "en/41-3d-scenes.md",
+      "line": 346,
+      "title": "A triangle of your own",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A built mesh starts empty; AddVertex returns the index of the new corner\nDim tri As Integer = CreateMesh()\nDim a As Integer = AddVertex(tri, 0, 0, 0)\nDim b As Integer = AddVertex(tri, 1, 0, 0)\nDim c As Integer = AddVertex(tri, 0, 1, 0)\nAddTriangle tri, a, b, c\nVertexColor tri, a, RGB(255, 0, 0)\nVertexColor tri, b, RGB(0, 255, 0)\nVertexColor tri, c, RGB(0, 0, 255)\nPrint \"corners \" & a & \", \" & b & \", \" & c\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "corners 0, 1, 2\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "3d-scenes-9",
+      "chapter": "3d-scenes",
+      "source": "en/41-3d-scenes.md",
+      "line": 379,
+      "title": "A label over a turning cube",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The label follows the top of the cube; the 2D text is drawn after RenderWorld\nScreen 640, 360\nDim cam As Integer = CreateCamera(50)\nPositionEntity cam, 0, 1, 4\nLookAt cam, 0, 0, 0\nDim sun As Integer = CreateLight(\"directional\")\nRotateEntity sun, -40, 30, 0\nDim cube As Integer = CreateCube()\nDo\n    TurnEntity cube, 0, 45 * DeltaTime(), 0\n    RenderWorld\n    CameraProject cam, EntityX(cube, True), EntityY(cube, True) + 0.9, EntityZ(cube, True)\n    If ProjectedX() >= 0 Then DrawText ProjectedX() - 20, ProjectedY(), \"cube\", RGB(255, 255, 255)\n    DrawText 10, 10, \"yaw \" & CLng(EntityYaw(cube)), RGB(255, 255, 255)\n    Flip\nLoop\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "3d-scenes-10",
+      "chapter": "3d-scenes",
+      "source": "en/41-3d-scenes.md",
+      "line": 407,
+      "title": "The same scene with classes",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Camera3D, Mesh and Light inherit the transform members of Entity\nDim cam As New Camera3D(60)\ncam.Position(0, 2, 6)\nDim box As Mesh = Mesh.Cube()\nbox.Position(1, 0, 0)\nbox.Rotate(0, 90, 0)\nbox.Forward(2)\nPrint \"box at x \" & CLng(box.X) & \", yaw \" & CLng(box.Yaw)\nDim sun As New Light(\"directional\")\nsun.Face(0, -1, -1)\nPrint \"sun pitch \" & CLng(sun.Pitch)\nPrint \"handles \" & cam.Handle & \", \" & box.Handle & \", \" & sun.Handle\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "box at x -1, yaw 90\nsun pitch -45\nhandles 1, 2, 3\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "3d-scenes-11",
+      "chapter": "3d-scenes",
+      "source": "en/41-3d-scenes.md",
+      "line": 435,
+      "title": "A world without a camera",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: no CreateCamera before RenderWorld\nDim cube As Integer = CreateCube()\nRenderWorld\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "3d-scenes-12",
+      "chapter": "3d-scenes",
+      "source": "en/41-3d-scenes.md",
+      "line": 447,
+      "title": "A light kind that does not exist",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: there is no light kind called lamp\nDim lamp As Integer = CreateLight(\"lamp\")\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2501",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "3d-scenes-13",
+      "chapter": "3d-scenes",
+      "source": "en/41-3d-scenes.md",
+      "line": 458,
+      "title": "A handle after FreeEntity",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: the box no longer exists\nDim box As Integer = CreateCube()\nFreeEntity box\nPositionEntity box, 0, 1, 0\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "3d-scenes-14",
+      "chapter": "3d-scenes",
+      "source": "en/41-3d-scenes.md",
+      "line": 471,
+      "title": "A group cannot hold itself",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: the hub is the arm's parent, so the arm cannot be the hub's parent\nDim hub As Integer = CreatePivot()\nDim arm As Integer = CreatePivot()\nEntityParent arm, hub\nEntityParent hub, arm\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "3d-scenes-15",
+      "chapter": "3d-scenes",
+      "source": "en/41-3d-scenes.md",
+      "line": 507,
+      "title": "Solution 1: half a turn, then forward",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim p As Integer = CreatePivot()\nPositionEntity p, 2, 0, 0\nTurnEntity p, 0, 180, 0\nMoveEntity p, 0, 0, -3\nPrint CLng(EntityX(p)) & \", \" & CLng(EntityY(p)) & \", \" & CLng(EntityZ(p))\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "2, 0, 3\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "3d-scenes-16",
+      "chapter": "3d-scenes",
+      "source": "en/41-3d-scenes.md",
+      "line": 522,
+      "title": "Solution 2: a clock hand",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim hub As Integer = CreatePivot()\nDim hand As Integer = CreateCube()\nScaleEntity hand, 0.1, 1, 0.1\nEntityParent hand, hub\nPositionEntity hand, 0, 1, 0\nTurnEntity hub, 0, 0, -90\nPrint CLng(EntityX(hand, True)) & \", \" & CLng(EntityY(hand, True)) & \", \" & CLng(EntityZ(hand, True))\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "1, 0, 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "3d-scenes-17",
+      "chapter": "3d-scenes",
+      "source": "en/41-3d-scenes.md",
+      "line": 539,
+      "title": "Solution 3: handles are not reused",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim cam As Integer = CreateCamera()\nDim cubes(1 To 3) As Integer\nDim i As Integer\nFor i = 1 To 3\n    cubes(i) = CreateCube()\nNext\nFreeEntity cubes(2)\nPrint \"sphere \" & CreateSphere()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "sphere 5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "3d-scenes-18",
+      "chapter": "3d-scenes",
+      "source": "en/41-3d-scenes.md",
+      "line": 558,
+      "title": "Solution 4: torch is not a light kind",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim torch As Integer = CreateLight(\"torch\")\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2501",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "3d-look-1",
+      "chapter": "3d-look",
+      "source": "en/42-3d-look.md",
+      "line": 41,
+      "title": "Painting a copy",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The copy starts red like its source; painting it blue leaves the source red\nDim red As Integer = CreateSphere()\nEntityColor red, RGB(220, 40, 40)\nEntityPBR red, 0, 0.3\nDim blue As Integer = CopyEntity(red)\nEntityColor blue, RGB(40, 80, 220)\nPositionEntity blue, 1.5, 0, 0\nPrint \"spheres \" & red & \" and \" & blue\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "spheres 1 and 2\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "3d-look-2",
+      "chapter": "3d-look",
+      "source": "en/42-3d-look.md",
+      "line": 62,
+      "title": "One material for many entities",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' ApplyTo sets colour, metalness, roughness, glow, alpha and texture in one call\nDim gold As New Material()\ngold.Color = RGB(230, 180, 60)\ngold.Metalness = 1\ngold.Roughness = 0.25\nDim ring As Mesh = Mesh.Torus(0.15)\nDim cup As Mesh = Mesh.Cylinder()\ngold.ApplyTo(ring)\ngold.ApplyTo(cup)\nPrint \"glow \" & gold.Glow & \", alpha \" & gold.Alpha\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "glow 1, alpha 1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "3d-look-3",
+      "chapter": "3d-look",
+      "source": "en/42-3d-look.md",
+      "line": 109,
+      "title": "A checkerboard texture",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Paint an 8 x 8 checkerboard into an image, then put it on a floor 4 x 4 times\nDim img As Integer = CreateImage(8, 8)\nDim x As Integer\nDim y As Integer\nFor x = 0 To 7\n    For y = 0 To 7\n        If (x + y) Mod 2 = 0 Then SetPixel img, x, y, RGB(240, 240, 240) Else SetPixel img, x, y, RGB(40, 40, 40)\n    Next\nNext\nDim checks As Integer = CreateTexture(img)\nTextureRepeat checks, 4, 4\nDim floor As Integer = CreatePlane()\nScaleEntity floor, 20, 1, 20\nEntityTexture floor, checks\nPrint \"texture \" & checks & \" on entity \" & floor\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "texture 1 on entity 1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "3d-look-4",
+      "chapter": "3d-look",
+      "source": "en/42-3d-look.md",
+      "line": 156,
+      "title": "FindChild never returns 0",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A cube has no part called Lid, so FindChild makes an empty child below it\nDim box As Integer = CreateCube()\nDim lid As Integer = FindChild(box, \"Lid\")\nPrint \"lid \" & lid & \", again \" & FindChild(box, \"LID\")\nPositionEntity lid, 0, 0.5, 0\nPrint \"lid world y \" & EntityY(lid, True)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "lid 2, again 2\nlid world y 0.5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "3d-look-5",
+      "chapter": "3d-look",
+      "source": "en/42-3d-look.md",
+      "line": 174,
+      "title": "A model with a moving part and an animation",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The ship comes from the assets folder of the project\nDim ship As Integer = LoadMesh(\"assets/ship.glb\")\nTurnEntity ship, 0, 180, 0\nDim flap As Integer = FindChild(ship, \"LeftFlap\")\nTurnEntity flap, 20, 0, 0\nIf AnimationCount(ship) > 0 Then Animate ship, 0\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "3d-look-6",
+      "chapter": "3d-look",
+      "source": "en/42-3d-look.md",
+      "line": 210,
+      "title": "A sun and its light",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The light shines from the sun's place: pitch -elevation, yaw 180 - azimuth\nDim elevation As Double = 30\nDim azimuth As Double = 135\nWorldSun elevation, azimuth\nWorldExposure 1\nDim sun As Integer = CreateLight(\"directional\", RGB(255, 236, 210), 3)\nRotateEntity sun, -elevation, 180 - azimuth, 0\nPrint \"light pitch \" & CLng(EntityPitch(sun)) & \", yaw \" & CLng(EntityYaw(sun))\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "light pitch -30, yaw 45\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "3d-look-7",
+      "chapter": "3d-look",
+      "source": "en/42-3d-look.md",
+      "line": 246,
+      "title": "A post that casts a shadow",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Shadows need WorldShadows, a light with LightShadow, and shapes that cast them\nWorldShadows True\nDim sun As Integer = CreateLight(\"directional\", RGB(255, 236, 210), 3)\nRotateEntity sun, -40, 150, 0\nLightShadow sun, True, 2048, 8\nDim ground As Integer = CreatePlane()\nScaleEntity ground, 30, 1, 30\nEntityShadow ground, False, True\nDim post As Integer = CreateCylinder()\nScaleEntity post, 0.3, 2, 0.3\nPositionEntity post, 0, 1, 0\nPrint \"shadows from light \" & sun\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "shadows from light 1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "3d-look-8",
+      "chapter": "3d-look",
+      "source": "en/42-3d-look.md",
+      "line": 286,
+      "title": "A glowing orb under the sun",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Threshold 1.5 under WorldSun; the orb's blue at intensity 6 is above it\nWorldSun 20, 200\nWorldExposure 1\nWorldBloom 0.5, 0.4, 1.5\nDim sun As Integer = CreateLight(\"directional\", RGB(255, 236, 210), 3)\nRotateEntity sun, -20, -20, 0\nDim orb As Integer = CreateSphere(48)\nEntityEmissive orb, RGB(80, 180, 255), 6\nPrint \"orb \" & orb\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "orb 2\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "3d-look-9",
+      "chapter": "3d-look",
+      "source": "en/42-3d-look.md",
+      "line": 324,
+      "title": "A fountain of sparks",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' 300 sparks a second rise in a 30 degree cone and fall back\nDim sparks As Integer = CreateEmitter(2000)\nPositionEntity sparks, 0, 1, 0\nEmitterRate sparks, 300, 1.2\nEmitterMotion sparks, 2, 30, 0, -3, 0\nEmitterLook sparks, RGB(255, 220, 120), RGB(255, 40, 0), 0.05, 0.01\nEmitBurst sparks, 50\nPrint \"emitter \" & sparks\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "emitter 1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "3d-look-10",
+      "chapter": "3d-look",
+      "source": "en/42-3d-look.md",
+      "line": 342,
+      "title": "A ring of stars",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' 360 white dots on a circle of 50 metres\nDim stars As Integer = CreatePoints(2)\nDim i As Integer\nFor i = 0 To 359\n    AddPoint stars, 50 * Cos(i * 3.14159265 / 180), 10, 50 * Sin(i * 3.14159265 / 180), RGB(255, 255, 255)\nNext\nPrint \"cloud \" & stars\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "cloud 1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "3d-look-11",
+      "chapter": "3d-look",
+      "source": "en/42-3d-look.md",
+      "line": 361,
+      "title": "An unsupported model format",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: LoadMesh reads .glb, .gltf, .obj and .stl\nDim ship As Integer = LoadMesh(\"assets/ship.fbx\")\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB6006",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "3d-look-12",
+      "chapter": "3d-look",
+      "source": "en/42-3d-look.md",
+      "line": 372,
+      "title": "A model that is not in the project",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The handbook has no assets, so the file is missing here\nDim ship As Integer = LoadMesh(\"assets/ship.glb\")\nPrint \"loaded \" & ship\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 53,
+      "image": ""
+    },
+    {
+      "id": "3d-look-13",
+      "chapter": "3d-look",
+      "source": "en/42-3d-look.md",
+      "line": 383,
+      "title": "A number for a Boolean argument",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: write WorldShadows True\nWorldShadows 1\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2011",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "3d-look-14",
+      "chapter": "3d-look",
+      "source": "en/42-3d-look.md",
+      "line": 392,
+      "title": "Shadows from an ambient light",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: only directional, point and spot lights cast shadows\nDim fill As Integer = CreateLight(\"ambient\")\nLightShadow fill, True\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "3d-look-15",
+      "chapter": "3d-look",
+      "source": "en/42-3d-look.md",
+      "line": 402,
+      "title": "A texture slot that does not exist",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: the slot is called color\nDim box As Integer = CreateCube()\nDim tex As Integer = CreateTexture(CreateImage(4, 4))\nEntityTexture box, tex, \"colour\"\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2501",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "3d-look-16",
+      "chapter": "3d-look",
+      "source": "en/42-3d-look.md",
+      "line": 437,
+      "title": "Solution 1: three roughness values",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim i As Integer\nDim ball As Integer\nDim rough As Double\nFor i = 0 To 2\n    ball = CreateSphere(32)\n    PositionEntity ball, i * 1.2, 0, 0\n    rough = i * 0.5\n    EntityPBR ball, 1, rough\n    Print \"sphere \" & ball & \" roughness \" & rough\nNext\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "sphere 1 roughness 0\nsphere 2 roughness 0.5\nsphere 3 roughness 1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "3d-look-17",
+      "chapter": "3d-look",
+      "source": "en/42-3d-look.md",
+      "line": 459,
+      "title": "Solution 2: a night scene",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "WorldClearColor RGB(5, 8, 20)\nWorldFog RGB(5, 8, 20), 5, 40\nDim lamp As Integer = CreateLight(\"point\", RGB(255, 190, 120), 40)\nPositionEntity lamp, 0, 2.5, 0\nLightRange lamp, 15\nPrint \"night ready\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "night ready\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "3d-look-18",
+      "chapter": "3d-look",
+      "source": "en/42-3d-look.md",
+      "line": 475,
+      "title": "Solution 3: far before near",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "WorldFog 0, 10, 5\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "physics-1",
+      "chapter": "physics",
+      "source": "en/43-physics.md",
+      "line": 66,
+      "title": "A ball above a floor",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The floor is static; the ball is dynamic and starts moving to the right\nDim floor As Integer = CreateCube()\nScaleEntity floor, 10, 0.2, 10\nAddBody floor, \"static\", \"box\"\nDim ball As Integer = CreateSphere()\nPositionEntity ball, 0, 3, 0\nAddBody ball, \"dynamic\", \"sphere\", 0.5\nBodyMaterial ball, 0.4, 0.6\nSetVelocity ball, 1, 0, 0\nPrint \"velocity x \" & VelocityX(ball)\nIf BodySleeping(ball) Then Print \"asleep\" Else Print \"awake\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "velocity x 1\nawake\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "physics-2",
+      "chapter": "physics",
+      "source": "en/43-physics.md",
+      "line": 97,
+      "title": "A drop of ten boxes",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Ten turned boxes fall onto a floor and come to rest\nDim cam As Integer = CreateCamera()\nPositionEntity cam, 0, 4, 10\nLookAt cam, 0, 1, 0\nDim sun As Integer = CreateLight(\"directional\")\nRotateEntity sun, -50, 30, 0\nDim floor As Integer = CreatePlane()\nScaleEntity floor, 20, 1, 20\nAddBody floor, \"static\", \"box\"\nDim i As Integer\nDim box As Integer\nFor i = 1 To 10\n    box = CreateCube()\n    PositionEntity box, (i Mod 3) * 0.4 - 0.4, 1 + i * 1.2, 0\n    TurnEntity box, 10 * i, 20 * i, 0\n    AddBody box, \"dynamic\", \"box\", 2\nNext\nDo\n    PhysicsStep\n    RenderWorld\n    Flip\nLoop\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "physics-3",
+      "chapter": "physics",
+      "source": "en/43-physics.md",
+      "line": 144,
+      "title": "Bodies with the Entity class",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Body is AddBody, Velocity is SetVelocity, VY is VelocityY, Push is ApplyImpulse\nDim crate As Mesh = Mesh.Cube()\ncrate.Position(0, 2, 0)\ncrate.Body(\"dynamic\", \"box\", 3)\ncrate.Velocity(0, 4.5, 0)\nPrint \"vy \" & crate.VY\nIf crate.Sleeping Then Print \"asleep\" Else Print \"awake\"\ncrate.Push(0, 1, 0)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "vy 4.5\nawake\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "physics-4",
+      "chapter": "physics",
+      "source": "en/43-physics.md",
+      "line": 176,
+      "title": "Reading the contacts of a step",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' One step of 1/60 second: the ball is still in the air, so nothing touches yet\nDim floor As Integer = CreateCube()\nScaleEntity floor, 10, 0.2, 10\nAddBody floor, \"static\", \"box\"\nDim ball As Integer = CreateSphere()\nPositionEntity ball, 0, 3, 0\nAddBody ball, \"dynamic\", \"sphere\"\nPhysicsStep 1 / 60\nDim i As Integer\nFor i = 0 To CollisionCount() - 1\n    Print CollisionA(i) & \" hit \" & CollisionB(i) & \" at \" & CollisionSpeed(i)\nNext\nPrint \"contacts \" & CollisionCount()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "contacts 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "physics-5",
+      "chapter": "physics",
+      "source": "en/43-physics.md",
+      "line": 211,
+      "title": "Clicking boxes away",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A left click frees the box under the mouse\nDim cam As Integer = CreateCamera()\nPositionEntity cam, 0, 2, 8\nLookAt cam, 0, 0, 0\nDim sun As Integer = CreateLight(\"directional\")\nRotateEntity sun, -45, 20, 0\nDim i As Integer\nDim box As Integer\nDim hit As Integer\nFor i = 0 To 4\n    box = CreateCube()\n    PositionEntity box, i * 1.5 - 3, 0, 0\nNext\nDo\n    RenderWorld\n    If MouseHit(1) Then\n        hit = CameraPick(cam, MouseX(), MouseY())\n        If hit <> 0 Then FreeEntity hit\n    End If\n    Flip\nLoop\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "physics-6",
+      "chapter": "physics",
+      "source": "en/43-physics.md",
+      "line": 238,
+      "title": "Picking in the model",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The camera looks along -Z through the middle of the 640 x 360 screen\nDim cam As Integer = CreateCamera()\nDim box As Integer = CreateCube()\nPositionEntity box, 0, 0, -5\nPrint \"picked \" & CameraPick(cam, 320, 180) & \" at z \" & PickedZ()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "picked 0 at z 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "physics-7",
+      "chapter": "physics",
+      "source": "en/43-physics.md",
+      "line": 255,
+      "title": "A wheel below its car",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: the wheel has a parent\nDim car As Integer = CreateCube()\nDim wheel As Integer = CreateCylinder()\nEntityParent wheel, car\nAddBody wheel, \"dynamic\", \"cylinder\"\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "physics-8",
+      "chapter": "physics",
+      "source": "en/43-physics.md",
+      "line": 269,
+      "title": "A moving body with exact triangles",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: the shape mesh is for static and kinematic bodies\nDim rock As Integer = CreateSphere()\nAddBody rock, \"dynamic\", \"mesh\"\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "physics-9",
+      "chapter": "physics",
+      "source": "en/43-physics.md",
+      "line": 277,
+      "title": "A body kind that does not exist",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: the kind is spelt dynamic\nDim ball As Integer = CreateSphere()\nAddBody ball, \"dynamik\", \"sphere\"\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2501",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "physics-10",
+      "chapter": "physics",
+      "source": "en/43-physics.md",
+      "line": 287,
+      "title": "A velocity without a body",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: AddBody was never called\nDim ball As Integer = CreateSphere()\nPrint VelocityY(ball)\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "physics-11",
+      "chapter": "physics",
+      "source": "en/43-physics.md",
+      "line": 318,
+      "title": "Solution 1: five bounces",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim floor As Integer = CreatePlane()\nScaleEntity floor, 20, 1, 20\nAddBody floor, \"static\", \"box\"\nDim i As Integer\nDim ball As Integer\nFor i = 1 To 5\n    ball = CreateSphere()\n    PositionEntity ball, i - 3, 2, 0\n    AddBody ball, \"dynamic\", \"sphere\"\n    BodyMaterial ball, 0.5, i / 5\n    Print \"ball \" & ball & \" bounce \" & i / 5\nNext\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "ball 2 bounce 0.2\nball 3 bounce 0.4\nball 4 bounce 0.6\nball 5 bounce 0.8\nball 6 bounce 1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "physics-12",
+      "chapter": "physics",
+      "source": "en/43-physics.md",
+      "line": 344,
+      "title": "Solution 2: a kinematic paddle",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim paddle As Integer = CreateCube()\nScaleEntity paddle, 2, 0.3, 0.5\nAddBody paddle, \"kinematic\", \"box\"\nPositionEntity paddle, 2, 0, 0\nPrint \"paddle x \" & EntityX(paddle)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "paddle x 2\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "physics-13",
+      "chapter": "physics",
+      "source": "en/43-physics.md",
+      "line": 359,
+      "title": "Solution 3: an empty contact list",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print CollisionSpeed(0)\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 9,
+      "image": ""
+    },
+    {
+      "id": "3d-sound-1",
+      "chapter": "3d-sound",
+      "source": "en/44-3d-sound.md",
+      "line": 30,
+      "title": "A humming car and its horn",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The hum loops at the car; Space sounds the horn from the car's place\nDim hum As Integer = LoadSound(\"assets/hum.wav\")\nDim horn As Integer = LoadSound(\"assets/horn.wav\")\nDim cam As Integer = CreateCamera()\nPositionEntity cam, 0, 2, 10\nDim car As Integer = CreateCube()\nEmitSound hum, car, 0.8, 1, True\nDim t As Double\nDo\n    t += DeltaTime()\n    PositionEntity car, 8 * Sin(t), 0, 0\n    If KeyHit(KEY_SPACE) Then EmitSound horn, car\n    RenderWorld\n    Flip\nLoop\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "3d-sound-2",
+      "chapter": "3d-sound",
+      "source": "en/44-3d-sound.md",
+      "line": 57,
+      "title": "How loud a voice is at a distance",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Full volume up to 3 metres, then 3 / distance, never lower than at 200 metres\nFunction Loudness(distance As Double) As Double\n    Dim d As Double = distance\n    If d < 3 Then d = 3\n    If d > 200 Then d = 200\n    Return 3 / d\nEnd Function\n\nDim far() As Double = {1, 3, 6, 12, 30, 150}\nDim x As Double\nFor Each x In far\n    Print x & \" m: \" & CLng(Loudness(x) * 100) & \" %\"\nNext\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "1 m: 100 %\n3 m: 100 %\n6 m: 50 %\n12 m: 25 %\n30 m: 10 %\n150 m: 2 %\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "3d-sound-3",
+      "chapter": "3d-sound",
+      "source": "en/44-3d-sound.md",
+      "line": 92,
+      "title": "Choosing the listener",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The player listens; then the camera listens again\nDim cam As Integer = CreateCamera()\nDim player As Integer = CreatePivot()\nSoundListener player\nSoundListener 0\nPrint \"the camera listens again\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "the camera listens again\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "3d-sound-4",
+      "chapter": "3d-sound",
+      "source": "en/44-3d-sound.md",
+      "line": 116,
+      "title": "A click for each impact",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The volume grows with the speed of the impact\nDim clack As Integer = LoadSound(\"assets/clack.wav\")\nDim cam As Integer = CreateCamera()\nPositionEntity cam, 0, 3, 8\nLookAt cam, 0, 0, 0\nDim floor As Integer = CreatePlane()\nScaleEntity floor, 20, 1, 20\nAddBody floor, \"static\", \"box\"\nDim ball As Integer = CreateSphere()\nPositionEntity ball, 0, 4, 0\nAddBody ball, \"dynamic\", \"sphere\"\nBodyMaterial ball, 0.5, 0.7\nDim i As Integer\nDo\n    PhysicsStep\n    For i = 0 To CollisionCount() - 1\n        If CollisionSpeed(i) > 0.5 Then EmitSound clack, CollisionA(i), CollisionSpeed(i) / 5\n    Next\n    RenderWorld\n    Flip\nLoop\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "3d-sound-5",
+      "chapter": "3d-sound",
+      "source": "en/44-3d-sound.md",
+      "line": 148,
+      "title": "A sound that was never loaded",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: effect is still 0\nDim box As Integer = CreateCube()\nDim effect As Integer\nEmitSound effect, box\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "3d-sound-6",
+      "chapter": "3d-sound",
+      "source": "en/44-3d-sound.md",
+      "line": 157,
+      "title": "A freed listener",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: the microphone no longer exists\nDim mic As Integer = CreatePivot()\nFreeEntity mic\nSoundListener mic\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "3d-sound-7",
+      "chapter": "3d-sound",
+      "source": "en/44-3d-sound.md",
+      "line": 193,
+      "title": "Solution 1: the volume at 4.5 metres",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print \"loudness \" & CLng(3 / 4.5 * 100) & \" %\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "loudness 67 %\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "3d-sound-8",
+      "chapter": "3d-sound",
+      "source": "en/44-3d-sound.md",
+      "line": 204,
+      "title": "Solution 2: ticks around the listener",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim tick As Integer = LoadSound(\"assets/tick.wav\")\nDim cam As Integer = CreateCamera()\nDim marks(0 To 3) As Integer\nDim i As Integer\nFor i = 0 To 3\n    marks(i) = CreatePivot()\nNext\nPositionEntity marks(0), 0, 0, -5\nPositionEntity marks(1), 5, 0, 0\nPositionEntity marks(2), 0, 0, 5\nPositionEntity marks(3), -5, 0, 0\nFor i = 0 To 3\n    EmitSound tick, marks(i)\n    RenderWorld\n    Flip\n    Sleep 500\nNext\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
       "id": "reference-a-1",
       "chapter": "reference-a",
       "source": "en/ref/a.md",

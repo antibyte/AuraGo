@@ -4393,8 +4393,412 @@
       ]
     },
     {
-      "id": "reference",
+      "id": "3d",
       "numeral": "V",
+      "title": "3D worlds",
+      "color": "#0E7490",
+      "chapters": [
+        {
+          "id": "3d-scenes",
+          "label": "41",
+          "title": "3D scenes",
+          "summary": "Build a 3D world from a camera, lights and shapes, move, turn and group its entities, and draw it under the 2D picture.",
+          "file": "chapters/3d-scenes.html",
+          "sections": [
+            {
+              "id": "3d-scenes--where-3d-runs",
+              "title": "Where 3D runs",
+              "level": 2
+            },
+            {
+              "id": "3d-scenes--a-first-scene",
+              "title": "A first scene",
+              "level": 2
+            },
+            {
+              "id": "3d-scenes--entities-and-handles",
+              "title": "Entities and handles",
+              "level": 2
+            },
+            {
+              "id": "3d-scenes--units-axes-and-angles",
+              "title": "Units, axes and angles",
+              "level": 2
+            },
+            {
+              "id": "3d-scenes--moving-and-turning",
+              "title": "Moving and turning",
+              "level": 2
+            },
+            {
+              "id": "3d-scenes--groups-of-entities",
+              "title": "Groups of entities",
+              "level": 2
+            },
+            {
+              "id": "3d-scenes--cameras",
+              "title": "Cameras",
+              "level": 2
+            },
+            {
+              "id": "3d-scenes--lights",
+              "title": "Lights",
+              "level": 2
+            },
+            {
+              "id": "3d-scenes--shapes",
+              "title": "Shapes",
+              "level": 2
+            },
+            {
+              "id": "3d-scenes--drawing-the-world",
+              "title": "Drawing the world",
+              "level": 2
+            },
+            {
+              "id": "3d-scenes--the-3d-classes",
+              "title": "The 3D classes",
+              "level": 2
+            },
+            {
+              "id": "3d-scenes--common-mistakes",
+              "title": "Common mistakes",
+              "level": 2
+            },
+            {
+              "id": "3d-scenes--drawing-without-a-camera",
+              "title": "Drawing without a camera",
+              "level": 3
+            },
+            {
+              "id": "3d-scenes--a-light-kind-that-does-not-exist",
+              "title": "A light kind that does not exist",
+              "level": 3
+            },
+            {
+              "id": "3d-scenes--using-an-entity-after-freeentity",
+              "title": "Using an entity after FreeEntity",
+              "level": 3
+            },
+            {
+              "id": "3d-scenes--a-group-that-holds-itself",
+              "title": "A group that holds itself",
+              "level": 3
+            },
+            {
+              "id": "3d-scenes--summary",
+              "title": "Summary",
+              "level": 2
+            },
+            {
+              "id": "3d-scenes--exercises",
+              "title": "Exercises",
+              "level": 2
+            },
+            {
+              "id": "3d-scenes--solutions",
+              "title": "Solutions",
+              "level": 2
+            },
+            {
+              "id": "3d-scenes--exercise-1",
+              "title": "Exercise 1",
+              "level": 3
+            },
+            {
+              "id": "3d-scenes--exercise-2",
+              "title": "Exercise 2",
+              "level": 3
+            },
+            {
+              "id": "3d-scenes--exercise-3",
+              "title": "Exercise 3",
+              "level": 3
+            },
+            {
+              "id": "3d-scenes--exercise-4",
+              "title": "Exercise 4",
+              "level": 3
+            }
+          ]
+        },
+        {
+          "id": "3d-look",
+          "label": "42",
+          "title": "The look of a 3D world",
+          "summary": "Colour entities, share materials, put textures on them, load models and play their animations, and set up sky, fog, shadows, bloom and particles.",
+          "file": "chapters/3d-look.html",
+          "sections": [
+            {
+              "id": "3d-look--colour-and-surface",
+              "title": "Colour and surface",
+              "level": 2
+            },
+            {
+              "id": "3d-look--textures",
+              "title": "Textures",
+              "level": 2
+            },
+            {
+              "id": "3d-look--models-and-animation",
+              "title": "Models and animation",
+              "level": 2
+            },
+            {
+              "id": "3d-look--sky-sun-and-fog",
+              "title": "Sky, sun and fog",
+              "level": 2
+            },
+            {
+              "id": "3d-look--shadows",
+              "title": "Shadows",
+              "level": 2
+            },
+            {
+              "id": "3d-look--glow-with-bloom",
+              "title": "Glow with bloom",
+              "level": 2
+            },
+            {
+              "id": "3d-look--particles-and-point-clouds",
+              "title": "Particles and point clouds",
+              "level": 2
+            },
+            {
+              "id": "3d-look--common-mistakes",
+              "title": "Common mistakes",
+              "level": 2
+            },
+            {
+              "id": "3d-look--a-model-format-that-wasbas-does-not-read",
+              "title": "A model format that WasBas does not read",
+              "level": 3
+            },
+            {
+              "id": "3d-look--a-model-that-is-not-in-the-project",
+              "title": "A model that is not in the project",
+              "level": 3
+            },
+            {
+              "id": "3d-look--a-number-where-a-boolean-belongs",
+              "title": "A number where a Boolean belongs",
+              "level": 3
+            },
+            {
+              "id": "3d-look--shadows-from-a-light-that-cannot-cast-them",
+              "title": "Shadows from a light that cannot cast them",
+              "level": 3
+            },
+            {
+              "id": "3d-look--a-texture-slot-with-another-spelling",
+              "title": "A texture slot with another spelling",
+              "level": 3
+            },
+            {
+              "id": "3d-look--summary",
+              "title": "Summary",
+              "level": 2
+            },
+            {
+              "id": "3d-look--exercises",
+              "title": "Exercises",
+              "level": 2
+            },
+            {
+              "id": "3d-look--solutions",
+              "title": "Solutions",
+              "level": 2
+            },
+            {
+              "id": "3d-look--exercise-1",
+              "title": "Exercise 1",
+              "level": 3
+            },
+            {
+              "id": "3d-look--exercise-2",
+              "title": "Exercise 2",
+              "level": 3
+            },
+            {
+              "id": "3d-look--exercise-3",
+              "title": "Exercise 3",
+              "level": 3
+            }
+          ]
+        },
+        {
+          "id": "physics",
+          "label": "43",
+          "title": "Physics and picking",
+          "summary": "Give entities bodies that fall, bounce and collide, step the simulation, read the contacts, and find the entity under the mouse.",
+          "file": "chapters/physics.html",
+          "sections": [
+            {
+              "id": "physics--bodies",
+              "title": "Bodies",
+              "level": 2
+            },
+            {
+              "id": "physics--stepping-the-world",
+              "title": "Stepping the world",
+              "level": 2
+            },
+            {
+              "id": "physics--pushing-and-reading-bodies",
+              "title": "Pushing and reading bodies",
+              "level": 2
+            },
+            {
+              "id": "physics--contacts",
+              "title": "Contacts",
+              "level": 2
+            },
+            {
+              "id": "physics--picking",
+              "title": "Picking",
+              "level": 2
+            },
+            {
+              "id": "physics--common-mistakes",
+              "title": "Common mistakes",
+              "level": 2
+            },
+            {
+              "id": "physics--a-body-below-a-parent",
+              "title": "A body below a parent",
+              "level": 3
+            },
+            {
+              "id": "physics--a-dynamic-body-with-the-mesh-shape",
+              "title": "A dynamic body with the mesh shape",
+              "level": 3
+            },
+            {
+              "id": "physics--a-misspelt-kind",
+              "title": "A misspelt kind",
+              "level": 3
+            },
+            {
+              "id": "physics--reading-a-body-that-is-not-there",
+              "title": "Reading a body that is not there",
+              "level": 3
+            },
+            {
+              "id": "physics--summary",
+              "title": "Summary",
+              "level": 2
+            },
+            {
+              "id": "physics--exercises",
+              "title": "Exercises",
+              "level": 2
+            },
+            {
+              "id": "physics--solutions",
+              "title": "Solutions",
+              "level": 2
+            },
+            {
+              "id": "physics--exercise-1",
+              "title": "Exercise 1",
+              "level": 3
+            },
+            {
+              "id": "physics--exercise-2",
+              "title": "Exercise 2",
+              "level": 3
+            },
+            {
+              "id": "physics--exercise-3",
+              "title": "Exercise 3",
+              "level": 3
+            }
+          ]
+        },
+        {
+          "id": "3d-sound",
+          "label": "44",
+          "title": "Sound in a 3D world",
+          "summary": "Play sounds from the place of an entity, let them follow it, choose the listener, and stop looping sounds.",
+          "file": "chapters/3d-sound.html",
+          "sections": [
+            {
+              "id": "3d-sound--sounds-from-a-place",
+              "title": "Sounds from a place",
+              "level": 2
+            },
+            {
+              "id": "3d-sound--how-loud-a-voice-is",
+              "title": "How loud a voice is",
+              "level": 2
+            },
+            {
+              "id": "3d-sound--the-listener",
+              "title": "The listener",
+              "level": 2
+            },
+            {
+              "id": "3d-sound--stopping-voices",
+              "title": "Stopping voices",
+              "level": 2
+            },
+            {
+              "id": "3d-sound--impact-sounds",
+              "title": "Impact sounds",
+              "level": 2
+            },
+            {
+              "id": "3d-sound--common-mistakes",
+              "title": "Common mistakes",
+              "level": 2
+            },
+            {
+              "id": "3d-sound--a-sound-handle-of-0",
+              "title": "A sound handle of 0",
+              "level": 3
+            },
+            {
+              "id": "3d-sound--a-listener-that-was-freed",
+              "title": "A listener that was freed",
+              "level": 3
+            },
+            {
+              "id": "3d-sound--a-loop-that-never-ends",
+              "title": "A loop that never ends",
+              "level": 3
+            },
+            {
+              "id": "3d-sound--summary",
+              "title": "Summary",
+              "level": 2
+            },
+            {
+              "id": "3d-sound--exercises",
+              "title": "Exercises",
+              "level": 2
+            },
+            {
+              "id": "3d-sound--solutions",
+              "title": "Solutions",
+              "level": 2
+            },
+            {
+              "id": "3d-sound--exercise-1",
+              "title": "Exercise 1",
+              "level": 3
+            },
+            {
+              "id": "3d-sound--exercise-2",
+              "title": "Exercise 2",
+              "level": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "reference",
+      "numeral": "VI",
       "title": "Reference A–Z",
       "color": "#5F6B7A",
       "chapters": [

@@ -1274,7 +1274,7 @@ Print x
 A call gives too many or too few arguments. The `{name}` placeholder is the procedure or builtin that is called. The
 `{expected}` placeholder is the number of arguments it takes, such as `1`, `4 to 5` or `2 or more`, and `{got}` is the
 number that the call gives. Optional parameters may be left out, and every required parameter must be given. Named
-arguments count as arguments too. The arguments of a builtin are described in its entry in Part V.
+arguments count as arguments too. The arguments of a builtin are described in its entry in Part VI.
 
 ```basic error=WB2010
 Function Square(n As Integer) As Integer

@@ -15,7 +15,7 @@
       "kind": "section",
       "title": "What WasBas is",
       "text": "WasBas is a dialect of BASIC. A dialect is a version of a language with its own details. BASIC is one of the oldest and most widely taught programming languages. Its statements read close to English, and a beginner can write a useful program on the first day. WasBas has three parts that work togeth…",
-      "words": "together you as list computer carries them out after another takes core from qbasic freebasic it adds modern features such classes lambdas collections exceptions library graphics sound input keyboard mouse gamepads compiler checks your turns into webassembly compact code format web browsers run reports every problem finds before runs aurago agent uses same ide window in which check save programs inside desktop separate runner frame no access session storage or api hands files loads images sounds do not need experience start chapters explain idea small steps each step comes"
+      "words": "together you as list computer carries them out after another takes core from qbasic freebasic it adds modern features such classes lambdas collections exceptions library 2d 3d graphics physics sound input keyboard mouse gamepads compiler checks your turns into webassembly compact code format web browsers run reports every problem finds before runs aurago agent uses same ide window in which check save programs inside desktop separate runner frame no access session storage or api hands files loads images sounds do not need experience start chapters explain idea small steps each step comes"
     },
     {
       "id": "welcome--who-this-handbook-is-for",
@@ -6714,6 +6714,614 @@
       "words": ""
     },
     {
+      "id": "3d-scenes",
+      "chapter": "3d-scenes",
+      "kind": "chapter",
+      "title": "3D scenes",
+      "text": "Build a 3D world from a camera, lights and shapes, move, turn and group its entities, and draw it under the 2D picture.",
+      "words": ""
+    },
+    {
+      "id": "3d-scenes--where-3d-runs",
+      "chapter": "3d-scenes",
+      "kind": "section",
+      "title": "Where 3D runs",
+      "text": "The WasBas IDE runs 3D programs in the browser and draws them with WebGL2, the 3D interface of the browser. Without WebGL2, the first 3D command stops the program with runtime error 73, Advanced feature unavailable. The message then ends with 3D graphics need WebGL2. WasBas can also run a program o…",
+      "words": "outside interpreter which checks every example this handbook node its model mode keep world they handle place turn size parent entity check call draw nothing do not pick load files play animations move particles or simulate physics real loads models picks simulates as does it has no screen speaker so examples chapter print places angles same that only makes sense on is shown"
+    },
+    {
+      "id": "3d-scenes--a-first-scene",
+      "chapter": "3d-scenes",
+      "kind": "section",
+      "title": "A first scene",
+      "text": "A 3D program needs a camera, a light and something to look at. The next program makes all three. It turns the cube a little in every frame: CreateCamera makes the camera, CreateLight the light, and CreateCube a cube of 1 metre on each side. PositionEntity puts the camera 1.5 metres up and 4 metres…",
+      "words": "back lookat towards middle world is turned so that shines down 45 degrees loop turnentity by 60 per second because deltatime length one seconds renderworld draws flip shows"
+    },
+    {
+      "id": "3d-scenes--entities-and-handles",
+      "chapter": "3d-scenes",
+      "kind": "section",
+      "title": "Entities and handles",
+      "text": "Every command that makes an entity returns its handle. A handle is an Integer that names the entity, as CreateImage returns one for an image. The first entity of a run gets handle 1, the next one 2, and so on. Cameras, lights, shapes and all other entities share this counter. A handle is never give…",
+      "words": "given out again in same even after freeentity has freed 0 where takes means none or scene entry says no live wrong kind stops program with runtime error 5 illegal function call holds at most 50 000 more raises 7 made by what it pivot createpivot invisible point mesh createcube createsphere createcylinder createcone createplane createtorus ready shape built createmesh you build from corners triangles model loadmesh file assets folder see 3d look child findchild named part camera createcamera eye world drawn light createlight source emitter points createemitter createpoints particles clouds"
+    },
+    {
+      "id": "3d-scenes--units-axes-and-angles",
+      "chapter": "3d-scenes",
+      "kind": "section",
+      "title": "Units, axes and angles",
+      "text": "Distances are in metres, and angles are in degrees. The X axis points to the right, the Y axis points up, and the Z axis points out of the screen, towards you. A new entity stands at (0, 0, 0) and faces into the screen. Forward is -Z for every entity. Cameras, lights, shapes and models all look alo…",
+      "words": "along their own three js 3d library that wasbas uses turns only its this way rule kind so model whose front file drives backwards when move it turn by 180 once after load describe pitch yaw roll angle about positive raises left seen from above tilts applies first then turned order keeps horizon level camera looks"
+    },
+    {
+      "id": "3d-scenes--moving-and-turning",
+      "chapter": "3d-scenes",
+      "kind": "section",
+      "title": "Moving and turning",
+      "text": "Command What it does PositionEntity puts the entity at (x, y, z) in the space of its parent; with global True, in world space MoveEntity moves along the entity's own axes; MoveEntity e, 0, 0, -1 is one metre forward TranslateEntity moves along the parent's axes, whatever the entity's turn RotateEnt…",
+      "words": "rotateentity sets turnentity adds a about scaleentity size factors was made lookat turns so that faces point pointentity another entityx entityy entityz read place back they give or when their second argument entitypitch entityyaw entityroll angles after as you set them any other are worked out again pitch from 90 to yaw roll 180 entitydistance gives distance between two entities next program pivot prints millimetres rounded clng tiny rounding errors do not show rover left because degrees has turned front lifts straight up an"
+    },
+    {
+      "id": "3d-scenes--groups-of-entities",
+      "chapter": "3d-scenes",
+      "kind": "section",
+      "title": "Groups of entities",
+      "text": "EntityParent puts an entity below another one. The child then moves, turns and scales with its parent. A parent of 0 puts the entity back on the scene. With keepWorld True, the default, the child keeps its place in the world, and its own numbers change. With False, the child keeps its own numbers,…",
+      "words": "so it jumps to same offset from new inside s group stops program runtime error 5 hideentity hides whole showentity shows again freeentity frees every handle becomes invalid"
+    },
+    {
+      "id": "3d-scenes--cameras",
+      "chapter": "3d-scenes",
+      "kind": "section",
+      "title": "Cameras",
+      "text": "fov is the field of view: the angle from the bottom to the top of the picture, in degrees. It is 60 when you leave it out, and it must be from 1 to 179. The width follows from the shape of the screen. A small angle zooms in. CameraFOV changes it later. A camera draws only what lies between near and…",
+      "words": "far metres front they start at 0 1000 camerarange them above cameraortho switches without perspective height number back on values outside these ranges raise runtime error 5 program can make several renderworld cam one alone that was made last still alive"
+    },
+    {
+      "id": "3d-scenes--lights",
+      "chapter": "3d-scenes",
+      "kind": "section",
+      "title": "Lights",
+      "text": "kind is one of five words, in any case. color is white when you leave it out. An intensity of -1, the default, picks the kind's own value: Kind Default intensity The light \"ambient\" 0.4 the same from every side, without shading \"hemisphere\" 1 the colour from above, a ground colour from below \"direc…",
+      "words": "directional 2 5 parallel rays like sunlight along z point 30 to spot 60 cone shines everywhere so only its turn matters starts at comes and get weaker with square distance their candela lightrange cuts them off metres means no limit lightcone sets angle between middle edge up 90 degrees penumbra softens new has lightcolor changes later used by word that not compile error wb2501 write quotes variable checked program runs gives runtime"
+    },
+    {
+      "id": "3d-scenes--shapes",
+      "chapter": "3d-scenes",
+      "kind": "section",
+      "title": "Shapes",
+      "text": "Command The shape CreateCube() a cube of 1 metre on each side CreateSphere([segments]) a ball 1 metre across CreateCylinder([segments]) a cylinder 1 metre across and 1 metre high, along Y CreateCone([segments]) a cone 1 metre across and 1 metre high, tip up CreatePlane([divisions]) a flat square of…",
+      "words": "by in x z plane facing createtorus thickness ring with tube metres thick createpivot no an invisible point is number steps around round from 3 to 128 24 when you leave it out 32 for torus more look smoother splits into grid 256 above 0 below 25 every centred its own use scaleentity other sizes floor 20 scaled createmesh makes empty that build yourself addvertex adds corner returns index starting at addtriangle joins three corners front triangle which run counter clockwise only drawn vertexcolor colours one colour blends built holds 000 2 triangles not raises runtime error 9 so faces camera"
+    },
+    {
+      "id": "3d-scenes--drawing-the-world",
+      "chapter": "3d-scenes",
+      "kind": "section",
+      "title": "Drawing the world",
+      "text": "RenderWorld draws the world over the whole screen. Before it draws, it moves animations, particles and sounds on by one frame. The screen has the size that Screen set, or 640 by 360 pixels. Draw your 2D picture after RenderWorld, because RenderWorld covers everything that was drawn before it in the…",
+      "words": "then call flip without a live camera raises runtime error 5 cameraproject finds pixel of point projectedx projectedy give behind gives 1 use to put label 3d object model 0"
+    },
+    {
+      "id": "3d-scenes--the-3d-classes",
+      "chapter": "3d-scenes",
+      "kind": "section",
+      "title": "The 3D classes",
+      "text": "The prelude wraps the commands in classes. Entity holds a handle and has a member for each transform command. Mesh makes shapes, Camera3D makes cameras, and Light makes lights. All three inherit from Entity. Each member calls its command, so both styles mix freely: the Handle property gives the han…",
+      "words": "new forward 2 is moveentity h 0 face lookat cam render draws this camera"
+    },
+    {
+      "id": "3d-scenes--common-mistakes",
+      "chapter": "3d-scenes",
+      "kind": "section",
+      "title": "Common mistakes",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "3d-scenes--drawing-without-a-camera",
+      "chapter": "3d-scenes",
+      "kind": "section",
+      "title": "Drawing without a camera",
+      "text": "RenderWorld needs a live camera. Without one, the program stops with runtime error 5: Make a camera first. It does not need to be the first entity.",
+      "words": ""
+    },
+    {
+      "id": "3d-scenes--a-light-kind-that-does-not-exist",
+      "chapter": "3d-scenes",
+      "kind": "section",
+      "title": "A light kind that does not exist",
+      "text": "The kind of a light is one of five words. A kind in quotes is checked before the program runs: Use \"point\" for a lamp. Upper and lower case do not matter.",
+      "words": ""
+    },
+    {
+      "id": "3d-scenes--using-an-entity-after-freeentity",
+      "chapter": "3d-scenes",
+      "kind": "section",
+      "title": "Using an entity after FreeEntity",
+      "text": "A freed handle names nothing, and every command with it raises runtime error 5: Set the variable to 0 after FreeEntity, and test it before you use it.",
+      "words": ""
+    },
+    {
+      "id": "3d-scenes--a-group-that-holds-itself",
+      "chapter": "3d-scenes",
+      "kind": "section",
+      "title": "A group that holds itself",
+      "text": "An entity cannot hang below its own child, because the group would hold itself:",
+      "words": ""
+    },
+    {
+      "id": "3d-scenes--summary",
+      "chapter": "3d-scenes",
+      "kind": "section",
+      "title": "Summary",
+      "text": "A 3D world is made of entities. Each one has a handle from 1 upwards, shared by all kinds and never reused in a run. Distances are metres, and angles are degrees. Y points up, and forward is -Z for every entity. A turn is a yaw, then a pitch, then a roll. RotateEntity sets it, and TurnEntity adds t…",
+      "words": "to moveentity follows the s own axes positionentity translateentity use parent entityparent builds groups keepworld true keeps place cameras have field view near far range an orthographic mode lights come five renderworld draws camera draw 2d after call flip browser with webgl2 without raises runtime error 73 interpreter node model keep places turns but pick simulate nothing"
+    },
+    {
+      "id": "3d-scenes--exercises",
+      "chapter": "3d-scenes",
+      "kind": "section",
+      "title": "Exercises",
+      "text": "Place a pivot at (2, 0, 0). Turn it by 180 degrees with TurnEntity, and move it 3 metres forward. Print its place in whole metres. A clock hand: a pivot holds a thin cube at (0, 1, 0). Turn the pivot by a roll of -90 degrees, and print the world place of the cube in whole metres. Make a camera, the…",
+      "words": "then three cubes loop free second sphere handle one these lines compiles does not createlight spot torch which fails why"
+    },
+    {
+      "id": "3d-scenes--solutions",
+      "chapter": "3d-scenes",
+      "kind": "section",
+      "title": "Solutions",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "3d-scenes--exercise-1",
+      "chapter": "3d-scenes",
+      "kind": "section",
+      "title": "Exercise 1",
+      "text": "After the half turn, forward points along +Z:",
+      "words": ""
+    },
+    {
+      "id": "3d-scenes--exercise-2",
+      "chapter": "3d-scenes",
+      "kind": "section",
+      "title": "Exercise 2",
+      "text": "A negative roll turns clockwise, seen from the front, so the hand moves from 12 o'clock to 3 o'clock:",
+      "words": ""
+    },
+    {
+      "id": "3d-scenes--exercise-3",
+      "chapter": "3d-scenes",
+      "kind": "section",
+      "title": "Exercise 3",
+      "text": "The camera is 1 and the cubes are 2, 3 and 4. Freeing cube 3 does not free its number, so the sphere gets 5:",
+      "words": ""
+    },
+    {
+      "id": "3d-scenes--exercise-4",
+      "chapter": "3d-scenes",
+      "kind": "section",
+      "title": "Exercise 4",
+      "text": "\"Spot\" compiles, because the case of a light kind does not matter. \"torch\" is not a light kind, so the checker reports WB2501:",
+      "words": ""
+    },
+    {
+      "id": "3d-look",
+      "chapter": "3d-look",
+      "kind": "chapter",
+      "title": "The look of a 3D world",
+      "text": "Colour entities, share materials, put textures on them, load models and play their animations, and set up sky, fog, shadows, bloom and particles.",
+      "words": ""
+    },
+    {
+      "id": "3d-look--colour-and-surface",
+      "chapter": "3d-look",
+      "kind": "section",
+      "title": "Colour and surface",
+      "text": "Each shape has a material that tells how its surface looks. A new shape is white, with a metalness of 0 and a roughness of 0.5. metalness is 0 for wood, stone or plastic and 1 for metal. roughness is 0 for a mirror-smooth surface and 1 for a matt one. Both must be from 0 to 1. EntityEmissive makes…",
+      "words": "glow by itself without any light intensity when you leave it out not negative entityalpha see through solid invisible entitywireframe draws only the edges entityflat shows face as flat their on true false command changes entity every below model all parts at once copyentity copy an scene place turn size source get no handles shares materials until first change either side so painting does repaint plays same animations there known limit skeleton skinned keeps skin bones bends where load file second time instead cameras lights emitters point clouds cannot copied raises runtime error them class set values applies"
+    },
+    {
+      "id": "3d-look--textures",
+      "chapter": "3d-look",
+      "kind": "section",
+      "title": "Textures",
+      "text": "A texture is a picture on the faces of a shape. LoadTexture loads a picture file from the assets folder, as LoadImage does. CreateTexture copies the pixels of an image that the program made, for example with CreateImage and SetPixel. Later changes to the image do not change the texture. Textures ha…",
+      "words": "have their own handles counted 1 apart entities run holds at most 024 live row 0 top transparent pixel leaves hole in surface texturerepeat repeats u times across v down face both must be above entitytexture puts into one slot material what sets color colour this default emissive parts glow normal small bumps catch light map roughness rough smooth bump height empties name quotes checked before runs wrong wb2501 freetexture frees takes it off every"
+    },
+    {
+      "id": "3d-look--models-and-animation",
+      "chapter": "3d-look",
+      "kind": "section",
+      "title": "Models and animation",
+      "text": "LoadMesh loads a model file from the assets folder and returns the handle of the whole model. The program waits while the file loads. It reads four formats: .glb, and .gltf when the file holds all its data inside it; .obj, without its .mtl material file; .stl, binary or text. Files compressed with…",
+      "words": "meshopt work that needs draco ktx2 compression refers to other raises runtime error 73 message names reason for example extension khr_draco_mesh_compression is not supported path in quotes another compile wb6006 bad 52 missing does decode 53 findchild named part such as wheel upper lower case do match exactly finds name spaces dots also found form three js stores become _ characters are left out never 0 no has an empty child you can still move same gives again bring clips animations animationcount their number animate plays clip 1 so on loop one at time speed leave 2 twice fast playing only changes stops past last nothing each renderworld ship turned by 180 degrees because front along z"
+    },
+    {
+      "id": "3d-look--sky-sun-and-fog",
+      "chapter": "3d-look",
+      "kind": "section",
+      "title": "Sky, sun and fog",
+      "text": "Without a sky, the background has the colour of WorldClearColor, which starts black. WorldSky paints a smooth sky from a top colour through a horizon colour to a ground colour. WorldSun draws a real sky with clouds and a sun. elevation is the height of the sun above the horizon in degrees. azimuth…",
+      "words": "its direction clockwise north z towards east x turbidity makes air hazier 1 20 2 when you leave it out replace each other also lights world metal surfaces mirror pick up worldenvironment scales that light at worldexposure whole picture brighter or darker does not on own pair directional shines s place scaled brightness wasbas so intensity 3 warm white works well turn pitch yaw 180 keep exposure intensities 5 4 work hides far things worldfog near metres everything 0 switches off worldfogdensity thickens steadily distance density use as clear too fade into"
+    },
+    {
+      "id": "3d-look--shadows",
+      "chapter": "3d-look",
+      "kind": "section",
+      "title": "Shadows",
+      "text": "Shadows need three things: WorldShadows True, a light with LightShadow light, True, and shapes that cast and receive them. New shapes do both. EntityShadow changes that, and receive is True when you leave it out. These arguments are Booleans, so write True and False. size is the sharpness of the sh…",
+      "words": "power two from 256 to 4096 1024 range in metres 20 directional s cover box around each side 4 forward back along its rays put such near middle scene point or spot casts up ambient hemisphere lights no raises runtime error 5 for"
+    },
+    {
+      "id": "3d-look--glow-with-bloom",
+      "chapter": "3d-look",
+      "kind": "section",
+      "title": "Glow with bloom",
+      "text": "Bloom makes very bright parts glow into their surroundings. Only the brightness above threshold glows, and each pixel adds at most 8 to the glow. So a sun disc or a gleam on metal gives a glow of limited size. strength scales the glow: 0 switches bloom off, and 0.3 to 0.6 suits most scenes. radius,…",
+      "words": "from 1 spreads it wider depends sky under worldsun use 5 away stays below glare around worldsky in night scene 85 an emissive surface when its intensity times colour is about white needs 2 more blue rgb 80 180 255 has 42 particles are never brighter than sparks over dark background where many them overlap for sense scale test 10 degrees overhead had 35 370 sphere 54"
+    },
+    {
+      "id": "3d-look--particles-and-point-clouds",
+      "chapter": "3d-look",
+      "kind": "section",
+      "title": "Particles and point clouds",
+      "text": "An emitter sends out particles, small glowing dots for sparks, smoke or magic. max is the number that can live at once, from 1 to 20,000. EmitterRate makes perSecond new particles each second, and each lives life seconds. A rate of 0 makes particles only on EmitBurst. EmitterMotion sends them along…",
+      "words": "s y axis speed metres per inside cone spread degrees straight line 180 every direction gx gy gz pull like gravity in squared emitterlook blends colour size start end sizes are add their light what lies behind they fade move own so moving leaves trail with texture particle shows picture instead soft dot no until you set call cloud fixed such as stars createpoints empty screen pixels any distance addpoint adds place space holds up 200"
+    },
+    {
+      "id": "3d-look--common-mistakes",
+      "chapter": "3d-look",
+      "kind": "section",
+      "title": "Common mistakes",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "3d-look--a-model-format-that-wasbas-does-not-read",
+      "chapter": "3d-look",
+      "kind": "section",
+      "title": "A model format that WasBas does not read",
+      "text": "A path in quotes is checked before the program runs. An .fbx file is not one of the four formats: Export the model as .glb from your 3D editor.",
+      "words": ""
+    },
+    {
+      "id": "3d-look--a-model-that-is-not-in-the-project",
+      "chapter": "3d-look",
+      "kind": "section",
+      "title": "A model that is not in the project",
+      "text": "When the file is missing, LoadMesh raises runtime error 53:",
+      "words": ""
+    },
+    {
+      "id": "3d-look--a-number-where-a-boolean-belongs",
+      "chapter": "3d-look",
+      "kind": "section",
+      "title": "A number where a Boolean belongs",
+      "text": "WorldShadows, LightShadow, EntityShadow, EntityWireframe and EntityFlat take True or False. A number does not compile:",
+      "words": ""
+    },
+    {
+      "id": "3d-look--shadows-from-a-light-that-cannot-cast-them",
+      "chapter": "3d-look",
+      "kind": "section",
+      "title": "Shadows from a light that cannot cast them",
+      "text": "Ambient and hemisphere lights have no direction, so they cast no shadows:",
+      "words": ""
+    },
+    {
+      "id": "3d-look--a-texture-slot-with-another-spelling",
+      "chapter": "3d-look",
+      "kind": "section",
+      "title": "A texture slot with another spelling",
+      "text": "The slot names are fixed. A slot in quotes is checked before the program runs:",
+      "words": ""
+    },
+    {
+      "id": "3d-look--summary",
+      "chapter": "3d-look",
+      "kind": "section",
+      "title": "Summary",
+      "text": "EntityColor, EntityPBR, EntityEmissive, EntityAlpha, EntityWireframe and EntityFlat change an entity and every shape below it. The Material class applies a set of values at once. A CopyEntity copy shares materials with its source until the first change on either side. Textures have their own handle…",
+      "words": "handles entitytexture puts one into color emissive normal roughness or bump slot loadmesh reads glb gltf obj stl findchild finds part never returns 0 animate plays clip worldsun needs directional light about 3 turned by pitch elevation yaw 180 azimuth exposure 1 shadows need worldshadows true lightshadow shapes that cast them bloom threshold 5 under 85 to otherwise strength 6 emitters send out particles add point clouds show fixed dots size in pixels"
+    },
+    {
+      "id": "3d-look--exercises",
+      "chapter": "3d-look",
+      "kind": "section",
+      "title": "Exercises",
+      "text": "Make three metal spheres side by side in a loop, with the roughness 0, 0.5 and 1. Print each handle with its roughness. Set up a night: a dark blue clear colour, fog of the same colour from 5 to 40 metres, and a warm point light of 40 candela that reaches 15 metres, 2.5 metres up. Print night ready…",
+      "words": "what does worldfog 10 do"
+    },
+    {
+      "id": "3d-look--solutions",
+      "chapter": "3d-look",
+      "kind": "section",
+      "title": "Solutions",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "3d-look--exercise-1",
+      "chapter": "3d-look",
+      "kind": "section",
+      "title": "Exercise 1",
+      "text": "The roughness is half the loop counter:",
+      "words": ""
+    },
+    {
+      "id": "3d-look--exercise-2",
+      "chapter": "3d-look",
+      "kind": "section",
+      "title": "Exercise 2",
+      "text": "The clear colour and the fog colour are the same, so far things fade into the night:",
+      "words": ""
+    },
+    {
+      "id": "3d-look--exercise-3",
+      "chapter": "3d-look",
+      "kind": "section",
+      "title": "Exercise 3",
+      "text": "The fog would end before it starts, because far is above 0 but not above near. WorldFog raises runtime error 5:",
+      "words": ""
+    },
+    {
+      "id": "physics",
+      "chapter": "physics",
+      "kind": "chapter",
+      "title": "Physics and picking",
+      "text": "Give entities bodies that fall, bounce and collide, step the simulation, read the contacts, and find the entity under the mouse.",
+      "words": ""
+    },
+    {
+      "id": "physics--bodies",
+      "chapter": "physics",
+      "kind": "section",
+      "title": "Bodies",
+      "text": "AddBody gives an entity a body. mass is in kilograms and is 1 when you leave it out. There are three kinds: Kind How it moves \"dynamic\" by gravity, pushes and contacts; the engine moves its entity \"static\" never by itself; for floors and walls \"kinematic\" where your program puts its entity; it push…",
+      "words": "of way needs simple collider shape each makes from s meshes at that moment scaled size box around sphere ball whose radius largest half side capsule pill along y larger x z cylinder with same cone hull tightest all corners without dents mesh exact triangles only later scaleentity does not change plane has no height so becomes slab centimetre thick rules most one on scene below parent can have put visible parts car pivots cameras lights emitters point clouds cannot must be above 0 or quotes checked before runs wrong word wb2501 every other mistake model any raises runtime error 5 bodymaterial sets friction which starts bounce bounces back to bodydamping slows moving turning down like air both start none these may negative 9 81 metres per second squared physicsgravity changes removebody takes away stays"
+    },
+    {
+      "id": "physics--stepping-the-world",
+      "chapter": "physics",
+      "kind": "section",
+      "title": "Stepping the world",
+      "text": "PhysicsStep moves the world on by dt seconds. Leave dt out to use DeltaTime, the length of the last frame. The engine always works in fixed steps of 1/60 second. It runs as many steps as dt holds, at most 5 per call, and keeps the rest for the next call. A rest of more than one step after 5 steps i…",
+      "words": "is dropped so long pause does not make race each dynamic body s place turn are copied its entity once before renderworld transform commands chapter 3d scenes still work an with or static they move new wake kinematic follows during pushes what way"
+    },
+    {
+      "id": "physics--pushing-and-reading-bodies",
+      "chapter": "physics",
+      "kind": "section",
+      "title": "Pushing and reading bodies",
+      "text": "ApplyImpulse gives a dynamic body a push at its middle, in newton seconds along the world axes. A push of 1 changes the speed of a 1 kilogram body by 1 metre per second. SetVelocity sets the speed directly, in metres per second. Both wake the body, and both work only on dynamic bodies. VelocityX, V…",
+      "words": "velocityy velocityz read that has not moved for while falls asleep costs no time until something touches it bodysleeping tells whether sleeps static always each these commands raises runtime error 5 an entity without class same as members velocity vx vy vz sleeping"
+    },
+    {
+      "id": "physics--contacts",
+      "chapter": "physics",
+      "kind": "section",
+      "title": "Contacts",
+      "text": "After each PhysicsStep, the engine lists the contacts that started during that call: pairs of bodies that began to touch. CollisionCount gives their number, at most 64. Index 0 is the first. CollisionA and CollisionB give the two entities, and CollisionSpeed gives how fast they met: the difference…",
+      "words": "speeds just before step in metres per second a static or sleeping body counts as still use speed for volume an impact sound chapter 3d shows outside list raises runtime error 9 write loop i 1 with no runs zero times"
+    },
+    {
+      "id": "physics--picking",
+      "chapter": "physics",
+      "kind": "section",
+      "title": "Picking",
+      "text": "CameraPick looks from the camera through the screen pixel (x, y) and returns the nearest entity it sees there, or 0. It sees the same picture that RenderWorld draws from that camera. Only visible shapes can be picked. Emitters and point clouds never can. When the shape is a part without its own han…",
+      "words": "handle such as of model result above has pickedentity repeats pickedx pickedy pickedz give was hit in world space entitypickable false makes an parts unpickable down to next below picks program prints at z here ide cube 2 near 4 5"
+    },
+    {
+      "id": "physics--common-mistakes",
+      "chapter": "physics",
+      "kind": "section",
+      "title": "Common mistakes",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "physics--a-body-below-a-parent",
+      "chapter": "physics",
+      "kind": "section",
+      "title": "A body below a parent",
+      "text": "Only an entity on the scene can have a body: Give the car the body, or give the wheel a body and no parent.",
+      "words": ""
+    },
+    {
+      "id": "physics--a-dynamic-body-with-the-mesh-shape",
+      "chapter": "physics",
+      "kind": "section",
+      "title": "A dynamic body with the mesh shape",
+      "text": "Exact triangles cannot move freely. Use \"hull\" for a dynamic body with a complex shape:",
+      "words": ""
+    },
+    {
+      "id": "physics--a-misspelt-kind",
+      "chapter": "physics",
+      "kind": "section",
+      "title": "A misspelt kind",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "physics--reading-a-body-that-is-not-there",
+      "chapter": "physics",
+      "kind": "section",
+      "title": "Reading a body that is not there",
+      "text": "VelocityY and the other body commands need a body:",
+      "words": ""
+    },
+    {
+      "id": "physics--summary",
+      "chapter": "physics",
+      "kind": "section",
+      "title": "Summary",
+      "text": "AddBody entity, kind, shape [, mass] gives an entity on the scene a dynamic, static or kinematic body. The collider comes from the entity's meshes and size at that moment. PhysicsStep runs fixed steps of 1/60 second, at most 5 per call, and copies the dynamic bodies to their entities. ApplyImpulse…",
+      "words": "setvelocity move velocityx y z bodysleeping read them collisioncount collisiona collisionb collisionspeed list contacts started in last step camerapick returns under screen pixel 0 pickedx give point was hit physics picking run browser node real mode interpreter model only check calls"
+    },
+    {
+      "id": "physics--exercises",
+      "chapter": "physics",
+      "kind": "section",
+      "title": "Exercises",
+      "text": "Make a static floor and five dynamic balls in a row. Give ball i (1 to 5) a bounce of i / 5, and print each handle with its bounce. Make a paddle: a flat box with a kinematic body. Move it 2 metres to the right with PositionEntity, and print its x. Why does Print CollisionSpeed(0) stop a program th…",
+      "words": "that has not stepped yet"
+    },
+    {
+      "id": "physics--solutions",
+      "chapter": "physics",
+      "kind": "section",
+      "title": "Solutions",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "physics--exercise-1",
+      "chapter": "physics",
+      "kind": "section",
+      "title": "Exercise 1",
+      "text": "The floor is handle 1, so the balls are 2 to 6:",
+      "words": ""
+    },
+    {
+      "id": "physics--exercise-2",
+      "chapter": "physics",
+      "kind": "section",
+      "title": "Exercise 2",
+      "text": "A kinematic body goes where its entity goes:",
+      "words": ""
+    },
+    {
+      "id": "physics--exercise-3",
+      "chapter": "physics",
+      "kind": "section",
+      "title": "Exercise 3",
+      "text": "The contact list is empty, so index 0 is outside it, and the program stops with runtime error 9:",
+      "words": ""
+    },
+    {
+      "id": "3d-sound",
+      "chapter": "3d-sound",
+      "kind": "chapter",
+      "title": "Sound in a 3D world",
+      "text": "Play sounds from the place of an entity, let them follow it, choose the listener, and stop looping sounds.",
+      "words": ""
+    },
+    {
+      "id": "3d-sound--sounds-from-a-place",
+      "chapter": "3d-sound",
+      "kind": "section",
+      "title": "Sounds from a place",
+      "text": "EmitSound plays a sound that LoadSound has loaded, as a positional voice at the entity. The voice starts at the entity's place in the world and moves with it in each RenderWorld. volume goes from 0 to 4 and pitch from 0.25 to 4, as for PlaySound, and both are 1 when you leave them out. looped is Tr…",
+      "words": "true repeats until stopped such an engine false handle names no or not alive raises runtime error 5 voices count towards 32 can play once together of class member emit same call car horn"
+    },
+    {
+      "id": "3d-sound--how-loud-a-voice-is",
+      "chapter": "3d-sound",
+      "kind": "section",
+      "title": "How loud a voice is",
+      "text": "A voice plays at its full volume up to 3 metres from the listener. Beyond that, the volume is 3 divided by the distance in metres, so it halves each time the distance doubles. From 200 metres on it stays at 1.5 % of the full volume. The listener also hears from which side the sound comes, and wheth…",
+      "words": "whether front or behind next program computes for few distances"
+    },
+    {
+      "id": "3d-sound--the-listener",
+      "chapter": "3d-sound",
+      "kind": "section",
+      "title": "The listener",
+      "text": "The listener hears from the place of an entity, facing its -Z, with its +Y up. Each RenderWorld moves the listener there. At first, the listener is the camera of the last RenderWorld. SoundListener chooses another entity, for example the player in a game where the camera follows from behind. SoundL…",
+      "words": "0 goes back to handle that not alive raises runtime error 5 camera3d class has listen same call"
+    },
+    {
+      "id": "3d-sound--stopping-voices",
+      "chapter": "3d-sound",
+      "kind": "section",
+      "title": "Stopping voices",
+      "text": "StopSound and FreeSound stop every voice of a sound, positional voices included. FreeEntity and ClearWorld stop the looping voices of the freed entities. Their short sounds play to the end at the last place of the entity. When the program ends normally, every looping voice stops. Short sounds play…",
+      "words": ""
+    },
+    {
+      "id": "3d-sound--impact-sounds",
+      "chapter": "3d-sound",
+      "kind": "section",
+      "title": "Impact sounds",
+      "text": "The contacts of chapter physics make good impact sounds. Play one at the first entity of each contact, louder for a faster impact: A volume above 4 is played at 4, so a very hard impact needs no extra check.",
+      "words": ""
+    },
+    {
+      "id": "3d-sound--common-mistakes",
+      "chapter": "3d-sound",
+      "kind": "section",
+      "title": "Common mistakes",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "3d-sound--a-sound-handle-of-0",
+      "chapter": "3d-sound",
+      "kind": "section",
+      "title": "A sound handle of 0",
+      "text": "0 never names a sound. Keep the handle that LoadSound returns:",
+      "words": ""
+    },
+    {
+      "id": "3d-sound--a-listener-that-was-freed",
+      "chapter": "3d-sound",
+      "kind": "section",
+      "title": "A listener that was freed",
+      "text": "Call SoundListener 0 before you free the listener, or choose another entity.",
+      "words": ""
+    },
+    {
+      "id": "3d-sound--a-loop-that-never-ends",
+      "chapter": "3d-sound",
+      "kind": "section",
+      "title": "A loop that never ends",
+      "text": "A looping voice plays until something stops it. When the car leaves the game, free it or stop its sound. Otherwise the hum stays where the car was last seen.",
+      "words": ""
+    },
+    {
+      "id": "3d-sound--summary",
+      "chapter": "3d-sound",
+      "kind": "section",
+      "title": "Summary",
+      "text": "EmitSound sound, entity [, volume] [, pitch] [, looped] plays a sound at an entity, and the sound follows it. Full volume up to 3 metres, then 3 divided by the distance, down to 1.5 % at 200 metres. The listener is the camera of the last RenderWorld, or the entity of SoundListener. SoundListener 0…",
+      "words": "goes back stopsound freesound stop positional voices too freeentity clearworld looping ones so does normal end program only browser node runtimes interpreter check calls"
+    },
+    {
+      "id": "3d-sound--exercises",
+      "chapter": "3d-sound",
+      "kind": "section",
+      "title": "Exercises",
+      "text": "How loud is a voice 4.5 metres from the listener, in whole percent? Compute it with a program. Make four pivots 5 metres from the camera: in front, right, behind and left. Play a tick at each, one after another, half a second apart.",
+      "words": ""
+    },
+    {
+      "id": "3d-sound--solutions",
+      "chapter": "3d-sound",
+      "kind": "section",
+      "title": "Solutions",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "3d-sound--exercise-1",
+      "chapter": "3d-sound",
+      "kind": "section",
+      "title": "Exercise 1",
+      "text": "Beyond 3 metres, the volume is 3 divided by the distance:",
+      "words": ""
+    },
+    {
+      "id": "3d-sound--exercise-2",
+      "chapter": "3d-sound",
+      "kind": "section",
+      "title": "Exercise 2",
+      "text": "The camera stands at (0, 0, 0) and faces -Z, so the ticks come from the front, the right, behind and the left:",
+      "words": ""
+    },
+    {
       "id": "reference-a",
       "chapter": "reference-a",
       "kind": "chapter",
@@ -9583,7 +10191,7 @@
       "kind": "wb",
       "title": "WB2010",
       "text": "A call gives too many or too few arguments. The {name} placeholder is the procedure or builtin that is called. The {expected} placeholder is the number of arguments it takes, such as 1, 4 to 5 or 2 or more, and {got} is the number that the call gives. Optional parameters may be left out, and every…",
-      "words": "required parameter must given named count are described in its entry part v give function one argument"
+      "words": "required parameter must given named count are described in its entry part vi give function one argument"
     },
     {
       "id": "wb-2011",

@@ -1,0 +1,347 @@
+<article class="wbm-chapter" data-chapter="physics" data-part="3d">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Chapter 43</p><h1 id="physics">Physics and picking</h1><p class="wbm-chapter-summary">Give entities bodies that fall, bounce and collide, step the simulation, read the contacts, and find the entity under the mouse.</p></header>
+<p>In a game, things fall, bounce off each other and come to rest. WasBas has a physics engine, Rapier, that does this for
+you. You give an entity a <em>body</em>, and each <code>PhysicsStep</code> moves the bodies by the laws of motion. The engine places the
+entities, and your program reads what happened. This chapter also shows <em>picking</em>: finding the entity under a point of
+the screen, such as the mouse.</p>
+<aside class="wbm-callout wbm-callout-note">
+<p class="wbm-callout-title">Note</p>
+<p>Physics and picking run in the browser and in the Node runtime's real mode. The interpreter, which checks the
+examples of this handbook, and the Node model mode only keep track of the bodies and check every call. <code>SetVelocity</code>
+stores a velocity, and <code>VelocityX</code>, <code>VelocityY</code> and <code>VelocityZ</code> read it back. <code>PhysicsStep</code> and <code>ApplyImpulse</code> do
+nothing, <code>BodySleeping</code> is <code>False</code>, <code>CollisionCount</code> is 0, and <code>CameraPick</code> gives 0. The examples here print only
+values that are the same everywhere.</p>
+</aside>
+<h2 id="physics--bodies">Bodies</h2>
+<pre class="wbm-syntax">AddBody <var>entity</var>, <var>kind</var>, <var>shape</var> <span class="wbm-opt">[, <var>mass</var>]</span>
+RemoveBody <var>entity</var>
+BodyMaterial <var>entity</var>, <var>friction</var>, <var>bounce</var>
+BodyDamping <var>entity</var>, <var>linear</var>, <var>angular</var>
+PhysicsGravity <var>x</var>, <var>y</var>, <var>z</var></pre>
+<p><code>AddBody</code> gives an entity a body. <em>mass</em> is in kilograms and is 1 when you leave it out. There are three kinds:</p>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Kind</th>
+<th>How it moves</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&quot;dynamic&quot;</code></td>
+<td>by gravity, pushes and contacts; the engine moves its entity</td>
+</tr>
+<tr>
+<td><code>&quot;static&quot;</code></td>
+<td>never by itself; for floors and walls</td>
+</tr>
+<tr>
+<td><code>&quot;kinematic&quot;</code></td>
+<td>where your program puts its entity; it pushes dynamic bodies out of its way</td>
+</tr>
+</tbody>
+</table></div>
+<p>The engine needs a simple <em>collider</em> shape for each body. <code>AddBody</code> makes it from the shape of the entity's meshes at
+that moment, scaled by the entity's size:</p>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Shape</th>
+<th>The collider</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&quot;box&quot;</code></td>
+<td>the box around the meshes</td>
+</tr>
+<tr>
+<td><code>&quot;sphere&quot;</code></td>
+<td>a ball whose radius is the largest half side of that box</td>
+</tr>
+<tr>
+<td><code>&quot;capsule&quot;</code></td>
+<td>a pill along Y; its radius is the larger half side in X and Z</td>
+</tr>
+<tr>
+<td><code>&quot;cylinder&quot;</code></td>
+<td>a cylinder along Y, with the same radius</td>
+</tr>
+<tr>
+<td><code>&quot;cone&quot;</code></td>
+<td>a cone along Y, with the same radius</td>
+</tr>
+<tr>
+<td><code>&quot;hull&quot;</code></td>
+<td>the tightest shape around all corners without dents</td>
+</tr>
+<tr>
+<td><code>&quot;mesh&quot;</code></td>
+<td>the exact triangles; for static and kinematic bodies only</td>
+</tr>
+</tbody>
+</table></div>
+<p>A later <code>ScaleEntity</code> does not change the collider. A plane has no height, so its box becomes a slab 1 centimetre thick.</p>
+<p>The rules of <code>AddBody</code>:</p>
+<ul>
+<li>An entity has at most one body, and only an entity on the scene, not below a parent, can have one. Put the visible
+parts of a car below the entity that has the body.</li>
+<li>Pivots, cameras, lights, emitters and point clouds have no shape and cannot have a body.</li>
+<li><em>mass</em> must be above 0. A dynamic body cannot have the shape <code>&quot;mesh&quot;</code>.</li>
+<li>A kind or shape in quotes is checked before the program runs, and a wrong word is WB2501. Every other mistake,
+and a model without any triangles, raises runtime error 5.</li>
+</ul>
+<p><code>BodyMaterial</code> sets <em>friction</em>, which starts at 0.5, and <em>bounce</em>, which starts at 0. 0 does not bounce, and 1 bounces
+back to the same height. <code>BodyDamping</code> slows the moving and the turning down, like air. Both start at 0. None of these
+may be negative. Gravity starts at (0, -9.81, 0) metres per second squared, and <code>PhysicsGravity</code> changes it.
+<code>RemoveBody</code> takes the body away, and the entity stays.</p>
+<figure class="wbm-example" data-example="physics-1" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A ball above a floor</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The floor is static; the ball is dynamic and starts moving to the right</span>
+<span class="hl-kw">Dim</span> floor <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCube</span>()
+<span class="hl-fn">ScaleEntity</span> floor, <span class="hl-num">10</span>, <span class="hl-num">0.2</span>, <span class="hl-num">10</span>
+<span class="hl-fn">AddBody</span> floor, <span class="hl-str">&quot;static&quot;</span>, <span class="hl-str">&quot;box&quot;</span>
+<span class="hl-kw">Dim</span> ball <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateSphere</span>()
+<span class="hl-fn">PositionEntity</span> ball, <span class="hl-num">0</span>, <span class="hl-num">3</span>, <span class="hl-num">0</span>
+<span class="hl-fn">AddBody</span> ball, <span class="hl-str">&quot;dynamic&quot;</span>, <span class="hl-str">&quot;sphere&quot;</span>, <span class="hl-num">0.5</span>
+<span class="hl-fn">BodyMaterial</span> ball, <span class="hl-num">0.4</span>, <span class="hl-num">0.6</span>
+<span class="hl-fn">SetVelocity</span> ball, <span class="hl-num">1</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;velocity x &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">VelocityX</span>(ball)
+<span class="hl-kw">If</span> <span class="hl-fn">BodySleeping</span>(ball) <span class="hl-kw">Then</span> <span class="hl-kw">Print</span> <span class="hl-str">&quot;asleep&quot;</span> <span class="hl-kw">Else</span> <span class="hl-kw">Print</span> <span class="hl-str">&quot;awake&quot;</span></code></pre>
+<pre class="wbm-output">velocity x 1
+awake</pre>
+</figure>
+<h2 id="physics--stepping-the-world">Stepping the world</h2>
+<pre class="wbm-syntax">PhysicsStep <span class="wbm-opt">[<var>dt</var>]</span></pre>
+<p><code>PhysicsStep</code> moves the world on by <em>dt</em> seconds. Leave <em>dt</em> out to use <a class="wbm-xref" href="#ref-deltatime" data-anchor="ref-deltatime">DeltaTime</a>, the length of the last frame.
+The engine always works in fixed steps of 1/60 second. It runs as many steps as <em>dt</em> holds, at most 5 per call, and
+keeps the rest for the next call. A rest of more than one step after 5 steps is dropped, so a long pause does not make
+the world race. After the steps, each dynamic body's place and turn are copied to its entity.</p>
+<p>Call <code>PhysicsStep</code> once per frame, before <code>RenderWorld</code>:</p>
+<figure class="wbm-example" data-example="physics-2" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A drop of ten boxes</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Ten turned boxes fall onto a floor and come to rest</span>
+<span class="hl-kw">Dim</span> cam <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCamera</span>()
+<span class="hl-fn">PositionEntity</span> cam, <span class="hl-num">0</span>, <span class="hl-num">4</span>, <span class="hl-num">10</span>
+<span class="hl-fn">LookAt</span> cam, <span class="hl-num">0</span>, <span class="hl-num">1</span>, <span class="hl-num">0</span>
+<span class="hl-kw">Dim</span> sun <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateLight</span>(<span class="hl-str">&quot;directional&quot;</span>)
+<span class="hl-fn">RotateEntity</span> sun, <span class="hl-op">-</span><span class="hl-num">50</span>, <span class="hl-num">30</span>, <span class="hl-num">0</span>
+<span class="hl-kw">Dim</span> floor <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreatePlane</span>()
+<span class="hl-fn">ScaleEntity</span> floor, <span class="hl-num">20</span>, <span class="hl-num">1</span>, <span class="hl-num">20</span>
+<span class="hl-fn">AddBody</span> floor, <span class="hl-str">&quot;static&quot;</span>, <span class="hl-str">&quot;box&quot;</span>
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> box <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">10</span>
+    box <span class="hl-op">=</span> <span class="hl-fn">CreateCube</span>()
+    <span class="hl-fn">PositionEntity</span> box, (i <span class="hl-kw">Mod</span> <span class="hl-num">3</span>) <span class="hl-op">*</span> <span class="hl-num">0.4</span> <span class="hl-op">-</span> <span class="hl-num">0.4</span>, <span class="hl-num">1</span> <span class="hl-op">+</span> i <span class="hl-op">*</span> <span class="hl-num">1.2</span>, <span class="hl-num">0</span>
+    <span class="hl-fn">TurnEntity</span> box, <span class="hl-num">10</span> <span class="hl-op">*</span> i, <span class="hl-num">20</span> <span class="hl-op">*</span> i, <span class="hl-num">0</span>
+    <span class="hl-fn">AddBody</span> box, <span class="hl-str">&quot;dynamic&quot;</span>, <span class="hl-str">&quot;box&quot;</span>, <span class="hl-num">2</span>
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Do</span>
+    <span class="hl-fn">PhysicsStep</span>
+    <span class="hl-fn">RenderWorld</span>
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Loop</span></code></pre>
+</figure>
+<p>The transform commands of chapter <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a> still work on an entity with a body. On a dynamic or static body, they
+move the body to the new place at once and wake it. A kinematic body follows its entity during the next step, so it
+pushes what is in its way.</p>
+<h2 id="physics--pushing-and-reading-bodies">Pushing and reading bodies</h2>
+<pre class="wbm-syntax">ApplyImpulse <var>entity</var>, <var>x</var>, <var>y</var>, <var>z</var>
+SetVelocity <var>entity</var>, <var>x</var>, <var>y</var>, <var>z</var>
+<var>v</var> = VelocityX(<var>entity</var>)
+<var>asleep</var> = BodySleeping(<var>entity</var>)</pre>
+<p><code>ApplyImpulse</code> gives a dynamic body a push at its middle, in newton seconds along the world axes. A push of 1 changes
+the speed of a 1 kilogram body by 1 metre per second. <code>SetVelocity</code> sets the speed directly, in metres per second.
+Both wake the body, and both work only on dynamic bodies. VelocityX, VelocityY and VelocityZ read the
+speed. A body that has not moved for a while falls asleep and costs no time until something touches it.
+<code>BodySleeping</code> tells whether it sleeps. A static body always sleeps. Each of these commands raises runtime error 5 for
+an entity without a body.</p>
+<p>The Entity class has the same commands as members: <code>Body</code>, <code>Push</code>, <code>Velocity</code>, <code>VX</code>, <code>VY</code>, <code>VZ</code> and <code>Sleeping</code>:</p>
+<figure class="wbm-example" data-example="physics-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Bodies with the Entity class</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Body is AddBody, Velocity is SetVelocity, VY is VelocityY, Push is ApplyImpulse</span>
+<span class="hl-kw">Dim</span> crate <span class="hl-kw">As</span> Mesh <span class="hl-op">=</span> Mesh.Cube()
+crate.Position(<span class="hl-num">0</span>, <span class="hl-num">2</span>, <span class="hl-num">0</span>)
+crate.Body(<span class="hl-str">&quot;dynamic&quot;</span>, <span class="hl-str">&quot;box&quot;</span>, <span class="hl-num">3</span>)
+crate.Velocity(<span class="hl-num">0</span>, <span class="hl-num">4.5</span>, <span class="hl-num">0</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;vy &quot;</span> <span class="hl-op">&amp;</span> crate.VY
+<span class="hl-kw">If</span> crate.Sleeping <span class="hl-kw">Then</span> <span class="hl-kw">Print</span> <span class="hl-str">&quot;asleep&quot;</span> <span class="hl-kw">Else</span> <span class="hl-kw">Print</span> <span class="hl-str">&quot;awake&quot;</span>
+crate.Push(<span class="hl-num">0</span>, <span class="hl-num">1</span>, <span class="hl-num">0</span>)</code></pre>
+<pre class="wbm-output">vy 4.5
+awake</pre>
+</figure>
+<h2 id="physics--contacts">Contacts</h2>
+<pre class="wbm-syntax"><var>n</var> = CollisionCount()
+<var>a</var> = CollisionA(<var>index</var>)
+<var>b</var> = CollisionB(<var>index</var>)
+<var>speed</var> = CollisionSpeed(<var>index</var>)</pre>
+<p>After each <code>PhysicsStep</code>, the engine lists the <em>contacts</em> that started during that call: pairs of bodies that began to
+touch. <code>CollisionCount</code> gives their number, at most 64. Index 0 is the first. <code>CollisionA</code> and <code>CollisionB</code> give the two
+entities, and <code>CollisionSpeed</code> gives how fast they met: the difference of their speeds just before the step, in metres
+per second. A static or sleeping body counts as still. Use the speed for the volume of an impact sound, as chapter
+<a class="wbm-xref" href="#3d-sound" data-anchor="3d-sound">3d-sound</a> shows. An index outside the list raises runtime error 9.</p>
+<p>Write the loop as <code>For i = 0 To CollisionCount() - 1</code>. With no contacts, the loop runs zero times:</p>
+<figure class="wbm-example" data-example="physics-4" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Reading the contacts of a step</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' One step of 1/60 second: the ball is still in the air, so nothing touches yet</span>
+<span class="hl-kw">Dim</span> floor <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCube</span>()
+<span class="hl-fn">ScaleEntity</span> floor, <span class="hl-num">10</span>, <span class="hl-num">0.2</span>, <span class="hl-num">10</span>
+<span class="hl-fn">AddBody</span> floor, <span class="hl-str">&quot;static&quot;</span>, <span class="hl-str">&quot;box&quot;</span>
+<span class="hl-kw">Dim</span> ball <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateSphere</span>()
+<span class="hl-fn">PositionEntity</span> ball, <span class="hl-num">0</span>, <span class="hl-num">3</span>, <span class="hl-num">0</span>
+<span class="hl-fn">AddBody</span> ball, <span class="hl-str">&quot;dynamic&quot;</span>, <span class="hl-str">&quot;sphere&quot;</span>
+<span class="hl-fn">PhysicsStep</span> <span class="hl-num">1</span> <span class="hl-op">/</span> <span class="hl-num">60</span>
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-fn">CollisionCount</span>() <span class="hl-op">-</span> <span class="hl-num">1</span>
+    <span class="hl-kw">Print</span> <span class="hl-fn">CollisionA</span>(i) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; hit &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CollisionB</span>(i) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; at &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CollisionSpeed</span>(i)
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;contacts &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CollisionCount</span>()</code></pre>
+<pre class="wbm-output">contacts 0</pre>
+</figure>
+<h2 id="physics--picking">Picking</h2>
+<pre class="wbm-syntax"><var>hit</var> = CameraPick(<var>camera</var>, <var>x</var>, <var>y</var>)
+<var>h</var> = PickedEntity()
+<var>px</var> = PickedX()
+EntityPickable <var>entity</var>, <var>on</var></pre>
+<p><code>CameraPick</code> looks from the camera through the screen pixel (<em>x</em>, <em>y</em>) and returns the nearest entity it sees there,
+or 0. It sees the same picture that <code>RenderWorld</code> draws from that camera. Only visible shapes can be picked. Emitters
+and point clouds never can. When the shape is a part without its own handle, such as a part of a model, the result is
+the nearest entity above it that has a handle. PickedEntity repeats the result. PickedX, PickedY and
+PickedZ give the point that was hit, in world space. <code>EntityPickable entity, False</code> makes an entity and its parts
+unpickable, down to the next entity below it that has its own handle.</p>
+<figure class="wbm-example" data-example="physics-5" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Clicking boxes away</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A left click frees the box under the mouse</span>
+<span class="hl-kw">Dim</span> cam <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCamera</span>()
+<span class="hl-fn">PositionEntity</span> cam, <span class="hl-num">0</span>, <span class="hl-num">2</span>, <span class="hl-num">8</span>
+<span class="hl-fn">LookAt</span> cam, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>
+<span class="hl-kw">Dim</span> sun <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateLight</span>(<span class="hl-str">&quot;directional&quot;</span>)
+<span class="hl-fn">RotateEntity</span> sun, <span class="hl-op">-</span><span class="hl-num">45</span>, <span class="hl-num">20</span>, <span class="hl-num">0</span>
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> box <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> hit <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">4</span>
+    box <span class="hl-op">=</span> <span class="hl-fn">CreateCube</span>()
+    <span class="hl-fn">PositionEntity</span> box, i <span class="hl-op">*</span> <span class="hl-num">1.5</span> <span class="hl-op">-</span> <span class="hl-num">3</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Do</span>
+    <span class="hl-fn">RenderWorld</span>
+    <span class="hl-kw">If</span> <span class="hl-fn">MouseHit</span>(<span class="hl-num">1</span>) <span class="hl-kw">Then</span>
+        hit <span class="hl-op">=</span> <span class="hl-fn">CameraPick</span>(cam, <span class="hl-fn">MouseX</span>(), <span class="hl-fn">MouseY</span>())
+        <span class="hl-kw">If</span> hit <span class="hl-op">&lt;&gt;</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span> <span class="hl-fn">FreeEntity</span> hit
+    <span class="hl-kw">End</span> <span class="hl-kw">If</span>
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Loop</span></code></pre>
+</figure>
+<p>The model never picks. The next program prints <code>picked 0 at z 0</code> here. In the IDE, it picks the cube, handle 2, at a z
+near -4.5:</p>
+<figure class="wbm-example" data-example="physics-6" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Picking in the model</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The camera looks along -Z through the middle of the 640 x 360 screen</span>
+<span class="hl-kw">Dim</span> cam <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCamera</span>()
+<span class="hl-kw">Dim</span> box <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCube</span>()
+<span class="hl-fn">PositionEntity</span> box, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-op">-</span><span class="hl-num">5</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;picked &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CameraPick</span>(cam, <span class="hl-num">320</span>, <span class="hl-num">180</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; at z &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">PickedZ</span>()</code></pre>
+<pre class="wbm-output">picked 0 at z 0</pre>
+</figure>
+<h2 id="physics--common-mistakes">Common mistakes</h2>
+<h3 id="physics--a-body-below-a-parent">A body below a parent</h3>
+<p>Only an entity on the scene can have a body:</p>
+<figure class="wbm-example" data-example="physics-7" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A wheel below its car</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: the wheel has a parent</span>
+<span class="hl-kw">Dim</span> car <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCube</span>()
+<span class="hl-kw">Dim</span> wheel <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCylinder</span>()
+<span class="hl-fn">EntityParent</span> wheel, car
+<span class="hl-fn">AddBody</span> wheel, <span class="hl-str">&quot;dynamic&quot;</span>, <span class="hl-str">&quot;cylinder&quot;</span></code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
+</figure>
+<p>Give the car the body, or give the wheel a body and no parent.</p>
+<h3 id="physics--a-dynamic-body-with-the-mesh-shape">A dynamic body with the mesh shape</h3>
+<p>Exact triangles cannot move freely. Use <code>&quot;hull&quot;</code> for a dynamic body with a complex shape:</p>
+<figure class="wbm-example" data-example="physics-8" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A moving body with exact triangles</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: the shape mesh is for static and kinematic bodies</span>
+<span class="hl-kw">Dim</span> rock <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateSphere</span>()
+<span class="hl-fn">AddBody</span> rock, <span class="hl-str">&quot;dynamic&quot;</span>, <span class="hl-str">&quot;mesh&quot;</span></code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
+</figure>
+<h3 id="physics--a-misspelt-kind">A misspelt kind</h3>
+<figure class="wbm-example" data-example="physics-9" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A body kind that does not exist</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: the kind is spelt dynamic</span>
+<span class="hl-kw">Dim</span> ball <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateSphere</span>()
+<span class="hl-fn">AddBody</span> ball, <span class="hl-str">&quot;dynamik&quot;</span>, <span class="hl-str">&quot;sphere&quot;</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2501</code>.</p>
+</figure>
+<h3 id="physics--reading-a-body-that-is-not-there">Reading a body that is not there</h3>
+<p><code>VelocityY</code> and the other body commands need a body:</p>
+<figure class="wbm-example" data-example="physics-10" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A velocity without a body</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: AddBody was never called</span>
+<span class="hl-kw">Dim</span> ball <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateSphere</span>()
+<span class="hl-kw">Print</span> <span class="hl-fn">VelocityY</span>(ball)</code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
+</figure>
+<h2 id="physics--summary">Summary</h2>
+<ul>
+<li><code>AddBody entity, kind, shape [, mass]</code> gives an entity on the scene a dynamic, static or kinematic body. The collider
+comes from the entity's meshes and size at that moment.</li>
+<li><code>PhysicsStep</code> runs fixed steps of 1/60 second, at most 5 per call, and copies the dynamic bodies to their entities.</li>
+<li><code>ApplyImpulse</code> and <code>SetVelocity</code> move dynamic bodies. <code>VelocityX/Y/Z</code> and <code>BodySleeping</code> read them.</li>
+<li><code>CollisionCount</code>, <code>CollisionA</code>, <code>CollisionB</code> and <code>CollisionSpeed</code> list the contacts that started in the last step.</li>
+<li><code>CameraPick</code> returns the entity under a screen pixel, or 0, and <code>PickedX/Y/Z</code> give the point that was hit.</li>
+<li>Physics and picking run in the browser and the Node real mode. The interpreter and the Node model mode only check the
+calls.</li>
+</ul>
+<h2 id="physics--exercises">Exercises</h2>
+<ol>
+<li>Make a static floor and five dynamic balls in a row. Give ball <em>i</em> (1 to 5) a bounce of <em>i</em> / 5, and print each
+handle with its bounce.</li>
+<li>Make a paddle: a flat box with a kinematic body. Move it 2 metres to the right with <code>PositionEntity</code>, and print its
+x.</li>
+<li>Why does <code>Print CollisionSpeed(0)</code> stop a program that has not stepped yet?</li>
+</ol>
+<h2 id="physics--solutions">Solutions</h2>
+<h3 id="physics--exercise-1">Exercise 1</h3>
+<p>The floor is handle 1, so the balls are 2 to 6:</p>
+<figure class="wbm-example" data-example="physics-11" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 1: five bounces</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> floor <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreatePlane</span>()
+<span class="hl-fn">ScaleEntity</span> floor, <span class="hl-num">20</span>, <span class="hl-num">1</span>, <span class="hl-num">20</span>
+<span class="hl-fn">AddBody</span> floor, <span class="hl-str">&quot;static&quot;</span>, <span class="hl-str">&quot;box&quot;</span>
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> ball <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">5</span>
+    ball <span class="hl-op">=</span> <span class="hl-fn">CreateSphere</span>()
+    <span class="hl-fn">PositionEntity</span> ball, i <span class="hl-op">-</span> <span class="hl-num">3</span>, <span class="hl-num">2</span>, <span class="hl-num">0</span>
+    <span class="hl-fn">AddBody</span> ball, <span class="hl-str">&quot;dynamic&quot;</span>, <span class="hl-str">&quot;sphere&quot;</span>
+    <span class="hl-fn">BodyMaterial</span> ball, <span class="hl-num">0.5</span>, i <span class="hl-op">/</span> <span class="hl-num">5</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;ball &quot;</span> <span class="hl-op">&amp;</span> ball <span class="hl-op">&amp;</span> <span class="hl-str">&quot; bounce &quot;</span> <span class="hl-op">&amp;</span> i <span class="hl-op">/</span> <span class="hl-num">5</span>
+<span class="hl-kw">Next</span></code></pre>
+<pre class="wbm-output">ball 2 bounce 0.2
+ball 3 bounce 0.4
+ball 4 bounce 0.6
+ball 5 bounce 0.8
+ball 6 bounce 1</pre>
+</figure>
+<h3 id="physics--exercise-2">Exercise 2</h3>
+<p>A kinematic body goes where its entity goes:</p>
+<figure class="wbm-example" data-example="physics-12" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 2: a kinematic paddle</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> paddle <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCube</span>()
+<span class="hl-fn">ScaleEntity</span> paddle, <span class="hl-num">2</span>, <span class="hl-num">0.3</span>, <span class="hl-num">0.5</span>
+<span class="hl-fn">AddBody</span> paddle, <span class="hl-str">&quot;kinematic&quot;</span>, <span class="hl-str">&quot;box&quot;</span>
+<span class="hl-fn">PositionEntity</span> paddle, <span class="hl-num">2</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;paddle x &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">EntityX</span>(paddle)</code></pre>
+<pre class="wbm-output">paddle x 2</pre>
+</figure>
+<h3 id="physics--exercise-3">Exercise 3</h3>
+<p>The contact list is empty, so index 0 is outside it, and the program stops with runtime error 9:</p>
+<figure class="wbm-example" data-example="physics-13" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 3: an empty contact list</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">CollisionSpeed</span>(<span class="hl-num">0</span>)</code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> <a class="wbm-xref" href="#rt-9" data-anchor="rt-9">Error 9</a>: Subscript out of range.</p>
+</figure>
+</article>

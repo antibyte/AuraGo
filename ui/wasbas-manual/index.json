@@ -3357,6 +3357,310 @@
       "chapter": "performance",
       "title": "Exercise 5"
     },
+    "3d-scenes": {
+      "chapter": "3d-scenes",
+      "title": "3D scenes"
+    },
+    "3d-scenes--where-3d-runs": {
+      "chapter": "3d-scenes",
+      "title": "Where 3D runs"
+    },
+    "3d-scenes--a-first-scene": {
+      "chapter": "3d-scenes",
+      "title": "A first scene"
+    },
+    "3d-scenes--entities-and-handles": {
+      "chapter": "3d-scenes",
+      "title": "Entities and handles"
+    },
+    "3d-scenes--units-axes-and-angles": {
+      "chapter": "3d-scenes",
+      "title": "Units, axes and angles"
+    },
+    "3d-scenes--moving-and-turning": {
+      "chapter": "3d-scenes",
+      "title": "Moving and turning"
+    },
+    "3d-scenes--groups-of-entities": {
+      "chapter": "3d-scenes",
+      "title": "Groups of entities"
+    },
+    "3d-scenes--cameras": {
+      "chapter": "3d-scenes",
+      "title": "Cameras"
+    },
+    "3d-scenes--lights": {
+      "chapter": "3d-scenes",
+      "title": "Lights"
+    },
+    "3d-scenes--shapes": {
+      "chapter": "3d-scenes",
+      "title": "Shapes"
+    },
+    "3d-scenes--drawing-the-world": {
+      "chapter": "3d-scenes",
+      "title": "Drawing the world"
+    },
+    "3d-scenes--the-3d-classes": {
+      "chapter": "3d-scenes",
+      "title": "The 3D classes"
+    },
+    "3d-scenes--common-mistakes": {
+      "chapter": "3d-scenes",
+      "title": "Common mistakes"
+    },
+    "3d-scenes--drawing-without-a-camera": {
+      "chapter": "3d-scenes",
+      "title": "Drawing without a camera"
+    },
+    "3d-scenes--a-light-kind-that-does-not-exist": {
+      "chapter": "3d-scenes",
+      "title": "A light kind that does not exist"
+    },
+    "3d-scenes--using-an-entity-after-freeentity": {
+      "chapter": "3d-scenes",
+      "title": "Using an entity after FreeEntity"
+    },
+    "3d-scenes--a-group-that-holds-itself": {
+      "chapter": "3d-scenes",
+      "title": "A group that holds itself"
+    },
+    "3d-scenes--summary": {
+      "chapter": "3d-scenes",
+      "title": "Summary"
+    },
+    "3d-scenes--exercises": {
+      "chapter": "3d-scenes",
+      "title": "Exercises"
+    },
+    "3d-scenes--solutions": {
+      "chapter": "3d-scenes",
+      "title": "Solutions"
+    },
+    "3d-scenes--exercise-1": {
+      "chapter": "3d-scenes",
+      "title": "Exercise 1"
+    },
+    "3d-scenes--exercise-2": {
+      "chapter": "3d-scenes",
+      "title": "Exercise 2"
+    },
+    "3d-scenes--exercise-3": {
+      "chapter": "3d-scenes",
+      "title": "Exercise 3"
+    },
+    "3d-scenes--exercise-4": {
+      "chapter": "3d-scenes",
+      "title": "Exercise 4"
+    },
+    "3d-look": {
+      "chapter": "3d-look",
+      "title": "The look of a 3D world"
+    },
+    "3d-look--colour-and-surface": {
+      "chapter": "3d-look",
+      "title": "Colour and surface"
+    },
+    "3d-look--textures": {
+      "chapter": "3d-look",
+      "title": "Textures"
+    },
+    "3d-look--models-and-animation": {
+      "chapter": "3d-look",
+      "title": "Models and animation"
+    },
+    "3d-look--sky-sun-and-fog": {
+      "chapter": "3d-look",
+      "title": "Sky, sun and fog"
+    },
+    "3d-look--shadows": {
+      "chapter": "3d-look",
+      "title": "Shadows"
+    },
+    "3d-look--glow-with-bloom": {
+      "chapter": "3d-look",
+      "title": "Glow with bloom"
+    },
+    "3d-look--particles-and-point-clouds": {
+      "chapter": "3d-look",
+      "title": "Particles and point clouds"
+    },
+    "3d-look--common-mistakes": {
+      "chapter": "3d-look",
+      "title": "Common mistakes"
+    },
+    "3d-look--a-model-format-that-wasbas-does-not-read": {
+      "chapter": "3d-look",
+      "title": "A model format that WasBas does not read"
+    },
+    "3d-look--a-model-that-is-not-in-the-project": {
+      "chapter": "3d-look",
+      "title": "A model that is not in the project"
+    },
+    "3d-look--a-number-where-a-boolean-belongs": {
+      "chapter": "3d-look",
+      "title": "A number where a Boolean belongs"
+    },
+    "3d-look--shadows-from-a-light-that-cannot-cast-them": {
+      "chapter": "3d-look",
+      "title": "Shadows from a light that cannot cast them"
+    },
+    "3d-look--a-texture-slot-with-another-spelling": {
+      "chapter": "3d-look",
+      "title": "A texture slot with another spelling"
+    },
+    "3d-look--summary": {
+      "chapter": "3d-look",
+      "title": "Summary"
+    },
+    "3d-look--exercises": {
+      "chapter": "3d-look",
+      "title": "Exercises"
+    },
+    "3d-look--solutions": {
+      "chapter": "3d-look",
+      "title": "Solutions"
+    },
+    "3d-look--exercise-1": {
+      "chapter": "3d-look",
+      "title": "Exercise 1"
+    },
+    "3d-look--exercise-2": {
+      "chapter": "3d-look",
+      "title": "Exercise 2"
+    },
+    "3d-look--exercise-3": {
+      "chapter": "3d-look",
+      "title": "Exercise 3"
+    },
+    "physics": {
+      "chapter": "physics",
+      "title": "Physics and picking"
+    },
+    "physics--bodies": {
+      "chapter": "physics",
+      "title": "Bodies"
+    },
+    "physics--stepping-the-world": {
+      "chapter": "physics",
+      "title": "Stepping the world"
+    },
+    "physics--pushing-and-reading-bodies": {
+      "chapter": "physics",
+      "title": "Pushing and reading bodies"
+    },
+    "physics--contacts": {
+      "chapter": "physics",
+      "title": "Contacts"
+    },
+    "physics--picking": {
+      "chapter": "physics",
+      "title": "Picking"
+    },
+    "physics--common-mistakes": {
+      "chapter": "physics",
+      "title": "Common mistakes"
+    },
+    "physics--a-body-below-a-parent": {
+      "chapter": "physics",
+      "title": "A body below a parent"
+    },
+    "physics--a-dynamic-body-with-the-mesh-shape": {
+      "chapter": "physics",
+      "title": "A dynamic body with the mesh shape"
+    },
+    "physics--a-misspelt-kind": {
+      "chapter": "physics",
+      "title": "A misspelt kind"
+    },
+    "physics--reading-a-body-that-is-not-there": {
+      "chapter": "physics",
+      "title": "Reading a body that is not there"
+    },
+    "physics--summary": {
+      "chapter": "physics",
+      "title": "Summary"
+    },
+    "physics--exercises": {
+      "chapter": "physics",
+      "title": "Exercises"
+    },
+    "physics--solutions": {
+      "chapter": "physics",
+      "title": "Solutions"
+    },
+    "physics--exercise-1": {
+      "chapter": "physics",
+      "title": "Exercise 1"
+    },
+    "physics--exercise-2": {
+      "chapter": "physics",
+      "title": "Exercise 2"
+    },
+    "physics--exercise-3": {
+      "chapter": "physics",
+      "title": "Exercise 3"
+    },
+    "3d-sound": {
+      "chapter": "3d-sound",
+      "title": "Sound in a 3D world"
+    },
+    "3d-sound--sounds-from-a-place": {
+      "chapter": "3d-sound",
+      "title": "Sounds from a place"
+    },
+    "3d-sound--how-loud-a-voice-is": {
+      "chapter": "3d-sound",
+      "title": "How loud a voice is"
+    },
+    "3d-sound--the-listener": {
+      "chapter": "3d-sound",
+      "title": "The listener"
+    },
+    "3d-sound--stopping-voices": {
+      "chapter": "3d-sound",
+      "title": "Stopping voices"
+    },
+    "3d-sound--impact-sounds": {
+      "chapter": "3d-sound",
+      "title": "Impact sounds"
+    },
+    "3d-sound--common-mistakes": {
+      "chapter": "3d-sound",
+      "title": "Common mistakes"
+    },
+    "3d-sound--a-sound-handle-of-0": {
+      "chapter": "3d-sound",
+      "title": "A sound handle of 0"
+    },
+    "3d-sound--a-listener-that-was-freed": {
+      "chapter": "3d-sound",
+      "title": "A listener that was freed"
+    },
+    "3d-sound--a-loop-that-never-ends": {
+      "chapter": "3d-sound",
+      "title": "A loop that never ends"
+    },
+    "3d-sound--summary": {
+      "chapter": "3d-sound",
+      "title": "Summary"
+    },
+    "3d-sound--exercises": {
+      "chapter": "3d-sound",
+      "title": "Exercises"
+    },
+    "3d-sound--solutions": {
+      "chapter": "3d-sound",
+      "title": "Solutions"
+    },
+    "3d-sound--exercise-1": {
+      "chapter": "3d-sound",
+      "title": "Exercise 1"
+    },
+    "3d-sound--exercise-2": {
+      "chapter": "3d-sound",
+      "title": "Exercise 2"
+    },
     "reference-a": {
       "chapter": "reference-a",
       "title": "Abs to Atn"
