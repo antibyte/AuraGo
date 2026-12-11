@@ -110,6 +110,22 @@ func (r *rewriter) repair() {
 			rv.defs[rp.state] = rp.state.Values[i]
 		}
 	}
+	for _, d := range r.routeDefs {
+		rv := byOrig[d.orig]
+		if rv == nil {
+			rv = &repairVar{orig: d.orig, defs: map[*ir.Block]*ir.Value{}}
+			byOrig[d.orig] = rv
+			vars = append(vars, rv)
+		}
+		rv.defs[d.block] = d.val
+	}
+	for _, x := range r.routeVars {
+		if byOrig[x] == nil {
+			rv := &repairVar{orig: x, defs: map[*ir.Block]*ir.Value{}}
+			byOrig[x] = rv
+			vars = append(vars, rv)
+		}
+	}
 	if len(vars) == 0 {
 		return
 	}

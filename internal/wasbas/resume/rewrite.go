@@ -30,6 +30,11 @@ type rewriter struct {
 	repl   map[*ir.Value]*ir.Value
 	fr     *ir.Value
 	entry  *ir.Block
+
+	// routeDefs and routeVars are the extra repair inputs of H3 (route.go): frame loads in
+	// hops, and values that a route carries from S_k (call results, the frame).
+	routeDefs []routeDef
+	routeVars []*ir.Value
 }
 
 // normalizeTuples gives every tuple call one extract per element right after
@@ -159,8 +164,15 @@ func rewriteFunc(m *ir.Module, f *ir.Func, ms []bool, loops bool) error {
 			return err
 		}
 	}
+	var rt *routing
+	if loops {
+		rt = r.planRoutes()
+	}
 	r.fill()
 	r.newEntry()
+	if rt != nil {
+		r.applyRoutes(rt)
+	}
 	f.ComputePreds()
 	r.repair()
 	f.Resumable = true
