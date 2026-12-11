@@ -4,7 +4,7 @@
 // --runs), checks every printed checksum against the JS reference in scripts/wasbas/bench and prints a
 // table. Run from the repo root: npm run bench:wasbas -- [options]
 //   --kernel NAME[,NAME...]  only these programs (nbody, mandelbrot, spectralnorm, fannkuch, sieve,
-//                            strings, sprites, hello, suspend5)
+//                            sievefn, strings, sprites, hello, suspend5)
 //   --runs N                 timed runs after the warm-up (default 5)
 //   --passes LIST            passed to wasbas-dev build (the flag exists from P5a task B3 on)
 //   --json FILE              write the numbers as JSON
@@ -20,7 +20,7 @@ import { REPO_ROOT, runModule } from './node-host.mjs';
 
 const USAGE = 'usage: node scripts/wasbas/bench.mjs [--kernel NAME[,NAME…]] [--runs N] [--passes LIST] [--json FILE] [--go] [--fill FILE]';
 // KERNELS are the rows of the table, in table order. PROGRAMS are the names --kernel accepts.
-const KERNELS = ['nbody', 'mandelbrot', 'spectralnorm', 'fannkuch', 'sieve', 'strings'];
+const KERNELS = ['nbody', 'mandelbrot', 'spectralnorm', 'fannkuch', 'sieve', 'sievefn', 'strings'];
 const PROGRAMS = [...KERNELS, 'sprites', 'hello', 'suspend5'];
 const PROFILES = ['release', 'ide', 'debug'];
 const RUN_OPTS = { fuel: 1000000, maxYields: 1000000 };

@@ -13,11 +13,11 @@ import (
 	"aurago/internal/wasbas/project"
 )
 
-// benchPrograms are the files of testdata/bench (P5 Part 0 §9) in Glob order: the seven
-// kernels that scripts/wasbas/bench.mjs times against their JS references, the hello world
-// size probe and the depth-5 suspend probe.
+// benchPrograms are the files of testdata/bench (P5 Part 0 §9, P5b §17.8) in Glob order: the
+// eight kernels that scripts/wasbas/bench.mjs times against their JS references, the hello
+// world size probe and the depth-5 suspend probe.
 var benchPrograms = []string{
-	"fannkuch.bas", "hello.bas", "mandelbrot.bas", "nbody.bas", "sieve.bas",
+	"fannkuch.bas", "hello.bas", "mandelbrot.bas", "nbody.bas", "sieve.bas", "sievefn.bas",
 	"spectralnorm.bas", "sprites.bas", "strings.bas", "suspend5.bas",
 }
 
