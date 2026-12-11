@@ -19,21 +19,50 @@ type passCtx struct {
 	m   *ir.Module
 	o   Options
 	eff *analysis.Effects // nil until effects() is called; reset before every pass run
+
+	// Skip bookkeeping: a (pass, function) pair that reported no change is not run again until
+	// the function changed, or, for an effects pass, until the effects answers changed.
+	ver     map[*ir.Func]uint64 // per-function version, 0 when absent
+	epoch   uint64              // bumped by a module pass; adds to every function version
+	modVer  uint64              // bumped by every change anywhere
+	effVer  uint64              // bumped when a new effects snapshot differs from the previous
+	last    *analysis.Effects   // previous snapshot
+	lastMod uint64              // modVer when last was computed
+	clean   map[cleanKey]cleanStamp
 }
+
+type cleanKey struct {
+	pass string
+	f    *ir.Func
+}
+
+type cleanStamp struct{ ver, effVer uint64 }
+
+// version is the version of f; it only grows, so equal versions mean an unchanged f.
+func (pc *passCtx) version(f *ir.Func) uint64 { return pc.ver[f] + pc.epoch }
 
 // effects returns analysis.Analyze(pc.m), computed once per pass run.
 func (pc *passCtx) effects() *analysis.Effects {
 	if pc.eff == nil {
-		pc.eff = analysis.Analyze(pc.m)
+		if pc.last != nil && pc.lastMod == pc.modVer {
+			pc.eff = pc.last // nothing changed since the last snapshot: it would be recomputed equal
+			return pc.eff
+		}
+		e := analysis.Analyze(pc.m)
+		if pc.last == nil || !e.Same(pc.last) {
+			pc.effVer++
+		}
+		pc.last, pc.lastMod, pc.eff = e, pc.modVer, e
 	}
 	return pc.eff
 }
 
 type pass struct {
-	name   string
-	on     bool
-	run    func(pc *passCtx, f *ir.Func) bool // per function with blocks, in m.Funcs order
-	module func(pc *passCtx) bool             // whole-module pass (inline); run is nil then
+	name    string
+	on      bool
+	effects bool                               // reads Effects answers: also depends on the effects version
+	run     func(pc *passCtx, f *ir.Func) bool // per function with blocks, in m.Funcs order
+	module  func(pc *passCtx) bool             // whole-module pass (inline); run is nil then
 }
 
 // maxRounds bounds a fixpoint loop; programs usually reach the fixed point in two rounds.
@@ -66,18 +95,18 @@ func RunContext(ctx context.Context, m *ir.Module, o Options) error {
 // when a late pass changed the module. pipeline returns the largest number of rounds a
 // fixpoint loop ran.
 func pipeline(ctx context.Context, m *ir.Module, o Options) (int, error) {
-	pc := &passCtx{ctx: ctx, m: m, o: o}
+	pc := &passCtx{ctx: ctx, m: m, o: o, ver: map[*ir.Func]uint64{}, clean: map[cleanKey]cleanStamp{}}
 	early := []pass{
-		{name: "promote", on: o.Promote, run: promote},
+		{name: "promote", on: o.Promote, run: promote, effects: true},
 		{name: "inline", on: o.Inline, module: inline},
 	}
 	fix := []pass{
 		{name: "sccp", on: o.SCCP, run: sccp},
 		{name: "constfold", on: o.ConstFold, run: func(_ *passCtx, f *ir.Func) bool { return constFold(f) }},
 		{name: "copyprop", on: o.CopyProp, run: func(_ *passCtx, f *ir.Func) bool { return copyProp(f) }},
-		{name: "gvn", on: o.GVN, run: gvn},
-		{name: "licm", on: o.LICM, run: licm},
-		{name: "range", on: o.Range, run: rangeChecks},
+		{name: "gvn", on: o.GVN, run: gvn, effects: true},
+		{name: "licm", on: o.LICM, run: licm, effects: true},
+		{name: "range", on: o.Range, run: rangeChecks, effects: true},
 		{name: "dce", on: o.DCE, run: func(_ *passCtx, f *ir.Func) bool { return dce(f) }},
 		{name: "simplifycfg", on: o.SimplifyCFG, run: func(_ *passCtx, f *ir.Func) bool { return simplifyCFG(f) }},
 	}
@@ -171,14 +200,35 @@ func runPass(pc *passCtx, p pass) (changed bool, err error) {
 	pc.eff = nil
 	if p.module != nil {
 		changed = p.module(pc)
+		if changed {
+			pc.epoch++
+			pc.modVer++
+		}
 		return changed, pc.ctx.Err()
 	}
 	for _, f := range pc.m.Funcs {
 		if cerr := pc.ctx.Err(); cerr != nil {
 			return changed, cerr
 		}
-		if len(f.Blocks) > 0 && p.run(pc, f) {
+		if len(f.Blocks) == 0 {
+			continue
+		}
+		var effVer uint64
+		if p.effects {
+			pc.effects()
+			effVer = pc.effVer
+		}
+		key := cleanKey{p.name, f}
+		if st, ok := pc.clean[key]; ok && st.ver == pc.version(f) && (!p.effects || st.effVer == effVer) {
+			continue
+		}
+		if p.run(pc, f) {
 			changed = true
+			pc.ver[f]++
+			pc.modVer++
+			delete(pc.clean, key)
+		} else {
+			pc.clean[key] = cleanStamp{ver: pc.version(f), effVer: effVer}
 		}
 	}
 	return changed, nil

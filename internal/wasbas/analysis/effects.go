@@ -237,6 +237,60 @@ func (e *Effects) Func(f *ir.Func) *Summary {
 	return e.top
 }
 
+// sameSet reports whether a and b hold the same classes.
+func (a *ClassSet) sameSet(b *ClassSet) bool {
+	if a.Any != b.Any || len(a.Globals) != len(b.Globals) || len(a.Fields) != len(b.Fields) || len(a.Data) != len(b.Data) {
+		return false
+	}
+	for g, ok := range a.Globals {
+		if b.Globals[g] != ok {
+			return false
+		}
+	}
+	for k, ok := range a.Fields {
+		if b.Fields[k] != ok {
+			return false
+		}
+	}
+	for h, ok := range a.Data {
+		if b.Data[h] != ok {
+			return false
+		}
+	}
+	return true
+}
+
+// Same reports whether e and o answer Func, Writes, Read and MainOnly identically: the same
+// functions have summaries with equal content (Reads, Writes, Raises, Throws, Suspends), and the
+// outside set and the exception global match. Summaries shared per SCC are compared by content.
+func (e *Effects) Same(o *Effects) bool {
+	if e == o {
+		return true
+	}
+	if e == nil || o == nil || e.exc != o.exc || len(e.sums) != len(o.sums) || len(e.outside) != len(o.outside) {
+		return false
+	}
+	for g := range e.outside {
+		if !o.outside[g] {
+			return false
+		}
+	}
+	for f, s := range e.sums {
+		t, ok := o.sums[f]
+		if !ok {
+			return false
+		}
+		if s == t {
+			continue
+		}
+		if s.Raises != t.Raises || s.Throws != t.Throws || s.Suspends != t.Suspends ||
+			!s.Reads.sameSet(&t.Reads) || !s.Writes.sameSet(&t.Writes) {
+			return false
+		}
+	}
+	return true
+}
+
 // Calls returns the call graph the summaries were built from.
 func (e *Effects) Calls() *CallGraph { return e.calls }
 
