@@ -11,6 +11,7 @@
 // P3: Flip waits for an animation frame (and SetFPS), advances the frame and presents the back buffer; LoadImage
 // and LoadSound ask the IDE for the asset (wb:asset-request / wb:asset, 30 s timeout) and decode it; key, pointer
 // and wheel events feed host.input; a suspended audio context is reported once per run with wb:audio-blocked.
+// P6: a module that imports wb_g3d or wb_phys first loads the 3D runtime files and vendor bundles it needs (start, boot).
 (function () {
   'use strict';
 
@@ -169,7 +170,8 @@
   // object with exports (optional; WebAssembly by default). keydown returns true when the key was used and
   // its default action must be prevented. P3 adds optional env fields: gfxDevice (R.createCanvasDevice),
   // audioDevice (R.createAudioDevice), gamepads() and showCanvas(visible). pointer's kind is 'down', 'move',
-  // 'up' or 'cancel'; rect is the canvas's client rect.
+  // 'up' or 'cancel'; rect is the canvas's client rect. P6: env.loadScripts(list) loads the on-demand scripts
+  // ({dir, file} of R.scriptsFor) and rejects with an Error whose message is the file that failed.
   function createRunnerSession(env) {
     const instantiate = typeof env.instantiate === 'function' ? env.instantiate : defaultInstantiate;
     let run = null;
@@ -188,7 +190,7 @@
     // flushStdout sends the text printed since the last flush. The browser drains the stream, so its memory
     // stays bounded; screen.stdout() therefore means nothing in the runner.
     function flushStdout(r) {
-      const screen = r.host.console;
+      const screen = r.host ? r.host.console : null;
       r.lastFlush = env.now();
       if (!screen || screen.stream.length === 0) return;
       const text = screen.stream.join('');
@@ -306,10 +308,16 @@
       post({ type: 'wb:store', runId: r.id, store: storage.snapshot() });
     }
 
-    // finish ends a run with wb:exit. Any end except done also silences the run's sounds and queued tones.
+    // finish ends a run with wb:exit. Any end except done also silences the run's sounds and queued tones. A run that
+    // ends while its on-demand scripts load has no host yet (P6 Part 0 §4.3) and only says wb:exit.
     function finish(r, info) {
       if (r.ended) return;
       r.ended = true;
+      if (!r.host) {
+        cancelPending(r);
+        post({ type: 'wb:exit', runId: r.id, status: info.status, exitCode: info.exitCode | 0, error: info.error || null, detail: info.detail || '' });
+        return;
+      }
       const qbError = info.status === 'trap' ? '' : qbFlush(r);
       if (qbError) info = { status: 'trap', detail: qbError };
       cancelPending(r);
@@ -329,7 +337,7 @@
       if (!r || r.ended) return;
       r.ended = true;
       cancelPending(r);
-      r.host.requestStop();
+      if (r.host) r.host.requestStop();
     }
 
     function takeKey() {
@@ -456,9 +464,14 @@
       post({ type: 'wb:asset-request', runId: r.id, reqId: reqId, path: request.path });
     }
 
-    function decodeAsset(type, bytes) {
+    // decodeAsset decodes the bytes of a wb:asset reply. kind is the decoder a host module registered for the type in
+    // host.assetKinds (P6 Part 0 §4.3: gfx3d.js's mesh and texture), called with the runner env; images and sounds
+    // keep their devices.
+    function decodeAsset(kind, type, bytes) {
       return new Promise(function (resolve) {
-        if (type === 'image') {
+        if (kind) {
+          resolve(kind.decode(bytes, env));
+        } else if (type === 'image') {
           if (!env.gfxDevice) throw new Error('no canvas device');
           resolve(env.gfxDevice.decodeImage(bytes));
         } else {
@@ -469,33 +482,43 @@
 
     // assetReply ends the wait for reqId with a wb:asset reply, or with null after the timeout. It decodes the
     // bytes and resumes with the new handle in host.result.i32, or with error 53 (7 for too many images) in
-    // host.result.error, which the res_i32 fetch raises (P3 §7.7).
+    // host.result.error, which the res_i32 fetch raises (P3 §7.7). P6: a type in host.assetKinds decodes and adds
+    // itself; a WasBasRuntimeError from it keeps its number and detail (73 with its reason), any other failure is 53.
     function assetReply(r, reqId, msg) {
       if (run !== r || r.ended || !r.asset || r.asset.reqId !== reqId) return;
       const request = r.asset.request;
       r.asset = null;
       cancelPending(r);
       const host = r.host;
-      const fail = function (number) {
-        host.result.error = { number: number, stmt: request.stmt };
+      const kinds = host.assetKinds;
+      const kind = kinds && Object.prototype.hasOwnProperty.call(kinds, request.type) ? kinds[request.type] : null;
+      const fail = function (err) {
+        const known = err instanceof R.WasBasRuntimeError;
+        host.result.error = { number: known ? err.number : 53, stmt: request.stmt, detail: known ? String(err.detail || '').slice(0, 200) : '' };
         resume(r);
       };
       if (!msg || !msg.ok || !msg.bytes) {
-        fail(53);
+        fail(null);
         return;
       }
-      decodeAsset(request.type, msg.bytes).then(function (decoded) {
+      decodeAsset(kind, request.type, msg.bytes).then(function (decoded) {
         if (run !== r || r.ended) return;
         try {
-          host.result.i32 = request.type === 'image' ? host.gfx.addImage(decoded.width, decoded.height, decoded.data, request.stmt) : host.snd.addSound(decoded);
+          if (kind) host.result.i32 = kind.add(decoded, request.stmt);
+          else host.result.i32 = request.type === 'image' ? host.gfx.addImage(decoded.width, decoded.height, decoded.data, request.stmt) : host.snd.addSound(decoded);
         } catch (err) {
-          fail(err instanceof R.WasBasRuntimeError ? err.number : 53);
+          fail(err);
           return;
         }
         resume(r);
-      }, function () {
-        if (run === r && !r.ended) fail(53);
+      }, function (err) {
+        if (run === r && !r.ended) fail(err);
       });
+    }
+
+    // loadScripts loads on-demand scripts through env.loadScripts (boot); an env without it fails on the first file.
+    function loadScripts(list) {
+      return typeof env.loadScripts === 'function' ? env.loadScripts(list) : Promise.reject(new Error(list[0].file));
     }
 
     async function start(msg) {
@@ -511,18 +534,49 @@
       if (env.showCanvas) env.showCanvas(false);
       if (env.showQb) env.showQb(false);
       if (env.audioDevice) env.audioDevice.reset();
-      const host = R.createHost({
-        fuel: msg.fuel,
-        sliceSuspends: function () {
-          return env.now() - r.lastYield >= SLICE_MS;
-        },
-        recordCommands: false,
-        gfxDevice: env.gfxDevice || null,
-        qbDevice: env.qbDevice || null,
-        audioDevice: env.audioDevice || null,
-        gamepads: env.gamepads || null,
-        store: msg.store,
-      });
+      run = r;
+      lastRunId = r.id;
+      post({ type: 'wb:started', runId: r.id });
+      if (env.focus) env.focus();
+      // P6 (P6 Part 0 §4.3): a module that imports wb_g3d or wb_phys first loads the runtime files and vendor bundles
+      // that R.ON_DEMAND lists for it, in state loading. Console and 2D modules need none and start as before. r.host
+      // stays null until the load ends; a wb:stop or a new wb:run in between ends this run.
+      const need = R.scriptsFor(R.importModules(msg.wasm) || [], true);
+      if (need.length > 0) {
+        setState(r, 'loading');
+        let failed = '';
+        try {
+          await loadScripts(need);
+          await R.initVendor();
+        } catch (err) {
+          failed = err && err.message ? err.message : String(err);
+        }
+        if (run !== r || r.ended) return;
+        if (failed) {
+          finish(r, { status: 'trap', detail: ('load: ' + failed).slice(0, DETAIL_MAX) });
+          return;
+        }
+        setState(r, 'running');
+      }
+      let host;
+      try {
+        host = R.createHost({
+          fuel: msg.fuel,
+          sliceSuspends: function () {
+            return env.now() - r.lastYield >= SLICE_MS;
+          },
+          recordCommands: false,
+          gfxDevice: env.gfxDevice || null,
+          qbDevice: env.qbDevice || null,
+          audioDevice: env.audioDevice || null,
+          gamepads: env.gamepads || null,
+          store: msg.store,
+        });
+      } catch (err) {
+        // run is already r and wb:started was posted, so a failing installer must end the run (P6 Part A security review).
+        finish(r, { status: 'trap', detail: ('createHost: ' + errorText(err)).slice(0, DETAIL_MAX) });
+        return;
+      }
       boundStream(host.console);
       host.wb.timer = function () {
         return env.localSeconds();
@@ -531,10 +585,6 @@
         return host.writeStr(takeKey());
       };
       r.host = host;
-      run = r;
-      lastRunId = r.id;
-      post({ type: 'wb:started', runId: r.id });
-      if (env.focus) env.focus();
       requestFrame();
       let instance;
       try {
@@ -568,7 +618,7 @@
       if (msg.type === 'wb:stop') {
         const r = run;
         if (r && r.id === msg.runId && !r.ended) {
-          r.host.requestStop();
+          if (r.host) r.host.requestStop();
           finish(r, { status: 'stopped' });
         }
         return undefined;
@@ -589,7 +639,7 @@
       const r = run;
       if (!r || r.ended) return false;
       gesture();
-      if (r.host.input && typeof event.code === 'string') r.host.input.keyDown(event.code);
+      if (r.host && r.host.input && typeof event.code === 'string') r.host.input.keyDown(event.code);
       if (r.input) {
         const result = R.lineEditKey(r.input, event, INPUT_MAX);
         if (!result.handled) return false;
@@ -620,7 +670,7 @@
 
     function liveInput() {
       const r = run;
-      return r && !r.ended && r.host.input ? r : null;
+      return r && !r.ended && r.host && r.host.input ? r : null;
     }
 
     function keyup(event) {
@@ -705,6 +755,54 @@
     const gfx = R.createGfxDevice(canvas, new URLSearchParams(location.search).get('gfx') || 'auto');
     canvas = gfx.canvas;
     canvas.dataset.gfx = gfx.kind;
+    // loadOnDemand is env.loadScripts (P6 Part 0 §4.3). It appends the listed scripts to <head> one after another and
+    // resolves when all ran, or rejects with an Error naming the first file that failed. Only the fixed names of
+    // R.ON_DEMAND load, from the two directories the CSP allows; nothing of the program reaches a URL. A script that
+    // still loads for an earlier run is awaited, not added twice.
+    const onDemand = new Set();
+    for (const name of Object.keys(R.ON_DEMAND)) {
+      for (const dir of ['vendor', 'runtime']) {
+        for (const entry of R.ON_DEMAND[name][dir]) onDemand.add(dir + '/' + entry.file);
+      }
+    }
+    const inFlight = new Map();
+    const loadOne = function (item) {
+      const key = item.dir + '/' + item.file;
+      if (R.loadedScripts.has(key)) return Promise.resolve();
+      if (!onDemand.has(key)) return Promise.reject(new Error(String(item.file)));
+      if (!inFlight.has(key)) {
+        inFlight.set(key, new Promise(function (resolve, reject) {
+          const script = document.createElement('script');
+          script.src = parentOrigin + (item.dir === 'vendor' ? '/js/vendor/wasbas/' : '/js/wasbas/runtime/') + item.file;
+          const timer = setTimeout(function () {
+            inFlight.delete(key);
+            script.remove();
+            reject(new Error(item.file));
+          }, 30000);
+          script.onload = function () {
+            clearTimeout(timer);
+            inFlight.delete(key);
+            R.loadedScripts.add(key);
+            resolve();
+          };
+          script.onerror = function () {
+            clearTimeout(timer);
+            inFlight.delete(key);
+            script.remove();
+            reject(new Error(item.file));
+          };
+          document.head.appendChild(script);
+        }));
+      }
+      return inFlight.get(key);
+    };
+    const loadOnDemand = function (list) {
+      return list.reduce(function (chain, item) {
+        return chain.then(function () {
+          return loadOne(item);
+        });
+      }, Promise.resolve());
+    };
     const session = createRunnerSession({
       gfxDevice: gfx.device,
       qbDevice: R.createQbDevice(qbCanvas),
@@ -746,6 +844,7 @@
         };
       },
       focus: focusScreen,
+      loadScripts: loadOnDemand,
     });
     window.addEventListener('message', function (event) {
       if (event.source !== window.parent) return;

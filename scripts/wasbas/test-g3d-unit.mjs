@@ -2,7 +2,10 @@
 // (A2), the runner's on-demand loading (A3) and the Node vendor loader (A4); later parts add the real 3D runtime (C3,
 // C4) and positional voices (D2). Everything runs in Node. Run: node scripts/wasbas/test-g3d-unit.mjs
 import assert from 'node:assert/strict';
-import { loadRuntime } from './node-host.mjs';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { loadRuntime, RUNTIME_DIR } from './node-host.mjs';
 
 const R = loadRuntime();
 
@@ -52,6 +55,81 @@ check('scriptsFor puts vendor before runtime files, adds required modules once a
   } finally {
     R.loadedScripts.delete('vendor/three-core.iife.js');
   }
+});
+
+// --- runner.js: on-demand loading (A3) ---
+
+vm.runInThisContext(readFileSync(path.join(RUNTIME_DIR, 'runner.js'), 'utf8'), { filename: path.join(RUNTIME_DIR, 'runner.js') });
+
+// sessionEnv is a minimal runner env: it records the posts, never fires a wait, tick or frame, and instantiates any
+// module as a program whose wb_main returns 0 at once. overrides adds fields such as loadScripts.
+function sessionEnv(overrides) {
+  const env = { posted: [] };
+  const never = () => () => {};
+  env.post = (msg) => env.posted.push(msg);
+  env.now = () => 0;
+  env.localSeconds = () => 0;
+  env.wait = never;
+  env.tick = never;
+  env.frame = never;
+  env.instantiate = async () => ({ exports: { memory: new WebAssembly.Memory({ initial: 1 }), wb_set_fuel() {}, wb_main: () => 0, wb_resume: () => 0 } });
+  return Object.assign(env, overrides || {});
+}
+
+// runMessage is a wb:run message for module bytes (a Uint8Array that owns its whole buffer).
+function runMessage(runId, bytes) {
+  return { type: 'wb:run', runId, wasm: bytes.buffer, debugMap: {}, profile: 'ide', fuel: 1000 };
+}
+
+// withCreateHost awaits fn while every R.createHost call also pushes 'createHost' to calls.
+async function withCreateHost(calls, fn) {
+  const createHost = R.createHost;
+  R.createHost = (opts) => {
+    calls.push('createHost');
+    return createHost(opts);
+  };
+  try {
+    await fn();
+  } finally {
+    R.createHost = createHost;
+  }
+}
+
+check('runner: a wb_g3d module loads its scripts in state loading, then creates the host (A3)', async () => {
+  const order = [];
+  const env = sessionEnv({
+    loadScripts: async (list) => {
+      order.push('load ' + list.map(scriptKey).join(' '));
+    },
+  });
+  await withCreateHost(order, () => R.createRunnerSession(env).handle(runMessage('g1', wasmImporting([['wb', 'print_str'], ['wb_g3d', 'render_world']]))));
+  assert.deepEqual(order, ['load ' + R.scriptsFor(['wb_g3d'], true).map(scriptKey).join(' '), 'createHost']);
+  assert.deepEqual(env.posted.map((m) => m.type + (m.state ? ' ' + m.state : '')), ['wb:started', 'wb:status loading', 'wb:status running', 'wb:exit']);
+  assert.equal(env.posted.at(-1).status, 'done');
+});
+
+check('runner: a console or 2D module never calls loadScripts (A3)', async () => {
+  let loads = 0;
+  const env = sessionEnv({
+    loadScripts: async () => {
+      loads++;
+    },
+  });
+  await R.createRunnerSession(env).handle(runMessage('c1', wasmImporting([['wb', 'print_str'], ['wb_gfx', 'flip']])));
+  assert.equal(loads, 0);
+  assert.deepEqual(env.posted.map((m) => m.type), ['wb:started', 'wb:exit']);
+});
+
+check('runner: a failed load ends the run as trap "load: <file>" before any host exists (A3)', async () => {
+  const calls = [];
+  const env = sessionEnv({
+    loadScripts: async (list) => {
+      throw new Error(list[0].file);
+    },
+  });
+  await withCreateHost(calls, () => R.createRunnerSession(env).handle(runMessage('f1', wasmImporting([['wb_phys', 'step']]))));
+  assert.deepEqual(calls, []);
+  assert.deepEqual(env.posted.at(-1), { type: 'wb:exit', runId: 'f1', status: 'trap', exitCode: 0, error: null, detail: 'load: three-core.iife.js' });
 });
 
 // Later tasks add their checks above this line (P6 Part A contract).
