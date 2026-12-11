@@ -1,0 +1,13 @@
+{
+  "id": "orrery",
+  "order": 29,
+  "tags": ["graphics", "sound", "mouse", "showcase"],
+  "title": {
+    "en": "Brass Orrery",
+    "de": "Messing-Planetarium"
+  },
+  "description": {
+    "en": "A brass orrery turns on a mahogany table under a pendant lamp at night: six planets and a moon on brass arms, meshing gears, a star dial and a glowing sun with a small lamp inside that lights the planets' day sides. A 16 s opening switches the lamp on, wakes the sun and rides beside the Earth in slow motion. Then drag to orbit, use the wheel to zoom, click a planet to follow it with a chime, and set the speed with keys 1-3. A generated glTF model with its animation clip, a spot light with soft shadows, rim and fill lights, haze, bloom, 2,300 dust motes in the beam and a ticking clockwork in 3D sound.",
+    "de": "Ein Messing-Planetarium dreht sich nachts auf einem Mahagonitisch unter einer Pendelleuchte: sechs Planeten und ein Mond an Messingarmen, ineinandergreifende Zahnräder, eine Sternscheibe und eine leuchtende Sonne mit einer kleinen Lampe darin, die die Tagseiten der Planeten erhellt. Ein Vorspann von 16 Sekunden schaltet die Lampe ein, weckt die Sonne und fährt in Zeitlupe neben der Erde mit. Danach dreht Ziehen die Kamera, das Mausrad zoomt, ein Klick auf einen Planeten folgt ihm mit einem Glockenton, und die Tasten 1-3 setzen das Tempo. Ein erzeugtes glTF-Modell mit Animationsclip, ein Spotlicht mit weichen Schatten, Kanten- und Fülllicht, Dunst, Bloom, 2.300 Staubteilchen im Lichtkegel und ein tickendes Uhrwerk in 3D-Klang."
+  }
+}
