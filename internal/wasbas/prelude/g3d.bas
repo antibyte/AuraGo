@@ -115,9 +115,7 @@ Public Class Entity
         Return EntityDistance(h, other.Handle)
     End Function
     Function Child(name As String) As Entity
-        Dim c As Integer = FindChild(h, name)
-        If c = 0 Then Return Nothing
-        Return New Entity(c)
+        Return New Entity(FindChild(h, name))
     End Function
     Sub SetColor(c As Integer)
         EntityColor h, c

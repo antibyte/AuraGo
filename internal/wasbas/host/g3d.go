@@ -386,7 +386,7 @@ func (g *G3d) buildRow(idx int, a G3dArgs) G3dResult {
 }
 
 // findChild is FindChild in model mode: one placeholder child per entity and lower-case name, memoised while it
-// lives. Like gfx3d.js it does not check the entity limit.
+// lives, so it never returns 0. Like gfx3d.js, a new placeholder needs room under the entity limit (error 7).
 func (g *G3d) findChild(h int32, name string) G3dResult {
 	e := g.get(h, "")
 	if e == nil {
@@ -395,6 +395,9 @@ func (g *G3d) findChild(h int32, name string) G3dResult {
 	key := strconv.Itoa(int(h)) + ":" + strings.ToLower(name)
 	if c, ok := g.memo[key]; ok && g.ents[c] != nil {
 		return G3dResult{I: c}
+	}
+	if !g.room() {
+		return g3dFail(7)
 	}
 	c := g.register(newG3dEntity("child"), e)
 	g.memo[key] = c
