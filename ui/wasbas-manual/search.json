@@ -6551,7 +6551,7 @@
       "kind": "section",
       "title": "From source to WebAssembly",
       "text": "Compilation has four steps, and each one leaves its result for the next: The parser reads the source text and builds a syntax tree. Errors such as WB1013 are reported here. The checker, called sema, resolves names, types and generic instances. Errors such as WB2301 are reported here. The lowering s…",
-      "words": "step turns checked program into an intermediate representation ir exception handling loops procedure calls become operations code generator is module that browser instantiates before generation optimizer may improve it passes only constant folding constfold copy propagation copyprop dead elimination dce simplification of control flow simplifycfg does not unroll inline procedures or change layout data changes runs same statements in order results headless service which programs tests command line tools produce compiles at level 1 interpreter but slower than limits stricter"
+      "words": "step turns checked program into an intermediate representation ir exception handling loops procedure calls become operations code generator is module that browser instantiates before generation ide release profiles run optimizer over it folds constants removes repeated work checks cannot fail moves does not change out of inlines small procedures unrolls short also keeps type value never in plain variables string grows loop builder changes prints same output stops with on lines headless service which runs programs tests command line tools produce compiles at level 1 interpreter results but slower than limits stricter"
     },
     {
       "id": "performance--build-profiles",
@@ -6567,7 +6567,7 @@
       "kind": "section",
       "title": "Integers, Longs and Doubles",
       "text": "The integer types have a fixed size, and an operation that goes beyond the size wraps around. Integer is 32 bits, so the largest value is 2147483647, and adding 1 gives -2147483648. Long is 64 bits, and Double is a 64-bit floating-point number. Arithmetic on Integer and Long is fast, because the pr…",
-      "words": "processor does it in one step also but its results are approximate next program adds to nothing stops addition option checked changes wrap into error same with runtime 6 overflow check operations use while you test leave off when wrapping intended result holds larger values type choose for totals may grow large"
+      "words": "processor does it in one step also but its results are approximate webassembly array of byte sbyte short ushort or boolean stores each element two bytes needs less memory than same length next program adds to nothing stops addition option checked changes wrap into error with runtime 6 overflow check operations use while you test leave off when wrapping intended result holds larger values type choose for totals may grow large"
     },
     {
       "id": "performance--loops-and-procedure-calls",
@@ -6582,8 +6582,8 @@
       "chapter": "performance",
       "kind": "section",
       "title": "Strings",
-      "text": "A string is a sequence of characters, and its length is limited, as the next section explains. Joining two strings with & creates a new string and copies both parts into it. A loop that adds one character to a string at the end copies the whole string in every pass, so the total work grows with the…",
-      "words": "square program builds 1000 time prints for few hundred copy costs nothing you would notice many thousands collect pieces list join them once exercises show limit 16 777 216 code units concatenation make longer stops error 7 out memory cannot be caught chapter exceptions keep text build well below"
+      "text": "A string is a sequence of characters, and its length is limited, as the next section explains. Joining two strings with & creates a new string and copies both parts into it. A loop that adds one character to a string at the end would copy the whole string in every pass, so the total work would grow…",
+      "words": "square ide release profiles optimizer turns only appends builder text grows buffer made once after debug runs no also reads for example len keeps program builds 1000 time prints few hundred costs nothing you notice many thousands cannot use collect pieces list join them exercises show limit 16 777 216 code units concatenation make longer stops error 7 out memory be caught chapter exceptions keep build well below"
     },
     {
       "id": "performance--collections",
@@ -6614,8 +6614,8 @@
       "chapter": "performance",
       "kind": "section",
       "title": "What is fast and what is slow",
-      "text": "The following list gives the rough order of the costs. The most expensive items come first. A string that is built by repeated concatenation, or a list whose front is removed in a loop: the cost grows with the square of the size. A collection operation that scans all its items, such as Contains on…",
-      "words": "map set lookup key depends length arithmetic integers doubles loops over arrays each pass few steps call procedure small argument when program look for item above changing to build join often whole fix"
+      "text": "The following list gives the rough order of the costs. The most expensive items come first. A string that is built by repeated concatenation without the string builder (in Debug, or in a loop that also reads the string), or a list whose front is removed in a loop: the cost grows with the square of…",
+      "words": "size collection operation scans all its such as contains on map set lookup key depends length arithmetic integers doubles loops over arrays each pass few steps call procedure small argument when program look for item above changing to build join often whole fix"
     },
     {
       "id": "performance--common-mistakes",
@@ -6654,8 +6654,8 @@
       "chapter": "performance",
       "kind": "section",
       "title": "Summary",
-      "text": "WasBas compiles a program through a syntax tree, a checker, an intermediate representation and an optimizer to WebAssembly. The headless service interprets the intermediate form instead. The optimizer has four passes: constant folding, copy propagation, dead code elimination and control-flow simpli…",
-      "words": "simplification debug runs without with fuel checks ide is default release no names integer arithmetic wraps around option checked on turns overflow into runtime error 6 string that built by concatenation in loop costs more each pass its length limited 16 777 216 units limits are step count time of run output size depth calls strings source"
+      "text": "WasBas compiles a program through a syntax tree, a checker, an intermediate representation and an optimizer to WebAssembly. The headless service interprets the intermediate form instead. In IDE and Release, the optimizer removes repeated work and checks that cannot fail, inlines small procedures, u…",
+      "words": "unrolls short loops turns string grows loop into builder debug runs without with fuel is default has no names integer arithmetic wraps around option checked on overflow runtime error 6 built by concatenation costs more each pass unless its length limited 16 777 216 code units limits are step count time of run output size depth calls strings source"
     },
     {
       "id": "performance--exercises",
@@ -6694,8 +6694,8 @@
       "chapter": "performance",
       "kind": "section",
       "title": "Exercise 3",
-      "text": "Both loops build the same text. The first concatenates the letter in each pass, and the second collects the pieces in a list and joins them at the end: The join in the second part still concatenates, so this exercise shows the form of the code, not a speed gain for 500 items. The gain appears for m…",
-      "words": "many thousands where avoids repeated copies loop"
+      "text": "Both loops build the same text. The first concatenates the letter in each pass, and the second collects the pieces in a list and joins them at the end: The join in the second part still concatenates, so this exercise shows the form of the code, not a speed gain for 500 items. In IDE and Release, th…",
+      "words": "optimizer can turn into string builder pays off many thousands loop that cannot use where it avoids repeated copies"
     },
     {
       "id": "performance--exercise-4",

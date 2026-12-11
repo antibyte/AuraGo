@@ -69,7 +69,8 @@ Debug at level 2 never optimizes, so only the toggles matter there. Level 0 runs
 | Semantics | identical | identical | identical |
 
 - **Passes.** `wasbas-dev passes` lists the optimizer passes and the profiles that run them. The inline limits count the IR values of the callee: IDE-Run inlines a callee of at most 30 values; Release inlines one of at most 60 values, or of at most 200 values when the module calls it from one place only. Recursive functions are never inlined. Debug runs no optimizer. At level 1, `wasbas-dev ir` and `run` use the Release set with `--profile release` and the IDE-Run set otherwise.
-- **Fuel.** A function that checks fuel keeps the counter in a wasm local. It loads `$wb_fuel` on entry and after every call, and stores it back before every call and return. An innermost counted loop with a constant trip count of at most 256 and no calls has no fuel check of its own: the check of the enclosing loop, or one check after the loop, pays for its iterations (`fuelthin`, on by default).
+- **Fuel.** A function that checks fuel keeps the counter in a wasm local. It loads `$wb_fuel` on entry and after every call, and stores it back before every call and return. An innermost counted loop with a constant trip count of at most 256 and no calls has no fuel check of its own: the check of the enclosing loop, or one check after the loop, pays for its iterations (`fuelthin`, on by default). When a back-edge check runs out, it calls `wb.slice` from a wrapper block in front of the loop header, so the loop body itself contains no call (`resumeloops`).
+- **Resumable loops.** A function that can suspend, for example with `Sleep` or `Flip`, re-enters a loop after a resume only through the loop header: every header on the way to the resume point gets a route parameter that leads the restore there. The function stays reducible, so codegen keeps one wasm loop per loop nest, and constants are rebuilt after each resume point instead of being saved in the frame (`resumeloops`, on in every profile). A function whose `GOTO`s already make it irreducible keeps the old resume entries.
 
 ### Runtime ABI v1 (P1)
 
@@ -427,7 +428,7 @@ The target from the design spec is at least 30M IR ops/s. Measured 2026-12-05 on
 
 ## Performance
 
-WasBas measures its speed with a benchmark suite that runs in Node and with two Go compile benchmarks. The numbers are measurements, not CI gates: no test fails on a time or a ratio. This section shows the state after P5a, which added the optimizer passes `promote`, `sccp`, `gvn`, `licm`, `range`, `strbuild`, `inline` and `unroll` (`wasbas-dev passes` lists them), the fuel counter in a local and fuel-check thinning. P5b continues with packed arrays, scalar replacement, wasm peepholes and the WebGL2 sprite batcher.
+WasBas measures its speed with a benchmark suite that runs in Node and with two Go compile benchmarks. The numbers are measurements, not CI gates: no test fails on a time or a ratio. This section shows the state after P5. P5a added the optimizer passes `promote`, `sccp`, `gvn`, `licm`, `range`, `strbuild`, `inline` and `unroll`, the fuel counter in a local and fuel-check thinning. P5b added the pass `sra`, packed arrays (`packed`), resumable loops that stay reducible (`resumeloops`), two wasm peepholes (`peephole`), the `Mid$` fusions of `strbuild` and the WebGL2 graphics device. `wasbas-dev passes` lists every pass and toggle.
 
 ### Benchmarks
 
@@ -441,12 +442,13 @@ Release / JS below 1.00x means that the Release build is faster than the JS refe
 
 | Kernel | JS ms | Release ms | Release / JS | IDE-Run ms | IDE-Run vs Release | Debug / Release | Release size (B) |
 |---|---|---|---|---|---|---|---|
-| `nbody` | 76.7 | 65.1 | 0.85x | 87.3 | +34% | 4.15x | 5,265 |
-| `mandelbrot` | 105.6 | 107.3 | 1.02x | 109.6 | +2% | 1.00x | 1,775 |
-| `spectralnorm` | 171.7 | 117.7 | 0.69x | 151.7 | +29% | 1.74x | 2,561 |
-| `fannkuch` | 153.2 | 129.0 | 0.84x | 333.7 | +159% | 2.95x | 2,616 |
-| `sieve` | 91.2 | 87.7 | 0.96x | 152.3 | +74% | 2.61x | 1,627 |
-| `strings` | 5.9 | 23.4 | 4.00x | 21.5 | -8% | 20.00x | 3,014 |
+| `nbody` | 43.8 | 39.8 | 0.91x | 39.6 | -1% | 4.11x | 5,265 |
+| `mandelbrot` | 77.8 | 83.9 | 1.08x | 78.7 | -6% | 0.95x | 1,768 |
+| `spectralnorm` | 113.1 | 77.9 | 0.69x | 83.0 | +6% | 1.34x | 2,561 |
+| `fannkuch` | 94.2 | 74.8 | 0.79x | 104.3 | +40% | 2.29x | 2,574 |
+| `sieve` | 59.3 | 50.3 | 0.85x | 68.7 | +37% | 2.35x | 1,620 |
+| `sievefn` | 61.6 | 54.1 | 0.88x | 66.7 | +23% | 1.63x | 1,594 |
+| `strings` | 4.2 | 13.8 | 3.28x | 14.9 | +9% | 23.75x | 3,190 |
 
 What the kernels exercise:
 - `nbody`: five bodies in a module-level array of a `TYPE Body`, used in Subs; Double arithmetic.
@@ -454,41 +456,53 @@ What the kernels exercise:
 - `spectralnorm`: Double arrays passed to Subs, with one call per matrix element.
 - `fannkuch`: integer arrays, permutations and prefix flips.
 - `sieve`: the sieve of Eratosthenes as module-level code, outside any Sub or Function.
-- `strings`: an `s = s + x` loop in a Function, then `InStr`, `Mid$` and `Len` work.
+- `sievefn`: the same sieve with its array and all its variables local to one Function. Release may inline the only call into the main program; the variables stay locals either way.
+- `strings`: an `s = s + Mid$(…) + " "` loop in a Function, then `InStr`, `Asc(Mid$(s, k, 1))` and `Len` work.
 
 Three more programs:
 - Hello world (`hello.bas`, size only): Release 724 B, IDE-Run 991 B.
-- Sprites (`sprites.bas`): each frame draws every sprite with `DrawSprite` and ends with `Flip`. Release 0.41 ms, IDE-Run 0.42 ms per frame. Node runs it headless, so no pixels are drawn; the time covers the program and the runtime's checks, not drawing. Its JS reference only gives the checksum and is not timed.
-- Suspend and resume at call depth 5 (`suspend5.bas`, `Sleep 0` 20,000 times): IDE-Run 0.2 µs, Release 0.2 µs per suspend and resume. The value is the time of the whole run divided by its yields, so it includes the loop and the Node host.
+- Sprites (`sprites.bas`): each frame draws every sprite with `DrawSprite` and ends with `Flip`. Release 0.27 ms, IDE-Run 0.27 ms per frame. Node runs it headless, so no pixels are drawn; the time covers the program and the runtime's checks, not drawing. Its JS reference only gives the checksum and is not timed. Row k of § Targets is the browser run with the WebGL2 device.
+- Suspend and resume at call depth 5 (`suspend5.bas`, `Sleep 0` 20,000 times): IDE-Run 0.1 µs, Release 0.1 µs per suspend and resume. The value is the time of the whole run divided by its yields, so it includes the loop and the Node host.
 
-Machine: Node v24.11.1, 11th Gen Intel(R) Core(TM) i7-11700B @ 3.20GHz, 2026-12-11, commit b06622a5f.
+Machine: Node v24.11.1, 11th Gen Intel(R) Core(TM) i7-11700B @ 3.20GHz, 2026-12-11, commit 09a05196b.
 
 ### Targets (spec §17)
 
-The P5 plan sets these targets for P5a from spec §17; P5b reports the full §17 list. A target is met when the value printed here is within it. A miss names the dominant cost seen in the level 2 IR (`wasbas-dev ir --level 2`) or in a CPU profile. The interpreter target (at least 30M IR ops/s) is in § Interpreter throughput.
+Rows a to h are the targets the P5 plan took from spec §17, and rows i to k complete the spec §17 list. A target is met when the value printed here is within it. A miss names the dominant cost seen in the level 2 IR (`wasbas-dev ir --level 2`), in a CPU profile or, for row k, in the browser's performance profile. The interpreter target (at least 30M IR ops/s) is in § Interpreter throughput; the export size targets come with the export in P9.
 
 | # | Target | Measured | Met | Cause |
 |---|---|---|---|---|
-| a | `sieve` (module-level code): Release ≤ 1.10× JS | 0.96x | met | - |
-| b | `mandelbrot` and a sieve inside a Function: Release ≤ 1.05× JS | `mandelbrot` 1.02x; the Function sieve is not measured | met (mandelbrot only) | - |
-| c | `strings`: Release ≤ 3× JS | 4.00x | missed | The Build loop calls a string slice runtime routine that allocates a new string and two rt_sb_add calls per word, so the loop stays call-bound. |
-| d | IDE-Run vs Release ≤ +25% on `nbody`, `mandelbrot`, `spectralnorm`, `fannkuch` and `sieve` | `nbody` +34%, `mandelbrot` +2%, `spectralnorm` +29%, `fannkuch` +159%, `sieve` +74% | missed | Fuel checks and wb.slice polls on every inner-loop back edge in nbody, spectralnorm, fannkuch and sieve, which Release does not emit. |
-| d (goal) | The same five kernels ≤ +10% (the spec §17 goal) | as in row d | missed | Fuel checks and wb.slice polls on every inner-loop back edge in nbody, spectralnorm, fannkuch and sieve, which Release does not emit. |
-| e | Debug ≤ 10× Release on all six kernels | `nbody` 4.15x, `mandelbrot` 1.00x, `spectralnorm` 1.74x, `fannkuch` 2.95x, `sieve` 2.61x, `strings` 20.00x | waived | The Debug build has no optimizer, so in strings the Build loop calls rt_str_concat twice per word and copies the whole text each time, where Release uses rt_sb_add. Debug may stay slower (decided 2026-12-11), so the string builder is not added to Debug. |
+| a | `sieve` (module-level code): Release ≤ 1.10× JS | 0.85x | met | - |
+| b | `mandelbrot` and `sievefn` (the sieve inside a Function): Release ≤ 1.05× JS | `mandelbrot` 1.08x, `sievefn` 0.88x | missed | mandelbrot misses; its Release inner loop has no check, call, global or fuel op left, and besides the arithmetic only the escape test remains, computed as a flag in the loop body and branched on again in a join block. |
+| c | `strings`: Release ≤ 3× JS | 3.28x | missed | The Release IR of Build calls a separate rt_sb_add for the separator on every word, besides rt_sb_add_slice for the word itself, and Score runs its InStr scans through rt_str_instr_at and rt_str_instr3 and its Asc loop through rt_str_code_at, which read each character with a separate data.get. |
+| d | IDE-Run vs Release ≤ +25% on `nbody`, `mandelbrot`, `spectralnorm`, `fannkuch` and `sieve` | `nbody` -1%, `mandelbrot` -6%, `spectralnorm` +6%, `fannkuch` +40%, `sieve` +37% | missed | fannkuch and sieve miss because every step of their IDE-Run hot loops still pays a fuel.dec and a branch to the wb.slice slow path, which the Release loops do not have; the frame.save of the resume state runs only on that cold path. |
+| d (goal) | The same five kernels ≤ +10% (the spec §17 goal) | as in row d | missed | As in row d. |
+| e | Debug ≤ 10× Release on all seven kernels | `nbody` 4.11x, `mandelbrot` 0.95x, `spectralnorm` 1.34x, `fannkuch` 2.29x, `sieve` 2.35x, `sievefn` 1.63x, `strings` 23.75x | waived | Debug runs no optimizer, so it keeps every check, the module variables in globals and the copying concatenation in the strings loop. Debug may stay slower than Release on every kernel (decided 2026-12-11), so this row is reported, not judged. |
 | f | Hello world: Release ≤ 4 KB (4,096 B) | 724 B | met | - |
-| g | 10k-line program, Go benchmarks in process: Check ≤ 150 ms and Release build ≤ 1.5 s | Check 97.6 ms, Release build 675.9 ms | met | - |
-| h | Suspend and resume at call depth 5 ≤ 20 µs | IDE-Run 0.2 µs, Release 0.2 µs | met | - |
+| g | 10k-line program, Go benchmarks in process: Check ≤ 150 ms and Release build ≤ 1.5 s | Check 61.5 ms, Release build 389.9 ms | met | - |
+| h | Suspend and resume at call depth 5 ≤ 20 µs | IDE-Run 0.1 µs, Release 0.1 µs | met | - |
+| i | Numeric kernels: Release ≤ 1.00× JS (spec §17 lists `nbody`, `mandelbrot`, `spectralnorm`, `fannkuch` and `sieve`; `sievefn` is the sieve inside a Function) | `nbody` 0.91x, `mandelbrot` 1.08x, `spectralnorm` 0.69x, `fannkuch` 0.79x, `sieve` 0.85x, `sievefn` 0.88x | missed | mandelbrot misses; its Release inner loop has no check, call, global or fuel op left, and besides the arithmetic only the escape test remains, computed as a flag in the loop body and branched on again in a join block. |
+| j | Integer-heavy kernels `fannkuch`, `sieve` and `sievefn`: Release ≤ 0.80× JS (the spec §17 goal) | `fannkuch` 0.79x, `sieve` 0.85x, `sievefn` 0.88x | missed | sieve and sievefn miss although their Release marking loop is down to a compare, a data.set and an add per mark and their outer scan to a data.get and a compare per number; no check, call or fuel op is left in the IR to remove, so what remains is the cost of the Wasm array accesses themselves. |
+| k | 2D: 10,000 batched sprites at 60 fps with the WebGL2 device on a mid-range laptop | `sprites.bas`, Release, WebGL2: median 2.00 ms of work per frame over 300 frames, while frames came every 31.20 ms, the frame clock of the browser (Chromium 156 in the Claude desktop browser pane, Intel Arc B580); Canvas2D needs 32.50 ms of work per frame | open | The only browser with a hardware GPU here runs its frame clock below the target rate, so the rate itself could not be observed; the work per frame of the device fits well inside one target frame. |
 
 ### Compile time
 
 `go test ./internal/wasbas/compiler -run '^$' -bench '^(BenchmarkCheck10k|BenchmarkBuildRelease10k)$' -benchtime 5x -count 1` is what `--go` runs. Both benchmarks compile a generated program of about 10,000 lines in the Go process, so process start is not included. The generator `gen10k` (`internal/wasbas/compiler/bench_test.go`) writes 500 functions with `For`, `If`, `Select Case` and string work, and 500 calls from the main program.
-- `Check` (front end, diagnostics and symbol index): 97.6 ms.
-- Release build (every stage, wasm validation included): 675.9 ms (1,319.8 ms before the optimizer speed-ups: ID-indexed IR tables, skipping unchanged functions, verifying only changed functions).
+- `Check` (front end, diagnostics and symbol index): 61.5 ms.
+- Release build (every stage, wasm validation included): 389.9 ms. The optimizer keeps this time down with ID-indexed IR tables, by not running a pass again on a function that it left unchanged, and by verifying only the functions that changed.
+
+### Evaluations (P5b)
+
+- **SIMD128.** Not used in P5. The wasm package knows the `v128` type, but its decoder and validator reject it, and the IR has no vector type, so SIMD would need a vector type in the IR and a vectorizer; P5 has no vectorization. No benchmark kernel would gain without one: `nbody` and `spectralnorm` do scalar Double math, the lanes of `mandelbrot` diverge, `fannkuch` permutes with random access, the sieves store with a stride, and the scans of `strings` are short. The `simd128` row of § Feature probes stays.
+- **JS String Builtins.** Not used. A WasBas string is a WasmGC array of UTF-16 code units, not a JS string, so the `wasm:js-string` builtins could only replace the two copies a String argument makes at a host call (for example `Print`), and no kernel loops over host calls. Node 24 accepts the compile option `{builtins: ['js-string']}` of `new WebAssembly.Module` (probe of 2026-12-11); the runner and the Node host compile without options.
+- **Packed arrays** (`packed`). Arrays of `Byte`, `SByte`, `Short`, `UShort` and `Boolean` store 8 or 16 bits per element and read them with `array.get_s` or `array.get_u`. The store checks of the element type are unchanged, so packing loses no value; `Integer` arrays such as the flags of the sieves keep 32 bits. The interpreter still counts 8 bytes per element against its memory limit, so a program stops at the same point as before.
+- **Scalar replacement** (`sra`). A `TYPE` value that never leaves its function (it is not passed to a call, stored into another object, array or global, or returned) is not allocated: its fields become SSA values, with block parameters where paths meet. A value that escapes, and a nested `TYPE`, keep their allocation.
+- **Resumable loops** (`resumeloops`, `peephole`). The IDE-Run overhead had two causes. A resume point inside a loop gave the loop a second entry from its state block, so codegen split the function into regions joined by the dispatch `br_table`; the restore now enters every loop through its header, so a reducible function stays reducible and a loop nest stays one region. The slow path of a back-edge fuel check called `wb.slice` inside the hot loop; it now runs from a wrapper block in front of the header. Constants are rebuilt after a resume point instead of being saved in the frame, and two peepholes drop self-copies on edges and a negation before a branch.
+- **WebGL2 device.** The graphics canvas of the modern dialect draws with WebGL2 and falls back to Canvas2D when WebGL2 is not available. Sprites and images are batched per texture and blend mode, and alpha and camera do not split a batch. Edges of ellipses, lines, triangles and fractional rectangles may differ slightly from Canvas2D; the QB screen stays on Canvas2D.
+- **String slices** (`strbuild`). In an `s = s + …` loop, an appended `Mid$` is copied straight into the builder (`rt_sb_add_slice`), and `Asc(Mid$(s, k, 1))` reads one code unit (`rt_str_code_at`), so neither allocates a string. Errors, their order and their lines are unchanged. Debug builds and catchable programs (`Try`, `On Error`) keep the separate calls, and the QB `ASC` keeps its own routine.
 
 ### Not measured yet
 
-- **WebGL2 sprites.** The spec §17 target of 10,000 batched sprites at 60 fps needs the WebGL2 sprite batcher of P5b. The Sprite Swarm note under Graphics, input and sound still applies.
-- **SIMD128 and JS String Builtins.** P5b measures both and decides whether WasBas uses them.
-- **Export sizes.** The single-HTML console export (spec target 60 KB) and the 2D game skeleton (200 KB without assets) come with the export in P9.
-- **A sieve inside a Function** (the second half of target b). The suite has no such kernel; only the module-level `sieve` is measured.
+- **WebGL2 sprites.** Row k needs a run of the sprite harness in a Chrome that draws at 60 Hz with a hardware GPU on a mid-range laptop. The Claude desktop browser pane runs its frame clock at about 32 Hz, even for an empty loop. Node runs `sprites.bas` headless, without drawing.
 - **Browsers.** The suite runs in Node only, while spec §17 states the kernel targets for Chrome.
+- **Export sizes.** The single-HTML console export (spec target 60 KB) and the 2D game skeleton (200 KB without assets) come with the export in P9.

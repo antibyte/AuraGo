@@ -10,7 +10,7 @@
 <li>The lowering step turns the checked program into an intermediate representation, called IR. Exception handling, loops and procedure calls become IR operations.</li>
 <li>The code generator turns the IR into WebAssembly. The result is a module that the browser instantiates.</li>
 </ol>
-<p>Before code generation, an optimizer may improve the IR. It has four passes only: constant folding (<code>constfold</code>), copy propagation (<code>copyprop</code>), dead code elimination (<code>dce</code>) and simplification of the control flow (<code>simplifycfg</code>). The optimizer does not unroll loops, inline procedures or change the layout of data. A program that the optimizer changes runs the same statements in the same order, and it has the same results.</p>
+<p>Before code generation, the IDE and Release profiles run an optimizer over the IR. It folds constants, removes repeated work and checks that cannot fail, moves work that does not change out of loops, inlines small procedures and unrolls short loops. It also keeps a <code>TYPE</code> value that never leaves its procedure in plain variables, and it turns a string that grows in a loop into a string builder. A program that the optimizer changes prints the same output and stops with the same errors on the same lines.</p>
 <p>The headless service, which runs programs for tests and for the command-line tools, does not produce WebAssembly. It compiles the IR at level 1 and runs it in an interpreter. The results are the same, but the interpreter is slower than the browser, and its limits are stricter.</p>
 <h2 id="performance--build-profiles">Build profiles</h2>
 <p>A build profile sets how the compiler treats a program. The profile labels that the editor shows are Debug, IDE and Release. The differences are these:</p>
@@ -60,7 +60,7 @@
 <p>QBasic has no build profiles. Its programs run in one mode, and the profiles of this chapter are specific to WasBas.</p>
 </aside>
 <h2 id="performance--integers-longs-and-doubles">Integers, Longs and Doubles</h2>
-<p>The integer types have a fixed size, and an operation that goes beyond the size wraps around. <code>Integer</code> is 32 bits, so the largest value is 2147483647, and adding 1 gives -2147483648. <code>Long</code> is 64 bits, and <code>Double</code> is a 64-bit floating-point number. Arithmetic on <code>Integer</code> and <code>Long</code> is fast, because the processor does it in one step. Arithmetic on <code>Double</code> is also fast, but its results are approximate.</p>
+<p>The integer types have a fixed size, and an operation that goes beyond the size wraps around. <code>Integer</code> is 32 bits, so the largest value is 2147483647, and adding 1 gives -2147483648. <code>Long</code> is 64 bits, and <code>Double</code> is a 64-bit floating-point number. Arithmetic on <code>Integer</code> and <code>Long</code> is fast, because the processor does it in one step. Arithmetic on <code>Double</code> is also fast, but its results are approximate. In WebAssembly, an array of <code>Byte</code>, <code>SByte</code>, <code>Short</code>, <code>UShort</code> or <code>Boolean</code> stores each element in one or two bytes, so it needs less memory than an <code>Integer</code> array of the same length.</p>
 <p>The next program adds 1 to the largest <code>Integer</code>. Nothing stops the addition, so the value wraps:</p>
 <figure class="wbm-example" data-example="performance-1" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Integer arithmetic wraps around</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
@@ -104,7 +104,7 @@ big <span class="hl-op">=</span> big <span class="hl-op">+</span> <span class="h
 <p>The sum is the formula n times n+1 divided by 2, which gives 5000050000 for n = 100000. The loop does the same work in both the browser and the headless service, so a loop of this size completes quickly in either.</p>
 <p>Recursion costs a call for each level. The interpreter has a limit on the depth of nested calls, and deep recursion stops with error 28. A loop that does the same work usually needs no more memory and runs without the depth limit.</p>
 <h2 id="performance--strings">Strings</h2>
-<p>A string is a sequence of characters, and its length is limited, as the next section explains. Joining two strings with <code>&amp;</code> creates a new string and copies both parts into it. A loop that adds one character to a string at the end copies the whole string in every pass, so the total work grows with the square of the length. The next program builds a string of 1000 characters, one at a time, and prints its length:</p>
+<p>A string is a sequence of characters, and its length is limited, as the next section explains. Joining two strings with <code>&amp;</code> creates a new string and copies both parts into it. A loop that adds one character to a string at the end would copy the whole string in every pass, so the total work would grow with the square of the length. In the IDE and Release profiles, the optimizer turns a loop that only appends to a string into a string builder: the text grows in one buffer, and the string is made once after the loop. Debug runs no optimizer, and a loop that also reads the string, for example with <code>Len</code>, keeps the copies. The next program builds a string of 1000 characters, one at a time, and prints its length:</p>
 <figure class="wbm-example" data-example="performance-5" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Building a string in a loop</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> s <span class="hl-kw">As</span> <span class="hl-type">String</span>
@@ -115,7 +115,7 @@ big <span class="hl-op">=</span> big <span class="hl-op">+</span> <span class="h
 <span class="hl-kw">Print</span> <span class="hl-fn">Len</span>(s)</code></pre>
 <pre class="wbm-output"> 1000</pre>
 </figure>
-<p>For a few hundred characters, the copy costs nothing you would notice. For many thousands, collect the pieces in a <code>List(Of String)</code> and join them once at the end, as the exercises show.</p>
+<p>For a few hundred characters, the copy costs nothing you would notice. For many thousands in a loop that cannot use the string builder, collect the pieces in a <code>List(Of String)</code> and join them at the end, as the exercises show.</p>
 <p>The limit of a string is 16,777,216 code units. A concatenation that would make a longer string stops the program with error 7, &quot;Out of memory&quot;. Error 7 cannot be caught, as chapter <a class="wbm-xref" href="#exceptions" data-anchor="exceptions">exceptions</a> explains. Keep the text that you build well below the limit.</p>
 <h2 id="performance--collections">Collections</h2>
 <p>The costs of the prelude collections are in the table of chapter <a class="wbm-xref" href="#collections" data-anchor="collections">collections</a>. The most important rule is that a <code>List</code> is fast when you add or remove at its end, and slow when you insert or remove in front of its items. A loop that calls <code>RemoveAt(0)</code> on a list of ten thousand items moves almost fifty million items in total. Use a <code>Queue</code> when items leave from the front.</p>
@@ -206,7 +206,7 @@ big <span class="hl-op">=</span> big <span class="hl-op">+</span> <span class="h
 <h2 id="performance--what-is-fast-and-what-is-slow">What is fast and what is slow</h2>
 <p>The following list gives the rough order of the costs. The most expensive items come first.</p>
 <ul>
-<li>A string that is built by repeated concatenation, or a list whose front is removed in a loop: the cost grows with the square of the size.</li>
+<li>A string that is built by repeated concatenation without the string builder (in Debug, or in a loop that also reads the string), or a list whose front is removed in a loop: the cost grows with the square of the size.</li>
 <li>A collection operation that scans all its items, such as <code>Contains</code> on a list: the cost grows with the size.</li>
 <li>A <code>Map</code> or <code>Set</code> lookup by a <code>String</code> key: the cost depends on the length of the key.</li>
 <li>Arithmetic on integers and doubles, and loops over arrays: each pass is a few steps.</li>
@@ -223,10 +223,10 @@ big <span class="hl-op">=</span> big <span class="hl-op">+</span> <span class="h
 <h2 id="performance--summary">Summary</h2>
 <ul>
 <li>WasBas compiles a program through a syntax tree, a checker, an intermediate representation and an optimizer to WebAssembly. The headless service interprets the intermediate form instead.</li>
-<li>The optimizer has four passes: constant folding, copy propagation, dead code elimination and control-flow simplification.</li>
+<li>In IDE and Release, the optimizer removes repeated work and checks that cannot fail, inlines small procedures, unrolls short loops and turns a string that grows in a loop into a string builder.</li>
 <li>Debug runs without an optimizer and with fuel checks, IDE is the default, and Release has no fuel checks and no names.</li>
 <li>Integer arithmetic wraps around. <code>Option Checked On</code> turns an overflow into runtime error 6.</li>
-<li>A string that is built by concatenation in a loop costs more with each pass, and its length is limited to 16,777,216 code units.</li>
+<li>A string that is built by concatenation in a loop costs more with each pass unless the optimizer turns the loop into a string builder, and its length is limited to 16,777,216 code units.</li>
 <li>The limits are the step count, the time of a run, the output size, the depth of calls, the size of strings and the size of the source.</li>
 </ul>
 <h2 id="performance--exercises">Exercises</h2>
@@ -281,7 +281,7 @@ big <span class="hl-op">=</span> big <span class="hl-op">+</span> <span class="h
 <pre class="wbm-output">by concatenation: 500
 by list: 500</pre>
 </figure>
-<p>The join in the second part still concatenates, so this exercise shows the form of the code, not a speed gain for 500 items. The gain appears for many thousands of items, where the list avoids the repeated copies of the first loop.</p>
+<p>The join in the second part still concatenates, so this exercise shows the form of the code, not a speed gain for 500 items. In IDE and Release, the optimizer can turn both loops into a string builder. The list pays off for many thousands of items in a loop that cannot use the builder, where it avoids the repeated copies.</p>
 <h3 id="performance--exercise-4">Exercise 4</h3>
 <p>Each candidate is tested against the primes up to its square root. The primes below 100 are 25 in number:</p>
 <figure class="wbm-example" data-example="performance-9" data-mode="run">

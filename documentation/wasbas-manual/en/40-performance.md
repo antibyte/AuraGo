@@ -17,7 +17,7 @@ Compilation has four steps, and each one leaves its result for the next:
 3. The lowering step turns the checked program into an intermediate representation, called IR. Exception handling, loops and procedure calls become IR operations.
 4. The code generator turns the IR into WebAssembly. The result is a module that the browser instantiates.
 
-Before code generation, an optimizer may improve the IR. It has four passes only: constant folding (`constfold`), copy propagation (`copyprop`), dead code elimination (`dce`) and simplification of the control flow (`simplifycfg`). The optimizer does not unroll loops, inline procedures or change the layout of data. A program that the optimizer changes runs the same statements in the same order, and it has the same results.
+Before code generation, the IDE and Release profiles run an optimizer over the IR. It folds constants, removes repeated work and checks that cannot fail, moves work that does not change out of loops, inlines small procedures and unrolls short loops. It also keeps a `TYPE` value that never leaves its procedure in plain variables, and it turns a string that grows in a loop into a string builder. A program that the optimizer changes prints the same output and stops with the same errors on the same lines.
 
 The headless service, which runs programs for tests and for the command-line tools, does not produce WebAssembly. It compiles the IR at level 1 and runs it in an interpreter. The results are the same, but the interpreter is slower than the browser, and its limits are stricter.
 
@@ -42,7 +42,7 @@ Debug does not optimize, so every operation runs as you wrote it. Use Debug when
 
 ## Integers, Longs and Doubles
 
-The integer types have a fixed size, and an operation that goes beyond the size wraps around. `Integer` is 32 bits, so the largest value is 2147483647, and adding 1 gives -2147483648. `Long` is 64 bits, and `Double` is a 64-bit floating-point number. Arithmetic on `Integer` and `Long` is fast, because the processor does it in one step. Arithmetic on `Double` is also fast, but its results are approximate.
+The integer types have a fixed size, and an operation that goes beyond the size wraps around. `Integer` is 32 bits, so the largest value is 2147483647, and adding 1 gives -2147483648. `Long` is 64 bits, and `Double` is a 64-bit floating-point number. Arithmetic on `Integer` and `Long` is fast, because the processor does it in one step. Arithmetic on `Double` is also fast, but its results are approximate. In WebAssembly, an array of `Byte`, `SByte`, `Short`, `UShort` or `Boolean` stores each element in one or two bytes, so it needs less memory than an `Integer` array of the same length.
 
 The next program adds 1 to the largest `Integer`. Nothing stops the addition, so the value wraps:
 
@@ -103,7 +103,7 @@ Recursion costs a call for each level. The interpreter has a limit on the depth 
 
 ## Strings
 
-A string is a sequence of characters, and its length is limited, as the next section explains. Joining two strings with `&` creates a new string and copies both parts into it. A loop that adds one character to a string at the end copies the whole string in every pass, so the total work grows with the square of the length. The next program builds a string of 1000 characters, one at a time, and prints its length:
+A string is a sequence of characters, and its length is limited, as the next section explains. Joining two strings with `&` creates a new string and copies both parts into it. A loop that adds one character to a string at the end would copy the whole string in every pass, so the total work would grow with the square of the length. In the IDE and Release profiles, the optimizer turns a loop that only appends to a string into a string builder: the text grows in one buffer, and the string is made once after the loop. Debug runs no optimizer, and a loop that also reads the string, for example with `Len`, keeps the copies. The next program builds a string of 1000 characters, one at a time, and prints its length:
 
 ```basic title="Building a string in a loop"
 Dim s As String
@@ -117,7 +117,7 @@ Print Len(s)
  1000
 ```
 
-For a few hundred characters, the copy costs nothing you would notice. For many thousands, collect the pieces in a `List(Of String)` and join them once at the end, as the exercises show.
+For a few hundred characters, the copy costs nothing you would notice. For many thousands in a loop that cannot use the string builder, collect the pieces in a `List(Of String)` and join them at the end, as the exercises show.
 
 The limit of a string is 16,777,216 code units. A concatenation that would make a longer string stops the program with error 7, "Out of memory". Error 7 cannot be caught, as chapter [[exceptions]] explains. Keep the text that you build well below the limit.
 
@@ -165,7 +165,7 @@ The headless service stops a program by counting steps in the interpreter, and b
 
 The following list gives the rough order of the costs. The most expensive items come first.
 
-- A string that is built by repeated concatenation, or a list whose front is removed in a loop: the cost grows with the square of the size.
+- A string that is built by repeated concatenation without the string builder (in Debug, or in a loop that also reads the string), or a list whose front is removed in a loop: the cost grows with the square of the size.
 - A collection operation that scans all its items, such as `Contains` on a list: the cost grows with the size.
 - A `Map` or `Set` lookup by a `String` key: the cost depends on the length of the key.
 - Arithmetic on integers and doubles, and loops over arrays: each pass is a few steps.
@@ -190,10 +190,10 @@ Integer arithmetic wraps, and it does so silently unless the option `Option Chec
 ## Summary
 
 - WasBas compiles a program through a syntax tree, a checker, an intermediate representation and an optimizer to WebAssembly. The headless service interprets the intermediate form instead.
-- The optimizer has four passes: constant folding, copy propagation, dead code elimination and control-flow simplification.
+- In IDE and Release, the optimizer removes repeated work and checks that cannot fail, inlines small procedures, unrolls short loops and turns a string that grows in a loop into a string builder.
 - Debug runs without an optimizer and with fuel checks, IDE is the default, and Release has no fuel checks and no names.
 - Integer arithmetic wraps around. `Option Checked On` turns an overflow into runtime error 6.
-- A string that is built by concatenation in a loop costs more with each pass, and its length is limited to 16,777,216 code units.
+- A string that is built by concatenation in a loop costs more with each pass unless the optimizer turns the loop into a string builder, and its length is limited to 16,777,216 code units.
 - The limits are the step count, the time of a run, the output size, the depth of calls, the size of strings and the size of the source.
 
 ## Exercises
@@ -261,7 +261,7 @@ by concatenation: 500
 by list: 500
 ```
 
-The join in the second part still concatenates, so this exercise shows the form of the code, not a speed gain for 500 items. The gain appears for many thousands of items, where the list avoids the repeated copies of the first loop.
+The join in the second part still concatenates, so this exercise shows the form of the code, not a speed gain for 500 items. In IDE and Release, the optimizer can turn both loops into a string builder. The list pays off for many thousands of items in a loop that cannot use the builder, where it avoids the repeated copies.
 
 ### Exercise 4
 
