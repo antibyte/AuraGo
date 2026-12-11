@@ -198,8 +198,9 @@ func TestVirtualComputersRepairFailureStaysVisibleBrowser(t *testing.T) {
  window.fetch = (path, options = {}) => {
    if ((options.method || 'GET') === 'POST' && path === '/api/virtual-computers/setup/install') {
      return new Promise(resolve => { window.finishSetup = () => {
-       window.fixtureStatus.setup = {running:false, last_state:'unhealthy', last_message:detail};
-       resolve(new Response(JSON.stringify({status:'unhealthy', setup:{message:detail}}), {status:200, headers:{'Content-Type':'application/json'}}));
+       const log = 'Installing dependencies…\n'.repeat(5000) + detail;
+       window.fixtureStatus.setup = {running:false, last_state:'unhealthy', last_message:log};
+       resolve(new Response(JSON.stringify({status:'unhealthy', setup:{message:log}}), {status:200, headers:{'Content-Type':'application/json'}}));
      }; });
    }
    return inner(path, options);
@@ -215,6 +216,9 @@ func TestVirtualComputersRepairFailureStaysVisibleBrowser(t *testing.T) {
 	}
 	if page.MustEval(`() => !!document.querySelector('#unexpected') || window.repairNotices.some(notice => notice.message === 'desktop.virtual_computers_toast_setup_done')`).Bool() {
 		t.Fatal("an unhealthy repair rendered markup or announced success")
+	}
+	if got := page.MustEval(`() => window.repairNotices.find(notice => notice.type === 'error')?.message || ''`).Str(); got != "desktop.virtual_computers_toast_setup_failed" {
+		t.Fatalf("setup notification must contain only the failure summary (got %d bytes)", len(got))
 	}
 	page.MustEval(`() => window.VirtualComputersApp.render(document.querySelector('#app'), 'repair-failed', window.repairContext)`)
 	if text := page.MustElement(`[data-role="repair-banner"].is-error`).MustText(); !strings.Contains(text, detail) {

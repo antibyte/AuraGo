@@ -2062,8 +2062,7 @@
             if (state.disposed) return;
             const ok = !failure;
             const label = tx(state.context, K + (ok ? 'toast_setup_done' : 'toast_setup_failed'));
-            const detail = errorText(state, failure);
-            notify(state, label + (detail && detail !== label ? ' ' + detail : ''), ok ? 'success' : 'error');
+            notify(state, label, ok ? 'success' : 'error');
             refresh(state);
         });
         return null;

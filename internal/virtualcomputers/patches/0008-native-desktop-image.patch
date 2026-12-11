@@ -7,3 +7,14 @@ diff --git a/infra/latitude/build-desktop-rootfs.sh b/infra/latitude/build-deskt
 @@ -18 +18 @@
 -SUITE="${SUITE:-bookworm}"
 +SUITE="${SUITE:-trixie}"
+@@ -160,4 +160,9 @@
+ echo BORING_READY > /dev/ttyS0
+-exec /bin/sh
++if grep -Fqw aurago.native_smoke=1 /proc/cmdline; then
++  # The desktop session probe powers off the isolated guest.
++  wait
++else
++  exec /bin/sh
++fi
+ INIT_EOF
+ chmod +x "${MNT}/sbin/boring-init"

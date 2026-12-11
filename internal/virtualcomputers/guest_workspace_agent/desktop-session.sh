@@ -12,8 +12,9 @@ xterm -fa 'DejaVu Sans Mono' -fs 10 -geometry 108x13+16+648 \
   -title 'AuraGo Agent Workspace' >>/var/log/xterm.log 2>&1 &
 xcalc -geometry 300x400+956+20 >>/var/log/xcalc.log 2>&1 &
 if grep -q "aurago.native_smoke=1" /proc/cmdline; then
-  /usr/local/bin/aurago-workspace-agent --native-smoke >/dev/ttyS0 2>&1
+  smoke_result=$(/usr/local/bin/aurago-workspace-agent --native-smoke 2>/dev/ttyS0)
   sync
+  printf '%s\n' "$smoke_result" >/dev/ttyS0
   echo o > /proc/sysrq-trigger
   exit 0
 fi
