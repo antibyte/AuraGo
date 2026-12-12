@@ -10,13 +10,18 @@
     const CHANNEL_ID = /^UC[A-Za-z0-9_-]{22}$/;
     const LANGS = ['cs', 'da', 'de', 'el', 'en', 'es', 'fr', 'hi', 'it', 'ja', 'nl', 'no', 'pl', 'pt', 'sv', 'zh'];
     const MODES = ['list', 'notify', 'summarize'];
+    const MODE_ICONS = { list: '≡', notify: '✉', summarize: '✦' };
     const LENGTHS = ['short', 'medium', 'detailed'];
     const STATES = ['queued', 'transcript', 'summarizing', 'done', 'no_transcript', 'failed', 'skipped'];
     const BUSY = ['queued', 'transcript', 'summarizing'];
     const REASONS = ['daily_limit', 'too_long', 'not_published', 'no_captions', 'llm_failed', 'invalid_summary', 'transcript_failed', 'disabled'];
     const CODES = ['invalid_input', 'not_found', 'duplicate', 'resolve_failed', 'consent_required', 'read_only', 'disabled', 'rate_limited', 'too_large', 'not_listed', 'unavailable', 'internal'];
     const BRANDS = { telegram: 'Telegram', discord: 'Discord', whatsapp: 'WhatsApp', ntfy: 'ntfy', pushover: 'Pushover' };
+    const STATUSES = ['all', 'busy', 'ready', 'open', 'failed'];
+    const STATUS_KEYS = { all: 'all', busy: 'sf_busy', ready: 'sf_ready', open: 'sf_open', failed: 'st_failed' };
+    const SOURCES = { captions: 'src_captions', yepapi: 'src_yepapi', stt: 'src_stt' };
     const REFRESH_MS = 60000;
+    const TOAST_MS = 6000;
     const CSV_MAX = 1024 * 1024;
     let serial = 0;
 
@@ -53,9 +58,9 @@
         const controller = new AbortController();
         const uid = 'tw' + (++serial);
         const st = {
-            controller, disposed: false, timer: 0, cleanup: [], state: null, videos: [], next: '', filter: 'new', channel: '',
-            expanded: new Set(), busy: new Set(), readonly: !!ctx.readonly, sideOpen: false, dialog: null, loaded: false,
-            error: '', refreshing: false, again: false, last: 0, gen: 0
+            controller, disposed: false, timer: 0, toast: 0, cleanup: [], state: null, videos: [], next: '', filter: 'new', channel: '',
+            status: 'all', query: '', scope: '', expanded: new Set(), busy: new Set(), readonly: !!ctx.readonly, sideOpen: false,
+            dialog: null, loaded: false, error: '', refreshing: false, again: false, last: 0, gen: 0
         };
         instances.set(windowId, st);
         const lang = document.documentElement.lang || 'en';
@@ -79,8 +84,15 @@
         };
         const viewKey = () => st.filter + '|' + st.channel;
         const clock = iso => { try { return new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit' }).format(new Date(iso)); } catch (_) { return ''; } };
+        const when = iso => { try { return new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso)); } catch (_) { return ''; } };
         const langName = code => { try { return new Intl.DisplayNames([lang], { type: 'language' }).of(code) || code; } catch (_) { return code; } };
         const usable = node => !node.matches(':disabled') && node.getClientRects().length > 0;
+        const fold = value => { try { return String(value ?? '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase(lang); } catch (_) { return String(value ?? '').toLowerCase(); } };
+        // A notify-mode row only records its delivery; it is not a summary job.
+        const jobOf = video => (video.job && video.job.source !== 'notify' && STATES.includes(video.job.state) ? video.job : null);
+        const statusOf = (video, job) => (job && (job.state === 'failed' || job.delivery === 'failed') ? 'failed'
+            : job && BUSY.includes(job.state) ? 'busy' : video.summary ? 'ready' : 'open');
+        const channelOf = id => ((st.state && st.state.channels) || []).find(item => item.id === id);
 
         function ago(iso) {
             const time = Date.parse(iso);
@@ -93,13 +105,27 @@
 
         host.innerHTML = '<div class="tw-app" data-side="closed"><div class="tw-bar"></div><div class="tw-banners"></div>'
             + '<p class="tw-status" role="status" aria-live="polite"></p><div class="tw-body">'
-            + `<nav class="tw-side" id="${uid}-side" aria-label="${esc(tr('channels'))}"></nav><section class="tw-list" aria-label="TubeWatch"></section></div>`
+            + `<nav class="tw-side" id="${uid}-side" aria-label="${esc(tr('channels'))}"></nav>`
+            + `<section class="tw-list" aria-label="${esc(tr('videos'))}"><div class="tw-tools"></div><p class="tw-sr" role="status" aria-live="polite"></p><div class="tw-items"></div></section></div>`
             + '<div class="tw-layer" hidden></div><input type="file" class="tw-file" accept=".csv,text/csv" hidden></div>';
         const app = host.firstElementChild;
         const pick = selector => app.querySelector(selector);
-        const bar = pick('.tw-bar'), banners = pick('.tw-banners'), status = pick('.tw-status'), side = pick('.tw-side');
-        const list = pick('.tw-list'), layer = pick('.tw-layer'), file = pick('.tw-file');
-        const announce = text => { status.textContent = text || ''; };
+        const bar = pick('.tw-bar'), banners = pick('.tw-banners'), toast = pick('.tw-status'), side = pick('.tw-side');
+        const list = pick('.tw-list'), tools = pick('.tw-tools'), items = pick('.tw-items'), sr = pick('.tw-sr');
+        const layer = pick('.tw-layer'), file = pick('.tw-file');
+        // The search field and the status chips stay outside the re-rendered rows, so typing and focus survive a refresh.
+        tools.innerHTML = '<div class="tw-scope" hidden></div><div class="tw-find"><span class="tw-find-ico" aria-hidden="true">⌕</span>'
+            + `<input type="search" class="tw-search" data-fk="q" maxlength="120" autocomplete="off" spellcheck="false" placeholder="${esc(tr('search'))}" aria-label="${esc(tr('search'))}">`
+            + `<button type="button" class="tw-clear" data-act="clear-query" aria-label="${esc(tr('search_clear'))}" title="${esc(tr('search_clear'))}" hidden>×</button></div>`
+            + `<div class="tw-chips" role="group" aria-label="${esc(tr('status_filter'))}">`
+            + STATUSES.map(name => `<button type="button" class="tw-chip-btn" data-act="status" data-status="${name}" data-fk="st:${name}" aria-pressed="false"><span>${esc(tr(STATUS_KEYS[name]))}</span><span class="tw-chip-n"></span></button>`).join('')
+            + '</div>';
+        const search = tools.querySelector('.tw-search'), clear = tools.querySelector('.tw-clear'), scope = tools.querySelector('.tw-scope');
+        const announce = text => {
+            toast.textContent = text || '';
+            clearTimeout(st.toast);
+            if (text) st.toast = setTimeout(() => { toast.textContent = ''; }, TOAST_MS);
+        };
 
         function request(path, options) {
             const opts = Object.assign({ signal: controller.signal }, options || {});
@@ -187,10 +213,69 @@
             if (!video || video.seen || ro()) return;
             video.seen = true;
             const counts = st.state && st.state.counts;
-            const channel = st.state && (st.state.channels || []).find(item => item.id === video.channel_id);
+            const channel = channelOf(video.channel_id);
             if (counts) counts.new = Math.max(0, (counts.new || 0) - 1);
             if (channel) channel.unseen = Math.max(0, (channel.unseen || 0) - 1);
             request('videos/' + id + '/seen', { method: 'POST' }).catch(err => { if (!aborted(err)) announce(errorText(err)); });
+        }
+
+        function visibleVideos() {
+            const query = fold(st.query.trim());
+            return st.videos.filter(video => video && VIDEO_ID.test(video.id || '')
+                && (!query || fold(video.title + ' ' + video.channel_title).includes(query))
+                && (st.status === 'all' || statusOf(video, jobOf(video)) === st.status));
+        }
+
+        function scopeHTML() {
+            const c = st.channel ? channelOf(st.channel) : null;
+            if (!c) return '';
+            const mode = MODES.includes(c.mode) ? c.mode : 'list';
+            return `${avatar(c, 'tw-av-s')}<span class="tw-scope-name">${esc(c.title || c.id)}</span>`
+                + `<span class="tw-scope-meta">${c.handle ? esc(c.handle) + ' · ' : ''}${esc(tr('mode_' + mode))}${c.unseen ? ' · ' + esc(tr('scope_new', { count: num(c.unseen) })) : ''}</span>`
+                + `<button type="button" class="tw-btn tw-small" data-act="filter" data-filter="${st.filter}" data-fk="scope">${esc(tr('all_channels'))}</button>`;
+        }
+
+        function syncTools() {
+            const query = fold(st.query.trim());
+            const counts = { all: 0, busy: 0, ready: 0, open: 0, failed: 0 };
+            let shown = 0;
+            for (const video of st.videos) {
+                if (!video || !VIDEO_ID.test(video.id || '')) continue;
+                if (query && !fold(video.title + ' ' + video.channel_title).includes(query)) continue;
+                const status = statusOf(video, jobOf(video));
+                counts[status]++;
+                counts.all++;
+                if (st.status === 'all' || st.status === status) shown++;
+            }
+            for (const button of tools.querySelectorAll('[data-status]')) {
+                const name = button.dataset.status;
+                button.setAttribute('aria-pressed', String(name === st.status));
+                button.classList.toggle('tw-zero', !counts[name]);
+                button.querySelector('.tw-chip-n').textContent = num(counts[name] || 0);
+            }
+            clear.hidden = !st.query;
+            const html = scopeHTML();
+            if (html !== st.scope) { st.scope = html; scope.innerHTML = html; }
+            scope.hidden = !html;
+            if (st.loaded) {
+                const text = tr('shown', { count: num(shown) });
+                if (sr.textContent !== text) sr.textContent = text;
+            }
+        }
+
+        function paintItems() {
+            if (st.disposed) return;
+            const active = document.activeElement;
+            const keep = active && items.contains(active) ? active.closest('[data-fk]') : null;
+            const fk = keep ? keep.dataset.fk : '';
+            const top = list.scrollTop;
+            items.innerHTML = itemsHTML();
+            list.scrollTop = top;
+            syncTools();
+            if (fk) {
+                const next = items.querySelector('[data-fk="' + CSS.escape(fk) + '"]');
+                if (next && !next.disabled) next.focus();
+            }
         }
 
         function paint() {
@@ -202,9 +287,7 @@
             bar.innerHTML = barHTML();
             banners.innerHTML = bannersHTML();
             side.innerHTML = sideHTML();
-            const top = list.scrollTop;
-            list.innerHTML = listHTML();
-            list.scrollTop = top;
+            paintItems();
             if (fk) {
                 const next = app.querySelector('[data-fk="' + CSS.escape(fk) + '"]');
                 if (next && !next.disabled) next.focus();
@@ -212,13 +295,15 @@
         }
 
         function barHTML() {
-            const button = (act, label, cls) => {
-                const off = ro() ? ' disabled' : st.busy.has(act) ? ' disabled aria-busy="true"' : '';
-                return `<button type="button" class="tw-btn${cls || ''}" data-act="${act}" data-fk="${act}"${off}>${label}</button>`;
+            const s = st.state || {}, counts = s.counts || {};
+            const unseen = st.channel ? (channelOf(st.channel) || {}).unseen || 0 : counts.new || 0;
+            const button = (act, label, cls, off) => {
+                const disabled = ro() || off ? ' disabled' : st.busy.has(act) ? ' disabled aria-busy="true"' : '';
+                return `<button type="button" class="tw-btn${cls || ''}" data-act="${act}" data-fk="${act}"${disabled}>${label}</button>`;
             };
             return `<button type="button" class="tw-btn tw-side-toggle" data-act="side" data-fk="side" aria-controls="${uid}-side" aria-expanded="${st.sideOpen}">☰ ${esc(tr('channels'))}</button>`
                 + `<div class="tw-actions">${button('add', '+ ' + esc(tr('add')), ' tw-primary')}${button('import', esc(tr('import')))}`
-                + `${button('check', '↻ ' + esc(tr('check')))}${button('seen-all', esc(tr('seen_all')))}`
+                + `${button('check', '↻ ' + esc(tr('check')))}${button('seen-all', esc(tr('seen_all')), '', !unseen)}`
                 + `<button type="button" class="tw-btn tw-icon" data-act="settings" data-fk="settings" aria-label="${esc(tr('settings'))}" title="${esc(tr('settings'))}">⚙</button></div>`;
         }
 
@@ -228,7 +313,9 @@
             if (pause && Date.parse(pause.until) > Date.now()) {
                 out.push(`<p class="tw-banner tw-warn">${esc(tr(pause.reason === 'rate_limited' ? 'paused_rate' : 'paused_server', { time: clock(pause.until) }))}</p>`);
             }
-            if (st.error) out.push(`<p class="tw-banner tw-warn">${esc(st.error)}</p>`);
+            if (st.error) {
+                out.push(`<p class="tw-banner tw-warn"><span>${esc(st.error)}</span><button type="button" class="tw-btn tw-small" data-act="reload" data-fk="reload">${esc(dt('desktop.retry'))}</button></p>`);
+            }
             return out.join('');
         }
 
@@ -238,34 +325,53 @@
             return `<span class="tw-av ${cls}" aria-hidden="true">${initial}${img}</span>`;
         }
 
+        function budgetHTML() {
+            const s = st.state;
+            if (!s) return '';
+            const cap = Number(s.settings && s.settings.daily_cap) || 0, used = Number(s.summaries_today) || 0;
+            if (cap <= 0) return `<p class="tw-budget">${esc(tr('today_off'))}</p>`;
+            return `<p class="tw-budget"><span>${esc(tr('today', { used: num(used), cap: num(cap) }))}</span>`
+                + `<progress class="tw-meter" value="${Math.min(used, cap)}" max="${cap}" aria-hidden="true"></progress></p>`;
+        }
+
         function sideHTML() {
             const s = st.state || {}, counts = s.counts || {};
             const current = (filter, channel) => (st.channel === channel && (channel || st.filter === filter) ? ' aria-current="true"' : '');
             const filterItem = (filter, dot, label, count) => `<li><button type="button" class="tw-nav-item" data-act="filter" data-filter="${filter}" data-fk="f:${filter}"${current(filter, '')}>`
                 + `<span class="tw-dot" aria-hidden="true">${dot}</span><span class="tw-name">${esc(label)}</span><span class="tw-count">${num(count)}</span></button></li>`;
-            const channels = (Array.isArray(s.channels) ? s.channels : []).filter(c => CHANNEL_ID.test(c.id || '')).map(c => {
+            const list = (Array.isArray(s.channels) ? s.channels : []).filter(c => CHANNEL_ID.test(c.id || ''));
+            const channels = list.map(c => {
                 const name = c.title || c.id, problem = tr('ch_error') + (codeText(c.last_error) ? ': ' + codeText(c.last_error) : '');
+                const mode = MODES.includes(c.mode) ? c.mode : 'list';
                 const flags = (c.status === 'error' ? `<span class="tw-flag tw-err" role="img" aria-label="${esc(problem)}" title="${esc(problem)}">⚠</span>` : '')
                     + (c.paused ? `<span class="tw-flag" role="img" aria-label="${esc(tr('paused'))}" title="${esc(tr('paused'))}">⏸</span>` : '');
                 return `<li><button type="button" class="tw-nav-item" data-act="channel-filter" data-id="${c.id}" data-fk="c:${c.id}"${current('', c.id)}>`
-                    + `${avatar(c, 'tw-av-s')}<span class="tw-name">${esc(name)}</span>${flags}<span class="tw-count">${c.unseen ? num(c.unseen) : ''}</span></button>`
+                    + `${avatar(c, 'tw-av-s')}<span class="tw-name">${esc(name)}</span><span class="tw-sr">${esc(tr('mode_' + mode))}</span>${flags}`
+                    + `<span class="tw-mode tw-mode-${mode}" aria-hidden="true" title="${esc(tr('mode_' + mode))}">${MODE_ICONS[mode]}</span>`
+                    + `<span class="tw-count">${c.unseen ? num(c.unseen) : ''}</span></button>`
                     + `<button type="button" class="tw-more-btn" data-act="channel-menu" data-id="${c.id}" data-fk="m:${c.id}" aria-haspopup="menu" aria-label="${esc(tr('ch_menu') + ': ' + name)}">⋯</button></li>`;
             }).join('');
             return `<ul class="tw-nav">${filterItem('new', '●', tr('new'), counts.new)}${filterItem('all', '', tr('all'), counts.all)}</ul>`
-                + `<h3 class="tw-side-title">${esc(tr('channels'))}</h3><ul class="tw-nav">${channels}</ul>`;
+                + `<h3 class="tw-side-title"><span>${esc(tr('channels'))}</span><span class="tw-count">${num(list.length)}</span></h3><ul class="tw-nav">${channels}</ul>`
+                + budgetHTML();
         }
 
-        function chipsHTML(video, job) {
+        function chipsHTML(video, job, preview) {
             const chips = [];
             if (video.summary) {
-                chips.push(['tw-ok', '✦ ' + tr('st_done')]);
+                if (!preview) chips.push(['tw-ok', '✦ ' + tr('st_done')]);
             } else if (job) {
                 const why = ['failed', 'skipped', 'no_transcript'].includes(job.state) && REASONS.includes(job.reason) ? ' · ' + tr('r_' + job.reason) : '';
                 const busy = BUSY.includes(job.state);
-                chips.push([busy ? 'tw-busy' : job.state === 'done' ? 'tw-ok' : 'tw-fail', (busy ? '⏳ ' : '') + tr('st_' + job.state) + why]);
+                chips.push([busy ? 'tw-busy' : job.state === 'failed' ? 'tw-fail' : 'tw-skip', (busy ? '⏳ ' : '') + tr('st_' + job.state) + why]);
             }
             if (video.job && video.job.delivery === 'failed') chips.push(['tw-fail', tr('delivery_failed'), video.job.delivery_error]);
-            return chips.map(([cls, text, title]) => ` · <span class="tw-chip ${cls}"${title ? ` title="${esc(title)}"` : ''}>${esc(text)}</span>`).join('');
+            return chips.map(([cls, text, title]) => `<span class="tw-chip ${cls}"${title ? ` title="${esc(title)}"` : ''}>${esc(text)}</span>`).join('');
+        }
+
+        function previewHTML(video) {
+            const tldr = String((video.summary || {}).tldr || '').trim();
+            return tldr ? `<p class="tw-preview" data-act="summary" data-id="${video.id}" title="${esc(tr('summary'))}"><span class="tw-spark" aria-hidden="true">✦</span>${esc(tldr)}</p>` : '';
         }
 
         function summaryHTML(video, sid) {
@@ -275,33 +381,66 @@
                 const url = sec === null ? '' : safeYouTubeURL(videoURL(video.id, sec));
                 return `<li>${url ? `<a data-fk="t:${video.id}:${sec}" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(stamp(sec))}</a> ` : ''}${esc(point && point.text)}</li>`;
             }).join('');
-            return `<div class="tw-sum" id="${sid}"><p><strong>${esc(tr('tldr'))}</strong> ${esc(s.tldr)}</p>${points ? `<ul>${points}</ul>` : ''}</div>`;
+            const meta = [SOURCES[s.source] ? tr(SOURCES[s.source]) : '', s.model === 'helper' ? tr('model_helper') : s.model === 'main' ? tr('model_main') : '', s.language ? langName(s.language) : ''].filter(Boolean).join(' · ');
+            return `<div class="tw-sum" id="${sid}"><p><strong>${esc(tr('tldr'))}</strong> ${esc(s.tldr)}</p>${points ? `<ul>${points}</ul>` : ''}`
+                + `${meta ? `<p class="tw-sum-meta">${esc(meta)}</p>` : ''}</div>`;
         }
 
         function rowHTML(video) {
-            const job = video.job && video.job.source !== 'notify' && STATES.includes(video.job.state) ? video.job : null;
+            const job = jobOf(video);
             const open = !!video.summary && st.expanded.has(video.id), sid = uid + '-s-' + video.id;
             const canRun = !video.summary && !(job && BUSY.includes(job.state));
+            const retry = !!job && job.state === 'failed';
+            const runLabel = retry ? dt('desktop.retry') : tr('summarize');
             const runOff = ro() || st.busy.has(video.id) ? ' disabled' : '';
-            const runLabel = job && job.state === 'failed' ? dt('desktop.retry') : tr('summarize');
             const channel = CHANNEL_ID.test(video.channel_id || '') ? video.channel_id : '';
+            const preview = open ? '' : previewHTML(video);
+            const chips = chipsHTML(video, job, !!preview);
             return `<li class="tw-row${video.seen ? '' : ' tw-unseen'}" data-video="${video.id}" data-channel="${channel}">`
                 + `<button type="button" class="tw-main" data-act="open-channel" data-fk="r:${video.id}" title="${esc(tr('open_channel'))}">`
                 + `<span class="tw-thumb"><img src="${base}thumb/${video.id}" alt="" loading="lazy" width="120" height="68"></span>`
-                + `<span class="tw-text"><span class="tw-vtitle">${esc(video.title)}</span><span class="tw-meta">${esc(video.channel_title)}${chipsHTML(video, job)}</span></span>`
-                + `<span class="tw-age">${esc(ago(video.published_at))}</span></button><span class="tw-row-actions">`
-                + (canRun ? `<button type="button" class="tw-btn tw-small" data-act="summarize" data-id="${video.id}" data-fk="s:${video.id}"${runOff}>${esc(runLabel)}</button>` : '')
+                + `<span class="tw-text"><span class="tw-vtitle">${esc(video.title)}${video.seen ? '' : `<span class="tw-sr"> ${esc(tr('unseen'))}</span>`}</span>`
+                + `<span class="tw-meta"><span class="tw-ch">${esc(video.channel_title)}</span>${chips}`
+                + `<span class="tw-age${chips ? '' : ' tw-sep'}" title="${esc(when(video.published_at))}">${esc(ago(video.published_at))}</span></span></span></button>`
+                + `<span class="tw-row-actions">`
                 + `<button type="button" class="tw-btn tw-icon" data-act="play" data-id="${video.id}" data-fk="p:${video.id}" aria-label="${esc(tr('play'))}" title="${esc(tr('play'))}">▶</button>`
-                + (video.summary ? `<button type="button" class="tw-btn tw-icon" data-act="summary" data-id="${video.id}" data-fk="x:${video.id}" aria-expanded="${open}"${open ? ` aria-controls="${sid}"` : ''} aria-label="${esc(tr('summary'))}" title="${esc(tr('summary'))}">✦</button>` : '')
-                + `</span>${open ? summaryHTML(video, sid) : ''}</li>`;
+                + (video.summary ? `<button type="button" class="tw-btn tw-icon" data-act="summary" data-id="${video.id}" data-fk="x:${video.id}" aria-expanded="${open}"${open ? ` aria-controls="${sid}"` : ''} aria-label="${esc(tr('summary'))}" title="${esc(tr('summary'))}">✦</button>`
+                    : canRun ? `<button type="button" class="tw-btn tw-icon tw-run${retry ? ' tw-retry' : ''}" data-act="summarize" data-id="${video.id}" data-fk="s:${video.id}"${runOff} aria-label="${esc(runLabel)}" title="${esc(runLabel)}">${retry ? '↻' : '✎'}</button>` : '')
+                + `</span>${preview}${open ? summaryHTML(video, sid) : ''}</li>`;
         }
 
-        function listHTML() {
+        function emptyHTML() {
+            if (st.error) {
+                return `<div class="tw-empty"><p>${esc(st.error)}</p><button type="button" class="tw-btn" data-act="reload" data-fk="empty-reload">${esc(dt('desktop.retry'))}</button></div>`;
+            }
+            if (st.status !== 'all' || st.query.trim()) {
+                return `<div class="tw-empty"><p>${esc(tr('empty_search'))}</p><button type="button" class="tw-btn" data-act="reset-filters" data-fk="reset">${esc(tr('reset_filters'))}</button></div>`;
+            }
+            if (st.channel) return `<p class="tw-empty">${esc(tr('empty_channel'))}</p>`;
+            if (!((st.state && st.state.channels) || []).length) {
+                const off = ro() ? ' disabled' : '';
+                return `<div class="tw-empty"><p>${esc(tr('first_channel'))}</p><div class="tw-empty-actions">`
+                    + `<button type="button" class="tw-btn tw-primary" data-act="add" data-fk="empty-add"${off}>+ ${esc(tr('add'))}</button>`
+                    + `<button type="button" class="tw-btn" data-act="import" data-fk="empty-import"${off}>${esc(tr('import'))}</button></div></div>`;
+            }
+            if (st.filter === 'new') {
+                return `<div class="tw-empty"><p>${esc(tr('empty_new'))}</p><button type="button" class="tw-btn" data-act="filter" data-filter="all" data-fk="empty-all">${esc(tr('show_all'))}</button></div>`;
+            }
+            return `<p class="tw-empty">${esc(tr('empty'))}</p>`;
+        }
+
+        function itemsHTML() {
             if (!st.loaded) return `<p class="tw-empty">${esc(dt('desktop.loading'))}</p>`;
-            const rows = st.videos.filter(video => video && VIDEO_ID.test(video.id || '')).map(rowHTML).join('');
-            if (!rows) return `<p class="tw-empty">${esc(tr('empty'))}</p>`;
+            const rows = visibleVideos();
             const moreButton = st.next ? `<button type="button" class="tw-btn tw-more" data-act="more" data-fk="more"${st.busy.has('more') ? ' disabled aria-busy="true"' : ''}>${esc(tr('more'))}</button>` : '';
-            return `<ul class="tw-rows">${rows}</ul>${moreButton}`;
+            if (!rows.length) return emptyHTML() + moreButton;
+            const group = videos => `<ul class="tw-rows">${videos.map(rowHTML).join('')}</ul>`;
+            // A channel shows its unseen videos first, so the list matches the count in the sidebar.
+            if (st.channel && st.status === 'all' && !st.query.trim()) {
+                const fresh = rows.filter(video => !video.seen), seen = rows.filter(video => video.seen);
+                return (fresh.length ? group(fresh) : '') + (seen.length ? `<h3 class="tw-split">${esc(tr('seen_before'))}</h3>` + group(seen) : '') + moreButton;
+            }
+            return group(rows) + moreButton;
         }
 
         function openRow(row) {
@@ -309,6 +448,14 @@
             openExternal(channelURL(row.dataset.channel));
             markSeen(row.dataset.video);
             paint();
+        }
+
+        function clearQuery() {
+            st.query = '';
+            search.value = '';
+            list.scrollTop = 0;
+            paintItems();
+            search.focus();
         }
 
         function act(name, el) {
@@ -319,10 +466,27 @@
                 Object.assign(st, { videos: [], next: '', loaded: false, sideOpen: false });
                 st.gen++;
                 st.expanded.clear();
+                list.scrollTop = 0;
                 paint();
                 refresh();
                 return;
             }
+            if (name === 'status') {
+                st.status = STATUSES.includes(el.dataset.status) ? el.dataset.status : 'all';
+                list.scrollTop = 0;
+                paintItems();
+                return;
+            }
+            if (name === 'clear-query') { clearQuery(); return; }
+            if (name === 'reset-filters') {
+                st.status = 'all';
+                st.query = '';
+                search.value = '';
+                list.scrollTop = 0;
+                paintItems();
+                return;
+            }
+            if (name === 'reload') { st.error = ''; paint(); refresh(); return; }
             if (name === 'open-channel') { openRow(el.closest('.tw-row')); return; }
             if (name === 'play') { if (openExternal(videoURL(id))) { markSeen(id); paint(); } return; }
             if (name === 'summary') {
@@ -342,7 +506,7 @@
         }
 
         function channelMenu(id, el) {
-            const c = ((st.state && st.state.channels) || []).find(item => item.id === id);
+            const c = channelOf(id);
             if (!c || typeof ctx.showContextMenu !== 'function') return;
             const rect = el.getBoundingClientRect(), off = ro(), key = 'ch:' + c.id;
             const patch = body => mutate(key, 'channels/' + c.id, { method: 'PATCH', json: body }, () => '');
@@ -363,11 +527,12 @@
             mutate('ch:' + c.id, 'channels/' + c.id, { method: 'DELETE' }, () => tr('removed'));
         }
 
-        function openDialog(title, body) {
+        function openDialog(title, body, foot, wide) {
             closeDialog();
             const active = document.activeElement;
             const origin = active && app.contains(active) ? active.closest('[data-fk]') : null;
-            layer.innerHTML = `<form class="tw-dlg" role="dialog" aria-modal="true" aria-labelledby="${uid}-dlg" novalidate><h3 class="tw-dlg-title" id="${uid}-dlg">${esc(title)}</h3>${body}</form>`;
+            layer.innerHTML = `<form class="tw-dlg${wide ? ' tw-wide' : ''}" role="dialog" aria-modal="true" aria-labelledby="${uid}-dlg" novalidate>`
+                + `<h3 class="tw-dlg-title" id="${uid}-dlg">${esc(title)}</h3><div class="tw-dlg-body">${body}</div><div class="tw-dlg-foot">${foot}</div></form>`;
             layer.hidden = false;
             const form = layer.firstElementChild;
             st.dialog = { form, returnKey: origin ? origin.dataset.fk : '' };
@@ -375,9 +540,9 @@
             form.addEventListener('keydown', ev => {
                 if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); closeDialog(); return; }
                 if (ev.key !== 'Tab') return;
-                const items = [...form.querySelectorAll('a[href],button,input,select')].filter(usable);
-                if (!items.length) return;
-                const first = items[0], last = items[items.length - 1];
+                const focusable = [...form.querySelectorAll('a[href],button,input,select')].filter(usable);
+                if (!focusable.length) return;
+                const first = focusable[0], last = focusable[focusable.length - 1];
                 if (ev.shiftKey && document.activeElement === first) { ev.preventDefault(); last.focus(); }
                 else if (!ev.shiftKey && document.activeElement === last) { ev.preventDefault(); first.focus(); }
             });
@@ -397,7 +562,7 @@
             if (back && !back.disabled) back.focus();
         }
 
-        function previewHTML(found) {
+        function foundHTML(found) {
             return `<div class="tw-pv">${avatar(found, 'tw-av-l')}<div><strong>${esc(found.title || found.id)}</strong>${found.handle ? `<small>${esc(found.handle)}</small>` : ''}</div></div>`
                 + `<label class="tw-field"><span>${esc(tr('mode'))}</span><select name="mode">${MODES.map(mode => `<option value="${mode}">${esc(tr('mode_' + mode))}</option>`).join('')}</select></label>`
                 + `<label class="tw-check"><input type="checkbox" name="shorts"><span>${esc(tr('shorts'))}</span></label>`;
@@ -406,10 +571,11 @@
         function openAdd() {
             if (ro()) return;
             let preview = null;
-            const form = openDialog(tr('add'), `<label class="tw-field"><span>${esc(tr('add_input'))}</span><input name="input" type="text" required maxlength="300" autocomplete="off" spellcheck="false"></label>`
-                + '<div class="tw-preview" hidden></div><p class="tw-dlg-msg" role="status"></p><div class="tw-dlg-actions">'
+            const form = openDialog(tr('add'), `<label class="tw-field"><span>${esc(tr('add_input'))}</span><input name="input" type="text" required maxlength="300" autocomplete="off" spellcheck="false" aria-describedby="${uid}-hint"></label>`
+                + `<p class="tw-note" id="${uid}-hint">${esc(tr('add_hint'))}</p><div class="tw-found" hidden></div>`,
+                '<p class="tw-dlg-msg" role="status"></p><div class="tw-dlg-actions">'
                 + `<button type="button" class="tw-btn" data-dlg="close">${esc(dt('desktop.cancel'))}</button><button type="submit" class="tw-btn tw-primary">${esc(tr('find'))}</button></div>`);
-            const input = form.elements.input, box = form.querySelector('.tw-preview'), msg = form.querySelector('.tw-dlg-msg'), submit = form.querySelector('[type=submit]');
+            const input = form.elements.input, box = form.querySelector('.tw-found'), msg = form.querySelector('.tw-dlg-msg'), submit = form.querySelector('[type=submit]');
             const current = () => !!st.dialog && st.dialog.form === form;
             input.addEventListener('input', () => {
                 if (!preview) return;
@@ -435,7 +601,7 @@
                         if (!current()) return;
                         if (!found || !CHANNEL_ID.test(found.id || '')) { msg.textContent = tr('error.resolve_failed'); return; }
                         preview = found;
-                        box.innerHTML = previewHTML(found);
+                        box.innerHTML = foundHTML(found);
                         box.hidden = false;
                         submit.textContent = tr('add');
                         msg.textContent = found.exists ? tr('error.duplicate') : '';
@@ -461,8 +627,8 @@
             const text = tr('import_done', { added: num(r.added), duplicates: num(r.duplicates), failed: num(r.failed) });
             const errors = (Array.isArray(r.errors) ? r.errors : []).slice(0, 20).map(e => `<li>#${num(e && e.row)} ${esc(e && e.reason)}</li>`).join('');
             announce(text);
-            openDialog(tr('import'), `<p>${esc(text)}</p>${errors ? `<ul class="tw-report">${errors}</ul>` : ''}`
-                + `<div class="tw-dlg-actions"><button type="button" class="tw-btn tw-primary" data-dlg="close">${esc(dt('desktop.close'))}</button></div>`);
+            openDialog(tr('import'), `<p>${esc(text)}</p>${errors ? `<ul class="tw-report">${errors}</ul>` : ''}`,
+                `<div class="tw-dlg-actions"><button type="button" class="tw-btn tw-primary" data-dlg="close">${esc(dt('desktop.close'))}</button></div>`);
         }
 
         async function importFile() {
@@ -490,23 +656,29 @@
             const kinds = (Array.isArray(caps.delivery_channels) ? caps.delivery_channels : []).filter(kind => kind === 'email' || BRANDS[kind]);
             const accounts = (Array.isArray(caps.email_accounts) ? caps.email_accounts : []).filter(account => account && account.id);
             const option = (value, label, chosen) => `<option value="${esc(value)}"${String(chosen ?? '') === String(value) ? ' selected' : ''}>${esc(label)}</option>`;
-            const select = (name, label, options, extra) => `<label class="tw-field"><span>${esc(label)}</span><select name="${name}"${extra || ''}>${options}</select></label>`;
-            const number = (name, label, min, max) => `<label class="tw-field"><span>${esc(label)}</span><input type="number" name="${name}" min="${min}" max="${max}" step="1" required value="${esc(s[name] ?? '')}"></label>`;
+            const select = (name, label, options, locked) => `<label class="tw-field"><span>${esc(label)}</span><select name="${name}"${off || locked ? ' disabled' : ''}>${options}</select></label>`;
+            const number = (name, label, min, max) => `<label class="tw-field"><span>${esc(label)}</span><input type="number" name="${name}" min="${min}" max="${max}" step="1" required value="${esc(s[name] ?? '')}"${off ? ' disabled' : ''}></label>`;
+            const section = (key, body) => `<div class="tw-sec" role="group" aria-labelledby="${uid}-${key}"><h4 class="tw-sec-title" id="${uid}-${key}">${esc(tr(key))}</h4>${body}</div>`;
+            const pair = (left, right) => `<div class="tw-pair">${left}${right}</div>`;
+            const cap = Number(s.daily_cap) || 0, used = Number(st.state.summaries_today) || 0;
             const hints = [['ytdlp', 'no_ytdlp'], ['yepapi', 'no_yepapi'], ['stt', 'no_stt'], ['helper_llm', 'no_helper']]
-                .filter(([cap]) => !caps[cap]).map(([, key]) => `<p class="tw-hint">${esc(tr(key))}</p>`).join('');
+                .filter(([name]) => !caps[name]).map(([, key]) => `<p class="tw-hint">${esc(tr(key))}</p>`).join('');
             const delivery = kinds.includes(s.delivery_channel) ? s.delivery_channel : '';
-            const form = openDialog(tr('settings'), `<fieldset class="tw-fields"${off ? ' disabled' : ''}>`
-                + number('poll_minutes', tr('poll'), 10, 1440)
-                + select('summary_language', tr('lang'), LANGS.map(code => option(code, langName(code), s.summary_language)).join(''))
-                + select('summary_length', tr('length'), LENGTHS.map(len => option(len, tr('len_' + len), s.summary_length)).join(''))
-                + select('model', tr('model'), ['main', 'helper'].map(m => option(m, tr('model_' + m), caps.helper_llm ? s.model : 'main')).join(''), caps.helper_llm ? '' : ' disabled')
-                + select('delivery_channel', tr('deliver'), option('', tr('deliver_none'), delivery) + kinds.map(kind => option(kind, kind === 'email' ? tr('email') : BRANDS[kind], delivery)).join(''))
-                + `<div class="tw-email">${select('email_account_id', tr('email_account'), accounts.map(a => option(a.id, a.label || a.id, s.email_account_id)).join(''))}`
-                + `<label class="tw-field"><span>${esc(tr('email_to'))}</span><input type="email" name="email_to" maxlength="254" autocomplete="off" value="${esc(s.email_to || '')}"></label></div>`
-                + `<label class="tw-check"><input type="checkbox" name="stt_fallback"${s.stt_fallback ? ' checked' : ''}><span>${esc(tr('stt'))}</span></label>`
-                + number('stt_max_minutes', tr('stt_max'), 5, 240) + number('daily_cap', tr('cap'), 0, 200)
-                + `</fieldset>${hints}<p class="tw-dlg-msg" role="status"></p><div class="tw-dlg-actions">`
-                + `<button type="button" class="tw-btn" data-dlg="close">${esc(dt('desktop.close'))}</button><button type="submit" class="tw-btn tw-primary"${off ? ' disabled' : ''}>${esc(dt('desktop.save'))}</button></div>`);
+            const form = openDialog(tr('settings'),
+                section('sec_poll', pair(number('poll_minutes', tr('poll'), 10, 1440), ''))
+                + section('sec_summary', pair(select('summary_language', tr('lang'), LANGS.map(code => option(code, langName(code), s.summary_language)).join('')),
+                    select('summary_length', tr('length'), LENGTHS.map(len => option(len, tr('len_' + len), s.summary_length)).join('')))
+                    + pair(select('model', tr('model'), ['main', 'helper'].map(m => option(m, tr('model_' + m), caps.helper_llm ? s.model : 'main')).join(''), !caps.helper_llm),
+                        number('daily_cap', tr('cap'), 0, 200))
+                    + `<p class="tw-note">${esc(cap > 0 ? tr('today', { used: num(used), cap: num(cap) }) : tr('today_off'))}</p>`)
+                + section('sec_delivery', select('delivery_channel', tr('deliver'), option('', tr('deliver_none'), delivery) + kinds.map(kind => option(kind, kind === 'email' ? tr('email') : BRANDS[kind], delivery)).join(''))
+                    + `<div class="tw-email"><div class="tw-pair">${select('email_account_id', tr('email_account'), accounts.map(a => option(a.id, a.label || a.id, s.email_account_id)).join(''))}`
+                    + `<label class="tw-field"><span>${esc(tr('email_to'))}</span><input type="email" name="email_to" maxlength="254" autocomplete="off" value="${esc(s.email_to || '')}"${off ? ' disabled' : ''}></label></div></div>`)
+                + section('sec_stt', pair(`<label class="tw-check"><input type="checkbox" name="stt_fallback"${s.stt_fallback ? ' checked' : ''}${off ? ' disabled' : ''}><span>${esc(tr('stt'))}</span></label>`,
+                    number('stt_max_minutes', tr('stt_max'), 5, 240)))
+                + hints,
+                `<p class="tw-dlg-msg" role="status"></p><div class="tw-dlg-actions">`
+                + `<button type="button" class="tw-btn" data-dlg="close">${esc(dt('desktop.close'))}</button><button type="submit" class="tw-btn tw-primary"${off ? ' disabled' : ''}>${esc(dt('desktop.save'))}</button></div>`, true);
             const fields = form.elements, emailBox = form.querySelector('.tw-email'), msg = form.querySelector('.tw-dlg-msg'), save = form.querySelector('[type=submit]');
             const sync = () => {
                 const hidden = fields.delivery_channel.value !== 'email';
@@ -514,7 +686,11 @@
                 fields.email_account_id.disabled = hidden;
                 fields.email_to.disabled = hidden;
             };
-            st.dialog.onReadonly = () => { save.disabled = true; msg.textContent = tr('readonly'); form.querySelector('fieldset').disabled = true; };
+            st.dialog.onReadonly = () => {
+                save.disabled = true;
+                msg.textContent = tr('readonly');
+                form.querySelectorAll('input,select').forEach(node => { node.disabled = true; });
+            };
             fields.delivery_channel.addEventListener('change', sync);
             sync();
             form.addEventListener('submit', async ev => {
@@ -554,6 +730,7 @@
             if (row) openRow(row);
         });
         app.addEventListener('error', ev => { if (ev.target instanceof HTMLImageElement) ev.target.hidden = true; }, true);
+        search.addEventListener('input', () => { st.query = search.value; list.scrollTop = 0; paintItems(); });
         file.addEventListener('change', importFile);
         const onPolicy = ev => {
             const detail = (ev && ev.detail) || {};
@@ -568,6 +745,7 @@
         st.cleanup.push(
             () => document.removeEventListener('aurago:desktop-policy', onPolicy),
             () => document.removeEventListener('visibilitychange', onVisible),
+            () => clearTimeout(st.toast),
             closeDialog
         );
         st.timer = setInterval(() => { if (!document.hidden && !st.dialog) refresh(); }, REFRESH_MS);
@@ -580,6 +758,7 @@
         if (!st) return;
         st.disposed = true;
         clearInterval(st.timer);
+        clearTimeout(st.toast);
         st.controller.abort();
         st.cleanup.forEach(fn => { try { fn(); } catch (_) { /* the window is closing */ } });
         instances.delete(windowId);
