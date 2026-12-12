@@ -97,6 +97,10 @@
       "chapter": "ide",
       "title": "Examples and read-only workspaces"
     },
+    "ide--managing-projects-and-finding-commands": {
+      "chapter": "ide",
+      "title": "Managing projects and finding commands"
+    },
     "ide--designing-a-form": {
       "chapter": "ide",
       "title": "Designing a form"

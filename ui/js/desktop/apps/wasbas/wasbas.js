@@ -182,13 +182,16 @@
         const projects = IDE.createProjects({ api, t, readonly });
         const consolePanel = IDE.createConsole(nodes['console-host'], { t, onJump: jumpTo, onHelp: openHandbook });
         const examples = IDE.createExamples(nodes['examples-host'], {
-            api, t, lang, readonly,
+            api, t, lang, readonly, readStore, writeStore,
             onOpen: (detail, play) => act(() => openExample(detail, play))
         });
         const runner = IDE.createRunner({ host: nodes.runner, api, t, onStdout, onStatus, onExit, onShortcut, onBuild, assetRoot, onAudioBlocked, onStoreError,
             micButton: nodes.mic, onMicError: () => onStdout('\n' + t('wasbas.run.mic_failed') + '\n') });
 
         const layout = IDE.createLayout(root, { readStore, writeStore, showcase: examples.showcase });
+        const library = IDE.createLibrary({ root, nodes, ctx, state, projects, t, esc, readonly, readStore, writeStore,
+            act, confirmDiscard, projectFiles, projectErrorText, notifyError, flash, switchRoot, kept });
+        const commands = IDE.createCommands({ root, t, state, layout, showBuffer, projectFiles, jumpTo, isBas, readStore, writeStore, getEditor: () => editor });
         const designer = IDE.createDesigner(root.querySelector('.wb-designer'), {
             t, esc,
             write: text => {
@@ -235,6 +238,7 @@
             const views = ['code', 'design', 'split', 'preview'].map(mode =>
                 toolButton('view-' + mode, t('wasbas.layout.' + mode), t('wasbas.layout.' + mode), mode)).join('');
             return '<div class="wb-toolbar" role="toolbar" aria-label="' + label + '">' +
+                iconButton('commands', t('wasbas.library.commands') + ' (Ctrl+Shift+P)', 'search') +
                 iconButton('library', t('wasbas.layout.library'), 'side') +
                 '<span class="wb-project-name" data-wb="project-name">' + label + '</span>' +
                 '<div class="wb-controls">' +
@@ -244,6 +248,7 @@
                 '<label class="wb-field"><span class="wb-sr">' + esc(t('wasbas.toolbar.profile')) + '</span>' +
                 '<select class="wb-select" data-wb="profile" title="' + esc(t('wasbas.toolbar.profile')) + '">' + options + '</select></label>' +
                 '<span class="wb-sep" aria-hidden="true"></span>' +
+                toolButton('keep', t('wasbas.library.keep'), t('wasbas.library.keep') + ' (Ctrl+S)', 'save') +
                 iconButton('save', t('wasbas.toolbar.save_title'), 'save') +
                 iconButton('format', t('wasbas.toolbar.format_title'), 'format') +
                 toolButton('mic', t('wasbas.toolbar.mic'), t('wasbas.toolbar.mic_off'), 'mic') +
@@ -349,6 +354,7 @@
                 return;
             }
             editor = handle;
+            commands.ready();
             state.editorReady = true;
             if (state.current) showBuffer(state.current);
             if (state.pendingDesign) openDesigner();
@@ -447,7 +453,9 @@
             nodes.stop.disabled = !running;
             nodes.format.disabled = !editor || !state.current;
             root.querySelector('[data-wb="view-design"]').disabled = !editor || !hasBas;
-            nodes.save.disabled = readonly || !p || !!p.preview || !dirtyBuffers().length;
+            nodes.save.hidden = !!p?.preview && !readonly;
+            root.querySelector('[data-wb="keep"]').hidden = readonly || !p?.preview;
+            nodes.save.disabled = readonly || !p || (!p.preview && !dirtyBuffers().length);
             nodes['new-file'].disabled = readonly || !p || !!p.single || !!p.preview;
             nodes['new-project'].disabled = readonly;
         }
@@ -490,6 +498,9 @@
             if (state.disposed) return;
             const value = typeof next === 'string' && next ? next : 'idle';
             if (value === 'building') {
+                // The old runner may still report its exit while a replacement is requested.
+                consolePanel.clear();
+                consolePanel.selectTab('console');
                 state.stdoutOpen = false;
                 layout.running();
             }
@@ -540,11 +551,9 @@
             const request = projectFiles();
             if (!request.files.some(file => isBas(file.path))) return;
             const profile = currentProfile();
-            consolePanel.clear();
-            consolePanel.selectTab('console');
             state.lastRunKey = runKey(request.files, profile);
             try {
-                await runner.run({ files: request.files, entry: '', profile });
+                await runner.run({ files: request.files, entry: '', profile, assets: state.project.assets });
             } catch (err) {
                 if (!state.disposed) notifyError(t('wasbas.app.run_failed', { error: errorText(err) }));
             }
@@ -556,8 +565,6 @@
             if (state.disposed || !state.project) return;
             const request = projectFiles();
             if (!state.lastRunKey || state.lastRunKey !== runKey(request.files, currentProfile())) return runProgram();
-            consolePanel.clear();
-            consolePanel.selectTab('console');
             try {
                 await runner.restart();
             } catch (err) {
@@ -601,7 +608,7 @@
             exporter.dispose();
             state.pendingDesign = false;
             designer.reset();
-            layout.project();
+            layout.project(!!project);
             state.project = project;
             state.buffers = (Array.isArray(files) ? files : []).map(file => ({
                 path: String(file.path || ''),
@@ -611,12 +618,12 @@
             })).filter(buf => buf.path);
             state.current = '';
             state.lastRunKey = '';
-            project.entry = pickEntry(project.entry);
+            if (project) project.entry = pickEntry(project.entry);
             if (editor) editor.setText('', ''); // park the old file, so the new project starts with fresh editor states
             consolePanel.showProblems([]);
             setProjectLabel();
-            markCurrentProject();
-            if (project.entry) {
+            library.mark();
+            if (project?.entry) {
                 showBuffer(project.entry);
             } else {
                 renderTabs();
@@ -634,30 +641,48 @@
             nodes['project-name'].textContent = text;
             nodes['project-name'].title = projectLocation(p) || text;
             root.dataset.project = projectLocation(state.project);
+            root.dataset.example = p?.gallery?.id || '';
         }
 
-        async function refreshProjects() {
-            let list = [];
-            try {
-                list = await projects.list();
-            } catch (err) {
-                list = [];
-            }
-            if (state.disposed) return;
-            state.projectList = Array.isArray(list) ? list : [];
-            nodes.projects.innerHTML = state.projectList.map(item => '<li><button type="button" class="wb-item" data-wb="project" data-root="' +
-                esc(item.path) + '" title="' + esc(item.path) + '"><span class="wb-item-title">' + esc(item.name) + '</span></button></li>').join('');
-            nodes['projects-empty'].hidden = state.projectList.length > 0;
-            markCurrentProject();
+        function refreshProjects() { return library.refresh(); }
+
+        function remember(location) {
+            if (typeof ctx.updateWindowContext === 'function') ctx.updateWindowContext(windowId, { path: location });
+            writeStore(LAST_PROJECT_KEY, location);
         }
 
-        function markCurrentProject() {
+        function switchRoot(from, to) {
+            const inside = path => path === from || path?.startsWith(from + '/');
+            const move = path => to ? to + path.slice(from.length) : '';
+            const last = readStore(LAST_PROJECT_KEY);
+            if (inside(last)) writeStore(LAST_PROJECT_KEY, move(last));
             const p = state.project;
-            const current = p && !p.single && !p.preview ? p.root : '';
-            nodes.projects.querySelectorAll('[data-wb="project"]').forEach(item => {
-                if (current && item.dataset.root === current) item.setAttribute('aria-current', 'true');
-                else item.removeAttribute('aria-current');
-            });
+            if (!inside(p?.root)) return;
+            state.token++;
+            if (!to) loadProject(null, []);
+            else {
+                runner.stop();
+                p.root = move(p.root);
+                if (!p.single) p.title = basename(p.root);
+                setProjectLabel();
+            }
+            remember(projectLocation(state.project));
+        }
+
+        function kept(path, versions, snapshot) {
+            // Preserve editor history and any changes typed while the files were being written.
+            for (const file of snapshot) {
+                let buf = findBuffer(file.path);
+                if (!buf) state.buffers.push(buf = { ...file });
+                buf.saved = file.text;
+                buf.version = versions.get(file.path);
+            }
+            state.project = { root: path, single: false, preview: false, title: basename(path), entry: state.project.entry };
+            state.lastRunKey = '';
+            remember(path);
+            setProjectLabel();
+            renderTabs();
+            syncButtons();
         }
 
         // openPath opens a WasBas/<name> folder, its wasbas.json, or any .bas file (a one-file project, P2-14).
@@ -686,9 +711,7 @@
                 title: basename(single ? opened.entry : opened.root)
             }, opened.files);
             if (opened.truncated) notify(t('wasbas.project.too_many', { limit: util.MAX_BAS || 200 }));
-            const location = projectLocation(state.project);
-            if (typeof ctx.updateWindowContext === 'function') ctx.updateWindowContext(windowId, { path: location });
-            writeStore(LAST_PROJECT_KEY, location);
+            remember(projectLocation(state.project));
             return true;
         }
 
@@ -758,31 +781,19 @@
             }
         }
 
-        // An example is copied into a new project; a read-only workspace opens it as a preview that runs but cannot save.
         async function openExample(detail, play) {
             if (state.disposed || !detail || !Array.isArray(detail.files)) return;
-            if (!(await confirmDiscard('wasbas.app.switch_unsaved'))) return;
-            const launch = () => {
-                if (!play || state.disposed) return;
-                nodes.profile.value = 'release';
-                return runProgram();
-            };
-            if (readonly) {
-                state.token += 1;
-                loadProject({ root: null, single: false, preview: true, entry: '', gallery: detail, title: String(detail.title || detail.id || '') },
-                    detail.files.map(file => ({ path: String(file.path || ''), text: String(file.text == null ? '' : file.text), version: '' })));
-                return launch();
+            if (state.project?.gallery?.id !== detail.id) {
+                if (!await confirmDiscard('wasbas.app.switch_unsaved') || state.disposed) return;
+                const assets = new Map(util.exampleAssets(detail).map(asset => ['assets/' + asset.name, asset.bytes]));
+                state.token++;
+                loadProject({ root: null, single: false, preview: true, entry: '', gallery: detail, assets,
+                    title: String(detail.title || detail.id || '') }, detail.files);
+                if (detail.tags?.includes('gui')) play = true;
             }
-            try {
-                const copied = await projects.copyExample(detail);
-                if (state.disposed) return;
-                await refreshProjects();
-                if (await openPath(copied.root, { ask: false })) {
-                    flash(t('wasbas.examples.copied', { path: copied.root }));
-                    return launch();
-                }
-            } catch (err) {
-                if (!state.disposed && !isAbort(err)) notifyError(projectErrorText(err));
+            if (play) {
+                if (detail.id === 'pulse') nodes.profile.value = 'release';
+                await runProgram();
             }
         }
 
@@ -818,8 +829,7 @@
             return files;
         }
 
-        // openSource opens handbook example files ({title, files: [{path, text}]}) like a read-only gallery example:
-        // a preview that runs at once and is never saved over a project.
+        // Handbook sources use the same in-memory preview and explicit save as gallery examples.
         async function openSource(source) {
             const files = sourceFiles(source);
             if (state.disposed || !files.length) return false;
@@ -834,7 +844,8 @@
         // path; the buffer then stays dirty against its own file. A cancelled conflict also leaves the buffer dirty.
         async function saveAll() {
             const p = state.project;
-            if (state.disposed || readonly || !p || p.preview) return;
+            if (state.disposed || readonly || !p) return;
+            if (p.preview) return library.keep();
             syncCurrent();
             const token = state.token;
             let complete = true;
@@ -946,19 +957,19 @@
             if (!target || target.disabled || state.disposed) return;
             if (target === nodes.run || target === nodes.play) act(runProgram);
             else if (target === nodes.export && state.project) act(() => exporter.open({
-                title: state.project.title, files: projectFiles().files, root: assetRoot(), gallery: state.project.gallery
+                title: state.project.gallery?.id || state.project.title, files: projectFiles().files, root: assetRoot(), gallery: state.project.gallery
             }));
             else if (target === nodes.stop) act(stopRun);
             else if (target === nodes.restart) act(restartProgram);
             else if (target === nodes.format) act(formatCurrent);
-            else if (target === nodes.save) act(saveAll);
+            else if (target === nodes.save || target.dataset.wb === 'keep') act(saveAll);
             else if (target === nodes.fullscreen) runner.fullscreen();
             else if (target === nodes.handbook) openHandbook('');
             else if (target.dataset.wb === 'view-design') act(openDesigner);
             else if (target.dataset.wb === 'new-form' || target.dataset.wb === 'add-form') act(() => newProject(true));
             else if (target === nodes['new-project']) act(newProject);
             else if (target === nodes['new-file']) act(newFile);
-            else if (target.dataset.wb === 'project' && nodes.projects.contains(target)) act(() => openPath(target.dataset.root, { ask: true }));
+            else if (target.dataset.wb === 'project' && nodes.projects.contains(target) && target.dataset.root !== root.dataset.project) act(() => openPath(target.dataset.root, { ask: true }));
             else if (target.dataset.wb === 'tab' && nodes.tabs.contains(target) && target.dataset.path !== state.current) showBuffer(target.dataset.path);
         }
 
@@ -996,7 +1007,8 @@
         // The source is dropped from the window context, so a re-render does not reopen it (it is no session key).
         async function start() {
             await refreshProjects();
-            if (state.disposed) return;
+            // A user may already have selected a demo while a slow project listing was in flight.
+            if (state.disposed || state.token !== 0) return;
             const launch = typeof ctx.path === 'string' ? ctx.path.trim() : '';
             const last = readStore(LAST_PROJECT_KEY);
             const source = ctx.source && typeof ctx.source === 'object' ? ctx.source : null;
@@ -1018,7 +1030,7 @@
             state.token += 1;
             clearTimeout(state.flashTimer);
             if (typeof ctx.setWindowBeforeClose === 'function') ctx.setWindowBeforeClose(windowId, null);
-            [designer, exporter, layout, runner, consolePanel, examples].forEach(part => {
+            [commands, library, designer, exporter, layout, runner, consolePanel, examples].forEach(part => {
                 try {
                     if (part && typeof part.dispose === 'function') part.dispose();
                 } catch (err) {

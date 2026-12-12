@@ -1,0 +1,16 @@
+{
+  "id": "wavescope",
+  "order": 32,
+  "tags": [
+    "gui",
+    "graphics"
+  ],
+  "title": {
+    "en": "WaveScope",
+    "de": "WaveScope"
+  },
+  "description": {
+    "en": "Layer 31 waves, freeze the curves and switch live between all seven theme variants.",
+    "de": "Überlagere 31 Wellen, friere die Kurven ein und wechsle live zwischen allen sieben Designvarianten."
+  }
+}

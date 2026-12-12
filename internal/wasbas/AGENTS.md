@@ -8,7 +8,7 @@ Compile BASIC projects to validated WebAssembly with a scalar interpreter as the
 
 - `compiler` orchestrates checking, lowering, optimization, resume lowering, code generation and validation. `service` adapts results for the server. `cmd/wasbas-dev` owns the local CLI.
 - `analysis`, `ir` and `opt` own facts, verifiers and transformation passes. `codegen` selects WebAssembly instructions. `wasm` owns binary encoding, decoding and validation. `interp` executes scalar IR and `rtlib` builds runtime helpers.
-- `examples` and `testdata` own the gallery, reference programs and goldens. See `documentation/wasbas.md` for CLI flags, profiles, runtime behavior and benchmarks.
+- `examples` and `testdata` own the gallery, reference programs and goldens. Keep the 34 gallery IDs and order aligned with metadata and the IDE categories. GUI examples use the designer's checksummed source format and the `gui` tag. Test headless termination and the live forms in Chrome. See `documentation/wasbas.md` for CLI flags, profiles, runtime behavior and benchmarks.
 
 ## Local Contracts
 

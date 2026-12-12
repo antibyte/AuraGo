@@ -190,8 +190,16 @@
       "chapter": "ide",
       "kind": "section",
       "title": "Examples and read-only workspaces",
-      "text": "The examples that come with WasBas are listed under Examples. Click an example to copy it into a new project of your own. The copy opens in the editor, and you can change it and save it. Section \"The examples gallery\" below explains the gallery in detail. Some AuraGo workspaces are read-only. The I…",
-      "words": "ide then shows note workspace is programs run but changes cannot be saved as preview runs its text button stays off label ends"
+      "text": "Every example opens in memory. Edit it, run it or export it without creating a folder. Save as project (Ctrl+S) asks for a fresh name and keeps the current code, form layout and bundled assets. Cancel to stay in the preview. In a read-only workspace you can still experiment and export the program.",
+      "words": ""
+    },
+    {
+      "id": "ide--managing-projects-and-finding-commands",
+      "chapter": "ide",
+      "kind": "section",
+      "title": "Managing projects and finding commands",
+      "text": "Click the three dots beside a project or right-click its name. Pin frequently used projects to the top of the list. Rename (F2) preserves open edits. Duplicate copies the last saved folder, including its assets. Save first to include pending changes. Move to trash (Delete) asks for confirmation and…",
+      "words": "moves whole desktop you can restore it from there press ctrl p switch files examples shift also searches f all basic unsaved 100 matching lines appear with their file names line numbers select match jump use arrow keys enter choose an item escape closes in editor opens search replace alt g goes toggles comment z switches wrapping y undo redo current"
     },
     {
       "id": "ide--designing-a-form",
@@ -334,8 +342,8 @@
       "chapter": "ide",
       "kind": "section",
       "title": "The examples gallery",
-      "text": "The left column lists the examples under Examples. Search by title or description, or point at a title to read the description. Click an example to open it. In a writable workspace, the example is copied into a new project of its own, and the copy opens in the editor. The copy is an ordinary projec…",
-      "words": "you can change save original stays unchanged only as preview runs text but cannot show range wasbas programs from short that draw single picture longer games simulations each complete program after finish part i run see how larger built try audio meters pulse 128 choose release press f5 hear music optional microphone button appears for miclevel shares levels one sound controls simdactive meaning speed display eight are qbasic demos screen 13 starlight neon plasma inferno tunnel metaballs rain pond julia morph vector cubes computes whole anew every frame small top shows frames per second millions pixels mpx s iterations miter keys same all amount detail space pauses h hides esc ends demo they written qb mode with statements wait play describe"
+      "text": "Expand any category under Examples. WasBas remembers the open groups in this browser. Type in the sidebar to search names, descriptions and groups, including collapsed groups. Clearing the search restores the previous layout. Opening the same example again keeps your edits. Try GUI & forms first. T…",
+      "words": "these start automatically switch design inspect their controls wavescope layers 31 waveforms pause animation compare seven theme variants orbit lab animates 96 objects a 3d canvas choose shape change viewing angle step grid plays pattern on 16 by 8 click cell toggle note enable sound listen move tempo slider timer interval show range of programs from short that draw single picture longer games simulations each is complete program read an after you finish part i run it see how larger built audio meters pulse 128 release press f5 hear music optional microphone button appears for miclevel shares levels one simdactive meaning speed display eight are qbasic demos screen 13 starlight neon plasma inferno tunnel metaballs rain pond julia morph vector cubes computes whole anew every frame small at top shows its frames per second millions pixels mpx s or iterations miter keys all amount detail space pauses h hides esc ends demo they written qb mode with statements wait play describe"
     },
     {
       "id": "ide--the-handbook-and-f1",
@@ -343,15 +351,15 @@
       "kind": "section",
       "title": "The handbook and F1",
       "text": "The handbook is the book you are reading now. The IDE gives you three ways to reach it: The Handbook button in the toolbar opens the handbook at its first chapter. The tooltip of the button says that F1 looks up the word at the cursor. F1 in the editor looks up the word under the cursor. If the han…",
-      "words": "has an entry for once no searches search lists places where appears question mark buttons problems list console open error code or a runtime each own use when see keyword want know what does reports do not understand example from with wasbas as preview runs can change text but cannot be saved keep your changes copy then create new project plus beside projects paste into file"
+      "words": "has an entry for once no searches search lists places where appears question mark buttons problems list console open error code or a runtime each own use when see keyword want know what does reports do not understand example from with wasbas as preview edit text choose save project keep your version writable workspace"
     },
     {
       "id": "ide--common-mistakes",
       "chapter": "ide",
       "kind": "section",
       "title": "Common mistakes",
-      "text": "Four mistakes come up again and again when readers start with the IDE: Trying to save a preview. A preview cannot be saved. The Save button stays off for a preview. Copy the text into a project of your own before you change it. Running a program with errors. A program with errors does not run. Look…",
-      "words": "at problems list fix from top down console says build failed selects tab forgetting closing quotation mark that is closed stops error wb1002 example in section reading diagnostic shows this expecting cls empty command clears screen runner keeps every line has printed chapter 3 explains difference"
+      "text": "Four mistakes come up again and again when readers start with the IDE: Expecting a preview to appear in Projects. Use Save as project and confirm the new name before leaving a preview you want to keep. Running a program with errors. A program with errors does not run. Look at the problems list, and…",
+      "words": "fix from top down console says build failed selects tab for forgetting closing quotation mark text that is closed stops error wb1002 example section reading diagnostic shows this cls empty command clears screen of runner keeps every line has printed chapter 3 explains difference"
     },
     {
       "id": "ide--summary",
@@ -375,7 +383,7 @@
       "kind": "section",
       "title": "Solutions",
       "text": "The IDE opens src/main.bas, and the project holds the file wasbas.json, which names src/main.bas as its entry file. The folder is WasBas/Practice. The first line is ' helpers.bas. It is a comment that holds the file name. The message \"Saved\" appears in the console bar for a few seconds. The tab of…",
-      "words": "no longer says unsaved tooltip writable workspace example new your own you can save read only preview stays off problems list shows error wb1002 unterminated string literal question mark button appendix status reads waiting input"
+      "words": "no longer says unsaved tooltip example preview both cases writable workspace you can save new problems list shows error wb1002 unterminated string literal question mark button appendix status reads waiting input"
     },
     {
       "id": "first-program",
@@ -9463,7 +9471,7 @@
       "kind": "ref",
       "title": "LoadMesh",
       "text": "Loads a 3D model from the assets folder of the project and returns the handle of the whole model. The program waits until the file is loaded. path — the path of the file. It must start with assets/ and end in one of these formats: .glb, and .gltf when the file holds all its data inside it; .obj, wi…",
-      "words": "without mtl material stl binary or text an integer new top level entity compile error wb6006 string literal another extension runtime rt52 bad name number does not part starts dot ends space variable has rt53 found missing cannot be decoded rt73 advanced feature unavailable needs draco ktx2 compression that wasbas lacks refers to other files meshopt works rt7 out memory 50 000 entities are live parts hang below findchild reaches by animate plays s clips each makes separate copyentity cheaper copies share geometry many face z turn such yaw 180 degrees so front faces like every look builtins as entitycolor change mesh takes body addbody browser usable raises rt5 there gallery example opened read only workspace runs preview loadsound find none stop 53 interpreter node mode check exists then make empty handbook checker no asset load stops"
+      "words": "without mtl material stl binary or text an integer new top level entity compile error wb6006 string literal another extension runtime rt52 bad name number does not part starts dot ends space variable has rt53 found missing cannot be decoded rt73 advanced feature unavailable needs draco ktx2 compression that wasbas lacks refers to other files meshopt works rt7 out memory 50 000 entities are live parts hang below findchild reaches by animate plays s clips each makes separate copyentity cheaper copies share geometry many face z turn such yaw 180 degrees so front faces like every look builtins as entitycolor change mesh takes body addbody browser usable raises rt5 there gallery previews load bundled even read only workspace still raise 53 interpreter node mode check exists then make empty handbook checker no asset stops"
     },
     {
       "id": "ref-loadsound",
@@ -13231,7 +13239,7 @@
       "kind": "section",
       "title": "P",
       "text": "Pad. A gamepad. WasBas can read up to four pads, which are numbered 1 to 4, and each pad has buttons and sticks. See input-devices and JoyCount. Particle. A small glowing dot that an emitter sends out, for sparks, smoke or rain. Each particle lives for a set time and then fades out. See 3d-look and…",
-      "words": "createemitter pass one run through the body of loop loops picking finding entity under point screen such as mouse physics camerapick pitch angle raises lowers front it turns about x axis scenes rotateentity pixel dots picture is made lets you with setpixel drawing cloud fixed stars move their createpoints positional voice sound plays from place follows gets quieter distance listener emitsound precedence order in operators expression worked variables prelude modules language provides without any file your own collections preview example opens only workspace runs but its changes cannot be saved ide print zone column block 14 columns wide comma between two items moves second item next first program procedure named statements call several places sub does job returns nothing function gives back value procedures list computer carries welcome project folder files keeps every called prompt text quotation marks shows before waits answer optional property member looks like field outside code when written full get accessor classes"
+      "words": "createemitter pass one run through the body of loop loops picking finding entity under point screen such as mouse physics camerapick pitch angle raises lowers front it turns about x axis scenes rotateentity pixel dots picture is made lets you with setpixel drawing cloud fixed stars move their createpoints positional voice sound plays from place follows gets quieter distance listener emitsound precedence order in operators expression worked variables prelude modules language provides without any file your own collections preview example opened memory writable workspace use save project keep changes ide print zone column block 14 columns wide comma between two items moves second item next first program procedure named statements call several places sub does job returns nothing function gives back value procedures list computer carries welcome folder files keeps every called prompt text quotation marks shows before waits answer optional property member looks like field outside runs code when written full get accessor classes"
     },
     {
       "id": "glossary--r",

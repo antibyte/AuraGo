@@ -1,0 +1,17 @@
+{
+  "id": "orbitlab",
+  "order": 33,
+  "tags": [
+    "gui",
+    "graphics",
+    "showcase"
+  ],
+  "title": {
+    "en": "Orbit Lab",
+    "de": "Orbit Lab"
+  },
+  "description": {
+    "en": "Choreograph 96 lit 3D blocks. Switch between a solar crown, a double helix and a gravity well, then tilt the camera.",
+    "de": "Steuere 96 beleuchtete 3D-Körper. Wechsle zwischen Sonnenkrone, Doppelhelix und Gravitationstrichter und verändere den Blickwinkel."
+  }
+}

@@ -1,7 +1,7 @@
 /* WasBas projects: the workspace side of the IDE (Part 0 §8.3). A project is a folder WasBas/<name>/ with wasbas.json
    and its .bas files (P2-13); a .bas file anywhere else opens as a one-file project whose folder is not scanned
-   (P2-14). All I/O goes through the desktop api(): GET /api/desktop/files (also recursive), GET and PUT
-   /api/desktop/file, and POST /api/desktop/upload for the assets of a 3D demo (P6-15, copyExample). A save sends
+   (P2-14). All I/O goes through the desktop api(): GET /api/desktop/files (also recursive), GET, PUT and PATCH
+   /api/desktop/file, and POST /api/desktop/{copy,trash,upload} for folder actions and demo assets. A save sends
    If-Match with the version that was read and a new file If-None-Match: *, so a change
    made elsewhere is never overwritten silently (the desktop then asks whether to replace it or keep both; "keep both"
    writes another path, which save and createFile return). Rejections carry .code (readonly, bad_name, exists,
@@ -308,9 +308,9 @@
             return String((body && body.path) || '');
         }
 
-        async function copyExample(detail) {
+        async function copyExample(detail, requestedName) {
             guardWrite();
-            const id = String((detail && detail.id) || '');
+            const id = requestedName === undefined ? String((detail && detail.id) || '') : String(requestedName).trim();
             const files = Array.isArray(detail && detail.files) ? detail.files.filter(file => file && typeof file.path === 'string') : [];
             if (!validName(id) || !files.length) throw codeError('bad_name', { name: id });
             for (const file of files) {
@@ -320,7 +320,7 @@
             const assets = exampleAssets(detail);
             const used = new Set((await listDir(ROOT)).map(entry => String((entry && entry.name) || '').toLowerCase()));
             let name = '';
-            for (let n = 1; n <= 99 && !name; n++) {
+            for (let n = 1; n <= (requestedName === undefined ? 99 : 1) && !name; n++) {
                 const candidate = n === 1 ? id : id + '-' + n;
                 if (!used.has(candidate.toLowerCase())) name = candidate;
             }
@@ -332,16 +332,42 @@
             for (const asset of assets) {
                 if (await uploadAsset(assetDir, asset) !== assetDir + '/' + asset.name) throw codeError('exists', { name });
             }
+            const versions = new Map();
             const isManifest = file => normalize(file.path) === MANIFEST;
             for (const file of files.filter(f => !isManifest(f)).concat(files.filter(isManifest))) {
                 const target = joinPath(root, normalize(file.path));
                 const saved = await writeFile(target, typeof file.text === 'string' ? file.text : '', '');
                 if (saved.path !== target) throw codeError('exists', { name });
+                versions.set(file.path, saved.version);
             }
-            return { root };
+            return requestedName === undefined ? { root } : { root, versions };
         }
 
-        return { list, create, open, save, createFile, copyExample, listAssets };
+        // Only direct project folders from a fresh listing are eligible for whole-folder actions.
+        async function manage(action, path, name) {
+            guardWrite();
+            if (!(await list()).some(item => item.path === path && !/[\\/]/.test(item.name))) throw codeError('bad_path');
+            const headers = { 'Content-Type': 'application/json' };
+            if (action === 'trash') {
+                const result = await api('/api/desktop/trash', { method: 'POST', headers, body: JSON.stringify({ paths: [path] }) });
+                if (!result?.moves?.length) throw codeError('bad_path');
+                return result;
+            }
+            if (action !== 'rename' && action !== 'duplicate') throw codeError('bad_path');
+            const clean = String(name || '').trim();
+            if (!validName(clean)) throw codeError('bad_name');
+            if (await hasEntry(ROOT, clean)) throw codeError('exists', { name: clean });
+            const dest = joinPath(ROOT, clean);
+            const rename = action === 'rename';
+            const body = rename ? { old_path: path, new_path: dest } : { source_path: path, dest_path: dest };
+            headers['If-None-Match'] = '*';
+            const result = await api('/api/desktop/' + (rename ? 'file' : 'copy'), {
+                method: rename ? 'PATCH' : 'POST', headers, body: JSON.stringify(body)
+            });
+            return { root: result.path || dest };
+        }
+
+        return { list, create, open, save, createFile, copyExample, listAssets, manage };
     }
 
     IDE.createProjects = createProjects;

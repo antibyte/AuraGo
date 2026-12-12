@@ -251,6 +251,7 @@
         let seq = 0;
         let runCount = 0;
         let currentRunId = '';
+        let runAssets = null;
         let runAssetRoot = null; // project folder captured when the current run started, so a project switch cannot redirect its assets
         let lastRunId = '';
         let running = false;
@@ -462,8 +463,13 @@
                 post({ type: 'wb:asset', runId: runId, reqId: reqId, ok: !!bytes, bytes: bytes, error: error }, bytes ? [bytes] : []);
             };
             const root = runAssetRoot;
-            if (!root) return reply(null, 'no_project');
+            if (!root && !runAssets) return reply(null, 'no_project');
             if (!path || path.length > ASSET_PATH_MAX || path.indexOf('assets/') !== 0 || path.indexOf('\\') >= 0 || path.split('/').some((seg) => seg === '' || seg === '..' || seg === '.')) return reply(null, 'bad_path');
+            if (runAssets) {
+                const bytes = runAssets.get(path);
+                // Each transfer detaches its buffer. Keep the original for reloads and restarts.
+                return bytes ? reply(bytes.slice().buffer, null) : reply(null, 'not_found');
+            }
             if (o.embedded) {
                 const assets = o.embedded.assets;
                 if (!Object.prototype.hasOwnProperty.call(assets, path)) return reply(null, 'not_found');
@@ -493,6 +499,7 @@
             const r = request || {};
             const req = {
                 files: Array.isArray(r.files) ? r.files : [],
+                assets: r.assets || null,
                 entry: typeof r.entry === 'string' ? r.entry : '',
                 profile: PROFILES.indexOf(r.profile) >= 0 ? r.profile : 'ide',
             };
@@ -547,6 +554,7 @@
             runCount++;
             currentRunId = 'run-' + runCount + '-' + Math.random().toString(36).slice(2, 10);
             runAssetRoot = root;
+            runAssets = req.assets;
             runStoreRoot = loaded.mirror ? root : null;
             lastRunId = currentRunId;
             running = true;

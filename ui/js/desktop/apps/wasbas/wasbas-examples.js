@@ -1,13 +1,26 @@
 /* WasBas examples panel: the demo gallery in the left column (Part 0 §8.4). It lists GET /api/wasbas/examples?lang=
    as buttons with title and description and, on click, fetches GET /api/wasbas/examples/<id>?lang= and hands the body
-   to onOpen (the app copies it into a new project, or shows it as a read-only preview). A newer refresh or dispose
-   drops answers that are still on the way. Publishes WasBasIDE.createExamples(host, {api, t, lang, onOpen, readonly});
-   readonly only switches the button titles. */
+   to onOpen as an in-memory preview. Expansion preferences are local to the browser. */
 (function () {
     'use strict';
 
     const IDE = window.WasBasIDE = window.WasBasIDE || {};
     let serial = 0;
+    const groups = {
+        gui: ['wavescope', 'orbitlab', 'stepgrid'],
+        performance: ['pulse', 'swarm', 'cascade'],
+        games: ['snake', 'catcher', 'breaker', 'cave', 'adventure', 'glowdigger'],
+        world: ['orrery', 'neoncity', 'voxelflight', 'raytracer'],
+        graphics: ['mandelbrot', 'life', 'stargarden', 'zxspectrum'],
+        retro: [],
+        algorithms: ['primes', 'hanoi', 'queens', 'sortlab', 'pidigits', 'calc']
+    };
+
+    function category(example) {
+        if (example.id.startsWith('qb-')) return 'retro';
+        if (example.tags?.includes('gui')) return 'gui';
+        return Object.keys(groups).find(key => groups[key].includes(example.id)) || 'graphics';
+    }
 
     // The house translator inserts {{name}}; the WasBas texts use {name}. fill handles both.
     function fill(text, vars) {
@@ -42,8 +55,8 @@
         note.className = 'wb-side-note';
         note.dataset.wb = 'examples-status';
         note.setAttribute('role', 'status');
-        const list = document.createElement('ul');
-        list.className = 'wb-list';
+        const list = document.createElement('div');
+        list.className = 'wb-groups';
         list.dataset.wb = 'examples';
         list.setAttribute('aria-labelledby', title.id);
         host.replaceChildren(head, note, list);
@@ -98,7 +111,30 @@
                 return;
             }
             setNote('');
-            list.replaceChildren(...examples.map(item));
+            for (const key of Object.keys(groups)) {
+                const members = examples.filter(example => category(example) === key);
+                if (!members.length) continue;
+                const group = document.createElement('details');
+                group.dataset.group = key;
+                const heading = document.createElement('summary');
+                const count = document.createElement('span');
+                heading.textContent = t('wasbas.group.' + key);
+                count.textContent = String(members.length);
+                heading.append(count);
+                const rows = document.createElement('ul');
+                rows.className = 'wb-list';
+                rows.replaceChildren(...members.map(item));
+                group.append(heading, rows);
+                const storeKey = 'aurago.wasbas.group.' + key;
+                group.dataset.expanded = opts.readStore(storeKey) || (key === 'gui' ? '1' : '0');
+                group.open = group.dataset.expanded === '1';
+                group.ontoggle = () => {
+                    if (group.dataset.filtered || group.open === (group.dataset.expanded === '1')) return;
+                    group.dataset.expanded = group.open ? '1' : '0';
+                    opts.writeStore(storeKey, group.dataset.expanded);
+                };
+                list.append(group);
+            }
         }
 
         async function open(button, play = false) {

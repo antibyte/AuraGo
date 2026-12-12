@@ -139,6 +139,9 @@
         let flashTimer = 0;
         const parked = new Map();
         const schemeSlot = new cm.Compartment();
+        const wrapSlot = new cm.Compartment();
+        let wrap = false;
+        const wrapping = () => wrap ? cm.EditorView.lineWrapping : [];
         const readSlot = new cm.Compartment();
         const status = { checking: false, showChecking: false, count: 0, flash: '' };
         const statusEl = document.createElement('div');
@@ -260,6 +263,13 @@
         ];
 
         const head = [
+            cm.EditorState.phrases.of({
+                Find: t('wasbas.search.find'), Replace: t('wasbas.search.replace'),
+                next: t('wasbas.search.next'), previous: t('wasbas.search.previous'), all: t('wasbas.search.all'),
+                'match case': t('wasbas.search.case'), regexp: t('wasbas.search.regexp'), 'by word': t('wasbas.search.word'),
+                replace: t('wasbas.search.replace'), 'replace all': t('wasbas.search.replaceAll'),
+                close: t('wasbas.search.close'), 'Go to line': t('wasbas.library.line'), go: t('wasbas.search.go')
+            }),
             cm.lineNumbers(), cm.highlightActiveLineGutter(), cm.highlightSpecialChars(), cm.history(), cm.foldGutter(),
             cm.drawSelection(), cm.dropCursor(), cm.indentOnInput(), cm.bracketMatching(), cm.closeBrackets(),
             cm.rectangularSelection(), cm.crosshairCursor(), cm.highlightActiveLine(), cm.highlightSelectionMatches(),
@@ -278,7 +288,7 @@
         }
 
         function createState(text) {
-            return cm.EditorState.create({ doc: text, extensions: [head, schemeSlot.of(schemeExtensions(cm, light)), readSlot.of(readExtension()), tail] });
+            return cm.EditorState.create({ doc: text, extensions: [head, schemeSlot.of(schemeExtensions(cm, light)), readSlot.of(readExtension()), wrapSlot.of(wrapping()), tail] });
         }
 
         // onUpdate never dispatches: the checker only schedules, and onChange/onCursor run in a microtask.
@@ -329,7 +339,8 @@
                 }
                 return;
             }
-            if (path) parked.set(path, view.state);
+            if (!target) parked.clear();
+            else if (path) parked.set(path, view.state);
             const saved = parked.get(target);
             parked.delete(target);
             const state = saved && saved.doc.toString() === value ? saved : createState(value);
@@ -340,6 +351,7 @@
                 effects: [
                     schemeSlot.reconfigure(schemeExtensions(cm, light)),
                     readSlot.reconfigure(readExtension()),
+                    wrapSlot.reconfigure(wrapping()),
                     cm.EditorView.scrollIntoView(state.selection.main.head, { y: 'center' })
                 ]
             });
@@ -400,6 +412,18 @@
             getText: () => view.state.doc.toString(),
             setText,
             getPath: () => path,
+            command(name) {
+                if (destroyed) return;
+                view.focus();
+                const action = { undo: cm.undo, redo: cm.redo, comment: cm.toggleComment }[name];
+                if (action) return action(view);
+                const binding = cm.searchKeymap.find(item => item.key === (name === 'line' ? 'Mod-Alt-g' : 'Mod-f'));
+                return binding?.run(view);
+            },
+            setWrap(value) {
+                wrap = value;
+                if (!destroyed) view.dispatch({ effects: wrapSlot.reconfigure(wrapping()) });
+            },
             focus: () => {
                 if (!destroyed) view.focus();
             },

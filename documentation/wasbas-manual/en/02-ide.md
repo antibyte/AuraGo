@@ -146,13 +146,23 @@ or keep both versions. When you keep both, your text goes to a new file, and the
 
 ### Examples and read-only workspaces
 
-The examples that come with WasBas are listed under *Examples*. Click an example to copy it into a new project of
-your own. The copy opens in the editor, and you can change it and save it. Section "The examples gallery" below
-explains the gallery in detail.
+Every example opens in memory. Edit it, run it or export it without creating a folder.
+**Save as project** (Ctrl+S) asks for a fresh name and keeps the current code, form layout and bundled assets.
+Cancel to stay in the preview. In a read-only workspace you can still experiment and export the program.
 
-Some AuraGo workspaces are read-only. The IDE then shows the note "The workspace is read-only: programs run, but
-changes cannot be saved." In a read-only workspace an example opens as a *preview*. A preview runs, and you can
-change its text, but the Save button stays off. The label of a preview ends in "(preview, read-only)".
+### Managing projects and finding commands
+
+Click the three dots beside a project or right-click its name. Pin frequently used projects to the top of
+the list. Rename (F2) preserves open edits. Duplicate copies the last saved folder, including its assets.
+Save first to include pending changes. Move to trash (Delete) asks for confirmation and moves the whole
+folder to the Desktop trash. You can restore it from there.
+
+Press Ctrl+P to switch files, projects or examples. Ctrl+Shift+P also searches commands.
+Ctrl+Shift+F searches all open BASIC files, including unsaved edits. The first 100 matching lines
+appear with their file names and line numbers. Select a match to jump to it.
+Use the arrow keys and Enter to choose an item. Escape closes the list.
+In the editor, Ctrl+F opens search and replace, Ctrl+Alt+G goes to a line, Ctrl+/ toggles a comment
+and Alt+Z switches line wrapping. Use Ctrl+Z and Ctrl+Y to undo and redo changes in the current file.
 
 ## Designing a form
 
@@ -416,19 +426,22 @@ problems, and short notices such as "Formatted". The console bar shows the line 
 
 ## The examples gallery
 
-The left column lists the examples under *Examples*. Search by title or description, or point at a title to read
-the description. Click an example to open it.
+Expand any category under *Examples*. WasBas remembers the open groups in this browser.
+Type in the sidebar to search names, descriptions and groups, including collapsed groups.
+Clearing the search restores the previous layout. Opening the same example again keeps your edits.
 
-- In a writable workspace, the example is copied into a new project of its own, and the copy opens in the editor.
-  The copy is an ordinary project. You can change it and save it, and the original example stays unchanged.
-- In a read-only workspace, the example opens as a preview. It runs, and you can change its text, but you cannot save
-  it.
+Try **GUI & forms** first. These examples start automatically. Switch to **Design** to inspect their controls.
+
+- **WaveScope** layers 31 waveforms. Pause the animation and compare the seven theme variants.
+- **Orbit Lab** animates 96 objects in a 3D canvas. Choose a shape and change the viewing angle.
+- **Step Grid** plays a pattern on a 16 by 8 grid. Click a cell to toggle a note. Enable **Sound**
+  to listen and move the tempo slider to change the timer interval.
 
 The examples show a range of WasBas programs, from short programs that draw a single picture to longer games and
 simulations. Each example is a complete program. Read an example after you finish Part I, and run it, to see how a
 larger program is built.
 
-To try the audio meters, open *PULSE 128* in a writable workspace. Choose *Release*, press F5 and click the picture
+To try the audio meters, open *PULSE 128*. Choose *Release*, press F5 and click the picture
 to hear the music. The optional microphone button appears for programs that read [[MicLevel]]. It shares levels
 for one run. See [[sound]] for the controls and [[SIMDActive]] for the meaning of the speed display.
 
@@ -457,15 +470,14 @@ Use F1 when you see a keyword and want to know what it does. Use the question ma
 error that you do not understand.
 
 When you open an example from the handbook with its "Open in editor" button, the example opens in WasBas as a preview.
-It runs at once, and you can change its text, but the preview cannot be saved. To keep your changes, copy the text
-first. Then create a new project with the plus button beside *Projects*, and paste the text into its file.
+Edit the text and choose **Save as project** to keep your version in a writable workspace.
 
 ## Common mistakes
 
 Four mistakes come up again and again when readers start with the IDE:
 
-- **Trying to save a preview.** A preview cannot be saved. The Save button stays off for a preview. Copy the text
-  into a project of your own before you change it.
+- **Expecting a preview to appear in Projects.** Use **Save as project** and confirm the new name
+  before leaving a preview you want to keep.
 - **Running a program with errors.** A program with errors does not run. Look at the problems list, and fix the errors
   from the top down. The console says "Build failed" and selects the Problems tab for you.
 - **Forgetting the closing quotation mark.** A text that is not closed stops the build with the error WB1002. The
@@ -501,8 +513,7 @@ Four mistakes come up again and again when readers start with the IDE:
 2. The first line is `' helpers.bas`. It is a comment that holds the file name.
 3. The message "Saved" appears in the console bar for a few seconds. The tab of the file no longer says "(unsaved)" in its
    tooltip.
-4. In a writable workspace the example is a new project of your own, and you can save it. In a read-only workspace it
-   is a preview, and Save stays off.
+4. The example is a preview in both cases. In a writable workspace you can save it as a new project.
 5. The problems list shows the error WB1002, "Unterminated string literal". The question mark button opens the entry
    for WB1002 in Appendix A.
 6. The status reads "Waiting for input".

@@ -119,6 +119,8 @@ func wbnbPageWith(t *testing.T, s *Server, tune func(*launcher.Launcher)) *rod.P
 	mux.Handle("/api/desktop/files", handleDesktopFiles(s))
 	mux.Handle("/api/desktop/file", handleDesktopFile(s))
 	mux.Handle("/api/desktop/upload", handleDesktopUpload(s))
+	mux.Handle("/api/desktop/copy", handleDesktopCopy(s))
+	mux.Handle("/api/desktop/trash", handleDesktopTrash(s))
 	registerWasBasRoutes(mux, s)
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
@@ -291,4 +293,93 @@ func TestWasBasAppBrowser(t *testing.T) {
 	if got := page.MustEval(`()=>JSON.stringify(window.failedWasBas)`).String(); got != "[]" {
 		t.Fatalf("failed requests to /api/wasbas/ or /api/desktop/file: %s\nstate: %s", got, wbnbDump(page))
 	}
+}
+
+// TestWasBasProjectLibraryBrowser covers previews and folder actions against the real Desktop handlers.
+func TestWasBasProjectLibraryBrowser(t *testing.T) {
+	if os.Getenv("AURAGO_RUN_BROWSER_SMOKE") != "1" {
+		t.Skip("set AURAGO_RUN_BROWSER_SMOKE=1 to run the WasBas browser smoke test")
+	}
+	s, _, _ := testDesktopPermissionServer(t)
+	configureDesktopAppsHandlerTest(t, s)
+	s.Logger = slog.Default()
+	s.Cfg.Auth.Enabled = false
+	page := wbnbPage(t, s)
+	page.MustEval(`()=>auditTest.openApp('wasbas')`)
+	click := func(selector string) {
+		t.Helper()
+		wbnbClick(t, page, "click "+selector, selector)
+	}
+	submit := func(name string) {
+		t.Helper()
+		wbnbWait(t, page, "name dialog", `()=>!!document.querySelector('.vd-modal-input')`)
+		page.MustEval(`name=>{document.querySelector('.vd-modal-input').value=name}`, name)
+		click(".vd-modal [type=submit]")
+	}
+	wbnbWait(t, page, "grouped examples", `()=>document.querySelectorAll('.wb-groups [data-id]').length===34 &&
+		document.querySelectorAll('.wb-groups [data-group=gui][open] [data-id]').length===3`)
+	page.MustEval(`() => {
+		const filter = document.querySelector('.wb-search input');
+		filter.value = 'orbitlab';
+		filter.dispatchEvent(new Event('input'));
+	}`)
+	wbnbWait(t, page, "filter hides empty groups", `()=>document.querySelectorAll('.wb-groups details:not([hidden])').length===1`)
+	page.MustEval(`() => {
+		const filter = document.querySelector('.wb-search input');
+		filter.value = '';
+		filter.dispatchEvent(new Event('input'));
+	}`)
+	wbnbWait(t, page, "clear restores groups", `()=>document.querySelectorAll('.wb-groups details[open]').length===1 &&
+		document.querySelectorAll('.wb-groups details[hidden]').length===0`)
+	for _, id := range []string{"orbitlab", "stepgrid", "wavescope"} {
+		click(".wb-groups [data-id=" + id + "]")
+		wbnbWait(t, page, id+" runs from memory", `()=>{const el=document.querySelector('.wb-app');return el.dataset.example==='`+id+`' &&
+			el.dataset.runState==='running' && !el.dataset.project && !document.querySelector('.wb-project-row')}`)
+		click(".wb-toolbar [data-wb=stop]")
+		wbnbWait(t, page, "stop", `()=>document.querySelector('.wb-app').dataset.runState==='idle'`)
+	}
+	wbnbSetText(t, page, "edit preview", "Print 4711\n")
+	page.MustEval(`() => {
+		const root = document.querySelector('.wb-app');
+		root.dispatchEvent(new KeyboardEvent('keydown', {ctrlKey:true, shiftKey:true, key:'F', code:'KeyF'}));
+		const input = root.querySelector('.wb-palette[open] input');
+		input.value = '4711';
+		input.dispatchEvent(new Event('input'));
+	}`)
+	wbnbWait(t, page, "project search includes unsaved text", `()=>document.querySelector('.wb-palette [role=option]')?.textContent.includes('4711')`)
+	click(".wb-palette [role=option]")
+	wbnbWait(t, page, "result closes command palette", `()=>!document.querySelector('.wb-palette[open]')`)
+	click(".wb-groups [data-id=wavescope]")
+	wbnbWait(t, page, "repeat click preserves edits", `()=>!document.querySelector('[data-id=wavescope][aria-busy]') &&
+		document.querySelector('.wb-app .cm-content').textContent.includes('4711')`)
+	click(".wb-toolbar [data-wb=keep]")
+	click(".vd-modal [data-cancel]")
+	wbnbWait(t, page, "cancel leaves no copy", `()=>!document.querySelector('.vd-modal-input,.wb-project-row')`)
+	click(".wb-toolbar [data-wb=keep]")
+	submit("Lab")
+	wbnbWait(t, page, "explicit save creates one project", `()=>document.querySelectorAll('.wb-project-row').length===1 &&
+		document.querySelector('.wb-app').dataset.project==='WasBas/Lab'`)
+	wbnbSetText(t, page, "edit project", "Print 12345\n")
+	click(".wb-project-row [data-wb=more]")
+	click(".wb-project-row [data-action=rename]")
+	submit("Signal")
+	wbnbWait(t, page, "rename retains unsaved edits", `()=>document.querySelector('[data-root="WasBas/Signal"]') &&
+		document.querySelector('.wb-app').dataset.project==='WasBas/Signal' && document.querySelector('.wb-app .cm-content').textContent.includes('12345')`)
+	click(".wb-toolbar [data-wb=save]")
+	wbnbWait(t, page, "save at renamed path", `()=>document.querySelector('.wb-toolbar [data-wb=save]').disabled`)
+	click(".wb-project-row [data-wb=more]")
+	click(".wb-project-row [data-action=duplicate]")
+	submit("Twin")
+	wbnbWait(t, page, "duplicate", `()=>document.querySelectorAll('.wb-project-row').length===2`)
+	click(".wb-project-row [data-wb=more]")
+	click(".wb-project-row [data-action=trash]")
+	click(".vd-modal [data-cancel]")
+	wbnbWait(t, page, "cancel trash", `()=>!document.querySelector('.vd-modal') && document.querySelectorAll('.wb-project-row').length===2`)
+	click(".wb-project-row [data-wb=more]")
+	click(".wb-project-row [data-action=trash]")
+	click(".vd-modal [type=submit]")
+	wbnbWait(t, page, "return to welcome", `()=>document.querySelectorAll('.wb-project-row').length===1 &&
+		document.querySelector('.wb-app').dataset.welcome==='true'`)
+	click(`.wb-project-row [data-root="WasBas/Twin"]`)
+	wbnbWait(t, page, "duplicate contains latest save", `()=>document.querySelector('.wb-app .cm-content').textContent.includes('12345')`)
 }

@@ -71,8 +71,8 @@
         function editor() {
             if (view === 'preview' || view === 'design') mode(small ? 'code' : 'split');
         }
-        function project() {
-            loaded = true;
+        function project(open = true) {
+            loaded = open;
             ready.hidden = false;
             part('fullscreen').disabled = true;
             mode('split');
@@ -138,9 +138,20 @@
             let count = 0;
             for (const row of side.querySelectorAll('li')) {
                 const button = row.querySelector('button');
-                const value = (button.textContent + ' ' + (button.dataset.id || button.dataset.root)).toLocaleLowerCase();
+                const heading = row.closest('details')?.querySelector('summary')?.firstChild?.textContent || '';
+                const value = [button.textContent, button.dataset.id || button.dataset.root, heading].join(' ').toLocaleLowerCase();
                 row.hidden = !terms.every(term => value.includes(term));
                 if (!row.hidden) count++;
+            }
+            for (const group of side.querySelectorAll('details[data-group]')) {
+                group.hidden = !group.querySelector('li:not([hidden])');
+                if (filter.value.trim()) {
+                    group.dataset.filtered = '1';
+                    group.open = !group.hidden;
+                } else if (group.dataset.filtered) {
+                    delete group.dataset.filtered;
+                    group.open = group.dataset.expanded === '1';
+                }
             }
             part('no-results').hidden = !filter.value.trim() || !!count;
             const pulse = side.querySelector('[data-id="pulse"]');
@@ -188,7 +199,7 @@
             root.querySelector('.wb-directory').scrollTop = 0;
         };
         filter.onkeydown = event => {
-            if (event.key === 'Enter' && !event.isComposing) side.querySelector('li:not([hidden]) button')?.click();
+            if (event.key === 'Enter' && !event.isComposing) side.querySelector('[data-wb="projects"] li:not([hidden]) button, details[open] li:not([hidden]) button')?.click();
         };
         resize(part('divider'), false);
         resize(part('console-divider'), true);

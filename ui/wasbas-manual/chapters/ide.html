@@ -111,12 +111,20 @@ message appears in the console bar. When a file has changed in another place sin
 overwrite that change. It asks you what to do. You can replace the file,
 or keep both versions. When you keep both, your text goes to a new file, and the message names that file.</p>
 <h3 id="ide--examples-and-read-only-workspaces">Examples and read-only workspaces</h3>
-<p>The examples that come with WasBas are listed under <em>Examples</em>. Click an example to copy it into a new project of
-your own. The copy opens in the editor, and you can change it and save it. Section &quot;The examples gallery&quot; below
-explains the gallery in detail.</p>
-<p>Some AuraGo workspaces are read-only. The IDE then shows the note &quot;The workspace is read-only: programs run, but
-changes cannot be saved.&quot; In a read-only workspace an example opens as a <em>preview</em>. A preview runs, and you can
-change its text, but the Save button stays off. The label of a preview ends in &quot;(preview, read-only)&quot;.</p>
+<p>Every example opens in memory. Edit it, run it or export it without creating a folder.
+<strong>Save as project</strong> (Ctrl+S) asks for a fresh name and keeps the current code, form layout and bundled assets.
+Cancel to stay in the preview. In a read-only workspace you can still experiment and export the program.</p>
+<h3 id="ide--managing-projects-and-finding-commands">Managing projects and finding commands</h3>
+<p>Click the three dots beside a project or right-click its name. Pin frequently used projects to the top of
+the list. Rename (F2) preserves open edits. Duplicate copies the last saved folder, including its assets.
+Save first to include pending changes. Move to trash (Delete) asks for confirmation and moves the whole
+folder to the Desktop trash. You can restore it from there.</p>
+<p>Press Ctrl+P to switch files, projects or examples. Ctrl+Shift+P also searches commands.
+Ctrl+Shift+F searches all open BASIC files, including unsaved edits. The first 100 matching lines
+appear with their file names and line numbers. Select a match to jump to it.
+Use the arrow keys and Enter to choose an item. Escape closes the list.
+In the editor, Ctrl+F opens search and replace, Ctrl+Alt+G goes to a line, Ctrl+/ toggles a comment
+and Alt+Z switches line wrapping. Use Ctrl+Z and Ctrl+Y to undo and redo changes in the current file.</p>
 <h2 id="ide--designing-a-form">Designing a form</h2>
 <p>Choose <strong>New form</strong> on the start screen or use the form button beside <strong>Projects</strong>. Enter a project name.
 WasBas opens <strong>Design</strong> with a blank form. Click <strong>3D example</strong> to try a rotating cube with a slider,
@@ -351,18 +359,20 @@ F1&quot; describes this in detail.</li>
 <p>A small status pill in a corner of the editor shows the word &quot;Checking&quot; while the checker works, the number of
 problems, and short notices such as &quot;Formatted&quot;. The console bar shows the line and column of the cursor when space permits.</p>
 <h2 id="ide--the-examples-gallery">The examples gallery</h2>
-<p>The left column lists the examples under <em>Examples</em>. Search by title or description, or point at a title to read
-the description. Click an example to open it.</p>
+<p>Expand any category under <em>Examples</em>. WasBas remembers the open groups in this browser.
+Type in the sidebar to search names, descriptions and groups, including collapsed groups.
+Clearing the search restores the previous layout. Opening the same example again keeps your edits.</p>
+<p>Try <strong>GUI &amp; forms</strong> first. These examples start automatically. Switch to <strong>Design</strong> to inspect their controls.</p>
 <ul>
-<li>In a writable workspace, the example is copied into a new project of its own, and the copy opens in the editor.
-The copy is an ordinary project. You can change it and save it, and the original example stays unchanged.</li>
-<li>In a read-only workspace, the example opens as a preview. It runs, and you can change its text, but you cannot save
-it.</li>
+<li><strong>WaveScope</strong> layers 31 waveforms. Pause the animation and compare the seven theme variants.</li>
+<li><strong>Orbit Lab</strong> animates 96 objects in a 3D canvas. Choose a shape and change the viewing angle.</li>
+<li><strong>Step Grid</strong> plays a pattern on a 16 by 8 grid. Click a cell to toggle a note. Enable <strong>Sound</strong>
+to listen and move the tempo slider to change the timer interval.</li>
 </ul>
 <p>The examples show a range of WasBas programs, from short programs that draw a single picture to longer games and
 simulations. Each example is a complete program. Read an example after you finish Part I, and run it, to see how a
 larger program is built.</p>
-<p>To try the audio meters, open <em>PULSE 128</em> in a writable workspace. Choose <em>Release</em>, press F5 and click the picture
+<p>To try the audio meters, open <em>PULSE 128</em>. Choose <em>Release</em>, press F5 and click the picture
 to hear the music. The optional microphone button appears for programs that read <a class="wbm-xref" href="#ref-miclevel" data-anchor="ref-miclevel">MicLevel</a>. It shares levels
 for one run. See <a class="wbm-xref" href="#sound" data-anchor="sound">sound</a> for the controls and <a class="wbm-xref" href="#ref-simdactive" data-anchor="ref-simdactive">SIMDActive</a> for the meaning of the speed display.</p>
 <p>Eight examples are QBasic demos in SCREEN 13: Starlight, Neon Plasma, Inferno, Tunnel Run, Metaballs, Rain
@@ -389,13 +399,12 @@ error. Each button opens the entry of its own error.</li>
 <p>Use F1 when you see a keyword and want to know what it does. Use the question mark buttons when the IDE reports an
 error that you do not understand.</p>
 <p>When you open an example from the handbook with its &quot;Open in editor&quot; button, the example opens in WasBas as a preview.
-It runs at once, and you can change its text, but the preview cannot be saved. To keep your changes, copy the text
-first. Then create a new project with the plus button beside <em>Projects</em>, and paste the text into its file.</p>
+Edit the text and choose <strong>Save as project</strong> to keep your version in a writable workspace.</p>
 <h2 id="ide--common-mistakes">Common mistakes</h2>
 <p>Four mistakes come up again and again when readers start with the IDE:</p>
 <ul>
-<li><strong>Trying to save a preview.</strong> A preview cannot be saved. The Save button stays off for a preview. Copy the text
-into a project of your own before you change it.</li>
+<li><strong>Expecting a preview to appear in Projects.</strong> Use <strong>Save as project</strong> and confirm the new name
+before leaving a preview you want to keep.</li>
 <li><strong>Running a program with errors.</strong> A program with errors does not run. Look at the problems list, and fix the errors
 from the top down. The console says &quot;Build failed&quot; and selects the Problems tab for you.</li>
 <li><strong>Forgetting the closing quotation mark.</strong> A text that is not closed stops the build with the error WB1002. The
@@ -431,8 +440,7 @@ entry file. The folder is <code>WasBas/Practice</code>.</li>
 <li>The first line is <code>' helpers.bas</code>. It is a comment that holds the file name.</li>
 <li>The message &quot;Saved&quot; appears in the console bar for a few seconds. The tab of the file no longer says &quot;(unsaved)&quot; in its
 tooltip.</li>
-<li>In a writable workspace the example is a new project of your own, and you can save it. In a read-only workspace it
-is a preview, and Save stays off.</li>
+<li>The example is a preview in both cases. In a writable workspace you can save it as a new project.</li>
 <li>The problems list shows the error WB1002, &quot;Unterminated string literal&quot;. The question mark button opens the entry
 for WB1002 in Appendix A.</li>
 <li>The status reads &quot;Waiting for input&quot;.</li>

@@ -252,6 +252,22 @@ check('copyExample copies into WasBas/<id>, then <id>-2 …, manifest last, path
   assert.equal(puts(ws).some((c) => c.body.path.startsWith('WasBas/evil')), false);
 });
 
+check('explicit preview saves reject collisions, preserve edits and return save versions', async () => {
+  const ws = fakeDesktop({ 'WasBas/Lab/wasbas.json': MANIFEST_TEXT });
+  const store = IDE.createProjects({ api: ws.api, t });
+  const files = [{ path: 'wasbas.json', text: MANIFEST_TEXT }, { path: 'src/main.bas', text: 'Print 23\n' }];
+  assert.equal((await rejection(store.copyExample({ files }, 'lab'))).code, 'exists');
+  assert.equal((await rejection(store.copyExample({ files }, '../Lab'))).code, 'bad_name');
+  assert.equal((await rejection(store.manage('rename', 'WasBas/Lab', 'Lab'))).code, 'exists');
+  assert.equal((await rejection(store.manage('trash', 'WasBas/Lab/src'))).code, 'bad_path');
+  assert.equal(puts(ws).length, 0);
+  const saved = await store.copyExample({ files }, 'New lab');
+  assert.equal(saved.root, 'WasBas/New lab');
+  assert.equal(ws.files.get(saved.root + '/src/main.bas'), 'Print 23\n');
+  assert.ok(saved.versions.get('src/main.bas'));
+  assert.ok(saved.versions.get('wasbas.json'));
+});
+
 check('copyExample uploads the checked assets first, create-only, then the files, wasbas.json last', async () => {
   const glb = Uint8Array.of(0x67, 0x6c, 0x54, 0x46, 2, 0, 0, 0, 255);
   const wav = Uint8Array.of(0x52, 0x49, 0x46, 0x46, 0);
@@ -288,6 +304,9 @@ check('a read-only store refuses every write with Error("readonly") and still op
   const store = IDE.createProjects({ api: ws.api, t, readonly: true });
   const attempts = [
     () => store.create('New'),
+    () => store.manage('rename', 'WasBas/P', 'Other'),
+    () => store.manage('duplicate', 'WasBas/P', 'Other'),
+    () => store.manage('trash', 'WasBas/P'),
     () => store.save('WasBas/P', 'src/main.bas', 'x', 'v1'),
     () => store.createFile('WasBas/P', 'b.bas', ''),
     () => store.copyExample({ id: 'demo', files: [{ path: 'src/main.bas', text: '' }] }),

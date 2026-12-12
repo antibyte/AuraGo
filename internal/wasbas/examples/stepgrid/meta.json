@@ -1,0 +1,17 @@
+{
+  "id": "stepgrid",
+  "order": 34,
+  "tags": [
+    "gui",
+    "sound",
+    "graphics"
+  ],
+  "title": {
+    "en": "Step Grid",
+    "de": "Step Grid"
+  },
+  "description": {
+    "en": "Click the luminous grid to compose a melody. Choose a pattern, change the tempo and enable sound.",
+    "de": "Klicke ins Leuchtraster, um Melodien zu bauen. Wähle ein Muster, ändere das Tempo und schalte den Ton ein."
+  }
+}

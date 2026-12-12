@@ -44,7 +44,7 @@ func TestWasBasExportBrowser(t *testing.T) {
 	}`)
 	wbnbWait(t, page, "the sidebar filters projects and examples", `()=>document.querySelectorAll('.wb-side li:not([hidden])').length===1`)
 	wbnbClick(t, page, "open a sound example", wbnbRoot+` [data-id="pulse"]`)
-	wbnbWait(t, page, "the example copy opens", `()=>document.querySelector('.wb-app')?.dataset.project==='WasBas/pulse'`)
+	wbnbWait(t, page, "the example opens without a project", `()=>document.querySelector('.wb-app')?.dataset.example==='pulse' && !document.querySelector('.wb-app').dataset.project`)
 	if !page.MustEval(`()=>{
 		const handle=document.querySelector('[data-wb=divider]');
 		const before=Number(handle.getAttribute('aria-valuenow'));

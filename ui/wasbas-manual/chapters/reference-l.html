@@ -1344,8 +1344,7 @@ the model's clips.</li>
 <li>The look builtins, such as <a class="wbm-xref" href="#ref-entitycolor" data-anchor="ref-entitycolor">EntityColor</a>, change every mesh of the model.</li>
 <li>A model takes a body with <a class="wbm-xref" href="#ref-addbody" data-anchor="ref-addbody">AddBody</a> when it has geometry. In the browser, a model without usable geometry raises
 runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> there.</li>
-<li>A gallery example opened from a read-only workspace runs as a preview without a project folder. There <code>LoadMesh</code> and
-<a class="wbm-xref" href="#ref-loadsound" data-anchor="ref-loadsound">LoadSound</a> find none of the example's assets and stop with runtime error 53.</li>
+<li>Gallery previews load bundled assets from memory, even in a read-only workspace. Missing assets still raise error 53.</li>
 <li>The interpreter and the Node model mode check the path and that the file exists, then make an empty model without
 parts or clips. The handbook's checker has no asset files, so every load stops with 53 there.</li>
 </ul>

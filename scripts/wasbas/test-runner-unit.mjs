@@ -623,6 +623,18 @@ check('createRunner answers asset requests from the project the run started with
     assert.equal(urls.length, 1);
     assert.ok(urls[0].includes('WasBas%2Fa%2Fassets%2Fdot.png'), urls[0]);
     assert.ok(!urls[0].includes('WasBas%2Fb'));
+    root = null;
+    dom.send(frame, { type: 'wb:exit', runId, status: 'stopped', exitCode: 0, error: null, detail: '' });
+    const data = new Uint8Array([1, 3, 5]);
+    await runner.run({ files: [], assets: new Map([['assets/dot.png', data]]) });
+    const next = lastSent(frame, 'wb:run').msg.runId;
+    for (const reqId of [2, 3]) {
+      dom.send(frame, { type: 'wb:asset-request', runId: next, reqId, path: 'assets/dot.png' });
+      const reply = lastSent(frame, 'wb:asset').msg;
+      assert.deepEqual(new Uint8Array(reply.bytes), data);
+      assert.notEqual(reply.bytes, data.buffer);
+    }
+    assert.equal(urls.length, 1);
     runner.dispose();
   } finally {
     globalThis.fetch = realFetch;

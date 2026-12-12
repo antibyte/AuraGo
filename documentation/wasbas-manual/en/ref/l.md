@@ -1299,8 +1299,7 @@ An `Integer`: the handle of the model, a new top-level entity.
 - The look builtins, such as [[EntityColor]], change every mesh of the model.
 - A model takes a body with [[AddBody]] when it has geometry. In the browser, a model without usable geometry raises
   runtime error [[rt5]] there.
-- A gallery example opened from a read-only workspace runs as a preview without a project folder. There `LoadMesh` and
-  [[LoadSound]] find none of the example's assets and stop with runtime error 53.
+- Gallery previews load bundled assets from memory, even in a read-only workspace. Missing assets still raise error 53.
 - The interpreter and the Node model mode check the path and that the file exists, then make an empty model without
   parts or clips. The handbook's checker has no asset files, so every load stops with 53 there.
 

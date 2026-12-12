@@ -240,7 +240,7 @@ This glossary lists the terms that the handbook introduces in italics, and a few
 
 **Prelude.** The set of modules that the language provides without any file of your own. See [[modules]] and [[collections]].
 
-**Preview.** An example that opens in a read-only workspace. A preview runs, but its changes cannot be saved. See [[ide]].
+**Preview.** An example opened in memory. In a writable workspace, use **Save as project** to keep changes. See [[ide]].
 
 **Print zone.** A column block that is 14 columns wide. A comma between two items in [[Print]] moves the second item to the next print zone. See [[first-program]].
 
