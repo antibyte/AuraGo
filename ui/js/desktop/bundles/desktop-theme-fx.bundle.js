@@ -113,6 +113,712 @@
 })();
 
 ;
+/* ui/js/desktop/theme-fx/sculpture-model.js */
+// Mesh workshop for the two sculpted skins. Sweep profiles and ellipsoids are baked
+// once per rigid part, independent of how many windows are on the desktop.
+(function () {
+    'use strict';
+
+    const vertexShader = `
+        attribute vec2 finish;
+        varying vec3 vNormal, vPoint;
+        varying vec2 vFinish;
+        void main() {
+            vNormal = normalMatrix * normal;
+            vFinish = finish;
+            vPoint = (modelViewMatrix * vec4(position, 1.)).xyz;
+            gl_Position = projectionMatrix * vec4(vPoint, 1.);
+        }`;
+
+    // Analytical studio boxes in reflection space. Colour values are display-referred.
+    const fragmentShader = `
+        varying vec3 vNormal, vPoint;
+        varying vec2 vFinish;
+        uniform float lightX, charge;
+        float stripe(float d,float w,float blur) { return 1.-smoothstep(w,w+blur,abs(d)); }
+        float hash(vec2 p) {
+            vec3 q = fract(vec3(p.xyx)*.1031);
+            q += dot(q,q.yzx+33.33);
+            return fract((q.x+q.y)*q.z);
+        }
+        vec3 studio(vec3 r) {
+            float y = r.y + r.x * .21 + .12 * r.z;
+            float x = r.x + .26*r.y;
+            vec3 env = mix(vec3(.018,.034,.083),vec3(.39,.52,.76),smoothstep(.0,.92,y));
+            env += vec3(.39,.51,.68)*smoothstep(.0,.8,-y);
+            env += vec3(.95,.97,1.)*stripe(y-.52,.075,.025);
+            env += vec3(.86,.95,1.)*stripe(y-.22,.012,.014);
+            env += vec3(.62,.85,1.)*stripe(y+.62,.022,.028);
+            env *= 1.-.78*stripe(x-.22,.18,.04);
+            env += vec3(1.,.75,.51)*stripe(x-.6,.04,.055);
+            env += vec3(.84,.9,1.)*stripe(x+.63,.073,.021);
+            env += vec3(.18,.67,.95)*stripe(x+.84,.05,.085);
+            env += vec3(.55,.28,.97)*stripe(y+.24,.03,.19);
+            return env;
+        }
+        float spec(vec3 r,vec3 p,float e) { return pow(max(0.,dot(r,normalize(p))),e); }
+        void main() {
+            vec3 n=normalize(vNormal);
+            if(!gl_FrontFacing)n=-n;
+            vec3 eye=normalize(-vPoint);
+            vec3 r=reflect(-eye,n);
+            float rim=pow(1.-clamp(dot(n,eye),0.,1.),2.5);
+            r=normalize(r+vec3(.13*lightX,0.,0.));
+            float f=vFinish.x, ao=vFinish.y;
+            vec3 col;
+            if(f < 2.5) {
+                vec3 reflection=studio(r);
+                col=reflection*.84 + .076 + rim*.36;
+                if(f>.5) {
+                    // A second, dispersive lobe from the opposite bevel of the optical glass.
+                    vec3 a=refract(-eye,n,.68);
+                    vec3 b=reflect(a,normalize(vec3(-n.xy,n.z)));
+                    vec3 tint=mix(vec3(.09,.86,1.),vec3(.52,.26,1.),smoothstep(-.8,.65,n.x+n.y*.21));
+                    vec3 inner=vec3(studio(b+vec3(.054,0.,0.)).r,studio(b).g,studio(b-vec3(.054,0.,0.)).b);
+                    col=tint*(.12+.76*inner)+reflection*(.21+.4*rim)+tint*.44*rim;
+                    col+=vec3(.13,.6,1.)*spec(b,vec3(-.2,.12,1.),10.)*(.6+charge);
+                    if(f>1.5)col=mix(vec3(.15,.83,1.),vec3(.95,.94,1.),.48+.38*charge+.13*n.y);
+                }
+            } else {
+                vec3 key=normalize(vec3(-.55+lightX*.2,.78,.62));
+                float a=max(0.,dot(n,key)), b=max(0.,dot(n,normalize(vec3(.9,.35,.1))));
+                vec3 flesh=f<3.5?vec3(.74,.674,.53):f<4.5?vec3(.26,.253,.225):vec3(.063,.075,.072);
+                col=vec3(.018,.023,.022)+flesh*(.2+.67*a+.22*b);
+                col+=vec3(.78,.89,.82)*(spec(r,key,23.)*.45+spec(r,key,105.)*.38);
+                col+=vec3(.38,.72,.7)*spec(r,vec3(.85,.12,.52),18.)*.56;
+                col+=vec3(.89,.73,.47)*spec(r,vec3(-.75,-.38,.67),34.)*.22;
+                col+=vec3(.58,.68,.61)*rim*(.25+.54*max(n.y,0.));
+                if(f>5.5)col=vec3(.19,.85,.77)*(.67+charge*.46)+vec3(.61,.44,.31)*max(0.,n.y);
+                col*=mix(.45,1.,smoothstep(-2.,.4,vPoint.z+16.));
+                col+=.048*(hash(gl_FragCoord.xy)-.5);
+            }
+            gl_FragColor=vec4(clamp(col*ao,0.,1.),1.);
+        }`;
+
+    function workshop(T) {
+        const material = new T.ShaderMaterial({
+            uniforms: { lightX: { value: 0 }, charge: { value: 0 } },
+            vertexShader, fragmentShader, side: T.DoubleSide
+        });
+        const owned = [];
+        const v = (x, y, z) => new T.Vector3(x, y, z);
+        function part(build) {
+            const pos = [], norm = [], finish = [], index = [];
+            function add(geometry, surface, shade) {
+                const offset = pos.length / 3;
+                const p = geometry.attributes.position.array;
+                const n = geometry.attributes.normal.array;
+                for (let i = 0; i < p.length; i += 3) {
+                    pos.push(p[i], p[i + 1], p[i + 2]);
+                    norm.push(n[i], n[i + 1], n[i + 2]);
+                    finish.push(surface, shade);
+                }
+                if (geometry.index) {
+                    for (const id of geometry.index.array) index.push(offset + id);
+                } else {
+                    for (let i = 0; i < p.length / 3; i++) index.push(offset + i);
+                }
+                geometry.dispose();
+            }
+            function oval(s, xyz, size, angle = 0, shade = 1, segments = 20) {
+                const g = new T.SphereGeometry(1, segments, Math.ceil(segments * .65));
+                g.scale(...size).rotateZ(angle).translate(...xyz);
+                add(g, s, shade);
+            }
+            function hoop(s, xyz, radius, thickness, tilt = [0, 0, 0], shade = 1, steps = 80) {
+                const g = new T.TorusGeometry(radius, thickness, 12, steps);
+                g.rotateX(tilt[0]).rotateY(tilt[1]).rotateZ(tilt[2]).translate(...xyz);
+                add(g, s, shade);
+            }
+            function sweep(s, points, radius, shade = 1, steps = 32, sides = 9, closed = false) {
+                const curve = new T.CatmullRomCurve3(points.map(p => v(...p)), closed);
+                const g = new T.TubeGeometry(curve, steps, 1, sides, closed);
+                const p = g.attributes.position;
+                for (let i = 0; i <= steps; i++) {
+                    const t = i / steps;
+                    const r = typeof radius === 'function' ? radius(t) : radius;
+                    const c = curve.getPointAt(t);
+                    for (let j = 0; j <= sides; j++) {
+                        const id = i * (sides + 1) + j;
+                        p.setXYZ(id, c.x + (p.getX(id)-c.x)*r, c.y + (p.getY(id)-c.y)*r, c.z + (p.getZ(id)-c.z)*r);
+                    }
+                }
+                // A changing radius alters the normals, particularly on fluted cables.
+                if (typeof radius === 'function') {
+                    g.computeVertexNormals();
+                    const normals = g.attributes.normal;
+                    const a = new T.Vector3(), b = new T.Vector3();
+                    for (let i = 0; i <= steps; i++) {
+                        const first = i * (sides + 1), last = first + sides;
+                        a.fromBufferAttribute(normals, first).add(b.fromBufferAttribute(normals, last)).normalize();
+                        normals.setXYZ(first, a.x, a.y, a.z);
+                        normals.setXYZ(last, a.x, a.y, a.z);
+                    }
+                }
+                add(g, s, shade);
+            }
+            build({ oval, hoop, sweep, add, T });
+            const geometry = new T.BufferGeometry();
+            geometry.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+            geometry.setAttribute('normal', new T.Float32BufferAttribute(norm, 3));
+            geometry.setAttribute('finish', new T.Float32BufferAttribute(finish, 2));
+            geometry.setIndex(index);
+            owned.push(geometry);
+            return new T.Mesh(geometry, material);
+        }
+        return {
+            part, group: () => new T.Group(), uniforms: material.uniforms,
+            dispose() { owned.forEach(g => g.dispose()); material.dispose(); }
+        };
+    }
+
+    window.AuraSculptureModel = { workshop };
+})();
+
+;
+/* ui/js/desktop/theme-fx/sculpture.js */
+// One WebGL stage per desktop. The start lens and the focused title ornament
+// are rendered into a small viewport before the wallpaper and copied locally.
+// Their canvases inherit clipping, transforms, stacking and hit testing from the shell.
+(function () {
+    'use strict';
+    const vendor = '/js/vendor/desktop-themes/orbit-runtime.js';
+    const models = new Map();
+    const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+
+    function backdrop(T, ivory) {
+        const shader = new T.ShaderMaterial({
+            uniforms: { aspect: { value: 1 }, shift: { value: 0 }, ivory: { value: ivory } },
+            vertexShader: `varying vec2 coord;
+                void main() { coord=position.xy;gl_Position=vec4(coord,.999,1.); }`,
+            fragmentShader: `
+                varying vec2 coord;
+                uniform float aspect, shift;
+                uniform bool ivory;
+                float noise(vec2 p) {
+                    vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);
+                    return fract((q.x+q.y)*q.z);
+                }
+                void main() {
+                    vec2 p=vec2(coord.x*aspect-shift,coord.y);
+                    float radius=length(p);
+                    float halo=exp(-2.2*radius*radius);
+                    vec3 c;
+                    if(ivory) {
+                        c=vec3(.014,.019,.019)+vec3(.39,.425,.353)*halo;
+                        c+=vec3(.09,.108,.096)*smoothstep(-.4,.95,p.y)*exp(-abs(p.x)*1.3);
+                        c+=.015*cos(atan(p.y-.2,p.x)*102.)*halo;
+                    } else {
+                        c=mix(vec3(.015,.031,.083),vec3(.13,.21,.38),(1.-smoothstep(-.88,.76,p.y))*halo);
+                        c+=vec3(.103,.49,.79)*exp(-2.46*dot(p+vec2(.52,-.26),p+vec2(.52,-.26)));
+                        c+=vec3(.43,.23,.7)*exp(-2.6*dot(p-vec2(.5,.19),p-vec2(.5,.19)));
+                        float h=p.y+.74;
+                        c+=vec3(.37,.54,.79)*exp(-abs(32.*h)-p.x*p.x*1.6);
+                        c+=vec3(.163,.19,.47)*exp(-abs(8.*h)-p.x*p.x*.32);
+                        c*=1.-.96*exp(-h*h*180.-p.x*p.x*3.3);
+                        c+=vec3(.31,.77,.94)*exp(-abs(h+.09)*56.-p.x*p.x*1.24);
+                        c+=.085*exp(-900.*abs(radius-1.11));
+                    }
+                    c+=(noise(gl_FragCoord.xy)-.5)*.021;
+                    gl_FragColor=vec4(c,1.);
+                }`,
+            depthWrite: false, depthTest: false
+        });
+        const plane = new T.Mesh(new T.PlaneGeometry(2, 2), shader);
+        plane.frustumCulled = false;
+        plane.renderOrder = -1;
+        return plane;
+    }
+
+    // The live scene and offline poster renders use the same camera and geometry.
+    function stage(T, id, wallpaper, canvas) {
+        const build = models.get(id);
+        if (!build) throw new Error('Unknown sculpture');
+        const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
+        renderer.autoClear = false;
+        renderer.setClearColor(0, 0);
+        const kit = window.AuraSculptureModel.workshop(T);
+        const camera = new T.OrthographicCamera(-1,1,1,-1,.1,80);
+        camera.position.z = 16;
+        const views = {};
+        const ivory = id === 'giger';
+        const background = wallpaper ? backdrop(T, ivory) : null;
+        let model;
+        try {
+            model = build(kit, wallpaper);
+            // The same turned bezel surrounds each native window control.
+            model.rim = kit.part(({hoop,oval}) => {
+                hoop(ivory ? 4 : 0,[0,0,0],.918,.116,[0,0,0],.91,60);
+                hoop(ivory ? 3 : 1,[0,0,.095],.814,.046,[0,0,0],1,60);
+                if (ivory) for(let i=0;i<24;i++) {
+                    const a = Math.PI*i/12;
+                    oval(3,[.94*Math.cos(a),.94*Math.sin(a),.08],[.10,.047,.045],a,.92,9);
+                }
+            });
+            for (const key of ['world','badge','frieze','rim']) {
+                views[key] = new T.Scene();
+                views[key].add(model[key]);
+            }
+            if (background) views.world.add(background);
+        } catch (error) {
+            dispose();
+            throw error;
+        }
+        let triangles = 0;
+        function draw(key, w, h) {
+            const aspect = w / h;
+            const limit = key === 'frieze' ? Math.max(1.05, 5 / aspect) : key !== 'world' ? 1.09 :
+                Math.max(ivory ? 3.12 : 3.52, (ivory ? 2.24 : 3.25)/aspect);
+            const shift = key === 'world' ? Math.min(.25 * aspect, Math.max(0, aspect - 1.06)) : 0;
+            camera.left = -limit*(aspect+shift);
+            camera.right = limit*(aspect-shift);
+            camera.top = limit;
+            camera.bottom = -limit;
+            camera.updateProjectionMatrix();
+            if (background) {
+                background.material.uniforms.aspect.value = aspect;
+                background.material.uniforms.shift.value = shift;
+            }
+            renderer.setScissorTest(true);
+            renderer.setScissor(0,0,w,h);
+            renderer.setViewport(0,0,w,h);
+            renderer.clear();
+            renderer.render(views[key], camera);
+            triangles += renderer.info.render.triangles;
+        }
+        function dispose() {
+            kit.dispose();
+            if (background) { background.geometry.dispose(); background.material.dispose(); }
+            renderer.dispose();
+            renderer.forceContextLoss();
+        }
+        return {
+            size(w,h) { renderer.setSize(w,h,false); },
+            pose(x,y,pulse) {
+                triangles = 0;
+                model.pose(x,y,pulse);
+                model.rim.rotation.set(-.085*y,.11*x,.16*pulse);
+                kit.uniforms.lightX.value = x;
+                kit.uniforms.charge.value = pulse;
+            },
+            draw, dispose,
+            triangles() { return triangles; }
+        };
+    }
+
+    function live(id, {signal, options}) {
+        const full = options.wallpaper === id;
+        const gl = document.createElement('canvas');
+        gl.className = 'vd-sculpt-scene';
+        gl.setAttribute('aria-hidden','true');
+        const listeners = new AbortController();
+        const local = listeners.signal;
+        let engine, observer, pending = 0, paused = document.hidden, closed = false, fault = '';
+        let last = 0, frames = 0, x = 0, y = 0, tx = 0, ty = 0, pulse = 0, resize = true;
+        const slots = new Map();
+
+        function dispose() {
+            if (closed) return;
+            closed = true;
+            listeners.abort();
+            observer?.disconnect();
+            cancelAnimationFrame(pending);
+            pending = 0;
+            slots.forEach(({canvas}) => canvas.remove());
+            slots.clear();
+            gl.remove();
+            engine?.dispose();
+            engine = null;
+        }
+        function fallback(reason) {
+            fault = String(reason?.message || reason).slice(0, 150);
+            dispose();
+        }
+        function request() {
+            if (!pending && !paused && !closed && engine) pending = requestAnimationFrame(frame);
+        }
+        function mount(key, parent, w, h, view = key) {
+            const previous = slots.get(key);
+            if (previous?.canvas.parentElement === parent && parent) return;
+            previous?.canvas.remove();
+            slots.delete(key);
+            if (!parent) return;
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            canvas.className = 'vd-sculpt-' + view;
+            canvas.setAttribute('aria-hidden','true');
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return;
+            parent.appendChild(canvas);
+            slots.set(key,{canvas,ctx,view});
+        }
+        function sync() {
+            if (!engine || closed) return;
+            mount('badge', document.getElementById('vd-start-button'), 132,132);
+            mount('frieze', document.querySelector('.vd-window.active:not(.no-titlebar, [data-space-hidden]) > .vd-window-titlebar > .vd-window-title-group'), 480,96);
+            const actions = document.querySelector('.vd-window.active:not(.no-titlebar, [data-space-hidden]) > .vd-window-titlebar > .vd-window-actions');
+            for (const action of ['minimize','maximize','close']) {
+                mount(action, actions?.querySelector('.vd-window-button[data-action="'+action+'"]'), 84,84,'rim');
+            }
+            request();
+        }
+        function paint(now) {
+            if (resize) {
+                const scale = Math.min(1.35, window.devicePixelRatio || 1, Math.sqrt(2380000 / Math.max(1, innerWidth*innerHeight)));
+                engine.size(full ? Math.max(480,Math.round(innerWidth*scale)) : 480,
+                    full ? Math.max(132,Math.round(innerHeight*scale)) : 132);
+                resize = false;
+            }
+            const dt = last ? Math.min(70,now-last) : 33;
+            last = now;
+            const lerp = 1-Math.exp(-dt/105);
+            x += (tx-x)*lerp;
+            y += (ty-y)*lerp;
+            engine.pose(x,y,pulse);
+            // Draw the three identical bezels just once, including when a control changes.
+            for (const key of ['badge','frieze','rim']) {
+                let drawn = false;
+                for (const {canvas,ctx,view} of slots.values()) {
+                    if (view !== key) continue;
+                    const w = canvas.width, h = canvas.height;
+                    if (!drawn) engine.draw(key,w,h);
+                    drawn = true;
+                    ctx.clearRect(0,0,w,h);
+                    ctx.drawImage(gl,0,gl.height-h,w,h,0,0,w,h);
+                }
+            }
+            if (full) {
+                engine.draw('world',gl.width,gl.height);
+                if (!gl.isConnected) document.body.insertBefore(gl,document.getElementById('main-content'));
+            }
+            frames++;
+            pulse *= Math.exp(-dt/235);
+            if (Math.abs(x-tx)+Math.abs(y-ty)>.005 || pulse>.008) request();
+        }
+        function frame(now) {
+            pending = 0;
+            if (closed || paused) return;
+            if (last && now-last < 31) { request(); return; }
+            try { paint(now); } catch (e) { fallback(e); }
+        }
+        function activate() {
+            if (closed || signal.aborted) return;
+            import(new URL(vendor, window.location.href).href).then(({THREE}) => {
+                if (closed || signal.aborted) return;
+                engine = stage(THREE,id,full,gl);
+                observer = new MutationObserver(sync);
+                for (const key of ['vd-window-layer','vd-start-button']) {
+                    const el = document.getElementById(key);
+                    if (el) observer.observe(el,{childList:true});
+                }
+                sync();
+            }).catch(fallback);
+        }
+        const on = (el,event,handler) => el.addEventListener(event,handler,{passive:true,signal:local});
+        on(gl,'webglcontextlost',()=>fallback('context lost'));
+        on(window,'resize',()=>{ resize = true; request(); });
+        on(window,'pointermove',e=>{
+            if (e.pointerType === 'touch' || paused) return;
+            tx = clamp(e.clientX/innerWidth*2-1,-1,1);
+            ty = clamp(1-e.clientY/innerHeight*2,-1,1);
+            request();
+        });
+        on(window,'aurago:desktop-window',e=>{
+            const detail = e.detail;
+            if (!detail || detail.phase === 'move' || detail.phase === 'resize') return;
+            if (!detail.silent && ['open','restore','snap','maximize','minimize'].includes(detail.phase)) pulse = 1;
+            sync();
+        });
+        on(window,'aurago:desktop-windows-refresh',sync);
+        on(document,'pointerover',e=>{
+            if (e.target.closest?.('#vd-start-button') && !e.relatedTarget?.closest?.('#vd-start-button')) {
+                pulse=.92;
+                request();
+            }
+        });
+        activate();
+        return {
+            pause() { paused=true; cancelAnimationFrame(pending); pending=0; },
+            resume() { paused=false; request(); },
+            stop: dispose,
+            inspect: () => ({rendererReady:!!engine && frames>0, wallpaper:full, frames, triangles:engine?.triangles()||0,
+                slots:[...slots.keys()], rafPending:!!pending, fallback:fault})
+        };
+    }
+    function start(id, args) {
+        const forced = window.matchMedia('(forced-colors: active)');
+        let current;
+        function sync() {
+            current?.stop();
+            current = forced.matches ? null : live(id,args);
+        }
+        sync();
+        forced.addEventListener('change',sync,{signal:args.signal});
+        return {
+            stop: () => current?.stop(),
+            pause: () => current?.pause(),
+            resume: () => current?.resume(),
+            inspect: () => current?.inspect() || {rendererReady:false,forcedColors:true}
+        };
+    }
+    function register(id, build) {
+        models.set(id, build);
+        window.AuraDesktopThemeFx.register(id, { start: args => start(id, args) });
+    }
+    window.AuraSculpture = { register, stage };
+})();
+
+;
+/* ui/js/desktop/theme-fx/dimension.js */
+(function () {
+    'use strict';
+
+    // Polished chrome, optical glass and the lit edges of the laminated lens.
+    const chrome = 0, glass = 1, light = 2;
+    const tau = 2 * Math.PI;
+    function build({ part, group }, wallpaper) {
+        const world = group(), badge = group(), frieze = group();
+
+        function lens() {
+            const rotor = part(({ hoop, oval, add, T }) => {
+                hoop(chrome, [0, 0, 0], .86, .112, [.22, -.26, -.28]);
+                hoop(light, [0, 0, 0], .712, .018, [.22, -.26, -.28]);
+                hoop(glass, [0, 0, 0], .76, .115, [-.16, 1.06, -.6]);
+                const jewel = new T.IcosahedronGeometry(.53, 1);
+                jewel.rotateX(.3).rotateY(-.35).computeVertexNormals();
+                add(jewel, glass, 1.25);
+                oval(chrome, [.72, .49, .24], [.128,.128,.128], 0, 1, 24);
+            });
+            return rotor;
+        }
+        const hub = lens();
+        badge.add(hub);
+        const inset = hub.clone();
+        inset.scale.setScalar(.91);
+        frieze.add(inset);
+        frieze.add(part(({ sweep, oval }) => {
+            for (const sign of [-1, 1]) {
+                for (let i = 0; i < 4; i++) {
+                    const d = .19 * i;
+                    sweep(i === 1 ? glass : chrome, [[.44*sign, .56-d, -.2], [1.24*sign, .34-d, .02],
+                        [2.4*sign, -.36+d, .21], [sign*(4.88-i*.44), .15-d*.42, 0]],
+                    t => .102*Math.pow(1-t,.56), 1, 30, 10);
+                }
+                oval(light, [sign*1.72,.02,.23], [.32,.045,.045], -sign*.14);
+                oval(chrome, [sign*3.1,-.28,0], [.132,.132,.132]);
+            }
+        }));
+        let rotor, core, satellites;
+        if (wallpaper) {
+            // Three offset loops follow a continuous trefoil rather than intersecting at their crossings.
+            rotor = part(({ sweep }) => {
+                function knot(offset) {
+                    return Array.from({length: 120}, (_, i) => {
+                        const t = tau*i/120;
+                        const r = 1.72 + .62*Math.cos(3*t) + offset;
+                        return [r*Math.cos(2*t), r*Math.sin(2*t), .81*Math.sin(3*t)];
+                    });
+                }
+                sweep(glass, knot(0), .365, 1.05, 248, 40, true);
+                for (const [offset, width, finish] of [[-.40,.115,chrome],[.40,.065,chrome],[.52,.012,light],[-.575,.036,chrome]]) {
+                    sweep(finish, knot(offset), width, 1, 240, 14, true);
+                }
+            });
+            core = part(({ oval, hoop }) => {
+                oval(chrome, [0,0,0], [.685,.685,.685], 0, 1, 64);
+                hoop(glass, [0,0,.03], .79, .085, [-.12,.34,.3]);
+                hoop(light, [0,0,.03], .91, .017, [-.12,.34,.3]);
+            });
+            satellites = part(({ oval, hoop }) => {
+                for (const [x,y,z,r] of [[2.34,1.58,.44,.28],[-2.25,-1.48,.65,.19],[-2.44,-1.12,.84,.069],[2.5,-1.5,-.4,.16],[2.88,-1.64,.15,.057],[-2.14,1.82,-.67,.104]]) {
+                    oval(chrome,[x,y,z],[r,r,r],0,1,32);
+                }
+                hoop(chrome,[0,0,0],3.16,.024,[1.13,.14,-.48],1,156);
+                hoop(light,[0,0,0],3.27,.006,[1.13,.14,-.48],.93,144);
+                hoop(glass,[0,0,0],2.96,.041,[.24,1.2,.65],.86,144);
+            });
+            world.add(rotor, core, satellites);
+        }
+        return {world, badge, frieze, pose(x,y,pulse) {
+            hub.rotation.set(-.42*y, .64*x + pulse*1.2, pulse*.48);
+            inset.rotation.copy(hub.rotation);
+            if (!wallpaper) return;
+            rotor.rotation.set(.24-y*.13, -.28+x*.28, -.41 + pulse*.10);
+            core.rotation.set(.2 + y*.23, x*.41, .5);
+            satellites.rotation.set(.13*y, -.22*x, -.16*pulse);
+            world.position.y = .08 + .064*y;
+        }};
+    }
+
+    window.AuraSculpture.register('dimension', build);
+})();
+
+;
+/* ui/js/desktop/theme-fx/giger.js */
+(function () {
+    'use strict';
+
+    // An original biomechanical reliquary. Rigid bone plates lock into a network of
+    // fluted dark conduits. Each eye turns separately from the surrounding shell.
+    const bone = 3, pewter = 4, lacquer = 5, phosphor = 6;
+    const sides = [-1, 1];
+    const pi = Math.PI;
+    const spindle = (thick, end = .015) => t => end + thick * Math.pow(Math.sin(pi*t), .66);
+    function ribbed(radius, count) {
+        return t => radius * (.86 + .14 * Math.cos(2*pi*t*count));
+    }
+    function build({part, group}, wallpaper) {
+        const world = group(), badge = group(), frieze = group();
+
+        function socket({oval, hoop, sweep}) {
+            oval(lacquer, [0,0,0], [.98,.84,.48]);
+            oval(lacquer, [0,0,.42], [.58,.56,.11]);
+            for (const sign of sides) {
+                for (let i=0; i<4; i++) {
+                    const d = sign*(.48+i*.123);
+                    sweep(i===0 ? bone : pewter, [[-.94,d*.33,.16],[-.54,d,.29],[0,d*1.07,.34],[.54,d,.29],[.94,d*.33,.16]], spindle(.097),1,24);
+                }
+            }
+            hoop(pewter, [0,0,.39], .48,.069);
+        }
+        const eye = part(({oval,hoop}) => {
+            oval(pewter, [0,0,.42], [.43,.43,.22]);
+            hoop(bone, [0,0,.62], .33,.03);
+            oval(phosphor, [0,0,.64], [.284,.284,.10]);
+            oval(lacquer, [0,0,.74], [.098,.238,.05]);
+            oval(bone, [-.1,.09,.8], [.047,.047,.016],0,1.35);
+        });
+        badge.add(part(socket), eye);
+        const iris = eye.clone();
+        frieze.add(iris,part(g => {
+            socket(g);
+            for (const s of sides) {
+                const {sweep,oval} = g;
+                sweep(pewter,[[.5*s,-.6,0],[1.37*s,.25,.14],[2.5*s,.35,.1],[4.32*s,-.28,0]],ribbed(.17,23),1,138);
+                for (let i=0;i<11;i++) {
+                    const x=.68+.275*i;
+                    const top=.8-.05*i;
+                    sweep(i%3===0 ? bone : pewter,[[x*s,top-.24,0],[(x+.34)*s,top,.26],[(x+.64)*s,-.26,.27],
+                        [(x+1.35)*s,-top+.23,.05]],spindle(.097),1,13);
+                }
+                oval(bone,[s*1.1,-.38,.2],[.52,.083,.15],s*.34);
+            }
+        }));
+        let mask, spine, pupil;
+        if (wallpaper) {
+            spine = part(({oval,sweep,hoop}) => {
+                // The vaulted pipe organ recedes into the shadow beyond the shoulders.
+                for (let i = 0; i < 7; i++) {
+                    const r=1.84+i*.195;
+                    hoop(i%3 ? pewter : bone,[0,.64,-1.34-i*.07],r,.062+i*.004,[0,0,0],.49-i*.04,110);
+                }
+                for (const s of sides) {
+                    for (let i=0;i<18;i++) {
+                        const t=i/17, x=1.14+3.99*t;
+                        sweep(i%4===0 ? bone : pewter, [[s*(x+.48),4,-2],[s*(x+.31),1.6,-1.9],
+                            [s*x,-.23,-1.8],[s*(x+.66),-2.2,-1.7],[s*(x+.7),-4.1,-2]],
+                        i%4===0 ? ribbed(.124,43) : .113, .32-t*.22, i%4===0 ? 185 : 25,8);
+                    }
+                    // Mirrored fan of swept metal ribs and welts.
+                    for (let i=0;i<15;i++) {
+                        const t=i/14, x=.95+t*.66, y=2.22-2.62*t;
+                        const pts=[[s*x,y,-.55],[s*(x+.69),y+.21-.24*t,-.28],
+                            [s*(2.24+t*.8),y+.87-t*.72,-.44],[s*(2.52+t*1.83),y+1.78-t*1.4,-.64]];
+                        sweep(i%5===0 ? bone : pewter,pts,spindle(.077,.018),.7-t*.27,28);
+                        sweep(lacquer,pts.map(([x,y,z])=>[x,y-.085,z-.018]),.048,.66,26,6);
+                    }
+                    for (let i=0;i<6;i++) {
+                        const d=i*.192;
+                        sweep(i%3 ? pewter : lacquer,[[s*(.68+d*.5),1.54,-.48],[s*(1.71+d),.88,-.43],
+                            [s*(1.42+d),-.28,-.38],[s*(1.64+d),-1.09,-.24],[s*(3.46+d),-2.76,-.81]],
+                        i%2===0 ? ribbed(.126,35) : .067,.93-i*.06, i%2===0 ? 177 : 54);
+                    }
+                    // Costal arches bend down from the shoulders toward the spine.
+                    for(let i=0;i<10;i++) {
+                        const t=i/9, y=-.92-t*2.39;
+                        const pts=[[.12*s,y-.39,.47],[s*(.75-t*.15),y-.33,.48],[s*(1.58-t*.5),y+.08,.25],
+                            [s*(2.3+t*.32),y+.31,-.02],[s*(3.36+t*.83),y-.34,-.6]];
+                        sweep(pewter,pts,spindle(.128,.018),.96-.3*t,36,12);
+                        sweep(bone,pts.map(([x,y,z])=>[x,y+.063,z+.071]),spindle(.032,.009),.79-.19*t,32);
+                        oval(bone,[.28*s,y-.38,.51],[.14,.096,.135],s*.16,.78);
+                    }
+                    sweep(bone,[[.14*s,-.84,.49],[.19*s,-1.94,.39],[.55*s,-3.78,.66]],ribbed(.087,24),.83,134);
+                }
+                for(let i=0;i<11;i++) {
+                    oval(pewter,[0,-1.06-i*.234,.48],[.177,.172,.181],0,1-i*.038);
+                    oval(lacquer,[0,-1.07-i*.234,.652],[.072,.09,.023]);
+                }
+            });
+            mask=part(({oval,sweep,hoop})=>{
+                oval(lacquer,[0,.86,-.14],[1.14,1.69,.75],0,1,52);
+                oval(pewter,[0,1.31,-.19],[1.07,1.43,.93],0,.91,48);
+                oval(lacquer,[0,-.24,.15],[.65,.96,.53]);
+                // A ceramic facial shield with a recessed monocular aperture.
+                for(const s of sides) {
+                    oval(bone,[s*.424,1.46,.292],[.569,1.085,.47],-.23*s,.91,48);
+                    for(let i=0;i<9;i++){
+                        const d=i*.058;
+                        sweep(i%3 ? pewter : bone,[[s*(.18+d),2.42,.24],[s*(.77+d*.51),2.15,.36],[s*(1.19+d*.42),1.28,.2],
+                            [s*(1.2+d*.54),.65,.21],[s*(.91+d*.36),-.1,.22]],spindle(.052),.78,37);
+                    }
+                    sweep(pewter,[[.032*s,2.4,.51],[s*.14,1.57,.82],[s*.23,.99,.866],[s*.38,.7,.86]],spindle(.055),1,31);
+                    for(let i=0;i<4;i++) {
+                        const d=i*.09;
+                        sweep(i%2 ? pewter : bone,[[.07*s,.52+d,.8],[.49*s,.49+d,.855],[.81*s,.63+d,.67],[1.11*s,.91+d*.41,.32]],spindle(.085),1-i*.094);
+                    }
+                    oval(lacquer,[.57*s,.282,.61],[.395,.249,.15],s*.35,1,26);
+                    // Gas ports, cheek braces, and jointed breathing lines.
+                    for(let i=0;i<5;i++){
+                        const x=(.39+i*.134)*s;
+                        oval(pewter,[x,.258+i*.052,.731],[.053,.114,.048],s*.47,.88);
+                    }
+                    sweep(bone,[[.18*s,-.41,.7],[.48*s,-.12,.75],[.79*s,.04,.65],[1.05*s,.31,.32]],spindle(.102),.85);
+                    sweep(pewter,[[1.04*s,.54,.31],[.82*s,-.21,.56],[.56*s,-.59,.48],[.32*s,-1.01,.44],[.21*s,-1.17,.23]],spindle(.133),1);
+                    for(let i=0;i<3;i++){
+                        const d=i*.162;
+                        sweep(i===1 ? pewter : lacquer,[[s*(.51+d),-.32,.45],[s*(.94+d),-.89,.42],[s*(1.32+d),-1.27,.14],
+                            [s*(2.06+d),-1.04,.23],[s*(2.95+d),.03,-.21],[s*(3.62+d),.35,-1.17]],ribbed(.126-i*.01,44),.92,214,11);
+                    }
+                    hoop(bone,[s*.94,-.155,.587],.137,.041,[0,.14*s,0],.81,30);
+                    oval(lacquer,[s*.94,-.155,.597],[.095,.095,.044]);
+                    sweep(bone,[[.03*s,.42,.865],[.168*s,.018,1],[.22*s,-.346,.821],[.15*s,-.57,.775]],spindle(.085),.95);
+                    for(let i=0;i<6;i++){
+                        const y=-.43-i*.096;
+                        sweep(i%2 ? pewter : bone,[[.045*s,y,.72],[.23*s,y+.026,.72],[s*(.48-i*.039),y+.181,.571]],spindle(.037),.95);
+                    }
+                }
+                for(let i=0;i<12;i++){
+                    oval(pewter,[0,2.51-i*.125,.54+i*.025],[.12,.068,.084],0,.85);
+                }
+                oval(lacquer,[0,.59,.892],[.401,.41,.122]);
+                hoop(lacquer,[0,.59,.9],.35,.098);
+                hoop(bone,[0,.59,.94],.307,.028);
+                hoop(pewter,[0,.59,.98],.277,.035);
+            });
+            pupil = eye.clone();
+            pupil.scale.setScalar(.596);
+            pupil.position.set(0,.59,.757);
+            mask.add(pupil);
+            world.add(spine,mask);
+        }
+        return {world,badge,frieze,pose(x,y,pulse) {
+            iris.rotation.set(-.14*y,.16*x,0);
+            eye.rotation.copy(iris.rotation);
+            eye.scale.y=iris.scale.y=1-.33*pulse;
+            if(!wallpaper)return;
+            spine.rotation.y=x*.047;
+            mask.rotation.set(-.054*y,.103*x,.018*x);
+            pupil.rotation.set(-.13*y,.16*x,0);
+            pupil.scale.y=.596*(1-.59*pulse);
+            mask.position.y=.032*pulse;
+        }};
+    }
+
+    window.AuraSculpture.register('giger', build);
+})();
+
+;
 /* ui/js/desktop/theme-fx/crazy.js */
 (function () {
     'use strict';

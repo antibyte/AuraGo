@@ -52,3 +52,26 @@
 .desktop-body[data-wallpaper="minimal"][data-scheme="dark"] .vd-icon-label {
     color: #ededed;
 }
+
+/* Still renders also work with any other skin, without loading a 3D runtime. */
+.desktop-body[data-wallpaper="dimension"] {
+    background: #070e20 url('/img/wallpapers/themes/dimension.webp') 62.5% center / cover no-repeat fixed;
+}
+.desktop-body[data-wallpaper="giger"] {
+    background: #0c100f url('/img/wallpapers/themes/giger.webp') 62.5% center / cover no-repeat fixed;
+}
+@media (max-aspect-ratio: 1/1) {
+    .desktop-body[data-wallpaper="dimension"] {
+        background-image: url('/img/wallpapers/themes/dimension-portrait.webp');
+        background-position: center;
+    }
+    .desktop-body[data-wallpaper="giger"] {
+        background-image: url('/img/wallpapers/themes/giger-portrait.webp');
+        background-position: center;
+    }
+}
+.desktop-body:is([data-wallpaper="dimension"], [data-wallpaper="giger"]) .vd-icon-label {
+    color: #fff;
+    background: rgb(5 10 17 / 69%);
+    text-shadow: 0 1px 3px #000;
+}

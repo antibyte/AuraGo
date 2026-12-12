@@ -1,0 +1,287 @@
+/* Dimension. Optical glass, silver bevels and a refracted violet edge. */
+.desktop-body[data-theme="dimension"] {
+    color-scheme: dark;
+    --vd-bg: #090f20;
+    --vd-surface: #17253f;
+    --vd-surface-strong: #253651;
+    --vd-border: #536f96;
+    --vd-border-bright: #a4d5ff;
+    --vd-text: #f0f7ff;
+    --vd-muted: #b5c9e6;
+    --vd-shadow: 0 15px 40px #01041080;
+    --vd-shadow-window: 0 24px 58px #0009, 0 4px 12px #0006;
+    --vd-inner-glow: inset 0 1px 0 #a4d5ff4d;
+    --vd-window-radius: 18px;
+    --vd-font-ui: "Desktop Theme Geist", "Segoe UI", system-ui, sans-serif;
+    --vd-accent: #83e7ff;
+    --vd-accent-r: 131;
+    --vd-accent-g: 231;
+    --vd-accent-b: 255;
+    --vd-accent-glow: #83e7ff38;
+    --vd-accent-contrast: #07182b;
+    --vd-theme-app-bg: #10182a;
+    --vd-theme-panel-bg: #17253f;
+    --vd-theme-panel-bg-strong: #253651;
+    --vd-theme-chrome-bg: #17253f;
+    --vd-theme-overlay-bg: #090f20bf;
+    --vd-theme-control-bg: #0d1526;
+    --vd-theme-control-hover: #253651;
+    --vd-theme-border: #536f96;
+    --vd-theme-border-strong: #a4d5ff;
+    --vd-theme-muted: #b5c9e6;
+    --vd-theme-accent-soft: #83e7ff27;
+    --vd-theme-accent-border: #83e7ff96;
+    --vd-theme-radius-panel: 14px;
+    --vd-theme-radius-modal: 18px;
+    --vd-theme-shadow-panel: 0 18px 36px #0006, inset 0 1px #a4d5ff36;
+    --vd-theme-shadow-modal: 0 28px 68px #000a, 0 0 0 1px #a4d5ff26;
+    --vd-theme-blur: blur(24px) saturate(1.55);
+    --vd-chrome-highlight: inset 0 1px #a4d5ff70;
+    --vd-chrome-ring: inset 0 0 0 1px #a4d5ff47;
+    --vd-chrome-hairline: linear-gradient(90deg, transparent, #a4d5ff, #83e7ff, transparent);
+    --vd-emblem-radius: 8px;
+    --vd-emblem-shadow: 0 0 0 1px #a4d5ff94, 0 0 10px #83e7ff42, inset 0 1px #fff9;
+    --vd-emblem-motion: vd-emblem-twist;
+    --vd-emblem-duration: 420ms;
+    --vd-shell-feedback-ease: cubic-bezier(.19,.8,.21,1);
+    --ds-color-fg-primary: #f0f7ff;
+    --ds-color-fg-secondary: #b5c9e6;
+    --ds-color-fg-muted: #b5c9e6;
+    --ds-color-fg-disabled: #b5c9e6b8;
+    --ds-color-bg-canvas: #090f20;
+    --ds-color-bg-raised: #17253f;
+    --ds-color-bg-overlay: #253651;
+    --ds-color-bg-modal: #17253f;
+    --ds-color-surface-0: #10182a;
+    --ds-color-surface-1: #0d1526;
+    --ds-color-surface-2: #17253f;
+    --ds-color-surface-3: #253651;
+    --ds-color-border-subtle: #536f9675;
+    --ds-color-border-default: #536f96;
+    --ds-color-border-strong: #a4d5ff;
+    --ds-color-border-focus: #83e7ff;
+    --ds-color-accent-500: #83e7ff;
+    --ds-color-accent-600: #c9b9ff;
+    --ds-color-accent-glow: #83e7ff37;
+    --ds-color-control-active: #163d61;
+    --ds-color-inner-highlight: #a4d5ff51;
+    --ds-color-success-fg: #81edd0;
+    --ds-color-warning-fg: #ffce80;
+    --ds-color-danger-fg: #ff938e;
+    --ds-color-info-fg: #8bc7ff;
+    --ds-elevation-1: 0 2px 4px #0004;
+    --ds-elevation-2: 0 6px 14px #0005;
+    --ds-elevation-3: 0 14px 30px #0006;
+    --ds-elevation-4: 0 24px 52px #0007;
+    --ds-elevation-5: 0 34px 72px #0009;
+    --ds-blur-fine: blur(14px);
+    --ds-blur-coarse: blur(22px);
+    --vd-taskbar-height: 60px;
+    --vd-start-button-size: 50px;
+    --vd-sculpt-rim: linear-gradient(124deg, #fcffff 0%, #82c5fc 11%, #33578d 23%, #e8fbff 35%, #8f9bce 50%, #304874 61%, #aaf7ff 80%, #d2afff 93%, #6477c9);
+    --vd-sculpt-metal: linear-gradient(180deg,#effbff5e,#ffffff12 10%,#b0e6ff10 46%,#10183445 51%,#060b1e54 94%,#acdeff42);
+    --vd-sculpt-inlay: linear-gradient(111deg,#5fbaff33,transparent 38%,#b594fc21 76%,#87e6ff1f);
+    --vd-sculpt-glass: #15274caa;
+    --vd-sculpt-still: url('/img/wallpapers/themes/dimension-frieze.webp');
+    --vd-sculpt-lens: url('/img/wallpapers/themes/dimension-badge.webp');
+    --vd-sculpt-bezel: url('/img/wallpapers/themes/dimension-rim.webp');
+}
+
+.desktop-body[data-theme="dimension"] .vd-window:not(.maximized) {
+    border: 2px solid transparent;
+    border-radius: var(--vd-window-radius);
+    background: linear-gradient(#17253ff2,#10182a) padding-box, var(--vd-sculpt-rim) border-box;
+    box-shadow: var(--vd-shadow-window), inset 0 0 0 1px #000b;
+}
+.desktop-body[data-theme="dimension"] .vd-window.active:not(.maximized) {
+    box-shadow: 0 0 0 1px #090f20, 0 2px 3px #000a, 0 24px 56px #0009, 0 0 28px #83e7ff28;
+}
+.desktop-body[data-theme="dimension"] .vd-window-titlebar {
+    border-radius: 15px 15px 0 0;
+    background: var(--vd-sculpt-metal), var(--vd-sculpt-inlay), #0d1526;
+    border-bottom: 1px solid #090f20;
+    box-shadow: inset 0 1px #a4d5ff6b, inset 0 -1px #a4d5ff4d;
+}
+.desktop-body[data-theme="dimension"] .vd-window.active .vd-window-titlebar {
+    background: var(--vd-sculpt-metal), var(--vd-sculpt-inlay), linear-gradient(115deg,#203b63, #182740 50%, #423665);
+}
+.desktop-body[data-theme="dimension"] .vd-window-title {
+    color: #f0f7ff;
+    font-family: var(--vd-mat-heading-font);
+    letter-spacing: -.01em;
+    font-size: 13px;
+    text-shadow: 0 1px 3px #000b;
+}
+.desktop-body[data-theme="dimension"] .vd-window:not(.maximized) > .vd-window-content {
+    border-bottom-left-radius: 15px;
+    border-bottom-right-radius: 15px;
+}
+.desktop-body[data-theme="dimension"] .vd-window-menubar {
+    background: linear-gradient(#090f20bf,#10182adc);
+    border-top: 1px solid #a4d5ff5e;
+}
+.desktop-body[data-theme="dimension"] .vd-window-button {
+    border: 1px solid #a4d5ffab;
+    border-radius: 50%;
+    color: #f0f7ff;
+    background: radial-gradient(ellipse at 45% 0%, #b4e7ff77, #385179 37%, #172443 67%,#557088);
+    box-shadow: inset 0 1px 1px #fffd, inset 0 -2px 3px #0009, 0 2px 4px #0008;
+}
+.desktop-body[data-theme="dimension"] .vd-window-button[data-action="close"] {
+    background: radial-gradient(ellipse at 36% 12%,#ffcdb888,#923f42 45%,#471d24 84%);
+    color: #fff3ec;
+    border-color: #efb29d;
+}
+.desktop-body[data-theme="dimension"] .vd-window-button:hover {
+    color: #07182b;
+    background: linear-gradient(#fff, #83e7ff 75%);
+    border-color: #83e7ff;
+    box-shadow: 0 0 13px #83e7ff70;
+}
+.desktop-body[data-theme="dimension"] .vd-window-button[data-action="close"]:hover { color: #370811; background: linear-gradient(#ffd1c2,#ff8884); }
+
+.desktop-body[data-theme="dimension"] .vd-taskbar {
+    background: var(--vd-sculpt-metal), var(--vd-sculpt-inlay), var(--vd-sculpt-glass);
+    border: 1px solid #a4d5ff9c;
+    border-radius: 19px;
+    box-shadow: 0 4px 24px #0008, inset 0 1px #a4d5ffbf, inset 0 -2px 3px #0007;
+    backdrop-filter: var(--vd-theme-blur);
+    -webkit-backdrop-filter: var(--vd-theme-blur);
+}
+.desktop-body[data-theme="dimension"] .vd-taskbar::before { background: var(--vd-sculpt-rim); }
+.desktop-body[data-theme="dimension"] .vd-start-button {
+    border-radius: 50%;
+    border: 1px solid #a4d5ff;
+    background: radial-gradient(ellipse, #17253f,#090f20 63%, #a4d5ff 67%,#090f20);
+    box-shadow: 0 0 0 2px #0d1526, 0 0 0 3px #a4d5ff80, 0 4px 12px #0009;
+    transform: translateY(-2px);
+}
+.desktop-body[data-theme="dimension"] .vd-start-button:is(:hover,[aria-expanded="true"]) {
+    box-shadow: 0 0 0 2px #0d1526, 0 0 0 3px #83e7ff, 0 0 20px #83e7ff72;
+}
+.desktop-body[data-theme="dimension"] :is(.vd-task-button, .vd-taskbar-pin, .vd-taskbar-system button, .vd-space-button) {
+    color: #f0f7ff;
+    border-radius: 11px;
+    background: #090f2059;
+    border: 1px solid #a4d5ff44;
+    box-shadow: inset 0 1px 3px #0004, 0 1px #a4d5ff30;
+}
+.desktop-body[data-theme="dimension"] :is(.vd-task-button.active, .vd-space-button.active, .vd-taskbar-system button[aria-expanded="true"]) {
+    background: var(--vd-sculpt-metal), #163d61;
+    border-color: #83e7ffad;
+    box-shadow: inset 0 -2px #83e7ff, 0 0 10px #83e7ff29;
+}
+.desktop-body[data-theme="dimension"] :is(.vd-task-button, .vd-taskbar-pin, .vd-taskbar-system button, .vd-space-button):hover {
+    background: var(--vd-sculpt-metal), #17253f;
+    border-color: #a4d5ff;
+}
+.desktop-body[data-theme="dimension"] :is(.vd-start-menu, .vd-window-menu-popover, .vd-context-menu, .vd-context-submenu-popover, .vd-window-layout-menu,
+    .vd-modal, .vd-file-dialog, .vd-toast, .vd-clock-popup, .vd-quick-settings, .vd-notification-center,
+    .vd-window-overview-panel, .vd-spaces-overview-panel, .vd-widget-manager, .vd-taskbar-thumbnail, .vd-spotlight, .vd-shortcuts-panel) {
+    color: #f0f7ff;
+    border: 1px solid #a4d5ffa8;
+    border-radius: 15px;
+    background: var(--vd-sculpt-inlay), linear-gradient(152deg,#17253ff6,#0d1526ed);
+    box-shadow: var(--vd-theme-shadow-modal), inset 0 1px #a4d5ff8c, inset 0 -2px #536f9699;
+    backdrop-filter: var(--vd-theme-blur);
+    -webkit-backdrop-filter: var(--vd-theme-blur);
+}
+.desktop-body[data-theme="dimension"] .vd-start-search {
+    background: var(--vd-sculpt-metal), var(--vd-sculpt-inlay), #17253fd6;
+    border-bottom: 1px solid #a4d5ff57;
+}
+.desktop-body[data-theme="dimension"] .vd-start-rail { background: var(--vd-mat-side); box-shadow: var(--vd-mat-side-edge); }
+.desktop-body[data-theme="dimension"] .vd-start-search input { background: var(--vd-mat-field); color: #f0f7ff; border-color: #536f96; box-shadow: var(--vd-mat-field-shadow); }
+.desktop-body[data-theme="dimension"] .vd-start-search input::placeholder { color: #b5c9e6; }
+.desktop-body[data-theme="dimension"] :is(.vd-start-item,.vd-start-category,.vd-window-menu-item,.vd-context-item):is(:hover,:focus-visible,[aria-selected="true"]):not(:disabled) {
+    border-radius: 11px;
+    color: #f0f7ff;
+    background: var(--vd-mat-selected);
+    box-shadow: var(--vd-mat-selected-edge);
+}
+.desktop-body[data-theme="dimension"] .vd-icon:is(:hover, .selected, :focus-visible) {
+    background: var(--vd-sculpt-metal), #10182ac9;
+    border-radius: 18px;
+    box-shadow: inset 0 0 0 1px #a4d5ff8c, 0 4px 10px #0005;
+}
+.desktop-body[data-theme="dimension"] .vd-window-overview-card.is-selected {
+    border-color: #83e7ff;
+    box-shadow: var(--vd-shadow), 0 0 0 2px #83e7ff, 0 0 20px #83e7ff36;
+}
+.desktop-body[data-theme="dimension"] :is(.vd-window-content,.vd-start-apps,.vd-file-dialog) ::-webkit-scrollbar-thumb {
+    background: linear-gradient(90deg,#536f96,#a4d5ff,#536f96);
+    border-radius: 9px;
+    border: 2px solid #10182a;
+}
+
+/* The window manager owns the final bounds and supplies the launcher delta. */
+.desktop-body[data-theme="dimension"]:not([data-animations="false"]) .vd-window-opening { animation: vd-theme-dimension-open 420ms cubic-bezier(.15,.83,.21,1) both; }
+.desktop-body[data-theme="dimension"]:not([data-animations="false"]) .vd-window-closing { animation: vd-theme-dimension-open 240ms cubic-bezier(.15,.83,.21,1) reverse both; }
+.desktop-body[data-theme="dimension"]:not([data-animations="false"]) .vd-window-minimizing { animation: vd-theme-dimension-fold 290ms cubic-bezier(.5,.02,.72,.44) both; }
+.desktop-body[data-theme="dimension"]:not([data-animations="false"]) .vd-window-restoring { animation: vd-theme-dimension-fold 320ms cubic-bezier(.5,.02,.72,.44) reverse both; }
+.desktop-body[data-theme="dimension"]:not([data-animations="false"]) .vd-start-menu-opening { transform-origin: 0 100%; animation: vd-theme-dimension-lift 280ms cubic-bezier(.14,.79,.27,1) both; }
+.desktop-body[data-theme="dimension"]:not([data-animations="false"]) .vd-start-menu-closing { transform-origin: 0 100%; animation: vd-theme-dimension-lift 150ms ease-out reverse both; }
+.desktop-body[data-theme="dimension"]:not([data-animations="false"]) .vd-context-menu-opening { transform-origin: 10% 0; animation: vd-theme-dimension-lift 185ms ease-out both; }
+.desktop-body[data-theme="dimension"]:not([data-animations="false"]) .vd-context-menu-closing { animation: vd-theme-dimension-lift 120ms ease-out reverse both; }
+.desktop-body[data-theme="dimension"]:not([data-animations="false"]) :is(.vd-window-button, .vd-start-item, .vd-start-category) { transition: transform 145ms var(--vd-shell-feedback-ease), box-shadow 140ms; }
+.desktop-body[data-theme="dimension"]:not([data-animations="false"]) .vd-window-button:hover { transform: translateY(-1px) scale(1.06); }
+.desktop-body[data-theme="dimension"]:not([data-animations="false"]) .vd-window-button:active { transform: translateY(1px) scale(.93); }
+.desktop-body[data-theme="dimension"]:not([data-animations="false"]) .vd-start-item:hover { transform: translateX(3px); }
+@keyframes vd-theme-dimension-open {
+    from { opacity: 0; transform: perspective(1300px) rotateY(-13deg) rotateX(7deg) translate3d(-12px,22px,-130px); }
+    72% { opacity: 1; transform: perspective(1300px) rotateY(.6deg) translateZ(8px); }
+    to { opacity: 1; transform: none; }
+}
+@keyframes vd-theme-dimension-fold {
+    from { opacity: 1; transform: none; }
+    to { opacity: 0; transform: translate(var(--vd-minimize-dx, 0px), var(--vd-minimize-dy, 32px)) perspective(920px) rotateX(48deg) scale(.18); }
+}
+@keyframes vd-theme-dimension-lift {
+    from { opacity: 0; transform: perspective(850px) rotateX(12deg) translateY(7px) scale(.93); }
+    to { opacity: 1; transform: none; }
+}
+
+/* Machined double edge with an optical highlight that runs once at focus. */
+.desktop-body[data-theme="dimension"] .vd-window.active:not(.maximized)::before {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    pointer-events: none;
+    border-radius: 20px;
+    border: 1px solid #c5eeff8c;
+    box-shadow: inset 0 0 0 1px #0f2441, 0 0 10px #94c8ff55;
+}
+.desktop-body[data-theme="dimension"] .vd-window-titlebar::before {
+    content: "";
+    position: absolute;
+    inset: 1px 6% auto;
+    height: 1px;
+    opacity: .8;
+    background: linear-gradient(90deg, transparent, white 32%, transparent 64%);
+    pointer-events: none;
+}
+.desktop-body[data-theme="dimension"]:not([data-animations="false"]) .vd-window.active > .vd-window-titlebar::before {
+    animation: vd-theme-dimension-glint 760ms ease-out both;
+}
+@keyframes vd-theme-dimension-glint {
+    from { opacity: 0; transform: translateX(-8%) scaleX(.24); }
+    38% { opacity: 1; }
+    to { opacity: .74; transform: none; }
+}
+.desktop-body[data-theme="dimension"] .vd-start-menu {
+    border-width: 2px;
+    border-color: #beeaffb8;
+    background: radial-gradient(110% 76% at 99% 4%, #9180ff44, transparent 76%), linear-gradient(145deg,#172e51ef,#0c142bcf);
+}
+.desktop-body[data-theme="dimension"] .vd-taskbar-system {
+    padding-inline: 5px;
+    border-radius: 14px;
+    background: #070e2959;
+    box-shadow: inset 0 2px 6px #0005, 0 1px #d5faff80;
+}
+.desktop-body[data-theme="dimension"] .vd-task-button.active {
+    background: linear-gradient(118deg, #5fceff4a, #a999ff26), var(--vd-sculpt-metal), #18284a;
+}
+.desktop-body[data-theme="dimension"] .vd-task-button.active .vd-task-icon {
+    filter: drop-shadow(0 1px 5px #84ecff9c);
+}

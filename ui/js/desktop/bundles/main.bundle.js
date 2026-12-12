@@ -1064,8 +1064,9 @@
             desc: 'desktop.settings_sound_theme_desc',
             themes: [
                 { id: 'desktop', label: 'desktop.settings_sound_theme_desktop', desc: 'desktop.settings_sound_theme_desktop_desc' },
-                ...(typeof ctx.desktopThemes === 'function' ? ctx.desktopThemes().filter(theme => theme.cursorTheme).map(theme => ({
-                    id: theme.soundTheme, label: theme.labelKey, desc: 'desktop.settings_sound_theme_' + theme.soundTheme + '_desc', art: theme.cursorTheme
+                // A preset can own a cursor set but reuse another preset's bank.
+                ...(typeof ctx.desktopThemes === 'function' ? ctx.desktopThemes().filter(theme => theme.soundTheme === theme.id).map(theme => ({
+                    id: theme.soundTheme, label: theme.labelKey, desc: 'desktop.settings_sound_theme_' + theme.soundTheme + '_desc'
                 })) : []),
                 { id: 'crystal', label: 'desktop.settings_sound_theme_crystal', desc: 'desktop.settings_sound_theme_crystal_desc' },
                 { id: 'wood', label: 'desktop.settings_sound_theme_wood', desc: 'desktop.settings_sound_theme_wood_desc' },
@@ -1132,7 +1133,7 @@
                         ['silk_flow', 'desktop.settings_wallpaper_silk_flow'], ['firefly_dusk', 'desktop.settings_wallpaper_firefly_dusk'],
                         ['neon_overdrive', 'desktop.settings_wallpaper_neon_overdrive'], ['fractal_trip', 'desktop.settings_wallpaper_fractal_trip'],
                         ['electronic_dreams', 'desktop.settings_wallpaper_electronic_dreams'], ['windows_xp', 'desktop.settings_wallpaper_windows_xp'], ['green_slime', 'desktop.settings_wallpaper_green_slime'], ['voxel_world', 'desktop.settings_wallpaper_voxel_world'],
-                        ['orbit', 'desktop.settings_wallpaper_orbit'], ['minimal', 'desktop.settings_wallpaper_minimal']
+                        ['orbit', 'desktop.settings_wallpaper_orbit'], ['dimension', 'desktop.settings_wallpaper_dimension'], ['giger', 'desktop.settings_wallpaper_giger'], ['minimal', 'desktop.settings_wallpaper_minimal']
                     ]),
                     { type: 'custom_wallpaper', key: 'appearance.wallpaper_by_space', label: 'desktop.wallpaper_choose', desc: 'desktop.wallpaper_custom_desc' },
                     settingSelect('appearance.wallpaper_fit', 'desktop.wallpaper_fit', 'desktop.wallpaper_fit_desc', [
@@ -5541,6 +5542,8 @@
         Object.freeze({ id: 'green_slime', labelKey: 'desktop.settings_theme_green_slime', descKey: 'desktop.settings_theme_green_slime_desc', scheme: 'dark', schemeSetting: '', shell: 'taskbar', startMenu: 'classic', globalMenu: false, iconTheme: 'papirus', iconFamily: 'standard', accent: 'fixed', glassPolish: false, fx: true, staticFx: true, wallpaper: 'green_slime', thumb: '/img/themes/green_slime.svg', cursorTheme: 'green_slime', soundTheme: 'green_slime', motion: Object.freeze({ open: 360, close: 220, minimize: 180, restore: 220, menuOpen: 240, menuClose: 100, startOpen: 280, startClose: 120 }) }),
         Object.freeze({ id: 'voxel_world', labelKey: 'desktop.settings_theme_voxel_world', descKey: 'desktop.settings_theme_voxel_world_desc', scheme: 'light', schemeSetting: '', shell: 'taskbar', startMenu: 'classic', globalMenu: false, iconTheme: 'papirus', iconFamily: 'standard', accent: 'fixed', glassPolish: false, fx: true, staticFx: true, wallpaper: 'voxel_world', thumb: '/img/themes/voxel_world.svg', cursorTheme: 'voxel_world', soundTheme: 'voxel_world', motion: Object.freeze({ open: 260, close: 100, minimize: 180, restore: 220, menuOpen: 120, menuClose: 100, startOpen: 150, startClose: 120 }) }),
         Object.freeze({ id: 'orbit', labelKey: 'desktop.settings_theme_orbit', descKey: 'desktop.settings_theme_orbit_desc', scheme: 'dark', schemeSetting: '', shell: 'taskbar', startMenu: 'classic', globalMenu: false, iconTheme: 'papirus', iconFamily: 'standard', accent: 'fixed', glassPolish: false, fx: true, staticFx: true, wallpaper: 'orbit', thumb: '/img/themes/orbit.svg', cursorTheme: 'orbit', soundTheme: 'orbit', motion: Object.freeze({ open: 620, close: 520, minimize: 460, restore: 480, menuOpen: 260, menuClose: 180, startOpen: 380, startClose: 240 }) }),
+        Object.freeze({ id: 'dimension', labelKey: 'desktop.settings_theme_dimension', descKey: 'desktop.settings_theme_dimension_desc', scheme: 'dark', schemeSetting: '', shell: 'taskbar', startMenu: 'classic', globalMenu: false, iconTheme: 'whitesur', iconFamily: 'standard', accent: 'fixed', glassPolish: false, fx: true, staticFx: false, wallpaper: 'dimension', thumb: '/img/themes/dimension.svg', cursorTheme: 'dimension', soundTheme: 'black_gloss', motion: Object.freeze({ open: 420, close: 240, minimize: 290, restore: 320, menuOpen: 185, menuClose: 120, startOpen: 280, startClose: 150 }) }),
+        Object.freeze({ id: 'giger', labelKey: 'desktop.settings_theme_giger', descKey: 'desktop.settings_theme_giger_desc', scheme: 'dark', schemeSetting: '', shell: 'taskbar', startMenu: 'classic', globalMenu: false, iconTheme: 'papirus', iconFamily: 'standard', accent: 'fixed', glassPolish: false, fx: true, staticFx: false, wallpaper: 'giger', thumb: '/img/themes/giger.svg', cursorTheme: 'giger', soundTheme: 'workshop', motion: Object.freeze({ open: 470, close: 300, minimize: 330, restore: 390, menuOpen: 220, menuClose: 140, startOpen: 340, startClose: 190 }) }),
         Object.freeze({ id: 'minimal', labelKey: 'desktop.settings_theme_minimal', descKey: 'desktop.settings_theme_minimal_desc', scheme: 'light', schemeSetting: 'appearance.minimal_mode', shell: 'taskbar', startMenu: 'classic', globalMenu: false, iconTheme: 'papirus', iconFamily: 'standard', accent: 'fixed', glassPolish: false, fx: false, staticFx: false, wallpaper: 'minimal', thumb: '/img/themes/minimal.svg', cursorTheme: '', soundTheme: 'crystal', motion: Object.freeze({ open: 200, close: 140, minimize: 180, restore: 200, menuOpen: 120, menuClose: 100, startOpen: 160, startClose: 120 }) })
     ]);
 
@@ -15743,7 +15746,7 @@ function wireWindow(win, id) {
     }
 
     function knownWallpaperIds() {
-        return ['groupshoot', 'aurora', 'midnight', 'slate', 'ember', 'forest', 'alpine_dawn', 'city_rain', 'ocean_cliff', 'aurora_glass', 'nebula_flow', 'paper_waves', 'silk_flow', 'firefly_dusk', 'neon_overdrive', 'fractal_trip', 'electronic_dreams', 'windows_xp', 'green_slime', 'voxel_world', 'orbit', 'minimal'];
+        return ['groupshoot', 'aurora', 'midnight', 'slate', 'ember', 'forest', 'alpine_dawn', 'city_rain', 'ocean_cliff', 'aurora_glass', 'nebula_flow', 'paper_waves', 'silk_flow', 'firefly_dusk', 'neon_overdrive', 'fractal_trip', 'electronic_dreams', 'windows_xp', 'green_slime', 'voxel_world', 'orbit', 'dimension', 'giger', 'minimal'];
     }
 
     function normalizeWallpaperId(value) {
@@ -24766,7 +24769,7 @@ function renderNetworkCamerasWidget(container, widget) {
             ['nebula_flow', 'desktop.settings_wallpaper_nebula_flow'],
             ['paper_waves', 'desktop.settings_wallpaper_paper_waves'],
             ['electronic_dreams', 'desktop.settings_wallpaper_electronic_dreams'], ['windows_xp', 'desktop.settings_wallpaper_windows_xp'], ['green_slime', 'desktop.settings_wallpaper_green_slime'], ['voxel_world', 'desktop.settings_wallpaper_voxel_world'],
-            ['orbit', 'desktop.settings_wallpaper_orbit'], ['minimal', 'desktop.settings_wallpaper_minimal']
+            ['orbit', 'desktop.settings_wallpaper_orbit'], ['dimension', 'desktop.settings_wallpaper_dimension'], ['giger', 'desktop.settings_wallpaper_giger'], ['minimal', 'desktop.settings_wallpaper_minimal']
         ];
         const animated = [
             ['silk_flow', 'desktop.settings_wallpaper_silk_flow'],

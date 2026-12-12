@@ -249,7 +249,7 @@ type SettingDefinition struct {
 
 // BuiltinWallpaperIDs returns the shipped presets accepted by global and per-workspace settings.
 func BuiltinWallpaperIDs() []string {
-	return []string{"groupshoot", "aurora", "midnight", "slate", "ember", "forest", "alpine_dawn", "city_rain", "ocean_cliff", "aurora_glass", "nebula_flow", "paper_waves", "silk_flow", "firefly_dusk", "neon_overdrive", "fractal_trip", "electronic_dreams", "windows_xp", "green_slime", "voxel_world", "orbit", "minimal"}
+	return []string{"groupshoot", "aurora", "midnight", "slate", "ember", "forest", "alpine_dawn", "city_rain", "ocean_cliff", "aurora_glass", "nebula_flow", "paper_waves", "silk_flow", "firefly_dusk", "neon_overdrive", "fractal_trip", "electronic_dreams", "windows_xp", "green_slime", "voxel_world", "orbit", "dimension", "giger", "minimal"}
 }
 
 func desktopWallpaperValueSet() map[string]struct{} {

@@ -1,6 +1,6 @@
 # Desktop Themes
 
-The Virtual Desktop has fourteen themes. A theme sets the shell layout (taskbar or dock), the colour scheme, the icon set, the look of windows, menus and controls and, for some themes, subtle visual effects. Apps keep their own content and are painted from the theme's app materials, so their bars, sidebars, cards and buttons take on the look of the active theme.
+The Virtual Desktop has sixteen themes. A theme sets the shell layout (taskbar or dock), the colour scheme, the icon set, the look of windows, menus and controls and, for some themes, subtle visual effects. Apps keep their own content and are painted from the theme's app materials, so their bars, sidebars, cards and buttons take on the look of the active theme.
 
 This page covers choosing a theme, accessibility and the developer contract. The implementation rules live in `ui/AGENTS.md` (Desktop theme system) and `ui/js/desktop/apps/AGENTS.md` (App theme bridge contract).
 
@@ -21,6 +21,8 @@ This page covers choosing a theme, accessibility and the developer contract. The
 | Green Slime | Taskbar | Dark | Papirus | Fixed lime | Glossy lime drips, mossy frames and soft, squishy controls. |
 | Voxel World | Taskbar | Light | Papirus | Fixed forest green | A live voxel island behind the shell, with block-framed windows, advancement-banner notifications, menus that move in block steps and an inventory-style taskbar. |
 | Orbit | Taskbar | Dark | Papirus | Fixed ice cyan | A live 3D orbit behind the shell: a ringed gas giant, a space station, a shuttle and asteroids, with smoked-glass windows that fly in and out in 3D. |
+| Dimension | Taskbar | Dark | WhiteSur | Ice blue | A glass trefoil winds around a mirrored sphere. A cut lens turns in the Start button and a chrome ornament reflects the pointer in the active title bar. |
+| Giger | Taskbar | Dark | Papirus | Sea green | An original biomechanical mask, bony arches and corrugated hoses. An iris follows the pointer in the active window and the Start button. |
 | Minimal | Taskbar | Light or dark | Papirus | Fixed ink | Paper or graphite, hairlines and typography, nothing else. |
 
 "Your accent" means the Accent color setting applies. Its default, Theme color, keeps the theme's own colour: orange on Standard, blue on Fruity and teal on Black Gloss. Fruity's and Minimal's schemes follow their own Light/Dark setting.
@@ -31,7 +33,7 @@ This page covers choosing a theme, accessibility and the developer contract. The
 - A selection sets the icon family, background for every space, theme cursors and matching sound. It clears per-space wallpaper overrides and preserves the sound and motion switches. You can customize each part afterwards. Reloading respects those changes.
 - Standard uses *Group Shot* and Fruity uses *Aurora Glass*. Amiga adds a pixel landscape to *Slate*. Black Gloss adds lacquer contours to *Midnight*. Both backgrounds retain their simpler appearance with other themes.
 - **Fruity appearance** and **Minimal appearance** (Light or Dark) appear only while their theme is selected. Minimal starts in Light. The other themes have a fixed scheme.
-- **Accent color** (theme color, teal, orange, blue, violet or green) applies to Standard, Fruity and Black Gloss. Theme color is the default. The other choices are the same colour on all three themes. The other eleven themes use their fixed accent and hide the row.
+- **Accent color** (theme color, teal, orange, blue, violet or green) applies to Standard, Fruity and Black Gloss. Theme color is the default. The other choices are the same colour on all three themes. The remaining themes use their fixed accent and hide the row.
 - The settings are `appearance.theme`, `appearance.icon_theme`, `appearance.fruity_mode`, `appearance.minimal_mode`, `appearance.accent`, `appearance.wallpaper` and `appearance.wallpaper_by_space`. The UI saves them through `PUT /api/desktop/settings`.
 
 Organic's *Forest* wallpaper is a misty conifer forest at dusk, with a low amber sun right of centre and the left edge kept dark for the desktop icons. It is the vector file `/img/wallpapers/themes/forest.svg` (set in `css/desktop-wallpaper-themes.css`), written by the deterministic generator `assets/desktop-wallpaper-forest/generate.mjs` (`node assets/desktop-wallpaper-forest/generate.mjs`); edit the generator, not the SVG.
@@ -44,6 +46,7 @@ Organic's *Forest* wallpaper is a misty conifer forest at dusk, with a low amber
 - **Focus.** Keyboard focus shows a ring in every theme. Amiga draws a dashed black outline and Crazy a cyan ring.
 - **Amiga window gadgets.** The Amiga skin keeps the authentic Workbench gadget layout (close far left, depth and zoom gadgets on the right) purely visually through CSS grid placement, so keyboard Tab order follows the DOM (AI, minimize, maximize, close; AI and maximize are omitted where a window lacks them) rather than the on-screen order, and the dashed black focus ring makes the focused gadget visible.
 - **Windows XP Start menu.** The Luna-style Start menu uses two columns: the app list fills the left pane, with system links and categories stacked on the right. The CSS adapts the column widths on narrow screens while keeping each action reachable.
+- **Sculpted controls.** Dimension and Giger render the active window's ornament, control bezels and Start button in 3D. Move the pointer to shift their angle. Opening, restoring and snapping windows briefly animates the sculpture. Choosing another wallpaper keeps the local models. The matching wallpapers include the larger scene. On mobile, with motion disabled or without WebGL, the same meshes appear as stills.
 - **Theme motion.** Electronic Dreams' signal light and the Green Slime, Voxel World and Orbit effects switch to a still rendering when *Window animations* is off or reduced motion is requested. The small ambient animations of the skins stop when *Window animations* is off, like every other theme animation: Amiga's drive LED, Cyberpunk's task cursor, Electronic Dreams' signal packet and start-button ring, Black Gloss' and Orbit's active-task dot, Organic's firefly and Crazy's button shimmer. The Windows XP, Green Slime and Voxel World skins keep their gradients, glossy surfaces and block edges when glass polish is off.
 - Touch: on a coarse pointer the global menu bar grows to 44 px and every tray control fills it; below 1024 px the window menus move to a second 44 px row and the bar is 88 px (`css/desktop-chrome.css`). Amiga sizes its gadgets from the bar height in its skin and keeps a single row.
 
@@ -53,16 +56,16 @@ Organic's *Forest* wallpaper is a misty conifer forest at dusk, with a low amber
 
 Amiga, Cyberpunk, Black Gloss, Crazy, Lollipop, Organic, Electronic Dreams,
 Windows XP, Green Slime, Voxel World and Orbit include original cursor artwork and
-individual sound sets. In **Settings → Appearance**, **Theme cursors**
+individual sound sets. Dimension and Giger have their own cursors and reuse existing sounds. In **Settings → Appearance**, **Theme cursors**
 switches between the theme artwork and system cursors. There are twelve cursor
 roles per theme, including text, links, drag, resize and busy states. High-contrast
 mode and touch-only devices retain system cursors. App canvases and remote desktop
 surfaces keep their own tool cursors. Standard, Fruity and Minimal retain system cursors.
 
 In **Settings → Sound**, enable **UI sounds** to hear the feedback. Sounds remain
-off by default. **Follow desktop theme** (`sound.theme` set to `desktop`) picks the sound
-set that belongs to the desktop theme: Crystal for Standard, Fruity and Minimal, and the
-set of each of the other eleven themes. A named sound bank lasts until you choose
+off by default. **Follow desktop theme** (`sound.theme` set to `desktop`) picks the matching
+sound set. Standard, Fruity and Minimal use Crystal. Dimension uses Black Gloss and
+Giger uses Workshop. The other eleven themes each use their own set. A named sound bank lasts until you choose
 another bank or apply a complete desktop preset.
 
 Six category switches decide which events may sound: **Windows** (`sound.windows`),
@@ -88,12 +91,13 @@ or Escape to stop. Changing volume keeps the preview playing.
 | Windows XP | Classic pointer with blue and gold details | Electric-piano chords over a pad on the start sound, notices and dialogs, with a light chorus on the start sound and most notices |
 | Green Slime | Glossy lime slime pointer | Clusters of viscous bubbles that sag before they rise, gel pops and a soft wet knock |
 | Voxel World | Block-edged pointer in earth and green tones | Wooden block taps, stone ticks and dull earth knocks |
+| Dimension | Silver point with a violet facet | Black Gloss, with glass notes and a short spatial tail |
+| Giger | Bone crest with green ribs | Workshop, with mechanical clicks, air and servos |
 | Orbit | Sleek cyan-violet arrow with an amber orbit ring | Soft tine and mellow synth tones over a pad, drifting whooshes, airlock hiss and quiet sonar pings |
 
 Crystal (glass chimes, a breath of air and a bright but soft hall) is the set of Standard,
 Fruity and Minimal. Wood (rosewood marimba phrases, woodblock taps and felt clicks), Analog
-(detuned saw plucks with a sub, chorus and a short plate), Workshop (relay clicks, servo
-glides, a pneumatic breath and a metal pipe ping) and Water (clear drops and small drop
+(detuned saw plucks with a sub, chorus and a short plate) and Water (clear drops and small drop
 clusters in a wet, damped cave, with a low-passed wash) belong to no desktop theme. Choose
 them by name in Settings. They have no cursor artwork.
 
@@ -101,7 +105,7 @@ them by name in Settings. They have no cursor artwork.
 `core/cursor-runtime.js` applies versioned, local SVG cursor URLs with native
 hotspots and keyword fallbacks. `css/desktop-cursors.css` preserves semantic
 cursor roles without a pointer-following overlay or animation loop.
-The 132 cursor SVGs, eleven cursor preview sheets and eleven theme sound-set covers are original AuraGo artwork, generated
+The 156 cursor SVGs, thirteen cursor preview sheets and eleven theme sound-set covers are original AuraGo artwork, generated
 by `node scripts/build-desktop-cursors.mjs`; use `--check` to verify reproducibility.
 The other five covers in `ui/img/themes/sounds/` pair instrument icons with the envelope
 of each bank's `notify.message` cue. No third-party cursor artwork or sampled
@@ -455,7 +459,7 @@ sounds in related themes.
 4. JavaScript asks the capability helpers (`shellLayout()`, `themeUsesGlobalMenu()`, `themeScheme()`, `themeMotionMs(kind)`, `themeIconFamily()`) and never compares a theme id. Apps read `document.body.dataset.scheme`.
 5. `syncDesktopThemeFx()` starts or stops the effects of an `fx` theme.
 
-Layering in `ui/css/desktop-shell.bundle.css`: the shared shell files (`desktop-base.css` carries the Standard and Fruity core tokens), then `desktop-shell-overrides.css` (the `--vd-theme-*` bridge), `desktop-chrome.css`, `desktop-wallpaper-live.css`, `desktop-wallpaper-themes.css` (the locally packaged theme wallpapers: Electronic Dreams, Windows XP, Green Slime, Voxel World, Orbit, Forest and Minimal), the skins `desktop-theme-amiga.css`, `-cyberpunk`, `-black-gloss`, `-crazy`, `-lollipop`, `-organic`, `-electronic-dreams`, `-windows-xp`, `-green-slime`, `-voxel-world`, `-orbit` and `-minimal`, then `desktop-materials.css` and the twelve app material files `desktop-materials-<id>.css` in the same order (see App materials), then `desktop-cursors.css`, and last `desktop-polish.css`. `scripts/build-ui-bundles.js` assembles this bundle and the `desktop-theme-fx` bundle.
+Layering in `ui/css/desktop-shell.bundle.css`: the shared shell files (`desktop-base.css` carries the Standard and Fruity core tokens), then `desktop-shell-overrides.css` (the `--vd-theme-*` bridge), `desktop-chrome.css`, `desktop-wallpaper-live.css`, `desktop-wallpaper-themes.css` (the locally packaged theme wallpapers: Electronic Dreams, Windows XP, Green Slime, Voxel World, Orbit, Forest, Dimension, Giger and Minimal), the skins `desktop-theme-amiga.css`, `-cyberpunk`, `-black-gloss`, `-crazy`, `-lollipop`, `-organic`, `-electronic-dreams`, `-windows-xp`, `-green-slime`, `-voxel-world`, `-orbit`, `desktop-sculpture.css`, `-dimension`, `-giger` and `-minimal`, then `desktop-materials.css` and the fourteen app material files `desktop-materials-<id>.css` in the same order (see App materials), then `desktop-cursors.css`, and last `desktop-polish.css`. `scripts/build-ui-bundles.js` assembles this bundle and the `desktop-theme-fx` bundle.
 
 ### Body attributes
 
@@ -521,9 +525,9 @@ Apps are painted from the app materials of the active theme. Before this layer, 
 **Files.**
 
 - `ui/css/desktop-materials.css`: the vocabulary comment, the defaults on `.desktop-body`, and the Standard and Fruity sets (light and dark).
-- `ui/css/desktop-materials-<id>.css`: one file for each other theme, with dashes in place of underscores: `amiga`, `cyberpunk`, `black-gloss`, `crazy`, `lollipop`, `organic`, `electronic-dreams`, `windows-xp`, `green-slime`, `voxel-world`, `orbit` and `minimal`. Minimal's file holds its dark set as a second rule.
+- `ui/css/desktop-materials-<id>.css`: one file for each other theme, with dashes in place of underscores: `amiga`, `cyberpunk`, `black-gloss`, `crazy`, `lollipop`, `organic`, `electronic-dreams`, `windows-xp`, `green-slime`, `voxel-world`, `orbit`, `dimension`, `giger` and `minimal`. Minimal's file holds its dark set as a second rule.
 
-The thirteen files are loaded with the shell bundle after the skins (see Layering above), so the tokens exist in every theme.
+The fifteen files are loaded with the shell bundle after the skins (see Layering above), so the tokens exist in every theme.
 
 **Vocabulary.** Every name starts with `--vd-mat-`.
 
@@ -1009,6 +1013,17 @@ The skin file has two root rules. The plain root rule holds the Light palette, a
 6. Create `ui/img/themes/<id>.svg` (schematic, at most 8192 bytes).
 7. Add `desktop.settings_theme_<id>` and `desktop.settings_theme_<id>_desc` to all 16 `ui/lang/desktop/*.json` files.
 8. Run `npm run build:ui`, then the tests below.
+
+### Dimension and Giger models
+
+The two scenes use the local Three.js runtime. The two theme modules register procedural meshes in the shared sculpture stage. The stage renders the Start button, title ornament and a shared bezel for the window buttons before drawing the wallpaper. A custom wallpaper skips the large scene. Each decorative canvas ignores pointer events. The renderer sleeps once a pointer movement or window action settles and releases its context when stopped.
+
+Rebuild the UI bundles after editing geometry, lighting or cameras. The export test renders five WebP files per theme, including a separate portrait composition for narrow screens. Set AURAGO_SCULPTURE_POSTERS to an absolute output directory and copy the reviewed files to ui/img/wallpapers/themes/. Both commands run from the project root.
+
+```sh
+AURAGO_RUN_BROWSER_SMOKE=1 AURAGO_SCULPTURE_POSTERS="$PWD/reports/sculptures" go test ./ui -run '^TestDesktopSculptedPostersBrowser$' -count=1
+AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run '^TestDesktopSculptedThemesBrowser$' -count=1
+```
 
 ### Tests and Commands
 

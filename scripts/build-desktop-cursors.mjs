@@ -16,6 +16,8 @@ const palettes = {
   windows_xp: { ink: '#102c62', edge: '#ffffff', top: '#f9fcff', bottom: '#70a9ed', accent: '#ffcf4c', bg: '#164a91' },
   green_slime: { ink: '#103d1e', edge: '#f3ffd3', top: '#c7ff52', bottom: '#4f9d20', accent: '#fff179', bg: '#15361d' },
   voxel_world: { ink: '#30221a', edge: '#fff1cb', top: '#e7b86a', bottom: '#9a5b35', accent: '#79c85a', bg: '#29251f', pixel: true },
+  dimension: { ink: '#122447', edge: '#eafcff', top: '#ffffff', bottom: '#71c9fc', accent: '#6756d8', bg: '#152847' },
+  giger: { ink: '#181914', edge: '#f4ecd8', top: '#e6d9bb', bottom: '#817966', accent: '#24685d', bg: '#20231e' },
   orbit: { ink: '#06102a', edge: '#c9f4ff', top: '#5ce1ff', bottom: '#7a5cff', accent: '#ffb547', bg: '#070b1a' }
 };
 const arrows = {
@@ -29,6 +31,8 @@ const arrows = {
   windows_xp: 'M4 3L27 19L18 21L14 31L4 3Z',
   green_slime: 'M4 3Q10 7 15 12L27 21L18 22L12 31L9 22L4 3Z',
   voxel_world: 'M4 3H10V9H16V15H22V21H29V27H18V22H13V16H8V10H4Z',
+  dimension: 'M4 3L29 21L18 22L22 33L17 36L12 24L4 31Z',
+  giger: 'M4 3Q10 10 24 16L29 21Q20 19 17 23L21 34L16 36L11 24Q6 26 5 31Z',
   orbit: 'M4 3L4 32L11.5 25L16.5 36L21 34L16 23.5H26.5Z'
 };
 const shapes = {
@@ -70,6 +74,8 @@ function artwork(id, role, suffix = '') {
       windows_xp: '<path d="M7 8L18 16L13 17L11 23Z" fill="none"/><path d="M19 25H27M23 21V29" stroke-width="1.7"/>',
       green_slime: '<path d="M10 12Q13 8 17 12Q21 16 24 12M13 22Q17 26 22 22" fill="none" stroke-width="2"/><circle cx="25" cy="10" r="2" stroke="none"/>',
       voxel_world: '<path d="M8 10H13V15H8ZM15 15H20V20H15ZM21 21H26V26H21Z" stroke="none"/>',
+      dimension: '<path d="M7 9L18 18L11 21Z" fill="none"/><circle cx="12" cy="17" r="1.5" stroke="none"/>',
+      giger: '<path d="M7 10Q11 10 14 14M7 14Q13 14 17 17M7 18Q12 17 14 21" fill="none"/>',
       // A small tilted orbit ring across the upper body, with an amber satellite on it.
       orbit: '<ellipse cx="10.4" cy="19" rx="5.3" ry="2.1" transform="rotate(-28 10.4 19)" fill="none" stroke-width="1.4"/><circle cx="13" cy="15.9" r="1.6" stroke="none"/>'
     };
@@ -107,7 +113,7 @@ function soundArtwork(id) {
 }
 
 for (const id of Object.keys(palettes)) {
-  outputs.set(`ui/img/themes/sounds/${id}.svg`, soundArtwork(id));
+  if (id !== 'dimension' && id !== 'giger') outputs.set(`ui/img/themes/sounds/${id}.svg`, soundArtwork(id));
   for (const role of roles) {
     outputs.set(`ui/img/cursors/${id}/${role}.svg`, `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 40 40">${artwork(id, role)}</svg>\n`);
   }

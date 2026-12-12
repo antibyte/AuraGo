@@ -34,6 +34,8 @@
 .desktop-body[data-wallpaper="green_slime"] { --vd-ambient-top: 37, 63, 22; --vd-ambient-bottom: 25, 44, 15; --vd-ambient-glow: 165, 217, 65; }
 .desktop-body[data-wallpaper="voxel_world"] { --vd-ambient-top: 155, 200, 219; --vd-ambient-bottom: 90, 128, 54; --vd-ambient-glow: 255, 211, 126; }
 .desktop-body[data-wallpaper="orbit"] { --vd-ambient-top: 14, 18, 44; --vd-ambient-bottom: 4, 6, 16; --vd-ambient-glow: 92, 225, 255; }
+.desktop-body[data-wallpaper="dimension"] { --vd-ambient-top: 85, 151, 214; --vd-ambient-bottom: 20, 33, 79; --vd-ambient-glow: 126, 223, 255; }
+.desktop-body[data-wallpaper="giger"] { --vd-ambient-top: 106, 101, 80; --vd-ambient-bottom: 15, 17, 15; --vd-ambient-glow: 131, 224, 202; }
 .desktop-body[data-wallpaper="minimal"] { --vd-ambient-top: 242, 241, 236; --vd-ambient-bottom: 235, 234, 228; --vd-ambient-glow: 22, 22, 22; }
 
 .desktop-body[data-theme="fruity"][data-fruity-mode="light"] {
