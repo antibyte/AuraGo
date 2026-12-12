@@ -622,6 +622,19 @@ check('designer: round trip, handler reuse, rename and manual changes', () => {
   assert.equal(roundtrip.controls[1].caption, button.caption);
   assert.equal(roundtrip.before, model.before);
   assert.equal(roundtrip.after, model.after);
+  const win = S.make('Form', 2, 88, 104);
+  model.controls.push(win, S.make('TextBox', 1, 16, 32));
+  for (const ev of ['Load', 'Close', 'Move']) S.bind(model, win, ev);
+  S.rename(model, win, 'Details');
+  const multi = S.generate(model);
+  assert.equal(S.generate(S.parse(multi)), multi);
+  assert.ok(multi.includes('GuiAdd "Form", "Details", "Form2", 88, 104'));
+  assert.ok(multi.includes('Details_Load\nDo'));
+  assert.ok(multi.includes('Case "Details_Close"'));
+  assert.ok(multi.includes('Case "Details_Move"'));
+  assert.equal(multi.match(/Exit Do/g).length, 1);
+  for (let i = 3; i <= 160; i++) model.controls.push(S.make('Form', i, 0, 0));
+  assert.equal(S.parse(S.generate(model)).controls.length, model.controls.length);
 });
 
 let failed = 0;

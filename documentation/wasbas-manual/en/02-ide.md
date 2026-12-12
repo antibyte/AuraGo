@@ -188,6 +188,50 @@ a timer and a Reset button. Press F5 to run it. Return to Design to change the c
 5. Press Ctrl+S to save the BASIC file. The layout, event dispatch and your procedures travel together.
    **Export** also includes the form in a standalone browser application.
 
+### Working with multiple windows
+
+Choose **Add window** in Design. Each window has its own controls, theme, title and position.
+Choose a window in the list to bring it forward. Drag its title bar to set the starting position or
+edit **Left** and **Top**. The object list shows the controls of the selected window.
+Delete removes a selected secondary window and its controls. Undo restores them together.
+The first form is the main window and stays in the project.
+
+At run time, drag a title bar with the mouse or touch. Focus a title bar and press the arrow keys
+to move by eight pixels, or hold Shift to move by one pixel. Use the strip below the windows to reach
+a covered window or reopen a secondary window that you closed. Its controls retain their values.
+Closing the main window ends the generated loop. Moving a running window leaves its design position unchanged.
+
+Here is a program you can type in Code view. Click **Show notes** to bring the second window to the front.
+Move it to report its position in the main window.
+
+```basic
+GuiAdd "Form", "Main", "Workspace", 16, 16, 296, 144
+GuiSet "Main", "Theme", "AuraGoDark"
+GuiAdd "CommandButton", "ShowNotes", "Show notes", 16, 16, 160, 36
+GuiAdd "Label", "Position", "Drag the Notes window", 16, 76, 256, 28
+GuiAdd "Form", "Notes", "Notes", 256, 112, 256, 144
+GuiSet "Notes", "Theme", "Glass"
+GuiAdd "TextArea", "Memo", "Type here", 12, 12, 232, 120
+Do
+    Select Case GuiEvent()
+        Case "Main_Close"
+            Exit Do
+        Case "ShowNotes_Click"
+            GuiSet "Notes", "Active", "1"
+        Case "Notes_Move"
+            GuiSet "Position", "Caption", GuiGet("Notes", "Left") & ", " & GuiGet("Notes", "Top")
+    End Select
+    Sleep 16
+Loop
+```
+```output
+```
+
+All names must be unique within the program. Each [[GuiAdd]] for a form starts a new group.
+The following controls belong to that form even when a different window is in front.
+The designer calls each form's Load procedure once, in declaration order, after creating the controls.
+Each form can handle its own Move and Close events.
+
 ### Form themes
 
 Use the six previews above the form to choose its appearance. The two halves of **AuraGo**
@@ -229,7 +273,7 @@ Ctrl+D, Delete, Ctrl+Z and Ctrl+Y work on the design surface. Narrow windows hav
 and property panel.
 
 The form uses client pixels and scales down as a unit in the player. A **Frame** visually groups
-controls. All coordinates remain relative to the form. Change **BackColor**, **ForeColor**,
+controls. Control coordinates remain relative to their own form. Change **BackColor**, **ForeColor**,
 **FontSize**, **Bold**, **Italic**, **Align**, **Visible**, **Enabled**, **ToolTip** and **TabIndex**
 where applicable. Colours use six hexadecimal digits after a number sign, for example `#225588`.
 Use the following controls to collect input or display results.
@@ -252,9 +296,9 @@ Use the following controls to collect input or display results.
 Select the event in **Events** and click **Edit event**. The first event is also available by double-click.
 For example, set Timer1.Interval to 500 and double-click Timer1. The procedure `Timer1_Timer` runs
 about twice a second. A **Timer** is visible only in Design. An interval of zero or Enabled set to False
-pauses it. Events cooperate with the BASIC program. Keep handlers short and let the loop yield.
+pauses it. Hidden windows pause their timers. Events cooperate with the BASIC program. Keep handlers short and let the loop yield.
 
-A form supports one graphics surface. **Canvas2D** and **Canvas3D** both accept a 2D overlay and a 3D
+One window in a program can host the shared graphics surface. **Canvas2D** and **Canvas3D** both accept a 2D overlay and a 3D
 world. The designer sets up [[Screen]] and calls [[Flip]] each frame. Open the canvas Paint event to
 draw with [[Cls]] and [[Circle]] or to call [[RenderWorld]]. Create cameras and meshes once in the form's
 Load event. The 3D example shows this arrangement.

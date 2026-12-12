@@ -73,7 +73,45 @@ func TestWasBasFormBrowser(t *testing.T) {
 	wbnbSetText(t, page, "edit the event body", code)
 	click("[data-wb=view-design]")
 	click("[data-tool=Label]")
+	// Keep the generated timer in the main window when adding a second form.
+	click("[data-fd=addWindow]")
+	click("[data-theme-choice=Futuristic]")
+	click("[data-tool=TextBox]")
+	wbnbWait(t, page, "two forms with separate controls", `()=>document.querySelectorAll('.wb-fd-work .wbf-window').length===2 &&
+		!!document.querySelector('.wb-fd-work [data-form=Form2] [data-control=Text1]') &&
+		!!document.querySelector('.wb-fd-work [data-form=Form1] [data-control=Timer1]')`)
+	page.MustEval(`() => {
+		const picker=document.querySelector('[data-fd=windows]');
+		picker.selectedIndex=1;
+		picker.dispatchEvent(new Event('change'));
+	}`)
+	click("[data-fd=remove]")
+	wbnbWait(t, page, "removing a window removes its widgets", `()=>!document.querySelector('.wb-fd-work [data-control=Text1]')`)
+	click("[data-fd=undo]")
 	click("[data-wb=run]")
+	click("[data-wb=view-preview]")
 	wbnbWait(t, page, "the handler survives regeneration and receives the timer", `()=>window.formProof==='Command1Glass'`)
-	click("[data-wb=stop]")
+	frame := page.MustElement(wbnbWin + ` .wb-runner-frame`).MustFrame()
+	wbnbWait(t, frame, "designer windows retain their own skins", `()=>!!document.querySelector('.wbf-window[data-form=Form1][data-skin=Glass]') &&
+		!!document.querySelector('.wbf-window[data-form=Form2][data-skin=Futuristic] [data-control=Text1]')`)
+	if !frame.MustEval(`() => {
+		const win=document.querySelector('.wbf-window[data-form=Form2]');
+		const title=win.querySelector('.wbf-title');
+		const field=win.querySelector('[data-control=Text1]');
+		field.value='Draft';
+		field.dispatchEvent(new Event('input'));
+		const left=win.offsetLeft;
+		title.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));
+		if (win.offsetLeft!==left+8) return false;
+		title.querySelector('button').click();
+		const main=document.querySelector('.wbf-window[data-form=Form1]');
+		if (!win.hidden || main.hidden || main.dataset.active!=='true') return false;
+		document.querySelector('.wbf-switcher [data-form=Form2]').click();
+		return !win.hidden && win.dataset.active==='true' && field.value==='Draft' && field.isConnected;
+	}`).Bool() {
+		t.Fatal("moving, closing or reopening the secondary window failed")
+	}
+	frame.MustEval(`()=>document.querySelector('.wbf-window[data-form=Form1] .wbf-title button').click()`)
+	wbnbWait(t, page, "main window ends the run", `()=>document.querySelector('.wb-app').dataset.runState==='idle'`)
+	wbnbWait(t, frame, "dispose releases the entire desktop", `()=>!document.querySelector('.wbf-viewport')`)
 }

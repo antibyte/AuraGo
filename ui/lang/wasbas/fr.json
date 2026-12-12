@@ -20,7 +20,7 @@
   "wasbas.form.grid": "Aligner sur la grille",
   "wasbas.form.demo": "Exemple 3D",
   "wasbas.form.nameError": "Choisis un nom unique composé de lettres, de chiffres et de tirets bas.",
-  "wasbas.form.canvas": "Chaque formulaire dispose d’une surface de dessin pour la 2D et la 3D.",
+  "wasbas.form.canvas": "Toutes les fenêtres du programme partagent une surface de dessin 2D et 3D.",
   "wasbas.form.protected": "Le bloc généré du formulaire a été modifié. Vérifie le code avant de rouvrir le concepteur.",
   "wasbas.layout.library": "Volet des projets",
   "wasbas.layout.search": "Projets et exemples",
@@ -398,5 +398,8 @@
   "wasbas.search.word": "Mots entiers",
   "wasbas.search.replaceAll": "Tout remplacer",
   "wasbas.search.close": "Fermer",
-  "wasbas.search.go": "Aller"
+  "wasbas.search.go": "Aller",
+  "wasbas.form.windows": "Choisir une fenêtre",
+  "wasbas.form.addWindow": "Ajouter une fenêtre",
+  "wasbas.form.removeWindow": "Retirer la fenêtre et ses contrôles"
 }

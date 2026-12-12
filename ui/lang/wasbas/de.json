@@ -20,7 +20,7 @@
   "wasbas.form.grid": "Am Raster ausrichten",
   "wasbas.form.demo": "3D-Beispiel",
   "wasbas.form.nameError": "Verwende einen eindeutigen Namen mit Buchstaben, Ziffern und Unterstrichen.",
-  "wasbas.form.canvas": "Pro Formular gibt es eine Grafikfläche für 2D und 3D.",
+  "wasbas.form.canvas": "Alle Fenster eines Programms teilen sich eine Grafikfläche für 2D und 3D.",
   "wasbas.form.protected": "Der erzeugte Formularblock wurde geändert. Prüfe den Code, bevor Du den Entwurf erneut öffnest.",
   "wasbas.layout.library": "Projektleiste",
   "wasbas.layout.search": "Projekte und Beispiele",
@@ -398,5 +398,8 @@
   "wasbas.search.word": "Ganze Wörter",
   "wasbas.search.replaceAll": "Alle ersetzen",
   "wasbas.search.close": "Schließen",
-  "wasbas.search.go": "Los"
+  "wasbas.search.go": "Los",
+  "wasbas.form.windows": "Fenster auswählen",
+  "wasbas.form.addWindow": "Fenster hinzufügen",
+  "wasbas.form.removeWindow": "Fenster mit Steuerelementen entfernen"
 }

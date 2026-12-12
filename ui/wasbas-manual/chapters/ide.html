@@ -145,6 +145,44 @@ The close button on the form ends the event loop. Shift+F5 stops the program.</l
 <li>Press Ctrl+S to save the BASIC file. The layout, event dispatch and your procedures travel together.
 <strong>Export</strong> also includes the form in a standalone browser application.</li>
 </ol>
+<h3 id="ide--working-with-multiple-windows">Working with multiple windows</h3>
+<p>Choose <strong>Add window</strong> in Design. Each window has its own controls, theme, title and position.
+Choose a window in the list to bring it forward. Drag its title bar to set the starting position or
+edit <strong>Left</strong> and <strong>Top</strong>. The object list shows the controls of the selected window.
+Delete removes a selected secondary window and its controls. Undo restores them together.
+The first form is the main window and stays in the project.</p>
+<p>At run time, drag a title bar with the mouse or touch. Focus a title bar and press the arrow keys
+to move by eight pixels, or hold Shift to move by one pixel. Use the strip below the windows to reach
+a covered window or reopen a secondary window that you closed. Its controls retain their values.
+Closing the main window ends the generated loop. Moving a running window leaves its design position unchanged.</p>
+<p>Here is a program you can type in Code view. Click <strong>Show notes</strong> to bring the second window to the front.
+Move it to report its position in the main window.</p>
+<figure class="wbm-example" data-example="ide-1" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 2.1</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-fn">GuiAdd</span> <span class="hl-str">&quot;Form&quot;</span>, <span class="hl-str">&quot;Main&quot;</span>, <span class="hl-str">&quot;Workspace&quot;</span>, <span class="hl-num">16</span>, <span class="hl-num">16</span>, <span class="hl-num">296</span>, <span class="hl-num">144</span>
+<span class="hl-fn">GuiSet</span> <span class="hl-str">&quot;Main&quot;</span>, <span class="hl-str">&quot;Theme&quot;</span>, <span class="hl-str">&quot;AuraGoDark&quot;</span>
+<span class="hl-fn">GuiAdd</span> <span class="hl-str">&quot;CommandButton&quot;</span>, <span class="hl-str">&quot;ShowNotes&quot;</span>, <span class="hl-str">&quot;Show notes&quot;</span>, <span class="hl-num">16</span>, <span class="hl-num">16</span>, <span class="hl-num">160</span>, <span class="hl-num">36</span>
+<span class="hl-fn">GuiAdd</span> <span class="hl-str">&quot;Label&quot;</span>, <span class="hl-str">&quot;Position&quot;</span>, <span class="hl-str">&quot;Drag the Notes window&quot;</span>, <span class="hl-num">16</span>, <span class="hl-num">76</span>, <span class="hl-num">256</span>, <span class="hl-num">28</span>
+<span class="hl-fn">GuiAdd</span> <span class="hl-str">&quot;Form&quot;</span>, <span class="hl-str">&quot;Notes&quot;</span>, <span class="hl-str">&quot;Notes&quot;</span>, <span class="hl-num">256</span>, <span class="hl-num">112</span>, <span class="hl-num">256</span>, <span class="hl-num">144</span>
+<span class="hl-fn">GuiSet</span> <span class="hl-str">&quot;Notes&quot;</span>, <span class="hl-str">&quot;Theme&quot;</span>, <span class="hl-str">&quot;Glass&quot;</span>
+<span class="hl-fn">GuiAdd</span> <span class="hl-str">&quot;TextArea&quot;</span>, <span class="hl-str">&quot;Memo&quot;</span>, <span class="hl-str">&quot;Type here&quot;</span>, <span class="hl-num">12</span>, <span class="hl-num">12</span>, <span class="hl-num">232</span>, <span class="hl-num">120</span>
+<span class="hl-kw">Do</span>
+    <span class="hl-kw">Select</span> <span class="hl-kw">Case</span> <span class="hl-fn">GuiEvent</span>()
+        <span class="hl-kw">Case</span> <span class="hl-str">&quot;Main_Close&quot;</span>
+            <span class="hl-kw">Exit</span> <span class="hl-kw">Do</span>
+        <span class="hl-kw">Case</span> <span class="hl-str">&quot;ShowNotes_Click&quot;</span>
+            <span class="hl-fn">GuiSet</span> <span class="hl-str">&quot;Notes&quot;</span>, <span class="hl-str">&quot;Active&quot;</span>, <span class="hl-str">&quot;1&quot;</span>
+        <span class="hl-kw">Case</span> <span class="hl-str">&quot;Notes_Move&quot;</span>
+            <span class="hl-fn">GuiSet</span> <span class="hl-str">&quot;Position&quot;</span>, <span class="hl-str">&quot;Caption&quot;</span>, <span class="hl-fn">GuiGet</span>(<span class="hl-str">&quot;Notes&quot;</span>, <span class="hl-str">&quot;Left&quot;</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">GuiGet</span>(<span class="hl-str">&quot;Notes&quot;</span>, <span class="hl-str">&quot;Top&quot;</span>)
+    <span class="hl-kw">End</span> <span class="hl-kw">Select</span>
+    <span class="hl-fn">Sleep</span> <span class="hl-num">16</span>
+<span class="hl-kw">Loop</span></code></pre>
+<pre class="wbm-output"></pre>
+</figure>
+<p>All names must be unique within the program. Each <a class="wbm-xref" href="#ref-guiadd" data-anchor="ref-guiadd">GuiAdd</a> for a form starts a new group.
+The following controls belong to that form even when a different window is in front.
+The designer calls each form's Load procedure once, in declaration order, after creating the controls.
+Each form can handle its own Move and Close events.</p>
 <h3 id="ide--form-themes">Form themes</h3>
 <p>Use the six previews above the form to choose its appearance. The two halves of <strong>AuraGo</strong>
 select the dark and light desktop palettes. You can also select the form in the object list
@@ -202,7 +240,7 @@ to select covered controls. The toolbar can duplicate, delete, reorder, undo or 
 Ctrl+D, Delete, Ctrl+Z and Ctrl+Y work on the design surface. Narrow windows have buttons for the toolbox
 and property panel.</p>
 <p>The form uses client pixels and scales down as a unit in the player. A <strong>Frame</strong> visually groups
-controls. All coordinates remain relative to the form. Change <strong>BackColor</strong>, <strong>ForeColor</strong>,
+controls. Control coordinates remain relative to their own form. Change <strong>BackColor</strong>, <strong>ForeColor</strong>,
 <strong>FontSize</strong>, <strong>Bold</strong>, <strong>Italic</strong>, <strong>Align</strong>, <strong>Visible</strong>, <strong>Enabled</strong>, <strong>ToolTip</strong> and <strong>TabIndex</strong>
 where applicable. Colours use six hexadecimal digits after a number sign, for example <code>#225588</code>.
 Use the following controls to collect input or display results.</p>
@@ -224,8 +262,8 @@ provide decoration and status text.</li>
 <p>Select the event in <strong>Events</strong> and click <strong>Edit event</strong>. The first event is also available by double-click.
 For example, set Timer1.Interval to 500 and double-click Timer1. The procedure <code>Timer1_Timer</code> runs
 about twice a second. A <strong>Timer</strong> is visible only in Design. An interval of zero or Enabled set to False
-pauses it. Events cooperate with the BASIC program. Keep handlers short and let the loop yield.</p>
-<p>A form supports one graphics surface. <strong>Canvas2D</strong> and <strong>Canvas3D</strong> both accept a 2D overlay and a 3D
+pauses it. Hidden windows pause their timers. Events cooperate with the BASIC program. Keep handlers short and let the loop yield.</p>
+<p>One window in a program can host the shared graphics surface. <strong>Canvas2D</strong> and <strong>Canvas3D</strong> both accept a 2D overlay and a 3D
 world. The designer sets up <a class="wbm-xref" href="#ref-screen" data-anchor="ref-screen">Screen</a> and calls <a class="wbm-xref" href="#ref-flip" data-anchor="ref-flip">Flip</a> each frame. Open the canvas Paint event to
 draw with <a class="wbm-xref" href="#ref-cls" data-anchor="ref-cls">Cls</a> and <a class="wbm-xref" href="#ref-circle" data-anchor="ref-circle">Circle</a> or to call <a class="wbm-xref" href="#ref-renderworld" data-anchor="ref-renderworld">RenderWorld</a>. Create cameras and meshes once in the form's
 Load event. The 3D example shows this arrangement.</p>
@@ -323,7 +361,7 @@ marks each problem in the text, and the problems list changes with it. Fix the p
 down. One mistake can cause several problems, and fixing the first one often clears the others.</p>
 <p>Here is a program with an error. The line starts a text and does not close it. The program does not compile. The
 entry for its code, WB1002, is in Appendix A:</p>
-<figure class="wbm-example" data-example="ide-1" data-mode="error">
+<figure class="wbm-example" data-example="ide-2" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A text without its closing quotation mark</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-str">&quot;Hello</span></code></pre>
 <p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-1002" data-anchor="wb-1002">WB1002</a>.</p>

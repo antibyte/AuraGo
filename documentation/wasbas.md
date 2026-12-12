@@ -6,7 +6,7 @@ WasBas compiles a BASIC dialect to WebAssembly with garbage-collected types (Was
 
 Choose **New form** and drag controls from the toolbox onto the form. Edit properties on the right, then double-click a control to write an event procedure. **3D example** adds a rotating cube, a speed slider, a timer and a reset button to a blank project. See [Designing a form](wasbas-manual/en/02-ide.md#designing-a-form) and the [GUI reference](wasbas-manual/en/ref/g.md#ref-guiadd).
 
-The designer writes a marked BASIC block in the entry file. Keep your own procedures outside it. Each run supports one form with up to 128 controls, including timers and one drawing surface shared by 2D and 3D. A Frame groups controls visually. Use the selected TabStrip index to switch their visibility in code. The widgets run inside the browser sandbox and travel with the offline HTML export. Native VB6 project files, COM and ActiveX controls are outside this format.
+The designer writes a marked BASIC block in the entry file. Keep your own procedures outside it. Use **Add window** to place multiple forms in one program. Each form owns up to 128 controls, including timers. One shared 2D/3D drawing surface is available per program. The first form controls the generated loop's lifetime. Later forms can close and reopen independently. Drag title bars in Design to set initial positions or in the player to move running windows. The player strip brings covered windows forward. A Frame groups controls visually. Use the selected TabStrip index to switch their visibility in code. The widgets run inside the browser sandbox and travel with the offline HTML export. Native VB6 project files, COM and ActiveX controls are outside this format.
 
 ## Standalone browser applications
 

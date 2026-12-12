@@ -102,7 +102,7 @@ Server-owned HTTP and cross-component integration contracts.
 ## Local Contracts
 
 - `POST /api/wasbas/build` accepts optional boolean `simd`. Only a Release request with that capability may use SIMD. Keep older requests scalar and preserve the build response and validation gates. Verify `TestWasBasBuildSIMDNegotiation`. The compiler contract lives in `../wasbas/AGENTS.md`.
-- The opaque WasBas runner loads `runtime/gui.js` after storage and the exact additional stylesheet `/css/wasbas-forms.css`. Keep the page, CSP and frozen tests aligned. Forms need no new API or sandbox grants. Run `TestWasBasFormBrowser` with browser smoke enabled for form theme selection, drag, history, event wiring and compiled timer dispatch.
+- The opaque WasBas runner loads `runtime/gui.js` after storage and the exact additional stylesheet `/css/wasbas-forms.css`. Keep the page, CSP and frozen tests aligned. Forms need no new API or sandbox grants. Run `TestWasBasFormBrowser` with browser smoke enabled for form theme selection, drag, history, event wiring and compiled timer dispatch. Check multi-window designer removal and undo, independent window skins, title movement, reopen with live inputs and teardown on main close.
 - `TestWasBasProjectLibraryBrowser` uses real Desktop file, copy and trash handlers. Check that running and reopening GUI previews leave the project list unchanged and only an explicit save creates a folder. Cover rename with edits, duplicate, cancelled and confirmed trash.
 - `TestWasBasExportBrowser` uses the real desktop file, upload, WasBas asset and build handlers. Verify the downloaded HTML runs in its own sandbox, consumes unsaved edits and saves locally. Standalone export is a client operation and needs no server-side packaging endpoint.
 

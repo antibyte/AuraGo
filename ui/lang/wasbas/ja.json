@@ -20,7 +20,7 @@
   "wasbas.form.grid": "グリッドに合わせる",
   "wasbas.form.demo": "3D サンプル",
   "wasbas.form.nameError": "英字、数字、アンダースコアで重複しない名前を指定してください。",
-  "wasbas.form.canvas": "各フォームには 2D と 3D 用の描画領域が 1 つあります。",
+  "wasbas.form.canvas": "プログラムのすべてのウィンドウで、2D と 3D の描画領域を 1 つ共有します。",
   "wasbas.form.protected": "生成されたフォームのコードが変更されています。デザイナーを開き直す前にコードを確認してください。",
   "wasbas.layout.library": "プロジェクトサイドバー",
   "wasbas.layout.search": "プロジェクトとサンプル",
@@ -398,5 +398,8 @@
   "wasbas.search.word": "単語単位",
   "wasbas.search.replaceAll": "すべて置換",
   "wasbas.search.close": "閉じる",
-  "wasbas.search.go": "移動"
+  "wasbas.search.go": "移動",
+  "wasbas.form.windows": "ウィンドウを選択",
+  "wasbas.form.addWindow": "ウィンドウを追加",
+  "wasbas.form.removeWindow": "ウィンドウとそのコントロールを削除"
 }

@@ -20,7 +20,7 @@
   "wasbas.form.grid": "Fest til rutenett",
   "wasbas.form.demo": "3D-eksempel",
   "wasbas.form.nameError": "Bruk et unikt navn med bokstaver, sifre og understreker.",
-  "wasbas.form.canvas": "Hvert skjema har én tegneflate for 2D og 3D.",
+  "wasbas.form.canvas": "Alle vinduene i programmet deler én tegneflate for 2D og 3D.",
   "wasbas.form.protected": "Den genererte skjemablokken er endret. Kontroller koden før du åpner utformingen igjen.",
   "wasbas.layout.library": "Prosjektpanel",
   "wasbas.layout.search": "Prosjekter og eksempler",
@@ -398,5 +398,8 @@
   "wasbas.search.word": "Hele ord",
   "wasbas.search.replaceAll": "Erstatt alle",
   "wasbas.search.close": "Lukk",
-  "wasbas.search.go": "Gå"
+  "wasbas.search.go": "Gå",
+  "wasbas.form.windows": "Velg vindu",
+  "wasbas.form.addWindow": "Legg til vindu",
+  "wasbas.form.removeWindow": "Fjern vinduet og kontrollene"
 }

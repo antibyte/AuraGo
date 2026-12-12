@@ -20,7 +20,7 @@
   "wasbas.form.grid": "Fäst mot rutnät",
   "wasbas.form.demo": "3D-exempel",
   "wasbas.form.nameError": "Använd ett unikt namn med bokstäver, siffror och understreck.",
-  "wasbas.form.canvas": "Varje formulär har en rityta för 2D och 3D.",
+  "wasbas.form.canvas": "Alla fönster i programmet delar en rityta för 2D och 3D.",
   "wasbas.form.protected": "Det genererade formulärblocket har ändrats. Kontrollera koden innan du öppnar designverktyget igen.",
   "wasbas.layout.library": "Projektpanel",
   "wasbas.layout.search": "Projekt och exempel",
@@ -398,5 +398,8 @@
   "wasbas.search.word": "Hela ord",
   "wasbas.search.replaceAll": "Ersätt alla",
   "wasbas.search.close": "Stäng",
-  "wasbas.search.go": "Gå"
+  "wasbas.search.go": "Gå",
+  "wasbas.form.windows": "Välj fönster",
+  "wasbas.form.addWindow": "Lägg till fönster",
+  "wasbas.form.removeWindow": "Ta bort fönstret och dess kontroller"
 }

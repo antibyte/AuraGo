@@ -20,7 +20,7 @@
   "wasbas.form.grid": "Uitlijnen op raster",
   "wasbas.form.demo": "3D-voorbeeld",
   "wasbas.form.nameError": "Gebruik een unieke naam met letters, cijfers en onderstrepingstekens.",
-  "wasbas.form.canvas": "Elk formulier heeft één tekenvlak voor 2D en 3D.",
+  "wasbas.form.canvas": "Alle vensters van het programma delen één tekenvlak voor 2D en 3D.",
   "wasbas.form.protected": "Het gegenereerde formulierblok is gewijzigd. Controleer de code voordat je de ontwerper weer opent.",
   "wasbas.layout.library": "Projectzijbalk",
   "wasbas.layout.search": "Projecten en voorbeelden",
@@ -398,5 +398,8 @@
   "wasbas.search.word": "Hele woorden",
   "wasbas.search.replaceAll": "Alles vervangen",
   "wasbas.search.close": "Sluiten",
-  "wasbas.search.go": "Ga"
+  "wasbas.search.go": "Ga",
+  "wasbas.form.windows": "Venster kiezen",
+  "wasbas.form.addWindow": "Venster toevoegen",
+  "wasbas.form.removeWindow": "Venster met alle besturingselementen verwijderen"
 }

@@ -11,9 +11,12 @@ import (
 // The reference machine has no input devices. Keep a per-run property model and
 // request closure when the program polls, so a form is testable without a browser.
 type guiState struct {
-	form     string
+	main     string
+	parent   string
+	children int
 	canvas   bool
 	controls map[string]map[string]string
+	visible  []string // back to front, with hidden windows removed
 }
 
 var guiIdentifier = regexp.MustCompile("^[A-Za-z][A-Za-z0-9_]{0,62}$")
@@ -69,6 +72,26 @@ func guiProperties(kind string) map[string]string {
 	return p
 }
 
+func guiOn(value string) bool {
+	switch strings.ToLower(value) {
+	case "0", "false", "off", "no", "":
+		return false
+	}
+	return true
+}
+
+func (g *guiState) show(name string, visible bool) {
+	for i, entry := range g.visible {
+		if entry == name {
+			g.visible = append(g.visible[:i], g.visible[i+1:]...)
+			break
+		}
+	}
+	if visible {
+		g.visible = append(g.visible, name)
+	}
+}
+
 func (it *interp) guiCall(idx int, args []any) []any {
 	g := &it.gui
 	text := func(i int) string { return host.UTF8(argU16(args, i)) }
@@ -84,12 +107,19 @@ func (it *interp) guiCall(idx int, args []any) []any {
 		if p == nil || canvas && g.canvas {
 			return resI32(5)
 		}
-		if !guiIdentifier.MatchString(name) || !guiIdentifier.MatchString(kind) || form != (g.form == "") || g.controls[key] != nil || len(g.controls) >= 129 || len(argU16(args, 2)) > 16384 {
+		if !guiIdentifier.MatchString(name) || !guiIdentifier.MatchString(kind) || !form && (g.parent == "" || g.children >= 128) || g.controls[key] != nil || len(argU16(args, 2)) > 16384 {
 			return resI32(5)
 		}
 		if form {
-			g.form = name
-			g.controls = make(map[string]map[string]string)
+			if g.main == "" {
+				g.main = name
+				g.controls = make(map[string]map[string]string)
+			}
+			g.parent, g.children = name, 0
+			g.visible = append(g.visible, name)
+		} else {
+			p["parent"] = g.parent
+			g.children++
 		}
 		g.canvas = g.canvas || canvas
 		p["name"], p["kind"], p["caption"] = name, kind, text(2)
@@ -101,8 +131,23 @@ func (it *interp) guiCall(idx int, args []any) []any {
 	case host.IdxGuiSet:
 		p := g.controls[strings.ToLower(text(0))]
 		k := strings.ToLower(text(1))
-		if p == nil || !guiIdentifier.MatchString(k) || k == "name" || k == "kind" || len(argU16(args, 2)) > 16384 {
+		if p == nil || !guiIdentifier.MatchString(k) || k == "name" || k == "kind" || k == "parent" || len(argU16(args, 2)) > 16384 {
 			return resI32(5)
+		}
+		if p["kind"] == "Form" {
+			switch k {
+			case "active":
+				if !guiOn(text(2)) {
+					return resI32(5)
+				}
+				p["visible"] = "1"
+				g.show(p["name"], true)
+				return resI32(0)
+			case "visible":
+				if guiOn(p[k]) != guiOn(text(2)) {
+					g.show(p["name"], guiOn(text(2)))
+				}
+			}
 		}
 		if k == "text" {
 			k = "caption"
@@ -120,14 +165,10 @@ func (it *interp) guiCall(idx int, args []any) []any {
 			}
 			return resI32(5)
 		}
-		if p["kind"] == "OptionButton" && k == "value" {
-			switch strings.ToLower(text(2)) {
-			case "0", "false", "off", "no", "":
-			default:
-				for _, other := range g.controls {
-					if other["kind"] == "OptionButton" && other["group"] == p["group"] {
-						other["value"] = "0"
-					}
+		if p["kind"] == "OptionButton" && k == "value" && guiOn(text(2)) {
+			for _, other := range g.controls {
+				if other["kind"] == "OptionButton" && other["parent"] == p["parent"] && other["group"] == p["group"] {
+					other["value"] = "0"
 				}
 			}
 		}
@@ -136,6 +177,12 @@ func (it *interp) guiCall(idx int, args []any) []any {
 	case host.IdxGuiGet:
 		p := g.controls[strings.ToLower(text(0))]
 		k := strings.ToLower(text(1))
+		if p["kind"] == "Form" && k == "active" {
+			if len(g.visible) > 0 && g.visible[len(g.visible)-1] == p["name"] {
+				return result("1")
+			}
+			return result("0")
+		}
 		if k == "text" {
 			if items, ok := p["items"]; ok {
 				values := strings.Split(items, "|")
@@ -149,8 +196,8 @@ func (it *interp) guiCall(idx int, args []any) []any {
 		}
 		return result(p[k])
 	case host.IdxGuiEvent:
-		if g.form != "" {
-			return result(g.form + "_Close")
+		if g.main != "" {
+			return result(g.main + "_Close")
 		}
 	}
 	return result("")

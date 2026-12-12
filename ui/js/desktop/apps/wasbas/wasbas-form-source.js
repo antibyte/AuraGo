@@ -20,7 +20,7 @@
     function make(kind, n, x, y) {
         const d = F.kinds[kind];
         const name = d.prefix + n;
-        return { kind, name, caption: d.caption === d.prefix ? name : d.caption, x, y, w: d.w, h: d.h, props: { ...d.defaults } };
+        return { kind, name, caption: kind === 'Form' || d.caption === d.prefix ? name : d.caption, x, y, w: d.w, h: d.h, props: { ...d.defaults } };
     }
 
     function parse(source) {
@@ -32,10 +32,20 @@
         const body = source.slice(firstLine + 1, last);
         if (source.slice(start, firstLine).trim() !== begin + signature(body) + '>') return null;
         const controls = [];
+        const names = new Set();
+        let children = 0, canvas = false;
         for (const line of body.split('\n')) {
             const add = line.match(/^\s*GuiAdd\s+"(\w+)"\s*,\s*"(\w+)"\s*,\s*"((?:[^"]|"")*)"\s*,\s*(-?\d+)\s*,\s*(-?\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*$/i);
             if (add) {
-                if (!F.kinds[add[1]] || !F.identifier.test(add[2]) || (add[1] === 'Form') !== !controls.length) return null;
+                const kind = add[1], key = add[2].toLowerCase();
+                if (!F.kinds[kind] || !F.identifier.test(add[2]) || names.has(key)) return null;
+                names.add(key);
+                if (kind === 'Form') children = 0;
+                else if (!controls.length || ++children > 128) return null;
+                if (F.canvasKind(kind)) {
+                    if (canvas) return null;
+                    canvas = true;
+                }
                 controls.push({ kind: add[1], name: add[2], caption: unquote(add[3]), x: +add[4], y: +add[5], w: +add[6], h: +add[7], props: {} });
             } else if (/^\s*GuiSet\b/i.test(line)) {
                 const set = line.match(/^\s*GuiSet\s+"(\w+)"\s*,\s*"([a-z]\w*)"\s*,\s*"((?:[^"]|"")*)"\s*$/i);
@@ -44,12 +54,12 @@
                 current.props[set[2]] = unquote(set[3]);
             } else if (/^\s*GuiAdd\b/i.test(line)) return null;
         }
-        if (!controls.length || controls.length > 129) return null;
+        if (!controls.length) return null;
         return { controls, before: source.slice(0, start), after: source.slice(last + end.length) };
     }
 
     function events(c) {
-        if (c.kind === 'Form') return ['Load', 'Close'];
+        if (c.kind === 'Form') return ['Load', 'Close', 'Move'];
         if (c.kind === 'Timer') return ['Timer'];
         const names = [F.kinds[c.kind].event, 'Click', 'DblClick', 'KeyDown', 'MouseDown', 'MouseUp', 'GotFocus', 'LostFocus'];
         if (['OptionButton', 'CheckBox', 'ToolBar', 'MenuBar'].includes(c.kind)) names.push('Change');
@@ -77,17 +87,19 @@
             }
         }
         const exists = name => handler(name).test(before + '\n' + after);
-        const setup = form.name + '_Load';
         const close = form.name + '_Close';
         if (canvas) lines.push('Screen ' + canvas.w + ', ' + canvas.h);
-        if (exists(setup)) lines.push(setup);
+        for (const c of controls) {
+            const setup = c.name + '_Load';
+            if (c.kind === 'Form' && exists(setup)) lines.push(setup);
+        }
         lines.push('Do', '    Select Case GuiEvent()', '        Case "' + close + '"');
         if (exists(close)) lines.push('            ' + close);
         lines.push('            Exit Do');
-        for (const c of controls.slice(1)) {
+        for (const c of controls) {
             for (const event of events(c)) {
                 const name = c.name + '_' + event;
-                if (event !== 'Paint' && exists(name)) lines.push('        Case "' + name + '"', '            ' + name);
+                if (name !== close && event !== 'Paint' && event !== 'Load' && exists(name)) lines.push('        Case "' + name + '"', '            ' + name);
             }
         }
         lines.push('    End Select');

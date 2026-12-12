@@ -20,7 +20,7 @@
   "wasbas.form.grid": "Przyciągaj do siatki",
   "wasbas.form.demo": "Przykład 3D",
   "wasbas.form.nameError": "Użyj unikatowej nazwy z liter, cyfr i znaków podkreślenia.",
-  "wasbas.form.canvas": "Każdy formularz ma jeden obszar rysowania 2D i 3D.",
+  "wasbas.form.canvas": "Wszystkie okna programu współdzielą jeden obszar do rysowania w 2D i 3D.",
   "wasbas.form.protected": "Wygenerowany blok formularza został zmieniony. Sprawdź kod przed ponownym otwarciem projektanta.",
   "wasbas.layout.library": "Panel projektów",
   "wasbas.layout.search": "Projekty i przykłady",
@@ -398,5 +398,8 @@
   "wasbas.search.word": "Całe słowa",
   "wasbas.search.replaceAll": "Zamień wszystko",
   "wasbas.search.close": "Zamknij",
-  "wasbas.search.go": "Przejdź"
+  "wasbas.search.go": "Przejdź",
+  "wasbas.form.windows": "Wybierz okno",
+  "wasbas.form.addWindow": "Dodaj okno",
+  "wasbas.form.removeWindow": "Usuń okno i jego kontrolki"
 }

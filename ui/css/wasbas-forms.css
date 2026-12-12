@@ -1,9 +1,27 @@
 /* Client coordinates stay fixed across themes. The original VB6 palette is the fallback. */
 .wbf-viewport {
-    position: fixed; inset: 0; z-index: 4; display: grid; place-items: center;
-    grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr);
+    position: fixed; inset: 0; z-index: 4; display: grid;
+    grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto;
     overflow: hidden; background: #838b96;
 }
+.wbf-desktop { position: relative; z-index: 0; overflow: hidden; }
+.wbf-desktop .wbf-window { position: absolute; transform-origin: top left; }
+.wbf-title { cursor: move; touch-action: none; user-select: none; }
+.wbf-desktop [data-active="false"] .wbf-title { opacity: .8; }
+.wbf-switcher {
+    display: flex; gap: 5px; overflow-x: auto; scrollbar-width: thin; padding: 5px 8px;
+    background: #111827df; border-top: 1px solid #ffffff33; color-scheme: dark;
+    backdrop-filter: blur(15px); font: 500 13px/1.3 system-ui, sans-serif;
+}
+.wbf-switcher[hidden], .wbf-switcher button[hidden] { display: none; }
+.wbf-switcher button {
+    display: block; flex: 0 0 auto; max-width: min(224px, 60vw); border-radius: 6px; cursor: pointer;
+    padding: 6px 12px; color: #e4ecf7; background: #ffffff0d; border: 1px solid #ffffff14;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: inherit;
+}
+.wbf-switcher button[data-closed] { color: #b0bfd0; border-style: dashed; background: transparent; }
+.wbf-switcher button:hover { background: #ffffff22; }
+.wbf-switcher button[aria-pressed="true"] { color: white; background: #ffffff21; box-shadow: inset 0 -2px #77dbff; }
 .wbf-window, .wbf-window * { box-sizing: border-box; }
 .wbf-window [hidden], .wbf-window[hidden] { display: none; }
 .wbf-window {

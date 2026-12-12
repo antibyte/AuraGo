@@ -20,7 +20,7 @@
   "wasbas.form.grid": "Ajustar à grade",
   "wasbas.form.demo": "Exemplo 3D",
   "wasbas.form.nameError": "Use um nome único com letras, números e sublinhados.",
-  "wasbas.form.canvas": "Cada formulário tem uma área de desenho para 2D e 3D.",
+  "wasbas.form.canvas": "Todas as janelas do programa compartilham uma superfície de desenho 2D e 3D.",
   "wasbas.form.protected": "O bloco gerado do formulário foi alterado. Verifique o código antes de reabrir o editor visual.",
   "wasbas.layout.library": "Painel de projetos",
   "wasbas.layout.search": "Projetos e exemplos",
@@ -398,5 +398,8 @@
   "wasbas.search.word": "Palavras inteiras",
   "wasbas.search.replaceAll": "Substituir tudo",
   "wasbas.search.close": "Fechar",
-  "wasbas.search.go": "Ir"
+  "wasbas.search.go": "Ir",
+  "wasbas.form.windows": "Selecionar janela",
+  "wasbas.form.addWindow": "Adicionar janela",
+  "wasbas.form.removeWindow": "Remover janela e seus controles"
 }

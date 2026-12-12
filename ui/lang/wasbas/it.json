@@ -20,7 +20,7 @@
   "wasbas.form.grid": "Aggancia alla griglia",
   "wasbas.form.demo": "Esempio 3D",
   "wasbas.form.nameError": "Usa un nome univoco con lettere, cifre e trattini bassi.",
-  "wasbas.form.canvas": "Ogni modulo dispone di una superficie di disegno per 2D e 3D.",
+  "wasbas.form.canvas": "Tutte le finestre del programma condividono una superficie di disegno 2D e 3D.",
   "wasbas.form.protected": "Il blocco generato del modulo è cambiato. Controlla il codice prima di riaprire la progettazione.",
   "wasbas.layout.library": "Pannello progetti",
   "wasbas.layout.search": "Progetti ed esempi",
@@ -398,5 +398,8 @@
   "wasbas.search.word": "Parole intere",
   "wasbas.search.replaceAll": "Sostituisci tutto",
   "wasbas.search.close": "Chiudi",
-  "wasbas.search.go": "Vai"
+  "wasbas.search.go": "Vai",
+  "wasbas.form.windows": "Seleziona finestra",
+  "wasbas.form.addWindow": "Aggiungi finestra",
+  "wasbas.form.removeWindow": "Rimuovi la finestra e i relativi controlli"
 }

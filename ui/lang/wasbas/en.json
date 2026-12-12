@@ -20,7 +20,7 @@
   "wasbas.form.grid": "Snap to grid",
   "wasbas.form.demo": "3D example",
   "wasbas.form.nameError": "Use a unique name with letters, digits and underscores.",
-  "wasbas.form.canvas": "Each form has one drawing surface for 2D and 3D.",
+  "wasbas.form.canvas": "All windows in a program share one 2D and 3D drawing surface.",
   "wasbas.form.protected": "The generated form block has changed. Check the code before reopening the designer.",
   "wasbas.layout.library": "Project sidebar",
   "wasbas.layout.search": "Projects and examples",
@@ -398,5 +398,8 @@
   "wasbas.search.word": "Whole words",
   "wasbas.search.replaceAll": "Replace all",
   "wasbas.search.close": "Close",
-  "wasbas.search.go": "Go"
+  "wasbas.search.go": "Go",
+  "wasbas.form.windows": "Select window",
+  "wasbas.form.addWindow": "Add window",
+  "wasbas.form.removeWindow": "Remove window and its controls"
 }

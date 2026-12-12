@@ -20,7 +20,7 @@
   "wasbas.form.grid": "ग्रिड पर संरेखित करें",
   "wasbas.form.demo": "3D उदाहरण",
   "wasbas.form.nameError": "अक्षरों, अंकों और अंडरस्कोर से एक अलग नाम बनाएँ।",
-  "wasbas.form.canvas": "हर फ़ॉर्म में 2D और 3D के लिए एक चित्रण क्षेत्र होता है।",
+  "wasbas.form.canvas": "प्रोग्राम की सभी विंडो 2D और 3D के लिए एक ही ड्रॉइंग सतह साझा करती हैं।",
   "wasbas.form.protected": "फ़ॉर्म का बनाया गया कोड बदल गया है। डिज़ाइनर फिर से खोलने से पहले कोड जाँचें।",
   "wasbas.layout.library": "प्रोजेक्ट पैनल",
   "wasbas.layout.search": "प्रोजेक्ट और उदाहरण",
@@ -398,5 +398,8 @@
   "wasbas.search.word": "पूरे शब्द",
   "wasbas.search.replaceAll": "सभी बदलें",
   "wasbas.search.close": "बंद करें",
-  "wasbas.search.go": "जाएँ"
+  "wasbas.search.go": "जाएँ",
+  "wasbas.form.windows": "विंडो चुनें",
+  "wasbas.form.addWindow": "विंडो जोड़ें",
+  "wasbas.form.removeWindow": "विंडो और उसके नियंत्रण हटाएँ"
 }

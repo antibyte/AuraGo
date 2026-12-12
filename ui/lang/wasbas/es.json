@@ -20,7 +20,7 @@
   "wasbas.form.grid": "Ajustar a la cuadrícula",
   "wasbas.form.demo": "Ejemplo 3D",
   "wasbas.form.nameError": "Usa un nombre único con letras, dígitos y guiones bajos.",
-  "wasbas.form.canvas": "Cada formulario tiene una superficie de dibujo para 2D y 3D.",
+  "wasbas.form.canvas": "Todas las ventanas del programa comparten una superficie de dibujo 2D y 3D.",
   "wasbas.form.protected": "Se modificó el bloque generado del formulario. Comprueba el código antes de volver a abrir el diseñador.",
   "wasbas.layout.library": "Panel de proyectos",
   "wasbas.layout.search": "Proyectos y ejemplos",
@@ -398,5 +398,8 @@
   "wasbas.search.word": "Palabras completas",
   "wasbas.search.replaceAll": "Reemplazar todo",
   "wasbas.search.close": "Cerrar",
-  "wasbas.search.go": "Ir"
+  "wasbas.search.go": "Ir",
+  "wasbas.form.windows": "Seleccionar ventana",
+  "wasbas.form.addWindow": "Añadir ventana",
+  "wasbas.form.removeWindow": "Eliminar la ventana y sus controles"
 }

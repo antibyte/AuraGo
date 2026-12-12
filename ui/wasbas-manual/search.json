@@ -218,6 +218,14 @@
       "words": "start with letter use letters digits underscores double click wasbas creates procedure sub command1_click opens editor this line inside above end f5 type into text box displays close on ends loop shift stops program ctrl s save basic file layout dispatch your procedures travel together export includes standalone browser application"
     },
     {
+      "id": "ide--working-with-multiple-windows",
+      "chapter": "ide",
+      "kind": "section",
+      "title": "Working with multiple windows",
+      "text": "Choose Add window in Design. Each window has its own controls, theme, title and position. Choose a window in the list to bring it forward. Drag its title bar to set the starting position or edit Left and Top. The object list shows the controls of the selected window. Delete removes a selected secon…",
+      "words": "secondary undo restores them together first form is main stays project at run time mouse touch focus press arrow keys move by eight pixels hold shift one pixel use strip below reach covered reopen that you closed retain their values closing ends generated loop moving running leaves unchanged here program can type code view click show notes second front report all names must be unique within guiadd for starts new group following belong even when different designer calls s load procedure once declaration order after creating handle close events"
+    },
+    {
       "id": "ide--form-themes",
       "chapter": "ide",
       "kind": "section",
@@ -231,7 +239,7 @@
       "kind": "section",
       "title": "Layout and properties",
       "text": "Drag a control to move it. Drag a handle to resize it. The corner of the form changes its size. Arrow keys move a selected control, Shift+arrows resize it and Ctrl+arrows move by one pixel. The grid snaps to eight pixels. Toggle the dotted grid button for free placement. Use the object list to sele…",
-      "words": "select covered controls toolbar can duplicate delete reorder undo or redo edits shortcuts d z y work on design surface narrow windows have buttons toolbox property panel uses client scales down as unit in player frame visually groups all coordinates remain relative change backcolor forecolor fontsize bold italic align visible enabled tooltip tabindex where applicable colours six hexadecimal digits after number sign example 225588 following collect input display results label linklabel commandbutton textbox textarea richtextbox edit text accepts local formatting returns plain raises click checkbox optionbutton value 0 1 set group radio combobox listbox tabstrip menubar items such red green blue is zero based index selection pages run command treeview paths two listview datagrid take rows id name ada 2 lin row contains column headings reports col cell slider hscrollbar vscrollbar spinbutton progressbar numeric values datepicker timepicker colorpicker return chosen picturebox image snapshot wasbas picture returned loadimage createimage converted with str shape line statusbar provide decoration status"
+      "words": "select covered controls toolbar can duplicate delete reorder undo or redo edits shortcuts d z y work on design surface narrow windows have buttons toolbox property panel uses client scales down as unit in player frame visually groups coordinates remain relative their own change backcolor forecolor fontsize bold italic align visible enabled tooltip tabindex where applicable colours six hexadecimal digits after number sign example 225588 following collect input display results label linklabel commandbutton textbox textarea richtextbox edit text accepts local formatting returns plain raises click checkbox optionbutton value 0 1 set group radio combobox listbox tabstrip menubar items such red green blue is zero based index selection pages run command treeview paths two listview datagrid take rows id name ada 2 lin row contains column headings reports col cell slider hscrollbar vscrollbar spinbutton progressbar numeric values datepicker timepicker colorpicker return chosen picturebox image snapshot wasbas picture returned loadimage createimage converted with str shape line statusbar provide decoration status"
     },
     {
       "id": "ide--timers-and-graphics",
@@ -239,7 +247,7 @@
       "kind": "section",
       "title": "Timers and graphics",
       "text": "Select the event in Events and click Edit event. The first event is also available by double-click. For example, set Timer1.Interval to 500 and double-click Timer1. The procedure Timer1_Timer runs about twice a second. A Timer is visible only in Design. An interval of zero or Enabled set to False p…",
-      "words": "pauses it cooperate with basic program keep handlers short let loop yield form supports one surface canvas2d canvas3d both accept 2d overlay 3d world designer sets up screen calls flip each frame open canvas paint draw cls circle call renderworld create cameras meshes once s load shows this arrangement manages section between wasbas comments entry file place your code outside that when you existing project adds at end ahead must reach point renaming control updates its declarations review any names wrote inside strings deleting keeps procedures ide refuses overwrite manually modified generated block"
+      "words": "pauses it hidden windows pause their cooperate with basic program keep handlers short let loop yield one window can host shared surface canvas2d canvas3d both accept 2d overlay 3d world designer sets up screen calls flip each frame open canvas paint draw cls circle call renderworld create cameras meshes once form s load shows this arrangement manages section between wasbas comments entry file place your code outside that when you existing project adds at end ahead must reach point renaming control updates its declarations review any names wrote inside strings deleting keeps procedures ide refuses overwrite manually modified generated block"
     },
     {
       "id": "ide--exporting-a-browser-app",
@@ -8934,16 +8942,16 @@
       "chapter": "reference-g",
       "kind": "ref",
       "title": "GuiAdd",
-      "text": "Creates a form or a control in the current program. kind — a control class such as \"Form\", \"CommandButton\" or \"Timer\". name — a unique identifier of up to 63 ASCII letters, digits or underscores, starting with a letter. caption — the initial text. left, top, width, height — coordinates and size in…",
-      "words": "pixels relative none runtime error 5 for an invalid duplicate missing second canvas oversized too many controls create first add 128 designer uses same calls its layout guievent guiget guiset ide"
+      "text": "Creates a form or a control in the current program. kind — a control class such as \"Form\", \"CommandButton\" or \"Timer\". name — a unique identifier of up to 63 ASCII letters, digits or underscores, starting with a letter. caption — the initial text. left, top, width, height — position and size in pix…",
+      "words": "pixels positions refer player area client their none runtime error 5 for an invalid duplicate missing second canvas oversized too many controls on create first then add 128 it repeat each new window there is no fixed count belongs most recently declared names are across single at 0 opens centered multiple windows open cascade one shared canvas2d canvas3d per guievent guiget guiset ide"
     },
     {
       "id": "ref-guievent",
       "chapter": "reference-g",
       "kind": "ref",
       "title": "GuiEvent",
-      "text": "Takes one queued event without waiting. None. A string such as \"Command1_Click\" or \"Timer1_Timer\". An empty string means no event is waiting. None. Use Sleep or Flip between polls so the browser can deliver input. The close button sends the form name followed by _Close. The interpreter and headless…",
-      "words": "host request closure at first poll guiadd guiget guiset ide"
+      "text": "Takes one queued event without waiting. None. A string such as \"Command1_Click\" or \"Timer1_Timer\". An empty string means no event is waiting. None. Use Sleep or Flip between polls so the browser can deliver input. The close button sends the form name followed by _Close. A secondary window hides on…",
+      "words": "and reopen from strip dragging title bar _move when you release it interpreter headless host request closure of first at poll guiadd guiget guiset ide"
     },
     {
       "id": "ref-guiget",
@@ -8951,15 +8959,15 @@
       "kind": "ref",
       "title": "GuiGet",
       "text": "Reads a property by control name. name — a form or control name. property — a property such as Caption, Text, Value, Items or Key. The value as a string, or an empty string when the target or property is missing. None. Names and properties ignore case. Use Val to read a numeric value. Text reads th…",
-      "words": "selected item of list guiadd guievent guiset ide"
+      "words": "selected item of list parent s active 1 for foreground 0 other forms after drag left top give new position guiadd guievent guiset ide"
     },
     {
       "id": "ref-guiset",
       "chapter": "reference-g",
       "kind": "ref",
       "title": "GuiSet",
-      "text": "Changes a form or control property. name — the target control or form. property — the name of the property. value — text, including numeric values such as \"1\" for true or \"0\" for false. None. Runtime error 5 for a missing control, invalid property identifier, read-only Name or Kind, more than 32 pr…",
-      "words": "properties above 16 384 utf units use names in grid custom store setting code does not queue change event theme accepts vb6 default auragodark auragolight ios futuristic glossyblack glass ignore case an unknown raises guiget reads canonical see ide visual selector guiadd guievent"
+      "text": "Changes a form or control property. name — the target control or form. property — the name of the property. value — text, including numeric values such as \"1\" for true or \"0\" for false. None. Runtime error 5 for a missing control, invalid property identifier, read-only Name, Kind or Parent, an inva…",
+      "words": "active request more than 32 properties above 16 384 utf units use names in grid custom store setting code does not queue change event set to show and raise visible hide remove its entry from window strip left top move without generating theme accepts vb6 default auragodark auragolight ios futuristic glossyblack glass ignore case unknown raises guiget reads canonical see ide visual selector guiadd guievent"
     },
     {
       "id": "reference-h",

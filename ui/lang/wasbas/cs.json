@@ -20,7 +20,7 @@
   "wasbas.form.grid": "Přichytit k mřížce",
   "wasbas.form.demo": "3D ukázka",
   "wasbas.form.nameError": "Použij jedinečný název s písmeny, číslicemi a podtržítky.",
-  "wasbas.form.canvas": "Každý formulář má jednu plochu pro 2D a 3D.",
+  "wasbas.form.canvas": "Všechna okna programu sdílejí jednu plochu pro 2D a 3D grafiku.",
   "wasbas.form.protected": "Vygenerovaný blok formuláře byl změněn. Před otevřením návrhu zkontroluj kód.",
   "wasbas.layout.library": "Panel projektů",
   "wasbas.layout.search": "Projekty a příklady",
@@ -398,5 +398,8 @@
   "wasbas.search.word": "Celá slova",
   "wasbas.search.replaceAll": "Nahradit vše",
   "wasbas.search.close": "Zavřít",
-  "wasbas.search.go": "Přejít"
+  "wasbas.search.go": "Přejít",
+  "wasbas.form.windows": "Vybrat okno",
+  "wasbas.form.addWindow": "Přidat okno",
+  "wasbas.form.removeWindow": "Odebrat okno a jeho ovládací prvky"
 }

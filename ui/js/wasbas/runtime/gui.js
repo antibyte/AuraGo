@@ -49,10 +49,9 @@
         const key = String(value).toLowerCase();
         return themes.find(name => name.toLowerCase() === key);
     }
-    function applyTheme(stage, value) {
+    function applyTheme(stage, value, frame = stage.querySelector('.wbf-window')) {
         const name = themeName(value) || 'VB6';
-        stage.dataset.wbfTheme = name;
-        const frame = stage.querySelector('.wbf-window');
+        if (stage) stage.dataset.wbfTheme = name;
         frame.dataset.skin = name;
         frame.classList.toggle('wbf-modern', name !== 'VB6');
         return name;
@@ -216,7 +215,7 @@
             field.value = p.caption;
         } else if (check) {
             field.checked = on(p.value);
-            if (k === 'OptionButton') field.name = p.group || 'Options';
+            if (k === 'OptionButton') field.name = p.parent + ':' + (p.group || 'Options');
         } else if (input || list || k === 'ProgressBar') field.value = p.value;
         if (!design) {
             node.hidden = !on(p.visible) || k === 'Timer';
@@ -243,35 +242,166 @@
         const controls = new Map();
         const queue = [];
         const surface = opts.guiCanvas;
-        let windowNode, form, client, viewport, canvasOwner, observer, picturePixels = 0;
+        // The current parent (declaration order) is independent of the foreground window.
+        const windows = new Set();
+        const visible = new Set();
+        const timers = new Set();
+        let main, parent, active, viewport, desktop, strip, canvasOwner, observer, depth = 0, picturePixels = 0;
         function enqueue(p, event) {
             const key = p.name + '_' + event;
-            if (event === 'Close') { queue.length = 0; queue.push(key); }
+            if (event === 'Close' && p === main.p) { queue.length = 0; queue.push(key); }
             else if (queue.length < 256 && (event !== 'Change' || queue[queue.length - 1] !== key)) queue.push(key);
         }
-        function fit() {
-            const scale = Math.min(1, (viewport.clientWidth - 8) / windowNode.offsetWidth, (viewport.clientHeight - 8) / windowNode.offsetHeight);
-            windowNode.style.transform = 'scale(' + Math.max(.05, scale) + ')';
+
+        function activate(item) {
+            if (active === item) return;
+            if (active && surface) {
+                active.frame.dataset.active = 'false';
+                active.tab.setAttribute('aria-pressed', 'false');
+            }
+            active = item;
+            if (!item) return;
+            visible.delete(item);
+            visible.add(item);
+            if (!surface) return;
+            item.frame.style.zIndex = String(++depth);
+            item.frame.dataset.active = 'true';
+            item.tab.setAttribute('aria-pressed', 'true');
+            item.tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
         }
-        function createForm(p) {
+
+        function show(item, open) {
+            if (surface) {
+                item.frame.hidden = !open;
+                item.tab.hidden = !open && !item.closed;
+                if (open) delete item.tab.dataset.closed;
+                else if (item.closed) item.tab.dataset.closed = 'true';
+            }
+            if (open) {
+                item.closed = false;
+                activate(item);
+            } else {
+                visible.delete(item);
+                if (active === item) activate(Array.from(visible).at(-1));
+            }
+        }
+
+        function position(item, x, y, moved) {
+            const frame = item.frame;
+            const left = Math.round(Math.max(0, Math.min(item.maxX, x)));
+            const top = Math.round(Math.max(0, Math.min(item.maxY, y)));
+            frame.style.left = left + 'px';
+            frame.style.top = top + 'px';
+            if (moved) {
+                item.auto = false;
+                item.p.left = String(left);
+                item.p.top = String(top);
+            }
+        }
+        function fit(item) {
+            const { frame, p } = item;
+            if (frame.hidden || !desktop.clientWidth || !desktop.clientHeight) return;
+            const w = frame.offsetWidth, h = frame.offsetHeight;
+            const scale = Math.max(.02, Math.min(1, (desktop.clientWidth - 8) / w, (desktop.clientHeight - 8) / h));
+            frame.style.transform = 'scale(' + scale + ')';
+            item.maxX = Math.max(0, desktop.clientWidth - Math.ceil(w * scale));
+            item.maxY = Math.max(0, desktop.clientHeight - Math.ceil(h * scale));
+            const offset = item.number * 28;
+            const start = space => windows.size === 1 ? space / 2 : offset % Math.max(1, space);
+            position(item, item.auto ? start(item.maxX) : number(p.left, 0, item.maxX),
+                item.auto ? start(item.maxY) : number(p.top, 0, item.maxY));
+        }
+
+        function makeDesktop() {
             viewport = element('div');
             viewport.className = 'wbf-viewport';
-            windowNode = element('div');
-            windowNode.className = 'wbf-window';
+            desktop = element('div');
+            desktop.className = 'wbf-desktop';
+            strip = element('div');
+            strip.className = 'wbf-switcher';
+            strip.hidden = true;
+            viewport.append(desktop, strip);
+            document.body.append(viewport);
+            observer = new ResizeObserver(() => visible.forEach(fit));
+            observer.observe(desktop);
+        }
+
+        function movable(item, title) {
+            let drag;
+            title.tabIndex = 0;
+            title.onpointerdown = e => {
+                if (drag || e.button !== 0 || e.target.closest('button')) return;
+                const frame = item.frame;
+                drag = { id: e.pointerId, x: e.clientX - frame.offsetLeft, y: e.clientY - frame.offsetTop,
+                    left: item.p.left, top: item.p.top, auto: item.auto };
+                title.setPointerCapture(e.pointerId);
+            };
+            title.onpointermove = e => {
+                if (drag?.id === e.pointerId) position(item, e.clientX - drag.x, e.clientY - drag.y, true);
+            };
+            title.onpointerup = title.onlostpointercapture = e => {
+                if (drag?.id !== e.pointerId) return;
+                if (drag.left !== item.p.left || drag.top !== item.p.top) enqueue(item.p, 'Move');
+                drag = null;
+            };
+            title.onpointercancel = e => {
+                if (drag?.id !== e.pointerId) return;
+                item.p.left = drag.left;
+                item.p.top = drag.top;
+                item.auto = drag.auto;
+                drag = null;
+                fit(item);
+            };
+            title.onkeydown = e => {
+                if (e.target !== title) return;
+                const delta = { ArrowLeft: [-1,0], ArrowRight: [1,0], ArrowUp: [0,-1], ArrowDown: [0,1] }[e.key];
+                if (!delta) return;
+                e.preventDefault();
+                const step = e.shiftKey ? 1 : 8;
+                position(item, item.frame.offsetLeft + delta[0] * step, item.frame.offsetTop + delta[1] * step, true);
+                enqueue(item.p, 'Move');
+            };
+        }
+
+        function createForm(item) {
+            if (!viewport) makeDesktop();
+            const p = item.p;
+            const frame = item.frame = element('div');
+            frame.className = 'wbf-window';
+            frame.dataset.form = p.name;
+            frame.setAttribute('role', 'group');
             const title = element('div');
             title.className = 'wbf-title';
             const close = element('button', '×');
             close.setAttribute('aria-label', p.name + ' Close');
-            close.onclick = () => enqueue(p, 'Close');
+            close.onclick = () => {
+                if (item !== main) {
+                    p.visible = '0';
+                    item.closed = true;
+                    show(item, false);
+                }
+                enqueue(p, 'Close');
+            };
             title.append(element('strong', p.caption), close);
-            client = element('div');
+            const client = item.client = element('div');
             client.className = 'wbf-client';
-            windowNode.append(title, client);
-            viewport.append(windowNode);
-            document.body.append(viewport);
-            observer = new ResizeObserver(fit);
-            observer.observe(viewport);
-            observer.observe(windowNode);
+            frame.append(title, client);
+            frame.addEventListener('pointerdown', () => activate(item), true);
+            frame.addEventListener('focusin', () => activate(item));
+            movable(item, title);
+            desktop.append(frame);
+            const tab = item.tab = element('button');
+            tab.dataset.form = p.name;
+            tab.onclick = () => {
+                p.visible = '1';
+                show(item, true);
+                fit(item);
+                title.focus({ preventScroll: true });
+            };
+            strip.append(tab);
+            strip.hidden = windows.size < 2;
+            observer.observe(frame);
+            item.auto = p.left === '0' && p.top === '0';
         }
         function picture(node, item) {
             const p = item.p;
@@ -294,17 +424,28 @@
             node.append(bitmap);
         }
         function render(item, prop) {
-            if (!surface) return;
             const p = item.p;
-            if (p === form) {
-                if (!client) createForm(p);
-                if (viewport.dataset.wbfTheme !== p.theme) applyTheme(viewport, p.theme);
-                style(client, p);
-                windowNode.querySelector('strong').textContent = p.caption;
-                windowNode.hidden = !on(p.visible);
-                client.inert = !on(p.enabled);
+            if (p.kind === 'Form') {
+                if (surface) {
+                    if (!item.frame) createForm(item);
+                    if (item.frame.dataset.skin !== p.theme) applyTheme(item === main ? viewport : null, p.theme, item.frame);
+                    style(item.client, p);
+                    item.client.style.left = item.client.style.top = '0px';
+                    item.frame.querySelector('strong').textContent = p.caption;
+                    item.frame.setAttribute('aria-label', p.caption || p.name);
+                    item.tab.textContent = p.caption || p.name;
+                    item.tab.title = p.name + ' · ' + (p.caption || p.name);
+                    item.client.inert = !on(p.enabled);
+                    if (prop === 'left' || prop === 'top') item.auto = false;
+                }
+                if (!prop || prop === 'visible' || prop === 'active') show(item, on(p.visible));
+                if (surface) {
+                    fit(item);
+                    if (!prop && windows.size === 2) fit(main);
+                }
                 return;
             }
+            if (!surface) return;
             if (p.kind === 'Timer') {
                 if (!prop || prop === 'interval' || prop === 'enabled') item.next = performance.now() + number(p.interval, 10, 86400000);
                 return;
@@ -330,11 +471,7 @@
                 return;
             }
             const node = widget(p, false, (key, value) => {
-                if (p.kind === 'OptionButton') {
-                    for (const other of controls.values()) {
-                        if (other.p.kind === p.kind && other.p.group === p.group) other.p.value = '0';
-                    }
-                }
+                if (p.kind === 'OptionButton' && on(value)) uncheckPeers(item);
                 if (p[key] !== value) {
                     p[key] = value;
                     enqueue(p, 'Change');
@@ -343,14 +480,23 @@
             if (canvasKind(p.kind)) node.append(surface);
             if (p.kind === 'PictureBox' || p.kind === 'Image') picture(node, item);
             if (item.node) item.node.replaceWith(node);
-            else client.append(node);
+            else item.owner.client.append(node);
             item.node = node;
+        }
+        function uncheckPeers(item) {
+            for (const other of item.owner.options) {
+                if (other !== item && other.p.group === item.p.group) other.p.value = '0';
+            }
         }
         host.gui = { dispose() {
             observer?.disconnect();
             if (surface && canvasOwner) document.getElementById('wb-screen').after(surface);
             viewport?.remove();
             controls.clear();
+            windows.clear();
+            visible.clear();
+            timers.clear();
+            active = parent = main = canvasOwner = null;
             queue.length = 0;
         } };
         host.imports.wb_gui = {};
@@ -358,15 +504,25 @@
         def('add', 'sssiiii', (kind, name, caption, left, top, width, height) => {
             const key = name.toLowerCase();
             kind = types.find(type => type.toLowerCase() === kind.toLowerCase());
-            if (!kind || !identifier.test(name) || (kind === 'Form') !== !form || controls.has(key) ||
-                controls.size >= 129 || caption.length > 16384 || (canvasKind(kind) && canvasOwner)) return 5;
+            if (!kind || !identifier.test(name) || (kind !== 'Form' && (!parent || parent.count >= 128)) || controls.has(key) || caption.length > 16384 || (canvasKind(kind) && canvasOwner)) return 5;
             const p = Object.assign(Object.create(null), { kind, name, caption, left: String(left), top: String(top),
                 width: String(width), height: String(height), visible: '1', enabled: '1', value: '0' });
             for (const [k,v] of Object.entries(kinds[kind].defaults)) p[k.toLowerCase()] = v;
             const item = { p };
             if (kind === 'Form') {
-                form = p;
+                parent = item;
+                main ||= item;
+                item.number = windows.size;
+                item.count = 0;
+                item.options = new Set();
+                windows.add(item);
                 p.theme = 'VB6';
+            } else {
+                item.owner = parent;
+                p.parent = parent.p.name;
+                parent.count++;
+                if (kind === 'OptionButton') parent.options.add(item);
+                if (kind === 'Timer') timers.add(item);
             }
             if (canvasKind(kind)) canvasOwner = item;
             controls.set(key, item);
@@ -377,19 +533,25 @@
         def('set', 'sss', (name, prop, value) => {
             const item = controls.get(name.toLowerCase());
             const k = property(prop);
-            if (!item || !identifier.test(k) || k === 'name' || k === 'kind' || value.length > 16384 ||
+            if (!item || !identifier.test(k) || k === 'name' || k === 'kind' || k === 'parent' || value.length > 16384 ||
                 (!(k in item.p) && Object.keys(item.p).length >= 32)) return 5;
             const p = item.p;
-            if (p === form && k === 'theme') {
+            if (p.kind === 'Form' && k === 'active') {
+                if (!on(value)) return 5;
+                p.visible = '1';
+                render(item, k);
+                return 0;
+            }
+            if (p.kind === 'Form' && k === 'theme') {
                 value = themeName(value);
                 if (!value) return 5;
             }
-            if (p.kind === 'OptionButton' && k === 'value' && on(value)) {
-                for (const other of controls.values()) {
-                    if (other.p.kind === p.kind && other.p.group === p.group) other.p.value = '0';
-                }
+            if (p.kind === 'OptionButton' && k === 'value' && on(value)) uncheckPeers(item);
+            if (p.kind === 'Form' && k === 'visible') {
+                if (on(value) === on(p.visible) && !item.closed) { p.visible = value; return 0; }
+                item.closed = false;
             }
-            if (p[k] !== value || k === 'picture') {
+            if (p[k] !== value || k === 'picture' || (p.kind === 'Form' && ['left', 'top', 'visible'].includes(k))) {
                 p[k] = value;
                 render(item, k);
             }
@@ -398,17 +560,18 @@
         def('get', 'ss', (name, prop) => {
             const p = controls.get(name.toLowerCase())?.p;
             const k = property(prop);
+            if (p?.kind === 'Form' && k === 'active') return host.writeStr(active?.p === p ? '1' : '0');
             if (p?.items != null && prop.toLowerCase() === 'text') {
                 return host.writeStr(p.items.split('|', 512)[Number(p.value)] ?? '');
             }
             return host.writeStr(p?.[k] ?? '');
         });
         def('event', '', () => {
-            if (!surface) return host.writeStr(form ? form.name + '_Close' : '');
+            if (!surface) return host.writeStr(main ? main.p.name + '_Close' : '');
             const now = performance.now();
-            for (const { p } of controls.values()) {
-                if (p.kind !== 'Timer' || !on(p.enabled) || !(Number(p.interval) > 0)) continue;
-                const item = controls.get(p.name.toLowerCase());
+            for (const item of timers) {
+                const { p } = item;
+                if (!on(p.enabled) || !(Number(p.interval) > 0) || !on(item.owner.p.visible)) continue;
                 if (now >= item.next) {
                     item.next = now + number(p.interval, 10, 86400000);
                     if (!queue.includes(p.name + '_Timer')) enqueue(p, 'Timer');

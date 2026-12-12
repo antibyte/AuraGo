@@ -20,7 +20,7 @@
   "wasbas.form.grid": "对齐网格",
   "wasbas.form.demo": "3D 示例",
   "wasbas.form.nameError": "请使用由字母、数字和下划线组成的唯一名称。",
-  "wasbas.form.canvas": "每个窗体有一个用于 2D 和 3D 的绘图区域。",
+  "wasbas.form.canvas": "程序中的所有窗口共用一个用于 2D 和 3D 的绘图区域。",
   "wasbas.form.protected": "生成的窗体代码块已被修改。请检查代码后再打开设计器。",
   "wasbas.layout.library": "项目侧栏",
   "wasbas.layout.search": "项目和示例",
@@ -398,5 +398,8 @@
   "wasbas.search.word": "全字匹配",
   "wasbas.search.replaceAll": "全部替换",
   "wasbas.search.close": "关闭",
-  "wasbas.search.go": "跳转"
+  "wasbas.search.go": "跳转",
+  "wasbas.form.windows": "选择窗口",
+  "wasbas.form.addWindow": "添加窗口",
+  "wasbas.form.removeWindow": "移除窗口及其控件"
 }

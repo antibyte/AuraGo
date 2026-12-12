@@ -5,7 +5,29 @@
       "id": "ide-1",
       "chapter": "ide",
       "source": "en/02-ide.md",
-      "line": 393,
+      "line": 207,
+      "title": "Example 2.1",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "GuiAdd \"Form\", \"Main\", \"Workspace\", 16, 16, 296, 144\nGuiSet \"Main\", \"Theme\", \"AuraGoDark\"\nGuiAdd \"CommandButton\", \"ShowNotes\", \"Show notes\", 16, 16, 160, 36\nGuiAdd \"Label\", \"Position\", \"Drag the Notes window\", 16, 76, 256, 28\nGuiAdd \"Form\", \"Notes\", \"Notes\", 256, 112, 256, 144\nGuiSet \"Notes\", \"Theme\", \"Glass\"\nGuiAdd \"TextArea\", \"Memo\", \"Type here\", 12, 12, 232, 120\nDo\n    Select Case GuiEvent()\n        Case \"Main_Close\"\n            Exit Do\n        Case \"ShowNotes_Click\"\n            GuiSet \"Notes\", \"Active\", \"1\"\n        Case \"Notes_Move\"\n            GuiSet \"Position\", \"Caption\", GuiGet(\"Notes\", \"Left\") & \", \" & GuiGet(\"Notes\", \"Top\")\n    End Select\n    Sleep 16\nLoop\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "ide-2",
+      "chapter": "ide",
+      "source": "en/02-ide.md",
+      "line": 437,
       "title": "A text without its closing quotation mark",
       "files": [
         {
@@ -21639,7 +21661,7 @@
       "id": "reference-g-5",
       "chapter": "reference-g",
       "source": "en/ref/g.md",
-      "line": 184,
+      "line": 187,
       "title": "Example G.5",
       "files": [
         {
@@ -21661,7 +21683,7 @@
       "id": "reference-g-6",
       "chapter": "reference-g",
       "source": "en/ref/g.md",
-      "line": 215,
+      "line": 219,
       "title": "Example G.6",
       "files": [
         {
@@ -21683,7 +21705,7 @@
       "id": "reference-g-7",
       "chapter": "reference-g",
       "source": "en/ref/g.md",
-      "line": 245,
+      "line": 250,
       "title": "Example G.7",
       "files": [
         {
@@ -21705,7 +21727,7 @@
       "id": "reference-g-8",
       "chapter": "reference-g",
       "source": "en/ref/g.md",
-      "line": 283,
+      "line": 290,
       "title": "Example G.8",
       "files": [
         {

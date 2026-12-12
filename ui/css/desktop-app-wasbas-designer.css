@@ -37,7 +37,18 @@
     background: color-mix(in srgb, var(--vd-theme-muted) 24%, var(--vd-theme-app-bg));
 }
 .wb-fd-work:focus-visible { outline: 1px solid var(--vd-accent); outline-offset: -1px; }
-.wb-fd-work .wbf-window { position: relative; margin-inline: auto; }
+.wb-fd-work .wbf-window { position: absolute; margin: 16px; }
+.wb-fd-work .wbf-window:not(.wb-fd-inactive) { z-index: 1; }
+.wb-fd-inactive .wbf-title { opacity: .76; }
+.wb-fd-bar [data-fd="windows"] {
+    height: 28px; min-width: 90px; max-width: min(25cqw, 230px); padding: 0 6px; border-radius: var(--ds-radius-sm);
+    font-size: 12px; font-weight: 600; background: var(--vd-theme-control-bg); border: 1px solid var(--wb-line);
+}
+.wb-fd-bar [data-fd="addWindow"] { background: var(--vd-theme-accent-soft); color: var(--vd-accent-text, var(--vd-accent)); }
+.wb-fd-bar [data-fd="addWindow"]::after { content: attr(aria-label); margin-left: 4px; font-size: 12px; font-weight: 600; }
+@container (max-width: 920px) {
+    .wb-fd-bar [data-fd="addWindow"]::after { display: none; }
+}
 .wb-fd-work .wbf-client[data-snap="true"] {
     background-image: radial-gradient(circle at 1px 1px, var(--wbf-dot, #24293275) .85px, transparent 1px);
     background-size: 8px 8px;

@@ -20,7 +20,7 @@
   "wasbas.form.grid": "Fastgør til gitter",
   "wasbas.form.demo": "3D-eksempel",
   "wasbas.form.nameError": "Brug et entydigt navn med bogstaver, tal og understregningstegn.",
-  "wasbas.form.canvas": "Hver formular har én tegneflade til 2D og 3D.",
+  "wasbas.form.canvas": "Alle programmets vinduer deler én tegneflade til 2D og 3D.",
   "wasbas.form.protected": "Den genererede formularblok er ændret. Tjek koden, før du åbner designeren igen.",
   "wasbas.layout.library": "Projektpanel",
   "wasbas.layout.search": "Projekter og eksempler",
@@ -398,5 +398,8 @@
   "wasbas.search.word": "Hele ord",
   "wasbas.search.replaceAll": "Erstat alle",
   "wasbas.search.close": "Luk",
-  "wasbas.search.go": "Gå"
+  "wasbas.search.go": "Gå",
+  "wasbas.form.windows": "Vælg vindue",
+  "wasbas.form.addWindow": "Tilføj vindue",
+  "wasbas.form.removeWindow": "Fjern vinduet og dets kontrolelementer"
 }

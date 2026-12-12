@@ -636,8 +636,14 @@ check('wb_gui uses per-run names, string properties, radio groups and determinis
   }
   assert.equal(set('Main', 'Theme', 'unknown'), 5);
   assert.equal(get('Main', 'Theme'), 'Glass');
-  assert.equal(add('Form', 'Other'), 5);
+  assert.equal(add('Form', 'Other'), 0);
+  assert.equal(get('Main', 'Active'), '0');
+  assert.equal(get('Other', 'Active'), '1');
+  assert.equal(set('Main', 'Active', '1'), 0);
+  assert.equal(get('Main', 'Active'), '1');
   assert.equal(add('TextBox', 'Name1'), 0);
+  assert.equal(get('Name1', 'Parent'), 'Other');
+  assert.equal(set('Name1', 'Parent', 'Main'), 5);
   assert.equal(set('name1', 'TEXT', 'Grüße'), 0);
   assert.equal(get('Name1', 'Caption'), 'Grüße');
   assert.equal(add('Label', 'NAME1'), 5);
@@ -653,6 +659,17 @@ check('wb_gui uses per-run names, string properties, radio groups and determinis
   assert.equal(get('First', 'Value'), '0');
   assert.equal(add('Canvas2D', 'View'), 0);
   assert.equal(add('Canvas3D', 'Scene'), 5);
+  assert.equal(add('Form', 'Radio'), 0);
+  assert.equal(add('OptionButton', 'Third'), 0);
+  assert.equal(set('Third', 'Value', '1'), 0);
+  assert.equal(get('Second', 'Value'), '1');
+  assert.equal(set('Radio', 'Visible', '0'), 0);
+  assert.equal(get('Main', 'Active'), '1');
+  for (let i = 1; i < 128; i++) assert.equal(add('Label', 'L' + i), 0);
+  assert.equal(add('Label', 'Excess'), 5);
+  for (let i = 0; i < 160; i++) assert.equal(add('Form', 'Test' + i), 0);
+  assert.equal(add('Label', 'FirstOnLast'), 0);
+  assert.equal(get('FirstOnLast', 'Parent'), 'Test159');
   assert.equal(host.readStr(SCRATCH, gui.event()), 'Main_Close');
   assert.equal(newHost({}).imports.wb_gui.event(), 0);
 });

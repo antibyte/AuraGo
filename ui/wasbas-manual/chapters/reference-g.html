@@ -165,14 +165,17 @@ done at 4</pre>
 <li><em>kind</em> — a control class such as <code>&quot;Form&quot;</code>, <code>&quot;CommandButton&quot;</code> or <code>&quot;Timer&quot;</code>.</li>
 <li><em>name</em> — a unique identifier of up to 63 ASCII letters, digits or underscores, starting with a letter.</li>
 <li><em>caption</em> — the initial text.</li>
-<li><em>left</em>, <em>top</em>, <em>width</em>, <em>height</em> — coordinates and size in pixels relative to the form.</li>
+<li><em>left</em>, <em>top</em>, <em>width</em>, <em>height</em> — position and size in pixels. Form positions refer to the player area. Control positions refer to the client area of their form.</li>
 </ul>
 <h4 id="ref-guiadd--returns">Returns</h4>
 <p>None.</p>
 <h4 id="ref-guiadd--errors">Errors</h4>
-<p>Runtime error 5 for an invalid kind or name, duplicate, missing form, second form or canvas, oversized text or too many controls.</p>
+<p>Runtime error 5 for an invalid kind or name, duplicate name, missing form, second canvas, oversized text or too many controls on a form.</p>
 <h4 id="ref-guiadd--remarks">Remarks</h4>
-<p>Create the form first. Add up to 128 controls. The designer uses the same calls for its layout.</p>
+<p>Create a form first, then add up to 128 controls to it. Repeat for each new window. There is no fixed
+form count. Each control belongs to the most recently declared form. Names are unique across the program.
+A single form at 0, 0 opens centered. Multiple windows at 0, 0 open in a cascade.
+There is one shared Canvas2D or Canvas3D per program.</p>
 <h4 id="ref-guiadd--example">Example</h4>
 <figure class="wbm-example" data-example="reference-g-5" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Example G.5</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
@@ -203,7 +206,8 @@ done at 4</pre>
 <h4 id="ref-guievent--errors">Errors</h4>
 <p>None.</p>
 <h4 id="ref-guievent--remarks">Remarks</h4>
-<p>Use <a class="wbm-xref" href="#ref-sleep" data-anchor="ref-sleep">Sleep</a> or <a class="wbm-xref" href="#ref-flip" data-anchor="ref-flip">Flip</a> between polls so the browser can deliver input. The close button sends the form name followed by <code>_Close</code>. The interpreter and headless host request closure at the first poll.</p>
+<p>Use <a class="wbm-xref" href="#ref-sleep" data-anchor="ref-sleep">Sleep</a> or <a class="wbm-xref" href="#ref-flip" data-anchor="ref-flip">Flip</a> between polls so the browser can deliver input. The close button sends the form name followed by <code>_Close</code>. A secondary window hides on close and can reopen from the window strip. Dragging a title bar sends
+the form name followed by <code>_Move</code> when you release it. The interpreter and headless host request closure of the first form at the first poll.</p>
 <h4 id="ref-guievent--example">Example</h4>
 <figure class="wbm-example" data-example="reference-g-6" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Example G.6</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
@@ -235,7 +239,8 @@ done at 4</pre>
 <h4 id="ref-guiget--errors">Errors</h4>
 <p>None.</p>
 <h4 id="ref-guiget--remarks">Remarks</h4>
-<p>Names and properties ignore case. Use <a class="wbm-xref" href="#ref-val" data-anchor="ref-val">Val</a> to read a numeric value. Text reads the selected item of a list.</p>
+<p>Names and properties ignore case. Use <a class="wbm-xref" href="#ref-val" data-anchor="ref-val">Val</a> to read a numeric value. Text reads the selected item of a list. Parent reads a control's form name.
+Active reads 1 for the foreground form and 0 for other forms. After a drag, Left and Top give the new position.</p>
 <h4 id="ref-guiget--example">Example</h4>
 <figure class="wbm-example" data-example="reference-g-7" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Example G.7</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
@@ -269,10 +274,12 @@ done at 4</pre>
 <h4 id="ref-guiset--returns">Returns</h4>
 <p>None.</p>
 <h4 id="ref-guiset--errors">Errors</h4>
-<p>Runtime error 5 for a missing control, invalid property identifier, read-only Name or Kind, more than 32 properties or a value above 16,384 UTF-16 units.</p>
+<p>Runtime error 5 for a missing control, invalid property identifier, read-only Name, Kind or Parent, an invalid Active request, more than 32 properties or a value above 16,384 UTF-16 units.</p>
 <h4 id="ref-guiset--remarks">Remarks</h4>
 <p>Use the names in the property grid. Custom properties store text. Setting a property in code does not queue a Change event.</p>
-<p>The form property Theme accepts VB6 (default), AuraGoDark, AuraGoLight, iOS, Futuristic, GlossyBlack
+<p>Set Active to &quot;1&quot; to show and raise a form. Set Visible to &quot;0&quot; to hide the form and remove its
+entry from the window strip. Set Left and Top to move a form without generating a Move event.
+The form property Theme accepts VB6 (default), AuraGoDark, AuraGoLight, iOS, Futuristic, GlossyBlack
 or Glass. The values ignore case. An unknown theme raises runtime error 5. <a class="wbm-xref" href="#ref-guiget" data-anchor="ref-guiget">GuiGet</a> reads the
 canonical name. See <a class="wbm-xref" href="#ide" data-anchor="ide">ide</a> for the visual selector.</p>
 <h4 id="ref-guiset--example">Example</h4>

@@ -169,16 +169,19 @@ Creates a form or a control in the current program.
 - *kind* — a control class such as `"Form"`, `"CommandButton"` or `"Timer"`.
 - *name* — a unique identifier of up to 63 ASCII letters, digits or underscores, starting with a letter.
 - *caption* — the initial text.
-- *left*, *top*, *width*, *height* — coordinates and size in pixels relative to the form.
+- *left*, *top*, *width*, *height* — position and size in pixels. Form positions refer to the player area. Control positions refer to the client area of their form.
 
 #### Returns
 None.
 
 #### Errors
-Runtime error 5 for an invalid kind or name, duplicate, missing form, second form or canvas, oversized text or too many controls.
+Runtime error 5 for an invalid kind or name, duplicate name, missing form, second canvas, oversized text or too many controls on a form.
 
 #### Remarks
-Create the form first. Add up to 128 controls. The designer uses the same calls for its layout.
+Create a form first, then add up to 128 controls to it. Repeat for each new window. There is no fixed
+form count. Each control belongs to the most recently declared form. Names are unique across the program.
+A single form at 0, 0 opens centered. Multiple windows at 0, 0 open in a cascade.
+There is one shared Canvas2D or Canvas3D per program.
 
 #### Example
 ```basic
@@ -209,7 +212,8 @@ A string such as `"Command1_Click"` or `"Timer1_Timer"`. An empty string means n
 None.
 
 #### Remarks
-Use [[Sleep]] or [[Flip]] between polls so the browser can deliver input. The close button sends the form name followed by `_Close`. The interpreter and headless host request closure at the first poll.
+Use [[Sleep]] or [[Flip]] between polls so the browser can deliver input. The close button sends the form name followed by `_Close`. A secondary window hides on close and can reopen from the window strip. Dragging a title bar sends
+the form name followed by `_Move` when you release it. The interpreter and headless host request closure of the first form at the first poll.
 
 #### Example
 ```basic
@@ -239,7 +243,8 @@ The value as a string, or an empty string when the target or property is missing
 None.
 
 #### Remarks
-Names and properties ignore case. Use [[Val]] to read a numeric value. Text reads the selected item of a list.
+Names and properties ignore case. Use [[Val]] to read a numeric value. Text reads the selected item of a list. Parent reads a control's form name.
+Active reads 1 for the foreground form and 0 for other forms. After a drag, Left and Top give the new position.
 
 #### Example
 ```basic
@@ -270,11 +275,13 @@ Changes a form or control property.
 None.
 
 #### Errors
-Runtime error 5 for a missing control, invalid property identifier, read-only Name or Kind, more than 32 properties or a value above 16,384 UTF-16 units.
+Runtime error 5 for a missing control, invalid property identifier, read-only Name, Kind or Parent, an invalid Active request, more than 32 properties or a value above 16,384 UTF-16 units.
 
 #### Remarks
 Use the names in the property grid. Custom properties store text. Setting a property in code does not queue a Change event.
 
+Set Active to "1" to show and raise a form. Set Visible to "0" to hide the form and remove its
+entry from the window strip. Set Left and Top to move a form without generating a Move event.
 The form property Theme accepts VB6 (default), AuraGoDark, AuraGoLight, iOS, Futuristic, GlossyBlack
 or Glass. The values ignore case. An unknown theme raises runtime error 5. [[GuiGet]] reads the
 canonical name. See [[ide]] for the visual selector.
