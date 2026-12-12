@@ -1,0 +1,5 @@
+# Preserve byte-pinned upstream definitions, including the original trailing blank lines.
+music/sources/vsco/sfz/*.sfz -text whitespace=-blank-at-eof
+music/sources/vsco/LICENSE -text
+*.flac binary
+*.ogg binary

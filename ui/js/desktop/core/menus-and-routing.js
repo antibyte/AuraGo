@@ -2055,6 +2055,15 @@ if (appId === 'pixel') {
             }
             if (typeof window.GalaxaDeluxe.render === 'function') return window.GalaxaDeluxe.render(contentEl(id), id, Object.assign({}, context || {}, { esc, api, t, iconMarkup, notify: showDesktopNotification, isActive: () => state.activeWindowId === id }));
         }
+        if (appId === 'voxel-territory') {
+            if (!window.VoxelTerritoryApp) {
+                window.AuraDesktopModules.loadAppScript(appId).then(() => {
+                    if (contentEl(id)?.isConnected) renderAppContent(id, appId, context);
+                }).catch(err => renderAppError(id, appId, err));
+                return;
+            }
+            return window.VoxelTerritoryApp.render(contentEl(id), id, { ...context, t, isActive: () => state.activeWindowId === id });
+        }
         if (appId === 'pinball') {
             if (!window.PinballApp) {
                 window.AuraDesktopModules.loadAppScript('pinball').then(() => renderAppContent(id, appId, context)).catch(err => renderAppError(id, appId, err));

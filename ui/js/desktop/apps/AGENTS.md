@@ -1115,6 +1115,10 @@ after the built-in installers and before the markup exists. DOM work belongs in 
 
 ## AuraPinball
 
+Voxel Territory is the `voxel-territory` Games app. The sibling `voxel-territory.js`
+owns the lazy `window.VoxelTerritoryApp` window adapter. Its child owns simulation,
+rendering, controls, sound, persistence and play tests. Keep all resources local.
+
 <!-- pinball:start -->
 AuraPinball is the separate `pinball` Games app. Its thin sibling `pinball.js` exposes
 `window.PinballApp`; `pinball/AGENTS.md` owns the isolated runtime: a custom deterministic
@@ -7045,6 +7049,8 @@ registration lives in `internal/desktop/types.go`.
 - `go build ./cmd/aurago`
 
 ## Child DOX Index
+
+- `voxel-territory/AGENTS.md` — Voxel Territory runtime and match contracts.
 
 <!-- pinball:start -->
 - `pinball/AGENTS.md` — Three-table pinball runtime, scene/physics/rules separation, input, local persistence and verification.

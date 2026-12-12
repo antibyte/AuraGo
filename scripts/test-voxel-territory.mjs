@@ -1,0 +1,196 @@
+import assert from 'node:assert/strict';
+import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
+import { availableParallelism } from 'node:os';
+import {
+    createMatch,
+    step,
+    snapshot,
+    giveOrder,
+    ability,
+    move,
+    fire,
+} from '../ui/js/desktop/apps/voxel-territory/match.js';
+import { field, nearest, rebuild, clear } from '../ui/js/desktop/apps/voxel-territory/world.js';
+import { sites, rank } from '../ui/js/desktop/apps/voxel-territory/maps.js';
+import { readFileSync } from 'node:fs';
+function checkContent() {
+    const locales = 'cs da de el en es fr hi it ja nl no pl pt sv zh'.split(' ');
+    const data = locales.map((lang) => JSON.parse(readFileSync('ui/lang/desktop/' + lang + '.json', 'utf8')));
+    const keys = (o) =>
+        Object.keys(o)
+            .filter((k) => k.startsWith('voxel_territory.'))
+            .sort();
+    const base = keys(data[4]);
+    assert.ok(base.length >= 100);
+    for (const dict of data) {
+        assert.deepEqual(keys(dict), base);
+        assert.equal(dict['desktop.app_voxel_territory'], 'Voxel Territory');
+        for (const k of base) assert.ok(dict[k].trim(), k);
+    }
+    const kit = JSON.parse(readFileSync('ui/3d/voxel-territory/kit.json'));
+    for (const part of Object.values(kit.parts)) {
+        assert.equal(part.length % 8, 0);
+        for (let i = 0; i < part.length; i += 8) {
+            assert.ok(part[i + 5] > 0 && part[i + 6] > 0 && part[i + 7] < 16);
+        }
+    }
+    assert.deepEqual([0, 80, 220, 420].map(rank), [0, 1, 2, 3]);
+}
+function checkControls() {
+    const g = createMatch({ index: 0, team: 0, role: 1, seed: 3 });
+    const p = g.actors[0];
+    step(g, { prone: true });
+    assert.equal(p.height, 0.68);
+    step(g, { prone: true, duck: true });
+    assert.equal(p.height, 1.18);
+    step(g, { jump: true });
+    assert.ok(p.y > 0);
+    const mate = g.actors[1];
+    p.y = 0;
+    p.x = -56;
+    p.z = 0;
+    p.yaw = 0;
+    Object.assign(mate, { x: -55, y: 0, z: 0, shield: 0 });
+    const full = mate.hp;
+    g.friendly = false;
+    fire(g, p);
+    assert.equal(mate.hp, full);
+    p.next = 0;
+    g.friendly = true;
+    fire(g, p);
+    assert.ok(mate.hp < full);
+    Object.assign(p, { hp: 0, down: 0, respawn: g.time });
+    g.role = 4;
+    step(g, {});
+    assert.equal(p.role, 4);
+    assert.ok(p.hp > 0);
+    g.tick = g.duration * 120 - 1;
+    step(g, {});
+    assert.equal(g.winner, 1);
+    const tick = g.tick;
+    step(g, {});
+    assert.equal(g.tick, tick);
+}
+function checkRoads(g) {
+    const w = g.world,
+        p = g.actors[g.player];
+    for (const l of w.ladders) {
+        assert.ok(clear(w, l.x, l.z));
+        Object.assign(p, { x: l.x, z: l.z, y: 0 });
+        for (let i = 0; i < 110; i++) move(g, p, 0, 0, 1 / 120, 1);
+        assert.equal(p.y, 3.2);
+        assert.ok(clear(w, p.x, p.z, p.y));
+    }
+    const path = w.site.route[2][3];
+    for (let i = 1; i < path?.length; i++) {
+        const [x, z] = path[i - 1],
+            [u, v] = path[i];
+        for (let j = 0; j <= 120; j++)
+            assert.ok(
+                clear(w, x + ((u - x) * j) / 120, z + ((v - z) * j) / 120, 0, 0.98),
+                'blocked rail at ' + w.site.name,
+            );
+    }
+}
+function replay(index, fps) {
+    const m = createMatch({ index, seed: 3 });
+    for (let frame = 1; frame <= 5 * fps; frame++) {
+        const target = Math.floor((frame * 120) / fps);
+        while (m.tick < target)
+            step(m, { up: true, lookX: 0.01, jump: m.tick === 90, shoot: m.tick > 350 && m.tick < 380 });
+    }
+    return snapshot(m);
+}
+function run(index, seed) {
+    const game = createMatch({ index, seed, botsOnly: true, team: seed % 2 });
+    while (game.winner === -1) {
+        step(game);
+        if (game.tick % 120 === 0) game.events.length = 0;
+    }
+    return {
+        winner: game.winner,
+        time: Math.round(game.time),
+        stage: game.stage,
+        progress: +game.progress.toFixed(2),
+        revives: game.revived,
+        score: game.score,
+        attack: game.winner === game.attack,
+    };
+}
+if (!isMainThread) {
+    for (const [index, seed] of workerData) parentPort.postMessage([index, run(index, seed)]);
+} else {
+    checkContent();
+    checkControls();
+    for (let index = 0; index < 6; index++) {
+        const g = createMatch({ index });
+        const w = g.world;
+        assert.equal(g.actors.length, 16);
+        assert.equal(g.actors.filter((a) => a.human).length, 1);
+        assert.ok(!clear(w, ...sites[index].gate));
+        for (let stage = 0; stage < 3; stage++) {
+            if (stage === 2) {
+                w.open = true;
+                rebuild(w);
+            }
+            const [x, z, , ,] = sites[index].route[stage];
+            const costs = field(w, { x, z });
+            for (const a of g.actors)
+                assert.ok(costs[nearest(w, a.x, a.z)], 'unreachable spawn ' + index + '/' + stage);
+            assert.ok(clear(w, x, z), 'blocked goal ' + index + '/' + stage);
+        }
+        giveOrder(g, 'medic');
+        assert.equal(g.order.ids.length, 1);
+        const medic = g.actors[g.order.ids[0]],
+            p = g.actors[g.player];
+        medic.x = p.x;
+        medic.z = p.z;
+        p.hp = 0;
+        p.down = 8;
+        assert.ok(ability(g, medic) && p.hp > 0);
+        assert.ok(clear(w, ...sites[index].gate));
+        checkRoads(g);
+        const baseline = replay(index, 60);
+        for (const hz of [30, 144]) assert.deepEqual(replay(index, hz), baseline);
+    }
+    const rounds = Number(process.argv[2] || 1);
+    assert.ok(Number.isInteger(rounds) && rounds > 0);
+    const jobs = Array.from({ length: 6 * rounds }, (_, i) => [i % 6, 1000 + Math.floor(i / 6)]);
+    const threads = Math.min(jobs.length, Math.max(1, Math.min(10, availableParallelism() - 2)));
+    const results = sites.map(() => []);
+    await Promise.all(
+        Array.from(
+            { length: threads },
+            (_, j) =>
+                new Promise((resolve, reject) => {
+                    const worker = new Worker(new URL(import.meta.url), {
+                        workerData: jobs.filter((_, k) => k % threads === j),
+                    });
+                    worker.on('message', ([i, s]) => {
+                        results[i].push(s);
+                        if (rounds === 1) console.log(i, s);
+                    });
+                    worker.on('error', reject);
+                    worker.on('exit', (code) => (code ? reject(Error('worker ' + code)) : resolve()));
+                }),
+        ),
+    );
+    for (let i = 0; i < 6; i++) {
+        const r = results[i],
+            wins = r.filter((x) => x.attack).length;
+        console.log(
+            sites[i].name,
+            'attack wins',
+            wins + '/' + rounds,
+            'mean seconds',
+            Math.round(r.reduce((a, x) => a + x.time, 0) / r.length),
+            'stages',
+            [0, 1, 2].map((n) => r.filter((x) => x.stage === n).length),
+        );
+        assert.equal(r.length, rounds);
+        if (rounds >= 100 && (wins / rounds < 0.35 || wins / rounds > 0.65)) {
+            console.error('Attack win rate outside target: ' + sites[i].name);
+            process.exitCode = 1;
+        }
+    }
+}

@@ -49,6 +49,15 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
 
 - Everyday Desktop controls: `test-ui-regressions.mjs` runs the focused `test-desktop-{window-layouts,window-previews,search,start-search,settings-runtime,file-association-writes,notifications,accessibility,file-history,file-producers,quick-settings,clock-calendar,media-session,custom-wallpaper,workspace-settings,workspaces,session-actions,session-adapters,window-overview-runtime}.mjs` scripts. Each can also run directly with Node. Keep receipt/partial/session-clear, revision-conflict, logout save/cancel and guarded preview close tests alongside actual browser flows. `ui/desktop_window_overview_browser_test.go` covers grouped pins, workspace scope, minimized windows and shared snap selection. Browser acceptance needs the central opt-in; rebuild/check `scripts/build-ui-bundles.js` after shell/module changes.
 
+- Voxel Territory uses `build-voxel-territory.mjs` to bundle the game and worker
+  with esbuild and verify checked-in outputs with `--check`. The offline
+  `test-voxel-territory.mjs` accepts a positive integer of rounds per map.
+  Run `npm run test:voxel-territory` for the short gate and
+  `node scripts/test-voxel-territory.mjs 100` for balance. See
+  `../ui/js/desktop/apps/voxel-territory/AGENTS.md` for behavior and browser coverage.
+  `node scripts/preview-voxel-territory.mjs [locale]` assembles an offline HTML
+  preview from the verified runtime in ignored `ui/reports/voxel-territory/`.
+
 <!-- pinball:start -->
 - Pinball: `npm run build:pinball` (`build-pinball-assets.mjs` then `build-pinball.mjs`),
   `npm run test:pinball` (`test-pinball.mjs` runs the `test-pinball-*.mjs` suites and the

@@ -1,0 +1,46 @@
+import { createMatch, step, snapshot, giveOrder } from './match.js';
+let game,
+    paused = true,
+    last = 0,
+    remainder = 0,
+    keys = {},
+    tap = false;
+self.onmessage = ({ data }) => {
+    if (data.kind === 'start') {
+        game = createMatch(data.options);
+        paused = true;
+        remainder = 0;
+        keys = {};
+        postMessage(snapshot(game));
+    } else if (data.kind === 'pause') {
+        paused = data.paused;
+        last = performance.now();
+        keys = {};
+        tap = false;
+    } else if (data.kind === 'role') game.role = data.role;
+    else if (data.kind === 'order') giveOrder(game, data.code, data.x, data.z);
+    else if (data.kind === 'input' && !paused) {
+        // A complete key press can land between worker callbacks.
+        if (data.action === 'shoot' && data.down) tap = true;
+        if (data.down || !['jump', 'prone', 'skill', 'reload'].includes(data.action)) keys[data.action] = data.down;
+    } else if (data.kind === 'look' && !paused) {
+        keys.lookX = (keys.lookX || 0) + data.dx;
+        keys.lookY = (keys.lookY || 0) + data.dy;
+    }
+};
+setInterval(() => {
+    if (!game || paused || game.winner !== -1) return;
+    const now = performance.now();
+    remainder += Math.min(120, now - last) * 0.12;
+    last = now;
+    if (remainder < 1) return;
+    while (remainder >= 1) {
+        const held = keys.shoot;
+        if (tap) keys.shoot = true;
+        step(game, keys);
+        keys.shoot = held;
+        tap = false;
+        remainder--;
+    }
+    postMessage(snapshot(game));
+}, 1000 / 60);

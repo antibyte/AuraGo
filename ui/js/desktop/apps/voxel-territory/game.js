@@ -1,0 +1,380 @@
+import { createView } from './scene.js';
+import { profile } from './store.js';
+import { createAudio } from './audio.js';
+import { createPanels, createHud, el } from './panels.js';
+import { wrap, clamp } from './maps.js';
+
+export async function mountGame(host, ctx) {
+    const prefix = 'voxel_territory.';
+    const tr = (k) => ctx.t(prefix + k);
+    const asset = (path) => ctx.assetURL('/3d/voxel-territory/' + path);
+    const { signal } = ctx;
+    const [kit, store] = await Promise.all([
+        fetch(asset('kit.json'), { signal }).then((r) => {
+            if (!r.ok) throw Error('Missing figure kit');
+            return r.json();
+        }),
+        profile(),
+    ]);
+    if (signal.aborted) {
+        store.close();
+        return;
+    }
+    const game = el('section', 'game'),
+        canvas = el('canvas', 'canvas'),
+        hudRoot = el('div', 'hud'),
+        layer = el('div', 'layer');
+    canvas.tabIndex = 0;
+    canvas.setAttribute('aria-label', 'Voxel Territory');
+    game.append(canvas, hudRoot, layer);
+    host.replaceChildren(game);
+    const opts = store.data.options,
+        sound = createAudio(asset, opts);
+    let view;
+    try {
+        view = createView(canvas, kit);
+    } catch (error) {
+        store.close();
+        sound.dispose();
+        throw error;
+    }
+    const hud = createHud(hudRoot, tr, opts);
+    const m = { team: 0, role: 0, index: 0, campaign: true, stage: 0, objective: {}, progress: 0 };
+    let frame = 0,
+        mode = 'menu',
+        last = null,
+        state = null,
+        worker = null,
+        active = true,
+        zoom = false,
+        menuFrame = 0;
+    let pending = [],
+        ended = false,
+        dead = false,
+        received = 0,
+        pointerWanted = false,
+        pointerBound = false,
+        attempt = 0;
+    const send = (kind, data = {}) => worker?.postMessage({ kind, ...data });
+    const on = (target, type, fn, options = {}) => target.addEventListener(type, fn, { ...options, signal });
+    const focus = () => !ctx.isActive || ctx.isActive();
+    function stopInput() {
+        zoom = false;
+        pointerWanted = false;
+        attempt++;
+        if (document.pointerLockElement === canvas) document.exitPointerLock();
+        send('pause', { paused: true });
+    }
+    function play() {
+        if (!worker || dead || ended) return;
+        panels.clear();
+        mode = 'play';
+        sound.pause(false);
+        hudRoot.hidden = false;
+        canvas.focus({ preventScroll: true });
+        send('pause', { paused: false });
+        pointerWanted = true;
+        const request = ++attempt;
+        if (!ctx.testing) {
+            try {
+                const result = canvas.requestPointerLock();
+                result?.catch(() => {
+                    if (request === attempt && pointerWanted) show('pause');
+                });
+            } catch {
+                show('pause');
+            }
+        }
+    }
+    function show(which) {
+        if (ended || (!state && which !== 'pause')) return;
+        stopInput();
+        mode = which;
+        panels.modal(which, state);
+        sound.pause(true);
+    }
+    function menu() {
+        stopInput();
+        worker?.terminate();
+        worker = null;
+        mode = 'menu';
+        ended = false;
+        pending = [];
+        state = last = null;
+        hudRoot.hidden = true;
+        panels.menu(m);
+        menuFrame = 0;
+    }
+    function settings() {
+        const previous = mode;
+        mode = 'settings';
+        panels.settings(() => (previous === 'menu' ? menu() : show('pause')));
+    }
+    function end() {
+        if (ended) return;
+        stopInput();
+        ended = true;
+        mode = 'result';
+        hudRoot.hidden = true;
+        const p = state.actors[state.player],
+            won = state.winner === state.team;
+        const stats = store.data.stats;
+        stats.rounds++;
+        stats.kills += p.kills;
+        stats.revives += p.revives;
+        stats.wins += +won;
+        stats.awards += +(won && p.points >= 100);
+        const next = m.campaign && m.index % 3 !== 2;
+        if (m.campaign)
+            store.data.campaign = next ? { index: m.index + 1, team: m.team, role: p.role, xp: state.xp } : null;
+        store.save();
+        panels.result(state, next);
+        sound.end(won, state.team);
+    }
+    function launch(saved) {
+        const valid = saved?.xp ? saved : null;
+        if (valid) Object.assign(m, { index: valid.index, team: valid.team, role: valid.role, campaign: true });
+        else if (m.campaign) m.index -= m.index % 3;
+        last = state = null;
+        ended = false;
+        pending = [];
+        hud.reset();
+        worker?.terminate();
+        const match = new Worker(ctx.assetURL('/js/vendor/voxel-territory/simulation.js'), { type: 'module' });
+        worker = match;
+        match.onmessage = (e) => {
+            if (dead || worker !== match || ended) return;
+            last = state;
+            state = e.data;
+            received = performance.now();
+            pending.push(...state.events);
+            if (state.winner !== -1) end();
+        };
+        match.onerror = () => {
+            if (worker === match) {
+                menu();
+                layer.prepend(el('p', 'error', tr('error')));
+            }
+        };
+        send('start', {
+            options: {
+                index: m.index,
+                team: m.team,
+                role: m.role,
+                seed: crypto.getRandomValues(new Uint32Array(1))[0],
+                friendly: opts.friendly,
+                difficulty: opts.difficulty,
+                xp: valid?.xp,
+            },
+        });
+        if (m.campaign) {
+            store.data.campaign = { index: m.index, team: m.team, role: m.role, xp: valid?.xp || [0, 0, 0, 0, 0] };
+            store.save();
+        }
+        sound.start(m.index);
+        play();
+    }
+    const panels = createPanels(
+        layer,
+        tr,
+        {
+            launch,
+            resume: () => launch(store.data.campaign),
+            leave() {
+                menu();
+                sound.pause(false);
+                sound.menu();
+            },
+            change(diff) {
+                Object.assign(m, diff);
+                panels.menu(m);
+                sound.menu();
+                menuFrame = 0;
+            },
+            play,
+            settings,
+            volume: sound.volume,
+            classes: () => show('classes'),
+            fullscreen: () => {
+                (document.fullscreenElement ? document.exitFullscreen() : game.requestFullscreen()).catch(() => {});
+            },
+            role(role) {
+                send('role', { role });
+                play();
+            },
+            order(code, x, z) {
+                send('order', { code, x, z });
+                play();
+            },
+        },
+        store,
+    );
+    on(document, 'pointerlockchange', () => {
+        if (document.pointerLockElement === canvas) {
+            if (!pointerWanted) document.exitPointerLock();
+            else pointerBound = true;
+        } else if (pointerBound) {
+            pointerBound = false;
+            if (mode === 'play' && pointerWanted) show('pause');
+        }
+    });
+    on(document, 'pointerlockerror', () => {
+        if (mode === 'play' && pointerWanted) show('pause');
+    });
+    function keyboard(e, down) {
+        if (!focus() || dead || ended) return;
+        if (mode === 'settings' && e.code === 'Escape' && down && !e.target?.classList?.contains('vt-bind')) {
+            e.preventDefault();
+            e.stopPropagation();
+            layer.querySelector('.vt-launch')?.click();
+            return;
+        }
+        if (!worker) return;
+        if (e.code === 'Escape' && down && mode !== 'settings') {
+            e.stopPropagation();
+            e.preventDefault();
+            if (mode === 'play') show('pause');
+            else if (mode !== 'pause') show('pause');
+            return;
+        }
+        const action = Object.keys(opts.keys).find((k) => opts.keys[k] === e.code);
+        if (!action) return;
+        if (mode !== 'play') {
+            if (down && !e.repeat && mode === action) {
+                e.preventDefault();
+                play();
+            }
+            return;
+        }
+        e.stopPropagation();
+        e.preventDefault();
+        if (e.repeat) return;
+        if (['map', 'scores', 'radio', 'classes'].includes(action)) {
+            if (down) show(action);
+        } else send('input', { action, down });
+    }
+    on(window, 'keydown', (e) => keyboard(e, true), { capture: true });
+    on(window, 'keyup', (e) => keyboard(e, false), { capture: true });
+    on(canvas, 'contextmenu', (e) => e.preventDefault());
+    on(
+        game,
+        'pointerdown',
+        () => {
+            if (mode === 'menu') sound.menu();
+        },
+        { once: true },
+    );
+    on(canvas, 'mousedown', (e) => {
+        if (mode !== 'play') return;
+        if (e.button === 0) send('input', { action: 'shoot', down: true });
+        if (e.button === 2) {
+            zoom = true;
+            send('input', { action: 'zoom', down: true });
+        }
+    });
+    on(window, 'mouseup', (e) => {
+        if (mode !== 'play') return;
+        if (e.button === 0) send('input', { action: 'shoot', down: false });
+        if (e.button === 2) {
+            zoom = false;
+            send('input', { action: 'zoom', down: false });
+        }
+    });
+    on(document, 'mousemove', (e) => {
+        if (mode !== 'play' || (document.pointerLockElement !== canvas && !ctx.testing)) return;
+        const factor = 0.0022 * opts.sensitivity * (zoom ? 0.62 : 1);
+        send('look', { dx: e.movementX * factor, dy: -e.movementY * factor });
+    });
+    function suspend() {
+        if (mode === 'play') show('pause');
+        sound.pause(true);
+    }
+    on(window, 'blur', suspend);
+    on(document, 'visibilitychange', () => {
+        if (document.hidden) suspend();
+    });
+    on(canvas, 'webglcontextlost', (event) => {
+        if (dead) return;
+        event.preventDefault();
+        suspend();
+        layer.prepend(el('p', 'error', tr('error')));
+    });
+    let frames = 0;
+    function update(now) {
+        if (dead) return;
+        const visible = !document.hidden && focus();
+        if (!visible && active) suspend();
+        if (visible && !active && mode === 'menu') sound.pause(false);
+        active = visible;
+        if (visible && mode === 'menu' && now - menuFrame > 1000 / (opts.reduced ? 3 : 25)) {
+            menuFrame = now;
+            view.draw(m, opts, now / 1000, [], true);
+        }
+        if (visible && mode === 'play' && state) {
+            const events = pending;
+            pending = [];
+            const s = interpolate(last, state, now - received);
+            view.draw(s, opts, now / 1000, events, false, zoom);
+            frames++;
+            sound.consume(events, s, view.world(), hud.caption);
+            if (events.some((e) => e.type === 'shot' && e.id === s.player && e.hit)) hud.hit(s.time);
+            hud.update(s, view);
+        }
+        frame = requestAnimationFrame(update);
+    }
+    function dispose() {
+        if (dead) return;
+        dead = true;
+        stopInput();
+        cancelAnimationFrame(frame);
+        worker?.terminate();
+        worker = null;
+        sound.dispose();
+        store.close();
+        view.dispose();
+        game.remove();
+    }
+    menu();
+    frame = requestAnimationFrame(update);
+    return {
+        dispose,
+        inspect: () => ({
+            mode,
+            index: m.index,
+            team: m.team,
+            role: m.role,
+            worker: !!worker,
+            locked: pointerBound,
+            frames,
+            ...(state
+                ? {
+                      tick: state.tick,
+                      actors: state.actors.length,
+                      stage: state.stage,
+                      player: state.actors[state.player],
+                      order: state.order,
+                  }
+                : {}),
+        }),
+    };
+}
+// Interpolate remote motion only. The local view consumes the latest input pose.
+function interpolate(prev, s, elapsed) {
+    if (!prev || prev.stage !== s.stage || prev.tick === s.tick) return s;
+    const t = clamp((elapsed * 0.12) / (s.tick - prev.tick), 0, 1);
+    return {
+        ...s,
+        actors: s.actors.map((a, i) => {
+            const b = prev.actors[i];
+            if (i === s.player || b.life !== a.life || !a.hp) return a;
+            return {
+                ...a,
+                x: b.x + (a.x - b.x) * t,
+                y: b.y + (a.y - b.y) * t,
+                z: b.z + (a.z - b.z) * t,
+                yaw: b.yaw + wrap(a.yaw - b.yaw) * t,
+                pace: b.pace + (a.pace - b.pace) * t,
+            };
+        }),
+    };
+}

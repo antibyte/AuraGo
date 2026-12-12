@@ -1,0 +1,154 @@
+{
+  "version": 1,
+  "license": "CC0-1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "encoding": {
+    "container": "Ogg",
+    "codec": "Vorbis",
+    "quality": 5,
+    "sampleRate": 48000,
+    "channels": 1,
+    "ffmpeg": "8.1.1"
+  },
+  "sources": [
+    {
+      "id": "free-firearm-library",
+      "title": "The Free Firearm Sound Library",
+      "authors": ["Ben Jaszczak", "Brian Nelson", "Kevin Heras", "Matthew Nanney"],
+      "page": "https://opengameart.org/content/the-free-firearm-sound-library",
+      "download": "https://opengameart.org/sites/default/files/Prepared%20SFX%20Library.7z",
+      "file": "Prepared SFX Library.7z",
+      "bytes": 193954738,
+      "sha256": "cc1ab5a99a0a365105c7c5dd783f4b0b1fe90938114d3ceec53856bfe005f7d6",
+      "license": "CC0-1.0",
+      "note": "Only short generic game-shot excerpts are selected; no source model labels are reproduced in the shipped pack."
+    },
+    {
+      "id": "fantozzi-footsteps",
+      "title": "Fantozzi's Footsteps (Grass/Sand & Stone)",
+      "authors": ["Fantozzi", "qubodup"],
+      "page": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+      "download": "https://opengameart.org/sites/default/files/Fantozzi-footsteps.7z",
+      "file": "Fantozzi-footsteps.7z",
+      "bytes": 476363,
+      "sha256": "415d360e0911c1c1c5355ee94023b772e6f4044f59b9b580610e7dbffd1840fd",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "different-steps",
+      "title": "Different Steps on Wood, Stone, Leaves, Gravel and Mud",
+      "authors": ["TinyWorlds"],
+      "page": "https://opengameart.org/node/5701",
+      "file": "DifferentSteps.zip",
+      "bytes": 77711,
+      "sha256": "987d072b7deaa65177e005ddd8185f2351be7c9a76cd7575dea560549c39b33b",
+      "license": "CC0-1.0",
+      "note": "The page says the recordings came from pdsounds.org and were edited for Minetest."
+    },
+    {
+      "id": "dry-snow-steps",
+      "title": "4 Dry Snow Steps",
+      "authors": ["qubodup"],
+      "page": "https://opengameart.org/content/4-dry-snow-steps",
+      "file": "qubodup-snow_steps_dry_0.7z",
+      "bytes": 322739,
+      "sha256": "44b2ead054a341bfa80842fdee85d2fc8a2da1ee202daf4ef114ca7a944fd329",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "hits-punches",
+      "title": "37 Hits/Punches",
+      "authors": ["Independent.nu", "qubodup"],
+      "page": "https://opengameart.org/content/37-hitspunches",
+      "download": "https://opengameart.org/sites/default/files/independent_nu_ljudbank-hits_and_punches.7z",
+      "file": "independent_nu_ljudbank-hits_and_punches.7z",
+      "bytes": 1684480,
+      "sha256": "641c65d2e1a00002171c23e2c6fa14e925ae4c12db09d3f79d130a4538916032",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "button-clicks",
+      "title": "16 Button Clicks",
+      "authors": ["Independent.nu", "qubodup"],
+      "page": "https://opengameart.org/content/16-button-clicks",
+      "file": "independent_nu_ljudbank-buttons_and_clicks.7z",
+      "bytes": 371866,
+      "sha256": "474cf3cd3d6433ac135756aac2ee44229dacb55124132e121ea5aef00eff822a",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "wood-metal-sfx",
+      "title": "100 CC0 Metal and Wood SFX",
+      "authors": ["rubberduck"],
+      "page": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+      "download": "https://opengameart.org/sites/default/files/100-CC0-wood-metal-SFX.zip",
+      "file": "100-CC0-wood-metal-SFX.zip",
+      "bytes": 1990361,
+      "sha256": "be6eba63b03409ac0c77787a956b1503a7c186403d04aef9725c52644a4b7878",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "water-splashes",
+      "title": "6 Short Water Splashes",
+      "authors": ["ezwa", "qubodup"],
+      "page": "https://opengameart.org/content/6-short-water-splashes",
+      "download": "https://opengameart.org/sites/default/files/ezwa-water_splash.7z",
+      "file": "ezwa-water_splash.7z",
+      "bytes": 426627,
+      "sha256": "6187fa510cb7b5e8c3ac7c79f294ddc0e44d07472758bf6ecf2628a372ae9a26",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "ambient-wind",
+      "title": "Wind in the Trees",
+      "authors": ["Joseph SARDIN"],
+      "page": "https://bigsoundbank.com/forest-wind-in-the-trees-s0904.html",
+      "file": "wind.ogg",
+      "bytes": 6512039,
+      "sha256": "b223d4f79901b15349c8d912c48bbbe1b3a4f9e21ed4b21a857c6af0090fd977",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "ambient-sea",
+      "title": "Beach: Small Waves",
+      "authors": ["DenisChardonnet"],
+      "page": "https://bigsoundbank.com/beach-small-waves-s0265.html",
+      "download": "https://bigsoundbank.com/UPLOAD/ogg/0265.ogg",
+      "file": "0265.ogg",
+      "bytes": 1772423,
+      "sha256": "1987766061eb8988fa2345d3788e664a741fbc3702fe529cafb7f680bcf6eddf",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "ambient-rain",
+      "title": "Rain Under an Umbrella",
+      "authors": ["Pierre SIBANARCO"],
+      "page": "https://bigsoundbank.com/rain-under-an-umbrella-s2679.html",
+      "file": "rain.ogg",
+      "bytes": 622417,
+      "sha256": "a334eef4f7a333b74d3d3873195fa8d2f4c5dca8e62385a9a0b80315a085dc3b",
+      "license": "CC0-1.0"
+    }
+  ],
+  "sounds": [
+    { "id": "shot1", "source": "free-firearm-library", "input": "source/shot1.wav", "inputSha256": "137630298417203c83f885402f1b5d10913c1b96ca0ad31fde50d30314bf3223", "start": 2.211, "end": 3.775, "targetPeakDbfs": -2, "description": "short, tight game shot" },
+    { "id": "shot2", "source": "free-firearm-library", "input": "source/shot2.wav", "inputSha256": "3ca70be2422b3ff36710952acb626f1dfef1c923e236c28474f8a77b7d229139", "start": 5.966, "end": 6.81, "targetPeakDbfs": -2, "description": "sharp game shot with a compact tail" },
+    { "id": "shot3", "source": "free-firearm-library", "input": "source/shot3.wav", "inputSha256": "35f86261f2c506260f7e93b6e7a531eaebe95770ae484ef29600c3ac7bec6e5d", "start": 4.908, "end": 5.54, "targetPeakDbfs": -2, "description": "lower-bodied game shot" },
+    { "id": "hit", "source": "hits-punches", "input": "source/hit.flac", "inputSha256": "0bd9a7c6230a1b23f581d638ea24ed5ec95dc83c05846aea8f8a0d81b50f4b06", "targetPeakDbfs": -3, "description": "generic impact" },
+    { "id": "stone1", "source": "fantozzi-footsteps", "input": "source/stone1.ogg", "inputSha256": "2d85768f04a85b6068f3548b33d6e0b0424c5e62b0941042d593affd3a9555d4", "targetPeakDbfs": -5, "description": "stone footstep variation one" },
+    { "id": "stone2", "source": "fantozzi-footsteps", "input": "source/stone2.ogg", "inputSha256": "d6949efd0255d50efe4853cc077b18e3ee96b155707ccf4199fd530aaac82d58", "targetPeakDbfs": -5, "description": "stone footstep variation two" },
+    { "id": "sand1", "source": "fantozzi-footsteps", "input": "source/sand1.ogg", "inputSha256": "439ffe4d6fdf38194caf87e103897354756d69607bd4e48cef923e1ade68ee70", "targetPeakDbfs": -5, "description": "sand footstep variation one" },
+    { "id": "sand2", "source": "fantozzi-footsteps", "input": "source/sand2.ogg", "inputSha256": "fe6ec00cbe8790be0f37540cb8db8d245ca062337b121003685b6a96700cd0ae", "targetPeakDbfs": -5, "description": "sand footstep variation two" },
+    { "id": "wood1", "source": "different-steps", "input": "source/wood1.ogg", "inputSha256": "588bb121bd3db005b4c2a5b55c1cf39b8ec620f820c2123ac1f62748d132dac2", "targetPeakDbfs": -5, "description": "wood footstep variation one" },
+    { "id": "wood2", "source": "different-steps", "input": "source/wood2.ogg", "inputSha256": "9b677c284389163f132b94e1323ea713a4c7ac9d5fba849cf7cbf8b53a1627e2", "targetPeakDbfs": -5, "description": "wood footstep variation two" },
+    { "id": "snow1", "source": "dry-snow-steps", "input": "source/snow1.flac", "inputSha256": "411173d7a0a4a6a3ac357a4fefb54566cfbefc19e1e15e00b6d0d975dcc20f7e", "targetPeakDbfs": -5, "description": "dry snow footstep variation one" },
+    { "id": "snow2", "source": "dry-snow-steps", "input": "source/snow2.flac", "inputSha256": "2a012570082182fdf2b6564df948a5055a449fe0a9a5ab6ecc034cbebc6d4421", "targetPeakDbfs": -5, "description": "dry snow footstep variation two" },
+    { "id": "metal", "source": "wood-metal-sfx", "input": "source/metal.ogg", "inputSha256": "9074c0828727bd00834cabcaaf5b8cbff2cfad7b45676b95d86c0919e444f8b1", "targetPeakDbfs": -4, "description": "short metal clang" },
+    { "id": "crack", "source": "wood-metal-sfx", "input": "source/crack.ogg", "inputSha256": "83a0e17e536a17897d5915e88c9e70d0be06d0a43bb3a38f44314ada46b06a3e", "targetPeakDbfs": -4, "description": "dry wood crack" },
+    { "id": "click", "source": "button-clicks", "input": "source/click.flac", "inputSha256": "b44c05bdb39bb06ff9beefb56888a76e34aa195afbbc28df5afad89f7f46f6eb", "targetPeakDbfs": -9, "description": "short dry click" },
+    { "id": "splash", "source": "water-splashes", "input": "source/splash.flac", "inputSha256": "73c04d73e3068b1ee9369941bad69370d0713df75725e0f6ab23334c4f319f95", "targetPeakDbfs": -4, "description": "short water splash" },
+    { "id": "wind", "source": "ambient-wind", "input": "source/wind.ogg", "inputSha256": "b223d4f79901b15349c8d912c48bbbe1b3a4f9e21ed4b21a857c6af0090fd977", "start": 33, "end": 45, "crossfade": 1.5, "targetPeakDbfs": -10, "loop": true, "description": "seamless tree-wind loop" },
+    { "id": "sea", "source": "ambient-sea", "input": "source/sea.ogg", "inputSha256": "1987766061eb8988fa2345d3788e664a741fbc3702fe529cafb7f680bcf6eddf", "start": 36, "end": 48, "crossfade": 1.5, "targetPeakDbfs": -11.5, "loop": true, "description": "seamless small-waves loop" },
+    { "id": "rain", "source": "ambient-rain", "input": "source/rain.ogg", "inputSha256": "a334eef4f7a333b74d3d3873195fa8d2f4c5dca8e62385a9a0b80315a085dc3b", "start": 3, "end": 15, "crossfade": 1.5, "targetPeakDbfs": -5.8, "loop": true, "description": "seamless rain loop" }
+  ]
+}

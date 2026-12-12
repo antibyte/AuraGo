@@ -1,0 +1,203 @@
+import * as T from 'three';
+import { clamp } from './maps.js';
+
+function partGeometry(data, palette) {
+    const positions = [],
+        colors = [],
+        indices = [];
+    for (let i = 0; i < data.length; i += 8) {
+        const axis = data[i],
+            sign = data[i + 1],
+            plane = data[i + 2],
+            x = data[i + 3],
+            y = data[i + 4],
+            w = data[i + 5],
+            h = data[i + 6];
+        const c = palette[data[i + 7]];
+        const first = positions.length / 3,
+            brightness = (axis === 1 && sign === -1 ? 0.67 : 1) * (0.965 + 0.07 * Math.sin(i * 12));
+        for (const [u, v] of [
+            [0, 0],
+            [w, 0],
+            [w, h],
+            [0, h],
+        ]) {
+            const p = [];
+            p[axis] = plane;
+            p[(axis + 1) % 3] = x + u;
+            p[(axis + 2) % 3] = y + v;
+            positions.push(p[0] / 100, p[1] / 100, p[2] / 100);
+            colors.push(c.r * brightness, c.g * brightness, c.b * brightness);
+        }
+        for (const n of sign === 1 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]) indices.push(first + n);
+    }
+    const geo = new T.BufferGeometry();
+    geo.setIndex(indices);
+    geo.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
+    geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
+    geo.computeVertexNormals();
+    return geo;
+}
+// Resolve the elbow in torso space. Keep the glove on its moving grip
+// throughout the walking, leaning, aiming and reload poses.
+const downAxis = new T.Vector3(0, -1, 0),
+    link = new T.Vector3(),
+    elbow = new T.Vector3(),
+    wrist = new T.Vector3(),
+    bendDir = new T.Vector3();
+const parentInverse = new T.Quaternion();
+function poseArm(upper, arm, sign, prop) {
+    wrist
+        .set(sign * 0.022, -0.042, sign < 0 ? -0.275 : -0.055)
+        .applyQuaternion(prop.quaternion)
+        .add(prop.position);
+    link.subVectors(wrist, upper.position);
+    const d = clamp(link.length(), 0.04, 0.579);
+    link.normalize();
+    bendDir
+        .set(sign * 0.8, -1, 0.3)
+        .addScaledVector(link, -bendDir.dot(link))
+        .normalize();
+    const along = (0.28 ** 2 - 0.3 ** 2 + d * d) / (2 * d);
+    elbow
+        .copy(link)
+        .multiplyScalar(along)
+        .addScaledVector(bendDir, Math.sqrt(Math.max(0, 0.28 ** 2 - along ** 2)));
+    upper.quaternion.setFromUnitVectors(downAxis, bendDir.copy(elbow).normalize());
+    parentInverse.copy(upper.quaternion).invert();
+    link.multiplyScalar(d).sub(elbow).applyQuaternion(parentInverse).normalize();
+    arm.quaternion.setFromUnitVectors(downAxis, link);
+}
+export function armory(kit) {
+    const cache = new Map(),
+        material = new T.MeshLambertMaterial({ vertexColors: true });
+    const group = (parent, x = 0, y = 0, z = 0) => {
+        const node = new T.Group();
+        node.position.set(x, y, z);
+        parent.add(node);
+        return node;
+    };
+    function soldier(team, role, variation, first = false) {
+        const root = new T.Group(),
+            body = group(root, 0, 0.9, 0);
+        const palette = [
+            team ? 0x667984 : 0xaa9965,
+            team ? 0x354249 : 0x5e6449,
+            0x353931,
+            0x815938,
+            0xd3a34b,
+            0x503329,
+            [0xd09b77, 0x935e46, 0xe0b28a][variation],
+            [0x453123, 0x372520, 0x805034][variation],
+            0x171d1e,
+            team ? 0x43535c : 0x636e46,
+            team ? 0x859e9f : 0xc2aa74,
+            0x898061,
+            0xf5ebca,
+            [0xe3ab4f, 0xb9342a, 0xe4873d, 0x8dd3be, 0xaab282][role],
+            0x384043,
+            0x91512f,
+        ].map((v) => new T.Color(v));
+        const add = (parent, name, x = 0, y = 0, z = 0) => {
+            const key = [name, team, role, variation].join('/');
+            let geo = cache.get(key);
+            if (!geo) {
+                geo = partGeometry(kit.parts[name], palette);
+                cache.set(key, geo);
+            }
+            const node = new T.Mesh(geo, material);
+            node.castShadow = !first;
+            node.receiveShadow = true;
+            node.position.set(x, y, z);
+            parent.add(node);
+            return node;
+        };
+        const limbs = [];
+        let head, prop;
+        if (!first) {
+            add(body, 'torso');
+            add(body, 'pack' + role);
+            head = group(body, 0, 0.52, -0.035);
+            add(head, 'face' + variation);
+            add(head, 'helmet' + team);
+            for (const sign of [-1, 1]) {
+                const thigh = add(root, 'thigh', sign * 0.108, 0.89, 0);
+                const leg = add(thigh, 'leg', 0, -0.4, 0);
+                const boot = add(leg, 'boot', 0, -0.43, 0);
+                const upper = add(body, 'upper', sign * 0.23, 0.47, 0);
+                const arm = add(upper, 'arm', 0, -0.28, 0);
+                add(arm, 'hand', 0, -0.26, 0);
+                limbs.push({ thigh, leg, boot, upper, arm, sign });
+            }
+            prop = add(body, 'prop' + role, 0.074, 0.36, -0.21);
+        } else {
+            body.position.set(0, 0, 0);
+            prop = add(body, 'prop' + role);
+            for (const sign of [-1, 1]) {
+                const cuff = add(body, 'arm', sign * 0.065, -0.09, sign < 0 ? -0.18 : -0.02);
+                cuff.rotation.x = -1.05;
+                cuff.rotation.z = sign * 0.25;
+                const hand = add(body, 'hand', sign * 0.042, -0.028, sign < 0 ? -0.26 : -0.06);
+                hand.rotation.x = 1.08;
+            }
+        }
+        const update = (a, time, aim, ground) => {
+            const phase = a.pace * 2.35,
+                weight = clamp(a.speed / 4, 0, 1),
+                cycle = Math.sin(phase) * weight;
+            const kick = Math.max(0, 1 - (time - a.shot) * 7),
+                loading = Math.sin((a.reload / 1.45) * Math.PI);
+            if (first) {
+                const walk = aim ? 0 : weight;
+                body.position.set(
+                    (aim ? 0.005 : 0.195) + Math.sin(phase) * walk * 0.014,
+                    (aim ? -0.085 : -0.194) - Math.abs(cycle) * 0.017 - loading * 0.145 - (a.using ? 0.09 : 0),
+                    -0.39 + kick * 0.05 + loading * 0.04,
+                );
+                body.rotation.set(kick * 0.07 - loading * 0.29, aim ? 0 : 0.05, -loading * 0.55 - cycle * 0.018);
+                return;
+            }
+            root.position.set(a.x, a.y, a.z);
+            root.rotation.order = 'YXZ';
+            root.rotation.y = -a.yaw - Math.PI / 2;
+            const down = a.hp === 0,
+                flat = down || a.height < 1,
+                duck = !flat && a.height < 1.6;
+            root.rotation.x = flat ? -Math.PI / 2 : 0;
+            if (flat) root.position.y += 0.24;
+            const bend = duck ? 0.42 : 0;
+            body.position.y = 0.9 - bend + Math.abs(cycle) * 0.037;
+            body.rotation.set(-0.05 - weight * 0.085 - (a.using ? 0.19 : 0), cycle * 0.055, 0);
+            head.rotation.x = a.pitch + 0.04;
+            head.rotation.y = -cycle * 0.055;
+            prop.rotation.set(clamp(a.pitch, -0.68, 0.64) + kick * 0.09 - loading * 0.2, 0.27, loading * 0.5, 'YXZ');
+            prop.position.set(0.074, 0.36 - loading * 0.085, -0.21 + kick * 0.055);
+            prop.visible = !a.using && !down;
+            for (const { thigh, leg, boot, upper, arm, sign } of limbs) {
+                const stride = cycle * sign;
+                thigh.position.y = body.position.y - 0.015;
+                thigh.rotation.x = flat ? 0.03 : stride * 0.53 + 0.21 * weight + bend * 2.5;
+                leg.rotation.x = flat ? -0.08 : -bend * 4.4 - (0.23 + Math.max(0, -stride) * 0.52) * weight;
+                if (!flat && ground) {
+                    const f = ground(a.x + sign * Math.sin(a.yaw) * 0.11, a.z - sign * Math.cos(a.yaw) * 0.11, a.y);
+                    if (f > a.y && f < a.y + 0.35) leg.rotation.x -= Math.sqrt(f - a.y);
+                }
+                boot.rotation.x = -thigh.rotation.x - leg.rotation.x;
+                if (prop.visible) poseArm(upper, arm, sign, prop);
+                else {
+                    upper.rotation.set(down ? 0.18 : 0.48 + sign * Math.sin(time * 6) * 0.24, 0, -sign * 0.24);
+                    arm.rotation.set(down ? 0.23 : 0.96, 0, sign * 0.31);
+                }
+            }
+        };
+        return { root, update, team, role };
+    }
+    return {
+        soldier,
+        dispose: () => {
+            cache.forEach((g) => g.dispose());
+            cache.clear();
+            material.dispose();
+        },
+    };
+}

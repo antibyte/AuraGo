@@ -1,0 +1,2671 @@
+{
+  "schema_version": 1,
+  "score": "composition.json",
+  "vsco_2_ce": {
+    "repository": "https://github.com/sgossner/VSCO-2-CE",
+    "release": "1.1.0",
+    "commit": "28092772094b2d9f1148d84cea97f4545b8c687d",
+    "recordings": "Sam Gossner and Simon Dalzell",
+    "sample_cutting": "Elan Hickler / Soundemote",
+    "license": "CC0-1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "license_file": "sources/vsco/LICENSE",
+    "maps": [
+      {
+        "path": "sources/vsco/sfz/CelloEnsSusVib.sfz",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/28092772094b2d9f1148d84cea97f4545b8c687d/CelloEnsSusVib.sfz",
+        "title": "VSCO 2 CE SFZ map CelloEnsSusVib.sfz",
+        "license": "CC0-1.0",
+        "bytes": 2933,
+        "sha256": "276352639dda425dd12a4fdb3acdf545867fdb0ff4f89876319f4ec3cf12a19f"
+      },
+      {
+        "path": "sources/vsco/sfz/FHornSus.sfz",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/28092772094b2d9f1148d84cea97f4545b8c687d/FHornSus.sfz",
+        "title": "VSCO 2 CE SFZ map FHornSus.sfz",
+        "license": "CC0-1.0",
+        "bytes": 3250,
+        "sha256": "52a8ccef8baaf0dbea4b3e528b8096c89ffb5c8aafba2b69c4c38af1d64587a5"
+      },
+      {
+        "path": "sources/vsco/sfz/Harp.sfz",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/28092772094b2d9f1148d84cea97f4545b8c687d/Harp.sfz",
+        "title": "VSCO 2 CE SFZ map Harp.sfz",
+        "license": "CC0-1.0",
+        "bytes": 2475,
+        "sha256": "25b553eb756a94f833b1cc1239fe3e6dced3ebc83335bac95d05c951589f7da9"
+      },
+      {
+        "path": "sources/vsco/sfz/SViolinVib.sfz",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/28092772094b2d9f1148d84cea97f4545b8c687d/SViolinVib.sfz",
+        "title": "VSCO 2 CE SFZ map SViolinVib.sfz",
+        "license": "CC0-1.0",
+        "bytes": 3366,
+        "sha256": "a2ca3611463547ac9371aa9d13a693af9cd10804f9232d2c602d65937387a992"
+      },
+      {
+        "path": "sources/vsco/sfz/Timpani.sfz",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/28092772094b2d9f1148d84cea97f4545b8c687d/Timpani.sfz",
+        "title": "VSCO 2 CE SFZ map Timpani.sfz",
+        "license": "CC0-1.0",
+        "bytes": 3415,
+        "sha256": "8debc0fa6da4344abb48b625cbaaa85ffcf3a7d0a946fe57ddbb16a49aab9fa5"
+      },
+      {
+        "path": "sources/vsco/sfz/ViolaEnsSusVib.sfz",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/28092772094b2d9f1148d84cea97f4545b8c687d/ViolaEnsSusVib.sfz",
+        "title": "VSCO 2 CE SFZ map ViolaEnsSusVib.sfz",
+        "license": "CC0-1.0",
+        "bytes": 3063,
+        "sha256": "d62dc6b6bfa83d4ebe49a44f6f1337d0621a32d7f10c699e26fc98720a640871"
+      }
+    ],
+    "samples": [
+      {
+        "source_path": "Brass/F Horn/sus/MOHorn_sus_A2_v1_1.wav",
+        "map": "FHornSus.sfz",
+        "regions": [
+          {
+            "lokey": 55,
+            "hikey": 58,
+            "pitch_keycenter": 57,
+            "lovel": 0,
+            "hivel": 41,
+            "volume": 18.0
+          }
+        ],
+        "uses": [
+          {
+            "title": "defeat",
+            "instrument": "horn",
+            "midi_note": 57,
+            "velocity": 39
+          }
+        ],
+        "file": "sources/vsco/samples/Brass/F Horn/sus/MOHorn_sus_A2_v1_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/28092772094b2d9f1148d84cea97f4545b8c687d/Brass/F%20Horn/sus/MOHorn_sus_A2_v1_1.wav",
+        "title": "VSCO 2 CE sample Brass/F Horn/sus/MOHorn_sus_A2_v1_1.wav",
+        "license": "CC0-1.0",
+        "bytes": 2672192,
+        "sha256": "897ffa7cfdf4e0413e4c80e7fa935f28e0a0971691e112f1516c6102da61809f"
+      },
+      {
+        "source_path": "Brass/F Horn/sus/MOHorn_sus_C3_v2_1.wav",
+        "map": "FHornSus.sfz",
+        "regions": [
+          {
+            "lokey": 59,
+            "hikey": 66,
+            "pitch_keycenter": 60,
+            "lovel": 31,
+            "hivel": 62,
+            "volume": 14.0
+          }
+        ],
+        "uses": [
+          {
+            "title": "theme",
+            "instrument": "horn",
+            "midi_note": 62,
+            "velocity": 38
+          },
+          {
+            "title": "theme",
+            "instrument": "horn",
+            "midi_note": 65,
+            "velocity": 43
+          },
+          {
+            "title": "theme",
+            "instrument": "horn",
+            "midi_note": 62,
+            "velocity": 47
+          },
+          {
+            "title": "theme",
+            "instrument": "horn",
+            "midi_note": 62,
+            "velocity": 44
+          }
+        ],
+        "file": "sources/vsco/samples/Brass/F Horn/sus/MOHorn_sus_C3_v2_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/28092772094b2d9f1148d84cea97f4545b8c687d/Brass/F%20Horn/sus/MOHorn_sus_C3_v2_1.wav",
+        "title": "VSCO 2 CE sample Brass/F Horn/sus/MOHorn_sus_C3_v2_1.wav",
+        "license": "CC0-1.0",
+        "bytes": 2240888,
+        "sha256": "c0c0b157dcde094c4417b7c165d645897cde9ea6d74247bbab0c0e75355e78c3"
+      },
+      {
+        "source_path": "Brass/F Horn/sus/MOHorn_sus_D4_v1_1.wav",
+        "map": "FHornSus.sfz",
+        "regions": [
+          {
+            "lokey": 67,
+            "hikey": 75,
+            "pitch_keycenter": 74,
+            "lovel": 0,
+            "hivel": 127,
+            "volume": 11.0
+          }
+        ],
+        "uses": [
+          {
+            "title": "theme",
+            "instrument": "horn",
+            "midi_note": 67,
+            "velocity": 47
+          },
+          {
+            "title": "theme",
+            "instrument": "horn",
+            "midi_note": 67,
+            "velocity": 49
+          },
+          {
+            "title": "theme",
+            "instrument": "horn",
+            "midi_note": 70,
+            "velocity": 53
+          },
+          {
+            "title": "theme",
+            "instrument": "horn",
+            "midi_note": 69,
+            "velocity": 57
+          },
+          {
+            "title": "theme",
+            "instrument": "horn",
+            "midi_note": 67,
+            "velocity": 53
+          },
+          {
+            "title": "win",
+            "instrument": "horn",
+            "midi_note": 69,
+            "velocity": 55
+          }
+        ],
+        "file": "sources/vsco/samples/Brass/F Horn/sus/MOHorn_sus_D4_v1_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/28092772094b2d9f1148d84cea97f4545b8c687d/Brass/F%20Horn/sus/MOHorn_sus_D4_v1_1.wav",
+        "title": "VSCO 2 CE sample Brass/F Horn/sus/MOHorn_sus_D4_v1_1.wav",
+        "license": "CC0-1.0",
+        "bytes": 1445100,
+        "sha256": "2866520e737f3826ee9f53693f148109a9cc2d2e54235db0b92f78b2c100b8f7"
+      },
+      {
+        "source_path": "Percussion/Timpani/Timpani1_Hit_v1_rr1_Sum.wav",
+        "map": "Timpani.sfz",
+        "regions": [
+          {
+            "lokey": 36,
+            "hikey": 43,
+            "pitch_keycenter": 42,
+            "lovel": 0,
+            "hivel": 80,
+            "volume": 27.0
+          }
+        ],
+        "uses": [
+          {
+            "title": "win",
+            "instrument": "timpani",
+            "midi_note": 38,
+            "velocity": 54
+          },
+          {
+            "title": "defeat",
+            "instrument": "timpani",
+            "midi_note": 38,
+            "velocity": 41
+          }
+        ],
+        "file": "sources/vsco/samples/Percussion/Timpani/Timpani1_Hit_v1_rr1_Sum.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/28092772094b2d9f1148d84cea97f4545b8c687d/Percussion/Timpani/Timpani1_Hit_v1_rr1_Sum.wav",
+        "title": "VSCO 2 CE sample Percussion/Timpani/Timpani1_Hit_v1_rr1_Sum.wav",
+        "license": "CC0-1.0",
+        "bytes": 559976,
+        "sha256": "a43d60795e9eab808866c22b6b6b42a64d3a13f6754838f0100a0a1e9a3029cd"
+      },
+      {
+        "source_path": "Strings/Cello Section/susvib/susvib_A2_v1_1.wav",
+        "map": "CelloEnsSusVib.sfz",
+        "regions": [
+          {
+            "lokey": 55,
+            "hikey": 58,
+            "pitch_keycenter": 57,
+            "lovel": 0,
+            "hivel": 62,
+            "volume": 16.0
+          }
+        ],
+        "uses": [
+          {
+            "title": "theme",
+            "instrument": "cello",
+            "midi_note": 55,
+            "velocity": 46
+          }
+        ],
+        "file": "sources/vsco/samples/Strings/Cello Section/susvib/susvib_A2_v1_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/28092772094b2d9f1148d84cea97f4545b8c687d/Strings/Cello%20Section/susvib/susvib_A2_v1_1.wav",
+        "title": "VSCO 2 CE sample Strings/Cello Section/susvib/susvib_A2_v1_1.wav",
+        "license": "CC0-1.0",
+        "bytes": 2336738,
+        "sha256": "c97a003184fdcb153d6b6c0bae8d82a90592a1b04b06bd7caaeda8b9776d5284"
+      },
+      {
+        "source_path": "Strings/Cello Section/susvib/susvib_B1_v1_1.wav",
+        "map": "CelloEnsSusVib.sfz",
+        "regions": [
+          {
+            "lokey": 45,
+            "hikey": 48,
+            "pitch_keycenter": 47,
+            "lovel": 0,
+            "hivel": 62,
+            "volume": 16.0
+          }
+        ],
+        "uses": [
+          {
+            "title": "theme",
+            "instrument": "cello",
+            "midi_note": 45,
+            "velocity": 40
+          },
+          {
+            "title": "theme",
+            "instrument": "cello",
+            "midi_note": 46,
+            "velocity": 40
+          },
+          {
+            "title": "theme",
+            "instrument": "cello",
+            "midi_note": 45,
+            "velocity": 46
+          },
+          {
+            "title": "theme",
+            "instrument": "cello",
+            "midi_note": 48,
+            "velocity": 46
+          },
+          {
+            "title": "theme",
+            "instrument": "cello",
+            "midi_note": 46,
+            "velocity": 53
+          },
+          {
+            "title": "theme",
+            "instrument": "cello",
+            "midi_note": 45,
+            "velocity": 53
+          },
+          {
+            "title": "theme",
+            "instrument": "cello",
+            "midi_note": 45,
+            "velocity": 42
+          },
+          {
+            "title": "theme",
+            "instrument": "cello",
+            "midi_note": 45,
+            "velocity": 42
+          },
+          {
+            "title": "win",
+            "instrument": "cello",
+            "midi_note": 45,
+            "velocity": 55
+          },
+          {
+            "title": "defeat",
+            "instrument": "cello",
+            "midi_note": 45,
+            "velocity": 47
+          },
+          {
+            "title": "defeat",
+            "instrument": "cello",
+            "midi_note": 45,
+            "velocity": 49
+          }
+        ],
+        "file": "sources/vsco/samples/Strings/Cello Section/susvib/susvib_B1_v1_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/28092772094b2d9f1148d84cea97f4545b8c687d/Strings/Cello%20Section/susvib/susvib_B1_v1_1.wav",
+        "title": "VSCO 2 CE sample Strings/Cello Section/susvib/susvib_B1_v1_1.wav",
+        "license": "CC0-1.0",
+        "bytes": 2372492,
+        "sha256": "4f95c087c4b8d87ee591e9d39c3c9caf085c6f1b9125eac3ca9e4e637da628ee"
+      },
+      {
+        "source_path": "Strings/Cello Section/susvib/susvib_B1_v3_1.wav",
+        "map": "CelloEnsSusVib.sfz",
+        "regions": [
+          {
+            "lokey": 45,
+            "hikey": 48,
+            "pitch_keycenter": 47,
+            "lovel": 63,
+            "hivel": 127,
+            "volume": 4.0
+          }
+        ],
+        "uses": [
+          {
+            "title": "theme",
+            "instrument": "cello",
+            "midi_note": 45,
+            "velocity": 66
+          }
+        ],
+        "file": "sources/vsco/samples/Strings/Cello Section/susvib/susvib_B1_v3_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/28092772094b2d9f1148d84cea97f4545b8c687d/Strings/Cello%20Section/susvib/susvib_B1_v3_1.wav",
+        "title": "VSCO 2 CE sample Strings/Cello Section/susvib/susvib_B1_v3_1.wav",
+        "license": "CC0-1.0",
+        "bytes": 3372962,
+        "sha256": "8331a0e13f41243efab111f9b5e9185524c27ee48631269acecafc954ab7eaa8"
+      },
+      {
+        "source_path": "Strings/Cello Section/susvib/susvib_D2_v1_1.wav",
+        "map": "CelloEnsSusVib.sfz",
+        "regions": [
+          {
+            "lokey": 49,
+            "hikey": 51,
+            "pitch_keycenter": 50,
+            "lovel": 0,
+            "hivel": 62,
+            "volume": 16.0
+          }
+        ],
+        "uses": [
+          {
+            "title": "theme",
+            "instrument": "cello",
+            "midi_note": 50,
+            "velocity": 49
+          },
+          {
+            "title": "theme",
+            "instrument": "cello",
+            "midi_note": 50,
+            "velocity": 49
+          }
+        ],
+        "file": "sources/vsco/samples/Strings/Cello Section/susvib/susvib_D2_v1_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/28092772094b2d9f1148d84cea97f4545b8c687d/Strings/Cello%20Section/susvib/susvib_D2_v1_1.wav",
+        "title": "VSCO 2 CE sample Strings/Cello Section/susvib/susvib_D2_v1_1.wav",
+        "license": "CC0-1.0",
+        "bytes": 2550956,
+        "sha256": "e8640dec9febc6e39fcf06b19d2c95a85d5ff8c38f13c9879e69f551eaf38ab8"
+      },
+      {
+        "source_path": "Strings/Cello Section/susvib/susvib_D2_v3_1.wav",
+        "map": "CelloEnsSusVib.sfz",
+        "regions": [
+          {
+            "lokey": 49,
+            "hikey": 51,
+            "pitch_keycenter": 50,
+            "lovel": 63,
+            "hivel": 127,
+            "volume": 4.0
+          }
+        ],
+        "uses": [
+          {
+            "title": "theme",
+            "instrument": "cello",
+            "midi_note": 50,
+            "velocity": 66
+          }
+        ],
+        "file": "sources/vsco/samples/Strings/Cello Section/susvib/susvib_D2_v3_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/28092772094b2d9f1148d84cea97f4545b8c687d/Strings/Cello%20Section/susvib/susvib_D2_v3_1.wav",
+        "title": "VSCO 2 CE sample Strings/Cello Section/susvib/susvib_D2_v3_1.wav",
+        "license": "CC0-1.0",
+        "bytes": 3291368,
+        "sha256": "fc946615cd6550570c8f05d61c0d59b9079bf9daba8bf25be7943487fea5a7ae"
+      },
+      {
+        "source_path": "Strings/Cello Section/susvib/susvib_E1_v1_1.wav",
+        "map": "CelloEnsSusVib.sfz",
+        "regions": [
+          {
+            "lokey": 38,
+            "hikey": 41,
+            "pitch_keycenter": 40,
+            "lovel": 0,
+            "hivel": 41,
+            "volume": 16.0
+          }
+        ],
+        "uses": [
+          {
+            "title": "theme",
+            "instrument": "cello",
+            "midi_note": 38,
+            "velocity": 40
+          }
+        ],
+        "file": "sources/vsco/samples/Strings/Cello Section/susvib/susvib_E1_v1_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/28092772094b2d9f1148d84cea97f4545b8c687d/Strings/Cello%20Section/susvib/susvib_E1_v1_1.wav",
+        "title": "VSCO 2 CE sample Strings/Cello Section/susvib/susvib_E1_v1_1.wav",
+        "license": "CC0-1.0",
+        "bytes": 2468348,
+        "sha256": "de31a61b02d4e1d5a79b8bc432b0f35fe2e434290ad34402cc0f2dd7dc278cde"
+      },
+      {
+        "source_path": "Strings/Cello Section/susvib/susvib_E1_v1_2.wav",
+        "map": "CelloEnsSusVib.sfz",
+        "regions": [
+          {
+            "lokey": 38,
+            "hikey": 41,
+            "pitch_keycenter": 40,
+            "lovel": 42,
+            "hivel": 62,
+            "volume": 16.0
+          }
+        ],
+        "uses": [
+          {
+            "title": "theme",
+            "instrument": "cello",
+            "midi_note": 41,
+            "velocity": 49
+          },
+          {
+            "title": "theme",
+            "instrument": "cello",
+            "midi_note": 38,
+            "velocity": 42
+          },
+          {
+            "title": "theme",
+            "instrument": "cello",
+            "midi_note": 38,
+            "velocity": 42
+          },
+          {
+            "title": "win",
+            "instrument": "cello",
+            "midi_note": 38,
+            "velocity": 61
+          },
+          {
+            "title": "defeat",
+            "instrument": "cello",
+            "midi_note": 38,
+            "velocity": 54
+          }
+        ],
+        "file": "sources/vsco/samples/Strings/Cello Section/susvib/susvib_E1_v1_2.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/28092772094b2d9f1148d84cea97f4545b8c687d/Strings/Cello%20Section/susvib/susvib_E1_v1_2.wav",
+        "title": "VSCO 2 CE sample Strings/Cello Section/susvib/susvib_E1_v1_2.wav",
+        "license": "CC0-1.0",
+        "bytes": 2439512,
+        "sha256": "3f8c250028d5364fc9c5584ad204d7a1d4c8c02ae41e90ad482e7b0d7d1bc674"
+      },
+      {
+        "source_path": "Strings/Cello Section/susvib/susvib_F2_v1_1.wav",
+        "map": "CelloEnsSusVib.sfz",
+        "regions": [
+          {
+            "lokey": 52,
+            "hikey": 54,
+            "pitch_keycenter": 53,
+            "lovel": 0,
+            "hivel": 62,
+            "volume": 16.0
+          }
+        ],
+        "uses": [
+          {
+            "title": "theme",
+            "instrument": "cello",
+            "midi_note": 53,
+            "velocity": 40
+          },
+          {
+            "title": "theme",
+            "instrument": "cello",
+            "midi_note": 53,
+            "velocity": 46
+          },
+          {
+            "title": "theme",
+            "instrument": "cello",
+            "midi_note": 53,
+            "velocity": 53
+          },
+          {
+            "title": "theme",
+            "instrument": "cello",
+            "midi_note": 53,
+            "velocity": 53
+          },
+          {
+            "title": "defeat",
+            "instrument": "cello",
+            "midi_note": 52,
+            "velocity": 43
+          }
+        ],
+        "file": "sources/vsco/samples/Strings/Cello Section/susvib/susvib_F2_v1_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/28092772094b2d9f1148d84cea97f4545b8c687d/Strings/Cello%20Section/susvib/susvib_F2_v1_1.wav",
+        "title": "VSCO 2 CE sample Strings/Cello Section/susvib/susvib_F2_v1_1.wav",
+        "license": "CC0-1.0",
+        "bytes": 2186012,
+        "sha256": "162054eab4ba118924f8f8986cf1b17ccfd65211d1945743ffbae30b4953f901"
+      },
+      {
+        "source_path": "Strings/Cello Section/susvib/susvib_F2_v3_1.wav",
+        "map": "CelloEnsSusVib.sfz",
+        "regions": [
+          {
+            "lokey": 52,
+            "hikey": 54,
+            "pitch_keycenter": 53,
+            "lovel": 63,
+            "hivel": 127,
+            "volume": 4.0
+          }
+        ],
+        "uses": [
+          {
+            "title": "theme",
+            "instrument": "cello",
+            "midi_note": 52,
+            "velocity": 66
+          }
+        ],
+        "file": "sources/vsco/samples/Strings/Cello Section/susvib/susvib_F2_v3_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/28092772094b2d9f1148d84cea97f4545b8c687d/Strings/Cello%20Section/susvib/susvib_F2_v3_1.wav",
+        "title": "VSCO 2 CE sample Strings/Cello Section/susvib/susvib_F2_v3_1.wav",
+        "license": "CC0-1.0",
+        "bytes": 3062696,
+        "sha256": "d965197faf2e6ab8675f1d65505e5ba934a5ab769412d314bad94133e18f24d0"
+      },
+      {
+        "source_path": "Strings/Cello Section/susvib/susvib_G1_v1_1.wav",
+        "map": "CelloEnsSusVib.sfz",
+        "regions": [
+          {
+            "lokey": 42,
+            "hikey": 44,
+            "pitch_keycenter": 43,
+            "lovel": 0,
+            "hivel": 62,
+            "volume": 16.0
+          }
+        ],
+        "uses": [
+          {
+            "title": "theme",
+            "instrument": "cello",
+            "midi_note": 43,
+            "velocity": 49
+          }
+        ],
+        "file": "sources/vsco/samples/Strings/Cello Section/susvib/susvib_G1_v1_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/28092772094b2d9f1148d84cea97f4545b8c687d/Strings/Cello%20Section/susvib/susvib_G1_v1_1.wav",
+        "title": "VSCO 2 CE sample Strings/Cello Section/susvib/susvib_G1_v1_1.wav",
+        "license": "CC0-1.0",
+        "bytes": 2161700,
+        "sha256": "9e5d24e8e28d6c7f650f9bb2b33d43c13e341a8bd33124c64e23881378b181ba"
+      },
+      {
+        "source_path": "Strings/Cello Section/susvib/susvib_G1_v3_1.wav",
+        "map": "CelloEnsSusVib.sfz",
+        "regions": [
+          {
+            "lokey": 42,
+            "hikey": 44,
+            "pitch_keycenter": 43,
+            "lovel": 63,
+            "hivel": 127,
+            "volume": 4.0
+          }
+        ],
+        "uses": [
+          {
+            "title": "theme",
+            "instrument": "cello",
+            "midi_note": 43,
+            "velocity": 66
+          }
+        ],
+        "file": "sources/vsco/samples/Strings/Cello Section/susvib/susvib_G1_v3_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/28092772094b2d9f1148d84cea97f4545b8c687d/Strings/Cello%20Section/susvib/susvib_G1_v3_1.wav",
+        "title": "VSCO 2 CE sample Strings/Cello Section/susvib/susvib_G1_v3_1.wav",
+        "license": "CC0-1.0",
+        "bytes": 3370496,
+        "sha256": "e4c61d4ab855ec20ddb69ff608a1c066ff8a779ddd08d1dfe1d534d3a4563ad0"
+      },
+      {
+        "source_path": "Strings/Harp/KSHarp_A2_mf.wav",
+        "map": "Harp.sfz",
+        "regions": [
+          {
+            "lokey": 43,
+            "hikey": 46,
+            "pitch_keycenter": 45,
+            "lovel": 0,
+            "hivel": 127,
+            "volume": 10.0
+          }
+        ],
+        "uses": [
+          {
+            "title": "theme",
+            "instrument": "harp",
+            "midi_note": 46,
+            "velocity": 30
+          },
+          {
+            "title": "theme",
+            "instrument": "harp",
+            "midi_note": 45,
+            "velocity": 34
+          },
+          {
+            "title": "theme",
+            "instrument": "harp",
+            "midi_note": 43,
+            "velocity": 36
+          },
+          {
+            "title": "theme",
+            "instrument": "harp",
+            "midi_note": 46,
+            "velocity": 38
+          },
+          {
+            "title": "theme",
+            "instrument": "harp",
+            "midi_note": 45,
+            "velocity": 38
+          },
+          {
+            "title": "theme",
+            "instrument": "harp",
+            "midi_note": 43,
+            "velocity": 46
+          },
+          {
+            "title": "theme",
+            "instrument": "harp",
+            "midi_note": 45,
+            "velocity": 46
+          }
+        ],
+        "file": "sources/vsco/samples/Strings/Harp/KSHarp_A2_mf.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/28092772094b2d9f1148d84cea97f4545b8c687d/Strings/Harp/KSHarp_A2_mf.wav",
+        "title": "VSCO 2 CE sample Strings/Harp/KSHarp_A2_mf.wav",
+        "license": "CC0-1.0",
+        "bytes": 2007670,
+        "sha256": "1df9f4d138ca3931fcb458bcdf01304cadf2e5f4eef67bbc17b0e42c0e60fce6"
+      },
+      {
+        "source_path": "Strings/Harp/KSHarp_A4_mf.wav",
+        "map": "Harp.sfz",
+        "regions": [
+          {
+            "lokey": 67,
+            "hikey": 70,
+            "pitch_keycenter": 69,
+            "lovel": 0,
+            "hivel": 127,
+            "volume": 10.0
+          }
+        ],
+        "uses": [
+          {
+            "title": "theme",
+            "instrument": "harp",
+            "midi_note": 69,
+            "velocity": 30
+          },
+          {
+            "title": "theme",
+            "instrument": "harp",
+            "midi_note": 69,
+            "velocity": 30
+          },
+          {
+            "title": "theme",
+            "instrument": "harp",
+            "midi_note": 69,
+            "velocity": 30
+          },
+          {
+            "title": "defeat",
+            "instrument": "harp",
+            "midi_note": 70,
+            "velocity": 39
+          },
+          {
+            "title": "defeat",
+            "instrument": "harp",
+            "midi_note": 69,
+            "velocity": 37
+          }
+        ],
+        "file": "sources/vsco/samples/Strings/Harp/KSHarp_A4_mf.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/28092772094b2d9f1148d84cea97f4545b8c687d/Strings/Harp/KSHarp_A4_mf.wav",
+        "title": "VSCO 2 CE sample Strings/Harp/KSHarp_A4_mf.wav",
+        "license": "CC0-1.0",
+        "bytes": 2143618,
+        "sha256": "3665f3975cad4a33f46784aa4f896f4b4319ba2b7831e892d975bc38c9f09f23"
+      },
+      {
+        "source_path": "Strings/Harp/KSHarp_B3_mf.wav",
+        "map": "Harp.sfz",
+        "regions": [
+          {
+            "lokey": 57,
+            "hikey": 60,
+            "pitch_keycenter": 59,
+            "lovel": 0,
+            "hivel": 127,
+            "volume": 10.0
+          }
+        ],
+        "uses": [
+          {
+            "title": "theme",
+            "instrument": "harp",
+            "midi_note": 57,
+            "velocity": 30
+          },
+          {
+            "title": "theme",
+            "instrument": "harp",
+            "midi_note": 58,
+            "velocity": 30
+          },
+          {
+            "title": "theme",
+            "instrument": "harp",
+            "midi_note": 60,
+            "velocity": 34
+          },
+          {
+            "title": "theme",
+            "instrument": "harp",
+            "midi_note": 60,
+            "velocity": 34
+          },
+          {
+            "title": "theme",
+            "instrument": "harp",
+            "midi_note": 57,
+            "velocity": 36
+          },
+          {
+            "title": "theme",
+            "instrument": "harp",
+            "midi_note": 58,
+            "velocity": 38
+          },
+          {
+            "title": "theme",
+            "instrument": "harp",
+            "midi_note": 60,
+            "velocity": 38
+          },
+          {
+            "title": "theme",
+            "instrument": "harp",
+            "midi_note": 60,
+            "velocity": 38
+          },
+          {
+            "title": "theme",
+            "instrument": "harp",
+            "midi_note": 57,
+            "velocity": 46
+          },
+          {
+            "title": "theme",
+            "instrument": "harp",
+            "midi_note": 57,
+            "velocity": 30
+          },
+          {
+            "title": "theme",
+            "instrument": "harp",
+            "midi_note": 57,
+            "velocity": 30
+          },
+          {
+            "title": "win",
+            "instrument": "harp",
+            "midi_note": 57,
+            "velocity": 52
+          }
+        ],
+        "file": "sources/vsco/samples/Strings/Harp/KSHarp_B3_mf.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/28092772094b2d9f1148d84cea97f4545b8c687d/Strings/Harp/KSHarp_B3_mf.wav",
+        "title": "VSCO 2 CE sample Strings/Harp/KSHarp_B3_mf.wav",
+        "license": "CC0-1.0",
+        "bytes": 1981130,
+        "sha256": "f6f71be8c640822ef48a448b245585659acdfcc7ed5774e10f37be2fc02fcab4"
+      },
+      {
+        "source_path": "Strings/Harp/KSHarp_C3_mf.wav",
+        "map": "Harp.sfz",
+        "regions": [
+          {
+            "lokey": 47,
+            "hikey": 49,
+            "pitch_keycenter": 48,
+            "lovel": 0,
+            "hivel": 127,
+            "volume": 10.0
+          }
+        ],
+        "uses": [
+          {
+            "title": "theme",
+            "instrument": "harp",
+            "midi_note": 48,
+            "velocity": 34
+          }
+        ],
+        "file": "sources/vsco/samples/Strings/Harp/KSHarp_C3_mf.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/28092772094b2d9f1148d84cea97f4545b8c687d/Strings/Harp/KSHarp_C3_mf.wav",
+        "title": "VSCO 2 CE sample Strings/Harp/KSHarp_C3_mf.wav",
+        "license": "CC0-1.0",
+        "bytes": 1586172,
+        "sha256": "e5d232771704e140959819de8cf2a3e0ba49d021ca77354c42664ce4fce6d9f3"
+      },
+      {
+        "source_path": "Strings/Harp/KSHarp_C5_mf.wav",
+        "map": "Harp.sfz",
+        "regions": [
+          {
+            "lokey": 71,
+            "hikey": 73,
+            "pitch_keycenter": 72,
+            "lovel": 0,
+            "hivel": 127,
+            "volume": 10.0
+          }
+        ],
+        "uses": [
+          {
+            "title": "defeat",
+            "instrument": "harp",
+            "midi_note": 72,
+            "velocity": 40
+          }
+        ],
+        "file": "sources/vsco/samples/Strings/Harp/KSHarp_C5_mf.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/28092772094b2d9f1148d84cea97f4545b8c687d/Strings/Harp/KSHarp_C5_mf.wav",
+        "title": "VSCO 2 CE sample Strings/Harp/KSHarp_C5_mf.wav",
+        "license": "CC0-1.0",
+        "bytes": 1237142,
+        "sha256": "7c8b862f6fd3f1442ed87537af976d84bda8c05a5b4900e8907d570b5202a517"
+      },
+      {
+        "source_path": "Strings/Harp/KSHarp_D4_mf.wav",
+        "map": "Harp.sfz",
+        "regions": [
+          {
+            "lokey": 61,
+            "hikey": 63,
+            "pitch_keycenter": 62,
+            "lovel": 0,
+            "hivel": 127,
+            "volume": 10.0
+          }
+        ],
+        "uses": [
+          {
+            "title": "theme",
+            "instrument": "harp",
+            "midi_note": 62,
+            "velocity": 30
+          },
+          {
+            "title": "theme",
+            "instrument": "harp",
+            "midi_note": 62,
+            "velocity": 30
+          },
+          {
+            "title": "theme",
+            "instrument": "harp",
+            "midi_note": 62,
+            "velocity": 34
+          },
+          {
+            "title": "theme",
+            "instrument": "harp",
+            "midi_note": 62,
+            "velocity": 36
+          },
+          {
+            "title": "theme",
+            "instrument": "harp",
+            "midi_note": 62,
+            "velocity": 46
+          },
+          {
+            "title": "theme",
+            "instrument": "harp",
+            "midi_note": 62,
+            "velocity": 30
+          },
+          {
+            "title": "theme",
+            "instrument": "harp",
+            "midi_note": 62,
+            "velocity": 30
+          },
+          {
+            "title": "win",
+            "instrument": "harp",
+            "midi_note": 62,
+            "velocity": 56
+          }
+        ],
+        "file": "sources/vsco/samples/Strings/Harp/KSHarp_D4_mf.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/28092772094b2d9f1148d84cea97f4545b8c687d/Strings/Harp/KSHarp_D4_mf.wav",
+        "title": "VSCO 2 CE sample Strings/Harp/KSHarp_D4_mf.wav",
+        "license": "CC0-1.0",
+        "bytes": 1921690,
+        "sha256": "ebfde8aab4411019e37e3426f4dd88d6a52a38c2d0261d7f10ec63d8ff584dc7"
+      },
+      {
+        "source_path": "Strings/Harp/KSHarp_E3_mf.wav",
+        "map": "Harp.sfz",
+        "regions": [
+          {
+            "lokey": 50,
+            "hikey": 53,
+            "pitch_keycenter": 52,
+            "lovel": 0,
+            "hivel": 127,
+            "volume": 10.0
+          }
+        ],
+        "uses": [
+          {
+            "title": "theme",
+            "instrument": "harp",
+            "midi_note": 50,
+            "velocity": 30
+          },
+          {
+            "title": "theme",
+            "instrument": "harp",
+            "midi_note": 53,
+            "velocity": 30
+          },
+          {
+            "title": "theme",
+            "instrument": "harp",
+            "midi_note": 53,
+            "velocity": 34
+          },
+          {
+            "title": "theme",
+            "instrument": "harp",
+            "midi_note": 50,
+            "velocity": 36
+          },
+          {
+            "title": "theme",
+            "instrument": "harp",
+            "midi_note": 50,
+            "velocity": 36
+          },
+          {
+            "title": "theme",
+            "instrument": "harp",
+            "midi_note": 53,
+            "velocity": 38
+          },
+          {
+            "title": "theme",
+            "instrument": "harp",
+            "midi_note": 53,
+            "velocity": 38
+          },
+          {
+            "title": "theme",
+            "instrument": "harp",
+            "midi_note": 50,
+            "velocity": 46
+          },
+          {
+            "title": "theme",
+            "instrument": "harp",
+            "midi_note": 52,
+            "velocity": 46
+          },
+          {
+            "title": "theme",
+            "instrument": "harp",
+            "midi_note": 50,
+            "velocity": 30
+          },
+          {
+            "title": "theme",
+            "instrument": "harp",
+            "midi_note": 50,
+            "velocity": 30
+          },
+          {
+            "title": "win",
+            "instrument": "harp",
+            "midi_note": 50,
+            "velocity": 48
+          }
+        ],
+        "file": "sources/vsco/samples/Strings/Harp/KSHarp_E3_mf.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/28092772094b2d9f1148d84cea97f4545b8c687d/Strings/Harp/KSHarp_E3_mf.wav",
+        "title": "VSCO 2 CE sample Strings/Harp/KSHarp_E3_mf.wav",
+        "license": "CC0-1.0",
+        "bytes": 2461138,
+        "sha256": "aafa9d41ec0f77da8f2891055af8b3f9557e0ba1f1df93d53ae6e1fda07afae5"
+      },
+      {
+        "source_path": "Strings/Harp/KSHarp_E5_mf.wav",
+        "map": "Harp.sfz",
+        "regions": [
+          {
+            "lokey": 74,
+            "hikey": 77,
+            "pitch_keycenter": 76,
+            "lovel": 0,
+            "hivel": 127,
+            "volume": 10.0
+          }
+        ],
+        "uses": [
+          {
+            "title": "defeat",
+            "instrument": "harp",
+            "midi_note": 74,
+            "velocity": 42
+          }
+        ],
+        "file": "sources/vsco/samples/Strings/Harp/KSHarp_E5_mf.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/28092772094b2d9f1148d84cea97f4545b8c687d/Strings/Harp/KSHarp_E5_mf.wav",
+        "title": "VSCO 2 CE sample Strings/Harp/KSHarp_E5_mf.wav",
+        "license": "CC0-1.0",
+        "bytes": 1171586,
+        "sha256": "95dd9ddb0bd15bee7687906e00f25aafcaa43020cc9501f0e8b6cabf0e9a53ec"
+      },
+      {
+        "source_path": "Strings/Harp/KSHarp_F2_mf.wav",
+        "map": "Harp.sfz",
+        "regions": [
+          {
+            "lokey": 40,
+            "hikey": 42,
+            "pitch_keycenter": 41,
+            "lovel": 0,
+            "hivel": 127,
+            "volume": 10.0
+          }
+        ],
+        "uses": [
+          {
+            "title": "theme",
+            "instrument": "harp",
+            "midi_note": 41,
+            "velocity": 36
+          }
+        ],
+        "file": "sources/vsco/samples/Strings/Harp/KSHarp_F2_mf.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/28092772094b2d9f1148d84cea97f4545b8c687d/Strings/Harp/KSHarp_F2_mf.wav",
+        "title": "VSCO 2 CE sample Strings/Harp/KSHarp_F2_mf.wav",
+        "license": "CC0-1.0",
+        "bytes": 3086590,
+        "sha256": "d5c0fb42c176af334fd6f6d1b97858556619c51e177efb5b0c6c23bc19ce6dad"
+      },
+      {
+        "source_path": "Strings/Harp/KSHarp_F4_mf.wav",
+        "map": "Harp.sfz",
+        "regions": [
+          {
+            "lokey": 64,
+            "hikey": 66,
+            "pitch_keycenter": 65,
+            "lovel": 0,
+            "hivel": 127,
+            "volume": 10.0
+          }
+        ],
+        "uses": [
+          {
+            "title": "theme",
+            "instrument": "harp",
+            "midi_note": 65,
+            "velocity": 34
+          },
+          {
+            "title": "theme",
+            "instrument": "harp",
+            "midi_note": 64,
+            "velocity": 36
+          },
+          {
+            "title": "theme",
+            "instrument": "harp",
+            "midi_note": 65,
+            "velocity": 38
+          },
+          {
+            "title": "theme",
+            "instrument": "harp",
+            "midi_note": 64,
+            "velocity": 46
+          },
+          {
+            "title": "win",
+            "instrument": "harp",
+            "midi_note": 66,
+            "velocity": 59
+          }
+        ],
+        "file": "sources/vsco/samples/Strings/Harp/KSHarp_F4_mf.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/28092772094b2d9f1148d84cea97f4545b8c687d/Strings/Harp/KSHarp_F4_mf.wav",
+        "title": "VSCO 2 CE sample Strings/Harp/KSHarp_F4_mf.wav",
+        "license": "CC0-1.0",
+        "bytes": 1913498,
+        "sha256": "db27ebbb37334c10e06f2ae63f4d9ff555e4d11704fcc6f0bcf503863867e577"
+      },
+      {
+        "source_path": "Strings/Harp/KSHarp_G3_mf.wav",
+        "map": "Harp.sfz",
+        "regions": [
+          {
+            "lokey": 54,
+            "hikey": 56,
+            "pitch_keycenter": 55,
+            "lovel": 0,
+            "hivel": 127,
+            "volume": 10.0
+          }
+        ],
+        "uses": [
+          {
+            "title": "theme",
+            "instrument": "harp",
+            "midi_note": 55,
+            "velocity": 34
+          },
+          {
+            "title": "theme",
+            "instrument": "harp",
+            "midi_note": 55,
+            "velocity": 36
+          },
+          {
+            "title": "theme",
+            "instrument": "harp",
+            "midi_note": 55,
+            "velocity": 46
+          }
+        ],
+        "file": "sources/vsco/samples/Strings/Harp/KSHarp_G3_mf.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/28092772094b2d9f1148d84cea97f4545b8c687d/Strings/Harp/KSHarp_G3_mf.wav",
+        "title": "VSCO 2 CE sample Strings/Harp/KSHarp_G3_mf.wav",
+        "license": "CC0-1.0",
+        "bytes": 1806874,
+        "sha256": "62600eb1b37bc2829ca65351f7ca7e506c9ae472abd5bea0765a8b8fa7df2772"
+      },
+      {
+        "source_path": "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_A4_f.wav",
+        "map": "SViolinVib.sfz",
+        "regions": [
+          {
+            "lokey": 68,
+            "hikey": 70,
+            "pitch_keycenter": 69,
+            "lovel": 63,
+            "hivel": 127,
+            "volume": 6.0
+          }
+        ],
+        "uses": [
+          {
+            "title": "win",
+            "instrument": "solo_violin",
+            "midi_note": 69,
+            "velocity": 64
+          },
+          {
+            "title": "win",
+            "instrument": "solo_violin",
+            "midi_note": 69,
+            "velocity": 66
+          }
+        ],
+        "file": "sources/vsco/samples/Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_A4_f.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/28092772094b2d9f1148d84cea97f4545b8c687d/Strings/Solo%20Violin/Arco%20Vib/LLVln_ArcoVib_A4_f.wav",
+        "title": "VSCO 2 CE sample Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_A4_f.wav",
+        "license": "CC0-1.0",
+        "bytes": 2488526,
+        "sha256": "19e5374658351508a9e2c929e871a43caff41e62d5e3363ead6f88428a9ab863"
+      },
+      {
+        "source_path": "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_A4_p.wav",
+        "map": "SViolinVib.sfz",
+        "regions": [
+          {
+            "lokey": 68,
+            "hikey": 70,
+            "pitch_keycenter": 69,
+            "lovel": 0,
+            "hivel": 62,
+            "volume": 21.0
+          }
+        ],
+        "uses": [
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 69,
+            "velocity": 45
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 69,
+            "velocity": 45
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 70,
+            "velocity": 48
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 69,
+            "velocity": 47
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 69,
+            "velocity": 47
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 69,
+            "velocity": 46
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 69,
+            "velocity": 49
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 69,
+            "velocity": 47
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 70,
+            "velocity": 47
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 69,
+            "velocity": 48
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 69,
+            "velocity": 46
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 69,
+            "velocity": 47
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 70,
+            "velocity": 48
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 69,
+            "velocity": 47
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 69,
+            "velocity": 48
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 69,
+            "velocity": 47
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 70,
+            "velocity": 47
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 69,
+            "velocity": 48
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 69,
+            "velocity": 49
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 70,
+            "velocity": 50
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 70,
+            "velocity": 50
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 69,
+            "velocity": 50
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 69,
+            "velocity": 48
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 69,
+            "velocity": 47
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 69,
+            "velocity": 47
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 70,
+            "velocity": 49
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 69,
+            "velocity": 48
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 69,
+            "velocity": 49
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 69,
+            "velocity": 47
+          },
+          {
+            "title": "defeat",
+            "instrument": "solo_violin",
+            "midi_note": 70,
+            "velocity": 43
+          },
+          {
+            "title": "defeat",
+            "instrument": "solo_violin",
+            "midi_note": 69,
+            "velocity": 41
+          }
+        ],
+        "file": "sources/vsco/samples/Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_A4_p.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/28092772094b2d9f1148d84cea97f4545b8c687d/Strings/Solo%20Violin/Arco%20Vib/LLVln_ArcoVib_A4_p.wav",
+        "title": "VSCO 2 CE sample Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_A4_p.wav",
+        "license": "CC0-1.0",
+        "bytes": 2612122,
+        "sha256": "0d05607b46b78690893006d5aa7923ac304c7fb497df1e96536dc88ac5ac487f"
+      },
+      {
+        "source_path": "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C4_p.wav",
+        "map": "SViolinVib.sfz",
+        "regions": [
+          {
+            "lokey": 59,
+            "hikey": 61,
+            "pitch_keycenter": 60,
+            "lovel": 0,
+            "hivel": 62,
+            "volume": 21.0
+          }
+        ],
+        "uses": [
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 60,
+            "velocity": 44
+          }
+        ],
+        "file": "sources/vsco/samples/Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C4_p.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/28092772094b2d9f1148d84cea97f4545b8c687d/Strings/Solo%20Violin/Arco%20Vib/LLVln_ArcoVib_C4_p.wav",
+        "title": "VSCO 2 CE sample Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C4_p.wav",
+        "license": "CC0-1.0",
+        "bytes": 3096650,
+        "sha256": "592ebf4404ccafc7164c13cc543911ba9a2fe5f5e70dbb200807e2ae37b25035"
+      },
+      {
+        "source_path": "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C5_f.wav",
+        "map": "SViolinVib.sfz",
+        "regions": [
+          {
+            "lokey": 71,
+            "hikey": 73,
+            "pitch_keycenter": 72,
+            "lovel": 63,
+            "hivel": 127,
+            "volume": 6.0
+          }
+        ],
+        "uses": [
+          {
+            "title": "win",
+            "instrument": "solo_violin",
+            "midi_note": 73,
+            "velocity": 67
+          }
+        ],
+        "file": "sources/vsco/samples/Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C5_f.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/28092772094b2d9f1148d84cea97f4545b8c687d/Strings/Solo%20Violin/Arco%20Vib/LLVln_ArcoVib_C5_f.wav",
+        "title": "VSCO 2 CE sample Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C5_f.wav",
+        "license": "CC0-1.0",
+        "bytes": 2497990,
+        "sha256": "af72f852ef2892233699851dacf5f8d97d446822d8eb4ce9e0ec27d5a721b118"
+      },
+      {
+        "source_path": "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C5_p.wav",
+        "map": "SViolinVib.sfz",
+        "regions": [
+          {
+            "lokey": 71,
+            "hikey": 73,
+            "pitch_keycenter": 72,
+            "lovel": 0,
+            "hivel": 62,
+            "volume": 21.0
+          }
+        ],
+        "uses": [
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 72,
+            "velocity": 47
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 72,
+            "velocity": 50
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 72,
+            "velocity": 48
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 72,
+            "velocity": 50
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 72,
+            "velocity": 49
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 72,
+            "velocity": 50
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 72,
+            "velocity": 49
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 72,
+            "velocity": 48
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 72,
+            "velocity": 51
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 72,
+            "velocity": 49
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 72,
+            "velocity": 49
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 72,
+            "velocity": 49
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 72,
+            "velocity": 50
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 72,
+            "velocity": 50
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 72,
+            "velocity": 51
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 72,
+            "velocity": 52
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 73,
+            "velocity": 52
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 72,
+            "velocity": 49
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 72,
+            "velocity": 50
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 72,
+            "velocity": 49
+          },
+          {
+            "title": "defeat",
+            "instrument": "solo_violin",
+            "midi_note": 72,
+            "velocity": 45
+          }
+        ],
+        "file": "sources/vsco/samples/Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C5_p.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/28092772094b2d9f1148d84cea97f4545b8c687d/Strings/Solo%20Violin/Arco%20Vib/LLVln_ArcoVib_C5_p.wav",
+        "title": "VSCO 2 CE sample Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C5_p.wav",
+        "license": "CC0-1.0",
+        "bytes": 2498790,
+        "sha256": "77a2133b5f97e1ec0edb759c0c552fc3efa7caf4ce1e0a4aa22625cf4c9da130"
+      },
+      {
+        "source_path": "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_E4_p.wav",
+        "map": "SViolinVib.sfz",
+        "regions": [
+          {
+            "lokey": 62,
+            "hikey": 65,
+            "pitch_keycenter": 64,
+            "lovel": 0,
+            "hivel": 62,
+            "volume": 21.0
+          }
+        ],
+        "uses": [
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 65,
+            "velocity": 44
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 65,
+            "velocity": 46
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 64,
+            "velocity": 44
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 62,
+            "velocity": 43
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 65,
+            "velocity": 45
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 65,
+            "velocity": 46
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 64,
+            "velocity": 44
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 65,
+            "velocity": 45
+          }
+        ],
+        "file": "sources/vsco/samples/Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_E4_p.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/28092772094b2d9f1148d84cea97f4545b8c687d/Strings/Solo%20Violin/Arco%20Vib/LLVln_ArcoVib_E4_p.wav",
+        "title": "VSCO 2 CE sample Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_E4_p.wav",
+        "license": "CC0-1.0",
+        "bytes": 2600174,
+        "sha256": "57c5aec0678a5d582d87ab33cd2f8954fea26ffd04c932eb6753d6a78e08736b"
+      },
+      {
+        "source_path": "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_E5_f.wav",
+        "map": "SViolinVib.sfz",
+        "regions": [
+          {
+            "lokey": 74,
+            "hikey": 77,
+            "pitch_keycenter": 76,
+            "lovel": 63,
+            "hivel": 127,
+            "volume": 6.0
+          }
+        ],
+        "uses": [
+          {
+            "title": "win",
+            "instrument": "solo_violin",
+            "midi_note": 74,
+            "velocity": 69
+          },
+          {
+            "title": "win",
+            "instrument": "solo_violin",
+            "midi_note": 74,
+            "velocity": 71
+          }
+        ],
+        "file": "sources/vsco/samples/Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_E5_f.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/28092772094b2d9f1148d84cea97f4545b8c687d/Strings/Solo%20Violin/Arco%20Vib/LLVln_ArcoVib_E5_f.wav",
+        "title": "VSCO 2 CE sample Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_E5_f.wav",
+        "license": "CC0-1.0",
+        "bytes": 2365174,
+        "sha256": "5c278e263fd59650190fc58294945cd291906eb1abd8293f728a96a878d1d478"
+      },
+      {
+        "source_path": "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_E5_p.wav",
+        "map": "SViolinVib.sfz",
+        "regions": [
+          {
+            "lokey": 74,
+            "hikey": 77,
+            "pitch_keycenter": 76,
+            "lovel": 0,
+            "hivel": 62,
+            "volume": 21.0
+          }
+        ],
+        "uses": [
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 74,
+            "velocity": 49
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 74,
+            "velocity": 51
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 74,
+            "velocity": 51
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 74,
+            "velocity": 50
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 74,
+            "velocity": 52
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 77,
+            "velocity": 51
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 74,
+            "velocity": 50
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 74,
+            "velocity": 50
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 74,
+            "velocity": 52
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 74,
+            "velocity": 53
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 74,
+            "velocity": 54
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 74,
+            "velocity": 54
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 74,
+            "velocity": 51
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 74,
+            "velocity": 52
+          },
+          {
+            "title": "defeat",
+            "instrument": "solo_violin",
+            "midi_note": 74,
+            "velocity": 47
+          }
+        ],
+        "file": "sources/vsco/samples/Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_E5_p.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/28092772094b2d9f1148d84cea97f4545b8c687d/Strings/Solo%20Violin/Arco%20Vib/LLVln_ArcoVib_E5_p.wav",
+        "title": "VSCO 2 CE sample Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_E5_p.wav",
+        "license": "CC0-1.0",
+        "bytes": 2517094,
+        "sha256": "c60c3bcfc64ea00ebf8d97b16f2876c892393839a017a945c5e557359b6369a4"
+      },
+      {
+        "source_path": "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G4_p.wav",
+        "map": "SViolinVib.sfz",
+        "regions": [
+          {
+            "lokey": 66,
+            "hikey": 67,
+            "pitch_keycenter": 67,
+            "lovel": 0,
+            "hivel": 62,
+            "volume": 21.0
+          }
+        ],
+        "uses": [
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 67,
+            "velocity": 45
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 67,
+            "velocity": 46
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 67,
+            "velocity": 46
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 67,
+            "velocity": 46
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 67,
+            "velocity": 46
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 67,
+            "velocity": 47
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 67,
+            "velocity": 48
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 67,
+            "velocity": 46
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 67,
+            "velocity": 46
+          },
+          {
+            "title": "theme",
+            "instrument": "solo_violin",
+            "midi_note": 67,
+            "velocity": 47
+          }
+        ],
+        "file": "sources/vsco/samples/Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G4_p.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/28092772094b2d9f1148d84cea97f4545b8c687d/Strings/Solo%20Violin/Arco%20Vib/LLVln_ArcoVib_G4_p.wav",
+        "title": "VSCO 2 CE sample Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G4_p.wav",
+        "license": "CC0-1.0",
+        "bytes": 2594066,
+        "sha256": "ad1ba8442a6b40919093c9c831a8171c7030f7e651fbe075ab87764665deef88"
+      },
+      {
+        "source_path": "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G5_f.wav",
+        "map": "SViolinVib.sfz",
+        "regions": [
+          {
+            "lokey": 78,
+            "hikey": 79,
+            "pitch_keycenter": 79,
+            "lovel": 63,
+            "hivel": 127,
+            "volume": 6.0
+          }
+        ],
+        "uses": [
+          {
+            "title": "win",
+            "instrument": "solo_violin",
+            "midi_note": 78,
+            "velocity": 73
+          }
+        ],
+        "file": "sources/vsco/samples/Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G5_f.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/28092772094b2d9f1148d84cea97f4545b8c687d/Strings/Solo%20Violin/Arco%20Vib/LLVln_ArcoVib_G5_f.wav",
+        "title": "VSCO 2 CE sample Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G5_f.wav",
+        "license": "CC0-1.0",
+        "bytes": 2222106,
+        "sha256": "b5bb27541d6187e6eeb20baf50625ca35fc9d44c7f113936a9369bc7ce490a68"
+      },
+      {
+        "source_path": "Strings/Viola Section/susvib/ViolaEns_susvib_B2_v1_1.wav",
+        "map": "ViolaEnsSusVib.sfz",
+        "regions": [
+          {
+            "lokey": 57,
+            "hikey": 60,
+            "pitch_keycenter": 59,
+            "lovel": 0,
+            "hivel": 62,
+            "volume": 28.0
+          }
+        ],
+        "uses": [
+          {
+            "title": "theme",
+            "instrument": "viola",
+            "midi_note": 57,
+            "velocity": 40
+          },
+          {
+            "title": "theme",
+            "instrument": "viola",
+            "midi_note": 58,
+            "velocity": 40
+          },
+          {
+            "title": "theme",
+            "instrument": "viola",
+            "midi_note": 57,
+            "velocity": 48
+          },
+          {
+            "title": "theme",
+            "instrument": "viola",
+            "midi_note": 60,
+            "velocity": 48
+          },
+          {
+            "title": "theme",
+            "instrument": "viola",
+            "midi_note": 60,
+            "velocity": 48
+          },
+          {
+            "title": "theme",
+            "instrument": "viola",
+            "midi_note": 58,
+            "velocity": 52
+          },
+          {
+            "title": "theme",
+            "instrument": "viola",
+            "midi_note": 57,
+            "velocity": 52
+          },
+          {
+            "title": "theme",
+            "instrument": "viola",
+            "midi_note": 58,
+            "velocity": 56
+          },
+          {
+            "title": "theme",
+            "instrument": "viola",
+            "midi_note": 60,
+            "velocity": 56
+          },
+          {
+            "title": "theme",
+            "instrument": "viola",
+            "midi_note": 57,
+            "velocity": 56
+          },
+          {
+            "title": "theme",
+            "instrument": "viola",
+            "midi_note": 60,
+            "velocity": 56
+          },
+          {
+            "title": "theme",
+            "instrument": "viola",
+            "midi_note": 57,
+            "velocity": 44
+          },
+          {
+            "title": "theme",
+            "instrument": "viola",
+            "midi_note": 57,
+            "velocity": 44
+          },
+          {
+            "title": "win",
+            "instrument": "viola",
+            "midi_note": 57,
+            "velocity": 59
+          },
+          {
+            "title": "defeat",
+            "instrument": "viola",
+            "midi_note": 57,
+            "velocity": 43
+          },
+          {
+            "title": "defeat",
+            "instrument": "viola",
+            "midi_note": 57,
+            "velocity": 41
+          }
+        ],
+        "file": "sources/vsco/samples/Strings/Viola Section/susvib/ViolaEns_susvib_B2_v1_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/28092772094b2d9f1148d84cea97f4545b8c687d/Strings/Viola%20Section/susvib/ViolaEns_susvib_B2_v1_1.wav",
+        "title": "VSCO 2 CE sample Strings/Viola Section/susvib/ViolaEns_susvib_B2_v1_1.wav",
+        "license": "CC0-1.0",
+        "bytes": 2861510,
+        "sha256": "ad96d747c5125adec8f069c49091ee3ba937efd4a5b909d3c4938f17e3c8513d"
+      },
+      {
+        "source_path": "Strings/Viola Section/susvib/ViolaEns_susvib_B2_v2_1.wav",
+        "map": "ViolaEnsSusVib.sfz",
+        "regions": [
+          {
+            "lokey": 57,
+            "hikey": 60,
+            "pitch_keycenter": 59,
+            "lovel": 63,
+            "hivel": 127,
+            "volume": 7.0
+          }
+        ],
+        "uses": [
+          {
+            "title": "theme",
+            "instrument": "viola",
+            "midi_note": 58,
+            "velocity": 68
+          },
+          {
+            "title": "theme",
+            "instrument": "viola",
+            "midi_note": 57,
+            "velocity": 68
+          }
+        ],
+        "file": "sources/vsco/samples/Strings/Viola Section/susvib/ViolaEns_susvib_B2_v2_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/28092772094b2d9f1148d84cea97f4545b8c687d/Strings/Viola%20Section/susvib/ViolaEns_susvib_B2_v2_1.wav",
+        "title": "VSCO 2 CE sample Strings/Viola Section/susvib/ViolaEns_susvib_B2_v2_1.wav",
+        "license": "CC0-1.0",
+        "bytes": 3268364,
+        "sha256": "edc77038a83f47cf49296c0009fdac23cb5ade3133a2beabd0d2d1f591ccf3cb"
+      },
+      {
+        "source_path": "Strings/Viola Section/susvib/ViolaEns_susvib_D2_v1_1.wav",
+        "map": "ViolaEnsSusVib.sfz",
+        "regions": [
+          {
+            "lokey": 49,
+            "hikey": 50,
+            "pitch_keycenter": 50,
+            "lovel": 0,
+            "hivel": 62,
+            "volume": 28.0
+          }
+        ],
+        "uses": [
+          {
+            "title": "theme",
+            "instrument": "viola",
+            "midi_note": 50,
+            "velocity": 40
+          },
+          {
+            "title": "theme",
+            "instrument": "viola",
+            "midi_note": 50,
+            "velocity": 40
+          },
+          {
+            "title": "theme",
+            "instrument": "viola",
+            "midi_note": 50,
+            "velocity": 52
+          },
+          {
+            "title": "theme",
+            "instrument": "viola",
+            "midi_note": 50,
+            "velocity": 52
+          },
+          {
+            "title": "theme",
+            "instrument": "viola",
+            "midi_note": 50,
+            "velocity": 56
+          },
+          {
+            "title": "theme",
+            "instrument": "viola",
+            "midi_note": 50,
+            "velocity": 44
+          },
+          {
+            "title": "theme",
+            "instrument": "viola",
+            "midi_note": 50,
+            "velocity": 44
+          },
+          {
+            "title": "win",
+            "instrument": "viola",
+            "midi_note": 50,
+            "velocity": 57
+          },
+          {
+            "title": "defeat",
+            "instrument": "viola",
+            "midi_note": 50,
+            "velocity": 46
+          },
+          {
+            "title": "defeat",
+            "instrument": "viola",
+            "midi_note": 49,
+            "velocity": 40
+          }
+        ],
+        "file": "sources/vsco/samples/Strings/Viola Section/susvib/ViolaEns_susvib_D2_v1_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/28092772094b2d9f1148d84cea97f4545b8c687d/Strings/Viola%20Section/susvib/ViolaEns_susvib_D2_v1_1.wav",
+        "title": "VSCO 2 CE sample Strings/Viola Section/susvib/ViolaEns_susvib_D2_v1_1.wav",
+        "license": "CC0-1.0",
+        "bytes": 2359898,
+        "sha256": "49b09bcaec177f67382644913da5ca5582fe1d1d74a9f097edb6e0b5db43d35f"
+      },
+      {
+        "source_path": "Strings/Viola Section/susvib/ViolaEns_susvib_D2_v2_1.wav",
+        "map": "ViolaEnsSusVib.sfz",
+        "regions": [
+          {
+            "lokey": 49,
+            "hikey": 50,
+            "pitch_keycenter": 50,
+            "lovel": 63,
+            "hivel": 127,
+            "volume": 7.0
+          }
+        ],
+        "uses": [
+          {
+            "title": "theme",
+            "instrument": "viola",
+            "midi_note": 50,
+            "velocity": 68
+          }
+        ],
+        "file": "sources/vsco/samples/Strings/Viola Section/susvib/ViolaEns_susvib_D2_v2_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/28092772094b2d9f1148d84cea97f4545b8c687d/Strings/Viola%20Section/susvib/ViolaEns_susvib_D2_v2_1.wav",
+        "title": "VSCO 2 CE sample Strings/Viola Section/susvib/ViolaEns_susvib_D2_v2_1.wav",
+        "license": "CC0-1.0",
+        "bytes": 3049772,
+        "sha256": "d3bf192cc03925a4da5ee626763287f85aad1dc498578abf612a97eb548736eb"
+      },
+      {
+        "source_path": "Strings/Viola Section/susvib/ViolaEns_susvib_D3_v1_1.wav",
+        "map": "ViolaEnsSusVib.sfz",
+        "regions": [
+          {
+            "lokey": 61,
+            "hikey": 63,
+            "pitch_keycenter": 62,
+            "lovel": 0,
+            "hivel": 62,
+            "volume": 28.0
+          }
+        ],
+        "uses": [
+          {
+            "title": "theme",
+            "instrument": "viola",
+            "midi_note": 62,
+            "velocity": 48
+          },
+          {
+            "title": "theme",
+            "instrument": "viola",
+            "midi_note": 62,
+            "velocity": 52
+          },
+          {
+            "title": "win",
+            "instrument": "viola",
+            "midi_note": 62,
+            "velocity": 55
+          },
+          {
+            "title": "defeat",
+            "instrument": "viola",
+            "midi_note": 62,
+            "velocity": 42
+          }
+        ],
+        "file": "sources/vsco/samples/Strings/Viola Section/susvib/ViolaEns_susvib_D3_v1_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/28092772094b2d9f1148d84cea97f4545b8c687d/Strings/Viola%20Section/susvib/ViolaEns_susvib_D3_v1_1.wav",
+        "title": "VSCO 2 CE sample Strings/Viola Section/susvib/ViolaEns_susvib_D3_v1_1.wav",
+        "license": "CC0-1.0",
+        "bytes": 2789648,
+        "sha256": "61ab4cfc0ea90c683433a7c50b3bb4fa86a81c9d4854589562707d54ed028349"
+      },
+      {
+        "source_path": "Strings/Viola Section/susvib/ViolaEns_susvib_D3_v2_1.wav",
+        "map": "ViolaEnsSusVib.sfz",
+        "regions": [
+          {
+            "lokey": 61,
+            "hikey": 63,
+            "pitch_keycenter": 62,
+            "lovel": 63,
+            "hivel": 127,
+            "volume": 7.0
+          }
+        ],
+        "uses": [
+          {
+            "title": "theme",
+            "instrument": "viola",
+            "midi_note": 62,
+            "velocity": 68
+          }
+        ],
+        "file": "sources/vsco/samples/Strings/Viola Section/susvib/ViolaEns_susvib_D3_v2_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/28092772094b2d9f1148d84cea97f4545b8c687d/Strings/Viola%20Section/susvib/ViolaEns_susvib_D3_v2_1.wav",
+        "title": "VSCO 2 CE sample Strings/Viola Section/susvib/ViolaEns_susvib_D3_v2_1.wav",
+        "license": "CC0-1.0",
+        "bytes": 3596756,
+        "sha256": "f941028c5d5e854b4391669056f0f639799f80ac7c8da3939c7788b1a394d16c"
+      },
+      {
+        "source_path": "Strings/Viola Section/susvib/ViolaEns_susvib_E2_v1_1.wav",
+        "map": "ViolaEnsSusVib.sfz",
+        "regions": [
+          {
+            "lokey": 51,
+            "hikey": 53,
+            "pitch_keycenter": 52,
+            "lovel": 0,
+            "hivel": 62,
+            "volume": 28.0
+          }
+        ],
+        "uses": [
+          {
+            "title": "theme",
+            "instrument": "viola",
+            "midi_note": 53,
+            "velocity": 40
+          },
+          {
+            "title": "theme",
+            "instrument": "viola",
+            "midi_note": 53,
+            "velocity": 40
+          },
+          {
+            "title": "theme",
+            "instrument": "viola",
+            "midi_note": 53,
+            "velocity": 48
+          },
+          {
+            "title": "theme",
+            "instrument": "viola",
+            "midi_note": 52,
+            "velocity": 48
+          },
+          {
+            "title": "theme",
+            "instrument": "viola",
+            "midi_note": 53,
+            "velocity": 52
+          },
+          {
+            "title": "theme",
+            "instrument": "viola",
+            "midi_note": 53,
+            "velocity": 56
+          },
+          {
+            "title": "theme",
+            "instrument": "viola",
+            "midi_note": 53,
+            "velocity": 56
+          },
+          {
+            "title": "theme",
+            "instrument": "viola",
+            "midi_note": 53,
+            "velocity": 44
+          },
+          {
+            "title": "theme",
+            "instrument": "viola",
+            "midi_note": 53,
+            "velocity": 44
+          },
+          {
+            "title": "defeat",
+            "instrument": "viola",
+            "midi_note": 53,
+            "velocity": 44
+          }
+        ],
+        "file": "sources/vsco/samples/Strings/Viola Section/susvib/ViolaEns_susvib_E2_v1_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/28092772094b2d9f1148d84cea97f4545b8c687d/Strings/Viola%20Section/susvib/ViolaEns_susvib_E2_v1_1.wav",
+        "title": "VSCO 2 CE sample Strings/Viola Section/susvib/ViolaEns_susvib_E2_v1_1.wav",
+        "license": "CC0-1.0",
+        "bytes": 2520044,
+        "sha256": "5c4c636583ce43b694583e8cbf7a14d1f3efcb0e871fe7dedff8a6b354c432bf"
+      },
+      {
+        "source_path": "Strings/Viola Section/susvib/ViolaEns_susvib_E2_v2_1.wav",
+        "map": "ViolaEnsSusVib.sfz",
+        "regions": [
+          {
+            "lokey": 51,
+            "hikey": 53,
+            "pitch_keycenter": 52,
+            "lovel": 63,
+            "hivel": 127,
+            "volume": 7.0
+          }
+        ],
+        "uses": [
+          {
+            "title": "theme",
+            "instrument": "viola",
+            "midi_note": 52,
+            "velocity": 68
+          }
+        ],
+        "file": "sources/vsco/samples/Strings/Viola Section/susvib/ViolaEns_susvib_E2_v2_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/28092772094b2d9f1148d84cea97f4545b8c687d/Strings/Viola%20Section/susvib/ViolaEns_susvib_E2_v2_1.wav",
+        "title": "VSCO 2 CE sample Strings/Viola Section/susvib/ViolaEns_susvib_E2_v2_1.wav",
+        "license": "CC0-1.0",
+        "bytes": 3027656,
+        "sha256": "bb31bed6936b5c855fceb94d829e2d3a0492f9af4ad7a2cee57e783719710ceb"
+      },
+      {
+        "source_path": "Strings/Viola Section/susvib/ViolaEns_susvib_F3_v1_1.wav",
+        "map": "ViolaEnsSusVib.sfz",
+        "regions": [
+          {
+            "lokey": 64,
+            "hikey": 66,
+            "pitch_keycenter": 65,
+            "lovel": 0,
+            "hivel": 62,
+            "volume": 28.0
+          }
+        ],
+        "uses": [
+          {
+            "title": "theme",
+            "instrument": "viola",
+            "midi_note": 64,
+            "velocity": 40
+          },
+          {
+            "title": "theme",
+            "instrument": "viola",
+            "midi_note": 64,
+            "velocity": 40
+          },
+          {
+            "title": "theme",
+            "instrument": "viola",
+            "midi_note": 65,
+            "velocity": 48
+          },
+          {
+            "title": "theme",
+            "instrument": "viola",
+            "midi_note": 64,
+            "velocity": 52
+          },
+          {
+            "title": "theme",
+            "instrument": "viola",
+            "midi_note": 65,
+            "velocity": 56
+          },
+          {
+            "title": "theme",
+            "instrument": "viola",
+            "midi_note": 64,
+            "velocity": 44
+          },
+          {
+            "title": "theme",
+            "instrument": "viola",
+            "midi_note": 64,
+            "velocity": 44
+          },
+          {
+            "title": "defeat",
+            "instrument": "viola",
+            "midi_note": 64,
+            "velocity": 38
+          }
+        ],
+        "file": "sources/vsco/samples/Strings/Viola Section/susvib/ViolaEns_susvib_F3_v1_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/28092772094b2d9f1148d84cea97f4545b8c687d/Strings/Viola%20Section/susvib/ViolaEns_susvib_F3_v1_1.wav",
+        "title": "VSCO 2 CE sample Strings/Viola Section/susvib/ViolaEns_susvib_F3_v1_1.wav",
+        "license": "CC0-1.0",
+        "bytes": 2487818,
+        "sha256": "7a37f00ecb58fcaa5c32427a5ffb30950787b40c247409a8e18cfe0880955fd8"
+      },
+      {
+        "source_path": "Strings/Viola Section/susvib/ViolaEns_susvib_F3_v2_1.wav",
+        "map": "ViolaEnsSusVib.sfz",
+        "regions": [
+          {
+            "lokey": 64,
+            "hikey": 66,
+            "pitch_keycenter": 65,
+            "lovel": 63,
+            "hivel": 127,
+            "volume": 7.0
+          }
+        ],
+        "uses": [
+          {
+            "title": "theme",
+            "instrument": "viola",
+            "midi_note": 64,
+            "velocity": 68
+          }
+        ],
+        "file": "sources/vsco/samples/Strings/Viola Section/susvib/ViolaEns_susvib_F3_v2_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/28092772094b2d9f1148d84cea97f4545b8c687d/Strings/Viola%20Section/susvib/ViolaEns_susvib_F3_v2_1.wav",
+        "title": "VSCO 2 CE sample Strings/Viola Section/susvib/ViolaEns_susvib_F3_v2_1.wav",
+        "license": "CC0-1.0",
+        "bytes": 3471944,
+        "sha256": "d281171e60b852451deecce57a6f5e9b623eea9632916336324c52c4ada6c750"
+      },
+      {
+        "source_path": "Strings/Viola Section/susvib/ViolaEns_susvib_G2_v1_1.wav",
+        "map": "ViolaEnsSusVib.sfz",
+        "regions": [
+          {
+            "lokey": 54,
+            "hikey": 56,
+            "pitch_keycenter": 55,
+            "lovel": 0,
+            "hivel": 62,
+            "volume": 28.0
+          }
+        ],
+        "uses": [
+          {
+            "title": "theme",
+            "instrument": "viola",
+            "midi_note": 55,
+            "velocity": 48
+          },
+          {
+            "title": "theme",
+            "instrument": "viola",
+            "midi_note": 55,
+            "velocity": 52
+          },
+          {
+            "title": "win",
+            "instrument": "viola",
+            "midi_note": 54,
+            "velocity": 57
+          },
+          {
+            "title": "defeat",
+            "instrument": "viola",
+            "midi_note": 55,
+            "velocity": 39
+          }
+        ],
+        "file": "sources/vsco/samples/Strings/Viola Section/susvib/ViolaEns_susvib_G2_v1_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/28092772094b2d9f1148d84cea97f4545b8c687d/Strings/Viola%20Section/susvib/ViolaEns_susvib_G2_v1_1.wav",
+        "title": "VSCO 2 CE sample Strings/Viola Section/susvib/ViolaEns_susvib_G2_v1_1.wav",
+        "license": "CC0-1.0",
+        "bytes": 2001644,
+        "sha256": "557c2e033951015c30765bf18266bce0dd0412e3ca646dd1a225c32422c60662"
+      },
+      {
+        "source_path": "Strings/Viola Section/susvib/ViolaEns_susvib_G2_v2_1.wav",
+        "map": "ViolaEnsSusVib.sfz",
+        "regions": [
+          {
+            "lokey": 54,
+            "hikey": 56,
+            "pitch_keycenter": 55,
+            "lovel": 63,
+            "hivel": 127,
+            "volume": 7.0
+          }
+        ],
+        "uses": [
+          {
+            "title": "theme",
+            "instrument": "viola",
+            "midi_note": 55,
+            "velocity": 68
+          },
+          {
+            "title": "theme",
+            "instrument": "viola",
+            "midi_note": 55,
+            "velocity": 68
+          }
+        ],
+        "file": "sources/vsco/samples/Strings/Viola Section/susvib/ViolaEns_susvib_G2_v2_1.wav",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/28092772094b2d9f1148d84cea97f4545b8c687d/Strings/Viola%20Section/susvib/ViolaEns_susvib_G2_v2_1.wav",
+        "title": "VSCO 2 CE sample Strings/Viola Section/susvib/ViolaEns_susvib_G2_v2_1.wav",
+        "license": "CC0-1.0",
+        "bytes": 3637364,
+        "sha256": "e3552ebd2d1ac5d089cd2424d31ea88be8d887643311cb23abf5b416838ce2ba"
+      }
+    ]
+  },
+  "openair_ir": {
+    "title": "Central Hall, University of York",
+    "source_record": "https://www.openairlib.net/?page_id=435",
+    "download_url": "https://webfiles.york.ac.uk/OPENAIR/IRs/central-hall-university-york/examples/ir_row_1l_sl_centre.wav",
+    "authors": [
+      "Alexander Vilkaitis",
+      "Ilias Antonopoulos",
+      "Joska De Langen",
+      "Xuan Liu"
+    ],
+    "year": 2015,
+    "license": "CC-BY-4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "file": "sources/openair/central_hall_ir.wav",
+    "sha256": "a80f58d149cc629d7c14b1a06909ecb4a28a1ad5cb852bcc8936ce5d0fa30468",
+    "bytes": 1919764,
+    "notices": [
+      {
+        "path": "sources/vsco/LICENSE",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/28092772094b2d9f1148d84cea97f4545b8c687d/LICENSE",
+        "title": "VSCO 2 CE license text",
+        "license": "CC0-1.0",
+        "bytes": 6555,
+        "sha256": "36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673"
+      },
+      {
+        "path": "sources/vsco/README.md",
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/28092772094b2d9f1148d84cea97f4545b8c687d/README.md",
+        "title": "VSCO 2 CE source README",
+        "license": "CC0-1.0",
+        "bytes": 370,
+        "sha256": "52512ab2ac73256c9ef532cb8b49cef1ed8447bd47d653970ce7bd0728494390"
+      },
+      {
+        "path": "sources/openair/central_hall_ir.wav",
+        "url": "https://webfiles.york.ac.uk/OPENAIR/IRs/central-hall-university-york/examples/ir_row_1l_sl_centre.wav",
+        "title": "Central Hall, University of York room impulse response",
+        "license": "CC-BY-4.0",
+        "bytes": 1919764,
+        "sha256": "a80f58d149cc629d7c14b1a06909ecb4a28a1ad5cb852bcc8936ce5d0fa30468"
+      }
+    ]
+  }
+}

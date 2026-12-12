@@ -217,6 +217,7 @@ $AURAGO_MASTER_KEY = ($bytes | ForEach-Object { $_.ToString("x2") }) -join ""
 | Game Maker presentation | `assets/game-maker-presentation/AGENTS.md` | Effects/audio sources, licensing, builds, runtime limits. |
 | Game Maker worlds | `assets/game-maker-worlds/AGENTS.md` | Maritime/isometric Blender sources, catalog counts, exports, runtime limits. |
 | AuraGolf | `assets/minigolf/kit/AGENTS.md` | Procedural Blender tracks/courses/props, exports, collisions. |
+| Voxel Territory | `assets/voxel-territory/AGENTS.md`, `ui/js/desktop/apps/voxel-territory/AGENTS.md`, `ui/3d/voxel-territory/AGENTS.md` | Built-in 8v8 voxel FPS, authored campaigns, offline simulation and assets. See `documentation/voxel-territory.md`. |
 | AuraPinball | `assets/pinball/AGENTS.md`, `ui/js/desktop/apps/pinball/AGENTS.md`, `ui/3d/pinball/AGENTS.md` | Four original tables with painted art, printed plastics and GLB toys, built procedurally in three.js, a deterministic 480 Hz 2.5D physics engine, insert lamps, 192×48 DMD, synthesized audio, local hotseat/training, desktop integration and reproducible payloads; operator guide `documentation/pinball.md`. |
 | Aura Drift assets | `assets/aura-drift/AGENTS.md` | Deterministic Blender model kit (20 GLBs in `ui/3d/aura-drift/v1`), own-synthesis audio generator and CC0 override hook. |
 | StarTrader assets | `assets/startrader/AGENTS.md` | Ship/station/prop model pipeline (painted sheets, VARCO outputs, Blender, pack and manifest), generated image sheets and atlas, locale fragment sources; the repeatable and non-repeatable steps. |

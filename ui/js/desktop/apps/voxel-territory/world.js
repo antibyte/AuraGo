@@ -1,0 +1,225 @@
+import { sites, clamp } from './maps.js';
+
+// One collision description drives movement, line tests, route planning and the scene.
+export const WIDTH = 121,
+    HEIGHT = 81;
+export const cell = (x, z) => (Math.round(z) + 40) * WIDTH + Math.round(x) + 60;
+export const point = (i) => ({ x: (i % WIDTH) - 60, z: Math.floor(i / WIDTH) - 40 });
+const ceiling = 3.2;
+export function makeWorld(index) {
+    const site = sites[index],
+        walls = [],
+        decks = [],
+        ladders = [];
+    const bins = Array.from({ length: WIDTH * HEIGHT }, () => []);
+    function box(x, z, w, d, h, kind, y = 0) {
+        const a = { x, z, w, d, h, y, kind, x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 };
+        walls.push(a);
+        for (let i = Math.max(-60, Math.floor(a.x0 - 1)); i <= Math.min(60, a.x1 + 1); i++)
+            for (let j = Math.max(-40, Math.floor(a.z0 - 1)); j <= Math.min(40, a.z1 + 1); j++)
+                bins[cell(i, j)].push(a);
+    }
+    for (const [x, z, w, d, h] of site.blocks) {
+        for (const k of [-1, 1]) {
+            for (const sign of [-1, 1]) {
+                box(x + (k * w) / 2, z + (sign * (d + 3)) / 4, 0.42, (d - 3) / 2, h, 'wall');
+                box(x + (sign * (w + 3)) / 4, z + (k * d) / 2, (w - 3) / 2, 0.42, h, 'wall');
+            }
+            box(x + (k * w) / 2, z, 0.42, 3, h - 2.65, 'arch', 2.65);
+            box(x, z + (k * d) / 2, 3, 0.42, h - 2.65, 'arch', 2.65);
+        }
+        box(x, z, w, d, 0.18, 'loft', 3.3);
+    }
+    for (const [x, z] of site.cover) box(x, z, 2.4, 1.55, 1.48, 'crate');
+    for (const [x, z] of site.trees) box(x, z, 0.56, 0.56, 4, 'tree');
+    box(site.landmark[0], site.landmark[1], 5, 5, 7, 'base');
+    for (const [x, z, length] of site.decks) {
+        const start = x - length / 2;
+        decks.push({ x, z, length, start });
+        ladders.push({ x: start + length + 0.45, z });
+        for (const s of [-1, 1]) box(start + length - 1, z + s * 1.1, 0.35, 0.35, ceiling, 'support');
+        box(start + 3, z, 6, 2.8, ceiling, 'stairs');
+    }
+    const [gx, gz] = site.gate;
+    box(gx, gz, 2, 9, 3.8, 'gate');
+    const world = {
+        site,
+        index,
+        walls,
+        bins,
+        decks,
+        ladders,
+        open: false,
+        fields: new Map(),
+        maxZ: site.water ? site.water - 0.4 : 38,
+    };
+    rebuild(world);
+    return world;
+}
+export function floorAt(w, x, z, oldY = 0) {
+    for (const a of w.decks) {
+        if (Math.abs(z - a.z) > 1.4 || x < a.start || x > a.start + a.length) continue;
+        const h = ceiling * Math.min(1, (x - a.start) / 6);
+        if (x - a.start < 6 || oldY > h - 0.46) return h;
+    }
+    return 0;
+}
+export function clear(w, x, z, y = 0, r = 0.38, h = 1.77) {
+    if (Math.abs(x) > 58.5 || z < -37.5 || z > w.maxZ) return false;
+    for (const a of w.bins[cell(x, z)]) {
+        if ((a.kind === 'gate' && w.open) || a.y >= y + h || a.y + a.h <= y + 0.06) continue;
+        if (a.kind === 'stairs' && y + 0.37 >= ceiling * clamp((x - a.x0) / 6, 0, 1)) continue;
+        if (x > a.x0 - r && x < a.x1 + r && z > a.z0 - r && z < a.z1 + r) return false;
+    }
+    return true;
+}
+export function sweep(w, p, dx, dz) {
+    // Dividing long steps keeps the 120 Hz player and staggered AI on the same collision path.
+    const n = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dz)) / 0.24));
+    for (let i = 0; i < n; i++) {
+        const x = p.x + dx / n,
+            z = p.z + dz / n;
+        if (clear(w, x, p.z, p.y, 0.34, p.height)) p.x = x;
+        if (clear(w, p.x, z, p.y, 0.34, p.height)) p.z = z;
+        const f = floorAt(w, p.x, p.z, p.y);
+        if (f >= p.y - 0.18 && f <= p.y + 0.3 && p.vy <= 0) {
+            p.y = f;
+            p.vy = 0;
+        }
+    }
+}
+// Ray in world units. Returns distance to masonry or cover, bounded by limit.
+export function trace(w, x, y, z, dx, dy, dz, limit) {
+    let reach = limit;
+    const ax = 1 / (dx || 1e-10),
+        az = 1 / (dz || 1e-10),
+        ay = 1 / (dy || 1e-10);
+    const test = (a) => {
+        if (a.kind === 'gate' && w.open) return;
+        const l = (a.x0 - x) * ax,
+            r = (a.x1 - x) * ax,
+            b = (a.z0 - z) * az,
+            t = (a.z1 - z) * az;
+        let lo = Math.max(0, Math.min(l, r), Math.min(b, t)),
+            hi = Math.min(reach, Math.max(l, r), Math.max(b, t));
+        if (lo > hi) return;
+        const e = (a.y - y) * ay,
+            f = (a.y + a.h - y) * ay;
+        lo = Math.max(lo, Math.min(e, f));
+        hi = Math.min(hi, Math.max(e, f));
+        if (lo <= hi) reach = lo;
+    };
+    // Empty space is common. Test each candidate once using a per-trace stamp.
+    const stamp = (w.stamp = (w.stamp || 0) + 1);
+    for (let t = 0; t <= reach + 0.75; t += 0.8) {
+        const bx = x + dx * t,
+            bz = z + dz * t;
+        if (Math.abs(bx) > 60 || Math.abs(bz) > 40) break;
+        const group = w.bins[cell(bx, bz)];
+        for (const a of group)
+            if (a.stamp !== stamp) {
+                a.stamp = stamp;
+                test(a);
+            }
+    }
+    if (dy < 0) reach = Math.min(reach, -y / dy);
+    if (Math.abs(dy) > 0.0001) {
+        const d = (ceiling - y) / dy;
+        if (d > 0 && d < reach)
+            for (const a of w.decks) {
+                if (x + dx * d > a.start + 6 && x + dx * d < a.start + a.length && Math.abs(z + dz * d - a.z) < 1.4)
+                    reach = d;
+            }
+    }
+    return reach;
+}
+export function visible(w, a, b) {
+    const dx = b.x - a.x,
+        dz = b.z - a.z,
+        dy = b.y + b.height * 0.7 - a.y - a.height * 0.9;
+    const d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 0.001;
+    return trace(w, a.x, a.y + a.height * 0.9, a.z, dx / d, dy / d, dz / d, d) >= d - 0.02;
+}
+export function rebuild(w) {
+    w.fields.clear();
+    const walk = (w.walk = new Uint8Array(WIDTH * HEIGHT));
+    const level = (w.level = new Float32Array(walk.length));
+    for (let i = 0; i < walk.length; i++) {
+        const { x, z } = point(i);
+        const y = (level[i] = floorAt(w, x, z, ceiling));
+        walk[i] = +clear(w, x, z, y, 0.45);
+    }
+    w.links = Array.from(walk, () => []);
+    for (let i = 0; i < walk.length; i++)
+        if (walk[i]) {
+            for (const k of [-1, 1, -WIDTH, WIDTH]) {
+                if (walk[i + k] && Math.abs(level[i] - level[i + k]) < 0.6) w.links[i].push(i + k);
+            }
+            for (const a of [-1, 1])
+                for (const b of [-WIDTH, WIDTH]) {
+                    if (walk[i + a] && walk[i + b] && walk[i + a + b] && Math.abs(level[i] - level[i + a + b]) < 0.45)
+                        w.links[i].push(i + a + b);
+                }
+        }
+    for (const ladder of w.ladders) {
+        const i = cell(ladder.x, ladder.z);
+        for (let a = i - 1; a <= i + 1; a++)
+            if (walk[a] && walk[a + 1] && Math.abs(level[a] - level[a + 1]) > 2) {
+                w.links[a].push(a + 1);
+                w.links[a + 1].push(a);
+            }
+    }
+}
+export function nearest(w, x, z) {
+    const i = cell(clamp(x, -58, 58), clamp(z, -37, w.maxZ));
+    if (w.walk[i]) return i;
+    for (let r = 1; r < 24; r++)
+        for (let d = -r; d <= r; d++) {
+            for (const k of [r + d * WIDTH, -r + d * WIDTH, d + r * WIDTH, d - r * WIDTH])
+                if (w.walk[i + k]) return i + k;
+        }
+    throw Error('Inaccessible position');
+}
+// Cache shared shortest-path trees. A door change invalidates every tree synchronously.
+export function field(w, target) {
+    const goal = nearest(w, target.x, target.z);
+    const cached = w.fields.get(goal);
+    if (cached) return cached;
+    const costs = new Uint16Array(w.walk.length),
+        q = new Int32Array(costs.length);
+    let at = 0,
+        end = 1;
+    costs[goal] = 1;
+    q[0] = goal;
+    while (at < end) {
+        const node = q[at++],
+            next = costs[node] + 1;
+        for (const to of w.links[node])
+            if (!costs[to]) {
+                costs[to] = next;
+                q[end++] = to;
+            }
+    }
+    if (w.fields.size >= 64) w.fields.delete(w.fields.keys().next().value);
+    w.fields.set(goal, costs);
+    return costs;
+}
+export function nextStep(w, p, target) {
+    const costs = field(w, target);
+    let i = nearest(w, p.x, p.z);
+    if (costs[i] <= 1) return point(i);
+    let best = i,
+        score = Infinity;
+    for (const to of w.links[i]) {
+        if (costs[to] >= costs[i] || !costs[to]) continue;
+        const next = point(to),
+            d = (next.x - p.x) ** 2 + (next.z - p.z) ** 2;
+        const penalty = (next.x - target.x) ** 2 + (next.z - target.z) ** 2;
+        const value = d + 0.018 * penalty + Math.sin(to + p.id * 3) * 0.14;
+        if (value < score) {
+            score = value;
+            best = to;
+        }
+    }
+    return { ...point(best), y: w.level[best] };
+}

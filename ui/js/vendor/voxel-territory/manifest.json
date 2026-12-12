@@ -1,0 +1,225 @@
+{
+  "version": 1,
+  "three": "0.186.1",
+  "files": {
+    "game.esm.js": {
+      "bytes": 597545,
+      "sha256": "4efe2133317babc102c90dd33920609d9fe0e671b4360ebefec6dcb6d3db2fe6"
+    },
+    "simulation.js": {
+      "bytes": 22323,
+      "sha256": "153da8549e524279b2c1d1ed6d680de755ecb6247be805389b18a7de76bded51"
+    }
+  },
+  "audio": {
+    "radio/de-contact.ogg": {
+      "bytes": 14428,
+      "sha256": "53a714954367535d78353759f1b486a80af3e0d9efe1d6702115b6f722abf696"
+    },
+    "radio/de-defeat.ogg": {
+      "bytes": 11927,
+      "sha256": "43a60ab05204150bf8aeb274568b484c6968e8f846a154a39e4240bccc1bc823"
+    },
+    "radio/de-done.ogg": {
+      "bytes": 14457,
+      "sha256": "a21148b29943a1358c3baa89c1e04d3309dff9513b4798d2ed1d51ece05967b0"
+    },
+    "radio/de-help.ogg": {
+      "bytes": 12638,
+      "sha256": "4b69f83c09815bb838df56c7fe26298e6c6913d44ece64b8343dd5e0317dc361"
+    },
+    "radio/de-here.ogg": {
+      "bytes": 13626,
+      "sha256": "4ebfa31bb75092c30c662e9f80c4fda3d639836fea58c4f9d03da37572dc945a"
+    },
+    "radio/de-last.ogg": {
+      "bytes": 14223,
+      "sha256": "b728f74a67e43278786d701a615378a68a09a518c12d806ccfd5a21b48210716"
+    },
+    "radio/de-lost.ogg": {
+      "bytes": 11952,
+      "sha256": "73a719c3589ed3deea3aaf7266e94b31a6c925b9d5b4e1d9fa54e1ea65af2b03"
+    },
+    "radio/de-medic.ogg": {
+      "bytes": 17847,
+      "sha256": "27772957a1bfd4b7d64556820dba07012cbbec66f091e0bb1af47b661d2355cb"
+    },
+    "radio/de-no.ogg": {
+      "bytes": 12454,
+      "sha256": "f59ab80046c7f78d8a7628ebfa63a3c7c2297e8b71066763656705efadc1e200"
+    },
+    "radio/de-revived.ogg": {
+      "bytes": 14067,
+      "sha256": "d5b357c3dfe066d23b2578bdc5f7f61f8cc8b8f02bc48d8cf916424b06fa9144"
+    },
+    "radio/de-start.ogg": {
+      "bytes": 12784,
+      "sha256": "9ae758d10059fb319846a00b4b39cded1a15cce0805147513281031be2ac6130"
+    },
+    "radio/de-supply.ogg": {
+      "bytes": 13366,
+      "sha256": "d2dd055fe017dfd10679d54f1cce0f2814007375b718237b790b55cd1cf627b3"
+    },
+    "radio/de-thanks.ogg": {
+      "bytes": 9228,
+      "sha256": "a833db1e679f99b1aad01dde1cd4f60f5e136201e07495dbec49955b784e7eb7"
+    },
+    "radio/de-win.ogg": {
+      "bytes": 13669,
+      "sha256": "6d370ba2329d0fd616b47efbb3c645e25478b2207207c374546251c97480f73f"
+    },
+    "radio/de-yes.ogg": {
+      "bytes": 14425,
+      "sha256": "33f19788506da5ac4ca3196f2cd5f9590b0501b8038e58b14464215dcad58bbe"
+    },
+    "radio/en-contact.ogg": {
+      "bytes": 13019,
+      "sha256": "eacfd3fb263ce951e6b270e191ddf27e22b149ad9681b9168870d3cd1640e9f7"
+    },
+    "radio/en-defeat.ogg": {
+      "bytes": 14803,
+      "sha256": "a74424eea2476e535e49c4f19f4bd59de3086ee99033c8fdb9a5f783d1ab22ce"
+    },
+    "radio/en-done.ogg": {
+      "bytes": 14416,
+      "sha256": "5cbc2b16872d9c63f095c5432ea9435f71b8bbd66bb86fec38eea584a9dc6a5b"
+    },
+    "radio/en-help.ogg": {
+      "bytes": 17799,
+      "sha256": "91dc332916f1fee00ed97ff4bd227600977737f5c1b6139678f53317f4743258"
+    },
+    "radio/en-here.ogg": {
+      "bytes": 11401,
+      "sha256": "9abc01dc8ee06b2a2e16107ca0753ad6a52e6ab9da5f2db997cd337565eac37f"
+    },
+    "radio/en-last.ogg": {
+      "bytes": 13068,
+      "sha256": "50f8617412e6890995c87b517f38491631c1741c2ef47bfda178c0c6ac2aad71"
+    },
+    "radio/en-lost.ogg": {
+      "bytes": 12822,
+      "sha256": "640354af63f603ae3fcad00a57dfe2ea2a7d2a7fea7b305576347f3c8d5a19df"
+    },
+    "radio/en-medic.ogg": {
+      "bytes": 15281,
+      "sha256": "7de686b5e8689e2d74f86ae2d3ae83674150ccdb8ab4fb13ff8fa772021be287"
+    },
+    "radio/en-no.ogg": {
+      "bytes": 14481,
+      "sha256": "14c6ad8a7889dc8dad46fb73a52706b41b7231a0761e14ac5cdcd624bb21dbec"
+    },
+    "radio/en-revived.ogg": {
+      "bytes": 14088,
+      "sha256": "bb63a2c1bd3b87f1c42b7fdffb858d696d4055416da5efc0368a19947f0b14ab"
+    },
+    "radio/en-start.ogg": {
+      "bytes": 10192,
+      "sha256": "ea859461c6c4d44a46f96e832f1d06fdd44217bda0f1e9f6dfef67f0c025f73a"
+    },
+    "radio/en-supply.ogg": {
+      "bytes": 13980,
+      "sha256": "24ebe4315b0898d251387dadf2604c8ebef5fcc6d336a371f2b0d3d35388b134"
+    },
+    "radio/en-thanks.ogg": {
+      "bytes": 10495,
+      "sha256": "b72ffe92004eef59c24c44db4f5d807b36bfe19064076ab67025bbc95b992c79"
+    },
+    "radio/en-win.ogg": {
+      "bytes": 9369,
+      "sha256": "98da19f95e6d4899424efa0536c1188d43d63afa5657cf51ee6dbaf026744d47"
+    },
+    "radio/en-yes.ogg": {
+      "bytes": 11324,
+      "sha256": "d75cd9b12e7249343978f41b99c29d07874e49454dda42457b904fbcc77bae7f"
+    },
+    "foley/click.ogg": {
+      "bytes": 6809,
+      "sha256": "d77704663f9bcf68f19d03be41c3581461beb778dd240e1e5dd206bc82cb0395"
+    },
+    "foley/crack.ogg": {
+      "bytes": 9228,
+      "sha256": "4208847ad2a55f2f1b7e0ee0b95d29db4666fd12b471ba59030dc0e81bc95cbb"
+    },
+    "foley/hit.ogg": {
+      "bytes": 11538,
+      "sha256": "a10bfe120accf886b3393f59fa983679e014ceb1b4052c8d717554f10a35751b"
+    },
+    "foley/metal.ogg": {
+      "bytes": 7271,
+      "sha256": "9ad04bc64af5f64c4eb1fdbe6243f00e9a43f71b5b130fa40f36e4872e91147f"
+    },
+    "foley/rain.ogg": {
+      "bytes": 118026,
+      "sha256": "7cc3d0ac376b34d939ea69d7f39d7175abcb5a0ad858e624db51778b52cdfa14"
+    },
+    "foley/sand1.ogg": {
+      "bytes": 7992,
+      "sha256": "30811a779f7cbb4a6bf97b48a0ac0be6473ba5634c0ac2db8d2d623921ce4a27"
+    },
+    "foley/sand2.ogg": {
+      "bytes": 8782,
+      "sha256": "90bb2418c549603e829aff63bcb60c5e30cbb47004324030a9fd3ef4cf847556"
+    },
+    "foley/sea.ogg": {
+      "bytes": 109671,
+      "sha256": "20535bc1c1bc9f28935cb83a5f66432c632a989ccc7eb4e06c8670b1d3762487"
+    },
+    "foley/shot1.ogg": {
+      "bytes": 18466,
+      "sha256": "9022dea2dadabb18aed7d1adefbf846965b1b3068371495239f7534f3620b400"
+    },
+    "foley/shot2.ogg": {
+      "bytes": 12959,
+      "sha256": "23feb6b465a0954f6129f7e8dc4ddd3fe89727f2aa056b5969777daaf0358e5b"
+    },
+    "foley/shot3.ogg": {
+      "bytes": 10614,
+      "sha256": "94f0c167567b1c8d3fa6d1d1521ec77297b44f814b27d580e8ad115bfa629470"
+    },
+    "foley/snow1.ogg": {
+      "bytes": 9212,
+      "sha256": "967f96e617af8e96270ff221617368150ef04f6979075f818136c2f8ea8aa7f9"
+    },
+    "foley/snow2.ogg": {
+      "bytes": 10545,
+      "sha256": "8e8d6a0bd994d3928de4a43492ff41aa0663ffe3d25ea57dec989861651aa393"
+    },
+    "foley/splash.ogg": {
+      "bytes": 18957,
+      "sha256": "5eb9ad4398b30f346cb2987831df37fa48c8b08c2237034fcab6813a80805c2b"
+    },
+    "foley/stone1.ogg": {
+      "bytes": 7431,
+      "sha256": "0beaab49edef8dd4d7a38b79048727e94f07fd5b230dc31910cdcd2adede9fd5"
+    },
+    "foley/stone2.ogg": {
+      "bytes": 7559,
+      "sha256": "db2be786b02007023d274af3b338cb2e42e55f25639f81dc5535f40ac66fa0dc"
+    },
+    "foley/wind.ogg": {
+      "bytes": 108288,
+      "sha256": "408a3ed4f7e2710c342f9ec4b609245c47c601ba0a19703ae4cd280aa0d5ab5c"
+    },
+    "foley/wood1.ogg": {
+      "bytes": 6609,
+      "sha256": "ad0ad586cbbd00b262e2396597c8251a81c0d54cd6e243261438dbe45cef6b0d"
+    },
+    "foley/wood2.ogg": {
+      "bytes": 7359,
+      "sha256": "1a5dcac8564ade99cdb9954ffc7100fe440f44354f3ef8a904120b9c09b2f3a7"
+    },
+    "music/defeat.ogg": {
+      "bytes": 95828,
+      "sha256": "27e58e7ad8779675672692543f1ed26521dc30463cf199d39035387de1558179"
+    },
+    "music/theme.ogg": {
+      "bytes": 1471155,
+      "sha256": "66eb921a0f19d86a7156ab967cc9547ad65b7fa8a23787dd289b8de0c633d63b"
+    },
+    "music/win.ogg": {
+      "bytes": 102021,
+      "sha256": "d8d49dc857ca175fd0838c00d3c7370e7e131af96765d815a2ff2b27f0991f0c"
+    }
+  },
+  "kit": "cd4e7d359bea2739a9efceff53bc8b41524f80d6c7bd38d82f3466a4f3eb7a64"
+}

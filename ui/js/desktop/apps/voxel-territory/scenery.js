@@ -1,0 +1,678 @@
+import * as T from 'three';
+import { random, clamp } from './maps.js';
+
+// Bake static, colour-graded architecture into spatially culled, indexed batches.
+// The shader adds stone, grain and plaster detail on a fixed world-space grid.
+export function masonry() {
+    const m = new T.MeshLambertMaterial({ vertexColors: true });
+    m.onBeforeCompile = (shader) => {
+        shader.vertexShader =
+            'varying vec3 vtPoint;\n' +
+            shader.vertexShader.replace(
+                '#include <begin_vertex>',
+                '#include <begin_vertex>\nvtPoint=(modelMatrix*vec4(position,1.)).xyz;',
+            );
+        shader.fragmentShader =
+            'varying vec3 vtPoint;\nfloat vtNoise(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}\n' +
+            shader.fragmentShader.replace(
+                '#include <color_fragment>',
+                `
+            #include <color_fragment>
+            vec3 q=floor(vtPoint*18.);
+            float a=vtNoise(q), b=vtNoise(floor(q/4.)), c=vtNoise(floor(q/14.));
+            float fade=1.-smoothstep(8.,45.,distance(cameraPosition,vtPoint));
+            float patina=0.82+.24*b+.09*c+.28*(a-.5)*fade;
+            vec2 tile=vec2(vtPoint.x+vtPoint.z,vtPoint.y)*vec2(1.38,3.8);
+            tile.x+=.5*mod(floor(tile.y),2.);
+            if(vtPoint.y>0.02&&vtPoint.y<1.38)patina*=.85+.15*step(.048,min(fract(tile.x),fract(tile.y)));
+            if(vtPoint.y>=-.01&&vtPoint.y<.021) {
+                vec2 stones=vtPoint.xz*vec2(2.42,3.8);
+                stones.x+=.5*mod(floor(stones.y),2.);
+                vec2 uv=abs(fract(stones)-.5);
+                float bevel=smoothstep(.417,.495,max(uv.x,uv.y));
+                float wear=smoothstep(-.4,.32,sin(vtPoint.x*.28)+cos(vtPoint.z*.62)+c*.49);
+                patina*=mix(1.,(.94+.26*vtNoise(vec3(floor(stones),1.))-.37*bevel),fade*wear);
+            }
+            diffuseColor.rgb*=mix(1.,patina,.5+.5*fade);
+        `,
+            );
+    };
+    return m;
+}
+export class Batch {
+    constructor() {
+        this.cells = new Map();
+        this.palette = new Map();
+    }
+    box(x, y, z, w, h, d, color, shade = 1) {
+        const id = (Math.floor(x / 20) + 50) * 128 + Math.floor(z / 20);
+        let b = this.cells.get(id);
+        if (!b) {
+            b = { p: [], c: [], i: [] };
+            this.cells.set(id, b);
+        }
+        let tint = this.palette.get(color);
+        if (!tint) {
+            tint = new T.Color(color);
+            this.palette.set(color, tint);
+        }
+        const p = [x, y, z],
+            s = [w / 2, h / 2, d / 2];
+        for (let axis = 0; axis < 3; axis++)
+            for (const sign of [-1, 1]) {
+                const u = (axis + 1) % 3,
+                    v = (axis + 2) % 3,
+                    base = b.p.length / 3,
+                    brightness = shade * (axis === 1 && sign < 0 ? 0.58 : 1);
+                const tmp = [...p];
+                tmp[axis] += s[axis] * sign;
+                for (const [a, f] of [
+                    [-1, -1],
+                    [1, -1],
+                    [1, 1],
+                    [-1, 1],
+                ]) {
+                    tmp[u] = p[u] + a * s[u];
+                    tmp[v] = p[v] + f * s[v];
+                    b.p.push(...tmp);
+                    const ao = brightness * (axis !== 1 && tmp[1] < 0.35 ? 0.65 : 1);
+                    b.c.push(tint.r * ao, tint.g * ao, tint.b * ao);
+                }
+                for (const n of sign === 1 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]) b.i.push(base + n);
+            }
+    }
+    finish(parent, material, shadow = true) {
+        for (const b of this.cells.values()) {
+            const geo = new T.BufferGeometry();
+            geo.setAttribute('position', new T.Float32BufferAttribute(b.p, 3));
+            geo.setAttribute('color', new T.Float32BufferAttribute(b.c, 3));
+            geo.setIndex(b.i);
+            geo.computeVertexNormals();
+            geo.computeBoundingSphere();
+            const mesh = new T.Mesh(geo, material);
+            mesh.castShadow = shadow;
+            mesh.receiveShadow = shadow;
+            parent.add(mesh);
+        }
+        this.cells.clear();
+    }
+}
+const stone = 0x93806d,
+    charcoal = 0x313533,
+    wood = 0x805136,
+    iron = 0x47565a,
+    brass = 0xc38d49;
+export function town(w, root, mat, lightMat) {
+    const land = new Batch(),
+        lit = new Batch(),
+        rnd = random(391 + w.index),
+        site = w.site;
+    const south = w.index < 3,
+        snow = w.index === 5,
+        industrial = w.index === 4;
+    const wallColors = south
+        ? [0xe1bf8c, 0xcca27c, 0xf1d6a5, 0xb87d5c]
+        : industrial
+          ? [0x804d3f, 0x69625b, 0x975748]
+          : [0xa6a098, 0xc0ad8e, 0x948979, 0x867b6e];
+    const lamps = [];
+    const B = (...v) => land.box(...v);
+    const L = (...v) => lit.box(...v);
+    // Thick footings, passing doorways, shutters, cornices and rooflines.
+    for (const [i, [x, z, wid, dep, h]] of site.blocks.entries()) {
+        const stucco = wallColors[(i + w.index) % wallColors.length],
+            trim = south ? 0x9c6c47 : 0x594538;
+        const shutter = south ? [0x426b73, 0x807146, 0x685544][i % 3] : 0x39464a;
+        for (const axis of [0, 1])
+            for (const side of [-1, 1]) {
+                const len = axis ? dep : wid,
+                    depth = axis ? wid : dep;
+                const face = (u, y, v, a, b, c, color, glow = false, shade = 1) => {
+                    const off = side * (depth / 2 + v);
+                    (glow ? L : B)(
+                        x + (axis ? off : u),
+                        y,
+                        z + (axis ? u : off),
+                        axis ? c : a,
+                        b,
+                        axis ? a : c,
+                        color,
+                        shade,
+                    );
+                };
+                for (const sign of [-1, 1]) {
+                    const middle = (sign * (len + 3)) / 4,
+                        size = (len - 3) / 2;
+                    face(middle, h / 2, 0, size, h, 0.42, stucco);
+                    face(middle, 0.4, 0.03, size, 0.8, 0.55, stone);
+                    face(middle, 0.89, 0.06, size, 0.15, 0.56, trim);
+                    face(sign * 1.5, 1.35, 0.04, 0.24, 2.7, 0.58, trim);
+                    face(sign * (len / 2 - 0.16), h / 2, 0, 0.54, h, 0.6, trim);
+                    for (let r = 1; r < Math.round(h / 0.47); r += 2)
+                        face(sign * (len / 2 - 0.17), r * 0.47, 0.05, 0.68, 0.38, 0.56, stone);
+                    for (let r = 0; r < 4; r++)
+                        face(sign * (1.46 - r * 0.09), 2.13 + r * 0.14, 0, 0.22 + r * 0.18, 0.15, 0.55, trim);
+                }
+                face(0, (h + 2.65) / 2, 0, 3, h - 2.65, 0.42, stucco);
+                face(0, 2.75, 0.09, 3.4, 0.29, 0.64, trim);
+                face(0, 3.18, 0.09, len, 0.18, 0.55, trim);
+                face(0, h - 0.12, 0.04, len + 0.24, 0.28, 0.62, trim);
+                if (!south)
+                    for (let k = -len / 2 + 2; k < len / 2; k += 2)
+                        face(k, (h + 3.3) / 2, 0.22, 0.11, h - 3.3, 0.16, trim);
+                const windows = Math.floor(len / 3.15);
+                for (let r = 0; r < h - 1.6; r += 3.05)
+                    for (let j = 0; j < windows; j++) {
+                        const u = -len / 2 + ((j + 0.5) * len) / windows;
+                        if (!r && Math.abs(u) < 2.35) continue;
+                        const y = 1.84 + r;
+                        face(u, y, 0.24, 1.34, 1.7, 0.09, trim);
+                        const warm = rnd() < (site.mood === 'night' ? 0.63 : 0.26);
+                        face(u, y, 0.295, 1.13, 1.45, 0.055, warm ? 0xffc475 : 0x223337, warm);
+                        face(u, y, 0.34, 0.075, 1.52, 0.1, trim);
+                        face(u, y + 0.19, 0.34, 1.2, 0.085, 0.1, trim);
+                        face(u, y - 0.85, 0.3, 1.6, 0.14, 0.42, stone);
+                        if (south || i % 2)
+                            for (const sign of [-1, 1]) {
+                                face(u + sign * 0.94, y, 0.28, 0.5, 1.53, 0.125, shutter);
+                                for (let k = 0; k < 5; k++)
+                                    face(
+                                        u + sign * 0.94,
+                                        y - 0.6 + k * 0.29,
+                                        0.36,
+                                        0.48,
+                                        0.06,
+                                        0.12,
+                                        shutter,
+                                        false,
+                                        1.3,
+                                    );
+                            }
+                    }
+                if ((axis + i + side) % 3 === 0 && h > 5) {
+                    const bal = industrial ? iron : trim;
+                    face(0, 3.67, 0.88, 4, 0.17, 1.58, bal);
+                    face(0, 4.52, 1.64, 4, 0.085, 0.12, bal);
+                    for (let n = -6; n <= 6; n++) face(n * 0.32, 4.09, 1.64, 0.075, 0.85, 0.075, bal);
+                    for (const sign of [-1, 1]) {
+                        face(sign * 1.92, 4.52, 0.98, 0.11, 0.08, 1.37, bal);
+                        face(sign * 1.6, 3.48, 0.61, 0.23, 0.36, 0.83, bal);
+                        if (!industrial) {
+                            face(sign * 1.45, 3.89, 1.41, 0.7, 0.28, 0.33, 0x964e32);
+                            for (let i = 0; i < 5; i++)
+                                face(
+                                    sign * 1.45 - 0.29 + i * 0.14,
+                                    4.1 + (i % 2) * 0.08,
+                                    1.41,
+                                    0.14,
+                                    0.18,
+                                    0.18,
+                                    snow ? 0xe8f1ff : i % 2 ? 0x9b2820 : 0x5b7644,
+                                );
+                        }
+                    }
+                }
+                if (industrial) {
+                    for (const s of [-1, 1]) {
+                        face(s * (len / 2 - 1), h / 2, 0.72, 0.24, h, 0.28, iron);
+                        for (let j = 1; j < h; j += 1.3) face(s * (len / 2 - 1), j, 0.72, 0.31, 0.14, 0.35, 0x956039);
+                    }
+                    face(0, h - 0.84, 0.41, len, 0.28, 0.28, 0x443832);
+                }
+                if (south && (axis + i) % 3 === 1) {
+                    for (let k = 0; k < 10; k++) {
+                        face(-1.8 + k * 0.4, 2.92, 1.05, 0.41, 0.13, 1.9, k % 2 ? 0xc85b3e : 0xf7deae);
+                        face(-1.8 + k * 0.4, 2.78, 1.94, 0.41, 0.22, 0.13, k % 2 ? 0xaf432d : 0xe9ce96);
+                    }
+                }
+                if ((axis === 0 && side === 1) || (axis === 1 && side === -1)) {
+                    face(1.95, 2.55, 0.47, 0.3, 0.58, 0.34, iron);
+                    face(1.95, 2.56, 0.63, 0.24, 0.42, 0.18, 0xffdb94, true);
+                    lamps.push([
+                        x + (axis ? side * (depth / 2 + 0.68) : 1.95),
+                        2.55,
+                        z + (axis ? 1.95 : side * (depth / 2 + 0.68)),
+                    ]);
+                }
+            }
+        B(x, 3.38, z, wid, 0.18, dep, wood);
+        B(x, 0.012, z, wid, 0.042, dep, south ? 0x8e7259 : 0x65594f);
+        B(x, h + 0.04, z, wid + 0.8, 0.22, dep + 0.8, snow ? 0xf3f6ff : trim);
+        if (south) {
+            for (const s of [-1, 1]) {
+                B(x, h + 0.46, z + (s * dep) / 2, wid, 0.75, 0.32, stucco);
+                B(x + (s * wid) / 2, h + 0.46, z, 0.32, 0.75, dep, stucco);
+            }
+            if (i % 3 === 0)
+                for (let k = 0; k < 12; k++) {
+                    const r = Math.sqrt(1 - (k / 12) ** 2) * 4.5;
+                    B(x, h + 0.21 + k * 0.19, z, r, 0.21, r, 0x89b2a1);
+                }
+        } else {
+            for (let k = 0; k < 12; k++)
+                B(
+                    x,
+                    h + 0.22 + k * 0.19,
+                    z,
+                    wid + 0.85,
+                    0.25,
+                    (dep + 1.15) * (1 - k / 12),
+                    snow ? 0xf0f6ff : industrial ? 0x514b49 : 0x643e34,
+                    0.88 + rnd() * 0.14,
+                );
+            B(x + wid * 0.27, h + 2.2, z - 1, 1.2, 3.6, 0.94, 0x664a41);
+            B(x + wid * 0.27, h + 4.05, z - 1, 1.44, 0.27, 1.16, snow ? 0xffffff : charcoal);
+        }
+        if (i % 2 === 0) {
+            const pole = x - wid / 2 + 0.24;
+            B(pole, h + 1.32, z + dep / 2, 0.08, 3.2, 0.08, iron);
+            for (let k = 0; k < 14; k++) {
+                const f = Math.sin(k * 0.47) * 0.13;
+                B(
+                    pole + 0.09 + k * 0.13,
+                    h + 2.32 - k * 0.016,
+                    z + dep / 2 + f,
+                    0.136,
+                    0.91,
+                    0.08,
+                    south ? 0xa64a35 : 0x416666,
+                );
+                B(pole + 0.09 + k * 0.13, h + 2.19 - k * 0.016, z + dep / 2 + f, 0.138, 0.12, 0.1, 0xefd39a);
+            }
+        }
+        // Exposed beams, suspended warm bulbs and a band of interior woodwork.
+        for (let u = -wid / 2 + 1; u < wid / 2; u += 2.45) B(x + u, 3.12, z, 0.2, 0.3, dep, trim);
+        for (const s of [-1, 1]) B(x + s * wid * 0.24, 1.22, z - dep / 2 + 0.25, 2.25, 1.9, 0.12, trim);
+        // Painted dado and map boards stay flush with the collision hull.
+        for (const side of [-1, 1]) {
+            B(x + side * wid * 0.28, 1.28, z - dep / 2 + 0.34, 1.84, 1.22, 0.065, 0xb3a47e);
+            for (let j = 0; j < 6; j++)
+                B(
+                    x + side * wid * 0.28 - 0.6 + j * 0.22,
+                    1.14 + (j % 3) * 0.125,
+                    z - dep / 2 + 0.39,
+                    0.26,
+                    0.09,
+                    0.04,
+                    0x7d5140,
+                );
+            B(x + wid / 2 - 0.23, 0.59, z + (side * (dep + 3)) / 4, 0.09, 1.18, (dep - 3) / 2, trim);
+        }
+        B(x, 2.98, z, 0.08, 0.56, 0.08, iron);
+        L(x, 2.68, z, 0.48, 0.17, 0.48, 0xffd697);
+        lamps.push([x, 2.63, z]);
+    }
+    // Sagging cables between the facades. Emit in short voxel runs.
+    for (let i = 1; i < site.blocks.length; i++) {
+        const [x, z, , , h] = site.blocks[i - 1],
+            [u, v, , , k] = site.blocks[i];
+        const steps = Math.ceil(Math.hypot(u - x, v - z) * 4);
+        if (steps > 136) continue;
+        for (let j = 0; j < steps; j++) {
+            const t = (j + 0.5) / steps,
+                y = h + (k - h) * t - 0.9 - 1.6 * t * (1 - t);
+            B(
+                x + (u - x) * t,
+                y,
+                z + (v - z) * t,
+                Math.abs(u - x) / steps + 0.035,
+                0.062,
+                Math.abs(z - v) / steps + 0.035,
+                charcoal,
+            );
+        }
+    }
+    for (const a of w.walls) {
+        if (a.kind === 'crate') {
+            for (const s of [-1, 1]) {
+                const x = a.x + s * 0.6;
+                B(x, 0.73, a.z, 1.18, 1.46, 1.5, wood);
+                for (const k of [-1, 1]) {
+                    B(x + k * 0.46, 0.75, a.z, 0.115, 1.5, 1.61, brass);
+                    B(x, 0.75, a.z + k * 0.74, 1.16, 0.13, 0.12, 0xb58654);
+                }
+                for (let j = 1; j < 6; j++) B(x, j * 0.24, a.z, 1.185, 0.018, 1.52, 0x482f23);
+            }
+        } else if (a.kind === 'support') B(a.x, 1.6, a.z, 0.34, 3.2, 0.34, iron);
+    }
+    for (const a of w.decks) {
+        for (let i = 0; i < 20; i++)
+            B(a.start + 0.15 + i * 0.3, 0.08 * (i + 1), a.z, 0.3, 0.16 * (i + 1), 2.8, wood, 0.85 + (i % 2) * 0.14);
+        B(a.start + 3 + a.length / 2, 3.09, a.z, a.length - 6, 0.22, 2.8, wood);
+        for (const s of [-1, 1]) {
+            B(a.start + 3 + a.length / 2, 3.95, a.z + s * 1.35, a.length - 6, 0.11, 0.08, iron);
+            for (let i = 6; i < a.length; i += 2) B(a.start + i, 3.49, a.z + s * 1.35, 0.1, 0.98, 0.12, iron);
+        }
+    }
+    for (const l of w.ladders) {
+        for (const s of [-1, 1]) B(l.x - 0.27, 1.8, l.z + s * 0.44, 0.11, 3.65, 0.09, iron);
+        for (let i = 1; i <= 11; i++) B(l.x - 0.27, i * 0.29, l.z, 0.15, 0.085, 0.95, brass);
+    }
+    const tree = (x, z, scale) => {
+        const h = (5 + rnd() * 3) * scale;
+        for (let i = 0; i < 10; i++)
+            B(x, (h * (i + 0.5)) / 10, z, 0.52 - i * 0.018, h * 0.105, 0.52 - i * 0.018, wood, 0.8 + rnd() * 0.35);
+        if (south) {
+            for (let k = 0; k < 11; k++)
+                for (let j = 0; j < 9; j++) {
+                    const v = k * 2.39,
+                        r = j * 0.49;
+                    B(
+                        x + Math.sin(v) * r,
+                        h + Math.sin(j * 0.5) * 0.8 - j * 0.09,
+                        z + Math.cos(v) * r,
+                        0.82,
+                        0.33,
+                        0.79,
+                        k % 2 ? 0x536e3c : 0x70884b,
+                        0.8 + rnd() * 0.4,
+                    );
+                }
+        } else
+            for (let j = 0; j < 14; j++) {
+                const r = (1 - j / 15) * 2.1 * scale;
+                for (let k = 0; k < 4; k++) {
+                    const dx = Math.cos(k * 1.57) * r * 0.35,
+                        dz = Math.sin(k * 1.57) * r * 0.35,
+                        y = h * (0.37 + j / 17);
+                    B(x + dx, y, z + dz, r * 1.1, 0.56, r * 1.1, 0x344c39, 0.72 + rnd() * 0.55);
+                    if (snow && j % 3 === 0) B(x + dx, y + 0.32, z + dz, r * 1.13, 0.14, r * 1.13, 0xeaf0f6);
+                }
+            }
+    };
+    for (const [x, z] of site.trees) tree(x, z, 1);
+    // Closed skyline beyond the collision perimeter, with a different silhouette for each valley.
+    for (let i = 0; i < 64; i++) {
+        const angle = (i * Math.PI) / 32,
+            x = Math.cos(angle) * 88,
+            z = Math.sin(angle) * 70;
+        const h = (south ? 9 : 18) + rnd() * 18;
+        for (let k = 0; k < 7; k++) {
+            const r = 26 - 3 * k;
+            B(
+                x,
+                (h * (k + 0.5)) / 7 - 1,
+                z,
+                r,
+                h / 7 + 0.5,
+                r,
+                snow && k > 3 ? 0xcbd6df : south ? 0xa58064 : 0x4c575b,
+                0.88 + rnd() * 0.22,
+            );
+        }
+    }
+    for (let i = 0; i < 48; i++) {
+        const x = rnd() * 126 - 63,
+            z = i % 2 ? -42 : 42;
+        if (!site.water || z < 0) tree(x, z, 0.65 + rnd() * 0.55);
+    }
+    for (const side of [-1, 1]) {
+        for (let j = -38; j <= 39; j += 4) {
+            B(side * 60, 1.66, j, 2, 3.8, 4, stone, 0.83 + rnd() * 0.25);
+            B(side * 60, 3.63, j, 2.4, 0.22, 4, stone);
+        }
+        for (let j = -58; j <= 58; j += 4) {
+            if (side > 0 && site.water) continue;
+            B(j, 1.4, side * 39, 4, 3.2, 2, stone, 0.83 + rnd() * 0.25);
+            B(j, 3.01, side * 39, 4, 0.22, 2.25, stone);
+        }
+    }
+    const maxZ = site.water || 40;
+    B(0, -0.4, (maxZ - 40) / 2, 122, 0.8, maxZ + 40, site.ground);
+    for (let j = 0; j < 1750; j++) {
+        const x = rnd() * 118 - 59,
+            z = rnd() * (maxZ + 38) - 38;
+        const width = 0.24 + rnd() * 1.36;
+        B(x, 0.006, z, width, 0.012, 0.14 + rnd() * 0.75, site.ground, 0.74 + rnd() * 0.42);
+        if (
+            !industrial &&
+            j % 4 === 0 &&
+            !site.blocks.some(([cx, cz, w, d]) => Math.abs(x - cx) < w / 2 + 0.5 && Math.abs(z - cz) < d / 2 + 0.5)
+        ) {
+            for (let i = 0; i < 4; i++)
+                B(
+                    x + rnd() * 0.26,
+                    0.08,
+                    z + rnd() * 0.3,
+                    0.05,
+                    0.13 + rnd() * 0.28,
+                    0.05,
+                    south ? 0xa69157 : 0x73764d,
+                );
+        }
+    }
+    if (site.water)
+        for (let k = -58; k <= 58; k += 4) {
+            B(k, 0.15, maxZ, 4, 0.3, 1, stone);
+            B(k, 0.52, maxZ, 0.35, 1.06, 0.35, iron);
+        }
+    if (site.route[2][3]) {
+        const path = site.route[2][3];
+        for (let i = 1; i < path.length; i++) {
+            const [x, z] = path[i - 1],
+                [u, v] = path[i];
+            for (const sign of [-1, 1])
+                B(
+                    (x + u) / 2 + (x === u ? sign * 0.65 : 0),
+                    0.035,
+                    (z + v) / 2 + (z === v ? sign * 0.65 : 0),
+                    Math.abs(x - u) + 0.1,
+                    0.055,
+                    Math.abs(z - v) + 0.1,
+                    iron,
+                );
+        }
+    }
+    const [gx, gz] = site.gate;
+    // The moving gate and its foundation share the exact transition tick with navigation.
+    for (const s of [-1, 1]) {
+        B(gx, 2.35, gz + s * 4.82, 0.7, 4.7, 0.64, iron);
+        B(gx, 4.65, gz + s * 4.82, 0.85, 0.23, 0.92, brass);
+        L(gx, 4.95, gz + s * 4.82, 0.38, 0.48, 0.42, 0xff983d);
+    }
+    B(gx, 4.23, gz, 0.54, 0.52, 10, iron);
+    const [x, z, kind] = site.landmark;
+    if (kind === 'light') {
+        for (let k = 0; k < 14; k++) {
+            const w = 5 - k * 0.18;
+            B(x, k * 1.34 + 0.67, z, w, 1.34, w, Math.floor(k / 3) % 2 ? 0xda5831 : 0xe6d6ad);
+        }
+        B(x, 19, z, 4.8, 0.56, 4.8, iron);
+        L(x, 20.36, z, 2.65, 2.1, 2.65, 0xffedb0);
+        B(x, 21.75, z, 3.9, 0.65, 3.9, 0x9b4835);
+        B(x, 22.55, z, 2, 0.97, 2, 0x9b4835);
+        lamps.push([x, 20.5, z]);
+    } else if (kind === 'dome') {
+        B(x, 6, z, 6, 12, 6, 0xc0ad8e);
+        for (let i = 0; i < 22; i++) {
+            const d = 9 * Math.sqrt(1 - (i / 22) ** 2);
+            B(x, 12 + i * 0.22, z, d, 0.24, d, 0x648f88, 0.82 + rnd() * 0.15);
+            B(x, 12 + i * 0.22, z, 0.44, 0.28, d + 0.16, 0x263e43);
+        }
+    } else if (kind === 'forge') {
+        B(x, 4, z, 6, 8, 6, 0x5c413a);
+        for (const k of [-1, 0, 1]) {
+            for (let i = 0; i < 11; i++)
+                B(
+                    x + k * 2.3,
+                    8 + i * 1.34,
+                    z,
+                    1.82 - i * 0.064,
+                    1.38,
+                    1.82 - i * 0.064,
+                    i % 3 === 1 ? 0x9c5e40 : 0x502e28,
+                );
+            L(x + k * 2.3, 22.4, z, 1, 0.48, 1, 0xff8a30);
+        }
+        for (let j = 0; j < 3; j++) {
+            B(x - 2 + j * 2, 3, z - 3, 0.9, 4, 0.7, iron);
+            L(x - 2 + j * 2, 2.8, z - 3.42, 0.63, 2.85, 0.18, 0xff7229);
+        }
+    } else if (kind === 'mill') {
+        B(x, 4, z, 5, 8, 5, 0xa48763);
+        B(x, 8.35, z, 6, 0.86, 6, wood);
+        for (let i = 0; i < 6; i++) B(x, 8.96 + i * 0.34, z, 6, 0.38, 5.6 - i * 0.86, wood);
+    } else {
+        B(x, 3.8, z, 5, 7.6, 5, stone);
+        for (const s of [-1, 1]) B(x + s * 2, 11, z, 0.55, 10, 0.63, iron);
+        B(x, 15.8, z, 11, 0.74, 1.5, iron);
+        if (kind === 'pump') {
+            B(x, 11, z, 6.65, 6, 6.65, 0x917962);
+            for (let i = 0; i < 4; i++) B(x, 8.45 + i * 1.65, z, 6.78, 0.24, 6.78, iron);
+        } else {
+            for (let i = 0; i < 42; i++)
+                for (const sign of [-1, 1]) B(x + i, 16 + i * 0.18, z + sign * 2, 1.06, 0.085, 0.085, charcoal);
+        }
+    }
+    land.finish(root, mat);
+    lit.finish(root, lightMat, false);
+    return lamps;
+}
+
+// Capture pennants, workstations and the moving checkpoint share the simulation coordinates.
+function signals(w, root, mat, lightMat) {
+    const current = new T.Group();
+    root.add(current);
+    const rim = new Batch(),
+        work = new Batch(),
+        lights = new Batch();
+    for (let i = 0; i < 80; i++) {
+        const theta = (Math.PI * i) / 40;
+        if (i % 5 !== 0) rim.box(Math.cos(theta) * 4.38, 0.043, Math.sin(theta) * 4.38, 0.31, 0.012, 0.31, 0xecad43);
+    }
+    rim.finish(current, lightMat, false);
+    const banner = (x, z) => {
+        const pole = new Batch();
+        pole.box(x, 1.87, z, 0.09, 3.74, 0.09, iron);
+        pole.box(x, 3.77, z, 0.17, 0.17, 0.17, brass);
+        pole.box(x, 0.13, z, 0.44, 0.28, 0.44, stone);
+        pole.finish(root, mat);
+        const cloth = new T.Group(),
+            squares = new Batch();
+        for (let i = 0; i < 12; i++) {
+            const dz = Math.sin(i * 0.68) * 0.08;
+            squares.box(0.075 + i * 0.122, -i * 0.013, dz, 0.125, 0.86, 0.075, 0xf5ebd7);
+            squares.box(0.075 + i * 0.122, -i * 0.013 + 0.23, dz, 0.126, 0.08, 0.105, 0x444444);
+        }
+        const dye = new T.MeshLambertMaterial({ vertexColors: true });
+        squares.finish(cloth, dye);
+        root.add(cloth);
+        return (side, y, t) => {
+            dye.color.set(side === 0 ? 0xe0b459 : side === 1 ? 0x6199ac : 0xf4edc8);
+            cloth.position.set(x, y, z);
+            cloth.rotation.y = 0.3 * Math.sin(t * 1.6 + x);
+        };
+    };
+    const flag = banner(...w.site.flag);
+    const captures = [];
+    for (const [i, [x, z, kind]] of w.site.route.entries()) {
+        if (kind === 'escort') continue;
+        if (kind === 'claim') {
+            captures.push([i, banner(x, z)]);
+            continue;
+        }
+        const metal = w.index === 4 ? 0xbb6339 : 0x485c5a;
+        work.box(x, 0.48, z, 0.57, 0.97, 0.45, metal);
+        work.box(x, 1.1, z, 0.84, 0.42, 0.53, iron);
+        work.box(x, 1.34, z, 0.91, 0.08, 0.61, brass);
+        for (const s of [-1, 1]) {
+            for (let j = 0; j < 4; j++)
+                lights.box(x - 0.28 + j * 0.18, 1.17, z + s * 0.27, 0.1, 0.09, 0.04, j % 2 ? 0x72dcc4 : 0xffac41);
+            work.box(x + s * 0.36, 0.51, z, 0.13, 0.86, 0.28, charcoal);
+            work.box(x + s * 0.36, 0.96, z, 0.16, 0.17, 0.33, brass);
+        }
+        if (kind === 'transmit' || kind === 'evacuate') {
+            work.box(x, 2.4, z, 0.055, 2.24, 0.055, charcoal);
+            for (let j = 0; j < 5; j++) work.box(x, 2.6 + j * 0.19, z, 0.92 - j * 0.12, 0.04, 0.05, iron);
+            lights.box(x, 3.52, z, 0.12, 0.12, 0.12, 0xff7846);
+        }
+    }
+    work.finish(root, mat);
+    lights.finish(root, lightMat, false);
+    return (s, t) => {
+        const o = s.objective;
+        current.visible = !!o.kind;
+        if (o.kind) current.position.set(o.x, 0, o.z);
+        flag(s.flag, 3.18, t);
+        for (const [i, show] of captures) {
+            const progress = i < s.stage ? 1 : i === s.stage ? s.progress : 0;
+            show(
+                progress >= 1 ? s.attack : progress > 0 ? -1 : 1 - (s.attack ?? w.index % 2),
+                1.01 + 2.18 * progress,
+                t,
+            );
+        }
+    };
+}
+
+export function machinery(w, root, mat, lightMat) {
+    const updateSignals = signals(w, root, mat, lightMat);
+    const gate = new T.Group(),
+        moving = new T.Group(),
+        engine = new T.Group();
+    root.add(gate, moving, engine);
+    const [gx, gz] = w.site.gate;
+    gate.position.set(gx, 0, gz);
+    const g = new Batch(),
+        cargo = new Batch(),
+        device = new Batch();
+    const [x, z, type] = w.site.landmark;
+    for (let i = -7; i <= 7; i++) {
+        g.box(0, 1.88, i * 0.59, 1.08, 3.76, 0.55, i % 3 ? iron : 0xaa713f);
+        g.box(-0.57, 1.43, i * 0.59, 0.15, 0.54, 0.56, i % 2 ? 0x242729 : 0xf2bc59);
+    }
+    for (const k of [-1, 1]) {
+        g.box(0, 1.86, k * 4.3, 1.3, 3.72, 0.24, charcoal);
+        cargo.box(0, 0.39, k * 0.75, 2.65, 0.32, 0.26, charcoal);
+        cargo.box(k * 0.88, 0.7, 0, 0.24, 0.42, 1.81, iron);
+    }
+    cargo.box(0, 0.65, 0, 2.9, 0.27, 1.87, wood);
+    for (let i = -1; i <= 1; i++) cargo.box(i * 0.83, 1.34, 0, 0.76, 1.15, 1.54, w.index === 4 ? iron : 0xb4804b);
+    if (type === 'mill') {
+        engine.position.set(x, 3.4, z - 3);
+        for (let j = 0; j < 40; j++) {
+            const u = Math.cos(j * 0.15708),
+                v = Math.sin(j * 0.15708);
+            device.box(u * 3, v * 3, 0, 0.5, 0.5, 1.22, wood);
+            if (j % 5 === 0) for (let r = 0; r < 3; r += 0.24) device.box(r * u, r * v, 0, 0.26, 0.26, 0.27, wood);
+        }
+    } else if (type === 'cable' || type === 'dome') {
+        engine.position.set(x, 12.4, z + 2);
+        device.box(0, 0, 0, 3.2, 2.6, 2.3, 0xc13729);
+        device.box(0, 0.4, 0, 3.25, 0.84, 2.35, 0x2d4346);
+        device.box(0, 2.4, 0, 0.27, 2.3, 0.27, charcoal);
+    } else if (type === 'light') {
+        engine.position.set(x, 20.4, z);
+        device.box(2, 0, 0, 1.7, 0.75, 1, 0xffe6ae);
+    } else {
+        engine.position.set(gx, 6, gz);
+        device.box(0, 0, 0, 2, 0.48, 16, 0xcc8742);
+        device.box(0, -0.94, 0, 0.1, 2, 0.12, iron);
+        device.box(0, -2, 0, 0.61, 0.41, 0.5, brass);
+    }
+    g.finish(gate, mat);
+    cargo.finish(moving, mat);
+    device.finish(engine, type === 'light' ? lightMat : mat);
+    return (state, time) => {
+        updateSignals(state, time);
+        const opened = state.stage >= 2;
+        gate.position.y = opened ? 4 : 0;
+        if (type === 'light') {
+            engine.rotation.y = time * 0.64;
+            gate.rotation.y = opened ? Math.PI / 2 : 0;
+        }
+        if (type === 'mill') engine.rotation.z = time * (opened ? 0.59 : 0.16);
+        if (type === 'cable' || type === 'dome') {
+            const l = opened ? Math.min(1, state.progress * 1.25) * 32 : 0;
+            engine.position.set(x + l, 12.4 + l * 0.18, z + 2);
+        }
+        if (type === 'forge' || type === 'pump') engine.position.z = gz + (opened ? 8 : 0);
+        moving.visible = !!state.objective.path;
+        if (moving.visible) moving.position.set(state.objective.x, 0, state.objective.z);
+        if (moving.visible) {
+            const o = state.objective,
+                stop = o.path[o.part];
+            if (stop) moving.rotation.y = -Math.atan2(stop[1] - o.z, stop[0] - o.x);
+        }
+    };
+}

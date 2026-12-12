@@ -49,6 +49,7 @@
             scripts: ['/js/desktop/apps/minigolf.js']
         },
         'pinball': { styles: appStyles('/css/desktop-app-pinball.css'), scripts: ['/js/desktop/apps/pinball.js'] },
+        'voxel-territory': { styles: appStyles('/css/desktop-app-voxel-territory.css'), scripts: ['/js/desktop/apps/voxel-territory.js'] },
         runenpfad: {
             styles: appStyles('/css/desktop-app-runenpfad.css'),
             scripts: [
@@ -1001,6 +1002,7 @@
         kaggle: ['kaggle'],
         'minigolf': ['minigolf'],
         'pinball': ['pinball'],
+        'voxel-territory': ['voxel_territory'],
         'aura-drift': ['aura_drift'],
         infra: [],
         'ruview': ['ruview'],

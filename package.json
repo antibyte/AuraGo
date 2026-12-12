@@ -69,6 +69,8 @@
     "build:storymaker-ranges": "node scripts/build-storymaker-ranges.mjs",
     "check:storymaker-ranges": "node scripts/build-storymaker-ranges.mjs --check",
     "build:pinball": "node scripts/build-pinball-assets.mjs && node scripts/build-pinball.mjs",
+    "build:voxel-territory": "node scripts/build-voxel-territory.mjs",
+    "test:voxel-territory": "node scripts/build-voxel-territory.mjs --check && node scripts/test-voxel-territory.mjs",
     "test:chess-figures": "node scripts/test-chess-figures.mjs",
     "test:pinball": "node scripts/test-pinball.mjs",
     "test:wasbas": "node scripts/test-wasbas.mjs",

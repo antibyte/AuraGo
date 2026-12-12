@@ -69,6 +69,10 @@ New app-scoped prefixes must contain no `ad` substring; verify
   Load an applied permission snapshot only when both nest and Egg IDs match;
   reassignment starts with unchecked grants for explicit review.
 
+- Voxel Territory (`voxel-territory`, Games) loads its own WebGL 2 scene, module worker,
+  audio and `voxel_territory.*` strings when opened. Keep shell boot free of these
+  resources. Verify `TestDesktopVoxelTerritoryBrowser`.
+
 <!-- pinball:start -->
 - AuraPinball (`pinball`, Games) lazily loads its isolated pinned Three.js runtime (the
   custom physics, rules, lamps, DMD and audio are first-party code).
@@ -1675,6 +1679,9 @@ New app-scoped prefixes must contain no `ad` substring; verify
 - The guest bridge accepts requests only while active. File writes use a staged replacement. Reads choose Base64 when UTF-8 text would exceed the JSON reply limit. Verify `TestDesktopUnkernelAgentBridgeBrowser` and `TestDesktopUnkernelTabHandoffBrowser` with `AURAGO_RUN_BROWSER_SMOKE=1`.
 
 ## Child DOX Index
+
+- `js/desktop/apps/voxel-territory/AGENTS.md` — Offline FPS simulation, presentation and verification.
+- `3d/voxel-territory/AGENTS.md` — Shipped figure kit, local audio and credits.
 
 <!-- pinball:start -->
 - `js/desktop/apps/pinball/AGENTS.md` — Pinball simulation, rules, controls, browser storage and window lifecycle.

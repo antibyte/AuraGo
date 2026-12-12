@@ -669,6 +669,7 @@
             beyond: 'BeyondApp',
             'minigolf': 'MinigolfApp',
             'pinball': 'PinballApp',
+            'voxel-territory': 'VoxelTerritoryApp',
             layerling: 'LayerlingApp',
             nasscad: 'NasscadApp',
             people: 'PeopleApp',

@@ -1,0 +1,534 @@
+{
+  "authoring": {
+    "engine": "Piper TTS",
+    "engine_license": "GPL-3.0-or-later (authoring dependency; not shipped)",
+    "engine_version": "1.9.1",
+    "ffmpeg": "ffmpeg version 8.1.1-full_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers",
+    "offline_render": true,
+    "onnxruntime": "1.32.0",
+    "processing": {
+      "channels": 1,
+      "codec": "Ogg Vorbis, libvorbis quality 5",
+      "filter": "highpass=f=280:poles=2,lowpass=f=3300:poles=2,equalizer=f=1800:t=q:w=1:g=1.2,acompressor=threshold=0.15:ratio=2.2:attack=8:release=100:makeup=1.0,adelay=40,apad=pad_dur=0.06,loudnorm=I=-18:TP=-3:LRA=5:linear=true",
+      "lead_silence_ms": 40,
+      "sample_rate_hz": 48000,
+      "tail_silence_ms": 60,
+      "target_lufs": -18,
+      "true_peak_ceiling_dbtp": -3
+    },
+    "python": "3.12.13",
+    "synthesis": {
+      "length_scale": 0.96,
+      "noise_scale": 0,
+      "noise_w_scale": 0
+    },
+    "voice_imitation": false
+  },
+  "clips": [
+    {
+      "channels": 1,
+      "code": "start",
+      "codec": "Vorbis",
+      "duration_seconds": 1.3655,
+      "file": "ui/3d/voxel-territory/radio/de-start.ogg",
+      "language": "de",
+      "sample_rate_hz": 48000,
+      "sha256": "9ae758d10059fb319846a00b4b39cded1a15cce0805147513281031be2ac6130",
+      "size_bytes": 12784,
+      "text": "Los, vorwärts!",
+      "voice_model": "de_DE-thorsten-medium"
+    },
+    {
+      "channels": 1,
+      "code": "medic",
+      "codec": "Vorbis",
+      "duration_seconds": 1.864729,
+      "file": "ui/3d/voxel-territory/radio/de-medic.ogg",
+      "language": "de",
+      "sample_rate_hz": 48000,
+      "sha256": "27772957a1bfd4b7d64556820dba07012cbbec66f091e0bb1af47b661d2355cb",
+      "size_bytes": 17847,
+      "text": "Sanitäter, hier!",
+      "voice_model": "de_DE-kerstin-medium"
+    },
+    {
+      "channels": 1,
+      "code": "supply",
+      "codec": "Vorbis",
+      "duration_seconds": 1.435146,
+      "file": "ui/3d/voxel-territory/radio/de-supply.ogg",
+      "language": "de",
+      "sample_rate_hz": 48000,
+      "sha256": "d2dd055fe017dfd10679d54f1cce0f2814007375b718237b790b55cd1cf627b3",
+      "size_bytes": 13366,
+      "text": "Ich brauche Nachschub!",
+      "voice_model": "de_DE-thorsten-medium"
+    },
+    {
+      "channels": 1,
+      "code": "here",
+      "codec": "Vorbis",
+      "duration_seconds": 1.423542,
+      "file": "ui/3d/voxel-territory/radio/de-here.ogg",
+      "language": "de",
+      "sample_rate_hz": 48000,
+      "sha256": "4ebfa31bb75092c30c662e9f80c4fda3d639836fea58c4f9d03da37572dc945a",
+      "size_bytes": 13626,
+      "text": "Sammelt euch hier!",
+      "voice_model": "de_DE-kerstin-medium"
+    },
+    {
+      "channels": 1,
+      "code": "help",
+      "codec": "Vorbis",
+      "duration_seconds": 1.342271,
+      "file": "ui/3d/voxel-territory/radio/de-help.ogg",
+      "language": "de",
+      "sample_rate_hz": 48000,
+      "sha256": "4b69f83c09815bb838df56c7fe26298e6c6913d44ece64b8343dd5e0317dc361",
+      "size_bytes": 12638,
+      "text": "Hilfe am Ziel!",
+      "voice_model": "de_DE-thorsten-medium"
+    },
+    {
+      "channels": 1,
+      "code": "yes",
+      "codec": "Vorbis",
+      "duration_seconds": 1.435146,
+      "file": "ui/3d/voxel-territory/radio/de-yes.ogg",
+      "language": "de",
+      "sample_rate_hz": 48000,
+      "sha256": "33f19788506da5ac4ca3196f2cd5f9590b0501b8038e58b14464215dcad58bbe",
+      "size_bytes": 14425,
+      "text": "Bin unterwegs!",
+      "voice_model": "de_DE-kerstin-medium"
+    },
+    {
+      "channels": 1,
+      "code": "no",
+      "codec": "Vorbis",
+      "duration_seconds": 1.226167,
+      "file": "ui/3d/voxel-territory/radio/de-no.ogg",
+      "language": "de",
+      "sample_rate_hz": 48000,
+      "sha256": "f59ab80046c7f78d8a7628ebfa63a3c7c2297e8b71066763656705efadc1e200",
+      "size_bytes": 12454,
+      "text": "Jetzt gerade nicht!",
+      "voice_model": "de_DE-thorsten-medium"
+    },
+    {
+      "channels": 1,
+      "code": "done",
+      "codec": "Vorbis",
+      "duration_seconds": 1.481583,
+      "file": "ui/3d/voxel-territory/radio/de-done.ogg",
+      "language": "de",
+      "sample_rate_hz": 48000,
+      "sha256": "a21148b29943a1358c3baa89c1e04d3309dff9513b4798d2ed1d51ece05967b0",
+      "size_bytes": 14457,
+      "text": "Ziel gesichert!",
+      "voice_model": "de_DE-kerstin-medium"
+    },
+    {
+      "channels": 1,
+      "code": "lost",
+      "codec": "Vorbis",
+      "duration_seconds": 1.237792,
+      "file": "ui/3d/voxel-territory/radio/de-lost.ogg",
+      "language": "de",
+      "sample_rate_hz": 48000,
+      "sha256": "73a719c3589ed3deea3aaf7266e94b31a6c925b9d5b4e1d9fa54e1ea65af2b03",
+      "size_bytes": 11952,
+      "text": "Stellung verloren!",
+      "voice_model": "de_DE-thorsten-medium"
+    },
+    {
+      "channels": 1,
+      "code": "revived",
+      "codec": "Vorbis",
+      "duration_seconds": 1.435146,
+      "file": "ui/3d/voxel-territory/radio/de-revived.ogg",
+      "language": "de",
+      "sample_rate_hz": 48000,
+      "sha256": "d5b357c3dfe066d23b2578bdc5f7f61f8cc8b8f02bc48d8cf916424b06fa9144",
+      "size_bytes": 14067,
+      "text": "Wieder auf den Beinen!",
+      "voice_model": "de_DE-kerstin-medium"
+    },
+    {
+      "channels": 1,
+      "code": "thanks",
+      "codec": "Vorbis",
+      "duration_seconds": 0.854646,
+      "file": "ui/3d/voxel-territory/radio/de-thanks.ogg",
+      "language": "de",
+      "sample_rate_hz": 48000,
+      "sha256": "a833db1e679f99b1aad01dde1cd4f60f5e136201e07495dbec49955b784e7eb7",
+      "size_bytes": 9228,
+      "text": "Danke!",
+      "voice_model": "de_DE-thorsten-medium"
+    },
+    {
+      "channels": 1,
+      "code": "win",
+      "codec": "Vorbis",
+      "duration_seconds": 1.400313,
+      "file": "ui/3d/voxel-territory/radio/de-win.ogg",
+      "language": "de",
+      "sample_rate_hz": 48000,
+      "sha256": "6d370ba2329d0fd616b47efbb3c645e25478b2207207c374546251c97480f73f",
+      "size_bytes": 13669,
+      "text": "Wir haben gewonnen!",
+      "voice_model": "de_DE-kerstin-medium"
+    },
+    {
+      "channels": 1,
+      "code": "defeat",
+      "codec": "Vorbis",
+      "duration_seconds": 1.319063,
+      "file": "ui/3d/voxel-territory/radio/de-defeat.ogg",
+      "language": "de",
+      "sample_rate_hz": 48000,
+      "sha256": "43a60ab05204150bf8aeb274568b484c6968e8f846a154a39e4240bccc1bc823",
+      "size_bytes": 11927,
+      "text": "Wir haben verloren.",
+      "voice_model": "de_DE-thorsten-medium"
+    },
+    {
+      "channels": 1,
+      "code": "last",
+      "codec": "Vorbis",
+      "duration_seconds": 1.516417,
+      "file": "ui/3d/voxel-territory/radio/de-last.ogg",
+      "language": "de",
+      "sample_rate_hz": 48000,
+      "sha256": "b728f74a67e43278786d701a615378a68a09a518c12d806ccfd5a21b48210716",
+      "size_bytes": 14223,
+      "text": "Noch eine Minute!",
+      "voice_model": "de_DE-kerstin-medium"
+    },
+    {
+      "channels": 1,
+      "code": "contact",
+      "codec": "Vorbis",
+      "duration_seconds": 1.493208,
+      "file": "ui/3d/voxel-territory/radio/de-contact.ogg",
+      "language": "de",
+      "sample_rate_hz": 48000,
+      "sha256": "53a714954367535d78353759f1b486a80af3e0d9efe1d6702115b6f722abf696",
+      "size_bytes": 14428,
+      "text": "Kontakt, voraus!",
+      "voice_model": "de_DE-thorsten-medium"
+    },
+    {
+      "channels": 1,
+      "code": "start",
+      "codec": "Vorbis",
+      "duration_seconds": 0.831438,
+      "file": "ui/3d/voxel-territory/radio/en-start.ogg",
+      "language": "en",
+      "sample_rate_hz": 48000,
+      "sha256": "ea859461c6c4d44a46f96e832f1d06fdd44217bda0f1e9f6dfef67f0c025f73a",
+      "size_bytes": 10192,
+      "text": "Move out!",
+      "voice_model": "en_US-john-medium"
+    },
+    {
+      "channels": 1,
+      "code": "medic",
+      "codec": "Vorbis",
+      "duration_seconds": 1.55125,
+      "file": "ui/3d/voxel-territory/radio/en-medic.ogg",
+      "language": "en",
+      "sample_rate_hz": 48000,
+      "sha256": "7de686b5e8689e2d74f86ae2d3ae83674150ccdb8ab4fb13ff8fa772021be287",
+      "size_bytes": 15281,
+      "text": "Medic, over here!",
+      "voice_model": "en_US-kristin-medium"
+    },
+    {
+      "channels": 1,
+      "code": "supply",
+      "codec": "Vorbis",
+      "duration_seconds": 1.319063,
+      "file": "ui/3d/voxel-territory/radio/en-supply.ogg",
+      "language": "en",
+      "sample_rate_hz": 48000,
+      "sha256": "24ebe4315b0898d251387dadf2604c8ebef5fcc6d336a371f2b0d3d35388b134",
+      "size_bytes": 13980,
+      "text": "Need supplies!",
+      "voice_model": "en_US-john-medium"
+    },
+    {
+      "channels": 1,
+      "code": "here",
+      "codec": "Vorbis",
+      "duration_seconds": 1.052021,
+      "file": "ui/3d/voxel-territory/radio/en-here.ogg",
+      "language": "en",
+      "sample_rate_hz": 48000,
+      "sha256": "9abc01dc8ee06b2a2e16107ca0753ad6a52e6ab9da5f2db997cd337565eac37f",
+      "size_bytes": 11401,
+      "text": "Rally here!",
+      "voice_model": "en_US-kristin-medium"
+    },
+    {
+      "channels": 1,
+      "code": "help",
+      "codec": "Vorbis",
+      "duration_seconds": 1.678958,
+      "file": "ui/3d/voxel-territory/radio/en-help.ogg",
+      "language": "en",
+      "sample_rate_hz": 48000,
+      "sha256": "91dc332916f1fee00ed97ff4bd227600977737f5c1b6139678f53317f4743258",
+      "size_bytes": 17799,
+      "text": "Help at the objective!",
+      "voice_model": "en_US-john-medium"
+    },
+    {
+      "channels": 1,
+      "code": "yes",
+      "codec": "Vorbis",
+      "duration_seconds": 1.040417,
+      "file": "ui/3d/voxel-territory/radio/en-yes.ogg",
+      "language": "en",
+      "sample_rate_hz": 48000,
+      "sha256": "d75cd9b12e7249343978f41b99c29d07874e49454dda42457b904fbcc77bae7f",
+      "size_bytes": 11324,
+      "text": "On my way!",
+      "voice_model": "en_US-kristin-medium"
+    },
+    {
+      "channels": 1,
+      "code": "no",
+      "codec": "Vorbis",
+      "duration_seconds": 1.237792,
+      "file": "ui/3d/voxel-territory/radio/en-no.ogg",
+      "language": "en",
+      "sample_rate_hz": 48000,
+      "sha256": "14c6ad8a7889dc8dad46fb73a52706b41b7231a0761e14ac5cdcd624bb21dbec",
+      "size_bytes": 14481,
+      "text": "Can't right now!",
+      "voice_model": "en_US-john-medium"
+    },
+    {
+      "channels": 1,
+      "code": "done",
+      "codec": "Vorbis",
+      "duration_seconds": 1.388708,
+      "file": "ui/3d/voxel-territory/radio/en-done.ogg",
+      "language": "en",
+      "sample_rate_hz": 48000,
+      "sha256": "5cbc2b16872d9c63f095c5432ea9435f71b8bbd66bb86fec38eea584a9dc6a5b",
+      "size_bytes": 14416,
+      "text": "Objective secured!",
+      "voice_model": "en_US-kristin-medium"
+    },
+    {
+      "channels": 1,
+      "code": "lost",
+      "codec": "Vorbis",
+      "duration_seconds": 1.098458,
+      "file": "ui/3d/voxel-territory/radio/en-lost.ogg",
+      "language": "en",
+      "sample_rate_hz": 48000,
+      "sha256": "640354af63f603ae3fcad00a57dfe2ea2a7d2a7fea7b305576347f3c8d5a19df",
+      "size_bytes": 12822,
+      "text": "Position lost!",
+      "voice_model": "en_US-john-medium"
+    },
+    {
+      "channels": 1,
+      "code": "revived",
+      "codec": "Vorbis",
+      "duration_seconds": 1.377104,
+      "file": "ui/3d/voxel-territory/radio/en-revived.ogg",
+      "language": "en",
+      "sample_rate_hz": 48000,
+      "sha256": "bb63a2c1bd3b87f1c42b7fdffb858d696d4055416da5efc0368a19947f0b14ab",
+      "size_bytes": 14088,
+      "text": "You're back on your feet!",
+      "voice_model": "en_US-kristin-medium"
+    },
+    {
+      "channels": 1,
+      "code": "thanks",
+      "codec": "Vorbis",
+      "duration_seconds": 0.796604,
+      "file": "ui/3d/voxel-territory/radio/en-thanks.ogg",
+      "language": "en",
+      "sample_rate_hz": 48000,
+      "sha256": "b72ffe92004eef59c24c44db4f5d807b36bfe19064076ab67025bbc95b992c79",
+      "size_bytes": 10495,
+      "text": "Thanks!",
+      "voice_model": "en_US-john-medium"
+    },
+    {
+      "channels": 1,
+      "code": "win",
+      "codec": "Vorbis",
+      "duration_seconds": 0.854646,
+      "file": "ui/3d/voxel-territory/radio/en-win.ogg",
+      "language": "en",
+      "sample_rate_hz": 48000,
+      "sha256": "98da19f95e6d4899424efa0536c1188d43d63afa5657cf51ee6dbaf026744d47",
+      "size_bytes": 9369,
+      "text": "We won!",
+      "voice_model": "en_US-kristin-medium"
+    },
+    {
+      "channels": 1,
+      "code": "defeat",
+      "codec": "Vorbis",
+      "duration_seconds": 1.272604,
+      "file": "ui/3d/voxel-territory/radio/en-defeat.ogg",
+      "language": "en",
+      "sample_rate_hz": 48000,
+      "sha256": "a74424eea2476e535e49c4f19f4bd59de3086ee99033c8fdb9a5f783d1ab22ce",
+      "size_bytes": 14803,
+      "text": "We lost this round.",
+      "voice_model": "en_US-john-medium"
+    },
+    {
+      "channels": 1,
+      "code": "last",
+      "codec": "Vorbis",
+      "duration_seconds": 1.249396,
+      "file": "ui/3d/voxel-territory/radio/en-last.ogg",
+      "language": "en",
+      "sample_rate_hz": 48000,
+      "sha256": "50f8617412e6890995c87b517f38491631c1741c2ef47bfda178c0c6ac2aad71",
+      "size_bytes": 13068,
+      "text": "One minute left!",
+      "voice_model": "en_US-kristin-medium"
+    },
+    {
+      "channels": 1,
+      "code": "contact",
+      "codec": "Vorbis",
+      "duration_seconds": 1.214563,
+      "file": "ui/3d/voxel-territory/radio/en-contact.ogg",
+      "language": "en",
+      "sample_rate_hz": 48000,
+      "sha256": "eacfd3fb263ce951e6b270e191ddf27e22b149ad9681b9168870d3cd1640e9f7",
+      "size_bytes": 13019,
+      "text": "Contact ahead!",
+      "voice_model": "en_US-john-medium"
+    }
+  ],
+  "game": "Voxel Territory",
+  "payload_root": "ui/3d/voxel-territory/radio",
+  "schema_version": 1,
+  "source": {
+    "license_policy": "CC0, public-domain, or CC BY sources only; attribution for the Hi-Fi TTS base is in ATTRIBUTION.md.",
+    "piper_voice_licensing": "https://github.com/OHF-Voice/piper1-gpl/blob/main/docs/COMMERCIAL_USE.md",
+    "repository": "https://huggingface.co/rhasspy/piper-voices",
+    "revision": "787e2bde51f316fdd6727dbe37b765f37c766413",
+    "voice_models": {
+      "de_DE-kerstin-medium": {
+        "dataset": "OHF-Voice voice-datasets; fine-tuned from Hi-Fi TTS reader 92 (Cori Samuel).",
+        "dataset_license_chain": "CC0 1.0 for the voice dataset; CC BY 4.0 attribution for the Hi-Fi TTS training base.",
+        "files": {
+          "card": {
+            "filename": "MODEL_CARD",
+            "sha256": "839e83403012b52b1507510f28da2e782654b25d618aa99cabae5ae1a5e1a3b3",
+            "size_bytes": 388,
+            "source_url": "https://huggingface.co/rhasspy/piper-voices/resolve/787e2bde51f316fdd6727dbe37b765f37c766413/de/de_DE/kerstin/medium/MODEL_CARD"
+          },
+          "config": {
+            "filename": "de_DE-kerstin-medium.onnx.json",
+            "sha256": "cf620f4fa16400f7e49d16b08fda3979d50f12d245870c0657e3b2e7ebf05081",
+            "size_bytes": 6390,
+            "source_url": "https://huggingface.co/rhasspy/piper-voices/resolve/787e2bde51f316fdd6727dbe37b765f37c766413/de/de_DE/kerstin/medium/de_DE-kerstin-medium.onnx.json"
+          },
+          "model": {
+            "filename": "de_DE-kerstin-medium.onnx",
+            "sha256": "c56d70475fb99248a20e60dafbcd107475e60d7e01deec18ba65201d288d015d",
+            "size_bytes": 63221984,
+            "source_url": "https://huggingface.co/rhasspy/piper-voices/resolve/787e2bde51f316fdd6727dbe37b765f37c766413/de/de_DE/kerstin/medium/de_DE-kerstin-medium.onnx"
+          }
+        },
+        "model_card_url": "https://huggingface.co/rhasspy/piper-voices/blob/787e2bde51f316fdd6727dbe37b765f37c766413/de/de_DE/kerstin/medium/MODEL_CARD",
+        "training": "Fine-tuned from en_US-hifi_tts_92 medium; credit Hi-Fi TTS per OpenSLR SLR109."
+      },
+      "de_DE-thorsten-medium": {
+        "dataset": "Thorsten Voice German corpus",
+        "dataset_license_chain": "CC0 1.0",
+        "files": {
+          "card": {
+            "filename": "MODEL_CARD",
+            "sha256": "c638118fb06eb07d59e60270097c250cf2de81a037320a8a6306fec652ad13b0",
+            "size_bytes": 427,
+            "source_url": "https://huggingface.co/rhasspy/piper-voices/resolve/787e2bde51f316fdd6727dbe37b765f37c766413/de/de_DE/thorsten/medium/MODEL_CARD"
+          },
+          "config": {
+            "filename": "de_DE-thorsten-medium.onnx.json",
+            "sha256": "e5bb7410dcbbcc0be6f4544f6bc66612b315ab5cb3099ec44bb46d860bc7cca9",
+            "size_bytes": 6455,
+            "source_url": "https://huggingface.co/rhasspy/piper-voices/resolve/787e2bde51f316fdd6727dbe37b765f37c766413/de/de_DE/thorsten/medium/de_DE-thorsten-medium.onnx.json"
+          },
+          "model": {
+            "filename": "de_DE-thorsten-medium.onnx",
+            "sha256": "fd270eb3d1ebf91d763f8a0f949b1b1bebdfefaea18c3aaf8577dd34536e064f",
+            "size_bytes": 63221984,
+            "source_url": "https://huggingface.co/rhasspy/piper-voices/resolve/787e2bde51f316fdd6727dbe37b765f37c766413/de/de_DE/thorsten/medium/de_DE-thorsten-medium.onnx"
+          }
+        },
+        "model_card_url": "https://huggingface.co/rhasspy/piper-voices/blob/787e2bde51f316fdd6727dbe37b765f37c766413/de/de_DE/thorsten/medium/MODEL_CARD",
+        "training": "Fine-tuned from rdh medium; both source recordings are CC0."
+      },
+      "en_US-john-medium": {
+        "dataset": "LibriVox public-domain recordings assembled by Bryce Beattie.",
+        "dataset_license_chain": "Public domain (LibriVox recordings); fine-tuned from the public-domain Kristin voice.",
+        "files": {
+          "card": {
+            "filename": "MODEL_CARD",
+            "sha256": "a056da65cd70dcbda96fc3420fe8d3442dbf3c8b75f49cdf800a715b42e299d1",
+            "size_bytes": 498,
+            "source_url": "https://huggingface.co/rhasspy/piper-voices/resolve/787e2bde51f316fdd6727dbe37b765f37c766413/en/en_US/john/medium/MODEL_CARD"
+          },
+          "config": {
+            "filename": "en_US-john-medium.onnx.json",
+            "sha256": "af60f177b6b550f3d7a302720c0fb89e7f94a82b5dca464775ef63b1c69ba09a",
+            "size_bytes": 4965,
+            "source_url": "https://huggingface.co/rhasspy/piper-voices/resolve/787e2bde51f316fdd6727dbe37b765f37c766413/en/en_US/john/medium/en_US-john-medium.onnx.json"
+          },
+          "model": {
+            "filename": "en_US-john-medium.onnx",
+            "sha256": "789c6c875726e627ddee93d51d8727859abe9c091c3d141591f4b83c2072e988",
+            "size_bytes": 63531379,
+            "source_url": "https://huggingface.co/rhasspy/piper-voices/resolve/787e2bde51f316fdd6727dbe37b765f37c766413/en/en_US/john/medium/en_US-john-medium.onnx"
+          }
+        },
+        "model_card_url": "https://huggingface.co/rhasspy/piper-voices/blob/787e2bde51f316fdd6727dbe37b765f37c766413/en/en_US/john/medium/MODEL_CARD",
+        "training": "Fine-tuned from en_US-kristin-medium; both datasets are public domain."
+      },
+      "en_US-kristin-medium": {
+        "dataset": "LibriVox public-domain recordings assembled by Bryce Beattie.",
+        "dataset_license_chain": "Public domain (LibriVox recordings).",
+        "files": {
+          "card": {
+            "filename": "MODEL_CARD",
+            "sha256": "8c181b1d5f7d8152b914faab941fcbe6b8f0495e63e5189d6f27b8c68c8393fc",
+            "size_bytes": 479,
+            "source_url": "https://huggingface.co/rhasspy/piper-voices/resolve/787e2bde51f316fdd6727dbe37b765f37c766413/en/en_US/kristin/medium/MODEL_CARD"
+          },
+          "config": {
+            "filename": "en_US-kristin-medium.onnx.json",
+            "sha256": "5681426d4aead22195de70531eeeeddb46493cfaffc5764b2ea3db73428b651c",
+            "size_bytes": 4968,
+            "source_url": "https://huggingface.co/rhasspy/piper-voices/resolve/787e2bde51f316fdd6727dbe37b765f37c766413/en/en_US/kristin/medium/en_US-kristin-medium.onnx.json"
+          },
+          "model": {
+            "filename": "en_US-kristin-medium.onnx",
+            "sha256": "5849957f929cbf720c258f8458692d6103fff2f0e3d3b19c8259474bb06a18d4",
+            "size_bytes": 63531379,
+            "source_url": "https://huggingface.co/rhasspy/piper-voices/resolve/787e2bde51f316fdd6727dbe37b765f37c766413/en/en_US/kristin/medium/en_US-kristin-medium.onnx"
+          }
+        },
+        "model_card_url": "https://huggingface.co/rhasspy/piper-voices/blob/787e2bde51f316fdd6727dbe37b765f37c766413/en/en_US/kristin/medium/MODEL_CARD",
+        "training": "Trained from scratch; public-domain source recordings."
+      }
+    }
+  }
+}

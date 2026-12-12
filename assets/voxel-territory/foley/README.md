@@ -1,0 +1,63 @@
+# Voxel Territory Foley
+
+This CC0 sound pack provides generic, mono gameplay effects for Voxel Territory.
+The shipped Ogg files are in `ui/3d/voxel-territory/foley/`; each audio name
+matches its asset basename. Wind, sea, and rain are prepared as seamless loops.
+
+## Sources and credits
+
+All source recordings and source collections used here are marked CC0 1.0 by
+their source pages. Attribution is not required under CC0, but these credits
+are retained for provenance:
+
+| Sounds | Work and credit | License and source |
+| --- | --- | --- |
+| `shot1`–`shot3` | The Free Firearm Sound Library — Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney | [CC0 on OpenGameArt](https://opengameart.org/content/the-free-firearm-sound-library) |
+| `stone1`, `stone2`, `sand1`, `sand2` | Fantozzi's Footsteps — Fantozzi, submitted by qubodup | [CC0 on OpenGameArt](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone) |
+| `wood1`, `wood2` | Different Steps on Wood, Stone, Leaves, Gravel and Mud — TinyWorlds; the page credits pdsounds.org recordings | [CC0 on OpenGameArt](https://opengameart.org/node/5701) |
+| `snow1`, `snow2` | 4 Dry Snow Steps — qubodup | [CC0 on OpenGameArt](https://opengameart.org/content/4-dry-snow-steps) |
+| `hit` | 37 Hits/Punches — Independent.nu, submitted by qubodup | [CC0 on OpenGameArt](https://opengameart.org/content/37-hitspunches) |
+| `metal`, `crack` | 100 CC0 Metal and Wood SFX — rubberduck | [CC0 on OpenGameArt](https://opengameart.org/content/100-cc0-metal-and-wood-sfx) |
+| `click` | 16 Button Clicks — Independent.nu, submitted by qubodup | [CC0 on OpenGameArt](https://opengameart.org/content/16-button-clicks) |
+| `splash` | 6 Short Water Splashes — ezwa, edited by qubodup | [CC0 on OpenGameArt](https://opengameart.org/content/6-short-water-splashes) |
+| `wind` | Wind in the Trees — Joseph SARDIN | [CC0 on BigSoundBank](https://bigsoundbank.com/forest-wind-in-the-trees-s0904.html) |
+| `sea` | Beach: Small Waves — DenisChardonnet | [CC0 on BigSoundBank](https://bigsoundbank.com/beach-small-waves-s0265.html) |
+| `rain` | Rain Under an Umbrella — Pierre SIBANARCO | [CC0 on BigSoundBank](https://bigsoundbank.com/rain-under-an-umbrella-s2679.html) |
+
+The shot effects are short, generic game sounds. Source archive member names are
+not copied into the runtime pack or its asset manifest.
+
+## Files and reproducibility
+
+- `sources.json` is the hand-edited recipe. It records source pages, CC0 status,
+  downloaded archive sizes and SHA-256 hashes, selected input hashes, loop
+  windows, output targets, and encoding settings.
+- `source/` contains only the reviewed source audio needed by this pack. Whole
+  source archives are not included. The preparation script verifies every
+  included source file by SHA-256 before encoding.
+- `prepare.mjs` regenerates the 19 Ogg Vorbis files and writes
+  `ui/3d/voxel-territory/foley/manifest.json` with output hashes, durations,
+  loop flags, source IDs, and CC0 license metadata.
+
+Requirements: Node.js 20 or newer and FFmpeg 8.1.1 with libvorbis. From the
+repository root:
+
+```powershell
+node assets/voxel-territory/foley/prepare.mjs --write
+node assets/voxel-territory/foley/prepare.mjs --check
+```
+
+The build decodes the chosen source windows to 48 kHz mono float PCM, trims and
+crossfades ambience loops with a 1.5 second equal-power crossfade, applies the
+per-asset sample-peak target in `sources.json`, and encodes Vorbis quality 5.
+The build recipe strips source metadata. The committed output is small gameplay
+audio; the source recordings stay under `assets/voxel-territory/foley/source/`.
+
+## Review
+
+Earshot ranked the candidate samples against each sound description, then
+checked selected excerpts with `describe`, `find`, `realness`, and `measure`.
+The final pack was checked for mono channel count, 48 kHz rate, expected
+durations, sample peak, decoded silence, and loop boundary continuity. These are
+game-effect checks; film loudness or picture-synchronization criteria do not
+apply.

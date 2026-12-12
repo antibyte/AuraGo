@@ -1,0 +1,253 @@
+package ui
+
+import (
+	"fmt"
+	"io/fs"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/go-rod/rod/lib/launcher"
+)
+
+func TestDesktopVoxelTerritoryBrowser(t *testing.T) {
+	requirePrecisionBrowserSmoke(t)
+	mux := http.NewServeMux()
+	mux.Handle("/", http.FileServer(http.FS(Content)))
+	mux.HandleFunc("/api/i18n", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Query().Get("sections") != "voxel_territory" || r.URL.Query().Get("lang") != "de" {
+			http.Error(w, "invalid locale request", 400)
+			return
+		}
+		data, err := fs.ReadFile(Content, "lang/desktop/de.json")
+		if err != nil {
+			http.Error(w, err.Error(), 500)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		fmt.Fprintf(w, `{"data":%s}`, data)
+	})
+	mux.HandleFunc("/fixture", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		fmt.Fprint(w, `<!doctype html><html lang="de"><head><meta charset="utf-8">
+<script src="/js/shared/lazy-assets.js"></script><script src="/js/desktop/core/module-loader.js"></script>
+<style>html,body,#host{height:100%;margin:0;overflow:hidden}</style></head>
+<body data-theme="standard"><main id="host"></main>
+<script type="module">
+window.errors=[];
+window.addEventListener('error',e=>errors.push(String(e.message)));
+window.addEventListener('unhandledrejection',e=>errors.push(String(e.reason)));
+const log=console.error;console.error=(...args)=>{errors.push(args.join(' '));log(...args)};
+if(window.VoxelTerritoryApp)errors.push('Game loaded before launch');
+try{await window.AuraDesktopModules.loadAppScript('voxel-territory')}catch(e){errors.push(String(e));window.loaded=true;throw e}
+const words=window.I18N||{};
+if(!words['voxel_territory.campaign'])errors.push('Missing game translations');
+window.vt=()=>VoxelTerritoryApp.inspect('test');
+window.key=(code,down=true)=>window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code}));
+window.click=(selector,i=0)=>document.querySelectorAll(selector)[i].click();
+window.start=()=>VoxelTerritoryApp.render(document.querySelector('#host'),'test',{t:k=>words[k]||k,testing:!window.native,isActive:()=>window.active!==false});
+await start();window.loaded=true;
+</script></body></html>`)
+	})
+	server := httptest.NewServer(mux)
+	t.Cleanup(server.Close)
+	benchmark := os.Getenv("AURAGO_VT_BENCHMARK") == "1"
+	browser := newSmokeBrowserWith(t, func(l *launcher.Launcher) {
+		if benchmark {
+			l.Delete("disable-gpu")
+			if os.Getenv("AURAGO_VT_UNCAPPED") == "1" {
+				l.Set("disable-frame-rate-limit")
+				l.Set("disable-gpu-vsync")
+			}
+		}
+		l.Set("mute-audio")
+		l.Set("enable-unsafe-swiftshader")
+	})
+	page := browser.MustPage("about:blank").Timeout(4 * time.Minute)
+	t.Cleanup(func() { _ = page.Close() })
+	page.MustSetViewport(1440, 900, 1, false)
+	if benchmark {
+		page.MustSetViewport(1920, 1080, 1, false)
+		t.Logf("Empty browser baseline %.1f FPS", page.MustEval(`()=>new Promise(resolve=>{let start=0,n=0;function frame(t){if(!start)start=t;if(++n===61)resolve(60000/(t-start));else requestAnimationFrame(frame)}requestAnimationFrame(frame)})`).Num())
+		page.MustSetViewport(1440, 900, 1, false)
+	}
+	page.MustNavigate(server.URL + "/fixture")
+	page.MustWait(`()=>window.loaded`)
+	check := func() {
+		t.Helper()
+		if errors := page.MustEval(`()=>errors.join('\n')`).Str(); errors != "" {
+			t.Fatal(errors)
+		}
+	}
+	shot := func(name string) {
+		if os.Getenv("AURAGO_VT_SURVEY") != "1" {
+			return
+		}
+		page.MustEval(`()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok(true))))`)
+		path := filepath.Join("reports", "voxel-territory", name+".png")
+		if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+			t.Fatal(err)
+		}
+		page.MustScreenshot(path)
+	}
+	check()
+	page.MustWait(`()=>vt()?.mode==='menu'&&document.querySelector('.vt-canvas').width>300`)
+	shot("menu")
+	if os.Getenv("AURAGO_VT_SURVEY") == "1" {
+		decoded := page.MustEval(`async()=>{
+            const ctx=new OfflineAudioContext(2,1,48000);
+            const {audio}=await(await fetch('/js/vendor/voxel-territory/manifest.json')).json();
+            const files=Object.keys(audio);
+            for(const path of files){
+                const response=await fetch('/3d/voxel-territory/'+path);
+                if(!response.ok)throw Error(path);
+                const clip=await ctx.decodeAudioData(await response.arrayBuffer());
+                if(clip.duration<.01||clip.numberOfChannels!==(path.startsWith('music/')?2:1))throw Error('audio format '+path);
+            }
+            return files.length;
+        }`).Int()
+		if decoded != 52 {
+			t.Fatalf("expected 52 audio clips, got %d", decoded)
+		}
+		t.Logf("Decoded %d audio clips", decoded)
+	}
+	check()
+	page.MustEval(`()=>click('.vt-gear')`)
+	page.MustWait(`()=>document.querySelectorAll('.vt-bind').length===15`)
+	page.MustEval(`()=>click('.vt-launch')`)
+	page.MustEval(`()=>{document.querySelectorAll('.vt-choices')[2].children[2].click()}`)
+	page.MustElement(".vt-launch").MustClick()
+	page.MustWait(`()=>vt()?.actors===16&&vt().tick>10&&document.querySelector('.vt-objective').textContent.length>0`)
+	check()
+	shot("play")
+	if !page.MustEval(`()=>vt().player.role===2`).Bool() {
+		t.Fatal("class selection lost on deployment")
+	}
+	page.MustEval(`()=>{window.initialPos=vt().player;key('KeyW')}`)
+	page.MustWait(`()=>Math.hypot(vt().player.x-initialPos.x,vt().player.z-initialPos.z)>.14`)
+	page.MustEval(`()=>{key('KeyW',false);key('Tab')}`)
+	page.MustWait(`()=>document.querySelectorAll('.vt-score').length===16`)
+	page.MustEval(`()=>{key('Tab');key('KeyL');click('.vt-modal button',3)}`)
+	page.MustEval(`()=>key('KeyM')`)
+	page.MustWait(`()=>vt().mode==='map'`)
+	page.MustElement(".vt-fullmap").MustClick()
+	page.MustWait(`()=>vt().mode==='play'&&vt().order?.ids.length===2`)
+	page.MustEval(`()=>key('KeyV')`)
+	page.MustWait(`()=>vt().mode==='radio'`)
+	page.MustEval(`()=>click('.vt-modal button')`)
+	page.MustWait(`()=>vt().order?.code==='medic'`)
+	page.MustEval(`()=>{window.active=false}`)
+	page.MustWait(`()=>vt().mode==='pause'`)
+	page.MustEval(`()=>{window.active=true;click('.vt-modal button')}`)
+	page.MustWait(`()=>vt().mode==='play'`)
+	page.MustEval(`()=>{key('Escape');click('.vt-modal button',4)}`)
+	page.MustWait(`()=>vt().mode==='menu'&&!vt().worker&&!!document.querySelector('.vt-resume')`)
+	page.MustEval(`()=>{click('.vt-option',1);document.querySelectorAll('.vt-choices')[1].children[1].click()}`)
+	for i := 1; i < 5; i++ {
+		page.MustEval(`i=>{if(i===3)click('.vt-arrow');click('.vt-tab',i%3);document.querySelectorAll('.vt-choices')[2].children[i].click()}`, i)
+		shot(fmt.Sprintf("map-%d", i))
+		page.MustEval(`()=>click('.vt-launch')`)
+		page.MustWait(`i=>vt().index===i&&vt().team===1&&vt().player?.role===i&&vt().tick>10&&document.querySelector('.vt-objective').textContent.length>0`, i)
+		shot(fmt.Sprintf("action-%d", i))
+		check()
+		page.MustEval(`()=>{key('Escape');click('.vt-modal button',4)}`)
+	}
+	page.MustEval(`()=>click('.vt-tab',2)`)
+	page.MustWait(`()=>vt().index===5`)
+	shot("winter")
+	page.MustSetViewport(820, 570, 1, false)
+	shot("narrow")
+	page.MustEval(`()=>click('.vt-launch')`)
+	page.MustWait(`()=>vt().index===5&&vt().tick>10`)
+	shot("winter-play")
+	t.Log("Six missions loaded")
+	page.MustEval(`()=>VoxelTerritoryApp.dispose('test')`)
+	page.MustWait(`()=>!vt()&&!document.querySelector('#host canvas')`)
+	page.MustEval(`()=>start()`)
+	page.MustWait(`()=>vt()?.mode==='menu'&&!!document.querySelector('.vt-resume')`)
+	page.MustEval(`()=>click('.vt-resume')`)
+	page.Timeout(15 * time.Second).MustWait(`()=>vt().tick>5&&vt().player.role===2&&vt().index===0&&vt().team===0`)
+	t.Log("Stored campaign resumed")
+	if os.Getenv("AURAGO_VT_POINTER") == "1" {
+		page.MustEval(`()=>{VoxelTerritoryApp.dispose('test');window.native=true;return start()}`)
+		page.MustElement(".vt-launch").MustClick()
+		page.Timeout(10 * time.Second).MustWait(`()=>vt().locked||vt().mode==='pause'`)
+		if !page.MustEval(`()=>document.pointerLockElement===document.querySelector('.vt-canvas')`).Bool() {
+			t.Fatal("failed to obtain pointer lock")
+		}
+		t.Log("Pointer captured")
+		page.MustEval(`()=>document.exitPointerLock()`)
+		page.Timeout(10 * time.Second).MustWait(`()=>vt().mode==='pause'`)
+		page.MustElement(".vt-modal button").MustClick()
+		page.Timeout(10 * time.Second).MustWait(`()=>vt().mode==='play'&&vt().locked&&vt().tick>5`)
+		t.Log("Pointer lock restored")
+	}
+	if benchmark {
+		page.MustSetViewport(1920, 1080, 1, false)
+		result := page.MustEval(`()=>new Promise((resolve,reject)=>{
+            const gl=document.querySelector('.vt-canvas').getContext('webgl2');
+            const debug=gl.getExtension('WEBGL_debug_renderer_info');
+            const device=debug?gl.getParameter(debug.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER);
+            let start=0,previous=0,delays=[],first;
+            function sample(t){
+                if(!start){start=t;first=vt();key('KeyW');}
+                if(previous)delays.push(t-previous);
+                previous=t;
+                if(t-start>2500)key('KeyW',false);
+                if(t-start<10000)return requestAnimationFrame(sample);
+                const last=vt();
+                if(last.tick<=first.tick||last.frames<=first.frames||last.mode!=='play')return reject(Error('no active render loop'));
+                resolve(JSON.stringify({device,width:gl.drawingBufferWidth,height:gl.drawingBufferHeight,frames:last.frames-first.frames,
+                    ticks:last.tick-first.tick,ms:t-start,fps:(last.frames-first.frames)*1000/(t-start),
+                    p95:delays.sort((a,b)=>a-b)[Math.floor(.95*delays.length)]}));
+            }
+            requestAnimationFrame(sample);
+        })`).Str()
+		t.Logf("1080p sample %s", result)
+	}
+	page.MustEval(`()=>VoxelTerritoryApp.dispose('test')`)
+	check()
+	if os.Getenv("AURAGO_VT_PREVIEW") == "1" {
+		asset, err := filepath.Abs(filepath.Join("reports", "voxel-territory", "Voxel-Territory.html"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := os.Stat(asset); err != nil {
+			t.Fatal("run node scripts/preview-voxel-territory.mjs before the preview test", err)
+		}
+		local := url.URL{Scheme: "file", Path: "/" + strings.TrimPrefix(filepath.ToSlash(asset), "/")}
+		page.MustNavigate(local.String())
+		page.Timeout(20 * time.Second).MustWait(`()=>window.VoxelTerritoryApp?.inspect('preview')?.mode==='menu'`)
+		page.MustElement("#credits").MustClick()
+		page.MustWait(`()=>document.querySelector('dialog').open`)
+		page.MustElement("dialog button").MustClick()
+		page.MustEval(`()=>{window.problems=[];window.addEventListener('error',e=>problems.push(e.message),true);window.addEventListener('unhandledrejection',e=>problems.push(String(e.reason)));
+        document.addEventListener('pointerlockerror',()=>problems.push('pointerlockerror'));
+        document.addEventListener('click',e=>problems.push(e.target.tagName+' '+e.target.className),true);
+        }`)
+		page.MustElement(".vt-launch").MustClick()
+		if !page.MustEval(`()=>new Promise(resolve=>{let start=performance.now();
+            function poll(){
+                const s=VoxelTerritoryApp.inspect('preview');
+                if(s?.locked&&s.actors===16&&s.tick>40&&s.frames>2)return resolve(true);
+                if(performance.now()-start>6000)return resolve(false);
+                setTimeout(poll,40);
+            }
+            poll();
+        })`).Bool() {
+			shot("preview-failed")
+			t.Fatalf("local play failed %s", page.MustEval(`()=>JSON.stringify([VoxelTerritoryApp.inspect('preview'),window.problems,document.body.innerText.slice(0,200)])`).Str())
+		}
+		if page.MustEval(`()=>performance.getEntriesByType('resource').some(r=>r.name.startsWith('http'))`).Bool() {
+			t.Fatal("network request in offline preview")
+		}
+		shot("offline")
+		page.MustEval(`()=>VoxelTerritoryApp.dispose('preview')`)
+		t.Log("Local file preview captured the pointer and ran a match without network requests")
+	}
+}
