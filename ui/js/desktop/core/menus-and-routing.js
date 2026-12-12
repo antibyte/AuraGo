@@ -2174,7 +2174,11 @@ if (appId === 'pixel') {
                 window.AuraDesktopModules.loadAppScript('homepage-studio').then(() => renderAppContent(id, appId, context)).catch(err => renderAppError(id, appId, err));
                 return;
             }
-            if (typeof window.HomepageStudioApp.render === 'function') return window.HomepageStudioApp.render(contentEl(id), id, Object.assign({}, context || {}, { esc, api, t, iconMarkup, notify: showDesktopNotification, readonly: desktopReadonly(), confirmDialog }));
+            if (typeof window.HomepageStudioApp.render === 'function') return window.HomepageStudioApp.render(contentEl(id), id, Object.assign({}, context || {}, {
+                esc, api, t, iconMarkup, notify: showDesktopNotification, readonly: desktopReadonly(), confirmDialog,
+                registerSessionAction: registerWindowSessionAction, decideSessionAction: decideDesktopSessionAction,
+                setWindowBeforeClose: (winId, handler) => { const win = state.windows.get(winId); if (win) win.beforeClose = handler; }
+            }));
         }
         if (appId === 'game-maker-studio') {
             if (!window.GameMakerStudioApp) {

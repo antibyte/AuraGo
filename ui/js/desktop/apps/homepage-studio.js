@@ -367,7 +367,7 @@
         /* Design templates: the catalog ships with AuraGo, the selection binds to one site. */
         state.modules.designs = window.HomepageStudioDesigns ? window.HomepageStudioDesigns.create({ api, esc, t, notify, readonly, container: $(`hp-designs-list-${windowId}`), isDisposed: () => state.disposed, onDesignChange: () => schedulePersist() }) : null;
         if (state.modules.designs) inspectorTabs.push({ key: 'designs', tab: $(`hp-tab-designs-${windowId}`), panel: $(`hp-panel-designs-${windowId}`), load: () => state.modules.designs.load() });
-        /* "New page" dialog: target, design set, model and prompt; it lets go of the selected site and starts the turn. */
+        state.modules.builder = window.HomepageStudioBuilder?.create({ root, windowId, context, state, tr });
         state.modules.newpage = window.HomepageStudioNewPage ? window.HomepageStudioNewPage.create({ root, windowId, api, esc, tr, iconMarkup, readonly, targetSelect, modules: state.modules, isDisposed: () => state.disposed, isBusy: () => state.chatBusy,
             getSiteId: () => state.selectedSiteId, expandChat: () => { if (state.chatCollapsed) setCollapsed('chat', false); }, send: prompt => { if (!readonly && !state.chatBusy && prompt) sendMessage(prompt); } }) : null;
         listen($(`hp-new-page-${windowId}`), 'click', () => { if (state.modules.newpage) state.modules.newpage.open(); });
@@ -487,6 +487,7 @@
         const sitesReady = state.modules.sites ? state.modules.sites.load() : Promise.resolve();
         Promise.resolve(sitesReady).then(() => {
             if (state.disposed) return;
+            state.modules.builder?.refreshSites();
             loadStatus();
         });
 

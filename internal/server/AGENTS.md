@@ -987,6 +987,12 @@ Server-owned HTTP and cross-component integration contracts.
 - Dashboard and `/api/github/repos` list through the paged `GitHubListRepos` helper with no slice limit.
 
 ### Homepage Managed Website Ledger
+- `GET/POST /api/homepage/studio-page` and the Desktop integration alias are
+  for Desktop administrators with an enabled Homepage workspace. Preserve
+  Desktop write admission and cancellation on POST. The tools layer owns
+  builder file validation, version checks and journaled writes. Never pass
+  a client-supplied project directory to this endpoint. Verify
+  `TestHomepageStudioPage` and `TestHomepageStudioPageRenderer`.
 - `buildHomepageStudioAgentContext` directs site implementation and frontend
   changes to activate `modern-web-guidance` and apply its relevant local guides.
   Skill-reference reads use `file_reader_advanced`; project files retain the

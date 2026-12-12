@@ -465,6 +465,14 @@ Agent filesystem, external service and Docker tool safety boundaries.
 
 ### Managed Homepage mutation ledger
 
+- `homepage_studio_page.go` stores visual editor pages as standalone HTML.
+  New sites use a fresh server-named directory. Existing writes recheck the
+  site, builder fingerprint and version under the workspace mutation lock.
+  Limit pages to the revision size, use rooted atomic replacement and keep
+  admin writes in `ExecuteHomepageOperation` with actor `user`. The digest
+  detects external changes and grants no trust to file content. Verify the
+  server's `TestHomepageStudioPage*` and static-preview tests.
+
 - Homepage `status` reports `local_preview` separately from container/TCP state.
   Probe only the configured loopback root with the caller context, a two-second
   deadline, no redirects and the existing 2 MiB document/integrity bound. Return

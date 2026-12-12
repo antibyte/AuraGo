@@ -867,7 +867,7 @@
             scripts: ['/js/desktop/apps/retro-games-views.js', '/js/desktop/apps/retro-games-sfx.js', '/js/desktop/apps/retro-games-attract.js', '/js/desktop/apps/retro-games-player.js', '/js/desktop/apps/retro-games.js']
         },
         'homepage-studio': {
-            styles: appStyles('/css/desktop-app-homepage-studio.css', '/css/desktop-app-homepage-studio-annotate.css', '/css/desktop-app-homepage-studio-newpage.css', '/css/chat-modules.css', '/css/hljs-github-dark.min.css'),
+            styles: appStyles('/css/desktop-app-homepage-studio.css', '/css/desktop-app-homepage-studio-annotate.css', '/css/desktop-app-homepage-studio-newpage.css', '/css/desktop-app-homepage-studio-builder.css', '/css/chat-modules.css', '/css/hljs-github-dark.min.css'),
             scripts: [
                 '/js/vendor/markdown-it.min.js',
                 '/js/vendor/highlight.min.js',
@@ -881,6 +881,9 @@
                 '/js/desktop/apps/homepage-studio-designs.js',
                 '/js/desktop/apps/homepage-studio-annotate.js',
                 '/js/desktop/apps/homepage-studio-newpage.js',
+                '/js/desktop/apps/homepage-studio-blocks.js',
+                '/js/desktop/apps/homepage-studio-canvas.js',
+                '/js/desktop/apps/homepage-studio-builder.js',
                 '/js/desktop/apps/homepage-studio.js'
             ]
         },

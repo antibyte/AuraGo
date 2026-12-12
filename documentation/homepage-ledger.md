@@ -130,6 +130,36 @@ reasons may be shortened in the preview; get_site/list_events retain full values
 Preexisting scaffold files are snapshotted with unknown original provenance
 before initialization; they never become newly agent-created history.
 
+### Build a website without the agent
+
+Open **Page builder** in the Homepage Studio toolbar. Start with a blank
+canvas or choose Portfolio or Services. Drag a block to the insertion line
+or click its tile. For a multi-column layout, drop content into a column or
+select its numbered slot and click the next block. Use the handle to reorder
+blocks, or use the arrow buttons. Click the text on the page to edit it.
+The properties panel changes spacing, colors, links and images. Select the
+page settings to change the title, description, palette, font and width.
+
+Use Preview and the device controls to check the layout. Use Ctrl+Z to undo,
+Ctrl+Shift+Z to redo and Ctrl+S to save. The first save creates a managed
+site with an `index.html`. Use **New subpage** to add a named HTML file.
+Link buttons to another page, an anchor, a web address, email or telephone.
+Replace the sample contact addresses and check the links before publishing.
+Saving records project revisions. Publishing remains a separate action.
+
+The editor needs no model or running container. Saving to the registry needs
+an enabled Homepage workspace and Desktop write permission. You can also
+download the current page as standalone HTML and reopen it in the builder.
+Download each page of a multi-page site under its original filename. Uploaded
+PNG, JPEG or WebP images are resized and embedded. Keep each complete page
+within the 2 MiB revision limit. The embedded editing data is public, so
+keep sensitive information out of every field.
+
+Only pages created in this editor can be reopened for visual editing. Other
+sites and externally changed files are protected. If a save reports a
+conflict, download the draft before reloading the project. Open that download
+to continue in a new site. Closing without saving discards in-memory edits.
+
 ### Studio chat and design selection
 
 Homepage Studio chat sends the selected site's `managed_site_id`. The agent is

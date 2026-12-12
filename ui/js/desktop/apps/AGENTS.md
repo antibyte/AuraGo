@@ -6763,8 +6763,8 @@ registration lives in `internal/desktop/types.go`.
 - Keep Homepage Studio split across `homepage-studio.js`,
   `homepage-studio-preview.js`, `homepage-studio-sites.js`, and
   `homepage-studio-history.js`; do not fold the preview chrome, sites, or
-  history panels into the main app file. Load order in
-  `module-loader.js`: preview, sites, history, then `homepage-studio.js`.
+  history panels into the main app file. Load preview, sites, history,
+  designs, annotate, newpage, blocks, canvas and builder before the main app.
 - OpenSCAD exposes `window.OpenSCADApp = { render, dispose }`. Every window
   instance owns its draft timer, SSE listeners, editor, and preview resources.
 - The OpenSCAD STL preview keeps one scene record per `renderSTL` with its own `AbortController`; a late
@@ -6851,6 +6851,15 @@ registration lives in `internal/desktop/types.go`.
   Workbench state persists per `windowId` under
   `aurago.desktop.homepage.draft.<windowId>` (target, device, panel
   widths/collapse, inspector tab, history filters, selected site).
+- The manual Homepage Studio builder works without an agent, provider,
+  container or publication. `homepage-studio-blocks.js` owns the versioned
+  static HTML renderer and import validation. Never mount imported markup
+  or trust its digest. `homepage-studio-canvas.js` owns shadow DOM editing,
+  drag placement and device sizing. `homepage-studio-builder.js` owns the
+  document, controls, undo, close/logout guards, HTML download/import and
+  versioned saves through the Desktop `homepage/studio-page` alias. Preserve
+  edits on conflict. Keep editor-only controls out of the website. Verify
+  `TestHomepageStudioBuilderLocales` and `TestHomepageStudioBuilderBrowser`.
 - Homepage Studio URL validation and preview sandboxing
   (`safeExternalURL`, `firstPreviewURL`, `homepageStatusPreviewURL`,
   `updatePreviewUrl`, `showPreview`, `refreshPreview`; iframe
@@ -7623,8 +7632,8 @@ registration lives in `internal/desktop/types.go`.
   plus number inputs, text values as plain inputs, and per-row reset/remove
   buttons with an add-define control. Exposes
   `window.OpenSCADDefines { parse, render, toText }`. No child DOX file needed.
-- `homepage-studio.js`, `homepage-studio-preview.js`,
-  `homepage-studio-sites.js`, `homepage-studio-history.js` - Homepage Studio
+- `homepage-studio.js`, its preview, sites, history, designs, annotate,
+  newpage, blocks, canvas and builder modules - Homepage Studio
   workbench: assistant chat with suggestion chips, preview-first viewport
   with device switcher and fullscreen, Sites inspector (drift badges,
   deployments, reconcile) and History inspector (search/filter/pagination,

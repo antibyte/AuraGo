@@ -1,0 +1,227 @@
+package ui
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/go-rod/rod/lib/proto"
+)
+
+func TestHomepageStudioBuilderLocales(t *testing.T) {
+	var keys []string
+	for _, lang := range strings.Fields("en cs da de el es fr hi it ja nl no pl pt sv zh") {
+		var dict map[string]string
+		if err := json.Unmarshal(mustReadUIFile(t, "lang/desktop/"+lang+".json"), &dict); err != nil {
+			t.Fatal(err)
+		}
+		if lang == "en" {
+			for k := range dict {
+				if strings.HasPrefix(k, "homepage_studio.builder_") {
+					keys = append(keys, k)
+				}
+			}
+			if len(keys) < 80 {
+				t.Fatal("missing visual editor locale")
+			}
+		}
+		for _, k := range keys {
+			if strings.TrimSpace(dict[k]) == "" {
+				t.Errorf("%s missing %s", lang, k)
+			}
+		}
+	}
+	source := readDesktopAssetText(t, "js/desktop/core/module-loader.js")
+	last := -1
+	for _, file := range []string{"homepage-studio-blocks.js", "homepage-studio-canvas.js", "homepage-studio-builder.js", "homepage-studio.js"} {
+		i := strings.Index(source, "/js/desktop/apps/"+file)
+		if i <= last {
+			t.Fatalf("missing or misplaced %s", file)
+		}
+		last = i
+	}
+	if !strings.Contains(source, "desktop-app-homepage-studio-builder.css") {
+		t.Fatal("missing editor style")
+	}
+}
+
+func TestHomepageStudioBuilderBrowser(t *testing.T) {
+	requirePrecisionBrowserSmoke(t)
+	page := newSmokeBrowser(t).MustPage(newPrecisionSmokeOrigin(t))
+	defer page.MustClose()
+	page.MustSetViewport(1240, 760, 1, false)
+	page.MustSetDocumentContent(`<!doctype html><html lang="de"><head><meta charset="utf-8"></head><body style="margin:0"><div id="hp-host"></div></body></html>`)
+	for _, suffix := range []string{"-preview", "-sites", "-history", "-newpage", "-blocks", "-canvas", "-builder", ""} {
+		if err := page.AddScriptTag("", readDesktopAssetText(t, "js/desktop/apps/homepage-studio"+suffix+".js")); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, suffix := range []string{"", "-newpage", "-builder"} {
+		if err := page.AddStyleTag("", normalizeAssetText(mustReadUIFile(t, "css/desktop-app-homepage-studio"+suffix+".css"))); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := page.AddStyleTag("", `:root{color-scheme:dark;--vd-text:#e3e7ed;--vd-accent:#76b3ff;--vd-theme-border:#ffffff24;--vd-theme-muted:#a3adbd;--vd-theme-control-bg:#ffffff09;--vd-theme-control-hover:#ffffff1a;--vd-theme-accent-soft:#3269aa55;--vd-theme-accent-border:#80baff88;--vd-theme-app-bg:#161a21;--vd-theme-chrome-bg:#1e242f;--vd-theme-panel-bg:#222733;--vd-theme-panel-bg-strong:#282e38} #hp-host{width:100vw;height:100vh}`); err != nil {
+		t.Fatal(err)
+	}
+	page.MustEval(`data=>{window.lang=JSON.parse(data);window.errors=[];addEventListener('error',e=>errors.push(e.message))}`, string(mustReadUIFile(t, "lang/desktop/de.json")))
+	mount := strings.Replace(homepageStudioSmokeMount, "const api = async path => {", `const api = async (path,options) => {
+        if(path.includes('/studio-page')){
+            if(options.method==='POST'){
+                const payload=JSON.parse(options.body);
+                window.saves=(window.saves||0)+1;
+                if(window.conflict) throw {status:409};
+                window.doc={...payload,site_id:1,version:'v'+saves,pages:[payload.page]};
+            }
+            return window.doc;
+        }`, 1)
+	mount = strings.Replace(mount, "t: key => key,", `t: key => lang[key] || key, registerSessionAction: (id,p)=>window.actions=p,
+        decideSessionAction: async ()=> 'cancel', setWindowBeforeClose:(id,f)=>window.guard=f,`, 1)
+	if page.MustEval(mount, strings.Replace(homepageStudioSmokeSites, "First", "Atelier Miro", 1)).Str() != "mounted" {
+		t.Fatal("failed to mount")
+	}
+	shot := func(name string) {
+		if dir := os.Getenv("AURAGO_HOMEPAGE_SCREENSHOTS"); dir != "" {
+			if err := os.MkdirAll(dir, 0700); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(dir, name+".png"), page.MustScreenshot(), 0600); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	page.MustElement("[data-hp-builder]").MustClick()
+	page.MustWait(`()=>!!document.querySelector('.hpb-stage.is-empty')`)
+	shot("builder-empty")
+	coords := page.MustEval(`()=>{
+        window.q=s=>document.querySelector('.hpb '+s);
+        window.events=[];
+        for(const evt of ['dragstart','dragover','drop','dragend'])document.addEventListener(evt,e=>events.push(e.type),true);
+        window.board=q('.hpb-paper').shadowRoot;
+        window.block=s=>board.querySelector(s);
+        window.op=k=>q('[data-do="'+k+'"]').click();
+        const rect=q('[data-type=hero]').getBoundingClientRect(), zone=q('.hpb-stage').getBoundingClientRect();
+        return [rect.x+rect.width/2,rect.y+rect.height/2,zone.x+zone.width/2,zone.y+100]
+    }`).Arr()
+	x, y := coords[0].Num(), coords[1].Num()
+	dx, dy := coords[2].Num(), coords[3].Num()
+	page.Mouse.MustMoveTo(x, y).MustDown(proto.InputMouseButtonLeft).MustMoveTo(x+15, y+2).MustMoveTo(dx-20, dy).MustMoveTo(dx, dy).MustUp(proto.InputMouseButtonLeft)
+	if !page.MustEval(`()=>!!block('.hero')`).Bool() {
+		t.Fatalf("native drag failed: %s", page.MustEval(`()=>events.concat(errors).join(',')`))
+	}
+	result := page.MustEval(`async()=>{
+        const assert=(test,msg)=>{if(!test)throw new Error(msg+' '+errors.join(','))};
+        const tile=k=>q('[data-type="'+k+'"]').click();
+        const set=(el,value)=>{el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}))};
+        const text=block('h1 [data-field]');
+        text.focus();text.textContent="Mein Atelier";text.dispatchEvent(new InputEvent('input',{bubbles:true,composed:true}));
+        assert(q('[data-key=title]').value==='Mein Atelier','inline');
+        set(q('[data-key=bg]'),'#e5e0d3');
+        assert(block('.hero').style.background.includes('229'),'color');
+        tile('columns');q('[data-column="1.0"]').click();tile('quote');
+        assert(block('[data-slot="1.0"] .quote'),'column insertion');
+        op('duplicate');assert(board.querySelectorAll('.quote').length===2,'duplicate');
+        op('undo');assert(board.querySelectorAll('.quote').length===1,'undo');
+        op('redo');op('delete');
+        const drag = new DataTransfer(), handle=block('.quote .grip');
+        const box=block('[data-slot="1.1"]').getBoundingClientRect();
+        const opts={bubbles:true,composed:true,cancelable:true,dataTransfer:drag,clientX:box.left+20,clientY:box.top+18};
+        handle.dispatchEvent(new DragEvent('dragstart',opts));
+        q('.hpb-stage').dispatchEvent(new DragEvent('dragover',opts));
+        q('.hpb-stage').dispatchEvent(new DragEvent('drop',opts));
+        assert(block('[data-slot="1.1"] .quote')&&!block('[data-slot="1.0"] .quote'),'move between columns');
+        op('undo');op('page');
+        set(q('[data-key=title]'),'Unterwegs');
+        assert(actions.inspect().dirty && !await guard(),'close guard');
+        q('[data-device=mobile]').click();
+        assert(q('.hpb-paper').offsetWidth===390,'device');
+        op('preview');assert(!block('[contenteditable]')&&!block('.grip'),'preview');op('preview');
+        q('[data-device=fluid]').click();
+        const before=actions.inspect();
+        const receipt=await actions.save(before.revision);
+        assert(receipt?.revision===actions.inspect().revision&&!actions.inspect().dirty,'session save');
+        assert(doc.html.includes('Mein Atelier')&&doc.html.includes('Unterwegs')&&!doc.html.includes('data-grip'),'save');
+        op('close');await new Promise(r=>setTimeout(r,50));
+        document.querySelector('[data-hp-builder]').click();
+        await new Promise(r=>setTimeout(r,80));
+        window.board=q('.hpb-paper').shadowRoot;
+        assert(block('h1')?.textContent==='Mein Atelier'&&block('.quote'),'reopen');
+        tile('footer');window.conflict=true;op('save');await new Promise(r=>setTimeout(r,30));
+        assert(actions.inspect().dirty&&q('.hpb-message').classList.contains('is-error'),'retain on conflict');
+        window.conflict=false;op('undo');
+        assert(!actions.inspect().dirty && q('[data-key=description]'), 'undo after conflict');
+        assert(!__hpCalls.some(p=>p.includes('chat')),'unexpected chat request');
+        assert(!errors.length,'browser errors');
+        return board.querySelectorAll('[data-block]').length;
+    }`)
+	if result.Int() != 3 {
+		t.Fatalf("unexpected block count %s", result)
+	}
+	shot("builder-editor")
+	page.MustEval(`()=>{op('newPage');q('[data-slug]').value='atelier';op('create')}`)
+	page.MustWait(`()=>!!q('.hpb-stage.is-empty')`)
+	page.MustEval(`()=>q('[data-layout=portfolio]').click()`)
+	page.MustEval(`()=>{
+        block('.nav').click(); op('addLink');
+        for(const [key,value] of [['label1','Start'],['href1','index.html']]) {
+            const el=q('[data-key="'+key+'"]');
+            el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));
+        }
+        if(!block('.nav [href="index.html"]') || block('.nav [href="index.html"]').textContent!=='Start') throw new Error('navigation');
+        op('page');
+    }`)
+	shot("builder-portfolio")
+	page.MustSetViewport(390, 720, 1, false)
+	page.MustWait(`()=>getComputedStyle(q('.hpb-small')).display==='flex'`)
+	shot("builder-narrow")
+	if !page.MustEval(`()=>{op('blocks');return q('.hpb-library').offsetWidth>0&&document.body.scrollWidth<=390}`).Bool() {
+		t.Fatal("narrow window")
+	}
+	shot("builder-mobile")
+	page.MustEval(`()=>{op('blocks');op('save')}`)
+	page.MustWait(`()=>!actions.inspect().dirty`)
+	if !page.MustEval(`()=>doc.page==='atelier.html' && doc.site_id===1 && !doc.html.includes('contenteditable')`).Bool() {
+		t.Fatal("subpage not saved")
+	}
+	// Pass an actual PNG File through the upload control, then reopen the
+	// corresponding standalone HTML in a fresh document without saving it.
+	page.MustEval(`async()=>{
+        window.pick=(el,file)=>{
+            const transfer=new DataTransfer();
+            transfer.items.add(file);
+            el.files=transfer.files;
+            el.dispatchEvent(new Event('change',{bubbles:true}));
+        };
+        block('.gallery').click();
+        const c=document.createElement('canvas');
+        c.width=36;c.height=24;
+        const ctx=c.getContext('2d');
+        ctx.fillStyle='#cc5622';ctx.fillRect(0,0,36,24);
+        const blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));
+        pick(q('[data-image="2"]'),new File([blob],'studio.png',{type:'image/png'}));
+    }`)
+	page.MustWait(`()=>block('.gallery img')?.naturalWidth===36`)
+	page.MustEval(`()=>{
+        const alt=q('[data-key=alt2]');
+        alt.value='Druckprobe';alt.dispatchEvent(new Event('input',{bubbles:true}));
+        op('save');
+    }`)
+	page.MustWait(`()=>!actions.inspect().dirty && doc.html.includes('Druckprobe')`)
+	page.MustEval(`()=>pick(q('[data-import]'), new File([doc.html],'atelier.html',{type:'text/html'}))`)
+	page.MustWait(`()=>actions.inspect().dirty && block('img')?.naturalHeight===24`)
+	imported := page.MustEval(`()=>({alt:block('img').alt,site:q('[data-sites]').value,embedded:doc.html.split('data:image/').length-1,errors})`)
+	if imported.Get("alt").Str() != "Druckprobe" || imported.Get("site").Str() != "0" || imported.Get("embedded").Int() != 1 || len(imported.Get("errors").Arr()) != 0 {
+		t.Fatalf("standalone page import: %s", imported.JSON("", "  "))
+	}
+	if !page.MustEval(`()=>{
+        document.dispatchEvent(new CustomEvent('aurago:desktop-policy',{detail:{readonly:true}}));
+        op('preview');return !block('[contenteditable]')&&q('[data-do=save]').disabled;
+    }`).Bool() {
+		t.Fatal("read-only state")
+	}
+	if !page.MustEval(`()=>{HomepageStudioApp.dispose('test-window');return !window.actions&&!window.guard&&!document.querySelector('.hpb')}`).Bool() {
+		t.Fatal("builder cleanup")
+	}
+}
