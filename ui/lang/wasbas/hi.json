@@ -1,5 +1,11 @@
 {
   "wasbas.layout.design": "डिज़ाइन",
+  "wasbas.form.theme": "थीम",
+  "wasbas.form.dark": "गहरा",
+  "wasbas.form.light": "हल्का",
+  "wasbas.form.future": "भविष्यवादी",
+  "wasbas.form.glossy": "चमकीला काला",
+  "wasbas.form.glass": "काँच",
   "wasbas.form.new": "नया फ़ॉर्म",
   "wasbas.form.tools": "उपकरण",
   "wasbas.form.properties": "गुण",

@@ -148,6 +148,11 @@
               "level": 3
             },
             {
+              "id": "ide--form-themes",
+              "title": "Form themes",
+              "level": 3
+            },
+            {
               "id": "ide--layout-and-properties",
               "title": "Layout and properties",
               "level": 3

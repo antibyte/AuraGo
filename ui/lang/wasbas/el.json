@@ -1,5 +1,11 @@
 {
   "wasbas.layout.design": "Σχεδίαση",
+  "wasbas.form.theme": "Θέμα",
+  "wasbas.form.dark": "Σκούρο",
+  "wasbas.form.light": "Φωτεινό",
+  "wasbas.form.future": "Φουτουριστικό",
+  "wasbas.form.glossy": "Γυαλιστερό μαύρο",
+  "wasbas.form.glass": "Γυαλί",
   "wasbas.form.new": "Νέα φόρμα",
   "wasbas.form.tools": "Εργαλεία",
   "wasbas.form.properties": "Ιδιότητες",

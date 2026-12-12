@@ -1,5 +1,11 @@
 {
   "wasbas.layout.design": "Projektowanie",
+  "wasbas.form.theme": "Motyw",
+  "wasbas.form.dark": "Ciemny",
+  "wasbas.form.light": "Jasny",
+  "wasbas.form.future": "Futurystyczny",
+  "wasbas.form.glossy": "Czarny połysk",
+  "wasbas.form.glass": "Szkło",
   "wasbas.form.new": "Nowy formularz",
   "wasbas.form.tools": "Przybornik",
   "wasbas.form.properties": "Właściwości",

@@ -43,6 +43,20 @@
     control('LinkLabel', 'Link', 112, 24, 'Link');
     control('TextArea', 'Memo', 192, 88, '', 'Change', { ReadOnly: '0' });
 
+    // These are also the public BASIC values. No program-supplied CSS or class names.
+    const themes = Object.freeze(['VB6', 'AuraGoDark', 'AuraGoLight', 'iOS', 'Futuristic', 'GlossyBlack', 'Glass']);
+    function themeName(value) {
+        const key = String(value).toLowerCase();
+        return themes.find(name => name.toLowerCase() === key);
+    }
+    function applyTheme(stage, value) {
+        const name = themeName(value) || 'VB6';
+        stage.dataset.wbfTheme = name;
+        const frame = stage.querySelector('.wbf-window');
+        frame.dataset.skin = name;
+        frame.classList.toggle('wbf-modern', name !== 'VB6');
+        return name;
+    }
     const types = Object.keys(kinds);
     const identifier = /^[a-z][a-z0-9_]{0,62}$/i;
     const on = v => !/^(?:0|false|off|no|)$/i.test(String(v ?? ''));
@@ -62,6 +76,7 @@
         s.width = px(p.width);
         s.height = px(p.height);
         s.backgroundColor = color(p.backcolor);
+        node.toggleAttribute('data-backcolor', !!s.backgroundColor);
         s.color = color(p.forecolor);
         s.fontSize = p.fontsize ? px(number(p.fontsize, 7, 96)) : '';
         s.fontWeight = on(p.bold) ? 'bold' : '';
@@ -221,7 +236,7 @@
         return node;
     }
 
-    globalThis.WasBasForms = { kinds, types, widget, style, canvasKind, identifier };
+    globalThis.WasBasForms = { kinds, types, widget, style, canvasKind, identifier, themes, applyTheme };
     const R = globalThis.WasBasRuntime;
     if (!R) return;
     R.modules.gui = function (host, opts) {
@@ -283,6 +298,7 @@
             const p = item.p;
             if (p === form) {
                 if (!client) createForm(p);
+                if (viewport.dataset.wbfTheme !== p.theme) applyTheme(viewport, p.theme);
                 style(client, p);
                 windowNode.querySelector('strong').textContent = p.caption;
                 windowNode.hidden = !on(p.visible);
@@ -348,7 +364,10 @@
                 width: String(width), height: String(height), visible: '1', enabled: '1', value: '0' });
             for (const [k,v] of Object.entries(kinds[kind].defaults)) p[k.toLowerCase()] = v;
             const item = { p };
-            if (kind === 'Form') form = p;
+            if (kind === 'Form') {
+                form = p;
+                p.theme = 'VB6';
+            }
             if (canvasKind(kind)) canvasOwner = item;
             controls.set(key, item);
             render(item);
@@ -361,6 +380,10 @@
             if (!item || !identifier.test(k) || k === 'name' || k === 'kind' || value.length > 16384 ||
                 (!(k in item.p) && Object.keys(item.p).length >= 32)) return 5;
             const p = item.p;
+            if (p === form && k === 'theme') {
+                value = themeName(value);
+                if (!value) return 5;
+            }
             if (p.kind === 'OptionButton' && k === 'value' && on(value)) {
                 for (const other of controls.values()) {
                     if (other.p.kind === p.kind && other.p.group === p.group) other.p.value = '0';

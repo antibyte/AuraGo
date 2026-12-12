@@ -1,5 +1,11 @@
 {
   "wasbas.layout.design": "デザイン",
+  "wasbas.form.theme": "テーマ",
+  "wasbas.form.dark": "ダーク",
+  "wasbas.form.light": "ライト",
+  "wasbas.form.future": "近未来",
+  "wasbas.form.glossy": "光沢ブラック",
+  "wasbas.form.glass": "ガラス",
   "wasbas.form.new": "新規フォーム",
   "wasbas.form.tools": "ツールボックス",
   "wasbas.form.properties": "プロパティ",

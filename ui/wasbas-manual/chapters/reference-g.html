@@ -272,13 +272,16 @@ done at 4</pre>
 <p>Runtime error 5 for a missing control, invalid property identifier, read-only Name or Kind, more than 32 properties or a value above 16,384 UTF-16 units.</p>
 <h4 id="ref-guiset--remarks">Remarks</h4>
 <p>Use the names in the property grid. Custom properties store text. Setting a property in code does not queue a Change event.</p>
+<p>The form property Theme accepts VB6 (default), AuraGoDark, AuraGoLight, iOS, Futuristic, GlossyBlack
+or Glass. The values ignore case. An unknown theme raises runtime error 5. <a class="wbm-xref" href="#ref-guiget" data-anchor="ref-guiget">GuiGet</a> reads the
+canonical name. See <a class="wbm-xref" href="#ide" data-anchor="ide">ide</a> for the visual selector.</p>
 <h4 id="ref-guiset--example">Example</h4>
 <figure class="wbm-example" data-example="reference-g-8" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Example G.8</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-fn">GuiAdd</span> <span class="hl-str">&quot;Form&quot;</span>, <span class="hl-str">&quot;Form1&quot;</span>, <span class="hl-str">&quot;Test&quot;</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">320</span>, <span class="hl-num">200</span>
-<span class="hl-fn">GuiSet</span> <span class="hl-str">&quot;Form1&quot;</span>, <span class="hl-str">&quot;Caption&quot;</span>, <span class="hl-str">&quot;Ready&quot;</span>
-<span class="hl-kw">Print</span> <span class="hl-fn">GuiGet</span>(<span class="hl-str">&quot;Form1&quot;</span>, <span class="hl-str">&quot;Caption&quot;</span>)</code></pre>
-<pre class="wbm-output">Ready</pre>
+<span class="hl-fn">GuiSet</span> <span class="hl-str">&quot;Form1&quot;</span>, <span class="hl-str">&quot;Theme&quot;</span>, <span class="hl-str">&quot;glass&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-fn">GuiGet</span>(<span class="hl-str">&quot;Form1&quot;</span>, <span class="hl-str">&quot;Theme&quot;</span>)</code></pre>
+<pre class="wbm-output">Glass</pre>
 </figure>
 <h4 id="ref-guiset--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-guiadd" data-anchor="ref-guiadd">GuiAdd</a> · <a class="wbm-xref" href="#ref-guievent" data-anchor="ref-guievent">GuiEvent</a> · <a class="wbm-xref" href="#ref-guiget" data-anchor="ref-guiget">GuiGet</a> · <a class="wbm-xref" href="#ide" data-anchor="ide">ide</a></p>

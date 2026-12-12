@@ -105,6 +105,10 @@
       "chapter": "ide",
       "title": "From a button to an event"
     },
+    "ide--form-themes": {
+      "chapter": "ide",
+      "title": "Form themes"
+    },
     "ide--layout-and-properties": {
       "chapter": "ide",
       "title": "Layout and properties"

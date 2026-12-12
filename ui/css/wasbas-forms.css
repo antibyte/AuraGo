@@ -1,4 +1,4 @@
-/* Shared classic control metrics. Only the form itself uses the classic system palette. */
+/* Client coordinates stay fixed across themes. The original VB6 palette is the fallback. */
 .wbf-viewport {
     position: fixed; inset: 0; z-index: 4; display: grid; place-items: center;
     grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr);
@@ -52,3 +52,262 @@
 .wbf-DataGrid input { width: 100%; min-width: 42px; border: none; background: inherit; }
 .wbf-window :is(.wbf-TreeView, .wbf-ListView, .wbf-DataGrid, .wbf-MenuBar) .wbf-selected { background: var(--navy); color: #fff; }
 .wbf-window .wbf-LinkLabel { color: #123aa1; text-decoration: underline; background: transparent; box-shadow: none; text-align: left; }
+
+/* Shared metrics for the modern skins. All materials are local, including the stage. */
+.wbf-window.wbf-modern {
+    --radius: 6px; --corner: 12px; --wbf-selection: var(--link); --wbf-edge: var(--paper);
+    --wbf-dot: color-mix(in srgb, var(--ink) 11%, transparent);
+    --field: inset 0 0 0 1px var(--stroke); --chrome: var(--face);
+    --action: var(--accent); --dial: var(--accent); --track: var(--stroke);
+    --on-action: var(--paper); --ring: var(--link); --navy: var(--accent);
+    --button-shadow: inset 0 1px #ffffff40, 0 2px 3px #0002;
+    --raised: inset 0 0 0 1px var(--stroke); --inset: var(--field);
+    --depth: 0 28px 72px #0004, 0 5px 16px #0002, inset 0 0 0 1px var(--stroke);
+    background: var(--panel); box-shadow: var(--depth); color: var(--ink); border-radius: var(--corner);
+    padding: 1px; font: 13px/1.26 'Segoe UI', system-ui, sans-serif;
+}
+.wbf-modern .wbf-client { border-radius: 0 0 calc(var(--corner) - 1px) calc(var(--corner) - 1px); }
+.wbf-modern .wbf-title {
+    height: 36px; gap: 9px; padding: 0 9px 0 13px; border-radius: calc(var(--corner) - 1px) calc(var(--corner) - 1px) 0 0;
+    background: var(--chrome); box-shadow: inset 0 -1px var(--stroke); color: var(--ink);
+}
+.wbf-modern .wbf-title strong { font-weight: 600; }
+.wbf-modern .wbf-title::before { width: 10px; height: 10px; border: 0; border-radius: 3px; background: var(--action); box-shadow: var(--button-shadow); }
+.wbf-modern .wbf-title button {
+    background: transparent; color: var(--muted); box-shadow: none; font-size: 19px; font-weight: 400;
+    border-radius: 50%; width: 24px; height: 24px; line-height: 22px;
+}
+.wbf-modern .wbf-title button:enabled:hover { background: #d03941; color: white; }
+.wbf-modern .wbf-control { scrollbar-width: thin; scrollbar-color: var(--muted) transparent; }
+.wbf-modern .wbf-control::selection { color: var(--on-action); background: var(--accent); }
+.wbf-modern .wbf-control:is(input, textarea, select, .wbf-RichTextBox, .wbf-TreeView, .wbf-DataGrid, .wbf-ListView) {
+    padding: 2px 7px; background: var(--paper); color: var(--ink); border-radius: var(--radius); box-shadow: var(--field); border: none;
+}
+.wbf-modern .wbf-control:is(.wbf-ListBox, .wbf-TextArea, .wbf-RichTextBox, .wbf-TreeView) { padding: 5px; }
+.wbf-modern .wbf-control:is(.wbf-DataGrid, .wbf-ListView) { padding: 1px; }
+.wbf-modern .wbf-control :is(td, th) { padding: 4px 6px; border: 0; border-bottom: 1px solid var(--stroke); text-align: left; }
+.wbf-modern .wbf-control th { box-shadow: none; color: var(--muted); }
+.wbf-modern .wbf-control td input { padding: 2px 0; }
+.wbf-modern .wbf-control option { background: var(--option, var(--paper)); color: var(--ink); padding: 3px 5px; }
+.wbf-modern .wbf-control :is(button, summary, tr[data-index]), .wbf-modern :is(.wbf-CheckBox,.wbf-OptionButton,select) { cursor: pointer; }
+.wbf-modern .wbf-control button { border-radius: var(--radius); white-space: nowrap; flex: 1 0 auto; font-size: 12px; }
+.wbf-modern .wbf-TabStrip { padding: 3px; background: var(--track); border-radius: calc(var(--radius) + 2px); }
+.wbf-modern .wbf-ToolBar { gap: 4px; }
+.wbf-modern :is(.wbf-TabStrip, .wbf-MenuBar, .wbf-TreeView) button { background: transparent; box-shadow: none; }
+.wbf-modern .wbf-control .wbf-selected, .wbf-modern .wbf-control button.wbf-selected, .wbf-modern .wbf-CommandButton {
+    background: var(--action); color: var(--on-action); border-radius: var(--radius);
+    box-shadow: var(--button-shadow); font-weight: 600;
+}
+.wbf-modern .wbf-control :is(tr,button):hover:not(.wbf-selected), .wbf-modern .wbf-control option:checked {
+    background: var(--hover); color: var(--ink);
+}
+.wbf-modern .wbf-CommandButton:enabled:hover { filter: brightness(1.09); }
+.wbf-modern button:enabled:active { filter: brightness(.9); box-shadow: inset 0 2px 5px #0004; }
+.wbf-modern .wbf-LinkLabel { color: var(--link); text-underline-offset: 3px; }
+.wbf-modern :is(.wbf-CheckBox, .wbf-OptionButton) { gap: 7px; }
+.wbf-modern :is(.wbf-CheckBox, .wbf-OptionButton) input {
+    appearance: none; width: 15px; height: 15px; flex: none; background: var(--paper); box-shadow: var(--field);
+    border-radius: 4px; border: 0; display: grid; place-items: center; cursor: pointer;
+}
+.wbf-modern .wbf-OptionButton input { border-radius: 50%; }
+.wbf-modern :is(.wbf-CheckBox, .wbf-OptionButton) input:checked { background: var(--action); box-shadow: var(--button-shadow); }
+.wbf-modern .wbf-OptionButton input:checked::after { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--on-action); }
+.wbf-modern .wbf-CheckBox input:checked::after {
+    content: ''; width: 4px; height: 8px; border: solid var(--on-action); border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg);
+}
+.wbf-modern .wbf-Frame { border: 1px solid var(--stroke); border-radius: var(--radius); background: var(--frame, transparent); }
+.wbf-modern .wbf-Frame legend { padding: 0 6px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.wbf-modern :is(.wbf-PictureBox, .wbf-Image, .wbf-Canvas2D, .wbf-Canvas3D) { border-radius: var(--radius); }
+.wbf-modern :is(.wbf-PictureBox,.wbf-Image) { background: var(--paper); color: var(--muted); }
+.wbf-modern .wbf-StatusBar { font-size: 12px; padding-inline: 9px; color: var(--muted); background: var(--face); box-shadow: var(--raised); border-radius: var(--radius); }
+.wbf-modern .wbf-Timer { background: var(--action); color: var(--on-action); border-radius: var(--radius); box-shadow: var(--button-shadow); }
+.wbf-modern .wbf-control:is(.wbf-Slider, .wbf-HScrollBar, .wbf-VScrollBar) {
+    appearance: none; padding: 0; background: none; box-shadow: none; cursor: pointer; overflow: visible;
+}
+.wbf-modern input[type=range]::-webkit-slider-runnable-track { height: 5px; border-radius: 5px; background: var(--track); }
+.wbf-modern input[type=range]::-moz-range-track { height: 5px; border-radius: 5px; background: var(--track); }
+.wbf-modern input[type=range]::-webkit-slider-thumb {
+    appearance: none; width: 15px; height: 15px; margin-top: -5px; border-radius: 50%; background: var(--dial); box-shadow: var(--button-shadow);
+}
+.wbf-modern input[type=range]::-moz-range-thumb { width: 15px; height: 15px; border: 0; border-radius: 50%; background: var(--dial); box-shadow: var(--button-shadow); }
+.wbf-modern .wbf-VScrollBar::-webkit-slider-runnable-track { width: 5px; height: 100%; }
+.wbf-modern .wbf-VScrollBar::-webkit-slider-thumb { margin: 0 0 0 -5px; }
+.wbf-modern .wbf-VScrollBar::-moz-range-track { width: 5px; height: 100%; }
+.wbf-modern .wbf-ProgressBar { appearance: none; border: 0; border-radius: var(--radius); background: var(--track); }
+.wbf-modern .wbf-ProgressBar::-webkit-progress-bar { background: transparent; }
+.wbf-modern .wbf-ProgressBar::-webkit-progress-value { background: var(--fill, var(--action)); border-radius: var(--radius); }
+.wbf-modern .wbf-ProgressBar::-moz-progress-bar { background: var(--fill, var(--action)); border-radius: var(--radius); }
+.wbf-modern :focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.wbf-modern .wbf-control:focus-visible { outline-offset: 1px; }
+.wbf-modern .wbf-control[data-backcolor] { background-image: none; }
+.wbf-viewport .wbf-modern :is(.wbf-control:disabled,.wbf-control[inert]) { opacity: .53; }
+
+/* AuraGo standard. Keep the desktop's orange, dark text on the accent and restrained chrome. */
+[data-wbf-theme=AuraGoDark] { background: radial-gradient(ellipse at 50% 20%, #344253, #151b24 75%); }
+[data-wbf-theme=AuraGoLight] { background: radial-gradient(ellipse at 50% 20%, #f9fbfe, #ccd5e1 80%); }
+.wbf-window[data-skin^=AuraGo] {
+    --corner: 10px; --radius: 6px; --accent: #e95420; --on-action: #180e0b;
+    --ink: #edf1f7; --muted: #aeb7c6; --stroke: #bfd2eb35; --panel: #11151c; --face: #191f28;
+    --chrome: linear-gradient(#212936,#191f28); --paper: #202731; --link: #ff916a; --hover: #3a302e;
+    --track: #39414d; --fill: linear-gradient(90deg, #dd4816, #ff7942); --frame: #ffffff04; color-scheme: dark;
+}
+.wbf-window[data-skin=AuraGoLight] {
+    --ink: #182332; --muted: #495971; --stroke: #2a49632e; --panel: #f5f7fa; --face: #e5eaf1;
+    --chrome: linear-gradient(#fff, #eef2f6); --paper: white; --link: #b1360b; --hover: #ffe4d7;
+    --track: #d3dae2; --frame: #ffffff73; --depth: 0 18px 48px #354a672e, 0 2px 6px #354a6729, inset 0 0 0 1px var(--stroke); color-scheme: light;
+}
+[data-skin^=AuraGo] .wbf-title::before {
+    border: 3px solid var(--accent); background: transparent; transform: rotate(45deg); box-shadow: none; width: 7px; height: 7px;
+}
+
+/* Soft grouped panels, centered navigation and a sliding switch. */
+[data-wbf-theme=iOS] { background: linear-gradient(140deg, #d5e5ff, #ecebfb 48%, #f8e4ef 84%, #fad7ce); }
+.wbf-window[data-skin=iOS] {
+    --radius: 10px; --corner: 22px; --panel: #f2f2f7; --face: #fff; --stroke: #3c3c4326; --ink: #15151b;
+    --muted: #555560; --paper: white; --link: #005ac5; --accent: #0069df; --on-action: white;
+    --chrome: #fbfbfd; --hover: #e0edff; --frame: #ffffffa8; --track: #d9dae2; --dial: white;
+    --button-shadow: 0 1px 5px #12204833, inset 0 0 0 1px #0000000c;
+    --depth: inset 0 1px 1px white, 0 20px 55px #4c53752e, 0 4px 10px #4c537521;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+[data-skin=iOS] .wbf-title { height: 42px; padding-inline: 12px; }
+[data-skin=iOS] .wbf-title::before { width: 24px; opacity: 0; }
+[data-skin=iOS] .wbf-title strong { text-align: center; font-weight: 650; font-size: 15px; letter-spacing: -.3px; }
+[data-skin=iOS] .wbf-title button { background: #e9e9ee; color: #585864; }
+[data-skin=iOS] .wbf-CheckBox input { width: 32px; height: 19px; border-radius: 20px; background: #d6d6de; box-shadow: inset 0 1px 2px #0001; }
+[data-skin=iOS] .wbf-CheckBox input:checked { background: #27b75a; }
+[data-skin=iOS] .wbf-CheckBox input::after, [data-skin=iOS] .wbf-CheckBox input:checked::after {
+    content: ''; width: 15px; height: 15px; border-radius: 50%; background: white; box-shadow: 0 1px 3px #0003;
+    border: 0; transform: translateX(-6px);
+}
+[data-skin=iOS] .wbf-CheckBox input:checked::after { transform: translateX(6px); }
+[data-skin=iOS] .wbf-TabStrip { background: #e3e3ea; }
+[data-skin=iOS] .wbf-TabStrip button.wbf-selected { background: white; color: var(--ink); }
+[data-skin=iOS] .wbf-Frame { border-color: transparent; }
+[data-skin=iOS] .wbf-Frame legend { font-weight: 500; }
+[data-skin=iOS] .wbf-ProgressBar { clip-path: inset(27% 0 round 12px); }
+
+/* Phosphor edges and fine technical rulings, with a bright solid surface for the main action. */
+[data-wbf-theme=Futuristic] {
+    background-color: #020910;
+    background-image: linear-gradient(#57cbff0d 1px, transparent 1px), linear-gradient(90deg,#57cbff0d 1px, transparent 1px),
+        radial-gradient(ellipse at 50% 42%,#094455,#061926 48%,#01060c 88%);
+    background-size: 36px 36px, 36px 36px, cover;
+}
+.wbf-window[data-skin=Futuristic] {
+    --radius: 2px; --corner: 3px; --ink: #d9fcff; --muted: #8edbe8; --paper: #031420; --face: #0c2c3b;
+    --panel: repeating-linear-gradient(#52cde605 0 1px,transparent 1px 4px),linear-gradient(125deg,#092333,#03101c 58%,#061927);
+    --stroke: #347e91; --accent: #4af8ed; --link: #57f7ff; --on-action: #031b25; --hover: #143f51; --frame: #12425332;
+    --chrome: linear-gradient(110deg,#124b5c 0%, #0c3447 32%,#092236 32.2%, #05172a 82%, #14384c);
+    --action: linear-gradient(110deg,#8bffff, #30eeda 66%, #4fd6ff); --dial: #afffff; --track: #1b5367;
+    --fill: repeating-linear-gradient(90deg, transparent 0 7px,#062135 7px 9px),linear-gradient(90deg,#1798ff,#4bffda);
+    --depth: 0 0 0 1px #4adbe2,0 0 0 5px #0c344988,0 0 54px #00d9ff23,0 20px 54px #010811c9;
+    --button-shadow: inset 0 0 0 1px #acffff, 0 0 11px #2cebe944; --field: inset 0 0 0 1px #296579,inset 0 2px 5px #0005;
+    color-scheme: dark; font-family: 'Cascadia Mono', Consolas, monospace;
+}
+[data-skin=Futuristic] .wbf-title { letter-spacing: 1.3px; box-shadow: inset 0 -1px #30eedd88; }
+[data-skin=Futuristic] .wbf-title::before { width: 18px; height: 14px; background: repeating-linear-gradient(90deg,#4ff 0 3px,transparent 3px 6px); transform: skew(-23deg); box-shadow: none; }
+[data-skin=Futuristic] .wbf-title button { color: #6afffc; border-radius: 2px; border: 1px solid #347e91; }
+[data-skin=Futuristic] .wbf-title::after { content: ''; order: 0; width: 34px; height: 5px; background: repeating-linear-gradient(90deg,#48edf8 0 4px,transparent 4px 7px); }
+[data-skin=Futuristic] .wbf-title button { order: 1; }
+[data-skin=Futuristic] .wbf-Frame { border-color: #288298; border-left: 2px solid #57f7ff; }
+[data-skin=Futuristic] .wbf-Frame legend { color: var(--accent); letter-spacing: 1px; }
+[data-skin=Futuristic] .wbf-CommandButton {
+    clip-path: polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);
+    letter-spacing: .5px;
+}
+[data-skin=Futuristic] .wbf-StatusBar { border-left: 3px solid var(--accent); background: linear-gradient(90deg,#0e3949,#071b2b); }
+[data-skin=Futuristic] input[type=range]::-webkit-slider-thumb { border-radius: 2px; transform: rotate(45deg) scale(.8); }
+[data-skin=Futuristic] input[type=range]::-moz-range-thumb { border-radius: 2px; transform: rotate(45deg) scale(.8); }
+[data-skin=Futuristic] :is(.wbf-Canvas2D, .wbf-Canvas3D) { box-shadow: 0 0 0 1px #2d8496, 0 0 12px #00c8ff23; }
+
+/* Black enamel with a narrow reflected horizon and machined silver edges. */
+[data-wbf-theme=GlossyBlack] {
+    background: radial-gradient(ellipse at 48% -15%, #60636a, #222428 48%, #08090b 85%);
+}
+.wbf-window[data-skin=GlossyBlack] {
+    --corner: 15px; --radius: 8px; --ink: #f9f9fb; --muted: #c1c5cd; --stroke: #ffffff30; --accent: #e0e5ed;
+    --link: #c7dcff; --on-action: #101114; --paper: #060709; --face: #292a2d; --hover: #3a3b40;
+    --panel: linear-gradient(152deg,#494a4d 0%, #27282a 23%, #1b1b1d 40%, #101113 40.3%,#08090b 74%,#191a1d);
+    --chrome: linear-gradient(#67686c,#414246 7%,#242529 48%,#101013 51%,#040406 91%,#222327);
+    --action: linear-gradient(#fff 0%,#d1d5dc 46%,#a7acb4 50%,#c9ccd2 79%,#f2f3f5 100%);
+    --dial: radial-gradient(circle at 34% 22%,#fff 6%,#cacdd2 31%,#646973 68%,#e6e9ed);
+    --track: linear-gradient(#020202,#121317 76%,#5f6369); --frame: linear-gradient(#ffffff0c,#00000022);
+    --button-shadow: inset 0 1px 1px white, inset 0 -1px 1px #8f949e, 0 1px 5px #000b, 0 0 0 1px black;
+    --field: inset 0 2px 6px #000, inset 0 0 0 1px #000,0 1px 1px #ffffff36;
+    --depth: 0 28px 44px #000a, 0 4px 8px #0009, 0 0 0 1px #000, inset 0 1px #ffffff99, inset 0 -1px #ffffff24, inset 0 0 0 1px #ffffff36;
+    color-scheme: dark;
+}
+[data-skin=GlossyBlack] .wbf-title { text-shadow: 0 1px 2px #000; box-shadow: inset 0 1px #fff3, 0 1px 0 #ffffff17; }
+[data-skin=GlossyBlack] .wbf-title::before, [data-skin=GlossyBlack] .wbf-title button {
+    background: var(--dial); border-radius: 50%; box-shadow: 0 1px 5px #000d,inset 0 0 0 1px #d4d7dc; color: black;
+}
+[data-skin=GlossyBlack] .wbf-title button { width: 18px; height: 18px; font-size: 15px; line-height: 16px; }
+[data-skin=GlossyBlack] .wbf-StatusBar { background: linear-gradient(#030405,#17181b); box-shadow: var(--field); }
+[data-skin=GlossyBlack] .wbf-ProgressBar { box-shadow: inset 0 0 2px #000; border: 1px solid #47484c; }
+[data-skin=GlossyBlack] .wbf-Frame { box-shadow: 0 1px 1px #000; }
+[data-skin=GlossyBlack] :is(.wbf-Canvas2D, .wbf-Canvas3D) { box-shadow: 0 1px 1px #fff4,0 0 0 1px #000; }
+
+/* Curved bands of light behind a frosted, bevelled pane. The opaque fallback also works
+   in browsers with background filters disabled. No images, animation or network access. */
+[data-wbf-theme=Glass] {
+    isolation: isolate;
+    background-color: #6981da;
+    background-image:
+        radial-gradient(ellipse 66% 104% at 108% -19%, #fff0 54%, #fff7 54.3%, #c3feff4f 55%, #aaf8ff14 69%, #fff9 70%, #cb94ff00 70.7%),
+        radial-gradient(ellipse 62% 92% at 6% 122%, transparent 58%, #b1f8ff66 59%, #d2ffffb8 60%, #73e5f65e 60.7%, #83e3ff00 68%),
+        radial-gradient(ellipse 104% 127% at 89% 157%, #f874a6 28%, #ffb99b 48%, #ffe6dc 51%, #f5a6e784 55%, transparent 66%),
+        radial-gradient(ellipse 76% 88% at -3% -7%, #441092 0%, #9678f8 46%, #fec9ff 57%, #fff3 58%, transparent 61%),
+        radial-gradient(ellipse 63% 98% at 93% -21%, #ebfcff 0%,#55cfea 53%, transparent 74%),
+        linear-gradient(131deg, #1d46b8, #38e6ec 28%, #86baf8 42%, #4f58d0 60%, #ac68da 78%, #efacc9);
+    background-size: cover;
+}
+[data-wbf-theme=Glass]::before, [data-wbf-theme=Glass]::after {
+    content: ''; pointer-events: none; position: absolute; z-index: -1; aspect-ratio: 1;
+    border-radius: 50%; width: min(17%, 215px); top: 14%; right: 7%;
+    background:
+        radial-gradient(ellipse 32% 14% at 33% 10%,#ffffffcc 2%,transparent 90%),
+        radial-gradient(circle at 37% 30%, #fff0 50%, #5d1acf25 63%, #e8faffbb 72%, #ffffff55 74%, #ffffff03 80%),
+        linear-gradient(140deg,#ffffff30 25%,#3934e321 55%,#52e3ff70 89%);
+    box-shadow: inset 1px 3px 4px #ffffffca, inset -1px -2px 6px #b4faff, inset -8px -12px 19px #e4d7ff70, 0 14px 32px #2b1d832d;
+}
+[data-wbf-theme=Glass]::after { width: min(12%, 145px); top: 62%; left: 12%; transform: rotate(12deg); }
+.wbf-window[data-skin=Glass] {
+    --corner: 21px; --radius: 10px; --ink: #132849; --muted: #263f61; --link: #113d8b; --accent: #1754be;
+    --paper: #ffffff8a; --option: #eef5ff; --face: #ffffff59; --stroke: #ffffff9e; --on-action: #fff; --hover: #ffffffa6;
+    --panel: linear-gradient(125deg,#f9fdfff7,#d9eaffef 52%,#fff0fcf5); --chrome: linear-gradient(104deg,#ffffff69,#ffffff0d);
+    --action: linear-gradient(161deg,#396eec 2%,#2356bd 55%,#143e90);
+    --track: linear-gradient(#29466949, #ffffff6e); --frame: linear-gradient(135deg,#fff3,#ffffff0a 60%,#fff3);
+    --dial: radial-gradient(circle at 44% 34%,#ffffff,#eeffff 40%,#87c6ff 67%,#ffffff 75%);
+    --button-shadow: inset 0 1px 1px #fff9, inset 0 -1px #214fae42,0 3px 7px #062e7040,0 0 0 1px #417bbd47;
+    --field: inset 0 1px 3px #38548638, inset 0 0 0 1px #ffffffa1, 0 1px #ffffffa8;
+    --depth: 0 28px 65px #25125542,0 4px 13px #1316562e,0 0 0 1px #ffffff70,
+        inset 1px 2px 1px #ffffffeb, inset -1px -1px 1px #ffffffcb, inset 3px 0 5px #a0f4ff85,
+        inset -4px 0 7px #ffbde75c, inset 0 0 17px #ffffff7d;
+    padding: 3px;
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .wbf-window[data-skin=Glass] {
+        --panel: linear-gradient(122deg,#ffffffa6, #ebfaff70 32%,#fff9 32.3%,#f0f7ff7d 55%,#ffffffad 98%);
+        -webkit-backdrop-filter: blur(22px) saturate(155%) brightness(1.13);
+        backdrop-filter: blur(22px) saturate(155%) brightness(1.13);
+    }
+}
+[data-skin=Glass] .wbf-title { height: 40px; box-shadow: inset 0 -1px #fff7; }
+[data-skin=Glass] .wbf-title::before { background: var(--dial); width: 15px; height: 15px; border-radius: 50%; }
+[data-skin=Glass] .wbf-title button { background: #ffffff75; color: var(--ink); box-shadow: inset 0 1px white,0 2px 5px #234d782b; }
+[data-skin=Glass] .wbf-Frame, [data-skin=Glass] .wbf-StatusBar { box-shadow: inset 0 1px #fff8,0 2px 6px #2c437418; }
+[data-skin=Glass] :is(.wbf-Canvas2D,.wbf-Canvas3D,.wbf-PictureBox) { box-shadow: 0 1px 0 #fff,0 0 0 1px #ffffff90,0 4px 12px #20396a38; }
+[data-skin=Glass] .wbf-ProgressBar { border: 1px solid #fffa; box-shadow: var(--field); }
+[data-skin=Glass] .wbf-CommandButton { border-radius: 18px; }
+@media (prefers-reduced-transparency: reduce) {
+    .wbf-window[data-skin=Glass] { background: #dceaff; -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (forced-colors: active) {
+    .wbf-window.wbf-modern, .wbf-modern :is(.wbf-control,button) { border: 1px solid ButtonText; }
+    .wbf-modern :is(input[type=checkbox],input[type=radio],input[type=range],progress) { appearance: auto; }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .wbf-modern button { transition: filter .12s, box-shadow .12s; }
+    [data-skin=iOS] .wbf-CheckBox input::after { transition: transform .16s ease; }
+}

@@ -1,5 +1,11 @@
 {
   "wasbas.layout.design": "Návrh",
+  "wasbas.form.theme": "Motiv",
+  "wasbas.form.dark": "Tmavý",
+  "wasbas.form.light": "Světlý",
+  "wasbas.form.future": "Futuristický",
+  "wasbas.form.glossy": "Lesklá černá",
+  "wasbas.form.glass": "Sklo",
   "wasbas.form.new": "Nový formulář",
   "wasbas.form.tools": "Nástroje",
   "wasbas.form.properties": "Vlastnosti",

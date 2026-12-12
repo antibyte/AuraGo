@@ -629,6 +629,13 @@ check('wb_gui uses per-run names, string properties, radio groups and determinis
   const get = (name, key) => host.readStr(SCRATCH, gui.get(...strings(name, key)));
   assert.equal(add('Timer', 'Early'), 5);
   assert.equal(add('form', 'Main'), 0);
+  assert.equal(get('main', 'theme'), 'VB6');
+  for (const id of ['AuraGoDark', 'AuraGoLight', 'iOS', 'Futuristic', 'GlossyBlack', 'Glass']) {
+    assert.equal(set('main', 'Theme', id.toLowerCase()), 0);
+    assert.equal(get('Main', 'Theme'), id);
+  }
+  assert.equal(set('Main', 'Theme', 'unknown'), 5);
+  assert.equal(get('Main', 'Theme'), 'Glass');
   assert.equal(add('Form', 'Other'), 5);
   assert.equal(add('TextBox', 'Name1'), 0);
   assert.equal(set('name1', 'TEXT', 'Grüße'), 0);

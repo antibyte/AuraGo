@@ -5,7 +5,7 @@
       "id": "ide-1",
       "chapter": "ide",
       "source": "en/02-ide.md",
-      "line": 352,
+      "line": 383,
       "title": "A text without its closing quotation mark",
       "files": [
         {
@@ -21705,12 +21705,12 @@
       "id": "reference-g-8",
       "chapter": "reference-g",
       "source": "en/ref/g.md",
-      "line": 279,
+      "line": 283,
       "title": "Example G.8",
       "files": [
         {
           "name": "main.bas",
-          "text": "GuiAdd \"Form\", \"Form1\", \"Test\", 0, 0, 320, 200\nGuiSet \"Form1\", \"Caption\", \"Ready\"\nPrint GuiGet(\"Form1\", \"Caption\")\n"
+          "text": "GuiAdd \"Form\", \"Form1\", \"Test\", 0, 0, 320, 200\nGuiSet \"Form1\", \"Theme\", \"glass\"\nPrint GuiGet(\"Form1\", \"Theme\")\n"
         }
       ],
       "mode": "run",
@@ -21718,7 +21718,7 @@
       "keys": "",
       "hold": [],
       "frames": 0,
-      "output": "Ready\n",
+      "output": "Glass\n",
       "error": "",
       "runtimeError": 0,
       "image": ""

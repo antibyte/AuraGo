@@ -178,6 +178,37 @@ a timer and a Reset button. Press F5 to run it. Return to Design to change the c
 5. Press Ctrl+S to save the BASIC file. The layout, event dispatch and your procedures travel together.
    **Export** also includes the form in a standalone browser application.
 
+### Form themes
+
+Use the six previews above the form to choose its appearance. The two halves of **AuraGo**
+select the dark and light desktop palettes. You can also select the form in the object list
+and use **Theme**. The choice applies to the whole form, including controls you add later.
+Undo and redo work here too. Existing forms open in the classic VB6 style.
+
+| Appearance | Theme value |
+| --- | --- |
+| Classic Windows controls | `VB6` |
+| AuraGo desktop | `AuraGoDark` or `AuraGoLight` |
+| iOS-inspired rounded controls | `iOS` |
+| Luminous technical display | `Futuristic` |
+| Polished black panels | `GlossyBlack` |
+| Translucent glass | `Glass` |
+
+Save the project to keep the appearance in the BASIC source. Standalone HTML includes every style
+and works offline. An explicit control colour takes precedence over its theme. The theme preserves
+client coordinates, canvas contents, timer state and the selected control.
+
+Use [[GuiSet]] inside an event to switch styles while the program runs. For example, enter these
+lines in a button's Click procedure.
+
+```text
+    If GuiGet("Form1", "Theme") = "Glass" Then
+        GuiSet "Form1", "Theme", "AuraGoDark"
+    Else
+        GuiSet "Form1", "Theme", "Glass"
+    End If
+```
+
 ### Layout and properties
 
 Drag a control to move it. Drag a handle to resize it. The corner of the form changes its size.

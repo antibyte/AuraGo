@@ -1,5 +1,11 @@
 {
   "wasbas.layout.design": "Entwurf",
+  "wasbas.form.theme": "Design",
+  "wasbas.form.dark": "Dunkel",
+  "wasbas.form.light": "Hell",
+  "wasbas.form.future": "Futuristisch",
+  "wasbas.form.glossy": "Schwarzglanz",
+  "wasbas.form.glass": "Glas",
   "wasbas.form.new": "Neues Formular",
   "wasbas.form.tools": "Werkzeuge",
   "wasbas.form.properties": "Eigenschaften",

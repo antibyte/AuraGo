@@ -15,9 +15,26 @@
             return '<button type="button" data-fd="' + name + '" title="' + title(name) + '" aria-label="' + title(name) + '">' +
                 (icon || title(name)) + '</button>';
         }
+        const themeLabels = {
+            VB6: 'VB6', AuraGoDark: 'AuraGo · ' + word('dark'), AuraGoLight: 'AuraGo · ' + word('light'),
+            iOS: 'iOS', Futuristic: word('future'), GlossyBlack: word('glossy'), Glass: word('glass')
+        };
+        function themeChoice(id) {
+            const label = esc(themeLabels[id]);
+            return '<button type="button" data-theme-choice="' + id + '" title="' + label + '" aria-label="' + label +
+                '" aria-pressed="false"><i aria-hidden="true"></i>' +
+                (id.startsWith('AuraGo') ? '' : '<span>' + label + '</span>') + '</button>';
+        }
+        const swatches = F.themes.map(id => {
+            if (id === 'AuraGoLight') return '';
+            if (id === 'AuraGoDark') return '<div class="wb-fd-pair">' + themeChoice(id) +
+                themeChoice('AuraGoLight') + '<span>AuraGo</span></div>';
+            return themeChoice(id);
+        }).join('');
         host.innerHTML = '<div class="wb-fd-bar">' + action('tools', '▦') + action('undo', '↶') + action('redo', '↷') +
             action('copy', '⧉') + action('remove', '×') + action('back', '⇤') + action('front', '⇥') + action('grid', '⠿') +
             '<span data-fd="info" role="status"></span>' + action('demo') + action('properties', '☷') + '</div>' +
+            '<div class="wb-fd-themes" data-fd="themes" role="group" aria-label="' + title('theme') + '">' + swatches + '</div>' +
             '<section class="wb-fd-tools"><h3>' + title('tools') + '</h3><div class="wb-fd-list">' +
             F.types.slice(1).map((kind,i) => '<button type="button" draggable="true" data-tool="' + kind +
                 '" title="' + kind + '" aria-label="' + kind + '"><b aria-hidden="true">' + icons[i] + '</b><span>' + kind + '</span></button>').join('') +
@@ -122,6 +139,10 @@
         }
         function render() {
             sheet.replaceChildren();
+            const theme = F.applyTheme(work, form().props.Theme);
+            for (const choice of get('themes').querySelectorAll('button')) {
+                choice.setAttribute('aria-pressed', String(choice.dataset.themeChoice === theme));
+            }
             F.style(sheet, props(form()));
             get('caption').textContent = form().caption;
             for (const [i,c] of model.controls.entries()) {
@@ -138,8 +159,10 @@
             }
             get('undo').disabled = !undo.length;
             get('redo').disabled = !redo.length;
+            const blank = S.make('Form', 1, 0, 0);
+            if (form().props.Theme) blank.props.Theme = form().props.Theme;
             get('demo').hidden = model.controls.length !== 1 || !!model.before.trim() || !!model.after.trim() ||
-                JSON.stringify(form()) !== JSON.stringify(S.make('Form', 1, 0, 0));
+                JSON.stringify(form()) !== JSON.stringify(blank);
             get('grid').setAttribute('aria-pressed', String(snap));
             sheet.dataset.snap = String(snap);
             select(index);
@@ -164,6 +187,7 @@
             objects.value = String(index);
             fields.replaceChildren();
             property('Name', c.name);
+            if (!index) property('Theme', form().props.Theme || 'VB6');
             if (c.kind !== 'Timer' && !F.canvasKind(c.kind)) property('Caption', c.caption);
             if (index) { property('Left', c.x); property('Top', c.y); }
             if (c.kind !== 'Timer') { property('Width', c.w); property('Height', c.h); }
@@ -180,8 +204,11 @@
             const caption = document.createElement('span');
             caption.textContent = key;
             const flags = ['Visible','Enabled','ReadOnly','Password','Bold','Italic','Round'];
-            const options = flags.includes(key) || key === 'Value' && ['CheckBox','OptionButton'].includes(current().kind)
-                ? [['0','False'],['1','True']] : key === 'Align' ? [['','—'],['left','Left'],['center','Center'],['right','Right']] : null;
+            let options;
+            if (key === 'Theme') options = F.themes.map(id => [id, themeLabels[id]]);
+            else if (flags.includes(key) || key === 'Value' && ['CheckBox','OptionButton'].includes(current().kind)) {
+                options = [['0','False'],['1','True']];
+            } else if (key === 'Align') options = [['','—'],['left','Left'],['center','Center'],['right','Right']];
             const input = document.createElement(options ? 'select' : 'input');
             if (options) for (const [val,label] of options) input.add(new Option(label, val));
             else if (['Width','Height','Left','Top','FontSize','Interval','TabIndex','Min','Max','Step'].includes(key)) input.type = 'number';
@@ -202,8 +229,21 @@
             }
             fields.append(row);
         }
+        function chooseTheme(value) {
+            if (!F.themes.includes(value) || value === (form().props.Theme || 'VB6')) return;
+            mutate(() => {
+                if (value === 'VB6') delete form().props.Theme;
+                else form().props.Theme = value;
+            });
+        }
+        get('themes').onclick = e => chooseTheme(e.target.closest('[data-theme-choice]')?.dataset.themeChoice);
         function update(key, input) {
             const value = input.value;
+            if (key === 'Theme') {
+                chooseTheme(value);
+                fields.querySelector('[data-prop="Theme"]')?.focus({ preventScroll: true });
+                return;
+            }
             const c = current();
             if (key === 'Name' && (!F.identifier.test(value) || model.controls.some(other => other !== c && other.name.toLowerCase() === value.toLowerCase()))) {
                 input.value = c.name;
@@ -319,7 +359,12 @@
         get('redo').onclick = () => restore(redo, undo);
         get('remove').onclick = remove;
         get('copy').onclick = () => { const c = current(); insert(c.kind, c.x + 16, c.y + 16, c); };
-        get('demo').onclick = () => mutate(() => { model = S.parse(S.template(true)); index = 0; });
+        get('demo').onclick = () => mutate(() => {
+            const theme = form().props.Theme;
+            model = S.parse(S.template(true));
+            if (theme) form().props.Theme = theme;
+            index = 0;
+        });
         for (const action of ['front','back']) get(action).onclick = () => mutate(() => {
             const c = model.controls.splice(index, 1)[0];
             index = action === 'front' ? model.controls.length : 1;

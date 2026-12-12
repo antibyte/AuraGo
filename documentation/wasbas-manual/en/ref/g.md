@@ -275,14 +275,18 @@ Runtime error 5 for a missing control, invalid property identifier, read-only Na
 #### Remarks
 Use the names in the property grid. Custom properties store text. Setting a property in code does not queue a Change event.
 
+The form property Theme accepts VB6 (default), AuraGoDark, AuraGoLight, iOS, Futuristic, GlossyBlack
+or Glass. The values ignore case. An unknown theme raises runtime error 5. [[GuiGet]] reads the
+canonical name. See [[ide]] for the visual selector.
+
 #### Example
 ```basic
 GuiAdd "Form", "Form1", "Test", 0, 0, 320, 200
-GuiSet "Form1", "Caption", "Ready"
-Print GuiGet("Form1", "Caption")
+GuiSet "Form1", "Theme", "glass"
+Print GuiGet("Form1", "Theme")
 ```
 ```output
-Ready
+Glass
 ```
 
 #### See also

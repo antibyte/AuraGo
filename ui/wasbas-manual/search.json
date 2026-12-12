@@ -210,6 +210,14 @@
       "words": "start with letter use letters digits underscores double click wasbas creates procedure sub command1_click opens editor this line inside above end f5 type into text box displays close on ends loop shift stops program ctrl s save basic file layout dispatch your procedures travel together export includes standalone browser application"
     },
     {
+      "id": "ide--form-themes",
+      "chapter": "ide",
+      "kind": "section",
+      "title": "Form themes",
+      "text": "Use the six previews above the form to choose its appearance. The two halves of AuraGo select the dark and light desktop palettes. You can also select the form in the object list and use Theme. The choice applies to the whole form, including controls you add later. Undo and redo work here too. Exis…",
+      "words": "existing forms open classic vb6 style value windows auragodark or auragolight ios inspired rounded luminous technical display futuristic polished black panels glossyblack translucent glass save project keep basic source standalone html includes every works offline an explicit control colour takes precedence over preserves client coordinates canvas contents timer state selected guiset inside event switch styles while program runs for example enter these lines a button s click procedure"
+    },
+    {
       "id": "ide--layout-and-properties",
       "chapter": "ide",
       "kind": "section",
@@ -8943,7 +8951,7 @@
       "kind": "ref",
       "title": "GuiSet",
       "text": "Changes a form or control property. name — the target control or form. property — the name of the property. value — text, including numeric values such as \"1\" for true or \"0\" for false. None. Runtime error 5 for a missing control, invalid property identifier, read-only Name or Kind, more than 32 pr…",
-      "words": "properties above 16 384 utf units use names in grid custom store setting code does not queue change event guiadd guievent guiget ide"
+      "words": "properties above 16 384 utf units use names in grid custom store setting code does not queue change event theme accepts vb6 default auragodark auragolight ios futuristic glossyblack glass ignore case an unknown raises guiget reads canonical see ide visual selector guiadd guievent"
     },
     {
       "id": "reference-h",

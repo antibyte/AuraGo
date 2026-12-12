@@ -1,5 +1,11 @@
 {
   "wasbas.layout.design": "Progettazione",
+  "wasbas.form.theme": "Tema",
+  "wasbas.form.dark": "Scuro",
+  "wasbas.form.light": "Chiaro",
+  "wasbas.form.future": "Futuristico",
+  "wasbas.form.glossy": "Nero lucido",
+  "wasbas.form.glass": "Vetro",
   "wasbas.form.new": "Nuovo modulo",
   "wasbas.form.tools": "Strumenti",
   "wasbas.form.properties": "Proprietà",

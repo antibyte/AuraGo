@@ -1,5 +1,11 @@
 {
   "wasbas.layout.design": "Utformning",
+  "wasbas.form.theme": "Tema",
+  "wasbas.form.dark": "Mörkt",
+  "wasbas.form.light": "Ljust",
+  "wasbas.form.future": "Futuristiskt",
+  "wasbas.form.glossy": "Högglanssvart",
+  "wasbas.form.glass": "Glas",
   "wasbas.form.new": "Nytt formulär",
   "wasbas.form.tools": "Verktyg",
   "wasbas.form.properties": "Egenskaper",

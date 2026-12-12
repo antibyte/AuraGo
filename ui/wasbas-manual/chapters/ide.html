@@ -137,6 +137,55 @@ The close button on the form ends the event loop. Shift+F5 stops the program.</l
 <li>Press Ctrl+S to save the BASIC file. The layout, event dispatch and your procedures travel together.
 <strong>Export</strong> also includes the form in a standalone browser application.</li>
 </ol>
+<h3 id="ide--form-themes">Form themes</h3>
+<p>Use the six previews above the form to choose its appearance. The two halves of <strong>AuraGo</strong>
+select the dark and light desktop palettes. You can also select the form in the object list
+and use <strong>Theme</strong>. The choice applies to the whole form, including controls you add later.
+Undo and redo work here too. Existing forms open in the classic VB6 style.</p>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Appearance</th>
+<th>Theme value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Classic Windows controls</td>
+<td><code>VB6</code></td>
+</tr>
+<tr>
+<td>AuraGo desktop</td>
+<td><code>AuraGoDark</code> or <code>AuraGoLight</code></td>
+</tr>
+<tr>
+<td>iOS-inspired rounded controls</td>
+<td><code>iOS</code></td>
+</tr>
+<tr>
+<td>Luminous technical display</td>
+<td><code>Futuristic</code></td>
+</tr>
+<tr>
+<td>Polished black panels</td>
+<td><code>GlossyBlack</code></td>
+</tr>
+<tr>
+<td>Translucent glass</td>
+<td><code>Glass</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Save the project to keep the appearance in the BASIC source. Standalone HTML includes every style
+and works offline. An explicit control colour takes precedence over its theme. The theme preserves
+client coordinates, canvas contents, timer state and the selected control.</p>
+<p>Use <a class="wbm-xref" href="#ref-guiset" data-anchor="ref-guiset">GuiSet</a> inside an event to switch styles while the program runs. For example, enter these
+lines in a button's Click procedure.</p>
+<pre class="wbm-text">    If GuiGet(&quot;Form1&quot;, &quot;Theme&quot;) = &quot;Glass&quot; Then
+        GuiSet &quot;Form1&quot;, &quot;Theme&quot;, &quot;AuraGoDark&quot;
+    Else
+        GuiSet &quot;Form1&quot;, &quot;Theme&quot;, &quot;Glass&quot;
+    End If</pre>
 <h3 id="ide--layout-and-properties">Layout and properties</h3>
 <p>Drag a control to move it. Drag a handle to resize it. The corner of the form changes its size.
 Arrow keys move a selected control, Shift+arrows resize it and Ctrl+arrows move by one pixel.

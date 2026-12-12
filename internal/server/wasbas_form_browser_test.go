@@ -34,6 +34,15 @@ func TestWasBasFormBrowser(t *testing.T) {
 		document.querySelector('.vd-modal [type=submit]').click();
 	}`)
 	wbnbWait(t, page, "blank form", `()=>!!document.querySelector('.wb-app[data-view=design] [data-fd=sheet]')`)
+	// Switching palettes must use the same undo stack and survive regenerating the event loop.
+	for _, theme := range []string{"VB6", "AuraGoDark", "AuraGoLight", "iOS", "Futuristic", "GlossyBlack", "Glass"} {
+		click("[data-theme-choice=" + theme + "]")
+		wbnbWait(t, page, "apply "+theme, `()=>document.querySelector('.wb-fd-work .wbf-window').dataset.skin===`+wbnbJS(theme)+` &&
+			document.querySelector('[data-prop=Theme]').value===`+wbnbJS(theme))
+	}
+	click("[data-fd=undo]")
+	wbnbWait(t, page, "undo theme", `()=>document.querySelector('[data-prop=Theme]').value==='GlossyBlack'`)
+	click("[data-fd=redo]")
 	page.MustEval(`()=>{
 		const sheet=document.querySelector('[data-fd=sheet]');
 		const r=sheet.getBoundingClientRect();
@@ -59,12 +68,12 @@ func TestWasBasFormBrowser(t *testing.T) {
 		t.Fatalf("unexpected generated program:\n%s", code)
 	}
 	code = strings.Replace(code, handler, handler+`
-    SaveData "proof", GuiGet("Command1", "Caption")
+    SaveData "proof", GuiGet("Command1", "Caption") & GuiGet("Form1", "Theme")
     GuiSet "Timer1", "Enabled", "0"`, 1)
 	wbnbSetText(t, page, "edit the event body", code)
 	click("[data-wb=view-design]")
 	click("[data-tool=Label]")
 	click("[data-wb=run]")
-	wbnbWait(t, page, "the handler survives regeneration and receives the timer", `()=>window.formProof==='Command1'`)
+	wbnbWait(t, page, "the handler survives regeneration and receives the timer", `()=>window.formProof==='Command1Glass'`)
 	click("[data-wb=stop]")
 }

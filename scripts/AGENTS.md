@@ -37,7 +37,7 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
 ## Verification
 
 - `npm run test:wasbas` compares Release, scalar and disabled optimizations against the L0 interpreter in addition to the conformance and gallery runs. Keep the runner capability tests in `wasbas/test-runner-unit.mjs`. Compiler contracts and benchmark commands live in `../internal/wasbas/AGENTS.md`.
-- Load `gui.js` after storage in the WasBas Node host. Keep property defaults and the headless close event aligned with the interpreter. Verify the frozen module list and GUI calls in `node scripts/wasbas/test-runtime-unit.mjs`.
+- Load `gui.js` after storage in the WasBas Node host. Keep property defaults, form theme names, invalid-theme errors and the headless close event aligned with the interpreter. Verify the frozen module list and GUI calls in `node scripts/wasbas/test-runtime-unit.mjs`.
 - `wasbas/test-live-audio.mjs` uses simulated media devices from the runner unit suite. Keep microphone tests independent of hardware and permissions. `node scripts/wasbas/bench-pulse.mjs` compiles the gallery's own engine twice and validates every measurement against the JavaScript checksum.
 - `build-wasbas-vendor.mjs` emits `LICENSES.txt` for the packaged UI and standalone 3D exports. Keep the text extension in the versioned manifest and verify the output with `npm run check:wasbas-vendor`.
 

@@ -30,7 +30,9 @@ var guiKinds = func() map[string]string {
 func guiProperties(kind string) map[string]string {
 	p := map[string]string{"value": "0", "visible": "1", "enabled": "1"}
 	switch kind {
-	case "Form", "Label", "CommandButton", "CheckBox", "Frame", "Canvas2D", "Canvas3D", "StatusBar", "LinkLabel":
+	case "Form":
+		p["theme"] = "VB6"
+	case "Label", "CommandButton", "CheckBox", "Frame", "Canvas2D", "Canvas3D", "StatusBar", "LinkLabel":
 	case "TextBox":
 		p["password"], p["readonly"] = "0", "0"
 	case "RichTextBox", "TextArea":
@@ -106,6 +108,16 @@ func (it *interp) guiCall(idx int, args []any) []any {
 			k = "caption"
 		}
 		if _, ok := p[k]; !ok && len(p) >= 32 {
+			return resI32(5)
+		}
+		if p["kind"] == "Form" && k == "theme" {
+			value := strings.ToLower(text(2))
+			for _, name := range []string{"VB6", "AuraGoDark", "AuraGoLight", "iOS", "Futuristic", "GlossyBlack", "Glass"} {
+				if strings.ToLower(name) == value {
+					p[k] = name
+					return resI32(0)
+				}
+			}
 			return resI32(5)
 		}
 		if p["kind"] == "OptionButton" && k == "value" {

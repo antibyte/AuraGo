@@ -1,5 +1,11 @@
 {
   "wasbas.layout.design": "设计",
+  "wasbas.form.theme": "主题",
+  "wasbas.form.dark": "深色",
+  "wasbas.form.light": "浅色",
+  "wasbas.form.future": "未来风",
+  "wasbas.form.glossy": "亮黑",
+  "wasbas.form.glass": "玻璃",
   "wasbas.form.new": "新建窗体",
   "wasbas.form.tools": "工具箱",
   "wasbas.form.properties": "属性",

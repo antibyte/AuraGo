@@ -1,5 +1,11 @@
 {
   "wasbas.layout.design": "Ontwerp",
+  "wasbas.form.theme": "Thema",
+  "wasbas.form.dark": "Donker",
+  "wasbas.form.light": "Licht",
+  "wasbas.form.future": "Futuristisch",
+  "wasbas.form.glossy": "Glanzend zwart",
+  "wasbas.form.glass": "Glas",
   "wasbas.form.new": "Nieuw formulier",
   "wasbas.form.tools": "Gereedschap",
   "wasbas.form.properties": "Eigenschappen",
