@@ -154,6 +154,76 @@ Some AuraGo workspaces are read-only. The IDE then shows the note "The workspace
 changes cannot be saved." In a read-only workspace an example opens as a *preview*. A preview runs, and you can
 change its text, but the Save button stays off. The label of a preview ends in "(preview, read-only)".
 
+## Designing a form
+
+Choose **New form** on the start screen or use the form button beside **Projects**. Enter a project name.
+WasBas opens **Design** with a blank form. Click **3D example** to try a rotating cube with a slider,
+a timer and a Reset button. Press F5 to run it. Return to Design to change the controls.
+
+### From a button to an event
+
+1. Drag a **TextBox**, a **CommandButton** and a **Label** from the toolbox onto a blank form.
+   Clicking a tool also inserts it. The controls get the names Text1, Command1 and Label1.
+2. Select Command1 and change **Caption** to *Show*. Press Enter. The **Name** property identifies
+   the control in code. Keep the name short, start with a letter and use letters, digits and underscores.
+3. Double-click the button. WasBas creates the procedure `Sub Command1_Click()` and opens the editor.
+   Enter this line inside the procedure, above `End Sub`.
+
+```text
+    GuiSet "Label1", "Caption", GuiGet("Text1", "Text")
+```
+
+4. Press F5. Type a name into the text box and click Show. The label displays the name.
+   The close button on the form ends the event loop. Shift+F5 stops the program.
+5. Press Ctrl+S to save the BASIC file. The layout, event dispatch and your procedures travel together.
+   **Export** also includes the form in a standalone browser application.
+
+### Layout and properties
+
+Drag a control to move it. Drag a handle to resize it. The corner of the form changes its size.
+Arrow keys move a selected control, Shift+arrows resize it and Ctrl+arrows move by one pixel.
+The grid snaps to eight pixels. Toggle the dotted grid button for free placement. Use the object list
+to select covered controls. The toolbar can duplicate, delete, reorder, undo or redo edits. The shortcuts
+Ctrl+D, Delete, Ctrl+Z and Ctrl+Y work on the design surface. Narrow windows have buttons for the toolbox
+and property panel.
+
+The form uses client pixels and scales down as a unit in the player. A **Frame** visually groups
+controls. All coordinates remain relative to the form. Change **BackColor**, **ForeColor**,
+**FontSize**, **Bold**, **Italic**, **Align**, **Visible**, **Enabled**, **ToolTip** and **TabIndex**
+where applicable. Colours use six hexadecimal digits after a number sign, for example `#225588`.
+Use the following controls to collect input or display results.
+
+- **Label**, **LinkLabel**, **CommandButton**, **TextBox**, **TextArea** and **RichTextBox** display
+  or edit text. RichTextBox accepts local formatting and returns plain text. LinkLabel raises Click.
+- **CheckBox** and **OptionButton** use Value 0 or 1. Set Group to group radio buttons.
+- **ComboBox**, **ListBox**, **TabStrip**, **MenuBar** and **ToolBar** use Items such as
+  `Red|Green|Blue`. Value is the zero-based index. Handle the selection to change pages or run a command.
+- **TreeView** uses paths such as `A/One|A/Two`. **ListView** and **DataGrid** take rows such as
+  `ID,Name|1,Ada|2,Lin`. Row zero contains column headings. DataGrid reports Row, Col and Cell on edit.
+- **Slider**, **HScrollBar**, **VScrollBar**, **SpinButton** and **ProgressBar** use numeric values.
+  **DatePicker**, **TimePicker** and **ColorPicker** return the chosen value as text.
+- **PictureBox** and **Image** display a snapshot of a WasBas image. Set Picture to the handle
+  returned by [[LoadImage]] or [[CreateImage]], converted with [[Str]]. **Shape**, **Line** and **StatusBar**
+  provide decoration and status text.
+
+### Timers and graphics
+
+Select the event in **Events** and click **Edit event**. The first event is also available by double-click.
+For example, set Timer1.Interval to 500 and double-click Timer1. The procedure `Timer1_Timer` runs
+about twice a second. A **Timer** is visible only in Design. An interval of zero or Enabled set to False
+pauses it. Events cooperate with the BASIC program. Keep handlers short and let the loop yield.
+
+A form supports one graphics surface. **Canvas2D** and **Canvas3D** both accept a 2D overlay and a 3D
+world. The designer sets up [[Screen]] and calls [[Flip]] each frame. Open the canvas Paint event to
+draw with [[Cls]] and [[Circle]] or to call [[RenderWorld]]. Create cameras and meshes once in the form's
+Load event. The 3D example shows this arrangement.
+
+The designer manages the section between the WasBas-Form comments in the entry file. Place your code
+outside that section. When you select Design in an existing BASIC project, the first edit adds a form loop
+at the end of the entry file. Code ahead of it must reach that point. Renaming a control updates its
+event procedure declarations. Review any control names you wrote inside strings. Deleting a control
+keeps your procedures. The IDE refuses to overwrite a manually modified generated block.
+
 ## Exporting a browser app
 
 1. Open a project, then click **Export**. WasBas takes a copy of the current text of all open project files,

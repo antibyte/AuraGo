@@ -2,7 +2,7 @@ package server
 
 // The WasBas runner page (GET|HEAD /api/desktop/wasbas/runner) is the document of the sandboxed
 // iframe in which the WasBas IDE runs compiled programs (Part 0 section 6.1). The page has no
-// inline script or style; its eleven assets are named in the CSP, which allows 'wasm-unsafe-eval'
+// inline script or style; its thirteen assets are named in the CSP, which allows 'wasm-unsafe-eval'
 // for the module and nothing inline, and connect-src allows only blob: and data:. The sandbox
 // directive has allow-scripts and allow-pointer-lock but no allow-same-origin, so the page has an
 // opaque origin and cannot read the desktop's cookies, storage or API. data-wb-parent names the
@@ -23,7 +23,7 @@ var wasbasRunnerHostPattern = regexp.MustCompile(`^[A-Za-z0-9.\-]+(:[0-9]{1,5})?
 // WasBasRunnerCSP is the Content-Security-Policy of the runner page for an origin (spec section
 // 8.2).
 func WasBasRunnerCSP(origin string) string {
-	return "sandbox allow-scripts allow-pointer-lock; default-src 'none'; script-src " + origin + "/js/wasbas/runtime/ " + origin + "/js/vendor/wasbas/ 'wasm-unsafe-eval' blob:; worker-src blob:; style-src " + origin + "/css/wasbas-runner.css; img-src blob: data:; media-src blob:; font-src blob: data:; connect-src blob: data:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"
+	return "sandbox allow-scripts allow-pointer-lock; default-src 'none'; script-src " + origin + "/js/wasbas/runtime/ " + origin + "/js/vendor/wasbas/ 'wasm-unsafe-eval' blob:; worker-src blob:; style-src " + origin + "/css/wasbas-runner.css " + origin + "/css/wasbas-forms.css; img-src blob: data:; media-src blob:; font-src blob: data:; connect-src blob: data:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"
 }
 
 // WasBasRunnerPage is the markup of the runner page (Part 0 section 6.1).
@@ -31,6 +31,7 @@ func WasBasRunnerPage(origin string) string {
 	o := html.EscapeString(origin)
 	return `<!doctype html><html lang="en" data-wb-parent="` + o + `"><head><meta charset="utf-8"><title>WasBas</title>` +
 		`<link rel="stylesheet" href="` + o + `/css/wasbas-runner.css">` +
+		`<link rel="stylesheet" href="` + o + `/css/wasbas-forms.css">` +
 		`<script src="` + o + `/js/wasbas/runtime/core.js"></script>` +
 		`<script src="` + o + `/js/wasbas/runtime/console.js"></script>` +
 		`<script src="` + o + `/js/wasbas/runtime/gfx2d.js"></script>` +
@@ -39,6 +40,7 @@ func WasBasRunnerPage(origin string) string {
 		`<script src="` + o + `/js/wasbas/runtime/audio.js"></script>` +
 		`<script src="` + o + `/js/wasbas/runtime/qb-screen.js"></script>` +
 		`<script src="` + o + `/js/wasbas/runtime/storage.js"></script>` +
+		`<script src="` + o + `/js/wasbas/runtime/gui.js"></script>` +
 		`<script src="` + o + `/js/wasbas/runtime/screen-view.js"></script>` +
 		`<script src="` + o + `/js/wasbas/runtime/runner.js"></script>` +
 		`</head><body><div id="wb-screen" class="wb-screen" tabindex="0"></div></body></html>`

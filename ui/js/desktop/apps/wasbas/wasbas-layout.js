@@ -14,7 +14,7 @@
         const library = part('library');
         const feature = part('feature');
         const consoleButton = part('toggle-console');
-        const views = ['code', 'split', 'preview'];
+        const views = ['code', 'design', 'split', 'preview'];
         const layouts = views.map(mode => part('view-' + mode));
         const meta = root.querySelector('.wb-meta');
         let split = clamp(Number(readStore(KEY + 'split')) || 52, 25, 75);
@@ -32,7 +32,7 @@
             const width = root.clientWidth;
             const narrow = width < 1040;
             small = width < 700;
-            const overlay = loaded ? narrow : width < 680;
+            const overlay = view === 'design' || (loaded ? narrow : width < 680);
             if (!overlay) overlayOpen = false;
             const visible = overlay ? overlayOpen : sideOpen;
             const mode = small && view === 'split' ? (root.dataset.runState === 'idle' ? 'code' : 'preview') : view;
@@ -69,7 +69,7 @@
             display();
         }
         function editor() {
-            if (view === 'preview') mode(small ? 'code' : 'split');
+            if (view === 'preview' || view === 'design') mode(small ? 'code' : 'split');
         }
         function project() {
             loaded = true;
@@ -78,7 +78,7 @@
             mode('split');
         }
         function running() {
-            mode(small ? 'preview' : view === 'code' ? 'split' : view);
+            mode(small || view === 'design' ? 'preview' : view === 'code' ? 'split' : view);
         }
         function built() {
             ready.hidden = true;
@@ -164,7 +164,7 @@
             library.focus();
         }
         function showLibrary(show) {
-            if (root.clientWidth < (loaded ? 1040 : 680)) overlayOpen = show;
+            if (view === 'design' || root.clientWidth < (loaded ? 1040 : 680)) overlayOpen = show;
             else sideOpen = show;
             display();
             if (show) filter.focus();
@@ -176,7 +176,7 @@
         };
         part('start-project')?.addEventListener('click', () => part('new-project').click());
         feature.onclick = showcase;
-        layouts.forEach((button, index) => { button.onclick = () => mode(views[index]); });
+        layouts.forEach((button, index) => { if (views[index] !== 'design') button.onclick = () => mode(views[index]); });
         consoleButton.onclick = () => { folded = !folded; display(); };
         bar.addEventListener('click', event => {
             if (event.target.closest('.wb-console-tab')) { folded = false; display(); }
@@ -199,7 +199,7 @@
         display();
         search();
         return {
-            project, running, built, editor, problems,
+            project, running, built, editor, problems, mode,
             dispose() { size.disconnect(); list.disconnect(); }
         };
     }

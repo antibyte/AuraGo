@@ -30,6 +30,7 @@
 
     // Mirror the runner's import families. A 2D app must not carry Three.js or Rapier.
     async function runtime(imports, signal) {
+        const forms = imports.some(name => name.startsWith('wb_gui.'));
         const physics = imports.some(name => name.startsWith('wb_phys.'));
         const geometry = physics || imports.some(name => name.startsWith('wb_g3d.'));
         const vendor = geometry ? ['three-core.iife', 'three-loaders.iife'] : [];
@@ -51,9 +52,10 @@
             return inline(code + mark);
         }
         const [css, scripts, bridge, player, style, licenses] = await Promise.all([
-            source('/css/wasbas-runner.css'),
+            Promise.all([source('/css/wasbas-runner.css'), forms ? source('/css/wasbas-forms.css') : '']).then(parts => parts.join('\n')),
             Promise.all([
                 ...BASE.map(name => script(name, 'runtime')),
+                ...(forms ? [script('gui', 'runtime')] : []),
                 ...vendor.map(name => script(name, 'vendor', true)),
                 ...extra.map(name => script(name, 'runtime', true)),
                 script('runner', 'runtime')

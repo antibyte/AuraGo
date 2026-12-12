@@ -194,6 +194,38 @@
       "words": "ide then shows note workspace is programs run but changes cannot be saved as preview runs its text button stays off label ends"
     },
     {
+      "id": "ide--designing-a-form",
+      "chapter": "ide",
+      "kind": "section",
+      "title": "Designing a form",
+      "text": "Choose New form on the start screen or use the form button beside Projects. Enter a project name. WasBas opens Design with a blank form. Click 3D example to try a rotating cube with a slider, a timer and a Reset button. Press F5 to run it. Return to Design to change the controls.",
+      "words": ""
+    },
+    {
+      "id": "ide--from-a-button-to-an-event",
+      "chapter": "ide",
+      "kind": "section",
+      "title": "From a button to an event",
+      "text": "Drag a TextBox, a CommandButton and a Label from the toolbox onto a blank form. Clicking a tool also inserts it. The controls get the names Text1, Command1 and Label1. Select Command1 and change Caption to Show. Press Enter. The Name property identifies the control in code. Keep the name short, sta…",
+      "words": "start with letter use letters digits underscores double click wasbas creates procedure sub command1_click opens editor this line inside above end f5 type into text box displays close on ends loop shift stops program ctrl s save basic file layout dispatch your procedures travel together export includes standalone browser application"
+    },
+    {
+      "id": "ide--layout-and-properties",
+      "chapter": "ide",
+      "kind": "section",
+      "title": "Layout and properties",
+      "text": "Drag a control to move it. Drag a handle to resize it. The corner of the form changes its size. Arrow keys move a selected control, Shift+arrows resize it and Ctrl+arrows move by one pixel. The grid snaps to eight pixels. Toggle the dotted grid button for free placement. Use the object list to sele…",
+      "words": "select covered controls toolbar can duplicate delete reorder undo or redo edits shortcuts d z y work on design surface narrow windows have buttons toolbox property panel uses client scales down as unit in player frame visually groups all coordinates remain relative change backcolor forecolor fontsize bold italic align visible enabled tooltip tabindex where applicable colours six hexadecimal digits after number sign example 225588 following collect input display results label linklabel commandbutton textbox textarea richtextbox edit text accepts local formatting returns plain raises click checkbox optionbutton value 0 1 set group radio combobox listbox tabstrip menubar items such red green blue is zero based index selection pages run command treeview paths two listview datagrid take rows id name ada 2 lin row contains column headings reports col cell slider hscrollbar vscrollbar spinbutton progressbar numeric values datepicker timepicker colorpicker return chosen picturebox image snapshot wasbas picture returned loadimage createimage converted with str shape line statusbar provide decoration status"
+    },
+    {
+      "id": "ide--timers-and-graphics",
+      "chapter": "ide",
+      "kind": "section",
+      "title": "Timers and graphics",
+      "text": "Select the event in Events and click Edit event. The first event is also available by double-click. For example, set Timer1.Interval to 500 and double-click Timer1. The procedure Timer1_Timer runs about twice a second. A Timer is visible only in Design. An interval of zero or Enabled set to False p…",
+      "words": "pauses it cooperate with basic program keep handlers short let loop yield form supports one surface canvas2d canvas3d both accept 2d overlay 3d world designer sets up screen calls flip each frame open canvas paint draw cls circle call renderworld create cameras meshes once s load shows this arrangement manages section between wasbas comments entry file place your code outside that when you existing project adds at end ahead must reach point renaming control updates its declarations review any names wrote inside strings deleting keeps procedures ide refuses overwrite manually modified generated block"
+    },
+    {
       "id": "ide--exporting-a-browser-app",
       "chapter": "ide",
       "kind": "section",
@@ -8853,8 +8885,8 @@
       "id": "reference-g",
       "chapter": "reference-g",
       "kind": "chapter",
-      "title": "GetPixel to GoTo",
-      "text": "The builtin GetPixel and the statements GoSub and GoTo, with their forms, rules and examples.",
+      "title": "GetPixel to GuiSet",
+      "text": "Pixel access, jumps, GUI controls, properties and events.",
       "words": ""
     },
     {
@@ -8880,6 +8912,38 @@
       "title": "GoTo",
       "text": "Statement Continues the program at a label. A label is a name followed by a colon at the start of a line, such as Again:, or a line number at the start of a line, such as 20 Print \"done\". label — the name or the line number of the label. The name is not case-sensitive. Compile error WB2007 when no…",
       "words": "that stands in procedure top level code where another does count wb2008 defined twice same wb2403 jumps into out try catch finally block belongs to one can jump forward backward inside part follows an unconditional cannot be reached until next compiler reports it with warning wb3002 restore also takes which marks place data lines see loops and select say things more clearly use for programs are built around keep new loop sub job gosub do control flow"
+    },
+    {
+      "id": "ref-guiadd",
+      "chapter": "reference-g",
+      "kind": "ref",
+      "title": "GuiAdd",
+      "text": "Creates a form or a control in the current program. kind — a control class such as \"Form\", \"CommandButton\" or \"Timer\". name — a unique identifier of up to 63 ASCII letters, digits or underscores, starting with a letter. caption — the initial text. left, top, width, height — coordinates and size in…",
+      "words": "pixels relative none runtime error 5 for an invalid duplicate missing second canvas oversized too many controls create first add 128 designer uses same calls its layout guievent guiget guiset ide"
+    },
+    {
+      "id": "ref-guievent",
+      "chapter": "reference-g",
+      "kind": "ref",
+      "title": "GuiEvent",
+      "text": "Takes one queued event without waiting. None. A string such as \"Command1_Click\" or \"Timer1_Timer\". An empty string means no event is waiting. None. Use Sleep or Flip between polls so the browser can deliver input. The close button sends the form name followed by _Close. The interpreter and headless…",
+      "words": "host request closure at first poll guiadd guiget guiset ide"
+    },
+    {
+      "id": "ref-guiget",
+      "chapter": "reference-g",
+      "kind": "ref",
+      "title": "GuiGet",
+      "text": "Reads a property by control name. name — a form or control name. property — a property such as Caption, Text, Value, Items or Key. The value as a string, or an empty string when the target or property is missing. None. Names and properties ignore case. Use Val to read a numeric value. Text reads th…",
+      "words": "selected item of list guiadd guievent guiset ide"
+    },
+    {
+      "id": "ref-guiset",
+      "chapter": "reference-g",
+      "kind": "ref",
+      "title": "GuiSet",
+      "text": "Changes a form or control property. name — the target control or form. property — the name of the property. value — text, including numeric values such as \"1\" for true or \"0\" for false. None. Runtime error 5 for a missing control, invalid property identifier, read-only Name or Kind, more than 32 pr…",
+      "words": "properties above 16 384 utf units use names in grid custom store setting code does not queue change event guiadd guievent guiget ide"
     },
     {
       "id": "reference-h",

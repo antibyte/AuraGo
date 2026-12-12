@@ -5,7 +5,7 @@
       "id": "ide-1",
       "chapter": "ide",
       "source": "en/02-ide.md",
-      "line": 282,
+      "line": 352,
       "title": "A text without its closing quotation mark",
       "files": [
         {
@@ -21631,6 +21631,94 @@
       "hold": [],
       "frames": 0,
       "output": "1 is odd\n2 is even\n3 is odd\n4 is even\ndone at 4\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-g-5",
+      "chapter": "reference-g",
+      "source": "en/ref/g.md",
+      "line": 184,
+      "title": "Example G.5",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "GuiAdd \"Form\", \"Form1\", \"Notes\", 0, 0, 320, 200\nGuiAdd \"Label\", \"Label1\", \"Hello\", 16, 16, 112, 24\nPrint GuiGet(\"Label1\", \"Caption\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Hello\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-g-6",
+      "chapter": "reference-g",
+      "source": "en/ref/g.md",
+      "line": 215,
+      "title": "Example G.6",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print \"[\" & GuiEvent() & \"]\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "[]\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-g-7",
+      "chapter": "reference-g",
+      "source": "en/ref/g.md",
+      "line": 245,
+      "title": "Example G.7",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "GuiAdd \"Form\", \"Form1\", \"Values\", 0, 0, 320, 200\nGuiAdd \"Slider\", \"Speed\", \"\", 16, 16, 128, 24\nGuiSet \"Speed\", \"Value\", \"75\"\nPrint Val(GuiGet(\"Speed\", \"Value\")) * 2\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 150\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-g-8",
+      "chapter": "reference-g",
+      "source": "en/ref/g.md",
+      "line": 279,
+      "title": "Example G.8",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "GuiAdd \"Form\", \"Form1\", \"Test\", 0, 0, 320, 200\nGuiSet \"Form1\", \"Caption\", \"Ready\"\nPrint GuiGet(\"Form1\", \"Caption\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Ready\n",
       "error": "",
       "runtimeError": 0,
       "image": ""

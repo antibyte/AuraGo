@@ -240,6 +240,11 @@ var Registry = []Import{
 	{Module: "wb_snd", Name: "sound_level", Params: []ValType{VI32}, Results: []ValType{VF64}, JSFile: "audio.js", Phase: 7, Doc: "Output RMS or band energy, 0..1."},
 	{Module: "wb_snd", Name: "mic_level", Params: []ValType{VI32}, Results: []ValType{VF64}, JSFile: "audio.js", Phase: 7, Doc: "Opt-in microphone level, -1 when unavailable."},
 	{Module: "wb_gfx", Name: "simd_active", Results: []ValType{VI32}, JSFile: "gfx2d.js", Phase: 7, Doc: "True if the built module contains a vectorized loop."},
+	// Form controls and event polling, indexes 198..201.
+	{Module: "wb_gui", Name: "add", Params: []ValType{VStr, VStr, VStr, VI32, VI32, VI32, VI32}, Results: []ValType{VI32}, ErrCode: true, JSFile: "gui.js", Phase: 7, Doc: "Create a form or control. Invalid or duplicate name raises 5."},
+	{Module: "wb_gui", Name: "set", Params: []ValType{VStr, VStr, VStr}, Results: []ValType{VI32}, ErrCode: true, JSFile: "gui.js", Phase: 7, Doc: "Set a named property. Invalid target raises 5."},
+	{Module: "wb_gui", Name: "get", Params: []ValType{VStr, VStr}, Results: []ValType{VStr}, JSFile: "gui.js", Phase: 7, Doc: "Read a property as a String."},
+	{Module: "wb_gui", Name: "event", Results: []ValType{VStr}, JSFile: "gui.js", Phase: 7, Doc: "Return the next pending event or an empty String."},
 }
 
 // Registry indexes of the imports the Go machine dispatches on.
@@ -465,6 +470,10 @@ const (
 	IdxSndSoundLevel
 	IdxSndMicLevel
 	IdxGfxSIMDActive
+	IdxGuiAdd
+	IdxGuiSet
+	IdxGuiGet
+	IdxGuiEvent
 )
 
 var index = func() map[string]int {

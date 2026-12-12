@@ -179,14 +179,14 @@
             return found.filter(Boolean).sort((a, b) => byName(a.name, b.name));
         }
 
-        async function create(name) {
+        async function create(name, initialSource) {
             guardWrite();
             const clean = String(name == null ? '' : name).trim();
             if (!validName(clean)) throw codeError('bad_name', { name: clean });
             if (await hasEntry(ROOT, clean)) throw codeError('exists', { name: clean });
             const root = joinPath(ROOT, clean);
             // main.bas first: a folder without wasbas.json is not listed, so an interrupted create leaves no project.
-            for (const [rel, text] of [[MAIN_PATH, mainText(clean)], [MANIFEST, MANIFEST_TEXT]]) {
+            for (const [rel, text] of [[MAIN_PATH, initialSource ?? mainText(clean)], [MANIFEST, MANIFEST_TEXT]]) {
                 const target = joinPath(root, rel);
                 const saved = await writeFile(target, text, '');
                 if (saved.path !== target) throw codeError('exists', { name: clean });

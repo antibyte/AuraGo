@@ -1,0 +1,54 @@
+/* Shared classic control metrics. Only the form itself uses the classic system palette. */
+.wbf-viewport {
+    position: fixed; inset: 0; z-index: 4; display: grid; place-items: center;
+    grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr);
+    overflow: hidden; background: #838b96;
+}
+.wbf-window, .wbf-window * { box-sizing: border-box; }
+.wbf-window [hidden], .wbf-window[hidden] { display: none; }
+.wbf-window {
+    --face: #d4d0c8; --shade: #808080; --paper: #fff; --ink: #141414; --navy: #0a326a;
+    --raised: inset 1px 1px #fff, inset -1px -1px #363636, inset 2px 2px #e4e0d9, inset -2px -2px #86837e;
+    --inset: inset 1px 1px #85817b, inset -1px -1px #fff, inset 2px 2px #363636, inset -2px -2px #dfdbd4;
+    width: max-content; padding: 4px; background: var(--face); box-shadow: var(--raised), 4px 7px 17px #16233938;
+    color: var(--ink); font: 13px/1.3 Tahoma, 'Segoe UI', sans-serif; color-scheme: light; text-align: left;
+}
+.wbf-title { display: flex; align-items: center; gap: 6px; height: 24px; padding: 2px 3px 2px 6px; background: linear-gradient(90deg, #082761, #4385bd); color: #fff; }
+.wbf-title strong { flex: 1; width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 700; }
+.wbf-title::before { content: ""; width: 13px; height: 11px; border: 1px solid #fff; box-shadow: inset 0 3px #fff; }
+.wbf-window :where(button, input, select, textarea) { font: inherit; color: inherit; border-radius: 0; margin: 0; }
+.wbf-window button { padding: 3px 8px; border: 0; box-shadow: var(--raised); background: var(--face); color: var(--ink); cursor: pointer; }
+.wbf-window button:active, .wbf-window button.wbf-selected { box-shadow: var(--inset); background: #e8e5de; }
+.wbf-title button { width: 19px; height: 18px; padding: 0; color: #101010; font: bold 16px/1 sans-serif; }
+.wbf-window :focus-visible { outline: 1px dotted currentColor; outline-offset: -4px; }
+.wbf-client { position: relative; overflow: hidden; isolation: isolate; }
+.wbf-control { position: absolute; box-sizing: border-box; overflow: hidden; min-width: 0; min-height: 0; margin: 0; padding: 0; font: inherit; color: inherit; overflow-wrap: anywhere; }
+.wbf-control:disabled, .wbf-control[inert] { opacity: .56; }
+.wbf-Label, .wbf-CheckBox, .wbf-OptionButton, .wbf-StatusBar { display: flex; align-items: center; gap: 5px; white-space: pre-wrap; }
+.wbf-Label { display: grid; }
+.wbf-CheckBox input, .wbf-OptionButton input { accent-color: var(--navy); }
+.wbf-window :is(.wbf-TextBox, .wbf-ComboBox, .wbf-ListBox, .wbf-TextArea, .wbf-RichTextBox, .wbf-SpinButton, .wbf-DatePicker, .wbf-TimePicker, .wbf-TreeView, .wbf-ListView, .wbf-DataGrid) {
+    background: var(--paper); color: var(--ink); box-shadow: var(--inset); padding: 4px; border: 0; overflow: auto; resize: none;
+}
+.wbf-Frame { border: 1px groove #fff; padding-left: 8px; pointer-events: none; }
+.wbf-Frame legend { padding: 0 3px; }
+.wbf-Image, .wbf-PictureBox, .wbf-Canvas2D, .wbf-Canvas3D { display: grid; place-items: center; background: #fff; font-size: 22px; color: #4b5c72; }
+.wbf-PictureBox, .wbf-StatusBar { box-shadow: var(--inset); padding: 4px 6px; }
+.wbf-Canvas2D, .wbf-Canvas3D { background: #16283a; font: 600 18px monospace; color: #b6daf4; }
+.wbf-control canvas, .wbf-control .wb-canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; }
+.wbf-HScrollBar, .wbf-VScrollBar, .wbf-Slider, .wbf-ProgressBar { accent-color: var(--navy); }
+.wbf-VScrollBar { writing-mode: vertical-lr; direction: rtl; }
+.wbf-HScrollBar, .wbf-VScrollBar { appearance: none; background: #ece9e1; box-shadow: var(--inset); padding: 2px; }
+.wbf-HScrollBar::-webkit-slider-thumb, .wbf-VScrollBar::-webkit-slider-thumb { appearance: none; background: var(--face); box-shadow: var(--raised); width: 18px; height: 18px; }
+.wbf-Timer { display: grid; place-items: center; box-shadow: var(--raised); font: bold 23px/1 sans-serif; color: #334573; background: var(--face); }
+.wbf-Line::after { content: ""; position: absolute; width: 100%; top: 50%; border-top: 1px solid currentColor; }
+.wbf-TabStrip, .wbf-MenuBar, .wbf-ToolBar { display: flex; gap: 1px; align-items: stretch; overflow-x: auto; }
+.wbf-MenuBar button, .wbf-TreeView button { background: transparent; box-shadow: none; }
+.wbf-TreeView button { display: block; padding: 2px 6px; }
+.wbf-TreeView details > :not(summary) { margin-left: 14px; }
+.wbf-control table { border-collapse: collapse; width: 100%; font: inherit; }
+.wbf-control th { box-shadow: var(--raised); background: var(--face); }
+.wbf-control :is(td, th) { padding: 3px; border: 1px solid #b2b2b2; }
+.wbf-DataGrid input { width: 100%; min-width: 42px; border: none; background: inherit; }
+.wbf-window :is(.wbf-TreeView, .wbf-ListView, .wbf-DataGrid, .wbf-MenuBar) .wbf-selected { background: var(--navy); color: #fff; }
+.wbf-window .wbf-LinkLabel { color: #123aa1; text-decoration: underline; background: transparent; box-shadow: none; text-align: left; }

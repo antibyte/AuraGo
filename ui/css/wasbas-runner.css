@@ -1,4 +1,4 @@
-/* WasBas runner page: the only stylesheet of the sandboxed runner iframe, named in its CSP (P2 Part 0 §6.1,
+/* WasBas runner page: console stylesheet of the sandboxed runner iframe, named in its CSP (P2 Part 0 §6.1,
    §11). It sits outside the desktop shell, so the 16 console colours are the CGA palette as literals
    (--wb-c0 to --wb-c15). screen-view.js gives every attribute run exactly one class, wb-a-<fg>-<bg>: the text
    colour is selected by the class prefix and the background by the class suffix (32 rules instead of 256).

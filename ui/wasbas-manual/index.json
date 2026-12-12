@@ -97,6 +97,22 @@
       "chapter": "ide",
       "title": "Examples and read-only workspaces"
     },
+    "ide--designing-a-form": {
+      "chapter": "ide",
+      "title": "Designing a form"
+    },
+    "ide--from-a-button-to-an-event": {
+      "chapter": "ide",
+      "title": "From a button to an event"
+    },
+    "ide--layout-and-properties": {
+      "chapter": "ide",
+      "title": "Layout and properties"
+    },
+    "ide--timers-and-graphics": {
+      "chapter": "ide",
+      "title": "Timers and graphics"
+    },
     "ide--exporting-a-browser-app": {
       "chapter": "ide",
       "title": "Exporting a browser app"
@@ -7767,7 +7783,7 @@
     },
     "reference-g": {
       "chapter": "reference-g",
-      "title": "GetPixel to GoTo"
+      "title": "GetPixel to GuiSet"
     },
     "ref-getpixel": {
       "chapter": "reference-g",
@@ -7838,6 +7854,118 @@
       "title": "Example"
     },
     "ref-goto--see-also": {
+      "chapter": "reference-g",
+      "title": "See also"
+    },
+    "ref-guiadd": {
+      "chapter": "reference-g",
+      "title": "GuiAdd"
+    },
+    "ref-guiadd--parameters": {
+      "chapter": "reference-g",
+      "title": "Parameters"
+    },
+    "ref-guiadd--returns": {
+      "chapter": "reference-g",
+      "title": "Returns"
+    },
+    "ref-guiadd--errors": {
+      "chapter": "reference-g",
+      "title": "Errors"
+    },
+    "ref-guiadd--remarks": {
+      "chapter": "reference-g",
+      "title": "Remarks"
+    },
+    "ref-guiadd--example": {
+      "chapter": "reference-g",
+      "title": "Example"
+    },
+    "ref-guiadd--see-also": {
+      "chapter": "reference-g",
+      "title": "See also"
+    },
+    "ref-guievent": {
+      "chapter": "reference-g",
+      "title": "GuiEvent"
+    },
+    "ref-guievent--parameters": {
+      "chapter": "reference-g",
+      "title": "Parameters"
+    },
+    "ref-guievent--returns": {
+      "chapter": "reference-g",
+      "title": "Returns"
+    },
+    "ref-guievent--errors": {
+      "chapter": "reference-g",
+      "title": "Errors"
+    },
+    "ref-guievent--remarks": {
+      "chapter": "reference-g",
+      "title": "Remarks"
+    },
+    "ref-guievent--example": {
+      "chapter": "reference-g",
+      "title": "Example"
+    },
+    "ref-guievent--see-also": {
+      "chapter": "reference-g",
+      "title": "See also"
+    },
+    "ref-guiget": {
+      "chapter": "reference-g",
+      "title": "GuiGet"
+    },
+    "ref-guiget--parameters": {
+      "chapter": "reference-g",
+      "title": "Parameters"
+    },
+    "ref-guiget--returns": {
+      "chapter": "reference-g",
+      "title": "Returns"
+    },
+    "ref-guiget--errors": {
+      "chapter": "reference-g",
+      "title": "Errors"
+    },
+    "ref-guiget--remarks": {
+      "chapter": "reference-g",
+      "title": "Remarks"
+    },
+    "ref-guiget--example": {
+      "chapter": "reference-g",
+      "title": "Example"
+    },
+    "ref-guiget--see-also": {
+      "chapter": "reference-g",
+      "title": "See also"
+    },
+    "ref-guiset": {
+      "chapter": "reference-g",
+      "title": "GuiSet"
+    },
+    "ref-guiset--parameters": {
+      "chapter": "reference-g",
+      "title": "Parameters"
+    },
+    "ref-guiset--returns": {
+      "chapter": "reference-g",
+      "title": "Returns"
+    },
+    "ref-guiset--errors": {
+      "chapter": "reference-g",
+      "title": "Errors"
+    },
+    "ref-guiset--remarks": {
+      "chapter": "reference-g",
+      "title": "Remarks"
+    },
+    "ref-guiset--example": {
+      "chapter": "reference-g",
+      "title": "Example"
+    },
+    "ref-guiset--see-also": {
       "chapter": "reference-g",
       "title": "See also"
     },
@@ -17131,6 +17259,10 @@
     "getpixel": "ref-getpixel",
     "gosub": "ref-gosub",
     "goto": "ref-goto",
+    "guiadd": "ref-guiadd",
+    "guievent": "ref-guievent",
+    "guiget": "ref-guiget",
+    "guiset": "ref-guiset",
     "hideentity": "ref-hideentity",
     "if": "ref-if",
     "imageheight": "ref-imageheight",

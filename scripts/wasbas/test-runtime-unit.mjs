@@ -612,6 +612,44 @@ check('qb_present hashes the QB frame with FNV-1a 64, hands the device RGBA and 
   assert.deepEqual(shown[shown.length - 1], [0, 0, null]);
 });
 
+check('wb_gui uses per-run names, string properties, radio groups and deterministic headless events', () => {
+  const host = newHost({});
+  const gui = host.imports.wb_gui;
+  function strings(...args) {
+    const units = new Uint16Array(host.memory.buffer);
+    let offset = SCRATCH;
+    return args.flatMap(text => {
+      const start = offset;
+      for (let i = 0; i < text.length; i++, offset += 2) units[offset / 2] = text.charCodeAt(i);
+      return [start, text.length];
+    });
+  }
+  const add = (kind, name) => gui.add(...strings(kind, name, 'Test'), 0, 0, 160, 100);
+  const set = (name, key, value) => gui.set(...strings(name, key, value));
+  const get = (name, key) => host.readStr(SCRATCH, gui.get(...strings(name, key)));
+  assert.equal(add('Timer', 'Early'), 5);
+  assert.equal(add('form', 'Main'), 0);
+  assert.equal(add('Form', 'Other'), 5);
+  assert.equal(add('TextBox', 'Name1'), 0);
+  assert.equal(set('name1', 'TEXT', 'Grüße'), 0);
+  assert.equal(get('Name1', 'Caption'), 'Grüße');
+  assert.equal(add('Label', 'NAME1'), 5);
+  assert.equal(add('Label', 'bad name'), 5);
+  assert.equal(set('Name1', 'kind', 'Image'), 5);
+  assert.equal(add('ListBox', 'Options'), 0);
+  assert.equal(set('Options', 'Value', '1'), 0);
+  assert.equal(get('Options', 'Text'), 'Beta');
+  for (const name of ['First', 'Second']) {
+    assert.equal(add('OptionButton', name), 0);
+    assert.equal(set(name, 'Value', '1'), 0);
+  }
+  assert.equal(get('First', 'Value'), '0');
+  assert.equal(add('Canvas2D', 'View'), 0);
+  assert.equal(add('Canvas3D', 'Scene'), 5);
+  assert.equal(host.readStr(SCRATCH, gui.event()), 'Main_Close');
+  assert.equal(newHost({}).imports.wb_gui.event(), 0);
+});
+
 check('wb_io keeps the store: files, items, data, every error number and the quota edge (P4c Part 0 §8.2, P4b-29, P4b-30)', () => {
   const MAX = 1048576;
   const pad = 'x'.repeat(MAX - 100);
@@ -845,7 +883,7 @@ check('gfx-webgl: endExternal restores program, vertex array, buffer, back buffe
 });
 
 check('loadRuntime loads the runtime files once; each except the WebGL2 device registers its module in load order', () => {
-  assert.deepEqual(RUNTIME_FILES, ['core.js', 'console.js', 'gfx2d.js', 'gfx-webgl.js', 'input.js', 'audio.js', 'qb-screen.js', 'storage.js']);
+  assert.deepEqual(RUNTIME_FILES, ['core.js', 'console.js', 'gfx2d.js', 'gfx-webgl.js', 'input.js', 'audio.js', 'qb-screen.js', 'storage.js', 'gui.js']);
   assert.equal(loadRuntime(), R);
   assert.equal(R, globalThis.WasBasRuntime);
   // gfx-webgl.js holds a device, not a host module (P5b Part 0 §17.7).

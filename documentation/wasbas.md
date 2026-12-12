@@ -2,6 +2,12 @@
 
 WasBas compiles a BASIC dialect to WebAssembly with garbage-collected types (WasmGC) inside AuraGo. This page is the technical reference. The [IDE chapter](wasbas-manual/en/02-ide.md) describes the editor and HTML export.
 
+## Forms and events
+
+Choose **New form** and drag controls from the toolbox onto the form. Edit properties on the right, then double-click a control to write an event procedure. **3D example** adds a rotating cube, a speed slider, a timer and a reset button to a blank project. See [Designing a form](wasbas-manual/en/02-ide.md#designing-a-form) and the [GUI reference](wasbas-manual/en/ref/g.md#ref-guiadd).
+
+The designer writes a marked BASIC block in the entry file. Keep your own procedures outside it. Each run supports one form with up to 128 controls, including timers and one drawing surface shared by 2D and 3D. A Frame groups controls visually. Use the selected TabStrip index to switch their visibility in code. The widgets run inside the browser sandbox and travel with the offline HTML export. Native VB6 project files, COM and ActiveX controls are outside this format.
+
 ## Standalone browser applications
 
 **Export** compiles the current in-memory project with the Release profile and downloads one offline HTML file. The editor uses the existing build and project asset endpoints. It requests a portable scalar build and, after a successful SIMD128 probe, a SIMD build. Only distinct modules are kept. The standalone player probes again when choosing a module. A browser with WasmGC is required.

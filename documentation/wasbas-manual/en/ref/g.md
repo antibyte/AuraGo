@@ -1,7 +1,7 @@
 ---
 id: reference-g
-title: GetPixel to GoTo
-summary: The builtin GetPixel and the statements GoSub and GoTo, with their forms, rules and examples.
+title: GetPixel to GuiSet
+summary: Pixel access, jumps, GUI controls, properties and events.
 ---
 
 This part of the reference covers every builtin and statement whose name starts with G. Each entry gives the form, the
@@ -158,3 +158,132 @@ done at 4
 
 #### See also
 [[GoSub]] · [[Do]] · [[For]] · [[control-flow]] · [[WB2007]] · [[WB2403]]
+
+## GuiAdd {#ref-guiadd}
+
+{{signatures GuiAdd}}
+
+Creates a form or a control in the current program.
+
+#### Parameters
+- *kind* — a control class such as `"Form"`, `"CommandButton"` or `"Timer"`.
+- *name* — a unique identifier of up to 63 ASCII letters, digits or underscores, starting with a letter.
+- *caption* — the initial text.
+- *left*, *top*, *width*, *height* — coordinates and size in pixels relative to the form.
+
+#### Returns
+None.
+
+#### Errors
+Runtime error 5 for an invalid kind or name, duplicate, missing form, second form or canvas, oversized text or too many controls.
+
+#### Remarks
+Create the form first. Add up to 128 controls. The designer uses the same calls for its layout.
+
+#### Example
+```basic
+GuiAdd "Form", "Form1", "Notes", 0, 0, 320, 200
+GuiAdd "Label", "Label1", "Hello", 16, 16, 112, 24
+Print GuiGet("Label1", "Caption")
+```
+```output
+Hello
+```
+
+#### See also
+[[GuiEvent]] · [[GuiGet]] · [[GuiSet]] · [[ide]]
+
+## GuiEvent {#ref-guievent}
+
+{{signatures GuiEvent}}
+
+Takes one queued event without waiting.
+
+#### Parameters
+None.
+
+#### Returns
+A string such as `"Command1_Click"` or `"Timer1_Timer"`. An empty string means no event is waiting.
+
+#### Errors
+None.
+
+#### Remarks
+Use [[Sleep]] or [[Flip]] between polls so the browser can deliver input. The close button sends the form name followed by `_Close`. The interpreter and headless host request closure at the first poll.
+
+#### Example
+```basic
+Print "[" & GuiEvent() & "]"
+```
+```output
+[]
+```
+
+#### See also
+[[GuiAdd]] · [[GuiGet]] · [[GuiSet]] · [[ide]]
+
+## GuiGet {#ref-guiget}
+
+{{signatures GuiGet}}
+
+Reads a property by control name.
+
+#### Parameters
+- *name* — a form or control name.
+- *property* — a property such as Caption, Text, Value, Items or Key.
+
+#### Returns
+The value as a string, or an empty string when the target or property is missing.
+
+#### Errors
+None.
+
+#### Remarks
+Names and properties ignore case. Use [[Val]] to read a numeric value. Text reads the selected item of a list.
+
+#### Example
+```basic
+GuiAdd "Form", "Form1", "Values", 0, 0, 320, 200
+GuiAdd "Slider", "Speed", "", 16, 16, 128, 24
+GuiSet "Speed", "Value", "75"
+Print Val(GuiGet("Speed", "Value")) * 2
+```
+```output
+ 150
+```
+
+#### See also
+[[GuiAdd]] · [[GuiEvent]] · [[GuiSet]] · [[ide]]
+
+## GuiSet {#ref-guiset}
+
+{{signatures GuiSet}}
+
+Changes a form or control property.
+
+#### Parameters
+- *name* — the target control or form.
+- *property* — the name of the property.
+- *value* — text, including numeric values such as `"1"` for true or `"0"` for false.
+
+#### Returns
+None.
+
+#### Errors
+Runtime error 5 for a missing control, invalid property identifier, read-only Name or Kind, more than 32 properties or a value above 16,384 UTF-16 units.
+
+#### Remarks
+Use the names in the property grid. Custom properties store text. Setting a property in code does not queue a Change event.
+
+#### Example
+```basic
+GuiAdd "Form", "Form1", "Test", 0, 0, 320, 200
+GuiSet "Form1", "Caption", "Ready"
+Print GuiGet("Form1", "Caption")
+```
+```output
+Ready
+```
+
+#### See also
+[[GuiAdd]] · [[GuiEvent]] · [[GuiGet]] · [[ide]]

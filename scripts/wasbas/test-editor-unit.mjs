@@ -595,6 +595,35 @@ check('check: the reference is fetched once per language and retried after a fai
   assert.deepEqual(calls, ['/api/wasbas/reference?lang=de', '/api/wasbas/reference?lang=de', '/api/wasbas/reference?lang=en']);
 });
 
+check('designer: round trip, handler reuse, rename and manual changes', () => {
+  const window = { WasBasIDE: {} };
+  const ctx = vm.createContext(window);
+  ctx.window = ctx;
+  for (const filename of [path.join(ROOT, 'ui/js/wasbas/runtime/gui.js'), path.join(APP_DIR, 'wasbas-form-source.js')]) {
+    vm.runInContext(readFileSync(filename, 'utf8'), ctx, { filename });
+  }
+  const S = window.WasBasIDE.formSource;
+  const demo = S.template(true);
+  assert.equal(S.generate(S.parse(demo)), demo);
+  assert.equal(S.parse(demo.replace('"Reset"', '"New caption"')), null);
+  const model = S.parse("Dim clicks As Integer\n");
+  const button = S.make('CommandButton', 1, 16, 24);
+  button.caption = 'Say "Hello"';
+  model.controls.push(button);
+  S.bind(model, button, 'Click');
+  S.bind(model, button, 'Click');
+  model.after = model.after.replace('End Sub', '    clicks = clicks + 1\nEnd Sub');
+  S.rename(model, button, 'Hello');
+  const source = S.generate(model);
+  assert.equal(source.match(/Sub Hello_Click\(\)/g).length, 1);
+  assert.ok(source.includes('Case "Hello_Click"'));
+  assert.ok(!source.includes('Command1_Click'));
+  const roundtrip = S.parse(source);
+  assert.equal(roundtrip.controls[1].caption, button.caption);
+  assert.equal(roundtrip.before, model.before);
+  assert.equal(roundtrip.after, model.after);
+});
+
 let failed = 0;
 for (const c of checks) {
   try {

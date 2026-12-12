@@ -102,6 +102,7 @@ Server-owned HTTP and cross-component integration contracts.
 ## Local Contracts
 
 - `POST /api/wasbas/build` accepts optional boolean `simd`. Only a Release request with that capability may use SIMD. Keep older requests scalar and preserve the build response and validation gates. Verify `TestWasBasBuildSIMDNegotiation`. The compiler contract lives in `../wasbas/AGENTS.md`.
+- The opaque WasBas runner loads `runtime/gui.js` after storage and the exact additional stylesheet `/css/wasbas-forms.css`. Keep the page, CSP and frozen tests aligned. Forms need no new API or sandbox grants. Run `TestWasBasFormBrowser` with browser smoke enabled for drag, history, event wiring and compiled timer dispatch.
 - `TestWasBasExportBrowser` uses the real desktop file, upload, WasBas asset and build handlers. Verify the downloaded HTML runs in its own sandbox, consumes unsaved edits and saves locally. Standalone export is a client operation and needs no server-side packaging endpoint.
 
 - Desktop Disk Management requires Desktop and global admin scopes and exact same-origin browser mutations. The optional local broker uses the Vault-only `desktop_disk_service_token`. With a missing key, the inventory route checks for the verified local broker before reporting that pairing is required. `host_volume` is confined to the Desktop storage provider. Hold an access-path lease through each request and require an exclusive lease for mount transitions. Start saved auto-mounts after the Desktop policy is available and bind them to shutdown. See `../diskmanagement/AGENTS.md`.

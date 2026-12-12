@@ -138,6 +138,26 @@
               "level": 3
             },
             {
+              "id": "ide--designing-a-form",
+              "title": "Designing a form",
+              "level": 2
+            },
+            {
+              "id": "ide--from-a-button-to-an-event",
+              "title": "From a button to an event",
+              "level": 3
+            },
+            {
+              "id": "ide--layout-and-properties",
+              "title": "Layout and properties",
+              "level": 3
+            },
+            {
+              "id": "ide--timers-and-graphics",
+              "title": "Timers and graphics",
+              "level": 3
+            },
+            {
               "id": "ide--exporting-a-browser-app",
               "title": "Exporting a browser app",
               "level": 2
@@ -5784,8 +5804,8 @@
         {
           "id": "reference-g",
           "label": "Reference G",
-          "title": "GetPixel to GoTo",
-          "summary": "The builtin GetPixel and the statements GoSub and GoTo, with their forms, rules and examples.",
+          "title": "GetPixel to GuiSet",
+          "summary": "Pixel access, jumps, GUI controls, properties and events.",
           "file": "chapters/reference-g.html",
           "sections": [
             {
@@ -5801,6 +5821,26 @@
             {
               "id": "ref-goto",
               "title": "GoTo",
+              "level": 2
+            },
+            {
+              "id": "ref-guiadd",
+              "title": "GuiAdd",
+              "level": 2
+            },
+            {
+              "id": "ref-guievent",
+              "title": "GuiEvent",
+              "level": 2
+            },
+            {
+              "id": "ref-guiget",
+              "title": "GuiGet",
+              "level": 2
+            },
+            {
+              "id": "ref-guiset",
+              "title": "GuiSet",
               "level": 2
             }
           ]

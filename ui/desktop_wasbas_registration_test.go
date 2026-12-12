@@ -303,7 +303,7 @@ func TestDesktopWasBasRegistration(t *testing.T) {
 		line = line[:end]
 	}
 	line = strings.TrimRight(line, "\r")
-	if !strings.Contains(line, "styles: appStyles('/css/desktop-app-wasbas.css'),") {
+	if !strings.Contains(line, "styles: appStyles('/css/desktop-app-wasbas.css', '/css/wasbas-forms.css', '/css/desktop-app-wasbas-designer.css'),") {
 		t.Errorf("the wasbas loader entry must load /css/desktop-app-wasbas.css through appStyles: %s", line)
 	}
 	want := []string{
@@ -316,6 +316,9 @@ func TestDesktopWasBasRegistration(t *testing.T) {
 		"/js/desktop/apps/wasbas/wasbas-examples.js",
 		"/js/desktop/apps/wasbas/wasbas-layout.js",
 		"/js/desktop/apps/wasbas/wasbas-export.js",
+		"/js/wasbas/runtime/gui.js",
+		"/js/desktop/apps/wasbas/wasbas-form-source.js",
+		"/js/desktop/apps/wasbas/wasbas-designer.js",
 		"/js/desktop/apps/wasbas/wasbas.js",
 	}
 	var got []string

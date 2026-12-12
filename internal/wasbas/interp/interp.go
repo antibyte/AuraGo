@@ -122,6 +122,7 @@ type stopSignal struct {
 type hostFunc func(it *interp, h *ir.HostImport, args []any) []any
 
 type interp struct {
+	gui  guiState
 	ctx  context.Context
 	m    *ir.Module
 	opts Options

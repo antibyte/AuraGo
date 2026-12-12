@@ -84,6 +84,7 @@ func collect() []*Builtin {
 	all = append(all, g3dBuiltins()...)
 	all = append(all, physBuiltins()...)
 	all = append(all, liveBuiltins()...)
+	all = append(all, guiBuiltins()...)
 	all = append(all, qbBuiltins()...)
 	attachQBLists(all)
 	return all

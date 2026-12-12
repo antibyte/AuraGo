@@ -1,6 +1,6 @@
 // WasBas runner (P2 Part 0 §6.2, §6.3, §7.3; P3 Part 0 §6.1, §7.10). Browser-only classic script of the runner
 // iframe (/api/desktop/wasbas/runner, opaque origin), loaded after core.js, console.js, gfx2d.js, gfx-webgl.js,
-// input.js, audio.js and screen-view.js. P5b: boot draws the graphics canvas with WebGL2 when it can.
+// input.js, audio.js, qb-screen.js, storage.js, gui.js and screen-view.js. P5b: boot draws the graphics canvas with WebGL2 when it can.
 // createRunnerSession(env) is the message protocol and the driver. It instantiates the module and drives
 // wb_main / wb_resume like scripts/wasbas/node-host.mjs:runModule, but with real waiting: slices yield after
 // 8 ms through a MessageChannel tick, Sleep ms waits ms real milliseconds, Sleep without a duration (or with a
@@ -341,6 +341,7 @@
       // Every end commits open files (CLOSE 0, P4b-30) and sends a changed store before wb:exit (CR-J8).
       if (r.host && r.host.storage) r.host.storage.closeAll();
       disposeG3d(r);
+      if (r.host.gui) r.host.gui.dispose();
       postStore(r, true);
       post({ type: 'wb:exit', runId: r.id, status: info.status, exitCode: info.exitCode | 0, error: info.error || null, detail: info.detail || '' });
     }
@@ -373,6 +374,7 @@
       cancelPending(r);
       if (r.host) {
         r.host.requestStop();
+        if (r.host.gui) r.host.gui.dispose();
         disposeG3d(r);
       }
     }
@@ -607,6 +609,7 @@
           },
           recordCommands: false,
           gfxDevice: env.gfxDevice || null,
+          guiCanvas: env.guiCanvas || null,
           qbDevice: env.qbDevice || null,
           audioDevice: env.audioDevice || null,
           gamepads: env.gamepads || null,
@@ -684,6 +687,8 @@
       const r = run;
       if (!r || r.ended) return false;
       gesture();
+      // Native form controls own text editing and keyboard navigation. F5 remains a runner shortcut.
+      if (event.target?.closest?.('.wbf-viewport') && event.target !== env.guiCanvas) return false;
       if (r.host && r.host.input && typeof event.code === 'string') r.host.input.keyDown(event.code);
       if (r.input) {
         const result = R.lineEditKey(r.input, event, INPUT_MAX);
@@ -856,6 +861,7 @@
     };
     const session = createRunnerSession({
       gfxDevice: gfx.device,
+      guiCanvas: canvas,
       qbDevice: R.createQbDevice(qbCanvas),
       audioDevice: R.createAudioDevice(),
       gamepads: () => (navigator.getGamepads ? navigator.getGamepads() : []),

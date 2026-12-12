@@ -30,6 +30,7 @@
 
     // 16 x 16 glyphs, drawn with currentColor (.wb-glyph).
     const ICONS = {
+        design: '<path fill-rule="evenodd" d="M1 1.5h14v13H1zM2.5 5v8h11V5zM4 6.5h8V8H4zm0 3h4v2H4z"/>',
         export: '<path d="M7.25 1h1.5v7L11 5.75l1 1L8 11 4 6.75l1-1L7.25 8zM1.5 10H3v3h10v-3h1.5v4.5h-13z"/>',
         side: '<path fill-rule="evenodd" d="M1 2h14v12H1zM2.5 3.5v9h2v-9zm3.5 0v9h7.5v-9z"/>',
         code: '<path d="M5 4 1 8l4 4m6-8 4 4-4 4M9 2l-2 12" fill="none" stroke="currentColor" stroke-width="1.5"/>',
@@ -188,6 +189,19 @@
             micButton: nodes.mic, onMicError: () => onStdout('\n' + t('wasbas.run.mic_failed') + '\n') });
 
         const layout = IDE.createLayout(root, { readStore, writeStore, showcase: examples.showcase });
+        const designer = IDE.createDesigner(root.querySelector('.wb-designer'), {
+            t, esc,
+            write: text => {
+                editor.setText(text, state.current);
+                onChange(text);
+                Promise.resolve(editor.check()).catch(() => {});
+            },
+            reveal: line => {
+                layout.mode('code');
+                editor.revealLine(line, 5);
+                editor.focus();
+            }
+        });
         const exporter = IDE.createExporter(root, {
             api, t, esc, lang, projects,
             onErrors(diagnostics) {
@@ -218,7 +232,7 @@
             const preview = word('preview');
             const label = esc(t('wasbas.app.title'));
             const saveKey = t('wasbas.toolbar.save_title').match(/[（(]([^()（）]+)[）)]$/);
-            const views = ['code', 'split', 'preview'].map(mode =>
+            const views = ['code', 'design', 'split', 'preview'].map(mode =>
                 toolButton('view-' + mode, t('wasbas.layout.' + mode), t('wasbas.layout.' + mode), mode)).join('');
             return '<div class="wb-toolbar" role="toolbar" aria-label="' + label + '">' +
                 iconButton('library', t('wasbas.layout.library'), 'side') +
@@ -245,6 +259,7 @@
                 '<div class="wb-directory">' +
                 '<section class="wb-side-section" aria-labelledby="' + uid + '-projects">' +
                 '<div class="wb-side-head"><h2 class="wb-side-title" id="' + uid + '-projects">' + esc(t('wasbas.project.heading')) + '</h2>' +
+                '<span class="wb-fill"></span>' + (readonly ? '' : iconButton('add-form', t('wasbas.form.new'), 'design')) +
                 iconButton('new-project', t('wasbas.project.new')) + '</div>' +
                 '<ul class="wb-list" data-wb="projects" aria-labelledby="' + uid + '-projects"></ul>' +
                 '<p class="wb-side-note" data-wb="projects-empty">' + esc(t('wasbas.project.empty')) + '</p>' +
@@ -256,12 +271,14 @@
                 '<div class="wb-lead"><div class="wb-kicker">BASIC &nbsp; / &nbsp; WebAssembly</div><h1>WasBas</h1>' +
                 '<p>' + word('welcome') + '</p><div class="wb-actions">' +
                 (readonly ? '' : toolButton('start-project', t('wasbas.project.new'), t('wasbas.project.new'), 'plus', 'primary')) +
+                (readonly ? '' : toolButton('new-form', t('wasbas.form.new'), t('wasbas.form.new'), 'design')) +
                 toolButton('browse', t('wasbas.examples.heading'), t('wasbas.layout.search'), 'search') + '</div></div>' +
                 '<button type="button" class="wb-feature" data-wb="feature" disabled>' +
                 '<img src="/img/wasbas-pulse.jpg" alt=""><span><b>PULSE 128</b><small>SIMD &nbsp; / &nbsp; AUDIO</small><span class="wb-sr">' + esc(t('wasbas.toolbar.run')) + '</span>' + glyph('run') + '</span></button>' +
                 '<div class="wb-keys"><span><kbd>F5</kbd>' + esc(t('wasbas.toolbar.run')) + '</span>' +
                 '<span><kbd>' + esc(saveKey ? saveKey[1] : 'Ctrl+S') + '</kbd>' + esc(t('wasbas.toolbar.save')) + '</span>' +
                 '<span><kbd>F1</kbd>' + esc(t('wasbas.toolbar.handbook')) + '</span></div></div></section>' +
+                '<div class="wb-designer" data-wb="designer"></div>' +
                 '<div class="wb-main">' +
                 '<div class="wb-tabs-row"><div class="wb-tabs" role="tablist" data-wb="tabs" aria-label="' + label + '"></div>' +
                 iconButton('new-file', t('wasbas.project.new_file')) + '</div>' +
@@ -334,6 +351,7 @@
             editor = handle;
             state.editorReady = true;
             if (state.current) showBuffer(state.current);
+            if (state.pendingDesign) openDesigner();
             updateEmpty();
             syncButtons();
         }
@@ -371,6 +389,8 @@
             syncCurrent();
             const buf = findBuffer(path);
             if (!buf) return;
+            // Design edits belong to the entry file, even if a new module opens from the sidebar.
+            if (root.dataset.view === 'design' && buf.path !== state.current) layout.mode('code');
             state.current = buf.path;
             if (editor) {
                 editor.setText(buf.text, buf.path);
@@ -426,6 +446,7 @@
             nodes.restart.disabled = !hasBas;
             nodes.stop.disabled = !running;
             nodes.format.disabled = !editor || !state.current;
+            root.querySelector('[data-wb="view-design"]').disabled = !editor || !hasBas;
             nodes.save.disabled = readonly || !p || !!p.preview || !dirtyBuffers().length;
             nodes['new-file'].disabled = readonly || !p || !!p.single || !!p.preview;
             nodes['new-project'].disabled = readonly;
@@ -578,6 +599,8 @@
             if (runner.isRunning()) runner.stop();
             consolePanel.clear();
             exporter.dispose();
+            state.pendingDesign = false;
+            designer.reset();
             layout.project();
             state.project = project;
             state.buffers = (Array.isArray(files) ? files : []).map(file => ({
@@ -669,7 +692,23 @@
             return true;
         }
 
-        async function newProject() {
+        function openDesigner() {
+            if (!editor) { state.pendingDesign = true; return; }
+            state.pendingDesign = false;
+            const entry = state.project && state.project.entry;
+            const buf = findBuffer(entry || state.current);
+            if (!buf || !isBas(buf.path)) return;
+            syncCurrent();
+            if (buf.path !== state.current) showBuffer(buf.path);
+            if (!designer.open(buf.text)) {
+                layout.mode('code');
+                notifyError(t('wasbas.form.protected'));
+                return;
+            }
+            layout.mode('design');
+        }
+
+        async function newProject(form = false) {
             if (state.disposed || readonly || typeof ctx.promptDialog !== 'function') return;
             if (!(await confirmDiscard('wasbas.app.switch_unsaved'))) return;
             const base = t('wasbas.project.default_name');
@@ -677,10 +716,13 @@
             const answer = await ctx.promptDialog(t('wasbas.project.new_prompt'), suggestion);
             if (answer == null || state.disposed) return;
             try {
-                const created = await projects.create(answer);
+                const created = await projects.create(answer, form ? IDE.formSource.template(false) : undefined);
                 if (state.disposed) return;
                 await refreshProjects();
-                if (await openPath(created.root, { ask: false })) flash(t('wasbas.project.created', { name: basename(created.root) }));
+                if (await openPath(created.root, { ask: false })) {
+                    flash(t('wasbas.project.created', { name: basename(created.root) }));
+                    if (form) openDesigner();
+                }
             } catch (err) {
                 if (!state.disposed && !isAbort(err)) notifyError(projectErrorText(err));
             }
@@ -823,6 +865,7 @@
 
         // The editor shows its own notice (formatted, or fix the syntax errors first).
         async function formatCurrent() {
+            if (root.dataset.view === 'design') layout.mode('code');
             if (state.disposed || !editor || !state.current) return;
             await editor.format();
             if (!state.disposed && editor) editor.focus();
@@ -911,6 +954,8 @@
             else if (target === nodes.save) act(saveAll);
             else if (target === nodes.fullscreen) runner.fullscreen();
             else if (target === nodes.handbook) openHandbook('');
+            else if (target.dataset.wb === 'view-design') act(openDesigner);
+            else if (target.dataset.wb === 'new-form' || target.dataset.wb === 'add-form') act(() => newProject(true));
             else if (target === nodes['new-project']) act(newProject);
             else if (target === nodes['new-file']) act(newFile);
             else if (target.dataset.wb === 'project' && nodes.projects.contains(target)) act(() => openPath(target.dataset.root, { ask: true }));
@@ -922,6 +967,9 @@
         function onKeydown(event) {
             if (event.defaultPrevented || state.disposed) return;
             const mod = event.ctrlKey || event.metaKey;
+            if (root.dataset.view === 'design' && (event.key === 'F5' || (mod && event.key.toLowerCase() === 's'))) {
+                event.target.closest?.('[data-prop]')?.blur();
+            }
             if (event.key === 'F5' && !mod && !event.altKey) {
                 event.preventDefault();
                 act(event.shiftKey ? stopRun : runProgram);
@@ -970,7 +1018,7 @@
             state.token += 1;
             clearTimeout(state.flashTimer);
             if (typeof ctx.setWindowBeforeClose === 'function') ctx.setWindowBeforeClose(windowId, null);
-            [exporter, layout, runner, consolePanel, examples].forEach(part => {
+            [designer, exporter, layout, runner, consolePanel, examples].forEach(part => {
                 try {
                     if (part && typeof part.dispose === 'function') part.dispose();
                 } catch (err) {

@@ -1,0 +1,334 @@
+// Window-local designer. Changes flow through the normal editor buffer.
+(function () {
+    'use strict';
+    const IDE = window.WasBasIDE;
+    const F = window.WasBasForms;
+    const S = IDE.formSource;
+    const icons = 'Aa ab│ ▣ ☑ ◉ ▤ ☷ ▢ ▧ ◩ ↔ ↕ ─● ± ▰ ◷ ◯ ╱ 2D 3D T¶ ├─ ≡ ▦ ⊓ ⊞ ☰ ▁ 31 ◴ ◈ ↗ ¶'.split(' ');
+    const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
+
+    function createDesigner(host, { t, esc, write, reveal }) {
+        const word = key => t('wasbas.form.' + key);
+        const title = key => esc(word(key));
+        const get = name => host.querySelector('[data-fd="' + name + '"]');
+        function action(name, icon) {
+            return '<button type="button" data-fd="' + name + '" title="' + title(name) + '" aria-label="' + title(name) + '">' +
+                (icon || title(name)) + '</button>';
+        }
+        host.innerHTML = '<div class="wb-fd-bar">' + action('tools', '▦') + action('undo', '↶') + action('redo', '↷') +
+            action('copy', '⧉') + action('remove', '×') + action('back', '⇤') + action('front', '⇥') + action('grid', '⠿') +
+            '<span data-fd="info" role="status"></span>' + action('demo') + action('properties', '☷') + '</div>' +
+            '<section class="wb-fd-tools"><h3>' + title('tools') + '</h3><div class="wb-fd-list">' +
+            F.types.slice(1).map((kind,i) => '<button type="button" draggable="true" data-tool="' + kind +
+                '" title="' + kind + '" aria-label="' + kind + '"><b aria-hidden="true">' + icons[i] + '</b><span>' + kind + '</span></button>').join('') +
+            '</div></section><div class="wb-fd-work" data-fd="work" tabindex="0">' +
+            '<div class="wbf-window"><div class="wbf-title"><strong data-fd="caption"></strong><button type="button" disabled>×</button></div>' +
+            '<div class="wbf-client" data-fd="sheet"></div><i class="wb-fd-corner" data-size="se"></i></div></div>' +
+            '<section class="wb-fd-props"><h3>' + title('properties') + '</h3><select data-fd="objects" aria-label="' + title('properties') + '"></select>' +
+            '<div class="wb-fd-fields" data-fd="fields"></div><div class="wb-fd-events">' +
+            '<label>' + title('events') + '<select data-fd="events"></select></label>' + action('edit') + '</div></section>';
+        const sheet = get('sheet'), work = get('work'), fields = get('fields');
+        const objects = get('objects'), events = get('events');
+        const undo = [], redo = [];
+        let model, index = 0, drag, saved, snap = true;
+        const current = () => model.controls[index];
+        const form = () => model.controls[0];
+        const grid = n => snap ? Math.round(n / 8) * 8 : Math.round(n);
+        const note = value => { get('info').textContent = value; };
+        function reset() {
+            undo.length = redo.length = 0;
+            model = drag = saved = null;
+            index = 0;
+            delete host.dataset.panel;
+        }
+        function open(text) {
+            if (text !== saved) {
+                reset();
+                model = S.parse(text);
+                if (!model) return false;
+                saved = text;
+            }
+            render();
+            return true;
+        }
+        const snapshot = () => ({ model: structuredClone(model), index });
+        function commit(before) {
+            if (before) {
+                undo.push(before);
+                if (undo.length > 50) undo.shift();
+                redo.length = 0;
+                model.fresh = false;
+            }
+            saved = model.fresh ? model.before : S.generate(model);
+            write(saved);
+            render();
+        }
+        function mutate(fn) {
+            const before = snapshot();
+            fn();
+            commit(before);
+        }
+        function restore(from, to) {
+            if (!from.length) return;
+            to.push(snapshot());
+            ({ model, index } = from.pop());
+            commit();
+        }
+        function bounds(c) {
+            const f = form();
+            if (c === f) {
+                c.w = clamp(c.w, 160, 2048);
+                c.h = clamp(c.h, 96, 1536);
+                for (const child of model.controls.slice(1)) bounds(child);
+                return;
+            }
+            c.w = clamp(c.w, 8, f.w);
+            c.h = clamp(c.h, 8, f.h);
+            c.x = clamp(c.x, 0, f.w - c.w);
+            c.y = clamp(c.y, 0, f.h - c.h);
+        }
+        function insert(kind, x, y, original) {
+            if (!F.kinds[kind] || kind === 'Form') return;
+            if (F.canvasKind(kind) && model.controls.some(c => F.canvasKind(c.kind))) return note(word('canvas'));
+            if (model.controls.length > 128) return note('128 / 128');
+            mutate(() => {
+                let n = 1;
+                const names = new Set(model.controls.map(c => c.name.toLowerCase()));
+                while (names.has((F.kinds[kind].prefix + n).toLowerCase())) n++;
+                const c = S.make(kind, n, grid(x), grid(y));
+                if (original) Object.assign(c, { caption:original.caption, props:{...original.props}, w:original.w, h:original.h });
+                bounds(c);
+                index = model.controls.push(c) - 1;
+            });
+            delete host.dataset.panel;
+            work.focus({ preventScroll:true });
+        }
+        function remove() {
+            if (index) mutate(() => { model.controls.splice(index, 1); index = 0; });
+        }
+        function hook() {
+            let name;
+            mutate(() => { name = S.bind(model, current(), events.value); });
+            const match = S.handler(name).exec(saved);
+            if (match) reveal(saved.slice(0, match.index).split('\n').length + 1);
+        }
+        function props(c) {
+            const p = { kind:c.kind, name:c.name, caption:c.caption, left:0, top:0, width:c.w, height:c.h };
+            for (const [k,v] of Object.entries(c.props)) p[k.toLowerCase()] = v;
+            return p;
+        }
+        function position(node, c) {
+            Object.assign(node.style, { left:c.x+'px', top:c.y+'px', width:c.w+'px', height:c.h+'px' });
+        }
+        function render() {
+            sheet.replaceChildren();
+            F.style(sheet, props(form()));
+            get('caption').textContent = form().caption;
+            for (const [i,c] of model.controls.entries()) {
+                if (!i) continue;
+                const wrap = document.createElement('div');
+                wrap.className = 'wb-fd-item';
+                wrap.dataset.index = i;
+                wrap.title = c.name + ' · ' + c.kind;
+                position(wrap, c);
+                const widget = F.widget(props(c), true);
+                widget.inert = true;
+                wrap.append(widget);
+                sheet.append(wrap);
+            }
+            get('undo').disabled = !undo.length;
+            get('redo').disabled = !redo.length;
+            get('demo').hidden = model.controls.length !== 1 || !!model.before.trim() || !!model.after.trim() ||
+                JSON.stringify(form()) !== JSON.stringify(S.make('Form', 1, 0, 0));
+            get('grid').setAttribute('aria-pressed', String(snap));
+            sheet.dataset.snap = String(snap);
+            select(index);
+        }
+        function status(c) {
+            note(c.name + '   ·   ' + c.x + ', ' + c.y + '     ' + c.w + ' × ' + c.h);
+        }
+        function select(i) {
+            index = i;
+            const c = current();
+            for (const wrap of sheet.children) {
+                const active = Number(wrap.dataset.index) === index;
+                wrap.classList.toggle('wb-fd-selected', active);
+                wrap.querySelectorAll('[data-size]').forEach(el => el.remove());
+                if (active) for (const size of ['n','ne','e','se','s','sw','w','nw']) {
+                    const handle = document.createElement('i');
+                    handle.dataset.size = size;
+                    wrap.append(handle);
+                }
+            }
+            objects.replaceChildren(...model.controls.map((entry,j) => new Option(entry.name + '   ·   ' + entry.kind, j)));
+            objects.value = String(index);
+            fields.replaceChildren();
+            property('Name', c.name);
+            if (c.kind !== 'Timer' && !F.canvasKind(c.kind)) property('Caption', c.caption);
+            if (index) { property('Left', c.x); property('Top', c.y); }
+            if (c.kind !== 'Timer') { property('Width', c.w); property('Height', c.h); }
+            const defaults = { ...F.kinds[c.kind].defaults, Enabled:'1' };
+            if (c.kind !== 'Timer') Object.assign(defaults, { Visible:'1', BackColor:'', ForeColor:'', FontSize:'',
+                Bold:'0', Italic:'0', Align:'', ToolTip:'', TabIndex:'' });
+            for (const [key,value] of Object.entries(defaults)) property(key, c.props[key] ?? value);
+            events.replaceChildren(...S.events(c).map(ev => new Option(ev, ev)));
+            for (const name of ['copy','remove','front','back']) get(name).disabled = !index;
+            status(c);
+        }
+        function property(key, value) {
+            const row = document.createElement('label');
+            const caption = document.createElement('span');
+            caption.textContent = key;
+            const flags = ['Visible','Enabled','ReadOnly','Password','Bold','Italic','Round'];
+            const options = flags.includes(key) || key === 'Value' && ['CheckBox','OptionButton'].includes(current().kind)
+                ? [['0','False'],['1','True']] : key === 'Align' ? [['','—'],['left','Left'],['center','Center'],['right','Right']] : null;
+            const input = document.createElement(options ? 'select' : 'input');
+            if (options) for (const [val,label] of options) input.add(new Option(label, val));
+            else if (['Width','Height','Left','Top','FontSize','Interval','TabIndex','Min','Max','Step'].includes(key)) input.type = 'number';
+            else input.maxLength = key === 'Name' ? 63 : 16384;
+            input.value = value;
+            input.dataset.prop = key;
+            input.title = key === 'Items' ? 'Alpha|Beta|Gamma' : String(value);
+            input.onkeydown = e => { if (e.key === 'Enter') input.blur(); };
+            input.onchange = () => update(key, input);
+            row.append(caption, input);
+            if (key === 'ForeColor' || key === 'BackColor') {
+                const picker = document.createElement('input');
+                picker.type = 'color';
+                picker.value = value || (key === 'ForeColor' ? '#141414' : '#d4d0c8');
+                picker.setAttribute('aria-label', key);
+                picker.onchange = () => update(key, picker);
+                row.append(picker);
+            }
+            fields.append(row);
+        }
+        function update(key, input) {
+            const value = input.value;
+            const c = current();
+            if (key === 'Name' && (!F.identifier.test(value) || model.controls.some(other => other !== c && other.name.toLowerCase() === value.toLowerCase()))) {
+                input.value = c.name;
+                note(word('nameError'));
+                return;
+            }
+            const scroll = fields.scrollTop;
+            mutate(() => {
+                const field = { Left:'x', Top:'y', Width:'w', Height:'h' }[key];
+                if (field) { c[field] = Math.trunc(Number(value)); bounds(c); }
+                else if (key === 'Name') S.rename(model, c, value);
+                else if (key === 'Caption') c.caption = value;
+                else c.props[key] = value;
+            });
+            fields.scrollTop = scroll;
+        }
+
+        const tools = host.querySelector('.wb-fd-list');
+        const mime = 'application/x-wasbas-control';
+        tools.ondragstart = e => {
+            const b = e.target.closest('[data-tool]');
+            if (!b) return;
+            e.dataTransfer.setData(mime, b.dataset.tool);
+            e.dataTransfer.effectAllowed = 'copy';
+        };
+        sheet.ondragover = e => {
+            if (!e.dataTransfer.types.includes(mime)) return;
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'copy';
+            sheet.classList.add('wb-fd-over');
+        };
+        sheet.ondragleave = () => sheet.classList.remove('wb-fd-over');
+        sheet.ondrop = e => {
+            e.preventDefault();
+            sheet.classList.remove('wb-fd-over');
+            const rect = sheet.getBoundingClientRect();
+            insert(e.dataTransfer.getData(mime), e.clientX - rect.left, e.clientY - rect.top);
+        };
+        tools.onclick = e => {
+            const kind = e.target.closest('[data-tool]')?.dataset.tool;
+            const offset = (model.controls.length % 10) * 16;
+            if (kind) insert(kind, offset, offset);
+        };
+        work.onpointerdown = e => {
+            if (!model || e.button !== 0 || drag) return;
+            const size = e.target.dataset.size || '';
+            const i = Number(e.target.closest('[data-index]')?.dataset.index || 0);
+            if (i !== index) select(i);
+            work.focus({ preventScroll:true });
+            if (!index && !size) return;
+            drag = { id:e.pointerId, size, before:snapshot(), x:e.clientX, y:e.clientY };
+            work.setPointerCapture(e.pointerId);
+        };
+        work.onpointermove = e => {
+            if (!drag || drag.id !== e.pointerId) return;
+            const initial = drag.before.model.controls[index];
+            const c = current();
+            const dx = grid(e.clientX - drag.x), dy = grid(e.clientY - drag.y);
+            Object.assign(c, initial);
+            if (!drag.size) {
+                c.x += dx;
+                c.y += dy;
+            } else {
+                if (drag.size.includes('e')) c.w += dx;
+                if (drag.size.includes('s')) c.h += dy;
+                if (drag.size.includes('w')) { const n = Math.min(c.w - 8, dx); c.w -= n; c.x += n; }
+                if (drag.size.includes('n')) { const n = Math.min(c.h - 8, dy); c.h -= n; c.y += n; }
+            }
+            if (!index) model.controls = [c, ...structuredClone(drag.before.model.controls.slice(1))];
+            bounds(c);
+            if (index) {
+                const wrap = sheet.children[index - 1];
+                position(wrap, c);
+                wrap.firstChild.style.width = c.w + 'px';
+                wrap.firstChild.style.height = c.h + 'px';
+            } else { sheet.style.width = c.w + 'px'; sheet.style.height = c.h + 'px'; }
+            status(c);
+        };
+        function endDrag(e) {
+            if (!drag || drag.id !== e.pointerId) return;
+            const { before } = drag;
+            drag = null;
+            if (e.type !== 'pointerup') { model = before.model; render(); return; }
+            if (JSON.stringify(before.model) !== JSON.stringify(model)) commit(before);
+        }
+        work.onpointerup = work.onpointercancel = work.onlostpointercapture = endDrag;
+        work.ondblclick = e => { if (!e.target.dataset.size) hook(); };
+        work.onkeydown = e => {
+            if (drag) return;
+            if (e.key === 'Enter') { e.preventDefault(); hook(); return; }
+            if ((e.ctrlKey || e.metaKey) && ['z','y','d'].includes(e.key.toLowerCase())) {
+                e.preventDefault();
+                get(e.key.toLowerCase() === 'd' ? 'copy' : e.key.toLowerCase() === 'z' && !e.shiftKey ? 'undo' : 'redo').click();
+                return;
+            }
+            if (!index) return;
+            if (e.key === 'Delete') { e.preventDefault(); remove(); return; }
+            const delta = {ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+            if (!delta) return;
+            e.preventDefault();
+            const step = e.ctrlKey || !snap ? 1 : 8;
+            mutate(() => {
+                const c = current();
+                c[e.shiftKey ? 'w':'x'] += delta[0] * step;
+                c[e.shiftKey ? 'h':'y'] += delta[1] * step;
+                bounds(c);
+            });
+        };
+        objects.onchange = () => select(Number(objects.value));
+        get('edit').onclick = hook;
+        get('grid').onclick = () => { snap = !snap; render(); };
+        get('undo').onclick = () => restore(undo, redo);
+        get('redo').onclick = () => restore(redo, undo);
+        get('remove').onclick = remove;
+        get('copy').onclick = () => { const c = current(); insert(c.kind, c.x + 16, c.y + 16, c); };
+        get('demo').onclick = () => mutate(() => { model = S.parse(S.template(true)); index = 0; });
+        for (const action of ['front','back']) get(action).onclick = () => mutate(() => {
+            const c = model.controls.splice(index, 1)[0];
+            index = action === 'front' ? model.controls.length : 1;
+            model.controls.splice(index, 0, c);
+        });
+        for (const action of ['tools','properties']) get(action).onclick = () => {
+            host.dataset.panel = host.dataset.panel === action ? '' : action;
+        };
+        return { open, reset, dispose: reset };
+    }
+    IDE.createDesigner = createDesigner;
+})();
