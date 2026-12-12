@@ -11,8 +11,16 @@ import (
 func verifySystemWorldStress(t *testing.T, page *rod.Page, dir string) {
 	t.Helper()
 	page.MustSetViewport(1920, 1080, 1, false)
+	// Cargo and the frame samples require a running simulation even when
+	// headless Chrome advertises reduced motion independently of the desktop.
+	page.MustEval(`() => {
+        const motion = document.querySelector('select[data-world-motion]');
+        motion.value = 'on';
+        motion.dispatchEvent(new Event('change'));
+    }`)
+	page.Timeout(10 * time.Second).MustWait(`() => SysWorldApp.inspect(cityId)?.motion?.reduced === false`)
 	page.MustEval(`()=>{
-      document.body.dataset.animations='true';window.worldStressFetch=fetch;window.worldActionCalls=0;window.worldStressState='idle';window.worldGap=false;
+      window.worldStressFetch=fetch;window.worldActionCalls=0;window.worldStressState='idle';window.worldGap=false;
       window.worldGraph=Array.from({length:10000},(_,i)=>({id:'scale-'+i,label:'Knowledge '+i,type:'entity'}));
       window.fetch=(url,opts={})=>{
         const path=String(url),now=Date.now(),respond=data=>Promise.resolve(new Response(JSON.stringify(data),{headers:{'Content-Type':'application/json'}}));
@@ -38,10 +46,28 @@ func verifySystemWorldStress(t *testing.T, page *rod.Page, dir string) {
 	// Only a changed, fresh mission state may move cargo.
 	page.MustEval(`()=>{window.beforeFreight=SysWorldApp.inspect(cityId).experience.freightEvents;worldStressState='running';SysWorld.data.refresh();}`)
 	page.Timeout(15 * time.Second).MustWait(`()=>SysWorldApp.inspect(cityId).experience.freightEvents===beforeFreight+1`)
-	page.MustEval(`()=>{document.querySelector('.sw-world').open=true;const details=document.querySelectorAll('.sw-world-section');details[1].open=true;const target=document.querySelector('.sw-world-target');target.value='container:confirm';target.dispatchEvent(new Event('change'));const buttons=details[1].querySelectorAll('.sw-world-verbs button');buttons[1].click();buttons[1].click();if(document.querySelectorAll('.vd-modal').length!==1)throw Error('Double confirmation');}`)
-	page.MustEval(`()=>{if(!document.querySelector('.vd-modal-copy').textContent.includes('Review container')||worldActionCalls!==0)throw Error('Action lacks target confirmation');}`)
+	page.MustEval(`() => {
+        document.querySelector('.sw-world').open = true;
+        const target = document.querySelector('.sw-world-target');
+        const terminal = target.closest('.sw-world-section');
+        terminal.open = true;
+        target.value = 'container:confirm';
+        target.dispatchEvent(new Event('change'));
+        const restart = terminal.querySelectorAll('.sw-world-verbs button')[1];
+        restart.click();
+        restart.click();
+    }`)
+	// Desktop queues dialogs. Check the first after mounting and reject
+	// a second queued dialog once the mock has received the confirmed action.
+	page.Timeout(10 * time.Second).MustWait(`() => !!document.querySelector('.vd-modal-copy')`)
+	page.MustEval(`() => {
+        if (document.querySelectorAll('.vd-modal').length !== 1) throw Error('Double confirmation');
+        if (!document.querySelector('.vd-modal-copy').textContent.includes('Review container') || worldActionCalls !== 0)
+            throw Error('Action lacks target confirmation');
+    }`)
 	page.MustElement(`.vd-modal [type="submit"]`).MustClick()
 	page.Timeout(10 * time.Second).MustWait(`()=>worldActionCalls===1`)
+	page.MustEval(`() => { if (document.querySelector('.vd-modal')) throw Error('Queued double confirmation'); }`)
 	page.MustEval(`()=>{const timeline=document.querySelectorAll('.sw-world-section')[2];timeline.open=true;const r=timeline.querySelector('input');r.value=-10;r.dispatchEvent(new Event('change'));}`)
 	page.Timeout(10 * time.Second).MustWait(`()=>document.querySelector('[data-sw-stat="cpu"]').textContent.includes('0')`)
 	page.MustEval(`()=>{if([...document.querySelectorAll('.sw-world-verbs button')].filter(b=>/Start|Stopp|Neustart/.test(b.textContent)).some(b=>!b.disabled))throw Error('Replay permits actions');worldGap=true;const r=document.querySelector('.sw-world-section>input');r.value=-20;r.dispatchEvent(new Event('change'));}`)

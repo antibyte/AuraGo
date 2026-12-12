@@ -6733,6 +6733,10 @@ registration lives in `internal/desktop/types.go`.
   asserts live hologram/atmosphere/drone stats without text leaks, captures
   Three.js console errors, and fails when the canvas renders flat (blank
   post-processing). Screenshot/performance reports stay ignored.
+- The matrix with `AURAGO_SYSTEM_WORLD_STRESS=1` measures high and low quality
+  under synthetic load and checks window teardown. Enable motion through
+  `select[data-world-motion]` before the freight transition. Headless Chrome
+  can request reduced motion independently of Desktop animation settings.
 - Phase 6 checks: `node scripts/test-system-world-{picture-checks,aviation,view,furniture-lod,foliage,patrol-label,visitor-placement}.mjs`,
   and the picture and budget tools `node scripts/system-world-picture-checks.mjs sheet|compare|lit-compare|budget-init|budget-check`
   (the frame-time gate is `budget-check --budget scripts/system-world-budget.json --reports <dir,dir>` over the reports of
