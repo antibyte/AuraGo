@@ -23,7 +23,7 @@
     --vs-shadow: var(--vd-theme-shadow-modal, 0 24px 70px rgba(0, 0, 0, .5));
     --vs-radius: var(--vd-theme-radius-panel, 10px);
     /* Role aliases: canvas (root), bar (toolbar, transport, tab strip, ruler, status strips), side (library, inspector, track heads),
-       card (popovers, dialogs) and card-flat (tiles, menus, toasts), well (timeline, media list), inset (small segmented tracks),
+       card (popovers, dialogs, toasts) and card-flat (tiles, menus), well (timeline, media list), inset (small segmented tracks),
        field, btn, primary and selected. A full background token ends in its own -color layer, so it is used only as `background`. */
     --vs-canvas: var(--vd-mat-canvas, var(--vs-bg));
     --vs-bar: var(--vd-mat-bar, var(--vs-chrome));
@@ -83,8 +83,8 @@
     --vs-label-purple: rgba(148, 98, 230, .78);
     --vs-label-pink: rgba(219, 96, 160, .78);
     --vs-head-w: 204px;
-    --vs-lib-w: 288px;
-    --vs-insp-w: 304px;
+    --vs-lib-w: clamp(248px, 19.5cqw, 312px);
+    --vs-insp-w: clamp(276px, 21.5cqw, 332px);
     position: relative;
     height: 100%;
     min-height: 0;
@@ -97,10 +97,11 @@
     /* Width queries name this container (`@container vs-app`): an unnamed query would pick the nearest container,
        and the library and preview column are containers too. A query never styles its own container, so the
        breakpoints set --vs-lib-w, --vs-insp-w and --vs-head-w on .vs-workspace and .vs-timeline-panel. */
-    container: vs-app / inline-size;
+    container: vs-app / size;
     outline: none;
 }
 .vs-app *, .vs-app *::before, .vs-app *::after { box-sizing: border-box; }
+.vs-app * { scrollbar-width: thin; scrollbar-color: var(--vs-border-strong) transparent; }
 .vs-app [hidden] { display: none !important; }
 .vs-app button, .vs-app select, .vs-app input, .vs-app textarea { font: inherit; color: inherit; }
 .vs-app button { cursor: pointer; }
@@ -150,13 +151,13 @@ kbd { display: inline-block; min-width: 22px; padding: 1px 6px; margin-right: 3p
 
 /* Toolbar */
 .vs-toolbar {
-    flex: 0 0 auto; min-height: 52px; display: flex; align-items: center; gap: 12px; padding: 8px 12px;
+    flex: 0 0 auto; min-height: 46px; display: flex; align-items: center; gap: 10px; padding: 5px 10px;
     background: var(--vs-bar); border-bottom: 1px solid var(--vs-border); box-shadow: var(--vs-bar-edge);
 }
 .vs-tb-group { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.vs-tb-project { flex: 1 1 0; }
+.vs-tb-project { flex: 1 1 auto; }
 .vs-tb-edit { flex: 0 0 auto; }
-.vs-tb-actions { flex: 1 1 0; justify-content: flex-end; }
+.vs-tb-actions { flex: 1 0 auto; justify-content: flex-end; }
 .vs-menu-anchor { position: relative; display: inline-flex; min-width: 0; }
 .vs-project-button {
     display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 300px; min-height: 36px;
@@ -183,7 +184,11 @@ kbd { display: inline-block; min-width: 22px; padding: 1px 6px; margin-right: 3p
 .vs-jobs-button.is-busy { border-color: var(--vs-accent-border); background: var(--vs-accent-soft); }
 .vs-jobs-button.has-failure .vs-icon { color: var(--vs-danger); }
 .vs-export-button { min-height: 36px; }
-.vs-inspector-toggle { display: none; }
+.vs-panel-switches { display: flex; gap: 1px; border: 1px solid var(--vs-border); border-radius: var(--vs-btn-radius); background: var(--vs-inset); padding: 2px; }
+.vs-panel-switches .vs-icon-button { width: 30px; min-height: 26px; border: 0; border-radius: 5px; background: transparent; box-shadow: none; }
+.vs-panel-switches [aria-expanded="true"] { background: var(--vs-sel); color: var(--vs-sel-text); }
+.vs-panel-switches [aria-expanded="true"] .vs-icon { color: var(--vs-sel-text); }
+.vs-panel-switches .vs-icon-button:hover { background: var(--vs-control-hover); }
 
 /* Popovers */
 .vs-popover {
@@ -217,11 +222,12 @@ kbd { display: inline-block; min-width: 22px; padding: 1px 6px; margin-right: 3p
 .vs-disabled-icon { color: var(--vs-warn); display: inline-flex; }
 .vs-disabled p { margin: 2px 0 0; color: var(--vs-muted); }
 .vs-toast {
-    position: absolute; z-index: 70; bottom: calc(var(--vs-drawer-bottom, 36%) + 72px); left: 50%; transform: translateX(-50%);
+    position: absolute; z-index: 70; top: calc(var(--vs-notice-top, 86px) + 8px); left: 50%; transform: translateX(-50%); pointer-events: none;
     display: flex; align-items: center; gap: 10px; width: max-content; max-width: min(560px, calc(100% - 24px));
     padding: 9px 9px 9px 14px; border: 1px solid var(--vs-card-border); border-radius: var(--vs-card-radius);
-    background: var(--vs-card-flat); box-shadow: var(--vs-card-shadow); animation: vs-toast-in .18s ease-out;
+    background: var(--vs-card); box-shadow: var(--vs-card-shadow); animation: vs-toast-in .18s ease-out;
 }
+.vs-toast-action, .vs-toast-close { pointer-events: auto; }
 .vs-toast-icon { display: inline-flex; color: var(--vs-ok); }
 .vs-toast.is-error { border-color: color-mix(in srgb, var(--vs-danger) 55%, transparent); }
 .vs-toast.is-error .vs-toast-icon { color: var(--vs-danger); }
@@ -240,10 +246,16 @@ kbd { display: inline-block; min-width: 22px; padding: 1px 6px; margin-right: 3p
 .vs-drop-overlay small { color: var(--vs-muted); }
 
 /* Workspace */
-.vs-workspace { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: var(--vs-lib-w) minmax(0, 1fr) var(--vs-insp-w); overflow: hidden; }
+.vs-workspace { flex: 1 1 0; position: relative; min-height: 0; display: grid; grid-template-columns: var(--vs-lib-w) minmax(0, 1fr) var(--vs-insp-w); grid-template-rows: minmax(0, 1fr); overflow: hidden; }
+.vs-hide-library .vs-workspace { --vs-lib-w: 0px; }
+.vs-hide-library .vs-library { display: none; }
+@container vs-app (width > 920px) {
+    .vs-hide-inspector .vs-workspace { --vs-insp-w: 0px; }
+    .vs-hide-inspector .vs-inspector { display: none; }
+}
 .vs-library, .vs-inspector { min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--vs-side); box-shadow: var(--vs-side-edge); }
-.vs-library { border-right: 1px solid var(--vs-border); container: vs-library / inline-size; }
-.vs-inspector { border-left: 1px solid var(--vs-border); }
+.vs-library { grid-column: 1; border-right: 1px solid var(--vs-border); container: vs-library / size; }
+.vs-inspector { grid-column: 3; border-left: 1px solid var(--vs-border); }
 
 /* Library */
 .vs-tabs { flex: 0 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; padding: 8px 8px 0; border-bottom: 1px solid var(--vs-border); background: var(--vs-bar); box-shadow: var(--vs-bar-edge); }
@@ -345,9 +357,9 @@ kbd { display: inline-block; min-width: 22px; padding: 1px 6px; margin-right: 3p
 .vs-asset-lut .vs-asset-thumb { background: linear-gradient(135deg, #1f6f8b 0%, #3a3f8f 45%, #d9822b 100%); color: #fff; }
 
 /* Preview */
-.vs-center { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: color-mix(in srgb, var(--vs-stage) 70%, var(--vs-bg)); }
+.vs-center { grid-column: 2; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: color-mix(in srgb, var(--vs-stage) 70%, var(--vs-bg)); }
 .vs-preview-stage {
-    position: relative; flex: 1 1 auto; min-height: 90px; display: flex; align-items: center; justify-content: center; padding: 16px; overflow: hidden;
+    position: relative; flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 8px; overflow: hidden;
     container: vs-stage / size;
     background: radial-gradient(ellipse at 50% 45%, #1b2029 0, var(--vs-stage) 72%);
 }
@@ -414,16 +426,16 @@ kbd { display: inline-block; min-width: 22px; padding: 1px 6px; margin-right: 3p
 .vs-mask-handle[data-mask-handle="w"] { left: 0; top: 50%; cursor: ew-resize; }
 .vs-mask-knob[data-mask-handle="rotate"] { left: 50%; top: -24px; cursor: grab; }
 .vs-app .vs-mask-knob[data-mask-handle="feather"] { left: 50%; top: calc(100% + 12px); border-width: 3px; background: transparent; cursor: ns-resize; }
-.vs-transport { flex: 0 0 auto; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; min-height: 54px; padding: 8px 14px; background: var(--vs-bar); border-top: 1px solid var(--vs-border); box-shadow: var(--vs-bar-edge); }
-.vs-transport-buttons { display: flex; align-items: center; gap: 4px; justify-self: center; grid-column: 2; }
-.vs-app .vs-transport button { width: 36px; height: 36px; min-height: 0; padding: 0; border-color: transparent; background: transparent; box-shadow: none; }
+.vs-transport { flex: 0 0 auto; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; padding: 4px 8px 6px; background: var(--vs-bar); border-top: 1px solid var(--vs-border); box-shadow: var(--vs-bar-edge); }
+.vs-transport-buttons { display: flex; align-items: center; gap: 2px; justify-self: center; grid-column: 2; }
+.vs-app .vs-transport button { width: 32px; height: 32px; min-height: 0; padding: 0; border-color: transparent; background: transparent; box-shadow: none; }
 .vs-app .vs-transport button:hover { background: var(--vs-btn-hover); }
-.vs-app .vs-transport .vs-play { width: 44px; height: 44px; margin: 0 6px; border-radius: 50%; border-color: var(--vs-primary-border); background: var(--vs-primary); color: var(--vs-primary-text); box-shadow: var(--vs-primary-shadow); }
+.vs-app .vs-transport .vs-play { width: 36px; height: 36px; margin: 0 4px; border-radius: 50%; border-color: var(--vs-primary-border); background: var(--vs-primary); color: var(--vs-primary-text); box-shadow: var(--vs-primary-shadow); }
 .vs-app .vs-transport .vs-play:hover { background: var(--vs-primary-hover); border-color: var(--vs-primary-border); box-shadow: var(--vs-primary-shadow); }
 .vs-time { grid-column: 1; grid-row: 1; display: flex; align-items: baseline; gap: 6px; white-space: nowrap; min-width: 0; overflow: hidden; font-variant-numeric: tabular-nums; font-family: var(--vs-mono); }
 .vs-time-current { font-size: 15px; font-weight: 650; color: var(--vs-text); }
 .vs-timecode { font-size: 12.5px; color: var(--vs-muted); }
-.vs-transport-right { grid-column: 3; justify-self: end; display: flex; gap: 4px; }
+.vs-transport-right { grid-column: 3; justify-self: end; display: flex; align-items: center; gap: 2px; }
 /* Render range exactly: the compare overlay lives inside the preview mat, so it follows the mat into full screen. */
 .vs-range-overlay { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: stretch; pointer-events: none; background: rgba(0, 0, 0, .38); }
 .vs-range-overlay[data-range-view="live"] { background: transparent; }
@@ -454,16 +466,13 @@ kbd { display: inline-block; min-width: 22px; padding: 1px 6px; margin-right: 3p
 .vs-scope canvas { display: block; width: auto; height: 100%; }
 .vs-app .vs-transport [data-action="scopes"][aria-expanded="true"] { border-color: var(--vs-accent-border); background: var(--vs-sel); color: var(--vs-sel-text); }
 .vs-without-project .vs-scopes-dock { display: none !important; }
-@container vs-app (max-width: 650px) {
+@container vs-app (max-width: 650px) or (height < 700px) {
     .vs-center { --vs-scopes-h: 96px; }
     .vs-scopes { gap: 6px; padding: 4px 6px; }
     .vs-scopes-bar button { min-height: 22px; padding: 1px 8px; font-size: 11px; }
-    /* An open dock (review I-2): the centre column needs about 94 px for the monitor switch and the transport, the 96 px
-       dock and a stage of at least 90 px, which the 46 % / 224 px library row leaves it only when the phone is tall
-       enough. The row below the column would otherwise cut the transport off, and the stage sat at its 90 px floor.
-       The library row therefore gives way while the dock shows (not without a project, where the library is the page,
-       and not in source mode, which hides the dock): the column takes the whole workspace height. Closing the panel
-       brings the library back. */
+}
+@container vs-app (max-width: 650px) {
+    /* On phones the scopes temporarily replace the library strip. */
     .vs-app:not(.vs-without-project):has(> .vs-workspace > .vs-center > .vs-scopes-dock:not([hidden]) > .vs-scopes:not([hidden])) .vs-workspace { grid-template-rows: minmax(120px, 1fr); }
     .vs-app:not(.vs-without-project):has(> .vs-workspace > .vs-center > .vs-scopes-dock:not([hidden]) > .vs-scopes:not([hidden])) .vs-library { display: none; }
 }
@@ -481,7 +490,7 @@ kbd { display: inline-block; min-width: 22px; padding: 1px 6px; margin-right: 3p
 .vs-empty-art span:nth-child(1) { width: 92px; height: 64px; transform: translate(-22px, -10px) rotate(-8deg); color: var(--vs-clip-overlay); }
 .vs-empty-art span:nth-child(2) { width: 96px; height: 68px; transform: translate(18px, 8px) rotate(6deg); color: var(--vs-accent); }
 .vs-empty-art span:nth-child(3) { width: 42px; height: 42px; transform: translate(-2px, 14px); border-radius: 50%; color: var(--vs-clip-audio); }
-.vs-without-project .vs-transport, .vs-without-project .vs-resize, .vs-without-project .vs-timeline-panel, .vs-without-project .vs-inspector, .vs-without-project .vs-inspector-toggle { display: none !important; }
+.vs-without-project .vs-monitor-bar, .vs-without-project .vs-transport, .vs-without-project .vs-resize, .vs-without-project .vs-timeline-panel, .vs-without-project .vs-inspector, .vs-without-project .vs-panel-switches { display: none !important; }
 .vs-without-project .vs-workspace { grid-template-columns: var(--vs-lib-w) minmax(0, 1fr); }
 .vs-without-project .vs-center { background: var(--vs-canvas); }
 @container vs-stage (max-height: 340px) {
@@ -500,10 +509,10 @@ kbd { display: inline-block; min-width: 22px; padding: 1px 6px; margin-right: 3p
 }
 
 /* Inspector */
-.vs-inspector-head { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 8px 14px; border-bottom: 1px solid var(--vs-border); background: var(--vs-bar); box-shadow: var(--vs-bar-edge); }
+.vs-inspector-head { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; min-height: 38px; padding: 4px 12px; border-bottom: 1px solid var(--vs-border); background: var(--vs-bar); box-shadow: var(--vs-bar-edge); }
 .vs-inspector-head h2 { margin: 0; font-family: var(--vs-cap-font); font-size: 13px; text-transform: var(--vd-mat-label-transform, uppercase); letter-spacing: var(--vd-mat-label-tracking, .08em); color: var(--vs-cap-color); }
 .vs-inspector-close { display: none; width: 30px; min-height: 30px; padding: 0; }
-.vs-inspector-body { flex: 1 1 auto; overflow: auto; padding: 0 14px 18px; }
+.vs-inspector-body { flex: 1 1 auto; overflow: auto; padding: 0 10px 12px; }
 .vs-insp-head { display: flex; align-items: center; gap: 10px; padding: 12px 0; }
 .vs-insp-thumb { flex: 0 0 auto; display: grid; place-items: center; width: 48px; height: 34px; border-radius: 7px; background: var(--vs-accent-soft) center / cover no-repeat; color: var(--vs-accent); }
 .vs-insp-thumb.vs-kind-audio { background-color: color-mix(in srgb, var(--vs-clip-audio) 22%, transparent); color: var(--vs-clip-audio); }
@@ -596,14 +605,14 @@ kbd { display: inline-block; min-width: 22px; padding: 1px 6px; margin-right: 3p
 .vs-inspector-scrim { display: none; }
 
 /* Resize handle */
-.vs-resize { position: relative; z-index: 4; flex: 0 0 9px; margin: -4px 0; cursor: row-resize; touch-action: none; outline-offset: -2px; }
-.vs-resize span { position: absolute; left: 50%; top: 50%; width: 44px; height: 4px; margin: -2px 0 0 -22px; border-radius: 4px; background: var(--vs-border-strong); transition: background .15s, width .15s; }
-.vs-resize:hover span, .vs-resize.is-active span, .vs-resize:focus-visible span { width: 64px; margin-left: -32px; background: var(--vs-accent); }
+.vs-resize { position: relative; z-index: 4; flex: 0 0 11px; margin: -4px 0; cursor: row-resize; touch-action: none; outline-offset: -2px; }
+.vs-resize span { position: absolute; left: 50%; top: 50%; width: 64px; height: 4px; margin: -2px 0 0 -32px; border-radius: 4px; background: var(--vs-muted); transition: background .15s, transform .15s; }
+.vs-resize:is(:hover, .is-active, :focus-visible) span { transform: scaleX(1.35); background: var(--vs-accent); }
 
 /* Timeline */
-.vs-timeline-panel { flex: 0 0 var(--vs-timeline-h, 36%); min-height: 140px; max-height: calc(100% - 180px); display: flex; flex-direction: column; min-width: 0; background: var(--vs-well-c); border-top: 1px solid var(--vs-border); }
+.vs-timeline-panel { flex: 0 0 var(--vs-timeline-h, 36%); min-height: 0; display: flex; flex-direction: column; min-width: 0; background: var(--vs-well-c); border-top: 1px solid var(--vs-border); }
 .vs-timeline-panel > div { display: flex; flex-direction: column; min-height: 0; flex: 1; }
-.vs-timeline-toolbar { flex: 0 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 46px; padding: 6px 12px; border-bottom: 1px solid var(--vs-border); background: var(--vs-bar); box-shadow: var(--vs-bar-edge); }
+.vs-timeline-toolbar { flex: 0 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 40px; padding: 4px 10px; border-bottom: 1px solid var(--vs-border); background: var(--vs-bar); box-shadow: var(--vs-bar-edge); }
 .vs-edit-tools, .vs-timeline-tools, .vs-timeline-zoom { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .vs-edit-tools button, .vs-timeline-tools button { min-height: 30px; padding: 4px 10px; font-size: 12px; }
 .vs-timeline-zoom button { width: 30px; padding: 0; }
@@ -769,11 +778,11 @@ kbd { display: inline-block; min-width: 22px; padding: 1px 6px; margin-right: 3p
 .vs-track-menu button:hover:not(:disabled) { background: var(--vs-control-hover) !important; }
 .vs-timeline-scroll { flex: 1; min-height: 0; overflow: auto; position: relative; overscroll-behavior: contain; background: var(--vs-well); box-shadow: var(--vs-well-shadow); }
 .vs-tl-content { position: relative; min-width: 100%; min-height: 100%; }
-.vs-ruler { position: sticky; top: 0; z-index: 8; display: flex; height: 30px; background: var(--vs-bar); border-bottom: 1px solid var(--vs-border); box-shadow: var(--vs-bar-edge); }
+.vs-ruler { position: sticky; top: 0; z-index: 8; display: flex; height: 28px; background: var(--vs-bar); border-bottom: 1px solid var(--vs-border); box-shadow: var(--vs-bar-edge); }
 .vs-ruler-label { position: sticky; left: 0; z-index: 9; flex: 0 0 var(--vs-head-w); display: flex; align-items: center; gap: 6px; padding: 0 12px; background: var(--vs-bar); border-right: 1px solid var(--vs-border); font: 600 12px/1 var(--vs-mono); color: var(--vs-muted); }
 .vs-ruler-scale { position: relative; height: 30px; cursor: ew-resize; background-image: repeating-linear-gradient(90deg, var(--vs-border-strong) 0 1px, transparent 1px calc(var(--vs-tick, 52px) / 5)); background-size: 100% 7px; background-repeat: repeat-x; background-position: 0 100%; touch-action: none; }
 .vs-tick { position: absolute; top: 0; bottom: 0; padding: 5px 0 0 5px; border-left: 1px solid var(--vs-border-strong); font: 11px/1 var(--vs-mono); color: var(--vs-muted); pointer-events: none; }
-.vs-track-row { display: flex; height: 58px; border-bottom: 1px solid var(--vs-border); }
+.vs-track-row { display: flex; height: clamp(40px, 5.2cqh, 58px); border-bottom: 1px solid var(--vs-border); }
 .vs-row-audio { height: 48px; }
 .vs-track-label {
     position: sticky; left: 0; z-index: 6; flex: 0 0 var(--vs-head-w); display: flex; align-items: center; gap: 4px; min-width: 0; padding: 0 6px 0 10px;
@@ -897,10 +906,33 @@ kbd { display: inline-block; min-width: 22px; padding: 1px 6px; margin-right: 3p
 /* Read-only */
 .vs-app.is-readonly .vs-import, .vs-app.is-readonly .vs-preset-list, .vs-app.is-readonly .vs-sticker-grid { opacity: .55; }
 
+/* Keep the media itself visible when the timeline is tall. Only the library scrolls. */
+@container vs-app (width > 650px) {
+    @container vs-library (height < 570px) {
+        .vs-tabs { padding: 3px 4px 0; }
+        .vs-tabs button { padding: 5px 0; gap: 2px; }
+        .vs-media-panel { overflow-y: auto; }
+        .vs-import { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 6px 8px; gap: 4px; }
+        .vs-import button { padding: 3px 4px; min-height: 28px; min-width: 0; gap: 4px; font-size: 12px; }
+        .vs-import button span { overflow: hidden; text-overflow: ellipsis; }
+        .vs-media-tools { gap: 4px; padding: 0 8px 6px; }
+        .vs-search input { padding: 4px 6px 4px 0; }
+        .vs-filter { display: flex; flex-wrap: nowrap; gap: 2px; }
+        .vs-filter button { flex: 1 1 auto; min-width: 0; justify-content: center; padding: 3px; white-space: nowrap; overflow: hidden; font-size: 11px; }
+        .vs-filter button span, .vs-media-foot { display: none; }
+        .vs-media-bar { padding: 0 8px 5px; }
+        .vs-asset-grid { flex: 1 0 108px; }
+    }
+    @container vs-library (height < 310px) {
+        .vs-tabs button span { display: none; }
+        .vs-asset-grid { flex-basis: auto; overflow: visible; }
+    }
+}
+
 /* Medium windows */
 @container vs-app (max-width: 1180px) {
-    .vs-workspace, .vs-timeline-panel { --vs-lib-w: 248px; --vs-insp-w: 280px; --vs-head-w: 180px; }
-    .vs-edit-tools button span { display: none; }
+    .vs-workspace, .vs-timeline-panel { --vs-head-w: 180px; }
+    .vs-edit-tools button span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
     .vs-timeline-zoom input { width: 70px; }
     .vs-save-chip span { display: none; }
     .vs-save-chip { padding: 3px 7px; }
@@ -912,33 +944,42 @@ kbd { display: inline-block; min-width: 22px; padding: 1px 6px; margin-right: 3p
 /* Narrow windows: the inspector becomes a keyboard-dismissable drawer. */
 @container vs-app (max-width: 920px) {
     .vs-workspace { --vs-lib-w: 224px; grid-template-columns: var(--vs-lib-w) minmax(0, 1fr); }
-    .vs-inspector-toggle { display: inline-flex; }
-    .vs-inspector-toggle span { display: none; }
     .vs-inspector-close { display: grid; }
-    .vs-inspector-scrim { position: absolute; z-index: 47; top: 52px; right: 0; bottom: var(--vs-drawer-bottom, 36%); left: 0; border: 0; background: rgba(5, 7, 10, .5); }
+    .vs-inspector-scrim { position: absolute; z-index: 47; inset: 0; border: 0; background: rgba(5, 7, 10, .5); }
     .vs-app.vs-show-inspector .vs-inspector-scrim { display: block; }
-    .vs-inspector { position: absolute; z-index: 48; top: 52px; right: 0; bottom: var(--vs-drawer-bottom, 36%); width: min(320px, 88%); display: none; border: 1px solid var(--vs-border-strong); border-radius: 12px 0 0 12px; box-shadow: var(--vs-shadow); }
+    .vs-inspector { position: absolute; z-index: 48; grid-column: auto; inset: 0 0 0 auto; width: min(320px, 88%); display: none; border: 1px solid var(--vs-border-strong); border-radius: 12px 0 0 12px; box-shadow: var(--vs-shadow); }
     .vs-app.vs-show-inspector .vs-inspector { display: flex; }
-    .vs-format select { max-width: 130px; }
+    .vs-format select { max-width: 132px; }
+    .vs-toolbar { gap: 5px; padding-inline: 6px; }
+    .vs-tb-group { gap: 4px; }
+    .vs-tb-edit .vs-format { margin-left: 0; }
+    .vs-timeline-toolbar { gap: 4px; padding-inline: 6px; }
+    .vs-edit-tools, .vs-timeline-tools, .vs-timeline-zoom { gap: 3px; }
     .vs-jobs-button [data-jobs-label] { display: none; }
-    .vs-timeline-zoom [data-action="zoom-fit"] span, .vs-timeline-tools > button span, .vs-timeline-tools .vs-menu-anchor > button span { display: none; }
+    .vs-timeline-tools button span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+}
+@container vs-app (max-width: 790px) {
+    .vs-export-button span, .vs-format > .vs-icon { display: none; }
+    .vs-app .vs-export-button { width: 36px; padding: 0; }
+    .vs-format { padding: 0; }
 }
 
 /* Phones: library below the preview, compact toolbar. */
 @container vs-app (max-width: 650px) {
     .vs-timeline-panel { --vs-head-w: 118px; }
-    .vs-toolbar { gap: 6px; padding: 6px 8px; }
+    .vs-toolbar { gap: 4px; padding: 4px 6px; }
     .vs-tb-group { gap: 3px; }
-    .vs-save-chip span, .vs-export-button span, .vs-jobs-button [data-jobs-label], .vs-tb-actions [data-action="shortcuts"], .vs-format > .vs-icon { display: none; }
+    .vs-tb-project { flex: 1 1 0; }
+    .vs-tb-actions { flex: none; }
+    .vs-tb-actions [data-action="shortcuts"] { display: none; }
     .vs-save-chip { padding: 3px 6px; }
     .vs-project-button { max-width: 130px; padding: 4px 6px; font-size: 13px; }
     .vs-project-button > .vs-icon:first-child { display: none; }
     .vs-icon-button { width: 30px; min-height: 30px; }
-    .vs-format { padding: 0; }
     .vs-format select { max-width: 92px; padding: 5px 4px; font-size: 12px; }
-    .vs-export-button { width: 36px; padding: 0; }
-    .vs-workspace, .vs-without-project .vs-workspace { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(120px, 1fr) minmax(0, min(224px, 46%)); }
-    .vs-center { grid-row: 1; }
+    .vs-workspace, .vs-without-project .vs-workspace { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) min(184px, 24cqh); }
+    .vs-hide-library .vs-workspace { grid-template-rows: minmax(0, 1fr); }
+    .vs-center { grid-area: 1 / 1; }
     .vs-library { grid-row: 2; border-right: 0; border-top: 1px solid var(--vs-border); }
     .vs-tabs { padding: 4px 6px 0; }
     .vs-tabs button { flex-direction: row; justify-content: center; padding: 5px 2px; }
@@ -947,17 +988,13 @@ kbd { display: inline-block; min-width: 22px; padding: 1px 6px; margin-right: 3p
     .vs-media-tools, .vs-media-foot { display: none; }
     .vs-preset-list { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
     .vs-sticker-grid { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); }
-    .vs-preview-stage { padding: 8px; }
-    .vs-transport { min-height: 46px; padding: 4px 8px; gap: 6px; }
-    .vs-app .vs-transport button { width: 32px; height: 32px; }
-    .vs-app .vs-transport .vs-play { width: 38px; height: 38px; margin: 0 2px; }
-    .vs-time-current { font-size: 13px; }
-    .vs-timecode { display: none; }
-    .vs-timeline-toolbar { flex-wrap: wrap; padding: 4px 6px; gap: 4px; }
+    .vs-timeline-toolbar { flex-wrap: wrap; padding: 4px 5px; gap: 4px; }
+    .vs-edit-tools, .vs-timeline-tools, .vs-timeline-zoom { gap: 2px; }
+    .vs-edit-tools, .vs-timeline-tools { flex-shrink: 0; }
     .vs-timeline-zoom input { display: none; }
-    .vs-edit-tools button, .vs-timeline-tools button { padding: 4px 7px; }
+    .vs-edit-tools button, .vs-timeline-tools button, .vs-timeline-zoom [data-action="zoom-fit"] { min-width: 28px; width: 28px; padding: 4px; }
+    .vs-edit-tools .vs-tool-group button { padding: 3px 4px; }
     .vs-track-actions button { width: 22px; }
-    .vs-toast { bottom: calc(var(--vs-drawer-bottom, 36%) + 56px); }
     .vs-popover { position: fixed; left: 8px; right: 8px; top: 52px; width: auto; }
 }
 /* Phones: the media strip. The import buttons, the view switch and the folder actions share one row (labels end in an
@@ -978,6 +1015,8 @@ kbd { display: inline-block; min-width: 22px; padding: 1px 6px; margin-right: 3p
     .vs-media-bar-actions .vs-segmented .vs-icon { display: block; }
     .vs-media-bar-actions .vs-segmented span { display: none; }
     .vs-asset-grid { grid-area: 3 / 1 / 4 / -1; align-self: stretch; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; padding: 2px 8px 8px; }
+    .vs-asset-grid .vs-asset { gap: 1px; padding-block: 2px; line-height: 1.2; }
+    .vs-asset-grid .vs-asset > .vs-asset-thumb { width: 100%; max-height: 60px; }
     .vs-asset-grid[data-view="list"] { padding: 0 8px 8px; }
     .vs-asset-grid[data-view="list"] > * { min-width: 0; }
     .vs-asset-grid:not([data-sort="frame_rate"]) [data-column="frame_rate"],
@@ -1003,11 +1042,26 @@ kbd { display: inline-block; min-width: 22px; padding: 1px 6px; margin-right: 3p
         .vs-breadcrumb:has(> :only-child) { display: none; }
     }
 }
+@container vs-app (width <= 650px) and (height < 770px) {
+    .vs-tabs { padding-top: 0; }
+    .vs-tabs button { padding-block: 4px; }
+    .vs-import { padding-block: 4px; }
+    .vs-asset-grid:not([data-view="list"]) { grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: 4px; }
+    .vs-asset-grid .vs-asset-meta { display: none; }
+}
 @container vs-app (max-width: 420px) {
     .vs-tb-edit [data-action="redo"] { display: none; }
     .vs-project-button { max-width: 104px; }
     .vs-track-name { display: none; }
     .vs-track-label { gap: 3px; padding: 0 3px 0 6px; }
+}
+@container vs-app (max-width: 365px) {
+    .vs-format select { max-width: 72px; }
+    .vs-save-chip { padding-inline: 3px; }
+    .vs-panel-switches .vs-icon-button { width: 26px; }
+    .vs-edit-tools button, .vs-timeline-tools button, .vs-timeline-zoom [data-action="zoom-fit"] { min-width: 25px; width: 25px; }
+    .vs-toolbar { gap: 2px; padding-inline: 3px; }
+    .vs-project-button { gap: 2px; padding-inline: 2px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1019,19 +1073,21 @@ kbd { display: inline-block; min-width: 22px; padding: 1px 6px; margin-right: 3p
 .vs-settings-row .vs-field { min-width: 0; }
 .vs-quality { display: flex; align-items: center; }
 .vs-app .vs-quality select { flex: none; height: 30px; max-width: 112px; padding: 0 8px; border: 1px solid var(--vs-field-border); border-radius: var(--vs-field-radius); background: var(--vs-field); box-shadow: var(--vs-field-shadow); color: var(--vs-text); font-size: 12px; }
-/* The transport row holds time, the playback buttons and the marks cluster (in, out, loop, marker), the preview
-   quality and full screen. What no longer fits in the preview column drops out by priority: the in and out buttons
-   (keys I and O), the total time, the preview quality, then the buttons shrink to the phone size and the skip buttons
-   (Home and End) go last. The queries measure the column itself, so they hold whatever the library and inspector
-   take (above 1180 px the column is the app width minus 592 px). */
-.vs-center { container: vs-center / inline-size; }
-@container vs-center (max-width: 714px) {
-    .vs-app .vs-transport .vs-mark-buttons [data-action="mark-in"], .vs-app .vs-transport .vs-mark-buttons [data-action="mark-out"] { display: none; }
+/* Size controls against the actual monitor, including when either side panel is closed. */
+.vs-center { container: vs-center / size; }
+@container vs-center (width < 650px) {
+    .vs-transport { grid-template-columns: minmax(0, 1fr) auto auto; padding-inline: 5px; gap: 4px; }
+    .vs-app .vs-transport button { width: 29px; height: 30px; }
+    .vs-app .vs-transport .vs-play { margin: 0 1px; }
+    .vs-time-current { font-size: 13px; }
 }
-@container vs-center (max-width: 638px) { .vs-timecode { display: none; } }
-@container vs-center (max-width: 570px) { .vs-quality { display: none; } }
-@container vs-center (max-width: 487px) { .vs-transport { min-height: 46px; padding: 4px 8px; gap: 6px; } .vs-app .vs-transport button { width: 32px; height: 32px; } .vs-app .vs-transport .vs-play { width: 38px; height: 38px; margin: 0 2px; } .vs-time-current { font-size: 13px; } }
-@container vs-center (max-width: 407px) { .vs-app .vs-transport [data-action="seek-start"], .vs-app .vs-transport [data-action="seek-end"] { display: none; } }
+@container vs-center (width < 570px) { .vs-timecode { display: none; } }
+@container vs-center (width < 470px) {
+    .vs-app .vs-transport [data-action="seek-start"], .vs-app .vs-transport [data-action="seek-end"] { display: none; }
+}
+@container vs-center (width < 410px) {
+    .vs-app .vs-transport [data-action="mark-in"], .vs-app .vs-transport [data-action="mark-out"] { display: none; }
+}
 
 /* Phase 1c: navigation, markers and tracks */
 .vs-transport .vs-mark-buttons { display: inline-flex; align-items: center; gap: 2px; margin-right: 6px; }
@@ -1089,12 +1145,22 @@ kbd { display: inline-block; min-width: 22px; padding: 1px 6px; margin-right: 3p
 .vs-inout-actions button > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .vs-marker-dot { width: 10px; height: 10px; border-radius: 50%; flex: 0 0 auto; background: var(--vs-marker-color, var(--vs-accent)); }
 /* Source monitor (phase 1d) */
-.vs-monitor-bar { display: flex; justify-content: center; padding: 6px 12px 0; background: var(--vs-bar); box-shadow: var(--vs-bar-edge); }
-.vs-monitor-bar .vs-segmented { margin-top: 0; }
-.vs-stage-switch button { min-width: 84px; }
+.vs-monitor-bar { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 38px; padding: 3px 8px; border-bottom: 1px solid var(--vs-border); background: var(--vs-bar); box-shadow: var(--vs-bar-edge); }
+.vs-monitor-bar .vs-segmented { margin: 0; min-width: 0; padding: 2px; }
+.vs-stage-switch button { flex: 1 1 auto; min-width: 0; min-height: 24px; padding: 2px 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vs-monitor-tools { display: flex; align-items: center; gap: 3px; }
+.vs-monitor-tools .vs-icon-button { width: 30px; min-height: 30px; background: transparent; border-color: transparent; box-shadow: none; }
+.vs-monitor-tools .vs-icon-button:hover:not(:disabled) { background: var(--vs-control-hover); }
+.vs-monitor-tools [aria-pressed="true"] { background: var(--vs-sel); border-color: var(--vs-accent-border); }
+@container vs-center (width < 475px) {
+    .vs-monitor-bar { padding-inline: 4px; gap: 3px; }
+    .vs-stage-switch button { padding-inline: 6px; }
+    .vs-monitor-tools { gap: 1px; }
+    .vs-app .vs-quality select { max-width: 100px; padding: 0 3px; }
+}
 .vs-center > [hidden] { display: none !important; }
 .vs-source { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; background: color-mix(in srgb, var(--vs-stage) 70%, var(--vs-bg)); }
-.vs-source-stage { position: relative; flex: 1 1 auto; min-height: 90px; display: flex; align-items: center; justify-content: center; padding: 16px; overflow: hidden; container: vs-source / size; background: radial-gradient(ellipse at 50% 45%, #1b2029 0, var(--vs-stage) 72%); }
+.vs-source-stage { position: relative; flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 8px; overflow: hidden; container: vs-source / size; background: radial-gradient(ellipse at 50% 45%, #1b2029 0, var(--vs-stage) 72%); }
 .vs-source-empty { max-width: 340px; margin: 0; font-size: 12.5px; line-height: 1.5; color: #9aa4b2; text-align: center; }
 .vs-source-body { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 100%; min-height: 0; }
 .vs-source-mat { position: relative; flex: 0 0 auto; aspect-ratio: 16 / 9; width: min(100cqw, calc(100cqh * var(--vs-ar, 1.7778))); max-width: 100%; max-height: 100%; background: #000; box-shadow: 0 14px 44px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 255, 255, .06); }
@@ -1104,7 +1170,8 @@ kbd { display: inline-block; min-width: 22px; padding: 1px 6px; margin-right: 3p
 .vs-source-wave path { fill: var(--vs-accent); opacity: .85; }
 .vs-source-meta { display: flex; justify-content: space-between; gap: 12px; padding: 4px 14px 0; background: var(--vs-bar); font-size: 12px; color: var(--vs-muted); }
 .vs-source-time { font-family: var(--vs-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.vs-source-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 14px; background: var(--vs-bar); border-top: 1px solid var(--vs-border); box-shadow: var(--vs-bar-edge); }
+.vs-source-meta [data-source-name] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vs-source-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 5px 8px; max-height: 42%; overflow-y: auto; background: var(--vs-bar); border-top: 1px solid var(--vs-border); box-shadow: var(--vs-bar-edge); }
 .vs-source-bar button { min-width: 30px; min-height: 30px; padding: 3px 9px; border: 1px solid var(--vs-btn-border); border-radius: var(--vs-btn-radius); background: var(--vs-btn); box-shadow: var(--vs-btn-shadow); color: var(--vs-btn-text); font: inherit; font-size: 12px; cursor: pointer; }
 .vs-source-bar button:hover:not(:disabled) { background: var(--vs-btn-hover); }
 .vs-source-bar button:disabled { opacity: .45; cursor: default; }
@@ -1115,6 +1182,24 @@ kbd { display: inline-block; min-width: 22px; padding: 1px 6px; margin-right: 3p
 .vs-source-bar [data-source-drag]:disabled { cursor: default; }
 .vs-source-scrub { flex: 1 1 160px; min-width: 120px; accent-color: var(--vs-accent); }
 .vs-source-insert { margin-left: auto; }
+.vs-source-marks, .vs-source-edits { display: contents; }
+.vs-source-marks :is(b, .vs-icon) { display: none; }
+@container vs-center (height < 360px) or (width < 560px) {
+    .vs-source-bar { padding: 3px 6px; gap: 3px; }
+    .vs-source-bar button { min-height: 28px; padding: 2px 6px; }
+    .vs-source-bar .vs-play { width: 32px; height: 32px; }
+}
+@container vs-center (width < 560px) {
+    /* One row each for playback, marks and edits. Keep the full names for assistive technology. */
+    .vs-source-scrub { flex-basis: 92px; }
+    .vs-source-marks, .vs-source-edits { display: flex; flex: 0 0 100%; gap: 3px; min-width: 0; }
+    .vs-source-marks button, .vs-source-edits button { flex: 1 1 auto; padding-inline: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .vs-source-marks :is(b, .vs-icon) { display: inline-block; }
+    .vs-source-marks button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .vs-source-marks [data-source-action="clear-marks"] { flex: none; }
+    .vs-source-edits [data-source-drag] { justify-content: center; gap: 3px; }
+    .vs-source-edits span { overflow: hidden; text-overflow: ellipsis; }
+}
 
 /* Keyframe strip (2b): rows after the selected clip's track row. A .vs-kf-row is not a track row (no data-track-row,
    no .vs-track-lane), so the timeline's drags, rubber band, drops and blade pass it by. The diamond's shape shows the
@@ -1260,7 +1345,7 @@ kbd { display: inline-block; min-width: 22px; padding: 1px 6px; margin-right: 3p
 .vs-plan-mode .vs-inspector, .vs-plan-mode .vs-inspector-scrim, .vs-plan-mode .vs-inspector-toggle, .vs-plan-mode .vs-tb-edit { display: none !important; }
 .vs-plan-mode .vs-workspace { grid-template-columns: var(--vs-lib-w) minmax(0, 1fr); }
 .vs-plan-mode .vs-center { background: var(--vs-canvas); }
-.vs-plan-mode .vs-toast { bottom: 64px; }
+.vs-plan-mode .vs-toast { top: auto; bottom: 64px; }
 .vs-plan { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 .vs-plan-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 16px; }
 .vs-plan-inner { display: grid; gap: 12px; width: 100%; max-width: 860px; min-width: 0; margin: 0 auto; }

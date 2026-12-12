@@ -184,11 +184,12 @@
         if (!found || found.track.locked || s.readonly) return false;
         return mutate(s, label, project => fn(T().clipFor(project, found.clip.id).clip, project));
     }
-    // The narrow-window drawer ends above the timeline, whatever height the user gave it.
+    // Keep notices below the monitor switch and clear of transport controls and the phone library.
     function syncDrawer(s) {
-        const panel = s.q('.vs-timeline-panel'), handle = s.q('[data-resize]');
-        if (!panel || !s.app) return;
-        s.app.style.setProperty('--vs-drawer-bottom', Math.round(panel.getBoundingClientRect().height + (handle ? handle.getBoundingClientRect().height / 2 : 0)) + 'px');
+        const workspace = s.q('.vs-workspace');
+        if (!workspace || !s.app) return;
+        const top = workspace.offsetTop + s.q('.vs-monitor-bar').offsetHeight;
+        s.app.style.setProperty('--vs-notice-top', top + 'px');
     }
     // Dialogs and the narrow drawer are modal: everything behind them is inert, so Tab, Space and clicks
     // cannot reach the editor underneath.
@@ -199,11 +200,19 @@
         s.app.querySelectorAll(':scope > .vs-toolbar, :scope > .vs-disabled, :scope > .vs-resize, :scope > .vs-timeline-panel, :scope > .vs-workspace > .vs-library, :scope > .vs-workspace > .vs-center').forEach(el => { el.inert = modal || drawer; });
         s.app.querySelectorAll(':scope > .vs-workspace > .vs-inspector, :scope > .vs-workspace > .vs-inspector-scrim').forEach(el => { el.inert = modal; });
     }
+    function setLibraryOpen(s, open) {
+        // On phones the scopes and the media strip share the same space.
+        if (open && s.app.clientWidth <= 650 && s.q('.vs-scopes-dock')?.offsetHeight) P.setScopesOpen(s, false);
+        s.libraryOpen = open;
+        s.app.classList.toggle('vs-hide-library', !open);
+        s.q('.vs-library-toggle').setAttribute('aria-expanded', String(open));
+    }
     function setInspectorOpen(s, open, moveFocus) {
         const app = s.app, inspector = s.q('.vs-inspector');
-        syncDrawer(s);
         const narrow = app.getBoundingClientRect().width <= 920;
+        if (!narrow) app.classList.toggle('vs-hide-inspector', !open);
         app.classList.toggle('vs-show-inspector', !!open && narrow);
+        s.q('.vs-inspector-toggle').setAttribute('aria-expanded', String(open));
         if (narrow && open) {
             inspector.setAttribute('role', 'dialog'); inspector.setAttribute('aria-modal', 'true');
             if (moveFocus) inspector.querySelector('button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled)')?.focus();
@@ -266,34 +275,91 @@
         saveProject(s).then(() => loadProjects(s)).catch(() => {});
     }
     function wireResize(s) {
-        const handle = s.q('[data-resize]');
-        const current = () => s.q('.vs-timeline-panel').getBoundingClientRect().height;
+        const handle = s.q('[data-resize]'), panel = s.q('.vs-timeline-panel'), workspace = s.q('.vs-workspace');
+        const center = s.q('.vs-center'), library = s.q('.vs-library'), stage = s.q('.vs-preview-stage');
+        const saved = Number(P.readPref(PREF_TIMELINE));
+        let preferred = Number.isFinite(saved) && saved >= 120 ? saved : null;
+        let minimum, maximum, transportHeight = 0;
         const setHeight = height => {
-            const max = Math.max(160, s.app.getBoundingClientRect().height - 240);
-            const value = Math.round(clamp(height, 140, max));
+            const value = Math.round(clamp(height, minimum, maximum));
             s.app.style.setProperty('--vs-timeline-h', value + 'px');
-            updateTransform(s);
-            syncDrawer(s);
+            handle.setAttribute('aria-valuenow', String(value));
             return value;
         };
+        // Only give surplus height to the timeline when the whole picture already fits.
+        // Measure the actual controls: plan, scopes and the phone strip can all change the available room.
+        const fit = () => {
+            if (s.disposed || !s.app.clientWidth) return;
+            const phone = s.app.clientWidth <= 650;
+            if (s.app.clientWidth > 920 && s.app.classList.contains('vs-show-inspector')) setInspectorOpen(s, true, false);
+            const compact = phone && s.app.clientHeight < 720 && !s.planMode;
+            const showLibrary = s.libraryOpen ?? !compact;
+            s.app.classList.toggle('vs-hide-library', !!s.project && !showLibrary);
+            s.q('.vs-library-toggle').setAttribute('aria-expanded', String(!!library.offsetWidth));
+            s.q('.vs-inspector-toggle').setAttribute('aria-expanded', String(!!s.q('.vs-inspector').offsetWidth));
+            if (panel.offsetHeight) {
+                const available = workspace.offsetHeight + panel.offsetHeight;
+                const strip = phone ? library.offsetHeight : 0;
+                // Keep the split stable when switching monitors, including during a mouse scrub.
+                // The source controls wrap within their own space, the timeline transport is hidden.
+                const transport = s.q('.vs-transport');
+                if (!transport.hidden) transportHeight = transport.offsetHeight;
+                const scopes = s.q('.vs-scopes-dock')?.offsetHeight || 0;
+                const overhead = strip + s.q('.vs-monitor-bar').offsetHeight + transportHeight + scopes + 16;
+                const aspect = s.project ? s.project.width / s.project.height : 16 / 9;
+                const picture = Math.max(0, center.clientWidth - 16) / aspect;
+                // In short windows keep the first three tracks in reach (overlay, Video 2, Video 1).
+                const tracks = phone ? 0 : Math.min(218, available * .43);
+                const auto = clamp(available - overhead - picture, Math.max(tracks, available * .38), available * .46);
+                minimum = Math.min(phone ? 180 : 156, Math.floor(available * .45));
+                const minPicture = Math.min(150, available * .26);
+                maximum = Math.max(minimum, Math.floor(available - overhead - minPicture));
+                handle.setAttribute('aria-valuemin', String(minimum));
+                handle.setAttribute('aria-valuemax', String(maximum));
+                setHeight(preferred ?? auto);
+            }
+            updateTransform(s);
+            syncDrawer(s);
+        };
+        // Defer layout writes to keep a resize of the observed preview out of its own observer delivery.
+        if (typeof ResizeObserver === 'function') {
+            let frame = 0;
+            s.resizeObserver = new ResizeObserver(() => {
+                if (!frame) frame = requestAnimationFrame(() => { frame = 0; fit(); });
+            });
+            for (const element of [s.app, center, stage, s.q('.vs-preview-mat'), s.q('.vs-toolbar')]) s.resizeObserver.observe(element);
+            s.abort.signal.addEventListener('abort', () => cancelAnimationFrame(frame), { once: true });
+        }
+        fit();
+        const reset = () => { preferred = null; writePref(PREF_TIMELINE, ''); fit(); };
         let start = null;
         handle.addEventListener('pointerdown', event => {
-            if (event.button !== 0) return;
-            start = { y: event.clientY, height: current() };
+            if (event.button !== 0 || start) return;
+            start = { y: event.clientY, height: panel.offsetHeight, pointer: event.pointerId };
             try { handle.setPointerCapture(event.pointerId); } catch (_) { /* synthetic pointer */ }
             handle.classList.add('is-active');
             event.preventDefault();
         }, { signal: s.abort.signal });
-        handle.addEventListener('pointermove', event => { if (start) setHeight(start.height - (event.clientY - start.y)); }, { signal: s.abort.signal });
-        const end = () => { if (!start) return; start = null; handle.classList.remove('is-active'); writePref(PREF_TIMELINE, Math.round(current())); };
+        handle.addEventListener('pointermove', event => {
+            if (start && start.pointer === event.pointerId) preferred = setHeight(start.height - (event.clientY - start.y));
+        }, { signal: s.abort.signal });
+        const end = event => {
+            if (!start || (event.pointerId != null && start.pointer !== event.pointerId)) return;
+            start = null;
+            handle.classList.remove('is-active');
+            if (preferred != null) writePref(PREF_TIMELINE, preferred);
+        };
         handle.addEventListener('pointerup', end, { signal: s.abort.signal });
         handle.addEventListener('pointercancel', end, { signal: s.abort.signal });
         handle.addEventListener('lostpointercapture', end, { signal: s.abort.signal });
         window.addEventListener('blur', end, { signal: s.abort.signal });
+        handle.addEventListener('dblclick', reset, { signal: s.abort.signal });
         handle.addEventListener('keydown', event => {
+            if (event.key === 'Enter') { event.preventDefault(); reset(); return; }
             if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
             event.preventDefault();
-            writePref(PREF_TIMELINE, setHeight(current() + (event.key === 'ArrowUp' ? 24 : -24)));
+            preferred = setHeight(panel.offsetHeight + (event.key === 'ArrowUp' ? 24 : -24));
+            writePref(PREF_TIMELINE, preferred);
         }, { signal: s.abort.signal });
     }
     // Direct manipulation: the selected visual clip gets a box over the preview canvas.
@@ -622,5 +688,5 @@
         el.addEventListener('click', event => event.stopPropagation(), { signal });
     }
 
-    Object.assign(P, { syncInert, focusKey, restoreFocus, applyTransition, percentText, updateOutput, liveField, commitField, liveText, commitText, mutateSelected, syncDrawer, setInspectorOpen, POPOVERS, togglePopover, closePopovers, closePopoversOutside, renderProjectPopover, renameProject, wireResize, transformTarget, updateTransform, wireTransform, syncPreviewNotice, setCropMode, updateCropBox, wireCropBox, handleCropKeys, cropGeometry, cropDrag, cropDragDelta });
+    Object.assign(P, { syncInert, focusKey, restoreFocus, applyTransition, percentText, updateOutput, liveField, commitField, liveText, commitText, mutateSelected, syncDrawer, setLibraryOpen, setInspectorOpen, POPOVERS, togglePopover, closePopovers, closePopoversOutside, renderProjectPopover, renameProject, wireResize, transformTarget, updateTransform, wireTransform, syncPreviewNotice, setCropMode, updateCropBox, wireCropBox, handleCropKeys, cropGeometry, cropDrag, cropDragDelta });
 })();

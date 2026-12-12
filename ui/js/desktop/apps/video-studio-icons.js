@@ -3,6 +3,8 @@
 
     // Stroke icons drawn on a 24 px grid; they inherit currentColor so both Desktop themes tint them.
     const PATHS = {
+        panelLeft: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 4v16"/><path d="M4 5h5v14H4z" fill="currentColor" fill-opacity=".42" stroke="none"/>',
+        panelRight: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M14 4v16"/><path d="M15 5h5v14h-5z" fill="currentColor" fill-opacity=".42" stroke="none"/>',
         play: '<path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke="none"/>',
         pause: '<rect x="6.5" y="4.5" width="4" height="15" rx="1" fill="currentColor" stroke="none"/><rect x="13.5" y="4.5" width="4" height="15" rx="1" fill="currentColor" stroke="none"/>',
         skipStart: '<path d="M6 5v14"/><path d="M18 5 9 12l9 7z"/>',

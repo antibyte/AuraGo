@@ -162,7 +162,58 @@ func TestDesktopVideoStudioBrowser(t *testing.T) {
 	if err := os.MkdirAll(screenshotDir, 0755); err != nil {
 		t.Fatal(err)
 	}
+	// Check the actual picture, time readout and track lanes, not just the outer editor.
+	waitForJSBool(t, page, `()=>document.querySelector('.vs-preview-mat').offsetWidth>=720 && document.querySelector('.vs-timeline-panel').offsetHeight>=325`)
 	page.MustScreenshot(filepath.Join(screenshotDir, "standard-1280x900.png"))
+	if got := page.MustEval(`async ()=>{
+		const q=sel=>document.querySelector(sel),tick=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+		const left=q('.vs-library-toggle'),right=q('.vs-inspector-toggle'),center=q('.vs-center'),panel=q('.vs-timeline-panel');
+		const library=q('.vs-library'),inspector=q('.vs-inspector'),handle=q('[data-resize]'),width=center.offsetWidth;
+		const expect=(button,el,on)=>button.getAttribute('aria-expanded')===String(on)&&!!el.offsetWidth===on;
+		const key=key=>handle.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true,cancelable:true}));
+		const project=JSON.stringify(window.VideoStudioApp.instances.get('fixture').project);
+		q('[data-tab="text"]').click();left.click();await tick();
+		if(!expect(left,library,false)||!expect(right,inspector,true)||center.offsetWidth<=width)return 'library toggle';
+		right.click();await tick();
+		if(!expect(right,inspector,false)||center.offsetWidth!==panel.offsetWidth||panel.inert)return 'focus view';
+		left.click();right.click();await tick();
+		if(!expect(left,library,true)||!expect(right,inspector,true)||q('[data-panel="text"]').hidden)return 'panel restoration';
+		const auto=panel.offsetHeight;
+		handle.focus();key('ArrowUp');await tick();
+		if(panel.offsetHeight!==auto+24||Number(handle.getAttribute('aria-valuenow'))!==panel.offsetHeight)return 'keyboard resize';
+		key('Enter');await tick();
+		if(panel.offsetHeight!==auto||localStorage.getItem('aurago.videoStudio.timelineHeight'))return 'auto reset';
+		if(JSON.stringify(window.VideoStudioApp.instances.get('fixture').project)!==project||window.fixtureSaves.length)return 'layout changed project';
+		return 'ok';
+	}`).Str(); got != "ok" {
+		t.Fatalf("Video Studio workspace: %s", got)
+	}
+	for _, size := range [][2]int{{1100, 900}, {1024, 640}, {800, 560}, {390, 844}, {390, 640}} {
+		page.MustSetViewport(size[0], size[1], 1, false)
+		got := page.MustEval(`async ()=>{
+			const q=sel=>document.querySelector(sel);
+			for(let i=0;i<4;i++)await new Promise(requestAnimationFrame);
+			q('[data-tab="media"]').click();
+			const problems=[];
+			for(const name of ['app','toolbar','center','monitor-bar','time','transport','timeline-toolbar']){
+				const el=q('.vs-'+name);
+				if(el.scrollWidth>el.clientWidth+1||el.scrollHeight>el.clientHeight+1)problems.push(name);
+			}
+			const picture=q('.vs-preview-mat'),panel=q('.vs-timeline-panel');
+			if(picture.offsetHeight<145||Math.abs(picture.offsetWidth-picture.offsetHeight*16/9)>2)problems.push('picture');
+			if(panel.offsetWidth!==q('.vs-app').offsetWidth||q('.vs-timeline-scroll').clientHeight<90)problems.push('tracks');
+			if(q('.vs-library').offsetHeight&&q('[data-assets]').clientHeight<80)problems.push('media');
+			for(const action of ['goto-time','play','range-render','scopes','fullscreen','toggle-library','toggle-inspector']){
+				const button=q('[data-action="'+action+'"]'),r=button.getBoundingClientRect();
+				if(!r.width||!button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))problems.push(action);
+			}
+			return problems.join(', ');
+		}`).Str()
+		if got != "" {
+			t.Fatalf("Video Studio layout at %dx%d: %s", size[0], size[1], got)
+		}
+	}
+	page.MustSetViewport(1280, 900, 1, false)
 	page.MustNavigate(server.URL + "/fixture?theme=fruity&lang=de")
 	page.MustWaitLoad()
 	waitForJSBool(t, page, `()=>document.querySelector('.vs-clip') && document.querySelector('[data-action="export"]')?.textContent.includes('Exportieren')`)
@@ -508,7 +559,8 @@ func TestDesktopVideoStudioBrowser(t *testing.T) {
 		const space=new KeyboardEvent('keydown',{key:' ',code:'Space',bubbles:true,cancelable:true});button.dispatchEvent(space);
 		const app=document.querySelector('.vs-app'),ctrlS=new KeyboardEvent('keydown',{key:'s',code:'KeyS',ctrlKey:true,bubbles:true,cancelable:true});app.dispatchEvent(ctrlS);
 		const handled=new KeyboardEvent('keydown',{key:' ',code:'Space',bubbles:true,cancelable:true});handled.preventDefault();app.dispatchEvent(handled);
-		if(space.defaultPrevented||s.preview.isPlaying()!==playing||ctrlS.defaultPrevented||s.project.tracks.reduce((n,track)=>n+track.clips.length,0)!==clipCount||s.preview.isPlaying()!==playing)throw new Error('native button Space, Ctrl+S, or a prehandled key triggered an editor shortcut');
+		if(!ctrlS.defaultPrevented)throw new Error('Ctrl+S did not intercept the browser save command');
+		if(space.defaultPrevented||s.project.tracks.reduce((n,track)=>n+track.clips.length,0)!==clipCount||s.preview.isPlaying()!==playing)throw new Error('native button Space, Ctrl+S, or a prehandled key triggered an edit or playback');
 	}`)
 
 	page.MustEval(`()=>{const s=window.VideoStudioApp.instances.get('fixture');window.fixtureUndoCount=s.history.length;document.querySelector('[data-action="undo"]').focus();}`)

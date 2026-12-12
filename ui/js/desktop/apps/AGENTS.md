@@ -4320,17 +4320,18 @@ buttons and menu popovers remain excluded from those gestures.
   does not). Localize stable job error codes; a terminal
   `external_status_unknown` warning takes precedence over retry-safe failure text,
   but a running job must not show that warning.
-- Keep the media bin, preview and inspector responsive; below 920 px the
-  Inspector control opens a keyboard-dismissable drawer without hiding the
-  timeline. Width queries name their container: `vs-app` for the app breakpoints (1180, 920, 650, 420 px) and
-  `vs-center` for the transport drop-outs, which measure the preview column (above 1180 px it is the app width
-  minus 592 px). A query never styles its own container, so the breakpoints set `--vs-lib-w`, `--vs-insp-w` and
-  `--vs-head-w` on `.vs-workspace` and `.vs-timeline-panel`, never on `.vs-app`. The library is the `vs-library`
-  container: a rail of 260 px or less (medium and narrow windows) stacks the import buttons, shows the filters two by
-  two, keeps the media bar on one line with icon view buttons (`aria-label` carries the name), uses two grid columns
+- Prioritize the preview and full-width timeline. `wireResize` in `video-studio-stage.js` fits the timeline to
+  the window, picture aspect ratio and visible tools. Clamp a saved height to the available space without
+  overwriting it on window resize. Drag or use Up/Down to adjust, double-click or press Enter to restore automatic
+  sizing. Measure the monitor controls against `vs-center`, with image tools above the picture and transport below.
+- Library and inspector toggles are per-window view state, including in read-only mode. Closing a panel must
+  preserve its contents. At 920 px or less the inspector opens as a keyboard-dismissable drawer above the timeline.
+  At 650 px or less the library sits under the monitor, starts closed below 720 px height in edit mode and
+  shares the strip with scopes. Height queries on `vs-library` compact media tools and keep the bin scrollable.
+  A rail of 260 px or less keeps the media bar on one line with icon view buttons, uses two grid columns
   and a two-line list that never scrolls sideways (name; duration and the sorted column, from `[data-assets]
   [data-sort]` and the header cells' `data-column`). The wide rail keeps the full list, which scrolls sideways. On
-  phones (app 650 px or less) the library is a strip below the preview, 46 % of the workspace and at most 224 px. The
+  phones the library strip is at most 184 px high. The
   import buttons, view switch and folder actions share one row (`.vs-media-bar` is `display: contents` in the media
   panel's grid; labels end in an ellipsis instead of overflowing); search, filters and the count stay hidden. Grid,
   list and the Text and Stickers panels scroll vertically only. The list shows name, duration and the sorted column

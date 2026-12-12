@@ -300,9 +300,9 @@
         if (name === 'export-frame') return !!P.exportFrame && P.exportFrame(s, s.selectedClipId);
         return false;
     }
-    // Speed… in the clip menu: opens the inspector on narrow windows and focuses the speed field.
+    // Speed… also reveals a collapsed inspector before focusing its field.
     function focusSpeed(s) {
-        if (!s.app.classList.contains('vs-show-inspector') && s.app.getBoundingClientRect().width <= 920) s.q('[data-action="toggle-inspector"]')?.click();
+        if (!s.q('.vs-inspector').offsetWidth) P.setInspectorOpen(s, true, false);
         window.setTimeout(() => s.q('[data-inspector] [data-field="speed"]')?.focus({ preventScroll: true }), 0);
     }
 
