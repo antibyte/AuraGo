@@ -250,6 +250,15 @@
             const lit = Math.round(rpm * TICKS);
             const limiter = rpm > 0.9;
             const flick = limiter && !reduced && Math.floor(time * 16) % 2 === 0;
+            c.beginPath(); c.arc(g.ACx, g.ACy, R * .76, 0, kit.TAU);
+            c.fillStyle = 'rgba(7,15,28,.84)'; c.fill();
+            c.lineWidth = 2; c.strokeStyle = '#b2ecff42'; c.stroke();
+            c.beginPath(); c.arc(g.ACx, g.ACy, R + 7, A0, A1);
+            c.strokeStyle = '#b2ecff59'; c.stroke();
+            if (rpm > .01) {
+                c.beginPath(); c.arc(g.ACx, g.ACy, R + 7, A0, A0 + (A1 - A0) * rpm);
+                c.lineWidth = 3; c.strokeStyle = TCOL[Math.max(0, lit - 1)]; c.stroke();
+            }
             if (limiter) {
                 c.beginPath(); c.arc(g.ACx, g.ACy, R - 8, A0 + (A1 - A0) * 0.86, A1);
                 c.lineWidth = R * 0.22; c.lineCap = 'butt'; c.strokeStyle = 'rgba(255,70,70,' + (flick ? 0.32 : 0.12) + ')'; c.stroke();
@@ -268,13 +277,13 @@
                 c.fillStyle = gr; c.beginPath(); c.arc(g.ACx, g.ACy + R * 0.1, R * 0.72, 0, kit.TAU); c.fill();
             }
             const speed = Math.max(0, Math.round(AD.vehicleSpeedKmh(v)));
-            kit.text(c, String(speed), g.ACx, g.ACy + R * 0.36, R * 0.86, boosting ? '#ffd66b' : '#ffffff', { align: 'center', weight: 900 });
-            kit.text(c, 'km/h', g.ACx, g.ACy + R * 0.36 + R * 0.28, R * 0.19, '#a9d6ff', { align: 'center', weight: 700, spacing: 3, sw: 3 });
+            kit.text(c, String(speed), g.ACx, g.ACy + R * .28, R * (speed >= 100 ? .61 : .71), boosting ? '#ffd66b' : '#ffffff', { align: 'center', weight: 900 });
+            kit.text(c, 'km/h', g.ACx, g.ACy + R * .55, R * .16, '#a9d6ff', { align: 'center', weight: 700, spacing: 2, sw: 2 });
             const gear = v.gear === 0 ? 'R' : String(v.gear);
-            kit.para(c, g.ACx - R * 0.17, g.ACy - R * 0.56, R * 0.34, R * 0.34, 5);
+            kit.para(c, g.ACx - R * .18, g.ACy - R * .65, R * .36, R * .31, 5);
             c.fillStyle = flick ? 'rgba(255,77,77,0.42)' : 'rgba(255,194,51,0.18)'; c.fill();
             c.lineWidth = 1.8; c.strokeStyle = flick ? '#ff6b6b' : '#ffc233'; c.stroke();
-            kit.text(c, gear, g.ACx + 3, g.ACy - R * 0.29, R * 0.3, flick ? '#ffffff' : '#ffc233', { align: 'center', weight: 900, sw: 0 });
+            kit.text(c, gear, g.ACx + 2, g.ACy - R * .40, R * .26, flick ? '#ffffff' : '#ffc233', { align: 'center', weight: 900, sw: 0 });
             /* Bars: nitro, drift turbo with blue/orange/pink segments, damage pips. */
             const small = compact ? 9 : 11;
             kit.text(c, up(labels.nitro) + '  ' + Math.round(v.nitro * 100), g.BX + g.BS, g.nitroY - 5, small, '#bfeaff', { spacing: 2, weight: 800, sw: 2.5 });
@@ -551,15 +560,15 @@
         function drawCountdown(race) {
             const green = race.state !== 'countdown';
             if (green && goT <= 0) return;
-            const cx = W / 2, cy = compact ? 78 : 96;
+            const cx = W / 2, cy = compact ? 40 : 56;
             const lit = green ? 5 : clamp(Math.floor((3.2 - race.countdown) / 0.64) + 1, 0, 5);
-            const sp = compact ? 46 : 70, rr = compact ? 15 : 24;
+            const sp = compact ? 34 : 50, rr = compact ? 11 : 17;
             const edge = 2 * sp + rr + 14;
             c.save();
             if (green) c.globalAlpha = clamp(goT, 0, 1);
             kit.para(c, cx - edge, cy - rr - 9, 2 * edge, 2 * rr + 18, 5);
-            c.fillStyle = '#16202c'; c.fill();
-            c.lineWidth = 2; c.strokeStyle = '#82909a'; c.stroke();
+            c.fillStyle = '#0a1422ee'; c.fill();
+            c.lineWidth = 2; c.strokeStyle = '#a0b7d5'; c.stroke();
             c.fillStyle = '#b7b1a5';
             for (const side of [-1, 1]) c.fillRect(cx + side * (edge - 5), cy - 1.5, 3, 3);
             for (let i = 0; i < 5; i++) {
@@ -578,17 +587,16 @@
                 c.beginPath(); c.arc(x, cy, rr - 2, Math.PI * 1.14, Math.PI * 1.8);
                 c.strokeStyle = on ? '#ffffffb0' : '#636d78'; c.stroke();
             }
-            c.restore();
-            if (!green) {
-                const n = Math.ceil(race.countdown);
-                if (n >= 1 && n <= 3) {
-                    const u = n - race.countdown;
-                    const s = reduced ? 1 : 1 + 0.4 * Math.exp(-u * 7);
-                    c.save(); c.translate(cx, H * 0.34); c.scale(s, s);
-                    kit.text(c, String(n), 0, 0, compact ? 90 : 150, '#ffffff', { align: 'center', weight: 900, stroke: 'rgba(255,45,61,0.9)', sw: 14 });
-                    c.restore();
-                }
+            const n = Math.ceil(race.countdown);
+            const accent = green ? '#78ffb4' : '#ff6045';
+            c.fillStyle = accent; c.fillRect(cx - edge, cy + rr + 8, 2 * edge * lit / 5, 3);
+            if (green || (n >= 1 && n <= 3)) {
+                const s = green || reduced ? 1 : 1 + .18 * Math.exp((race.countdown - n) * 7);
+                c.translate(cx, cy + rr + (compact ? 47 : 66)); c.scale(s, s);
+                kit.text(c, green ? labels.ready || 'GO!' : String(n), 0, 0, compact ? 38 : 56,
+                    green ? accent : '#fff', { align: 'center', weight: 900, stroke: '#09121e', sw: 8 });
             }
+            c.restore();
         }
 
         function strip(y, text, sub, col, icon, angle) {
@@ -906,7 +914,7 @@
             const me = evt.car === 0, sz = compact ? 0.72 : 1;
             const say = (text, colour, size, sub, life) => callouts.push({ text: text, colour: colour, size: Math.round(size * sz), sub: sub, life: life });
             switch (evt.type) {
-                case 'go': goT = 1.1; say(labels.ready || 'GO!', '#7dff9b', 118, '', 0.95); break;
+                case 'go': goT = 1.1; break;
                 case 'perfect_start': if (me) say(tr('hud.perfect_start'), '#3ee6ff', 58, '+' + kit.number(evt.points || 0)); break;
                 case 'wheelspin': if (me) say(tr('hud.wheelspin'), '#ffb066', 44); break;
                 case 'lap': {

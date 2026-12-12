@@ -95,8 +95,15 @@
         const lanes = (u, a, b, w) => Math.max(Math.exp(-Math.pow((u - a) / w, 2)), Math.exp(-Math.pow((u - b) / w, 2)));
         const paintLines = (o, u, v, lo) => {
             if (!p.lines) return;
-            const wear = 0.5 + 0.5 * sstep(0.3, 0.46, lo);
-            let c = Math.max(cov(Math.abs(u - 0.075), 0.0065, N), cov(Math.abs(u - 0.925), 0.0065, N));
+            const wear = .36 + .64 * sstep(.26, .48, lo);
+            const edge = Math.min(u, 1 - u), side = cov(Math.abs(edge - .084), .006, N);
+            let c = side;
+            if (edge < .104) {
+                const shade = .66 + .34 * sstep(.069, .103, edge);
+                o.r *= shade; o.g *= shade; o.b *= shade;
+                const tic = (v * 8 + .5) % 1;
+                if (tic < .24) c = Math.max(c, cov(Math.abs(edge - .103), .0045, N) * .83);
+            }
             const fv = (v * p.dashes) % 1, inDash = Math.min(fv, 0.34 - fv);
             c = Math.max(c, cov(Math.abs(u - 0.5), 0.0055, N) * clamp(inDash * N / p.dashes + 0.5, 0, 1));
             c *= wear * p.lineStrength;
@@ -169,6 +176,23 @@
     function overlay(g, mode, seed, p) {
         const r = AD.rng(seed), rd = a => Math.floor(r() * a);
         const a = mode === 'a', b = mode === 'b';
+        /* Rubbed rubber: two broken wheel tracks on each side. All three maps use the same
+           seed and strokes, so a polished patch has the right response in wet weather. */
+        if (p.lines) {
+            g.lineCap = 'round';
+            for (const centre of [.29, .71]) for (const side of [-1, 1]) {
+                for (let k = 0; k < 32; k++) {
+                    const x = N * (centre + side * .058) + (r() - .5) * 18;
+                    const y = 3 + rd(N - 90), end = Math.min(N - 2, y + 22 + rd(260));
+                    const weight = .04 + .075 * r();
+                    g.globalAlpha = weight;
+                    g.strokeStyle = a ? '#080b11' : b ? '#686868' : '#373737';
+                    g.lineWidth = .55 + 1.7 * r();
+                    g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 4, (y + end) / 2, x - 1, end); g.stroke();
+                }
+            }
+            g.globalAlpha = 1;
+        }
         for (let i = 0; i < p.patches; i++) {
             const x = 20 + rd(N - 100), y = 20 + rd(N - 60), w = 22 + rd(56), h = 12 + rd(30);
             const dark = r() < 0.6;
@@ -492,7 +516,27 @@
         ice: { a: 1, b: 0.75, coat: 0, dark: 1 }, salt: { a: 1, b: 0.45, coat: 0.4, dark: 0.88 }
     };
 
-    AD.createRoad = function (T, track, look, q) {
+    /* A single texture lookup on glossy roads. Use the same cylindrical projection as the
+       sky ring, with a roughness-dependent mip level to keep its windows stable in motion. */
+    function reflectHorizon(mat, horizon, wetness, reflections) {
+        mat.onBeforeCompile = shader => {
+            if (!reflections.enabled) return;
+            Object.assign(shader.uniforms, horizon, { uRoadWet: wetness });
+            shader.fragmentShader = 'uniform sampler2D uShore; uniform vec2 uRing; uniform float uShoreOpacity, uRoadWet;\n' +
+                shader.fragmentShader.replace('#include <opaque_fragment>', `
+                    vec3 roadV = normalize(vViewPosition);
+                    vec3 roadR = inverseTransformDirection(reflect(-roadV,normal),viewMatrix);
+                    vec2 shoreUv = vec2(atan(roadR.x,roadR.z) / 3.14159265,
+                        (abs(roadR.y) / max(length(roadR.xz),.001) + uRing.x) * uRing.y);
+                    vec4 shore = textureLod(uShore,shoreUv,1.6 + roughnessFactor * 5.);
+                    float glaze = 1. - clamp(dot(roadV,normal),0.,1.);
+                    outgoingLight += shore.rgb * (shore.a * uShoreOpacity * uRoadWet * glaze * glaze * .62);
+                    #include <opaque_fragment>`);
+        };
+        mat.customProgramCacheKey = () => reflections.enabled ? 'agdrift-horizon' : 'agdrift-matte';
+    }
+
+    AD.createRoad = function (T, track, look, q, horizon) {
         const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
         const biomeId = track.biomeId, biome = track.biome, R = ringTable(track), Nn = R.N, L = R.L, S = track.samples;
         const group = new T.Group();
@@ -539,8 +583,8 @@
             }
         }
         const wetMats = [];
-        const surfaceCoat = { dummy: 0 };
-        void surfaceCoat;
+        const roadWet = { value: 0 };
+        const reflections = { enabled: !!q?.clearcoat };
         for (const type of Object.keys(groups)) {
             const kind = WET_MAT[type] ? type : 'asphalt';
             const tex = makeSurfaceTexture(T, kind, biome, look, !!LINED[kind], dashes);
@@ -549,6 +593,7 @@
             const bScale = kind === 'ice' ? 0.04 : (kind === 'asphalt' || kind === 'wet' ? 0.065 : 0.11);
             const opts = { map: tex.map, roughnessMap: tex.rough, bumpMap: tex.bump, bumpScale: bScale, vertexColors: true, roughness: 1, metalness: 0 };
             const mat = own(phys ? new T.MeshPhysicalMaterial(Object.assign(opts, { clearcoat: 0.001, clearcoatRoughness: 0.08 })) : new T.MeshStandardMaterial(opts));
+            if (phys && horizon) reflectHorizon(mat, horizon, roadWet, reflections);
             const geo = own(makeGeo(T, { pos: groups[type].pos, col: groups[type].col, uv: groups[type].uv, idx: groups[type].idx, normals: true }));
             const mesh = new T.Mesh(geo, mat);
             mesh.receiveShadow = true; mesh.name = 'road-' + type;
@@ -557,14 +602,19 @@
             stats.triangles += geo.index.count / 3; stats.meshes++;
         }
 
-        /* red/white 3D beveled kerbs: the stripe pair period is length/round(length/11), sides staggered */
+        /* Contrasting bevels with a different enamel pair for each racing venue. */
         {
             const pairs = Math.max(2, Math.round(L / 11)), half = L / pairs / 2, kb = bag();
-            const red = W.hexLin('#e2362b'), white = W.hexLin('#f4f0e6');
+            const enamel = {
+                harbour: ['#087e9d', '#fbf7da'], industry: ['#252032', '#ffb52e'], metro: ['#ee338f', '#72faff'],
+                desert: ['#212a3c', '#ffc839'], glacier: ['#1962bd', '#e5faff'], salt: ['#533c8b', '#fdfaf2'],
+                forest: ['#eb5627', '#ffebbd'], alpine: ['#e83629', '#f8f6e8']
+            };
+            const stripe = (enamel[biomeId] || enamel.alpine).map(W.hexLin);
             const KPROF = [[1.30, 0.012, 0.85], [1.05, 0.075, 1.06], [0.35, 0.072, 0.96], [0.15, 0.018, 0.78]];
             for (let side = -1; side <= 1; side += 2) {
                 for (let n = 0; n < pairs * 2; n++) {
-                    const s0 = n * half, s1 = (n + 1) * half, c = ((n + (side > 0 ? 0 : 1)) & 1) ? white : red;
+                    const s0 = n * half, s1 = (n + 1) * half, c = stripe[(n + (side > 0 ? 0 : 1)) & 1];
                     const pts = [ringAt(R, s0)];
                     for (let k = ringAt(R, s0).k + 1; k < Nn && R.s[k] < s1 - 1e-4; k++) pts.push(ringAt(R, R.s[k]));
                     pts.push(ringAt(R, Math.min(s1, L - 1e-4)));
@@ -578,6 +628,30 @@
                         if (prev >= 0) for (let j = 0; j < 3; j++) quad(kb, prev + j, row + j, row + j + 1, prev + j + 1);
                         prev = row;
                     }
+                }
+            }
+            // Six painted starting boxes, including empty slots in time trials. Sample each end
+            // of each stroke on the ribbon so the markings sit flush on graded start straights.
+            const chalk = W.hexLin('#fcf4dd'), tab = W.hexLin('#ffad29');
+            function gridStroke(s, lateral, length, width, colour) {
+                const first = kb.n;
+                for (const sign of [-1, 1]) {
+                    const p = ringAt(R, s + sign * length * .5);
+                    for (const edge of [-1, 1]) {
+                        const off = lateral + edge * width * .5;
+                        vert(kb, p.x + p.nx * off, p.y + .016, p.z + p.nz * off, colour, 0, 0);
+                    }
+                }
+                quad(kb, first, first + 1, first + 3, first + 2);
+            }
+            for (let row = 0; row < 3; row++) for (const side of [-1, 1]) {
+                const s = L - 14 - 9 * row, lane = side * track.width * .19;
+                const span = Math.min(1.86, track.width * .143);
+                gridStroke(s + 2.98, lane, .16, span * 2 + .12, chalk);
+                for (const edge of [-1, 1]) {
+                    gridStroke(s + 2.08, lane + edge * span, 1.64, .12, chalk);
+                    gridStroke(s - 2.34, lane + edge * span, .96, .12, chalk);
+                    gridStroke(s - 2.88, lane + edge * (span - .28), .12, .68, tab);
                 }
             }
             AD.driftZonePaint?.(track, (colour, points) => {
@@ -754,6 +828,11 @@
                     mesh.material.map = printMaps.get(m.kind); mesh.material.opacity = m.alpha;
                 });
             },
+            setQuality(next) {
+                if (!horizon || reflections.enabled === !!next.clearcoat) return;
+                reflections.enabled = !!next.clearcoat;
+                for (const { mat } of wetMats) if (mat.isMeshPhysicalMaterial) mat.needsUpdate = true;
+            },
             setWetness(w, surfaceWetness = 0) {
                 if (rainPocket) {
                     rainPools.opacity = 0.76 * AD.puddleLevel(rainPocket, surfaceWetness);
@@ -762,6 +841,7 @@
                 const wet = clamp(Math.max(w, nightBase), 0, 1);
                 if (Math.abs(wet - applied) < 0.001) return;
                 applied = wet;
+                roadWet.value = wet;
                 for (const e of wetMats) {
                     const spec = WET_MAT[e.kind];
                     e.mat.roughness = lerp(spec.a, spec.b, wet);

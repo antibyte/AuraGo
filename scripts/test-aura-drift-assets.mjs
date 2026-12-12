@@ -189,6 +189,24 @@ function checkCar(name, rule, json, top) {
       if (!BODY_MATERIALS.includes(material)) fail(`${name}: body mesh has unexpected material "${material}"`);
     }
     if (used.size > 7) fail(`${name}: body mesh uses ${used.size} materials (at most 7)`);
+    if (json.images?.length) {
+      const body = json.meshes[json.nodes[top.get('body')].mesh];
+      const part = role => body?.primitives.find(p => json.materials[p.material]?.name === role);
+      if (part('trim')?.attributes.COLOR_0 === undefined) fail(`${name}: trim lost its vertex colours`);
+      // The runtime reads the flare centres from the anchors. Compare against the actual lens
+      // bounds, allowing for the recess of the circular lamps and angled outer fins.
+      const lenses = json.accessors[part('brake_light')?.attributes.POSITION];
+      if (!lenses?.min || !lenses.max) fail(`${name}: brake lights need position bounds`);
+      else for (const side of ['l', 'r']) {
+        const anchor = json.nodes[top.get('anchor_tail_' + side)]?.translation;
+        const [x, y, z] = anchor || [];
+        const edge = side === 'r' ? lenses.max[2] - z : z - lenses.min[2];
+        if (!(Math.abs(x - lenses.min[0]) < .025 && Math.abs(y - (lenses.max[1] + lenses.min[1]) / 2) < .02 &&
+              edge > 0 && edge < .3 && (side === 'r' ? z > 0 : z < 0))) {
+          fail(`${name}: anchor_tail_${side} is outside the brake cluster`);
+        }
+      }
+    }
     const children = childNames(json, top.get('body'));
     for (const child of CAR_CHILDREN[rule.id] || []) {
       if (!children.has(child)) fail(`${name}: body lacks the animated child "${child}"`);
@@ -232,6 +250,18 @@ function checkPieces(name, rule, json, top) {
     const wanted = (rule.children || {})[required] || [];
     const have = childNames(json, index);
     for (const child of wanted) if (!have.has(child)) fail(`${name}: "${required}" lacks the child "${child}"`);
+    if (required === 'track-gantry') {
+      let prev = -Infinity;
+      for (const id of wanted) {
+        const lens = json.nodes[index].children?.find(i => json.nodes[i].name === id);
+        if (lens === undefined) continue;
+        const [, y, z] = json.nodes[lens].translation || [];
+        if (!(y > 5 && z > prev && materialNames(json, lens).has('light'))) {
+          fail(`${name}: ${id} must be a separate overhead light, ordered along +Z`);
+        }
+        prev = z;
+      }
+    }
     if (rule.kind === 'animals') {
       for (const part of ['body', 'head', 'tail', ...LEGS]) {
         if (!have.has(part)) fail(`${name}: "${required}" lacks the child "${part}"`);

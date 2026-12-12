@@ -159,7 +159,9 @@ the preview uses red and cream), `trim` (dark plastic), `glass` (alpha 0.62), `c
 `brake_light` (emissive). Wheels use only `tyre`; rim, tread, stripe and hub tones come from vertex colour.
 `finish()` bakes a height-based ambient occlusion into `paint`, `paint_accent` and `trim` vertex colours
 (`default_ao`, pass `ao=` to change it) and prints per-material triangle counts, use them to find fat parts.
-Reviewed bodies use `paint` for the masked atlas, `trim` for cut caps and both emissive light roles.
+Reviewed bodies use `paint` for the masked atlas and `trim` for dark cut caps and coloured hardware.
+`kit/race_trim.py` adds model-specific trim and brake clusters in the reviewed body frame before export.
+The lenses and tail anchors share the same dimensions. Keep both emissive light roles.
 
 Wheels (`wheel_accum`, about 1100 triangles): rounded tyre, chevron lugs, cream sidewall stripe, dished rim,
 five spokes, hub cap in the car's accent colour, lug nuts. `finish()` builds the right wheel and its mirror
@@ -199,8 +201,7 @@ gloss), a warm key sun, cool fill, rim, a cream ground with soft shadows, livery
 ## Pack and status
 
 - `ui/3d/aura-drift/v1/` holds 20 GLBs (eight cars, `items`, `track`, `animals`, `shared`, eight
-  biome scenery kits): 12 872 836 bytes (12.28 MiB) in total, including the polish, weather,
-  structure and life props above (the pack limit is 18 MiB).
+  biome scenery kits). The complete pack occupies about 13.5 MiB of the 18 MiB limit.
   `manifest.json` records each file's size, hash and car measurements, and `LICENSE.txt` the licence.
   `shared.glb` may use up to 1.75 MiB; all other per-file budgets stay as the validator lists them.
 - The sound pack is generated from `scripts/build-aura-drift-audio.mjs` into `ui/3d/aura-drift/audio/`;

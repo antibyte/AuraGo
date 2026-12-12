@@ -72,8 +72,9 @@
         '  float pm = smoothstep(0.0, 0.3, (c.r - c.g) / (l + 0.05)) * (1.0 - hw) * (1.0 - smoothstep(0.5, 0.62, vUv.y));',
         '  c.r *= 1.0 - uPink * pm * 0.55; c.g *= 1.0 + uPink * pm * 0.1; c.b *= 1.0 - uPink * pm * 0.08;',
         '  float l2 = dot(c, LUMA);',
-        '  float sat = uSat + (1.0 - clamp(length(c - l2) / (l2 + 0.1), 0.0, 1.0)) * (uSat - 1.0) * 0.6;',
-        '  c = mix(vec3(l2), c, sat);',
+        '  float chroma = clamp(length(c - l2) / (l2 + 0.08), 0.0, 1.0);',
+        '  float sat = 1.0 + (uSat - 1.0) * (1.0 - chroma) * smoothstep(0.005, 0.1, l2);',
+        '  c = max(mix(vec3(l2), c, sat), vec3(0.0));',
         '  c = mix(c, vec3(dot(c, LUMA)), uDesat);',
         '  vec2 q = (vUv - 0.5) * vec2(uAspect, 1.0) * 0.9;',
         '  c *= 1.0 - uVig * smoothstep(0.25, 1.0, dot(q, q) * 1.6);',
@@ -92,8 +93,8 @@
         desert: grade({ sat: 1.2, con: 1.1, gain: [1.06, 0.99, 0.88], shadow: [1.0, 0.9, 1.08], high: [1.1, 1.0, 0.8], split: 0.55, thresh: 1.35, bloom: 0.7 }),
         harbour: grade({ sat: 1.22, con: 1.18, gain: [0.97, 1.02, 1.05], lift: [0, 0.002, 0.005], shadow: [0.72, 1.02, 1.12], high: [1.12, 0.92, 1.06], split: 0.72, pink: 0.75, thresh: 1.42, bloom: 0.42 }),
         salt: grade({ sat: 1.14, con: 1.06, gain: [1.0, 1.0, 1.02], shadow: [0.95, 0.98, 1.1], high: [1.04, 0.99, 0.94], split: 0.45, thresh: 1.5, bloom: 0.6 }),
-        forest: grade({ sat: 1.24, con: 1.1, gain: [1.0, 1.04, 0.9], shadow: [0.86, 1.05, 1.0], high: [1.08, 1.02, 0.8], split: 0.65, thresh: 1.3, bloom: 0.7 }),
-        industry: grade({ sat: 1.2, con: 1.15, gain: [1.06, 0.98, 0.86], shadow: [0.88, 0.95, 1.14], high: [1.14, 0.98, 0.76], split: 0.7, thresh: 1.28, bloom: 0.55 }),
+        forest: grade({ sat: 1.10, con: 1.08, lift: [.002, .005, .006], shadow: [0.87, 1.04, 1.12], high: [1.08, 1.0, 0.9], split: 0.5, thresh: 1.3, bloom: 0.68 }),
+        industry: grade({ sat: 1.10, con: 1.08, lift: [.002, .005, .011], shadow: [0.72, 1.03, 1.23], high: [1.14, 0.98, 0.85], split: 0.7, thresh: 1.28, bloom: 0.55 }),
         glacier: grade({ sat: 1.2, con: 1.12, gain: [0.94, 1.0, 1.1], shadow: [0.8, 0.98, 1.22], high: [0.92, 1.04, 1.14], split: 0.75, thresh: 1.28, bloom: 0.5 }),
         metro: grade({ sat: 1.26, con: 1.15, gain: [1.0, 0.96, 1.06], lift: [0.002, 0, 0.01], shadow: [0.84, 0.94, 1.16], high: [1.14, 0.9, 1.1], split: 0.82, pink: 0.35, thresh: 1.38, bloom: 0.42 })
     };

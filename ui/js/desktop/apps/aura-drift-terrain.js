@@ -289,7 +289,7 @@
 
     /* ---- colour ---------------------------------------------------------------------------- */
     const CP = {
-        alpine: { k: 1.1, hs: 130, rock: 0.5, snow: 150, alt: '#93a655', snowCol: '#f4f0ea' },
+        alpine: { k: 1.1, hs: 115, rock: 0.48, snow: 96, alt: '#93a655', snowCol: '#f4f0ea' },
         desert: { k: 1, hs: 70, rock: 0.42, bands: 7, alt: '#e8bd7a' },
         harbour: { k: 2.4, hs: 6, rock: 9, alt: '#34415a' },
         salt: { k: 1, hs: 120, rock: 0.5, alt: '#efe2da' },
@@ -403,6 +403,42 @@
     AD.world.voronoi = voronoi;
 
     /* ---- chunk geometry ----------------------------------------------------------------------- */
+    /* A distant treeline rooted in the visible slope. Keep the lattice independent of the tile
+       size, so switching quality never moves a grove to a different hill. */
+    function treeline(ctx, x0, z0, size, cell, hs, pm, foliage) {
+        const forest = ctx.biomeId === 'forest', snow = ctx.biomeId === 'glacier';
+        if (!forest && !snow && ctx.biomeId !== 'alpine') return;
+        const colours = (snow ? ['#214164', '#436793', '#bae5ff'] :
+            forest ? ['#133939', '#1d5545', '#4d763b'] : ['#133737', '#1e5546', '#43724b']).map(hexLin);
+        for (let iz = z0; iz < z0 + size; iz += 16) for (let ix = x0; ix < x0 + size; ix += 16) {
+            const rnd = AD.rng(Math.imul(ix, 73856093) ^ Math.imul(iz, 19349663) ^ 6381);
+            const x = ix + rnd() * 16, z = iz + rnd() * 16;
+            const d = ctx.field.at(x, z);
+            if (d < 164 || d > 337 || (cell > 8 && ((ix ^ iz) & 16))) continue;
+            const patch = noise2(x / 88, z / 88) + rnd() * .33;
+            if (patch < (forest ? .51 : snow ? .86 : .66) || AD.roadClearance(ctx.track, x, z, 157) < 157) continue;
+            const gx = (x - x0) / cell, gz = (z - z0) / cell;
+            const i = floor(gx), j = floor(gz), u = gx - i, v = gz - j, k = (j + 1) * pm + i + 1;
+            const a = hs[k], b = hs[k + 1], c = hs[k + pm], e = hs[k + pm + 1];
+            const diagonal = (i + j) & 1 ? min(u, v) : max(0, u + v - 1);
+            const y = a + (b - a) * u + (c - a) * v + (a - b - c + e) * diagonal;
+            if (y > 102 || max(abs(b - a), abs(c - a)) > cell * .82) continue;
+            const h = (forest ? 17 : 13) + 15 * rnd(), r = h * (.21 + rnd() * .09);
+            for (let tier = 0; tier < 2; tier++) {
+                const tip = [x, y + h * (tier ? 1 : .61), z], base = y + (tier ? h * .31 : -2);
+                const phase = rnd() * 6.28, radius = tier ? r * .77 : r;
+                const colour = colours[tier + (rnd() < (snow ? .95 : .26) ? 1 : 0)];
+                let prev;
+                for (let side = 0; side <= 5; side++) {
+                    const angle = phase + side * Math.PI * .4;
+                    const point = [x + Math.cos(angle) * radius, base, z + Math.sin(angle) * radius];
+                    if (side) foliage.push({ vertices: [prev, tip, point], colour });
+                    prev = point;
+                }
+            }
+        }
+    }
+
     /* A (n+1)^2 height grid expanded to smooth-normal triangles plus a skirt that hides LOD cracks. */
     function gridGeometry(T, ctx, x0, z0, size, cell, skirt) {
         const n = round(size / cell), m = n + 1, pm = n + 3;
@@ -438,6 +474,7 @@
             const z = a + (b - a) * u + (c - a) * v + (a - b - c + d) * diagonal;
             AD.vergeTriangles({ ...plant, z }, (a, b, c, shade) => foliage.push({ vertices: [a, b, c], colour: shades[shade] }));
         }
+        treeline(ctx, x0, z0, size, cell, hs, pm, foliage);
         const tris = n * n * 2 + n * 4 * 2 + foliage.length, total = tris * 3;
         const pos = new Float32Array(total * 3), col = new Float32Array(total * 3), nrm = new Float32Array(total * 3), uv = new Float32Array(total * 2);
         let w = 0;
@@ -602,7 +639,7 @@
         const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
         const biomeId = track.biomeId;
         const field = AD.trackField(track, 8);
-        const ctx = { field: field, biomeId: biomeId, pal: AD.terrainPalette(biomeId, look), plants: AD.vergePlants?.(track) || [] };
+        const ctx = { track, field, biomeId, pal: AD.terrainPalette(biomeId, look), plants: AD.vergePlants?.(track) || [] };
         const detail = AD.makeTerrainDetail(T, biomeId, look);
         const bump = AD.makeTerrainBump(T, biomeId, look);
         const rule = AD.TERRAIN[biomeId] || {};

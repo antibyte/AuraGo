@@ -5005,6 +5005,20 @@ buttons and menu popovers remain excluded from those gestures.
 - Radio wording history belongs to each game window and survives race restarts. Prefer unheard
   ready variants, then the least recently heard ready variant. Preserve the subtitle/voice index
   and the per-race speaker and event cooldowns. Verify `scripts/test-aura-drift-banter.mjs`.
+- In the garage, `aura-drift-render3d.js` owns the pit wall, its floor reflection and the
+  turntable. Dispose both canvas textures with the showcase. Keep the orbit clear at every
+  angle, including with the temporary vehicle rig. Check the menu and the wheel review poses.
+- The race sky owns the horizon texture, projection and fog fade. Build it before the road.
+  Mirrors and glossy road materials borrow those uniforms. Keep the distant conifer stands
+  in the terrain tiles, clear of the entire loop, with roots on the rendered triangle.
+  The six painted boxes follow `startGrid` and share the kerb mesh. Keep the count and go
+  signal above the racing line and synchronised with the gantry lamps.
+- `trackVisibility` batches static world-space road and terrain triangles by 64 m cells.
+  Keep the union of the camera and active shadow volumes, including off-screen casters.
+  Compact nearby pickup and obstacle instances without reordering simulation objects.
+  Verify all five `TestDesktopAuraDriftQualityMatrixBrowser` cases and steering frames.
+- A missing core must reach the reload panel before the shell reads any core property.
+  Verify required and optional module failures with `TestDesktopAuraDriftStaleLoaderBrowser`.
 - The post pipeline restores the render target, clear settings and scene override in `finally`; a failed normals pass also restores every renderable's visibility before fallback.
 - The nitro/overdrive radial blur in `aura-drift-post.js` scales with the aspect-corrected distance from the
   focus point (`smoothstep(0.16, 0.72, r)`), so the car and the road ahead stay readable and the streak lives

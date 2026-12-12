@@ -140,36 +140,56 @@ def rumble_bars():
 
 
 def gantry(model):
-    """Start gantry spanning the track: two striped pylons, a beam, a checker band, five lamps (children light_1 to light_5)."""
+    """Two-sided timing bridge. The five independent signal lenses face the starting grid."""
     root = model.empty("track-gantry")
     p = Parts()
-    half = 6.9
-    for z in (half, -half):
-        p.add("toy", box(1.2, 6.2, 1.2, 0.08, 1), xf((0, 3.1, z)), tint=WHITE)
-        for k in range(6):
-            p.add("toy", box(1.24, 0.5, 1.24), xf((0, 0.45 + 1.0 * k, z)), tint=RED)
-        p.add("matte", cylinder(1.1, 1.1, 0.3, 12, 0.05), xf((0, 0.15, z)), tint="#39415f")
-        p.add("toy", sphere(0.75, 10, 5), xf((0, 6.3, z)), tint=RED)
-    p.add("toy", box(1.0, 1.3, 14.6, 0.08, 1), xf((0, 6.6, 0)), tint="#252f5c")
-    p.add("matte", box(1.04, 0.34, 14.6), xf((0, 6.6, 0)), tint=WHITE)
-    for side in (1, -1):
-        for k in range(28):
-            if k % 2 == 0:
-                p.add("matte", box(0.02, 0.17, 0.5), xf((side * 0.522, 6.6 + (0.085 if k % 4 == 0 else -0.085), -6.75 + 0.5 * k)), tint="#15171c")
-    p.add("toy", box(1.0, 1.1, 5.9, 0.06, 1), xf((0, 5.5, 0)), tint="#15171c")
+    ink, steel, alloy = "#111926", "#344259", "#a9bbcc"
+
+    def panel(mat, color, pos, size, angle=0, bevel=0):
+        p.add(mat, box(*size, bevel, 1), xf(pos, rot=(angle, 0, 0)), tint=color)
+
+    # Narrow towers sit behind the wall, their upper shoulders cantilever over the road.
+    for sign in (-1, 1):
+        z = sign * 7.19
+        panel("matte", ink, (0, 3.18, z), (1.01, 6.36, .76), bevel=.06)
+        panel("toy", steel, (0, .64, z), (1.42, 1.28, 1.04), bevel=.11)
+        panel("toy", ORANGE, (0, 1.26, z), (1.43, .14, 1.05))
+        panel("toy", steel, (0, 5.76, sign * 6.79), (.96, 1.85, .55), -sign * 32, .06)
+        for face in (-1, 1):
+            panel("toy", alloy, (.515 * face, 3.78, z + sign * .29), (.092, 4.65, .082))
+            panel("glow_cyan", WHITE, (.53 * face, 4.14, z - sign * .29), (.064, 3.75, .078))
+            for i in range(6):
+                panel("toy", ORANGE if i < 3 else WHITE, (.527 * face, 1.58 + i * .29, z),
+                      (.055, .155, .40), 19 * sign)
+            for i in range(3):
+                panel("matte", alloy, (.52 * face, 4.12 + .22 * i, z), (.045, .078, .36))
+        panel("toy", ink, (0, 6.63, z), (1.4, 1.19, 1.12), bevel=.11)
+        panel("glow_cyan", WHITE, (0, 6.99, z), (1.42, .075, 1.14))
+    for h in (6.12, 7.08):
+        panel("toy", steel, (0, h, 0), (1.12, .23, 14.56), bevel=.046)
+    for face in (-1, 1):
+        for i in range(16):
+            panel("matte", alloy, (.402 * face, 6.60, (i - 7.5) * .855), (.1, 1.216, .092),
+                  43 if i % 2 else -43)
+        panel("glow_cyan", WHITE, (.561 * face, 6.10, 0), (.04, .055, 13.74))
+        # Inward racing stripes frame the chequered timing panel.
+        panel("matte", ink, (.49 * face, 6.62, 0), (.18, .83, 6.42), bevel=.048)
+        for i in range(18):
+            panel("matte", WHITE, (.59 * face, 6.62 + (.17 if i % 2 else -.17), (i - 8.5) * .34),
+                  (.032, .34, .34))
+        for sign in (-1, 1):
+            for i in range(3):
+                panel("toy", ORANGE, (.545 * face, 6.6, sign * (3.53 + i * .32)), (.1, .84, .17), -sign * 24)
+    panel("matte", ink, (0, 5.58, 0), (1.08, .986, 5.38), bevel=.1)
     for k in range(5):
-        p.add("matte", cylinder_x(0.42, 0.42, 0.1, 10), xf((0.52, 5.5, -2.2 + 1.1 * k)), tint="#2b2f38")
-    for side in (1, -1):
-        p.add("matte", cylinder_x(0.12, 0.34, 0.46, 10), xf((0.42, 4.7, side * 5.95), rot=(0, -side * 18, -12)), tint="#2b2f38")
-        p.add("chrome", sphere(0.11, 8, 4), xf((0.58, 4.66, side * 5.95)), tint="#dfe6f2")
-        p.add("matte", box(0.42, 0.24, 0.36, 0.03, 1), xf((0.35, 5.82, side * 4.4)), tint="#1e222a")
-        p.add("glow_cyan", cylinder_x(0.08, 0.08, 0.08, 8), xf((0.56, 5.8, side * 4.4)), tint="#5ff0ff")
-    p.bake(ground_ao(1.2, 0.72))
-    model.mesh("track-gantry|body", p.items(), shade="auto", parent=root)
-    for k in range(5):
+        z = -2.12 + 1.06 * k
+        p.add("toy", cylinder_x(.436, .436, .18, 12), xf((.57, 5.58, z)), tint=steel)
+        panel("matte", ink, (.678, 5.988, z), (.46, .078, .867))
         lamp = Parts()
-        lamp.add("light", sphere(0.34, 8, 4), tint="#ffffff")
-        model.mesh("light_%d" % (k + 1), lamp.items(), shade="smooth", parent=root, location=(0.55, 5.5, -2.2 + 1.1 * k))
+        lamp.add("light", cylinder_x(.35, .35, .09, 16, .025), tint=WHITE)
+        model.mesh("light_%d" % (k + 1), lamp.items(), shade="auto", parent=root, location=(.68, 5.58, z))
+    p.bake(ground_ao(1.2, .72))
+    model.mesh("track-gantry|body", p.items(), shade="auto", parent=root)
 
 
 ORDER = (

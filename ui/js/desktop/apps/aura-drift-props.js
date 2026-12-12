@@ -749,20 +749,22 @@
         }
 
         function buildGantry() {
-            const p = placements.find(o => o.special === 'gantry');
-            const tpl = AD.assets.trackPiece('gantry');
+            const p = placements.find(o => o.special === 'gantry'), tpl = AD.assets.trackPiece('gantry');
             if (!p || !tpl) return;
-            const g = tpl.clone(true);
+            const g = tpl.clone(true), lights = [];
             g.position.set(p.x, p.gy + (p.groundOffset || 0), p.y); g.rotation.y = p.yaw; g.scale.set(1, 1, p.sz);
-            const lights = [];
             g.traverse(o => {
-                if (o.isMesh) {
-                    const mats = Array.isArray(o.material) ? o.material : [o.material];
-                    const next = mats.map(m => { const c = m.clone(); owned.push(c); return c; });
-                    o.material = Array.isArray(o.material) ? next : next[0];
-                    if (/^light_/.test(o.name) || (o.parent && /^light_/.test(o.parent.name))) lights.push(o);
-                    o.castShadow = glq.shadows > 0 && glq.casters === 2;
+                if (!o.isMesh) return;
+                const multi = Array.isArray(o.material);
+                const mats = (multi ? o.material : [o.material]).map(m => m.clone());
+                owned.push(...mats);
+                o.material = multi ? mats : mats[0];
+                for (const m of mats) if (m.name === 'glow_cyan') {
+                    m.setValues({ emissive: track.biome.accent, emissiveIntensity: night ? 2.4 : 1.25 });
+                    m.color.setScalar(.1);
                 }
+                if (/^light_/.test(o.name) || /^light_/.test(o.parent?.name)) lights.push(o);
+                o.castShadow = glq.shadows > 0 && glq.casters === 2;
             });
             g.updateMatrixWorld(true);
             const s0 = AD.pointAt(track, 0), rx = -s0.ty, rz = s0.tx;

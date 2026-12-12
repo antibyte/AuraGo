@@ -264,23 +264,29 @@
         return {
             group: group, mats: mats, box: box, parts: parts,
             set(i, matrix) { for (const p of parts) p.im.setMatrixAt(i, tmp.multiplyMatrices(matrix, p.local)); },
-            flush() { for (const p of parts) p.im.instanceMatrix.needsUpdate = true; },
+            flush(visible = count) {
+                for (const p of parts) {
+                    p.im.count = visible;
+                    p.im.instanceMatrix.needsUpdate = true;
+                }
+            },
             shadows(on) { for (const p of parts) p.im.castShadow = !!on; },
             dispose() { group.removeFromParent(); for (const p of parts) p.im.dispose(); for (const m of mats) m.dispose(); }
         };
     }
 
-    /* Soft black radial gradient for blob shadows (the caller owns and disposes it). */
+    /* A broad contact patch reaches the tyres, then falls off outside the chassis. */
     AD.makeBlobTexture = function (T) {
         const c = document.createElement('canvas');
         c.width = c.height = 128;
         const g = c.getContext('2d');
-        const grad = g.createRadialGradient(64, 64, 4, 64, 64, 62);
-        grad.addColorStop(0, 'rgba(0,0,0,1)');
-        grad.addColorStop(0.55, 'rgba(0,0,0,0.55)');
-        grad.addColorStop(1, 'rgba(0,0,0,0)');
-        g.fillStyle = grad;
-        g.fillRect(0, 0, 128, 128);
+        const img = g.createImageData(128, 128);
+        for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) {
+            const r = Math.pow(((x - 63.5) / 64) ** 4 + ((y - 63.5) / 64) ** 4, .25);
+            const k = clamp((1 - r) / .48, 0, 1);
+            img.data[4 * (128 * y + x) + 3] = 255 * k * k * (3 - 2 * k);
+        }
+        g.putImageData(img, 0, 0);
         const tex = new T.CanvasTexture(c);
         tex.colorSpace = T.SRGBColorSpace;
         return tex;
@@ -554,10 +560,15 @@
             const f = feat, fs = r.features;
             if (!f || !fs) return;
             const m = tmp.m;
+            // As with scenery, upload only nearby instances. Keep the simulation list and its
+            // indices intact for collisions, respawns, replays and animation phases.
+            const radius = gl.propRadius || 700;
             for (const inst of [f.crates, f.gifts]) {
                 if (!inst) continue;
+                let count = 0;
                 for (let i = 0; i < inst.list.length; i++) {
                     const c = inst.list[i], since = r.time - c.taken;
+                    if (Math.hypot(c.x - viewer.x, c.y - viewer.y) > radius || since < CRATE_RESPAWN - .5) continue;
                     const grow = clamp((since - (CRATE_RESPAWN - 0.5)) / 0.5, 0, 1), pop = ease(grow);
                     tmp.e.set(0, (reduced ? 0 : time * 1.4) + c.id, 0);
                     tmp.q.setFromEuler(tmp.e);
@@ -566,9 +577,9 @@
                     const sc = Math.max(pop, 0.0001) * 1.1 * (1 + (reduced ? 0 : 0.07 * Math.sin(time * 6 + i)));
                     tmp.s.set(sc, sc, sc);
                     m.compose(tmp.p, tmp.q, tmp.s);
-                    inst.set(i, m);
+                    inst.set(count++, m);
                 }
-                inst.flush();
+                inst.flush(count);
             }
             if (f.pads) {
                 const k = 1.1 + 0.9 * (0.5 + 0.5 * Math.sin(time * 6));
@@ -577,7 +588,9 @@
             for (const kind of Object.keys(f.destr)) {
                 const inst = f.destr[kind], half = DESTRUCT_HALF[kind];
                 if (!inst) continue;
-                inst.list.forEach((d, i) => {
+                let count = 0;
+                for (const d of inst.list) {
+                    if (Math.hypot(d.x - viewer.x, d.y - viewer.y) > radius) continue;
                     /* Tumble about the body centre; a landed piece lies on its side. */
                     const fly = d.state === 'flying', dl = Math.hypot(d.x - d.hx, d.y - d.hy) || 1;
                     tmp.a.set(fly ? (d.y - d.hy) / dl : 0, 0, fly ? -(d.x - d.hx) / dl : 1);
@@ -586,9 +599,9 @@
                     tmp.p.set(d.x - tmp.v.x, rzOf(r, d.x, d.y) + d.z + half - tmp.v.y, d.y - tmp.v.z);
                     tmp.s.set(1, 1, 1);
                     m.compose(tmp.p, tmp.q, tmp.s);
-                    inst.set(i, m);
-                });
-                inst.flush();
+                    inst.set(count++, m);
+                }
+                inst.flush(count);
             }
             /* animals */
             const list = fs.animals || [], near = list.map((a, i) => ({ i: i, d: Math.hypot(a.x - viewer.x, a.y - viewer.y) })).sort((p, q) => p.d - q.d);
@@ -999,7 +1012,7 @@
                     b.rotation.order = 'YZX';
                     b.rotation.set(0, -v.psi, bPitch);
                     const fade = clamp(1 - v.z / 7, 0, 1);
-                    b.material.opacity = (gl.shadows ? 0.5 : 0.8) * fade;
+                    b.material.opacity = (gl.shadows ? .83 : .92) * fade;
                     const grow = 1 + v.z * 0.12;
                     b.scale.set(s.rig.size.l * 1.3 * grow * sxK, 1, s.rig.size.w * 1.45 * grow * szK);
                 }

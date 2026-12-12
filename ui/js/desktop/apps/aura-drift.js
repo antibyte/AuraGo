@@ -65,7 +65,8 @@
            files the shell needs; fail visibly instead of leaving an empty dark window. The guard
            itself lives in aura-drift-shell-support.js, so a loader that does not know that file
            has to fail here as well. */
-        const missing = typeof AD.shellMissingModules === 'function' ? AD.shellMissingModules() : ['aura-drift-shell-support.js'];
+        const missing = !AD ? ['aura-drift-core.js'] :
+            typeof AD.shellMissingModules === 'function' ? AD.shellMissingModules() : ['aura-drift-shell-support.js'];
         if (missing.length) {
             showLoadError(root, t, missing);
             return;

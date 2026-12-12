@@ -2,7 +2,7 @@
   "version": 1,
   "blender": "5.2.2",
   "generator": "assets/aura-drift/generate.py",
-  "totalBytes": 13222948,
+  "totalBytes": 14149608,
   "files": [
     {
       "name": "animals.glb",
@@ -13,58 +13,58 @@
     },
     {
       "name": "car-bertha.glb",
-      "bytes": 538724,
-      "sha256": "97cb02a8cdd1eed33b1fc63ac38bc64f90e831c66f6858d6633e956e04d3887e",
-      "triangles": 9250,
+      "bytes": 600620,
+      "sha256": "40aa5bf6c84749661491a742b66d3b82a1684205c70a3fd818c14516606708ff",
+      "triangles": 9570,
       "kind": "car"
     },
     {
       "name": "car-couch.glb",
-      "bytes": 629608,
-      "sha256": "0e9f18a2113390a9b01b16623335637d97b42ebb2db417f061d4612910330ee3",
-      "triangles": 13468,
+      "bytes": 751456,
+      "sha256": "a6e9142d86db2b510d1dd94b6e5095983488f4811b1d85075eb9436d1c91d9c9",
+      "triangles": 14400,
       "kind": "car"
     },
     {
       "name": "car-kobalt.glb",
-      "bytes": 541336,
-      "sha256": "2004ee983a8d58b3e87d6ecd2f2173b0748c794495f926c5e87932dc1417241e",
-      "triangles": 12358,
+      "bytes": 636208,
+      "sha256": "aa84dbd159be1605bb62fba6c2c065da95497750727749a93f0776d5dab36dc4",
+      "triangles": 13014,
       "kind": "car"
     },
     {
       "name": "car-lumen.glb",
-      "bytes": 620868,
-      "sha256": "7916216502e100ad4541f5539566e8b19436d9855fc55e27397ec214ba5c4308",
-      "triangles": 13611,
+      "bytes": 748932,
+      "sha256": "e324c1da948ea5f3d2358afd92c5ddcfea5e8b048ff21c9f9f5e695d6f8ac0b7",
+      "triangles": 14643,
       "kind": "car"
     },
     {
       "name": "car-maehkoenig.glb",
-      "bytes": 658172,
-      "sha256": "07f6fc7c6b36334c4bb48ac68a7a5a07eafa69485b210149e8d22af12f4ed945",
-      "triangles": 13590,
+      "bytes": 748260,
+      "sha256": "0e8e7879dc461a4626f4926956181dfbb5d7b4f742fc7cf31bf19e3591412853",
+      "triangles": 13830,
       "kind": "car"
     },
     {
       "name": "car-softeis.glb",
-      "bytes": 678444,
-      "sha256": "5cfcd5a14563d6a55137307e4cb9dcd5783431374840fff3f21dc5b9d508a9a4",
-      "triangles": 15110,
+      "bytes": 792824,
+      "sha256": "ee01b2936cdc7b81b2474ac440c5c3d3c751a299eccfa417c48dc52e3c6e5823",
+      "triangles": 15738,
       "kind": "car"
     },
     {
       "name": "car-tundra.glb",
-      "bytes": 597716,
-      "sha256": "82d499d455f37b8bf902d542da7151f6bfb275685bc2cebb772fb96e00ab54cf",
-      "triangles": 12674,
+      "bytes": 704416,
+      "sha256": "08cb7c95d889d99dacda3e0f8623dbc11e392bb343950ee1b3e0c46831d3195e",
+      "triangles": 13330,
       "kind": "car"
     },
     {
       "name": "car-vektor.glb",
-      "bytes": 533964,
-      "sha256": "90add6824a7f4c95e81c4b9572fcec5ccae907fdd31dcb79d9ecac2fef75facf",
-      "triangles": 11446,
+      "bytes": 656828,
+      "sha256": "e410aca8d49c4dbb2137e21a59855ec71b7b15ad72df6c3c9d67d9c4787f6676",
+      "triangles": 12618,
       "kind": "car"
     },
     {
@@ -139,9 +139,9 @@
     },
     {
       "name": "track.glb",
-      "bytes": 291256,
-      "sha256": "7838b349f65f2f0a42d86df30facc0e2bfac69bf2f09d88848184a2e78a607c5",
-      "triangles": 5920,
+      "bytes": 377204,
+      "sha256": "3dc7d36b49db9a9539609593402830c1ff074e9a73d39a7357b9d0919b903fc5",
+      "triangles": 7204,
       "kind": "track"
     }
   ],
@@ -164,7 +164,7 @@
     },
     "kobalt": {
       "file": "car-kobalt.glb",
-      "length": 4.82,
+      "length": 4.872,
       "width": 2.595,
       "height": 1.89,
       "wheelRadius": 0.596,
@@ -172,7 +172,7 @@
     },
     "lumen": {
       "file": "car-lumen.glb",
-      "length": 4.835,
+      "length": 4.898,
       "width": 2.414,
       "height": 1.953,
       "wheelRadius": 0.525,
@@ -309,9 +309,9 @@
     "gantry": {
       "file": "track.glb",
       "node": "track-gantry",
-      "radius": 8.0,
-      "width": 14.6,
-      "height": 7.25
+      "radius": 7.76,
+      "width": 15.52,
+      "height": 7.23
     },
     "hay_bale": {
       "file": "track.glb",

@@ -394,7 +394,13 @@ so the move does not stutter. It is skipped under reduced motion.
 
 - Runtime: `ui/js/vendor/aura-drift/three-runtime.js`, a three.js **0.186.1 (r186)** IIFE bundle
   (908 390 bytes, manifest and licence beside it in `ui/js/vendor/aura-drift/`).
-- Models: 20 GLB files, about 12.6 MiB in total (exact sizes in the manifest), under `ui/3d/aura-drift/v1`: eight cars, `items`,
+- The garage shows the selected car on a marked turntable. The lighting follows the venue.
+  Drag to look around the car. The badges, LED clusters and exhaust surrounds are part of
+  the model, so they also appear on opponents and in track photos.
+- Each venue has its own kerb colours and skyline. Harbour water and salt flats reflect the
+  horizon. High and Ultra also project the panorama onto wet asphalt. The same fog softens
+  the skyline and its reflection. The starting lights and countdown sit above the racing line.
+- Models: 20 GLB files, about 13.5 MiB in total (exact sizes in the manifest), under `ui/3d/aura-drift/v1`: eight cars, `items`,
   `track`, `animals`, `shared` props and eight biome scenery kits. `manifest.json` records
   per-file size, hash and car measurements; `LICENSE.txt` lists the licence. The models are made
   by `assets/aura-drift/generate.py` (Blender 5.2, deterministic output): chunky toy shapes with

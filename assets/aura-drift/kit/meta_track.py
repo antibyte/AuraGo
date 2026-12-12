@@ -12,6 +12,6 @@ TRACK = {
     "barrel": {"height": 1.37},
     "tyre_stack": {"height": 1.5},
     "barrier_segment": {"length": 4.0, "height": 0.98},
-    "gantry": {"width": 14.6, "height": 7.25},
+    "gantry": {"width": 15.52, "height": 7.23},
     "rumble_bars": {"length": 8.3, "width": 12.0, "height": 0.1},
 }

@@ -11,7 +11,7 @@ Own the Blender 5.2 generator of the Aura Drift model pack and its pure-Python k
   alpine snow gauge, desert anemometer, harbour storm lantern, glacier drift fence). The shared
   builders return `toy.Parts`, the scenery builders fill a `Piece`.
   `runtime-entry.mjs` belongs to the three.js vendor bundle, not to the kit.
-- Runtime payload: `ui/3d/aura-drift/v1/` (20 GLBs, under 11 MiB, `manifest.json`, `LICENSE.txt`; exact bytes in the manifest).
+- Runtime payload: `ui/3d/aura-drift/v1/` (20 GLBs, 18 MiB limit, `manifest.json`, `LICENSE.txt`; exact bytes in the manifest).
   Written only by `generate.py`, the manifest only by `--only manifest` (a partial `--only` run
   emits a partial manifest, so regenerate the whole pack before shipping). Adding a prop means adding
   its node to `scripts/test-aura-drift-assets.mjs`, its tags to `kit/meta_*.py`, and its placement
@@ -66,6 +66,10 @@ Own the Blender 5.2 generator of the Aura Drift model pack and its pure-Python k
   `brake_light`; reviewed bodies use `paint`, `trim`, `head_light`, `brake_light`. Wheels use `tyre`.
 - Reviewed cars retain welded geometry with per-loop UV seams, angle-limited smoothing and
   neutral part transforms; livery, lights and animation keep their native contract.
+- `kit/race_trim.py` adds per-car hardware and updates the tail anchors during the reviewed
+  body import. Keep the existing trim and brake slots and the original livery UVs.
+- Keep the `kit/track_parts.py` gantry footprint in `kit/meta_track.py` in sync with its truss.
+  Five independent `light_1` through `light_5` children run along +Z and face the starting grid.
 - Reviewed wheel fits in `reviewed/wheels.json` bind to original model hashes. Preserve
   `source_length`, independent axle dimensions, downward-open clearances and regression tread
   witnesses. Wheel node scale preserves mesh instancing; the runtime uses scaled rolling radii.

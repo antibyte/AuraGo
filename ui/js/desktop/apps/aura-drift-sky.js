@@ -17,7 +17,7 @@
         harbour: { cover: 0.43, lit: '#ff9fb4', dark: '#262c5a', stars: 700, sun: 0.04, haze: 0.62, na: '#ff4fa3', nb: '#2de2ff', nc: '#ffb347' },
         salt: { cover: 0.60, lit: '#fff6ec', dark: '#b6a6c8', stars: 0, sun: 0.034, haze: 0 },
         forest: { cover: 0.40, lit: '#fff0c4', dark: '#7e9486', stars: 0, sun: 0.04, haze: 0 },
-        industry: { cover: 0.38, lit: '#ff9a58', dark: '#3d2c3a', stars: 280, sun: 0.04, haze: 0.5, na: '#ff7a2a', nb: '#ffb347', nc: '#ff3a1a' },
+        industry: { cover: 0.49, lit: '#ffaf79', dark: '#302749', stars: 380, sun: 0.04, haze: 0.24, na: '#ff763d', nb: '#ffba6f', nc: '#eb5552' },
         glacier: { cover: 0.70, lit: '#7f9cc4', dark: '#14213c', stars: 1300, sun: 0.045, haze: 0, aurora: 1 },
         metro: { cover: 0.46, lit: '#c860e0', dark: '#241a4a', stars: 380, sun: 0.04, haze: 0.95, na: '#ff3ec8', nb: '#5a7bff', nc: '#31f5ff' }
     };
@@ -88,8 +88,8 @@
         'uniform vec3 uTop, uMid, uHorizon, uFog, uGround, uSun, uSunDir, uCloudLit, uCloudDark, uNeonA, uNeonB, uNeonC;',
         'vec3 skyGradient(vec3 d) {',
         '  float h = d.y; float up = clamp(h, 0.0, 1.0);',
-        '  vec3 col = mix(uHorizon, uMid, smoothstep(0.0, 0.26, up));',
-        '  col = mix(col, uTop, smoothstep(0.10, 0.9, up));',
+        '  vec3 col = mix(uHorizon, uMid, smoothstep(0.0, 0.24, up));',
+        '  col = mix(col, uTop, smoothstep(0.08, 0.5, up));',
         '  col = mix(col, uGround, smoothstep(0.0, 0.35, -h));',
         '  vec2 az = normalize(d.xz + vec2(1e-5)); vec2 sz = normalize(uSunDir.xz + vec2(1e-5));',
         '  float facing = max(dot(az, sz), 0.0); float hp = max(h, 0.0);',
@@ -115,12 +115,12 @@
         '  for (int i = 0; i < 3; i++) {',
         '    float fi = float(i); float drift = uTime * (0.004 + fi * 0.0023);',
         '    float bn = texture2D(uNoise, vec2(u * (2.0 + fi) + drift + fi * 0.37, 0.13 + fi * 0.31)).r;',
-        '    float yc = 0.045 + fi * 0.085 + 0.2 * bn; float dy = h - yc;',
+        '    float yc = 0.072 + fi * 0.085 + 0.2 * bn; float dy = h - yc;',
         '    float lower = smoothstep(-0.012, 0.012, dy); float upper = exp(-max(dy, 0.0) * (3.6 + fi * 0.9));',
         '    float rays = texture2D(uNoise, vec2(u * (24.0 + fi * 12.0) + fi * 0.5 + drift * 3.0, dy * 0.4 + fi * 0.2)).a;',
         '    rays = pow(rays, 1.7) * 1.7;',
         '    float gap = smoothstep(0.3, 0.64, texture2D(uNoise, vec2(u * (3.0 + fi) - drift * 2.0, 0.55 + fi * 0.2)).b);',
-        '    float inten = lower * upper * (0.12 + rays) * (0.2 + 1.1 * gap);',
+        '    float inten = lower * upper * (0.07 + rays) * (0.12 + 0.8 * gap);',
         '    vec3 c = mix(vec3(0.5, 1.0, 0.3), vec3(0.08, 1.0, 0.42), smoothstep(0.0, 0.05, dy));',
         '    c = mix(c, vec3(0.06, 0.7, 0.95), smoothstep(0.08, 0.24, dy));',
         '    c = mix(c, vec3(0.72, 0.2, 1.0), smoothstep(0.2, 0.5, dy));',
@@ -142,13 +142,15 @@
         '  float dens = texture2D(uNoise, uv * 0.33).r * 0.62 + texture2D(uNoise, uv * 0.93 + 0.31).g * 0.38;',
         '  vec2 sdir = normalize(uSunDir.xz + vec2(1e-5)) * 0.045;',
         '  float densS = texture2D(uNoise, (uv + sdir) * 0.33).r * 0.62 + texture2D(uNoise, (uv + sdir) * 0.93 + 0.31).g * 0.38;',
-        '  float cov = smoothstep(uCover, uCover + 0.2, dens);',
+        '  float wisps = texture2D(uNoise, uv * 2.8 + 0.16).b;',
+        '  dens += (wisps - 0.5) * 0.067;',
+        '  float cov = smoothstep(uCover, uCover + 0.145, dens);',
         '  float shade = clamp(0.62 + (dens - densS) * 4.5, 0.0, 1.0);',
         '  float sd = max(dot(d, uSunDir), 0.0);',
         '  vec2 cuv = d.xz / (d.y + 0.36) * 0.21 + vec2(uTime * 0.0018, -uTime * 0.0009);',
         '  float cirrusN = texture2D(uNoise, cuv * vec2(0.9, 2.2)).g * 0.6 + texture2D(uNoise, cuv * vec2(1.8, 3.6) + 0.42).a * 0.4;',
         '  float cirrus = smoothstep(0.56, 0.84, cirrusN) * 0.28 * (1.0 - cov * 0.75);',
-        '  vec3 col = mix(uCloudDark, uCloudLit, shade);',
+        '  vec3 col = mix(uCloudDark, uCloudLit, clamp(shade + 0.23 * (wisps - dens) - 0.12 * cov, 0.0, 1.0));',
         '  float rim = (1.0 - cov) * smoothstep(uCover - 0.04, uCover + 0.05, dens);',
         '  col += uSun * (rim * (0.45 + pow(clamp(sd, 0.0, 1.0), 5.0) * 2.2) + cirrus * pow(clamp(sd, 0.0, 1.0), 9.0) * 1.5) * uSunBoost;',
         '  float fade = smoothstep(0.0, 0.14, d.y) * (0.92 - 0.25 * smoothstep(0.5, 1.0, d.y));',
@@ -174,7 +176,8 @@
        reflected, fresnel, sun glitter and vertical streaks for up to 12 glowing emitters. */
     const MIRROR_V = 'varying vec3 vWorld;\nvoid main() { vec4 w = modelMatrix * vec4(position, 1.0); vWorld = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }';
     const MIRROR_F = COMMON + '\n' + [
-        'uniform sampler2D uWave; uniform vec3 uDeep, uShallow; uniform float uWaveAmp, uBase, uFogNear, uFogFar, uCrack, uGloss, uWaterY;',
+        'uniform sampler2D uWave, uShore; uniform vec3 uDeep, uShallow; uniform float uWaveAmp, uBase, uFogNear, uFogFar, uCrack, uGloss, uWaterY;',
+        'uniform vec2 uRing; uniform float uShoreOpacity;',
         'uniform vec4 uEmit[12]; uniform vec3 uEmitCol[12];',
         'varying vec3 vWorld;',
         'void main() {',
@@ -188,6 +191,9 @@
         '  float F = uBase + (1.0 - uBase) * pow(1.0 - ndv, 4.0);',
         '  vec3 R = reflect(-V, n); R.y = abs(R.y) + 0.002;',
         '  vec3 refl = skyColor(normalize(R));',
+        '  vec2 shoreUv = vec2(atan(R.x, R.z) / 3.14159265, (R.y / max(length(R.xz), 0.001) + uRing.x) * uRing.y);',
+        '  vec4 shore = texture2D(uShore, shoreUv);',
+        '  refl = mix(refl, shore.rgb, shore.a * uShoreOpacity * 0.78);',
         '  float sd = max(dot(normalize(R), uSunDir), 0.0);',
         '  float sparkle = smoothstep(0.55, 0.95, texture2D(uNoise, p * 0.31 + uTime * 0.02).a);',
         '  refl += uSun * (pow(sd, 380.0) * 20.0 * (0.4 + sparkle) + pow(sd, 36.0) * 0.55) * uSunBoost;',
@@ -274,11 +280,78 @@
             return v / tot;
         };
     }
+    /* Bake an obliquely viewed height field into the panorama once. The sun catches
+       the spurs facing it, and exposed cliffs stay darker than snow-filled gullies. */
+    function massif(g, rnd, width, base, relief, colours, capped) {
+        const height = 384, canvas = document.createElement('canvas');
+        canvas.width = width; canvas.height = height;
+        const ctx = canvas.getContext('2d'), pixels = ctx.createImageData(width, height);
+        const [shadow, light, snow, ice, mist] = colours.map(c => rgb(c || '#ffffff'));
+        const noise = lattice(rnd, 256);
+        function sample(x, z) {
+            const i = Math.floor(x), j = Math.floor(z);
+            const a = i & 255, b = (i + 1) & 255, c = (j & 255) * 256, d = ((j + 1) & 255) * 256;
+            const tx = x - i, tz = z - j;
+            return (noise[c + a] * (1 - tx) + noise[c + b] * tx) * (1 - tz)
+                + (noise[d + a] * (1 - tx) + noise[d + b] * tx) * tz;
+        }
+        // The large and small ridges wrap at the same longitude.
+        const ridge = new Float32Array(width);
+        for (let n = 0; n < 23; n++) {
+            const centre = rnd() * width, peak = .43 + rnd() * .49, slope = .003 + rnd() * .0035;
+            for (let x = 0; x < width; x++) {
+                const d = Math.abs(x - centre);
+                ridge[x] = Math.max(ridge[x], peak - Math.min(d, width - d) * slope);
+            }
+        }
+        let row = new Float32Array(width), prev = new Float32Array(width);
+        const cut = new Float32Array(width).fill(base);
+        for (let z = 0; z < 168; z++) {
+            const t = z / 167;
+            for (let x = 0; x < width; x++) {
+                const drift = (sample(x / 8, 41 + z * .041) - .5) * 6
+                    + (sample(x / 32, 3 + z * .015) - .5) * 25
+                    + (sample(x / 128, 28 + z * .006) - .5) * 143 * t;
+                const f = x + drift + width, k = Math.floor(f), blend = f - k;
+                const crest = ridge[k % width] * (1 - blend) + ridge[(k + 1) % width] * blend;
+                const folds = Math.abs(sample(f / 32, 9 + z / 41) - .5) * .17
+                    + Math.abs(sample(f / 8, 2 + z / 14) - .5) * .075
+                    + sample(f / 2, z / 4) * .019;
+                row[x] = base - relief * ((crest - folds) * (1 - t * .64) - t * .4);
+            }
+            if (z) for (let x = 0; x < width; x++) {
+                const y = Math.floor(row[x]), top = Math.floor(prev[x]);
+                if (y < top || top >= base) continue;
+                const slope = (row[(x + 1) % width] - row[(x + width - 1) % width]) * .5;
+                const depth = row[x] - prev[x], len = Math.hypot(slope, depth, 1);
+                const lit = clamp(.43 - slope / len * 1.15 + depth / len * .14, 0, 1);
+                const h = (base - y) / relief;
+                const cap = capped ? clamp((h + .18 * depth / len - .48 + .07 * sample(x / 4, z / 5)) * 14, 0, 1) : 0;
+                const haze = clamp(.15 + t * .27 + (.51 - h) * 1.22, .09, 1);
+                for (let j = Math.max(0, top); j <= Math.min(height - 1, y); j++) {
+                    const p = (j * width + x) * 4;
+                    for (let c = 0; c < 3; c++) {
+                        const rock = shadow[c] + lit * (light[c] - shadow[c]);
+                        const tint = ice[c] + lit * (snow[c] - ice[c]);
+                        pixels.data[p + c] = ((1 - cap) * rock + cap * tint) * (1 - haze) + mist[c] * haze;
+                    }
+                    pixels.data[p + 3] = 255;
+                }
+                cut[x] = y;
+            }
+            const swap = prev; prev = row; row = swap;
+        }
+        ctx.putImageData(pixels, 0, 0);
+        ctx.fillStyle = 'rgb(' + mist.join(',') + ')';
+        for (let x = 0; x < width; x++) ctx.fillRect(x, cut[x], 1, height);
+        g.drawImage(canvas, 0, 0);
+    }
     function drawRing(biomeId, look) {
         const W = 2048, H = 384;
         const c = document.createElement('canvas');
-        c.width = W; c.height = H;
+        c.width = W * 2; c.height = H * 2;
         const g = c.getContext('2d');
+        g.scale(2, 2);
         const rnd = seeded(AD.hashString('ring/' + biomeId));
         const night = !!look.night;
         /* Aerial perspective layers melt cleanly into the fog/horizon instead of a harsh dark strip. */
@@ -308,18 +381,29 @@
             while (x < W) {
                 const w = wMin + rnd() * (wMax - wMin);
                 const h = minH + Math.pow(rnd(), 1.55) * (maxH - minH);
+                const setback = rnd(), spire = rnd(), hue = win[Math.floor(rnd() * win.length)];
                 for (const ox of [0, -W]) {
+                    if (ox && x + w < W) continue;
                     g.fillStyle = color; g.fillRect(x + ox, baseY - h, w, h + 40);
-                    if (rnd() < 0.35) {
-                        g.fillRect(x + ox + w * 0.25, baseY - h - 6 - rnd() * 18, w * 0.5, 18);
-                        if (rnd() < 0.45) g.fillRect(x + ox + w * 0.46, baseY - h - 22 - rnd() * 14, 2, 22);
+                    if (setback < 0.46) {
+                        g.fillRect(x + ox + w * 0.25, baseY - h - 12, w * 0.5, 14);
+                        if (spire < 0.56) {
+                            g.fillRect(x + ox + w * .46, baseY - h - 26, 1, 24);
+                            g.fillStyle = '#ff5648'; g.fillRect(x + ox + w * .46, baseY - h - 26, 1.5, 2);
+                        }
+                    }
+                    g.fillStyle = '#060e1e70'; g.fillRect(x + ox, baseY - h, w * .29, h);
+                    if (h > 58 && spire > .65) {
+                        g.fillStyle = hue;
+                        g.fillRect(x + ox + w * .3, baseY - h, .9, h * .71);
+                        g.fillRect(x + ox + w * .3, baseY - h, w * .68, 1.5);
                     }
                     if (lights && w > 6) {
                         for (let yy = baseY - h + 6; yy < baseY - 12; yy += 6) {
                             for (let xx = x + 3; xx < x + w - 3; xx += 5) {
                                 if (rnd() > density) continue;
-                                g.fillStyle = lights[Math.floor(rnd() * lights.length)];
-                                g.fillRect(xx + ox, yy, 2, 3);
+                                g.fillStyle = spire < .7 ? hue : lights[Math.floor(rnd() * lights.length)];
+                                g.fillRect(xx + ox, yy, 2.5, 1.4);
                             }
                         }
                     }
@@ -329,13 +413,13 @@
         };
         const win = ['#ffd9a0', '#ffc070', '#8fe8ff', '#ff7ad0', '#fff2cc'];
         if (biomeId === 'alpine') {
-            mountains(mistC, 230, baseY - 36, [3, 6, 13, 26], true, 'rgba(255,244,228,0.92)');
-            mountains(farC, 180, baseY - 18, [4, 8, 17, 34], true, 'rgba(242,240,252,0.75)');
-            mountains(midC, 118, baseY, [5, 11, 22, 41], true, 'rgba(225,232,245,0.45)');
+            massif(g, rnd, W, 310, 307, ['#8295b0', '#e3b496', '#fff6db', '#bccde2', '#ffdfbe'], true);
+            massif(g, rnd, W, 323, 229, ['#415e80', '#a79583', '#ffebd4', '#91b2d8', '#b9cddd'], true);
+            mountains('#6e8793', 112, baseY - 10, [5, 11, 22, 41], true, null);
             mountains(nearC, 56, baseY + 8, [7, 15, 31], false, null);
         } else if (biomeId === 'glacier') {
-            mountains(mistC, 250, baseY - 34, [3, 7, 15, 30], true, 'rgba(205,235,255,0.95)');
-            mountains(farC, 190, baseY - 16, [4, 9, 19, 36], true, 'rgba(170,220,255,0.85)');
+            massif(g, rnd, W, 322, 281, ['#21396d', '#5270b1', '#a6f1ff', '#6495e2', '#557fa1'], true);
+            massif(g, rnd, W, 350, 217, ['#142c51', '#306491', '#85dada', '#4b8aa9', '#457596'], true);
             mountains(midC, 125, baseY + 2, [6, 13, 25], true, 'rgba(130,195,245,0.48)');
             mountains(nearC, 58, baseY + 10, [8, 17, 33], true, null);
         } else if (biomeId === 'desert') {
@@ -343,21 +427,41 @@
                 const f = ridge1D(rnd, W, [n, n * 2, n * 5], false);
                 poly(x => base - Math.round(amp * Math.pow(f(x), 1.18) / q) * q, color, 'rgba(255,200,138,0.35)');
             };
-            mesa(mistC, 185, baseY - 22, 3, 28);
-            mesa(farC, 145, baseY - 10, 4, 22);
-            mesa(midC, 96, baseY + 2, 6, 16);
+            massif(g, rnd, W, 335, 219, ['#9a697f', '#df9081', null, null, '#ffc197'], false);
+            for (let x = 35; x < W - 65; x += 145 + rnd() * 145) {
+                const y = 114 + 117 * rnd(), w = 12 + rnd() * 32;
+                g.beginPath(); g.moveTo(x - w * 2, baseY); g.lineTo(x - w * .64, y + 51);
+                g.lineTo(x - w * .48, y + 4); g.lineTo(x - w * .3, y); g.lineTo(x + w * .63, y);
+                g.lineTo(x + w * .67, y + 9); g.lineTo(x + w * .5, y + 12);
+                g.lineTo(x + w * .67, y + 66); g.lineTo(x + w * 2.4, baseY);
+                g.closePath(); g.fillStyle = '#b76959'; g.fill();
+                g.save(); g.clip();
+                g.fillStyle = '#ffa767'; g.fillRect(x + w * .26, y, w * 2, 196);
+                g.fillStyle = '#84365450';
+                for (let j = 0; j < 11; j++) g.fillRect(x - w, y + j * 9, 2 * w, 1 + rnd() * 3);
+                g.restore();
+            }
+            mesa('#ba7970', 118, baseY - 10, 4, 22);
+            mesa('#975863', 88, baseY + 2, 6, 16);
             mesa(nearC, 42, baseY + 12, 9, 10);
         } else if (biomeId === 'salt') {
-            mountains(mixHex(look.fog, '#afa0c8', 0.35), 115, baseY - 12, [4, 9, 18], true, 'rgba(255,255,255,0.45)');
+            massif(g, rnd, W, 335, 164, ['#8b7fa8', '#f7b19c', '#fff4f1', '#d2cfea', '#efd8da'], true);
             mountains(mixHex(look.fog, '#887aa4', 0.32), 62, baseY + 4, [6, 14, 30], true, null);
         } else if (biomeId === 'forest') {
-            mountains(mistC, 130, baseY - 16, [3, 7, 15], false, 'rgba(255,236,188,0.3)');
-            mountains(farC, 82, baseY - 4, [4, 9, 19], false, null);
-            const f = ridge1D(rnd, W, [40, 90], false);
-            poly(x => baseY + 8 - 34 * f(x) - 16 * Math.abs(Math.sin(x * 0.55 + f(x) * 9)), nearC, null);
+            mountains('#95b4ad', 182, baseY - 45, [3, 7, 15], false, null);
+            for (const [layer, colour] of ['#6b9999', '#407778', '#234d57'].entries()) {
+                const f = ridge1D(rnd, W, [4, 9, 19, 40], false);
+                const hill = x => baseY - 47 + layer * 24 - (135 - layer * 39) * f(x);
+                poly(hill, colour, null);
+                for (let x = 0; x < W; x += 3) {
+                    const h = (9 + rnd() * 16) * (1 + layer * .42), y = hill(x) + 3;
+                    g.beginPath(); g.moveTo(x, y - h); g.lineTo(x - h * .19, y);
+                    g.lineTo(x + h * .18, y); g.closePath(); g.fill();
+                }
+            }
         } else if (biomeId === 'harbour') {
             mountains(mistC, 96, baseY - 14, [3, 8, 17], false, null);
-            skyline(farC, 34, 96, 10, 26, win, 0.25);
+            skyline(farC, 46, 151, 14, 35, win, 0.25);
             skyline(midC, 22, 66, 9, 24, win, 0.38);
             skyline(nearC, 12, 36, 7, 18, win, 0.48);
             g.fillStyle = nearC;
@@ -367,9 +471,15 @@
             skyline(farC, 54, 175, 12, 28, win, 0.3);
             skyline(midC, 34, 125, 12, 30, win, 0.42);
             skyline(nearC, 16, 70, 14, 34, win, 0.52);
-            for (let i = 0; i < 32; i++) { g.fillStyle = '#ff3624'; g.fillRect(rnd() * W, baseY - 185 - rnd() * 48, 3, 3); }
         } else if (biomeId === 'industry') {
-            skyline(farC, 24, 72, 16, 44, ['#ffb060', '#ffd9a0'], 0.10);
+            skyline(farC, 24, 99, 16, 44, ['#ffb060', '#ffd9a0'], 0.18);
+            for (let x = 105; x < W - 60; x += 420) {
+                const y = 169 + rnd() * 81;
+                g.fillStyle = '#453349'; g.beginPath(); g.moveTo(x - 47, baseY);
+                g.quadraticCurveTo(x - 14, y + 52, x - 30, y); g.lineTo(x + 30, y);
+                g.quadraticCurveTo(x + 14, y + 52, x + 47, baseY); g.closePath(); g.fill();
+                g.fillStyle = '#f69962'; g.fillRect(x - 30, y + 3, 60, 2);
+            }
             const smoke = (x, h, w) => {
                 g.fillStyle = midC; g.fillRect(x, baseY - h, w, h + 30);
                 g.fillStyle = nearC; g.fillRect(x, baseY - h, w, 6);
@@ -438,14 +548,17 @@
         dome.frustumCulled = false; dome.renderOrder = -10; dome.name = 'sky-dome';
         root.add(dome);
 
-        /* Far silhouette ring. */
+        /* The lower rim extends below the horizon. Use the same projection in the mirror. */
+        const ringRadius = 2300, ringHeight = { alpine: 880, glacier: 850, forest: 830, desert: 870,
+            harbour: 890, metro: 1170, salt: 930, industry: 960 }[biomeId] || 900;
+        const ringBase = ringHeight * .125;
         let ring = null;
         if (['alpine', 'glacier', 'desert', 'salt', 'forest', 'harbour', 'metro', 'industry'].indexOf(biomeId) >= 0) {
             const tex = own(new T.CanvasTexture(drawRing(biomeId, look)));
             tex.colorSpace = T.SRGBColorSpace; tex.wrapS = T.RepeatWrapping; tex.repeat.set(2, 1); tex.anisotropy = 4;
-            ring = new T.Mesh(own(new T.CylinderGeometry(2300, 2300, 560, 64, 1, true)),
+            ring = new T.Mesh(own(new T.CylinderGeometry(ringRadius, ringRadius, ringHeight, 128, 1, true)),
                 own(new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: T.BackSide, fog: false })));
-            ring.position.y = 175; ring.frustumCulled = false; ring.renderOrder = -9; ring.name = 'sky-ring';
+            ring.position.y = ringHeight / 2 - ringBase; ring.frustumCulled = false; ring.renderOrder = -9; ring.name = 'sky-ring';
             root.add(ring);
         }
 
@@ -473,6 +586,11 @@
             root.add(stars);
         }
 
+        // The wet road and both mirror planes borrow the sky's texture and fog fade.
+        const panorama = ring && {
+            uShore: { value: ring.material.map }, uShoreOpacity: { value: 1 },
+            uRing: { value: new T.Vector2(ringBase / ringRadius, ringRadius / ringHeight) }
+        };
         /* Mirror planes: harbour water, salt flat. */
         let mirror = null;
         const emitU = [], emitC = [];
@@ -480,6 +598,7 @@
         if (biomeId === 'harbour' || biomeId === 'salt') {
             const water = biomeId === 'harbour';
             const mu = Object.assign({}, U, {
+                ...panorama,
                 uWave: { value: waveTex }, uDeep: { value: water ? col('#050c1c') : col(look.ground) }, uShallow: { value: water ? col('#0d3a52') : col('#e9e2d8') },
                 uWaveAmp: { value: water ? 1.9 : 0.12 }, uBase: { value: water ? 0.05 : 0.2 }, uFogNear: { value: look.fogFar * look.fogNear }, uFogFar: { value: look.fogFar },
                 uCrack: { value: water ? 0 : 1 }, uGloss: { value: water ? 0 : 0.18 }, uWaterY: { value: water ? AD.HARBOUR_WATER_Y : -0.25 }, uEmit: { value: emitU }, uEmitCol: { value: emitC }
@@ -628,6 +747,8 @@
             }
             fogWant = clamp(fogWant + veil, 0, 1);
             fogLevel += (fogWant - fogLevel) * rate;
+            if (ring) ring.material.opacity = 1 - .72 * fogLevel;
+            if (panorama) panorama.uShoreOpacity.value = ring.material.opacity;
             if (fog) {
                 fog.far = fogFar0 * (1 - (night ? 0.36 : 0.50) * fogLevel);
                 fog.near = fogNear0 * (1 - (night ? 0.45 : 0.65) * fogLevel);
@@ -642,13 +763,14 @@
         }
 
         const api = {
+            horizon: panorama,
             update(dt, pose, cond) {
                 dt = clamp(dt || 0, 0, 0.1);
                 if (!reduced) time += dt;
                 U.uTime.value = time;
                 const e = pose && pose.eye ? pose.eye : [0, 2, 0];
                 dome.position.set(e[0], e[1], e[2]);
-                if (ring) ring.position.set(e[0], 175, e[2]);
+                if (ring) ring.position.set(e[0], e[1] + ringHeight / 2 - ringBase, e[2]);
                 if (stars) stars.position.set(e[0], e[1], e[2]);
                 if (mirror) mirror.position.set(e[0], mirror.position.y, e[2]);
                 updateWeather(dt, cond, e);

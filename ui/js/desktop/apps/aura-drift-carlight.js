@@ -62,9 +62,9 @@
     };
 
     AD.carPaint = function (T, hex, gl, vertexColors, ghost, rim, map) {
-        const base = { color: hex, vertexColors: vertexColors, map: map || null, roughness: gl.clearcoat ? 0.28 : 0.3, metalness: gl.clearcoat ? 0.35 : 0.25 };
+        const base = { color: hex, vertexColors: vertexColors, map: map || null, roughness: gl.clearcoat ? 0.235 : 0.26, metalness: gl.clearcoat ? 0.25 : 0.20 };
         const m = gl.clearcoat
-            ? new T.MeshPhysicalMaterial(Object.assign(base, { clearcoat: 1, clearcoatRoughness: 0.08 }))
+            ? new T.MeshPhysicalMaterial(Object.assign(base, { clearcoat: .85, clearcoatRoughness: 0.115 }))
             : new T.MeshStandardMaterial(base);
         m.envMapIntensity = gl.clearcoat ? 1.0 : 1.35;
         if (ghost) { m.transparent = true; m.opacity = 0.35; m.depthWrite = false; } else if (rim && AD.carShade) AD.carShade(m, rim);

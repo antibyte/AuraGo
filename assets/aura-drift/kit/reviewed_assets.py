@@ -8,6 +8,7 @@ import bpy
 from .core import Accum, MATERIALS, hex_linear, to_blender
 from .cars_common import wheel_accum
 from .materials import make_material
+from .race_trim import detail_body
 from .reviewed_joints import repair_lamp_joint
 
 SOURCE = Path(__file__).resolve().parents[1] / "reviewed"
@@ -26,13 +27,10 @@ def apply(model):
     if model.name.startswith("car-"):
         # Reconstructed window shells have no separate interior behind their glazing.
         MATERIALS["glass"].node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value = 1.0
+        # Colour the cut caps and machined details independently in one vertex-colour slot.
         trim_tree = MATERIALS["trim"].node_tree
-        trim = trim_tree.nodes["Principled BSDF"]
-        for link in list(trim.inputs["Base Color"].links):
-            trim_tree.links.remove(link)
-        trim.inputs["Base Color"].default_value = (*hex_linear("#10131a"), 1)
-        trim.inputs["Metallic"].default_value = 0
-        trim.inputs["Roughness"].default_value = .95
+        trim_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (1, 1, 1, 1)
+        next(n for n in trim_tree.nodes if n.type == "MIX").inputs[6].default_value = (1, 1, 1, 1)
     if "texture" in data:
         image = bpy.data.images.load(str(SOURCE / data["texture"]), check_existing=False)
         image.alpha_mode = "CHANNEL_PACKED"
@@ -47,22 +45,28 @@ def apply(model):
         objects[name].location = to_blender(location)
     for node in data["nodes"]:
         target = objects[node["name"]]
-        parts = []
+        parts = {}
         for material, geometry in sorted(node["parts"].items()):
             acc = Accum()
             acc.verts, acc.faces, acc.cols = geometry["verts"], geometry["faces"], geometry["cols"]
             assert len(acc.verts) == len(acc.cols) and acc.faces, node["name"]
             assert all(0 <= i < len(acc.verts) for face in acc.faces for i in face), node["name"]
-            parts.append((material, acc))
-        temporary = model.mesh("reviewed_replacement", parts, shade="auto")
+            parts[material] = acc
+        if "texture" in data and "trim" in parts:
+            trim = parts["trim"]
+            trim.cols = [(*hex_linear("#10131a"), 1)] * len(trim.verts)
+            if node["name"] == "body":
+                detail_body(model.name.removeprefix("car-"), parts, data["anchors"])
+        temporary = model.mesh("reviewed_replacement", parts.items(), shade="auto")
         if any("uvs" in geometry for geometry in node["parts"].values()):
             uv = temporary.data.uv_layers.new(name="UVMap")
-            coordinates = [uv for _, geometry in sorted(node["parts"].items())
-                for uv in geometry.get("uvs", [(0, 0)] * sum(map(len, geometry["faces"])))]
+            coordinates = []
+            for role, part in parts.items():
+                retained = node["parts"][role].get("uvs", [])
+                coordinates.extend(retained)
+                coordinates.extend([(0, 0)] * (sum(map(len, part.faces)) - len(retained)))
             assert len(coordinates) == len(uv.data), node["name"]
             uv.data.foreach_set("uv", [v for pair in coordinates for v in pair])
-            for attribute in list(temporary.data.color_attributes):
-                temporary.data.color_attributes.remove(attribute)
         target.data = temporary.data
         model.stats[target.name] = model.stats.pop(temporary.name)
         model.objects.remove(temporary)

@@ -17,7 +17,8 @@ Retain reviewed NC AI reconstructions of original Aura Drift ImageGen concepts a
 ## Local Contracts
 - Deterministic gzip (`mtime=0`), sorted JSON keys, local vertices/faces/linear vertex colours and car UV loops. Rebuilding needs no network; re-preparing cars also needs Blender and FFmpeg.
 - Replace only listed mesh data and reviewed pivots; preserve native node names, parents, attachment anchors and audience animation.
-- Textured car bodies use `paint`, `trim` (cut caps), `head_light`, `brake_light`; the procedural scaffold retains the seven-role contract. Four neutral wheel nodes use native circular tyres for steering and spin.
+- Textured car bodies use `paint`, `trim` (cut caps and coloured hardware), `head_light` and `brake_light`. Four neutral wheel nodes use native circular tyres for steering and spin.
+- `../kit/reviewed_assets.py` colours the retained caps before `race_trim.detail_body` appends hardware, replaces the brake clusters and resets both tail anchors. Pad untextured loops only. Keep the retained files and the paint atlas intact.
 - Moving parts are rigid children with local joint origins, animated by the existing runtime.
 - Wheel wells include the old tyre interiors; continuous native axles/struts connect the new tyres. The sofa uses its measured narrower front track, not the overall side-table bounds. The mower clears the static reconstructed blade before retaining the native spinner.
 - Wheel openings extend down to the ground; a complete ellipse leaves reconstructed lower tyre corners. Upper clearances retain the fenders. Reconstructed inner caps are matte dark trim.

@@ -81,7 +81,15 @@ async () => {
     for (const [biome,names] of Object.entries(props)) for (const name of names) {
         if (AD.assets.isStandIn(AD.assets.prop(biome,name))) throw new Error(biome+'/'+name+': stand-in');
     }
-    if (!AD.assets.prop('desert','windmill_pump').getObjectByName('rotor')) throw new Error('Missing windmill rotor');
+    // Both desert machines have a rotor. GLTFLoader numbers duplicate node names.
+    for (const name of ['windmill_pump','desert_noria']) {
+        const rotor = /^rotor(_\d+)?$/;
+        let found = false;
+        AD.assets.prop('desert',name).traverse(o => {
+            if (o.isMesh && (rotor.test(o.name) || rotor.test(o.parent?.name))) found = true;
+        });
+        if (!found) throw new Error('Missing rotor mesh on ' + name);
+    }
     if (AD.assets.stats().failed) throw new Error('Asset loading failed');
     await AuraDriftApp.debug.start({mode:'quick',carId:'maehkoenig',trackId:'alpenpass'});
     AuraDriftApp.debug.autopilot(true,{skill:1});
