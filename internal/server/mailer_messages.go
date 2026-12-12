@@ -5,6 +5,8 @@ import (
 	"io"
 	"mime"
 	"net/http"
+	"net/url"
+	"strings"
 	"time"
 
 	"aurago/internal/mailer"
@@ -16,6 +18,39 @@ func mailerAttachmentCount(message mailer.Message) int {
 		return message.AttachmentCount
 	}
 	return count
+}
+
+// Advanced filters describe the local index. Provider search has its own
+// syntax and pagination, so never silently drop filters or forward them.
+func mailerLocalFilters(q url.Values, query *mailer.MessageQuery) error {
+	query.Sender = strings.TrimSpace(q.Get("sender"))
+	query.Recipient = strings.TrimSpace(q.Get("recipient"))
+	query.Subject = strings.TrimSpace(q.Get("subject"))
+	query.HasAttachments = q.Get("has_attachments") == "true"
+	query.OldestFirst = q.Get("sort") == "oldest"
+	if len(query.Sender) > 1024 || len(query.Recipient) > 1024 || len(query.Subject) > 1024 {
+		return mailer.ErrInvalid
+	}
+	if order := q.Get("sort"); order != "" && order != "newest" && order != "oldest" {
+		return mailer.ErrInvalid
+	}
+	for key, dst := range map[string]*time.Time{"since": &query.Since, "before": &query.Before} {
+		if raw := q.Get(key); raw != "" {
+			value, err := time.Parse(time.RFC3339, raw)
+			if err != nil || !time.Unix(0, value.UnixNano()).Equal(value) {
+				return mailer.ErrInvalid
+			}
+			*dst = value
+		}
+	}
+	if !query.Since.IsZero() && !query.Before.IsZero() && !query.Since.Before(query.Before) {
+		return mailer.ErrInvalid
+	}
+	if q.Get("remote") == "true" && (query.Sender != "" || query.Recipient != "" || query.Subject != "" ||
+		query.Unread || query.Starred || query.HasAttachments || query.OldestFirst || !query.Since.IsZero() || !query.Before.IsZero()) {
+		return mailer.ErrInvalid
+	}
+	return nil
 }
 
 func (s *Server) mailerMessagesHTTP(w http.ResponseWriter, r *http.Request, p []string) {
@@ -44,6 +79,10 @@ func (s *Server) mailerMessagesHTTP(w http.ResponseWriter, r *http.Request, p []
 			query.FolderID = q.Get("label_id")
 		}
 		query.Cursor = q.Get("cursor")
+		if err := mailerLocalFilters(q, &query); err != nil {
+			mailerHTTPError(w, err)
+			return
+		}
 		var page mailer.ThreadPage
 		var err error
 		remote := q.Get("remote") == "true"

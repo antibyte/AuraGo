@@ -17,35 +17,7 @@
     function t(ctx, key, vars) {
         return ctx.t('mailer.' + key, vars);
     }
-    function iconSVG(name) {
-        const shapes = {
-            archive: '<path d="M3 5h14v3H3zM4 8v8h12V8M8 11h4"/>',
-            junk: '<path d="M5 17V3l11 2-3 4 3 4-11 2"/>',
-            trash: '<path d="M4 6h12M8 6V4h4v2M6 6l1 11h6l1-11M9 9v5M11 9v5"/>',
-            restore: '<path d="M4 8V4m0 4h4M4 8a6.5 6.5 0 1 1-1 5"/>',
-            delete: '<path d="m5 5 10 10M15 5 5 15"/>',
-            read: '<path d="M3 5h14v10H3zM3 6l7 5 7-5M7 3h8"/>',
-            snooze: '<circle cx="10" cy="10" r="7"/><path d="M10 6v4l3 2"/>',
-            search: '<circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/>',
-            refresh: '<path d="M16 7V3l-2 2a7 7 0 1 0 2 9M16 3l-2 2"/>',
-            compose: '<path d="M11 4H4v12h12V9M9 11l7-7 2 2-7 7-3 1z"/>',
-            folder: '<path d="M2.5 5.5h6l1.5 2h7.5v8h-15z"/>',
-            inbox: '<path d="M3 5h14v11H3zM3 11h4l1 2h4l1-2h4"/>',
-            outbox: '<path d="M4 15h12V6H4zM8 9l2-2 2 2M10 7v6"/>',
-            drafts: '<path d="M4 3h8l4 4v10H4zM12 3v4h4M7 11h6M7 14h4"/>',
-            star: '<path d="m10 2 2.3 5 5.4.7-4 3.8 1 5.5-4.7-2.7-4.7 2.7 1-5.5-4-3.8L7.7 7z"/>',
-            label: '<path d="M3 4h8l6 6-7 7-7-6zM7 8h.01"/>',
-            reply: '<path d="M8 5 3 9l5 4M3 9h9a5 5 0 0 1 5 5v1"/>',
-            replyAll: '<path d="M6 4 1 8l5 4M1 8h8a4 4 0 0 1 4 4v2M11 4l4 4-4 4"/>',
-            forward: '<path d="m12 5 5 4-5 4M17 9H8a5 5 0 0 0-5 5v1"/>',
-            print: '<path d="M6 8V3h8v5M6 8h8a2 2 0 0 1 2 2v4h-3M6 14H4v-4a2 2 0 0 1 2-2M7 12h6v5H7z"/>',
-            download: '<path d="M10 3v9M6 9l4 4 4-4M4 16h12"/>',
-            back: '<path d="M12 4 6 10l6 6M6 10h11"/>',
-            help: '<circle cx="10" cy="10" r="7.5"/><path d="M8 8a2 2 0 1 1 2.6 1.9c-.8.3-1.1.8-1.1 1.6M10 14h.01"/>',
-            density: '<path d="M3 5h14M3 10h14M3 15h14"/>'
-        };
-        return `<svg class="vd-mailer-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${shapes[name] || shapes.folder}</svg>`;
-    }
+    const iconSVG = name => window.MailerViews.iconSVG(name);
 
     function apiRoot() { return '/api/desktop/mailer'; }
 
@@ -73,11 +45,11 @@
             selected: new Set(), activeThread: null, activeThreadData: null, ruleRunsByMessage: Object.create(null), loadGeneration: 0, searchTimer: 0, remoteSearch: false,
             refreshTimer: 0, disposed: false, listeners: [], abort: null, remoteImages: new Set(), inlineImageURLs: new Set(), readerRenderGeneration: 0, readerAbort: null, selectedLabel: '',
             resizeState: null, settingsTab: 'accounts', records: {}, eventHandler: null, footerMessage: '',
-            listScopeKey: '', listPaint: { value: '' }, readerPaint: { value: '' }
+            filters: {}, oldestFirst: false, selectionAnchor: '', listScopeKey: '', listPaint: { value: '' }, readerPaint: { value: '' }
         };
         inst.workflow = window.MailerWorkflow.create({
             t, esc, clamp, savePrefs, localPrefs, localDateTime, openCompose, runOneAction, openThread,
-            selectedReadOnly, showError, setStatus, refreshCurrent
+            selectedReadOnly, showError, setStatus, refreshCurrent, loadCurrent, paintList, iconSVG, selectedHasCapability, hasMutableSelection
         });
         inst.settings = window.MailerSettings.create(inst, {
             esc, t, responseItems, accountSettingsRecord, showError, setStatus, reloadState, refreshCurrent, localDateTime
@@ -86,18 +58,16 @@
         host.innerHTML = `<section class="vd-mailer ${ctx.readonly ? 'is-readonly' : ''}" data-mailer-app data-density="${esc(inst.density)}" tabindex="-1">
             <header class="vd-mailer-topbar"><div class="vd-mailer-brand"><span class="vd-mailer-logo" aria-hidden="true">${ctx.iconMarkup ? ctx.iconMarkup('mail', '✉', 'vd-mailer-logo-icon', 24) : '✉'}</span><div class="vd-mailer-brand-text"><p class="vd-mailer-eyebrow">AuraGo Desktop</p><h1>Mailer</h1></div></div>
                 <label class="vd-mailer-account-picker"><span>${esc(t(ctx, 'account'))}</span><select data-account-picker aria-label="${esc(t(ctx, 'account'))}"></select></label>
-                <label class="vd-mailer-search"><span aria-hidden="true">${iconSVG('search')}</span><input type="search" data-search placeholder="${esc(t(ctx, 'search_placeholder'))}" aria-label="${esc(t(ctx, 'search'))}" autocomplete="off"><button type="button" data-clear-search aria-label="${esc(t(ctx, 'clear_search'))}" hidden>×</button></label>
+                <div class="vd-mailer-search" role="search"><span aria-hidden="true">${iconSVG('search')}</span><input type="search" data-search placeholder="${esc(t(ctx, 'search_placeholder'))}" aria-label="${esc(t(ctx, 'search'))}" autocomplete="off"><button type="button" data-clear-search aria-label="${esc(t(ctx, 'clear_search'))}" hidden>×</button><button type="button" data-toggle-filters aria-expanded="false" title="${esc(t(ctx, 'filter_title'))}" aria-label="${esc(t(ctx, 'filter_title'))}">${iconSVG('filter')}</button></div>
                 <div class="vd-mailer-top-actions"><button type="button" class="vd-mailer-button" data-provider-search hidden>${esc(t(ctx, 'search_provider'))}</button><button type="button" class="vd-mailer-button" data-refresh aria-label="${esc(t(ctx, 'refresh'))}" title="${esc(t(ctx, 'refresh'))}">${iconSVG('refresh')}</button><button type="button" class="vd-mailer-button" data-open-shortcuts aria-label="${esc(t(ctx, 'shortcuts_title'))}" title="${esc(t(ctx, 'shortcuts_title'))}">${iconSVG('help')}</button><button type="button" class="vd-mailer-button" data-open-settings>${esc(t(ctx, 'settings'))}</button><button type="button" class="vd-mailer-button vd-mailer-primary" data-compose><span>${iconSVG('compose')}</span>${esc(t(ctx, 'compose'))}</button></div>
             </header>
+            ${inst.workflow.searchPanel(inst)}
             <div class="vd-mailer-readonly-banner" data-readonly-banner hidden role="status">${esc(t(ctx, 'readonly'))}</div>
             <div class="vd-mailer-workspace" data-mailer-workspace aria-busy="true">
                 <nav class="vd-mailer-folders" data-folder-nav aria-label="${esc(t(ctx, 'folders'))}"></nav>
                 <div class="vd-mailer-resizer" data-resizer="side" role="separator" aria-orientation="vertical" tabindex="0" aria-label="${esc(t(ctx, 'resize_folder_panel'))}"></div>
                 <section class="vd-mailer-list-panel" aria-label="${esc(t(ctx, 'message_list'))}">
-                <div class="vd-mailer-list-toolbar"><label class="vd-mailer-select-all"><input type="checkbox" data-select-all aria-label="${esc(t(ctx, 'select_all'))}" ${ctx.readonly ? 'disabled' : ''}><span data-selection-count>${esc(t(ctx, 'no_selection'))}</span></label>
-                        <div class="vd-mailer-list-actions"><button type="button" data-action="archive" title="${esc(t(ctx, 'archive'))}" aria-label="${esc(t(ctx, 'archive'))}">${iconSVG('archive')}</button><button type="button" data-action="junk" title="${esc(t(ctx, 'junk'))}" aria-label="${esc(t(ctx, 'junk'))}">${iconSVG('junk')}</button><button type="button" data-action="trash" title="${esc(t(ctx, 'trash'))}" aria-label="${esc(t(ctx, 'trash'))}">${iconSVG('trash')}</button><button type="button" data-action="restore" title="${esc(t(ctx, 'restore'))}" aria-label="${esc(t(ctx, 'restore'))}">${iconSVG('restore')}</button><button type="button" data-action="delete" title="${esc(t(ctx, 'delete'))}" aria-label="${esc(t(ctx, 'delete'))}">${iconSVG('delete')}</button><button type="button" data-action="mark_read" title="${esc(t(ctx, 'mark_read'))}" aria-label="${esc(t(ctx, 'mark_read'))}">${iconSVG('read')}</button>
-                            <select data-move-folder aria-label="${esc(t(ctx, 'move_to'))}"><option value="">${esc(t(ctx, 'move_to'))}</option></select><select data-label-select aria-label="${esc(t(ctx, 'add_label'))}"><option value="">${esc(t(ctx, 'add_label'))}</option></select><button type="button" data-action="snooze" title="${esc(t(ctx, 'snooze'))}" aria-label="${esc(t(ctx, 'snooze'))}">${iconSVG('snooze')}</button><button type="button" data-density-toggle aria-pressed="false" title="${esc(inst.workflow.densityLabel(inst))}" aria-label="${esc(inst.workflow.densityLabel(inst))}">${iconSVG('density')}</button></div>
-                    </div>
+                    ${inst.workflow.listToolbar(inst)}
                     <div class="vd-mailer-items" data-thread-list aria-live="polite"></div>
                     <div class="vd-mailer-list-footer"><span data-search-notice></span><span data-list-count></span><button type="button" class="vd-mailer-button" data-load-more hidden>${esc(t(ctx, 'load_more'))}</button></div>
                 </section>
@@ -114,7 +84,7 @@
         // A newly opened window owns the keyboard, so shortcuts work without
         // an extra click. tabindex="-1" keeps the root out of the tab order.
         inst.mailerRoot.focus({ preventScroll: true });
-        restoreSizes(inst);
+        inst.workflow.restoreSizes(inst);
         subscribe(inst);
         const showSettings = !!launchContext?.showSettings;
         if (launchContext) delete launchContext.showSettings;
@@ -130,27 +100,35 @@
         const host = inst.host;
         const listen = (target, type, handler, options) => { target.addEventListener(type, handler, options); inst.listeners.push([target, type, handler, options]); };
         listen(host, 'input', event => {
-            if (event.target.matches('[data-search]')) {
-                inst.query = event.target.value.trim();
-                host.querySelector('[data-clear-search]').hidden = !inst.query;
-                syncProviderSearchButton(inst);
-                clearTimeout(inst.searchTimer);
-                inst.searchTimer = setTimeout(() => loadCurrent(inst), 260);
+            if (event.target.matches('[data-filter-form] input[type="date"]')) {
+                event.target.form.elements.through.setCustomValidity('');
             }
+            if (!event.target.matches('[data-search]')) return;
+            inst.query = event.target.value.trim();
+            if (!inst.query) inst.remoteSearch = false;
+            inst.workflow.syncFilters(inst);
+            syncProviderSearchButton(inst);
+            clearTimeout(inst.searchTimer);
+            inst.searchTimer = setTimeout(() => loadCurrent(inst), 260);
+        });
+        listen(host, 'submit', event => {
+            if (!event.target.matches('[data-filter-form]')) return;
+            event.preventDefault();
+            inst.workflow.applyFilters(inst, event.target);
         });
         listen(host, 'change', event => {
             if (event.target.matches('[data-account-picker]')) {
                 inst.accountId = event.target.value;
-                inst.remoteSearch = false;
                 if (inst.view === 'folder') { inst.view = 'inbox'; inst.folderId = ''; }
-                inst.activeThread = null;
-                inst.selected.clear();
-                savePrefs(Object.assign(localPrefs(), { accountId: inst.accountId }));
-                loadFolders(inst).then(() => { paintFolders(inst); paintMoveLabels(inst); loadCurrent(inst); });
+                changeMailbox(inst);
             }
-            if (event.target.matches('[data-select-all]')) {
-                const checked = event.target.checked;
-                inst.threads.forEach(item => checked ? inst.selected.add(item.id) : inst.selected.delete(item.id));
+            if (event.target.matches('[data-sort]')) {
+                inst.oldestFirst = event.target.value === 'oldest';
+                loadCurrent(inst);
+            }
+            if (event.target.matches('[data-select-all]') && !inst.state.readonly && !inst.bulkBusy) {
+                inst.selectionAnchor = '';
+                inst.selected = new Set(event.target.checked ? inst.threads.map(item => item.id) : []);
                 paintList(inst);
             }
             if (event.target.matches('[data-move-folder]') && event.target.value) runBulkAction(inst, 'move', { destination_folder_id: event.target.value });
@@ -164,22 +142,19 @@
             const preset = event.target.closest('[data-snooze-preset]');
             if (preset) { inst.workflow.submitSnooze(inst, inst.workflow.snoozePresetDate(preset.dataset.snoozePreset).toISOString()); return; }
             const view = event.target.closest('[data-view]');
-            if (view) {
-                inst.view = view.dataset.view;
-                inst.remoteSearch = false;
-                if (view.dataset.accountId) inst.accountId = view.dataset.accountId;
-                else inst.accountId = '';
-                if (inst.view === 'label') inst.selectedLabel = view.dataset.labelId || '';
-                inst.folderId = ''; inst.selected.clear(); inst.activeThread = null; inst.activeThreadData = null;
-                inst.mailerRoot.classList.remove('has-active-reader');
-                const picker = host.querySelector('[data-account-picker]'); if (picker) picker.value = inst.accountId;
-                savePrefs(Object.assign(localPrefs(), { accountId: inst.accountId, view: inst.view })); paintFolders(inst);
-                loadFolders(inst).then(() => loadCurrent(inst)); return;
-            }
+            if (inst.workflow.filterClick(inst, event)) return;
             const folder = event.target.closest('[data-folder-id]');
-            if (folder) { inst.view = 'folder'; inst.remoteSearch = false; inst.accountId = folder.dataset.accountId || inst.accountId; inst.folderId = folder.dataset.folderId; inst.activeThread = null; inst.activeThreadData = null; inst.selected.clear(); inst.mailerRoot.classList.remove('has-active-reader'); paintFolders(inst); loadFolders(inst).then(() => loadCurrent(inst)); return; }
+            if (view || folder) {
+                inst.view = view ? view.dataset.view : 'folder';
+                inst.folderId = folder?.dataset.folderId || '';
+                inst.accountId = (view || folder).dataset.accountId || '';
+                inst.selectedLabel = view?.dataset.labelId || '';
+                changeMailbox(inst);
+                return;
+            }
             const toggle = event.target.closest('[data-select-thread]');
-            if (toggle) { event.stopPropagation(); inst.selected.has(toggle.value) ? inst.selected.delete(toggle.value) : inst.selected.add(toggle.value); paintList(inst); return; }
+            if (toggle) { inst.workflow.toggleSelection(inst, toggle.value, event.shiftKey); return; }
+            if (event.target.closest('.vd-mailer-thread-check')) return;
             const star = event.target.closest('[data-star-thread]');
             if (star) { event.stopPropagation(); runOneAction(inst, star.dataset.starThread, star.getAttribute('aria-pressed') === 'true' ? 'unstar' : 'star'); return; }
             const item = event.target.closest('[data-thread-id]');
@@ -188,7 +163,6 @@
             if (action) { runToolbarAction(inst, action.dataset.action); return; }
             if (event.target.closest('[data-refresh]')) { refreshCurrent(inst, false); return; }
             if (event.target.closest('[data-provider-search]')) { inst.remoteSearch = !inst.remoteSearch; syncProviderSearchButton(inst); loadCurrent(inst); return; }
-            if (event.target.closest('[data-clear-search]')) { host.querySelector('[data-search]').value = ''; inst.query = ''; inst.remoteSearch = false; host.querySelector('[data-clear-search]').hidden = true; syncProviderSearchButton(inst); loadCurrent(inst); return; }
             if (event.target.closest('[data-compose]')) { openCompose(inst); return; }
             if (event.target.closest('[data-open-settings]')) { inst.settings.show(); return; }
             if (event.target.closest('[data-settings-close]')) { host.querySelector('[data-settings]').hidden = true; return; }
@@ -199,7 +173,7 @@
             if (event.target.closest('[data-load-more]')) { if ((inst.view === 'outbox' ? inst.outboxHasMore : inst.nextCursor) && !inst.loadingMore) loadCurrent(inst, true); return; }
             const remoteImages = event.target.closest('[data-load-images]');
             if (remoteImages) { inst.remoteImages.add(inst.activeThread); paintReader(inst); return; }
-            if (event.target.closest('[data-reader-back]')) { clearInlineImages(inst); inst.activeThread = null; inst.activeThreadData = null; inst.mailerRoot.classList.remove('has-active-reader'); repaintStable(host.querySelector('[data-reader]'), `<div class="vd-mailer-empty-reader"><span class="vd-mailer-empty-badge" aria-hidden="true">✉</span><p>${esc(t(inst.ctx, 'select_message'))}</p></div>`, inst.readerPaint); return; }
+            if (event.target.closest('[data-reader-back]')) { resetReader(inst); paintList(inst); return; }
             if (event.target.closest('[data-remove-label]')) { const button = event.target.closest('[data-remove-label]'); runOneAction(inst, inst.activeThread, 'label_remove', { label_id: button.dataset.removeLabel }); return; }
             if (event.target.closest('[data-reader-action]')) { const button = event.target.closest('[data-reader-action]'); readerAction(inst, button.dataset.readerAction, button); return; }
             if (event.target.closest('[data-eml]')) { const message = findMessage(inst, event.target.closest('[data-eml]').dataset.eml); if (message) window.open(inst.api.emlURL(message.id), '_blank', 'noopener'); return; }
@@ -233,7 +207,7 @@
         listen(host, 'keydown', event => {
             const separator = event.target.closest('[data-resizer]');
             if (separator && ['ArrowLeft', 'ArrowRight'].includes(event.key)) {
-                event.preventDefault(); resizeKeyboard(inst, separator.dataset.resizer, event.key === 'ArrowRight' ? 24 : -24); return;
+                event.preventDefault(); inst.workflow.resizeKeyboard(inst, separator.dataset.resizer, event.key === 'ArrowRight' ? 24 : -24); return;
             }
             if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f') { event.preventDefault(); host.querySelector('[data-search]').focus(); return; }
             if (event.key === 'Escape' && inst.workflow.shortcutEscape(inst)) { event.preventDefault(); return; }
@@ -242,8 +216,27 @@
             inst.workflow.shortcutKey(inst, event);
         });
         for (const handle of host.querySelectorAll('[data-resizer]')) {
-            listen(handle, 'pointerdown', event => startResize(inst, event, handle.dataset.resizer));
+            listen(handle, 'pointerdown', event => inst.workflow.startResize(inst, event, handle.dataset.resizer));
         }
+    }
+
+    function resetReader(inst) {
+        clearInlineImages(inst);
+        inst.activeThread = null;
+        inst.activeThreadData = null;
+        inst.mailerRoot.classList.remove('has-active-reader');
+        repaintStable(inst.host.querySelector('[data-reader]'), `<div class="vd-mailer-empty-reader"><span class="vd-mailer-empty-badge" aria-hidden="true">✉</span><p>${esc(t(inst.ctx, 'select_message'))}</p></div>`, inst.readerPaint);
+    }
+
+    async function changeMailbox(inst) {
+        inst.remoteSearch = false;
+        inst.host.querySelector('[data-account-picker]').value = inst.accountId;
+        if (inst.view !== 'folder') savePrefs(Object.assign(localPrefs(), { accountId: inst.accountId, view: inst.view }));
+        await loadFolders(inst);
+        if (inst.disposed) return;
+        paintFolders(inst);
+        paintMoveLabels(inst);
+        loadCurrent(inst);
     }
 
     async function loadState(inst) {
@@ -295,25 +288,23 @@
 
     function paintFolders(inst) {
         const root = inst.host.querySelector('[data-folder-nav]');
-        const count = kind => {
-            const found = inst.folders.find(folder => folder.kind === kind);
-            return found && Number(found.unread_count) ? `<span>${Number(found.unread_count)}</span>` : '';
-        };
+        const count = kind => inst.state.folders.filter(folder => folder.kind === kind)
+            .reduce((sum, folder) => sum + (Number(folder.unread_count) || 0), 0);
         const inboxCount = accountId => {
-            const found = inst.folders.find(folder => folder.account_id === accountId && folder.kind === 'inbox');
+            const found = inst.state.folders.find(folder => folder.account_id === accountId && folder.kind === 'inbox');
             return found && Number(found.unread_count) ? `<small>${Number(found.unread_count)}</small>` : '';
         };
         const views = [
-            ['inbox', 'inbox', count('inbox')], ['unread', 'unread', ''], ['starred', 'starred', ''], ['snoozed', 'snoozed', ''],
+            ['inbox', 'inbox', count('inbox')], ['all', 'all_mail', ''], ['unread', 'unread', ''], ['starred', 'starred', ''], ['snoozed', 'snoozed', ''],
             ['drafts', 'drafts', String(inst.drafts.length || '')], ['outbox', 'outbox', String(inst.outbox.filter(item => ['scheduled', 'sending', 'unknown', 'failed'].includes(item.status)).length || '')]
         ];
-        root.innerHTML = `<div class="vd-mailer-folder-group"><p>${esc(t(inst.ctx, 'mailboxes'))}</p>${views.map(([id, label, badge]) => `<button type="button" data-view="${id}" class="vd-mailer-folder ${inst.view === id ? 'is-active' : ''}" aria-current="${inst.view === id ? 'page' : 'false'}"><span class="vd-mailer-folder-icon" aria-hidden="true">${folderGlyph(id)}</span><span>${esc(t(inst.ctx, label))}</span>${badge ? `<small>${esc(badge)}</small>` : ''}</button>`).join('')}</div>
-            <div class="vd-mailer-folder-group"><p>${esc(t(inst.ctx, 'accounts'))}</p>${(inst.state.accounts || []).map(account => `<div class="vd-mailer-account-folder-set"><p class="vd-mailer-account-label">${esc(account.name || account.address)}</p><button type="button" data-view="inbox" data-account-id="${esc(account.id)}" class="vd-mailer-folder ${account.id === inst.accountId && inst.view === 'inbox' ? 'is-active' : ''}"><span class="vd-mailer-folder-icon" aria-hidden="true">${folderGlyph('inbox')}</span><span>${esc(t(inst.ctx, 'inbox'))}</span>${inboxCount(account.id)}</button>${inst.folders.filter(folder => folder.account_id === account.id && folder.kind !== 'inbox').map(folder => `<button type="button" data-folder-id="${esc(folder.id)}" data-account-id="${esc(folder.account_id)}" class="vd-mailer-folder vd-mailer-subfolder ${inst.view === 'folder' && folder.id === inst.folderId ? 'is-active' : ''}"><span class="vd-mailer-folder-icon" aria-hidden="true">${folderGlyph(folder.kind)}</span><span>${esc(folder.name)}</span>${Number(folder.unread_count) ? `<small>${Number(folder.unread_count)}</small>` : ''}</button>`).join('')}${account.capabilities?.includes('folders_create') && !inst.state.readonly && !account.read_only ? `<button type="button" class="vd-mailer-new-folder" data-create-folder="${esc(account.id)}">＋ ${esc(t(inst.ctx, 'new_folder'))}</button>` : ''}</div>`).join('')}</div>
+        root.innerHTML = `<div class="vd-mailer-folder-group"><p>${esc(t(inst.ctx, 'mailboxes'))}</p>${views.map(([id, label, badge]) => `<button type="button" data-view="${id}" class="vd-mailer-folder ${inst.view === id && !inst.accountId ? 'is-active' : ''}" aria-current="${inst.view === id && !inst.accountId ? 'page' : 'false'}"><span class="vd-mailer-folder-icon" aria-hidden="true">${folderGlyph(id)}</span><span>${esc(t(inst.ctx, label))}</span>${badge ? `<small>${esc(badge)}</small>` : ''}</button>`).join('')}</div>
+            <div class="vd-mailer-folder-group"><p>${esc(t(inst.ctx, 'accounts'))}</p>${(inst.state.accounts || []).map(account => `<div class="vd-mailer-account-folder-set"><p class="vd-mailer-account-label">${esc(account.name || account.address)}</p><button type="button" data-view="inbox" data-account-id="${esc(account.id)}" class="vd-mailer-folder ${account.id === inst.accountId && inst.view === 'inbox' ? 'is-active' : ''}"><span class="vd-mailer-folder-icon" aria-hidden="true">${folderGlyph('inbox')}</span><span>${esc(t(inst.ctx, 'inbox'))}</span>${inboxCount(account.id)}</button>${inst.state.folders.filter(folder => folder.account_id === account.id && folder.kind !== 'inbox').map(folder => `<button type="button" data-folder-id="${esc(folder.id)}" data-account-id="${esc(folder.account_id)}" class="vd-mailer-folder vd-mailer-subfolder ${inst.view === 'folder' && folder.id === inst.folderId ? 'is-active' : ''}"><span class="vd-mailer-folder-icon" aria-hidden="true">${folderGlyph(folder.kind)}</span><span>${esc(folder.name)}</span>${Number(folder.unread_count) ? `<small>${Number(folder.unread_count)}</small>` : ''}</button>`).join('')}${account.capabilities?.includes('folders_create') && !inst.state.readonly && !account.read_only ? `<button type="button" class="vd-mailer-new-folder" data-create-folder="${esc(account.id)}">＋ ${esc(t(inst.ctx, 'new_folder'))}</button>` : ''}</div>`).join('')}</div>
             ${labelsForAccount(inst).length ? `<div class="vd-mailer-folder-group"><p>${esc(t(inst.ctx, 'labels'))}</p>${labelsForAccount(inst).map(label => `<button type="button" data-folder-id="${esc(label.folder_id)}" data-account-id="${esc(label.account_id)}" class="vd-mailer-folder vd-mailer-subfolder"><span class="vd-mailer-label-dot" style="--label-color:${safeColor(label.color)}"></span><span>${esc(label.name || label.id)}</span></button>`).join('')}</div>` : ''}`;
     }
 
     function folderGlyph(kind) {
-        return iconSVG(({ inbox: 'inbox', sent: 'outbox', drafts: 'drafts', archive: 'archive', trash: 'trash', junk: 'junk', spam: 'junk', snoozed: 'snooze', label: 'label' })[kind] || 'folder');
+        return iconSVG(({ all: 'all', unread: 'unread', starred: 'star', inbox: 'inbox', sent: 'outbox', drafts: 'drafts', archive: 'archive', trash: 'trash', junk: 'junk', spam: 'junk', snoozed: 'snooze', label: 'label' })[kind] || 'folder');
     }
 
     function safeColor(value) { return /^#[0-9a-f]{3,8}$/i.test(String(value || '')) ? value : '#8d9bb0'; }
@@ -324,7 +315,7 @@
 
     function paintMoveLabels(inst) {
         const move = inst.host.querySelector('[data-move-folder]');
-        move.innerHTML = `<option value="">${esc(t(inst.ctx, 'move_to'))}</option>` + inst.folders.map(folder => `<option value="${esc(folder.id)}">${esc(folder.name)}</option>`).join('');
+        move.innerHTML = `<option value="">${esc(t(inst.ctx, 'move_to'))}</option>` + inst.folders.map(folder => `<option data-account-id="${esc(folder.account_id)}" value="${esc(folder.id)}">${esc(folder.name)}</option>`).join('');
         const labels = inst.host.querySelector('[data-label-select]');
         const available = labelsForAccount(inst);
         labels.disabled = !inst.accountId || inst.state.readonly;
@@ -338,12 +329,13 @@
         if (inst.remoteSearch && inst.query) { delete params.query; params.q = inst.query; params.remote = 'true'; }
         if (inst.accountId) params.account_id = inst.accountId;
         if (inst.view === 'folder') params.folder_id = inst.folderId;
-        else if (['inbox', 'unread', 'starred', 'snoozed'].includes(inst.view)) params.view = inst.view;
+        else if (['all', 'inbox', 'unread', 'starred', 'snoozed'].includes(inst.view)) params.view = inst.view;
         else if (inst.view === 'label') params.folder_id = inst.selectedLabel;
         if (inst.remoteSearch && inst.query) {
             const folderId = providerSearchFolder(inst);
             if (folderId) { params.folder_id = folderId; delete params.view; }
         }
+        if (!inst.remoteSearch) Object.assign(params, inst.workflow.localParams(inst));
         return params;
     }
 
@@ -365,7 +357,7 @@
     function syncProviderSearchButton(inst) {
         const button = inst.host.querySelector('[data-provider-search]');
         if (!button) return;
-        button.hidden = !providerSearchEligible(inst);
+        button.hidden = !providerSearchEligible(inst) || !!Object.keys(inst.filters).length || inst.oldestFirst;
         button.setAttribute('aria-pressed', inst.remoteSearch ? 'true' : 'false');
         button.disabled = !!inst.loadingRemote;
     }
@@ -373,7 +365,7 @@
     function updateSearchNotice(inst, result) {
         const notice = inst.host.querySelector('[data-search-notice]');
         if (!notice) return;
-        if (!inst.query) { notice.textContent = ''; return; }
+        if (!inst.query && !Object.keys(inst.filters).length) { notice.textContent = ''; return; }
         if (result?.search_scope === 'provider') {
             notice.textContent = result.partial ? t(inst.ctx, 'provider_search_partial') : t(inst.ctx, 'provider_search_notice');
         } else notice.textContent = t(inst.ctx, 'local_search_notice');
@@ -381,6 +373,8 @@
 
     async function loadCurrent(inst, append) {
         if (!inst.state || inst.disposed) return;
+        clearTimeout(inst.searchTimer);
+        if (!providerSearchEligible(inst)) inst.remoteSearch = false;
         if (inst.abort) inst.abort.abort();
         const controller = new AbortController();
         inst.abort = controller;
@@ -395,11 +389,27 @@
         // The skeleton announces a new scope (view, folder, account, remote
         // mode); a background reload keeps the rows it already painted.
         if (!append) {
-            const scope = [inst.view, inst.folderId, inst.accountId, inst.remoteSearch ? 'remote' : 'local', inst.selectedLabel].join('|');
-            if (scope !== inst.listScopeKey || !list.children.length) { list.innerHTML = skeleton(6); inst.listPaint.value = ''; }
-            inst.listScopeKey = scope;
+            const scope = JSON.stringify([inst.view, inst.folderId, inst.accountId, inst.remoteSearch, inst.selectedLabel, inst.query, inst.filters, inst.oldestFirst]);
+            if (scope !== inst.listScopeKey || !list.children.length) {
+                inst.threads = [];
+                inst.selected.clear();
+                inst.selectionAnchor = '';
+                inst.pendingFocusThread = '';
+                inst.keyboardIndex = -1;
+                if (inst.activeThread) resetReader(inst);
+                if (inst.host.querySelector('[data-snooze-time]')) inst.workflow.closeSnooze(inst);
+                inst.workflow.updateSelection(inst);
+                list.innerHTML = skeleton(6);
+                list.scrollTop = 0;
+                inst.listPaint.value = '';
+                inst.listScopeKey = scope;
+                inst.host.querySelector('[data-search-notice]').textContent = '';
+                inst.host.querySelector('[data-list-count]').textContent = '';
+                more.hidden = true;
+            }
         }
         if (!append && inst.view === 'outbox') { inst.outbox = []; inst.outboxCursor = ''; inst.outboxHasMore = false; }
+        inst.workflow.syncFilters(inst);
         inst.workflow.setBusy(inst, true);
         try {
             if (['drafts', 'outbox'].includes(inst.view)) {
@@ -418,21 +428,32 @@
             if (generation !== inst.loadGeneration || inst.disposed) return;
             updateSearchNotice(inst, result);
             const rows = responseItems(result, 'items');
-            inst.threads = append ? inst.threads.concat(rows) : rows;
+            inst.threads = append ? Array.from(new Map(inst.threads.concat(rows).map(row => [row.id, row])).values()) : rows;
+            inst.total = Number(result.total);
+            const visible = new Set(inst.threads.map(row => row.id));
+            for (const id of inst.selected) if (!visible.has(id)) inst.selected.delete(id);
             inst.nextCursor = String(result?.next_cursor || '');
             paintList(inst);
             if (inst.activeThread && !append) await loadOpenThread(inst, inst.activeThread, false);
         } catch (error) {
             if (error.name !== 'AbortError' && generation === inst.loadGeneration) {
+                if (!append) {
+                    inst.threads = [];
+                    inst.selected.clear();
+                    inst.workflow.updateSelection(inst);
+                }
                 updateSearchNotice(inst, null);
+                if (append) { showError(inst, error); return; }
                 repaintStable(list, emptyState({ icon: '!', title: t(inst.ctx, 'load_failed'), action: 'refresh', actionLabel: t(inst.ctx, 'retry') }), inst.listPaint);
             }
         } finally {
-            inst.loadingRemote = false;
-            inst.loadingMore = false;
-            syncProviderSearchButton(inst);
-            if (more) more.disabled = inst.view === 'outbox' ? !inst.outboxHasMore || inst.loadingMore : !inst.nextCursor || inst.loadingMore;
-            if (generation === inst.loadGeneration) inst.workflow.setBusy(inst, false);
+            if (generation === inst.loadGeneration && !inst.disposed) {
+                inst.loadingRemote = false;
+                inst.loadingMore = false;
+                syncProviderSearchButton(inst);
+                if (more) more.disabled = inst.view === 'outbox' ? !inst.outboxHasMore : !inst.nextCursor;
+                inst.workflow.setBusy(inst, false);
+            }
         }
     }
 
@@ -452,31 +473,24 @@
     function paintList(inst) {
         const root = inst.host.querySelector('[data-thread-list]');
         const items = inst.threads;
-        const selectAll = inst.host.querySelector('[data-select-all]');
-        selectAll.disabled = inst.state.readonly;
-        selectAll.checked = items.length > 0 && items.every(item => inst.selected.has(item.id));
-        inst.host.querySelector('[data-selection-count]').textContent = inst.selected.size ? t(inst.ctx, 'selected_count', { count: inst.selected.size }) : t(inst.ctx, 'no_selection');
-        const move = inst.host.querySelector('[data-move-folder]');
-        const label = inst.host.querySelector('[data-label-select]');
-        const actionCaps = { archive: 'archive', junk: 'junk', trash: 'trash', restore: 'restore', delete: 'delete', mark_read: 'read_state' };
-        inst.host.querySelectorAll('[data-action]').forEach(button => {
-            const capability = actionCaps[button.dataset.action];
-            button.disabled = capability ? !selectedHasCapability(inst, capability) : !hasMutableSelection(inst);
-        });
-        move.disabled = !selectedHasCapability(inst, 'move');
-        label.disabled = !selectedHasCapability(inst, 'labels_write');
+        inst.workflow.updateSelection(inst);
+        const searching = inst.query || Object.keys(inst.filters).length;
         repaintStable(root, items.length ? items.map(item => {
             const account = accountForThread(inst, item);
             const accountName = !inst.accountId && account ? (account.name || account.address) : '';
             const senderName = threadIdentity(inst, item) || t(inst.ctx, 'unknown_sender');
-            return `<article class="vd-mailer-thread ${(item.unread_count || item.unread) ? 'is-unread' : ''} ${item.id === inst.activeThread ? 'is-selected' : ''}" data-thread-id="${esc(item.id)}" tabindex="0" role="button" aria-label="${esc(t(inst.ctx, 'open_message_label', { subject: item.subject || t(inst.ctx, 'no_subject'), from: senderName }))}" aria-current="${item.id === inst.activeThread ? 'true' : 'false'}">
-            <label class="vd-mailer-thread-check" aria-label="${esc(t(inst.ctx, 'select_message'))}"><input type="checkbox" data-select-thread value="${esc(item.id)}" ${inst.selected.has(item.id) ? 'checked' : ''}></label>
+            return `<article class="vd-mailer-thread ${inst.selected.has(item.id) ? 'is-checked' : ''} ${(item.unread_count || item.unread) ? 'is-unread' : ''} ${item.id === inst.activeThread ? 'is-selected' : ''}" data-thread-id="${esc(item.id)}" tabindex="0" role="button" aria-label="${esc(t(inst.ctx, 'open_message_label', { subject: item.subject || t(inst.ctx, 'no_subject'), from: senderName }))}" aria-current="${item.id === inst.activeThread ? 'true' : 'false'}">
+            <label class="vd-mailer-thread-check" aria-label="${esc(t(inst.ctx, 'select_message'))}"><input type="checkbox" data-select-thread="${esc(item.id)}" ${inst.state.readonly || inst.bulkBusy ? 'disabled' : ''} value="${esc(item.id)}" ${inst.selected.has(item.id) ? 'checked' : ''}></label>
             <button type="button" class="vd-mailer-star" data-star-thread="${esc(item.id)}" aria-label="${esc(item.starred ? t(inst.ctx, 'unstar') : t(inst.ctx, 'star'))}" aria-pressed="${item.starred ? 'true' : 'false'}" ${!canThreadCapability(inst, item, 'star') ? 'disabled' : ''}>${iconSVG('star')}</button>
             ${avatar(senderName, 'vd-mailer-avatar--row')}
-            <div class="vd-mailer-thread-copy"><div class="vd-mailer-thread-line"><b title="${esc(senderName)}">${esc(senderName)}</b>${accountName ? `<small class="vd-mailer-thread-account">${esc(accountName)}</small>` : ''}<time>${esc(formatDate(item.last_message_at || item.date, inst.state.timezone))}</time></div><strong>${esc(item.subject || t(inst.ctx, 'no_subject'))}</strong><p>${esc(item.preview || item.snippet || '')}</p>${item.attachment_count ? `<span class="vd-mailer-attachment-count">📎 ${Number(item.attachment_count)}</span>` : ''}</div>
+            <div class="vd-mailer-thread-copy"><div class="vd-mailer-thread-line"><b title="${esc(senderName)}">${esc(senderName)}</b>${accountName ? `<small class="vd-mailer-thread-account">${esc(accountName)}</small>` : ''}<time>${esc(formatDate(item.last_message_at || item.date, inst.state.timezone))}</time></div><strong>${item.message_count > 1 ? `<small class="vd-mailer-thread-size">${Number(item.message_count)}</small>` : ''}${esc(item.subject || t(inst.ctx, 'no_subject'))}</strong><p>${esc(item.preview || item.snippet || '')}</p>${item.attachment_count ? `<span class="vd-mailer-attachment-count">📎 ${Number(item.attachment_count)}</span>` : ''}</div>
             </article>`;
-        }).join('') : emptyState({ icon: inst.view === 'inbox' ? '✉' : '⌕', title: t(inst.ctx, 'empty_title'), hint: t(inst.ctx, 'empty_view_' + inst.view) }), inst.listPaint);
-        inst.host.querySelector('[data-list-count]').textContent = t(inst.ctx, 'messages_count', { count: items.length });
+        }).join('') : emptyState(searching
+            ? { icon: '⌕', title: t(inst.ctx, 'filter_no_results'), action: 'clear-search', actionLabel: t(inst.ctx, 'clear_search') }
+            : { icon: '✉', title: t(inst.ctx, 'empty_title'), hint: t(inst.ctx, 'empty_view_' + inst.view) }), inst.listPaint);
+        inst.host.querySelector('[data-list-count]').textContent = !inst.remoteSearch && inst.total > items.length
+            ? t(inst.ctx, 'loaded_count', { count: items.length, total: inst.total })
+            : t(inst.ctx, 'messages_count', { count: items.length });
         const more = inst.host.querySelector('[data-load-more]');
         more.hidden = !inst.nextCursor;
         more.disabled = !inst.nextCursor || inst.loadingMore;
@@ -516,6 +530,7 @@
     async function openThread(inst, threadId) {
         clearInlineImages(inst);
         inst.readerPaint.value = '';
+        if (inst.activeThread !== threadId) { inst.activeThreadData = null; inst.host.querySelector('[data-reader]').scrollTop = 0; }
         inst.activeThread = threadId;
         inst.remoteImages.delete(threadId);
         inst.mailerRoot.classList.add('has-active-reader');
@@ -544,7 +559,7 @@
             loadRuleRuns(inst, threadId, thread.messages || []);
             if (markRead) paintList(inst);
         } catch (_) {
-            if (current === inst.loadGeneration) repaintStable(inst.host.querySelector('[data-reader]'), `<div class="vd-mailer-empty"><span class="vd-mailer-empty-badge" aria-hidden="true">!</span><b>${esc(t(inst.ctx, 'message_load_failed'))}</b><button type="button" class="vd-mailer-button" data-reader-action="reload">${esc(t(inst.ctx, 'retry'))}</button></div>`, inst.readerPaint);
+            if (!inst.disposed && inst.activeThread === threadId && current === inst.loadGeneration) repaintStable(inst.host.querySelector('[data-reader]'), `<div class="vd-mailer-empty"><span class="vd-mailer-empty-badge" aria-hidden="true">!</span><b>${esc(t(inst.ctx, 'message_load_failed'))}</b><button type="button" class="vd-mailer-button" data-reader-action="reload">${esc(t(inst.ctx, 'retry'))}</button></div>`, inst.readerPaint);
         }
     }
 
@@ -581,7 +596,12 @@
         const responseGroup = canSend
             ? `<span class="vd-mailer-reader-action-group">${readerActionButton(inst, 'reply', 'reply', iconSVG('reply'), false, true)}${readerActionButton(inst, 'reply_all', 'reply_all', iconSVG('replyAll'), false)}${readerActionButton(inst, 'forward', 'forward', iconSVG('forward'), false)}</span>`
             : '';
-        const utilityGroup = `<span class="vd-mailer-reader-action-group">${readerActionButton(inst, 'print', 'print', iconSVG('print'), true)}${readerActionButton(inst, 'eml', 'download_eml', iconSVG('download'), true)}</span>`;
+        const readButton = canThreadCapability(inst, thread, 'read_state')
+            ? (thread.unread ? readerActionButton(inst, 'mark_read', 'mark_read', iconSVG('read'), true)
+                : readerActionButton(inst, 'mark_unread', 'mark_unread', iconSVG('unread'), true)) : '';
+        const unsnooze = inst.view === 'snoozed' && canThreadCapability(inst, thread, 'read')
+            ? readerActionButton(inst, 'unsnooze', 'unsnooze', iconSVG('unsnooze'), true) : '';
+        const utilityGroup = `<span class="vd-mailer-reader-action-group">${readButton}${unsnooze}${readerActionButton(inst, 'print', 'print', iconSVG('print'), true)}${readerActionButton(inst, 'eml', 'download_eml', iconSVG('download'), true)}</span>`;
         const fileGroup = folderAction || canTrash || canDeleteThread(inst, thread)
             ? `<span class="vd-mailer-reader-action-group vd-mailer-reader-action-group--files">${folderAction}${canTrash ? readerActionButton(inst, 'trash', 'trash', iconSVG('trash'), true) : ''}${canDeleteThread(inst, thread) ? readerActionButton(inst, 'delete', 'delete', iconSVG('delete'), true, false, true) : ''}</span>`
             : '';
@@ -617,11 +637,11 @@
     }
     function hasMutableSelection(inst) {
         const selected = inst.threads.filter(item => inst.selected.has(item.id));
-        return selected.length > 0 && !inst.state.readonly && selected.every(item => !threadReadOnly(inst, item));
+        return selected.length > 0 && selected.length === inst.selected.size && !inst.state.readonly && selected.every(item => !threadReadOnly(inst, item));
     }
     function selectedHasCapability(inst, capability) {
         const selected = inst.threads.filter(item => inst.selected.has(item.id));
-        return selected.length > 0 && selected.every(item => canThreadCapability(inst, item, capability));
+        return selected.length > 0 && selected.length === inst.selected.size && selected.every(item => canThreadCapability(inst, item, capability));
     }
     function canDeleteThread(inst, thread) { return canThreadCapability(inst, thread, 'delete'); }
 
@@ -632,6 +652,9 @@
         const readErrorKey = message.read_error === 'message_unavailable' || message.read_error === 'message_unparsed' ? message.read_error : (message.read_error ? 'message_unavailable' : '');
         const notices = `${readErrorKey ? `<p class="vd-mailer-message-notice">${esc(t(inst.ctx, readErrorKey))}</p>` : ''}${message.html_skipped ? `<p class="vd-mailer-message-notice">${esc(t(inst.ctx, 'html_skipped'))}</p>` : ''}`;
         const body = message.html ? `<div class="vd-mailer-html-wrap"><iframe sandbox="allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" title="${esc(t(inst.ctx, 'email_content'))}" data-email-frame="${esc(message.id)}"></iframe></div>` : `<pre class="vd-mailer-plain-body">${esc(message.text || '')}</pre>`;
+        const responses = total > 1 && canThreadCapability(inst, inst.activeThreadData, 'send')
+            ? `<span class="vd-mailer-message-replies" data-response-id="${esc(message.id)}">${['reply', 'reply_all', 'forward'].map(action =>
+                readerActionButton(inst, action, action, iconSVG(action === 'reply_all' ? 'replyAll' : action), true)).join('')}</span>` : '';
         const sender = parseSender(message.from || t(inst.ctx, 'unknown_sender'));
         const recipientLine = [message.to, message.cc?.length ? 'Cc: ' + message.cc.join(', ') : ''].flat().filter(Boolean).join(' · ');
         return `<article class="vd-mailer-message"><header class="vd-mailer-message-head">${avatar(sender.name, 'vd-mailer-avatar--message')}<div class="vd-mailer-message-meta"><b>${esc(sender.name)}</b>${sender.address ? `<details class="vd-mailer-sender-address"><summary>${esc(t(inst.ctx, 'email_address'))}</summary><span>${esc(sender.address)}</span></details>` : ''}<span>${esc(recipientLine)}</span></div><time>${esc(formatDate(message.date, inst.state.timezone))}</time>${canThreadCapability(inst, inst.activeThreadData || {}, 'star') ? `<button type="button" class="vd-mailer-reader-star" data-reader-action="${message.starred ? 'unstar' : 'star'}" data-message-id="${esc(message.id)}" aria-label="${esc(t(inst.ctx, message.starred ? 'unstar' : 'star'))}" aria-pressed="${message.starred ? 'true' : 'false'}">${message.starred ? '★' : '☆'}</button>` : ''}</header>
@@ -640,7 +663,7 @@
             <div class="vd-mailer-message-body">${body}</div>
             ${attachments.length ? `<ul class="vd-mailer-message-attachments" aria-label="${esc(t(inst.ctx, 'attachments'))}">${attachments.map(item => `<li><a href="${esc(inst.api.attachmentURL(message.id, item.id))}" download="${esc(item.filename)}">📎 ${esc(item.filename)} <small>${formatBytes(item.size)}</small></a></li>`).join('')}</ul>` : ''}
             <div class="vd-mailer-rule-runs" data-rule-runs-for="${esc(message.id)}"></div>
-            <footer><button type="button" data-eml="${esc(message.id)}">${iconSVG('download')}<span>${esc(t(inst.ctx, 'download_message_eml'))}</span></button>${index + 1 < total ? `<span>${esc(t(inst.ctx, 'quoted_message'))}</span>` : ''}</footer></article>`;
+            <footer><button type="button" data-eml="${esc(message.id)}">${iconSVG('download')}<span>${esc(t(inst.ctx, 'download_message_eml'))}</span></button>${index + 1 < total ? `<span>${esc(t(inst.ctx, 'quoted_message'))}</span>` : ''}${responses}</footer></article>`;
     }
 
     function paintRuleRunsForMessage(inst, messageId) {
@@ -792,21 +815,28 @@
         if (action === 'reload') { loadOpenThread(inst, inst.activeThread, false); return; }
         if (action === 'reply' || action === 'reply_all' || action === 'forward') {
             if (!canThreadCapability(inst, inst.activeThreadData || {}, 'send')) return;
-            openCompose(inst, { replyType: action, thread: inst.activeThreadData }); return;
+            const id = button.closest('[data-response-id]')?.dataset.responseId;
+            const source = id ? findMessage(inst, id) : null;
+            if (id && !source) return;
+            const thread = inst.activeThreadData;
+            openCompose(inst, { replyType: action, thread: source ? { ...thread, subject: source.subject, messages: [source] } : thread });
+            return;
         }
         if (action === 'print') { printThread(inst); return; }
         if (action === 'eml') { const message = inst.activeThreadData?.messages?.slice(-1)[0]; if (message) window.open(inst.api.emlURL(message.id), '_blank', 'noopener'); return; }
         if (['star', 'unstar'].includes(action)) {
             const messageId = button?.dataset.messageId;
-            if (messageId && canThreadCapability(inst, inst.activeThreadData || {}, 'star')) inst.api.action(inst.activeThread, { action }).then(() => loadOpenThread(inst, inst.activeThread, false)).catch(error => showError(inst, error));
+            if (messageId && canThreadCapability(inst, inst.activeThreadData || {}, 'star')) runOneAction(inst, inst.activeThread, action);
             return;
         }
         if (inst.state.readonly) return;
-        const required = { archive: 'archive', trash: 'trash', restore: 'restore', delete: 'delete', label_add: 'labels_write', label_remove: 'labels_write', mark_read: 'read_state', mark_unread: 'read_state' }[action];
+        const required = inst.workflow.capabilities[action];
         if (required && !canThreadCapability(inst, inst.activeThreadData || {}, required)) return;
         if (action === 'delete' && !canDeleteThread(inst, inst.activeThreadData || {})) return;
-        if (action === 'delete' && !await inst.ctx.confirmDialog(t(inst.ctx, 'delete'), t(inst.ctx, 'delete_confirm'))) return;
-        if (['archive', 'trash', 'restore', 'delete', 'mark_read', 'mark_unread'].includes(action)) runOneAction(inst, inst.activeThread, action);
+        const id = inst.activeThread;
+        if (action === 'delete' && !await inst.ctx.confirmDialog(t(inst.ctx, 'delete'), t(inst.ctx, 'delete_threads', { count: 1 }))) return;
+        if (inst.disposed || inst.activeThread !== id) return;
+        if (['archive', 'trash', 'restore', 'delete', 'mark_read', 'mark_unread', 'unsnooze'].includes(action)) runOneAction(inst, inst.activeThread, action);
     }
 
     function printThread(inst) {
@@ -886,7 +916,11 @@
         if (action === 'snooze') { inst.workflow.openSnooze(inst); return; }
         if (action === 'junk') return runBulkAction(inst, 'junk');
         if (action === 'delete' && !canDeleteSelected(inst)) return;
-        if (action === 'delete' && !await inst.ctx.confirmDialog(t(inst.ctx, 'delete'), t(inst.ctx, 'delete_confirm'))) return;
+        if (action === 'delete') {
+            const ids = [...inst.selected];
+            if (!await inst.ctx.confirmDialog(t(inst.ctx, 'delete'), t(inst.ctx, 'delete_threads', { count: ids.length }))) return;
+            if (inst.disposed || inst.selected.size !== ids.length || !ids.every(id => inst.selected.has(id))) return;
+        }
         runBulkAction(inst, action);
     }
 
@@ -898,10 +932,12 @@
 
     async function runOneAction(inst, threadId, action, extra) {
         const thread = inst.activeThreadData?.id === threadId ? inst.activeThreadData : inst.threads.find(item => item.id === threadId);
-        const required = { archive: 'archive', junk: 'junk', trash: 'trash', restore: 'restore', delete: 'delete', mark_read: 'read_state', mark_unread: 'read_state', star: 'star', unstar: 'star', move: 'move', label_add: 'labels_write', label_remove: 'labels_write' }[action];
-        if (inst.state.readonly || !thread || required && !canThreadCapability(inst, thread, required) || !required && threadReadOnly(inst, thread)) return;
+        const required = inst.workflow.capabilities[action];
+        if (!thread || !required || !canThreadCapability(inst, thread, required)) return;
         try {
             await inst.api.action(threadId, Object.assign({ action }, extra || {}));
+            if (inst.disposed) return;
+            if (inst.activeThread === threadId && ['archive', 'trash', 'move', 'delete', 'junk', 'restore', 'unsnooze'].includes(action)) resetReader(inst);
             await refreshCurrent(inst, true);
         } catch (error) {
             if (error?.status === 409 || error?.body?.code === 'partial_action' || error?.body?.error === 'partial_action') {
@@ -914,26 +950,30 @@
     }
 
     async function runBulkAction(inst, action, extra) {
-        const required = { archive: 'archive', junk: 'junk', trash: 'trash', restore: 'restore', delete: 'delete', mark_read: 'read_state', mark_unread: 'read_state', star: 'star', unstar: 'star', move: 'move', label_add: 'labels_write', label_remove: 'labels_write' }[action];
-        if (inst.state.readonly || !inst.selected.size || (required ? !selectedHasCapability(inst, required) : !hasMutableSelection(inst))) return;
-        const ids = Array.from(inst.selected);
-        if (action === 'snooze') return inst.workflow.openSnooze(inst);
+        const required = inst.workflow.capabilities[action];
+        if (inst.bulkBusy || !required || !selectedHasCapability(inst, required)) return;
+        const ids = [...inst.selected];
+        const scope = inst.listScopeKey;
+        inst.bulkBusy = true;
+        paintList(inst);
+        const failed = new Set();
         try {
-            await Promise.all(ids.map(threadId => inst.api.action(threadId, Object.assign({ action }, extra || {}))));
-            inst.selected.clear();
-            if (inst.activeThread && ids.includes(inst.activeThread) && ['archive', 'trash', 'move', 'delete'].includes(action)) {
-                inst.activeThread = null; inst.activeThreadData = null;
+            // Limit concurrent provider writes. Never replay a failed or uncertain mutation.
+            for (let i = 0; i < ids.length && !inst.disposed; i += 4) {
+                const group = ids.slice(i, i + 4);
+                const results = await Promise.allSettled(group.map(id => inst.api.action(id, { action, ...extra })));
+                results.forEach((result, index) => { if (result.status === 'rejected') failed.add(group[index]); });
             }
-            await refreshCurrent(inst, true);
-            setStatus(inst, t(inst.ctx, 'action_complete'));
-        } catch (error) {
-            if (error?.status === 409 || error?.body?.code === 'partial_action' || error?.body?.error === 'partial_action') {
-                await refreshCurrent(inst, true);
-                setStatus(inst, t(inst.ctx, 'partial_action'), true);
-                return;
-            }
-            showError(inst, error);
+        } finally {
+            inst.bulkBusy = false;
         }
+        if (inst.disposed) return;
+        if (inst.listScopeKey === scope) {
+            inst.selected = new Set(inst.threads.filter(row => failed.has(row.id)).map(row => row.id));
+            if (ids.includes(inst.activeThread) && !failed.has(inst.activeThread) && ['archive', 'trash', 'move', 'delete', 'junk', 'restore', 'unsnooze'].includes(action)) resetReader(inst);
+        }
+        await refreshCurrent(inst, true);
+        setStatus(inst, failed.size ? t(inst.ctx, 'batch_failed', { failed: failed.size, count: ids.length }) : t(inst.ctx, 'action_complete'), !!failed.size);
     }
 
     function localDateTime(date) { const d = new Date(date.getTime() - date.getTimezoneOffset() * 60000); return d.toISOString().slice(0, 16); }
@@ -1032,49 +1072,6 @@
 
     async function reloadStateQuiet(inst) {
         try { await reloadState(inst); } catch (error) { showError(inst, error); }
-    }
-
-    function startResize(inst, event, which) {
-        if (event.button !== 0) return;
-        event.preventDefault();
-        const workspace = inst.host.querySelector('[data-mailer-workspace]');
-        const computed = getComputedStyle(workspace);
-        const vars = {
-            side: parseInt(computed.getPropertyValue('--mail-side')) || 230,
-            list: parseInt(computed.getPropertyValue('--mail-list')) || 360
-        };
-        inst.resizeState = { pointerId: event.pointerId, which, startX: event.clientX, original: vars[which], handle: event.currentTarget };
-        event.currentTarget.setPointerCapture(event.pointerId);
-        const move = current => {
-            if (!inst.resizeState || current.pointerId !== inst.resizeState.pointerId) return;
-            const delta = current.clientX - inst.resizeState.startX;
-            const next = clamp(inst.resizeState.original + delta, which === 'side' ? 170 : 260, which === 'side' ? 340 : 600);
-            workspace.style.setProperty(which === 'side' ? '--mail-side' : '--mail-list', next + 'px');
-        };
-        const end = current => {
-            if (!inst.resizeState || current.pointerId !== inst.resizeState.pointerId) return;
-            const endValue = parseInt(getComputedStyle(workspace).getPropertyValue(which === 'side' ? '--mail-side' : '--mail-list'));
-            savePrefs(Object.assign(localPrefs(), { [which]: endValue }));
-            document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', end); inst.resizeState = null;
-        };
-        document.addEventListener('pointermove', move); document.addEventListener('pointerup', end);
-    }
-
-    function resizeKeyboard(inst, which, delta) {
-        const workspace = inst.host.querySelector('[data-mailer-workspace]');
-        const key = which === 'side' ? 'side' : 'list';
-        const prop = key === 'side' ? '--mail-side' : '--mail-list';
-        const current = parseInt(getComputedStyle(workspace).getPropertyValue(prop)) || (key === 'side' ? 230 : 360);
-        const next = clamp(current + delta, key === 'side' ? 170 : 260, key === 'side' ? 340 : 600);
-        workspace.style.setProperty(prop, next + 'px');
-        savePrefs(Object.assign(localPrefs(), { [key]: next }));
-    }
-
-    function restoreSizes(inst) {
-        const prefs = localPrefs();
-        const workspace = inst.host.querySelector('[data-mailer-workspace]');
-        if (prefs.side) workspace.style.setProperty('--mail-side', clamp(prefs.side, 170, 340) + 'px');
-        if (prefs.list) workspace.style.setProperty('--mail-list', clamp(prefs.list, 260, 600) + 'px');
     }
 
     function clamp(value, min, max) { return Math.max(min, Math.min(max, Number(value) || min)); }

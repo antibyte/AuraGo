@@ -108,7 +108,9 @@ await check('NASSCAD capture is scoped and never falls through to a download aft
 
 await check('menu bindings activate the same guarded export without a toolbar button',async()=>{
     const button=new class extends EventTarget {
-        dataset={};disabled=false;
+        dataset={};disabled=false;attributes=new Map();
+        querySelector(selector){return selector==='.vd-email-export-icon'&&this.innerHTML?.includes('vd-email-export-icon')?{}:null;}
+        setAttribute(name,value){this.attributes.set(name,value);}
         click(){if(!this.disabled)this.dispatchEvent(new Event('click'));}
         remove(){}
     }();
@@ -118,6 +120,9 @@ await check('menu bindings activate the same guarded export without a toolbar bu
     const host=new EventTarget();
     let exported=0;
     const binding=mail.attach('a',()=>null,()=>options({key:'one',createFiles:async()=>{exported++;return [text()];}}),host);
+    assert(button.querySelector('.vd-email-export-icon'));
+    assert.equal(button.attributes.get('aria-label'),words['desktop.email_export']);
+    assert.equal(button.attributes.get('aria-busy'),'false');
     binding.activate();binding.activate();await settle();
     assert.equal(exported,1);assert.equal(opened.length,1);
     readonly=true;binding.refresh();binding.activate();await settle();

@@ -427,7 +427,7 @@ func (s *Store) QueryMessages(ctx context.Context, q MessageQuery) (MessagePage,
 	where, args := messageWhere(q)
 	var cursor messagePageCursor
 	if q.Cursor != "" {
-		if err := decodePageCursor(q.Cursor, &cursor); err != nil || cursor.ID == "" {
+		if err := decodePageCursor(q.Cursor, &cursor); err != nil || cursor.ID == "" || cursor.OldestFirst != q.OldestFirst {
 			return MessagePage{}, fmt.Errorf("%w: invalid message cursor", ErrInvalid)
 		}
 	}
@@ -438,12 +438,13 @@ func (s *Store) QueryMessages(ctx context.Context, q MessageQuery) (MessagePage,
 	}
 	query := "SELECT m.body,m.thread_id" + join
 	queryArgs := append([]any(nil), args...)
+	comparison, direction := pageDateOrder(q.OldestFirst)
 	if q.Cursor != "" {
-		query += " AND (m.date<? OR (m.date=? AND m.id<?))"
+		query += " AND (m.date" + comparison + "? OR (m.date=? AND m.id<?))"
 		queryArgs = append(queryArgs, cursor.Date, cursor.Date, cursor.ID)
 		q.Offset = 0
 	}
-	query += " ORDER BY m.date DESC,m.id DESC LIMIT ? OFFSET ?"
+	query += " ORDER BY m.date " + direction + ",m.id DESC LIMIT ? OFFSET ?"
 	queryArgs = append(queryArgs, q.Limit+1, q.Offset)
 	rows, err := s.db.QueryContext(ctx, query, queryArgs...)
 	if err != nil {
@@ -470,20 +471,30 @@ func (s *Store) QueryMessages(ctx context.Context, q MessageQuery) (MessagePage,
 	if len(page.Messages) > q.Limit {
 		page.Messages = page.Messages[:q.Limit]
 		last := page.Messages[len(page.Messages)-1]
-		page.NextCursor = encodePageCursor(messagePageCursor{Date: timeNS(last.Date), ID: last.ID})
+		page.NextCursor = encodePageCursor(messagePageCursor{Date: timeNS(last.Date), ID: last.ID, OldestFirst: q.OldestFirst})
 	}
 	return page, nil
 }
 
+// Only the date changes direction. Equal timestamps keep their stable ID order.
+func pageDateOrder(oldestFirst bool) (comparison, direction string) {
+	if oldestFirst {
+		return ">", "ASC"
+	}
+	return "<", "DESC"
+}
+
 type messagePageCursor struct {
-	Date int64  `json:"d"`
-	ID   string `json:"i"`
+	OldestFirst bool   `json:"o,omitempty"`
+	Date        int64  `json:"d"`
+	ID          string `json:"i"`
 }
 
 type threadPageCursor struct {
-	Date      int64  `json:"d"`
-	AccountID string `json:"a"`
-	ThreadID  string `json:"t"`
+	OldestFirst bool   `json:"o,omitempty"`
+	Date        int64  `json:"d"`
+	AccountID   string `json:"a"`
+	ThreadID    string `json:"t"`
 }
 
 func encodePageCursor(value any) string {
@@ -530,6 +541,33 @@ func messageWhere(q MessageQuery) (string, []any) {
 		parts = append(parts, `(m.subject LIKE ? ESCAPE '\' OR m.sender LIKE ? ESCAPE '\')`)
 		v := "%" + escapeLike(q.Query) + "%"
 		args = append(args, v, v)
+	}
+	if q.Sender != "" {
+		parts = append(parts, `m.sender LIKE ? ESCAPE '\'`)
+		args = append(args, "%"+escapeLike(q.Sender)+"%")
+	}
+	if q.Subject != "" {
+		parts = append(parts, `m.subject LIKE ? ESCAPE '\'`)
+		args = append(args, "%"+escapeLike(q.Subject)+"%")
+	}
+	// Older snapshots can contain either an attachment count or hydrated
+	// metadata. Consult the stored JSON only for filters that need it.
+	if q.HasAttachments {
+		parts = append(parts, `(json_extract(CAST(m.body AS TEXT),'$.attachment_count')>0 OR json_array_length(CAST(m.body AS TEXT),'$.attachments')>0)`)
+	}
+	if q.Recipient != "" {
+		parts = append(parts, `(EXISTS (SELECT 1 FROM json_each(CAST(m.body AS TEXT),'$.to') WHERE value LIKE ? ESCAPE '\')
+			OR EXISTS (SELECT 1 FROM json_each(CAST(m.body AS TEXT),'$.cc') WHERE value LIKE ? ESCAPE '\'))`)
+		v := "%" + escapeLike(q.Recipient) + "%"
+		args = append(args, v, v)
+	}
+	if !q.Since.IsZero() {
+		parts = append(parts, "m.date>=?")
+		args = append(args, timeNS(q.Since))
+	}
+	if !q.Before.IsZero() {
+		parts = append(parts, "m.date<?")
+		args = append(args, timeNS(q.Before))
 	}
 	if q.Unread || strings.EqualFold(q.View, "unread") {
 		parts = append(parts, "m.unread=1")
@@ -578,16 +616,17 @@ func (s *Store) QueryThreadPage(ctx context.Context, q MessageQuery) (ThreadPage
 	page := ThreadPage{Threads: make([]Thread, 0), Total: total, Limit: q.Limit, Offset: q.Offset}
 	query := "SELECT m.account_id,m.thread_id,COUNT(*),SUM(m.unread),MAX(m.date)" + join + " GROUP BY m.account_id,m.thread_id"
 	queryArgs := append([]any(nil), args...)
+	comparison, direction := pageDateOrder(q.OldestFirst)
 	if q.Cursor != "" {
 		var cursor threadPageCursor
-		if err := decodePageCursor(q.Cursor, &cursor); err != nil || cursor.AccountID == "" || cursor.ThreadID == "" {
+		if err := decodePageCursor(q.Cursor, &cursor); err != nil || cursor.AccountID == "" || cursor.ThreadID == "" || cursor.OldestFirst != q.OldestFirst {
 			return ThreadPage{}, fmt.Errorf("%w: invalid thread cursor", ErrInvalid)
 		}
-		query += " HAVING (MAX(m.date)<? OR (MAX(m.date)=? AND (m.account_id>? OR (m.account_id=? AND m.thread_id>?))))"
+		query += " HAVING (MAX(m.date)" + comparison + "? OR (MAX(m.date)=? AND (m.account_id>? OR (m.account_id=? AND m.thread_id>?))))"
 		queryArgs = append(queryArgs, cursor.Date, cursor.Date, cursor.AccountID, cursor.AccountID, cursor.ThreadID)
 		q.Offset = 0
 	}
-	query += " ORDER BY MAX(m.date) DESC,m.account_id,m.thread_id LIMIT ? OFFSET ?"
+	query += " ORDER BY MAX(m.date) " + direction + ",m.account_id,m.thread_id LIMIT ? OFFSET ?"
 	queryArgs = append(queryArgs, q.Limit+1, q.Offset)
 	rows, err := s.db.QueryContext(ctx, query, queryArgs...)
 	if err != nil {
@@ -617,11 +656,13 @@ func (s *Store) QueryThreadPage(ctx context.Context, q MessageQuery) (ThreadPage
 	if len(page.Threads) > q.Limit {
 		page.Threads = page.Threads[:q.Limit]
 		last := page.Threads[len(page.Threads)-1]
-		page.NextCursor = encodePageCursor(threadPageCursor{Date: timeNS(last.LastMessageAt), AccountID: last.AccountID, ThreadID: last.ID})
+		page.NextCursor = encodePageCursor(threadPageCursor{Date: timeNS(last.LastMessageAt), AccountID: last.AccountID, ThreadID: last.ID, OldestFirst: q.OldestFirst})
 		refs = refs[:q.Limit]
 	}
 	for i, r := range refs {
-		messages, err := s.getThreadByKey(ctx, r.account, r.id)
+		// The row previews the most recent matching message. Opening it still
+		// loads the complete conversation through GetThread.
+		messages, err := s.getThreadByKey(ctx, r.account, r.id, join, args)
 		if err != nil {
 			return ThreadPage{}, err
 		}
@@ -644,8 +685,9 @@ func (s *Store) QueryThreadPage(ctx context.Context, q MessageQuery) (ThreadPage
 	return page, nil
 }
 
-func (s *Store) getThreadByKey(ctx context.Context, accountID, threadID string) ([]Message, error) {
-	rows, err := s.db.QueryContext(ctx, "SELECT body,thread_id FROM mailer_messages WHERE account_id=? AND thread_id=? ORDER BY date,id", accountID, threadID)
+func (s *Store) getThreadByKey(ctx context.Context, accountID, threadID, join string, args []any) ([]Message, error) {
+	query := "SELECT m.body,m.thread_id" + join + " AND m.account_id=? AND m.thread_id=? ORDER BY m.date,m.id"
+	rows, err := s.db.QueryContext(ctx, query, append(args, accountID, threadID)...)
 	if err != nil {
 		return nil, err
 	}

@@ -104,11 +104,17 @@ permissions, and **Folder mapping** for Archive, Drafts, Junk, Sent and Trash.
 The list can show all accounts at once. Each account keeps its own folders or Gmail labels, and a conversation stays in
 the account that received it.
 
-- **Search** covers messages already synced locally: "Search covers only messages synced locally."
+- Choose **All mail** to include every synced folder, including spam and trash. Pick an account to narrow the results.
+- Open **Advanced search** beside the search box to combine sender, To or Cc, subject and inclusive dates.
+  The buttons above the list filter for unread messages, stars and attachments. Sort by date in either direction.
+  These filters apply to all locally synced pages. Clear the search to reset them.
 - **Search provider** asks the provider for more results in the account and folder you are viewing, and can load further
   pages. Changing the account, view or folder, or clearing the search, turns it off.
-- **Reply**, **Reply to all**, **Forward**, **Archive**, **Trash**, **Move to…**, **Mark as read**, **Star** and labels
-  work on a message. **Delete** asks "Delete this message permanently?" first; use **Trash** if you may want it back.
+- **Reply**, **Reply to all** and **Forward** below a message use that specific message. The top buttons use the latest one.
+- Shift-click checkboxes to select a range. **X** selects a row and **M** toggles its read state.
+  Filing, starring, read status and deletion apply to whole conversations. Check the selection before confirming
+  permanent deletion. Use **Trash** if you may want the mail back.
+- **End snooze** makes a snoozed conversation visible again immediately.
 - **Snooze** hides a message inside Mailer until the time you choose. **Download EML** saves a message as a file.
   **Print** opens a preview, so allow pop-ups.
 
@@ -124,6 +130,9 @@ delete. A failed action stays visible under **Message rules**, where you can ret
 **Settings → Signatures** store recurring text; a signature belongs to one sending account.
 
 ## Composing and Sending
+
+Paste several addresses into an empty To, Cc or Bcc field, separated by commas, semicolons or line breaks.
+Paste files into the message body to attach them. **Ctrl+S** or **Cmd+S** saves your draft.
 
 Click **Compose**. The message opens in its own Desktop window, titled **New message**. **From** chooses the sending
 account and updates the signature. Contacts suggest recipients, and **Add Cc** and **Add Bcc** show the extra fields.

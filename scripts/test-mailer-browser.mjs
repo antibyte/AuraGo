@@ -11,7 +11,146 @@ const {chromium} = require(runtimeEnv.AURAGO_PLAYWRIGHT || globalThis.AURAGO_PLA
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const words = {...JSON.parse(await readFile(path.join(root, 'ui/lang/desktop/en.json'), 'utf8')), ...JSON.parse(await readFile(path.join(root, 'ui/lang/mailer/en.json'), 'utf8'))};
 const report = path.join(root, 'reports/mailer/browser');
+const german = JSON.parse(await readFile(path.join(root, 'ui/lang/mailer/de.json'), 'utf8'));
 await mkdir(report, {recursive:true});
+
+async function checkMailboxTools(page, width, writes) {
+    const find = selector => page.locator(selector);
+    const queryAfter = async perform => {
+        const response = page.waitForResponse(item => item.url().includes('/api/desktop/mailer/threads?'));
+        await perform();
+        const url = new URL((await response).url());
+        await find('[data-mailer-workspace][aria-busy="false"]').waitFor();
+        return url.searchParams;
+    };
+    const check = id => find(`[data-thread-id="thread-${id}"] [data-select-thread]`);
+    assert.equal(await find('[data-bulk-tools]').isHidden(), true);
+    assert.equal(await find('[data-list-count]').innerText(), '40 of 40000');
+    await check(0).check();
+    await check(2).click({modifiers:['Shift']});
+    assert.equal(await find('[data-select-thread]:checked').count(), 3);
+    assert.equal(await find('[data-select-all]').evaluate(el => el.indeterminate), true);
+    assert.equal(await find('[data-action="mark_unread"]').isDisabled(), true, 'mixed permissions must block bulk writes');
+    await find('[data-toggle-filters]').click();
+    const form = find('[data-filter-form]');
+    await form.locator('[name="sender"]').fill('Alice');
+    await form.locator('[name="recipient"]').fill('team@example.test');
+    await form.locator('[name="subject"]').fill('Project <test>');
+    await form.locator('[name="since"]').fill('2026-03-29');
+    await form.locator('[name="through"]').fill('2026-03-28');
+    await form.locator('[type="submit"]').click();
+    assert.equal(await form.evaluate(el => el.checkValidity()), false);
+    await form.locator('[name="through"]').fill('2026-03-29');
+    assert(await form.evaluate(el => el.scrollWidth <= el.clientWidth + 1), 'advanced search overflows the app');
+    await page.screenshot({path:path.join(report, `filters-${width}.png`)});
+    const query = await queryAfter(() => form.locator('[type="submit"]').click());
+    assert.equal(query.get('sender'), 'Alice');
+    assert.equal(query.get('recipient'), 'team@example.test');
+    assert.equal(query.get('subject'), 'Project <test>');
+    assert.equal(query.get('since'), '2026-03-28T23:00:00.000Z');
+    assert.equal(query.get('before'), '2026-03-29T22:00:00.000Z');
+    assert.equal(await find('[data-select-thread]:checked').count(), 0, 'old selection survived a search change');
+    assert.equal(await find('[data-drop-filter]').count(), 5);
+    assert((await find('[data-filter-tags]').innerText()).includes('Project <test>'));
+    await queryAfter(() => find('[data-drop-filter="recipient"]').click());
+    await queryAfter(() => find('[data-quick-filter="unread"]').click());
+    await queryAfter(() => find('[data-quick-filter="has_attachments"]').click());
+    await queryAfter(() => find('[data-sort]').selectOption('oldest'));
+    const next = await queryAfter(() => find('[data-load-more]').click());
+    assert.equal(next.get('sort'), 'oldest');
+    assert.equal(next.get('has_attachments'), 'true');
+    assert.equal(next.get('unread'), 'true');
+    assert.equal(next.get('cursor'), 'next-page');
+    assert(!next.has('recipient') && !next.has('remote'));
+    await page.screenshot({path:path.join(report, `filtered-${width}.png`)});
+    const reset = await queryAfter(() => find('.vd-mailer-search [data-clear-search]').click());
+    for (const key of ['subject', 'sender', 'sort', 'cursor', 'unread', 'has_attachments', 'since', 'before']) assert(!reset.has(key));
+    assert.equal(await find('[data-filter-tags]').isHidden(), true);
+    if (width < 720) return;
+
+    await find('[data-thread-id="thread-0"]').focus();
+    await page.keyboard.press('x');
+    assert(await check(0).isChecked());
+    await check(2).check();
+    await queryAfter(() => find('[data-action="mark_unread"]').click());
+    await find('[data-status]').getByText(/failed for 1 of 2/).waitFor();
+    assert(!await check(0).isChecked() && await check(2).isChecked(), 'only failed rows must remain selected');
+    assert.equal(writes.filter(w => w.data.action === 'mark_unread').length, 2);
+    await queryAfter(() => find('[data-action="star"]').click());
+    assert.equal(await find('[data-select-thread]:checked').count(), 0);
+    await find('[data-thread-id="thread-0"]').focus();
+    await queryAfter(() => page.keyboard.press('m'));
+    assert(writes.some(w => w.p === 'threads/thread-0/actions' && w.data.action === 'mark_read'));
+    const allMail = await queryAfter(() => find('[data-view="all"]').click());
+    assert.equal(allMail.get('view'), 'all');
+    await queryAfter(() => find('[data-view="snoozed"]').click());
+    await check(0).check();
+    await queryAfter(() => find('[data-action="unsnooze"]').click());
+    assert(writes.some(w => w.p === 'threads/thread-0/actions' && w.data.action === 'unsnooze'));
+    await queryAfter(() => find('[data-account-picker]').selectOption('email:work'));
+    await queryAfter(() => find('[data-view="inbox"][data-account-id="email:work"]').click());
+    await queryAfter(() => find('[data-search]').fill('project'));
+    await queryAfter(() => find('[data-quick-filter="starred"]').click());
+    assert(await find('[data-provider-search]').isHidden());
+    await queryAfter(() => find('[data-quick-filter="starred"]').click());
+    const remote = await queryAfter(() => find('[data-provider-search]').click());
+    assert.equal(remote.get('remote'), 'true');
+    assert(!remote.has('starred'));
+    assert(await find('[data-toggle-filters]').isDisabled());
+    await queryAfter(() => find('[data-search]').fill(''));
+    assert.equal(await find('[data-provider-search]').getAttribute('aria-pressed'), 'false');
+    await queryAfter(() => find('[data-view="inbox"]:not([data-account-id])').click());
+
+    await find('[data-thread-id="thread-4"]').click();
+    const original = find('[data-response-id="message-44"]');
+    await original.waitFor();
+    await page.evaluate(() => {
+        window.originalOpen = ctx.openApp;
+        ctx.openApp = (_, options) => { window.responseOptions = options; };
+    });
+    await original.locator('[data-reader-action="reply_all"]').click();
+    const draft = await page.evaluate(() => window.responseOptions.draft);
+    assert.deepEqual(draft.to, ['reply@example.test']);
+    assert.deepEqual(draft.cc, ['original-cc@example.test']);
+    assert.equal(draft.subject, 'Re: First question');
+    assert.equal(draft.in_reply_to, '<first@example.test>');
+    assert(draft.text.includes('Original body') && !draft.text.includes('next steps'));
+    await original.locator('[data-reader-action="forward"]').click();
+    assert.equal(await page.evaluate(() => window.responseOptions.forwardMessage.id), 'message-44');
+    await page.evaluate(() => { ctx.openApp = window.originalOpen; });
+    await queryAfter(() => find('[data-reader-action="mark_unread"]').click());
+    assert(writes.some(w => w.p === 'threads/thread-4/actions' && w.data.action === 'mark_unread'));
+    await queryAfter(() => find('[data-view="all"]').click());
+    await queryAfter(() => find('[data-view="inbox"]:not([data-account-id])').click());
+}
+
+async function checkComposerPaste(page) {
+    await page.locator('[data-compose]').click();
+    const editor = page.locator('[data-mailer-richtext]');
+    await editor.waitFor({timeout:20000});
+    const to = page.locator('[data-recipient-input="to"]');
+    await to.evaluate(input => {
+        const data = new DataTransfer();
+        data.setData('text/plain', 'Kai <kai@example.test>; alex@example.test\nKAI@example.test');
+        input.dispatchEvent(new ClipboardEvent('paste', {clipboardData:data, bubbles:true, cancelable:true}));
+    });
+    assert.equal(await page.locator('[data-chips="to"] [role="listitem"]').count(), 2);
+    await editor.fill('Review clipboard draft');
+    const saved = page.waitForResponse(response => response.url().endsWith('/drafts') && response.request().method() === 'POST');
+    await editor.press('Control+s');
+    assert.deepEqual((await saved).request().postDataJSON().to, ['kai@example.test', 'alex@example.test']);
+    const upload = page.waitForResponse(response => response.url().includes('/attachments') && response.request().method() === 'POST');
+    await editor.evaluate(input => {
+        const data = new DataTransfer();
+        data.items.add(new File(['fixture'], 'clipboard.txt', {type:'text/plain'}));
+        input.dispatchEvent(new ClipboardEvent('paste', {clipboardData:data, bubbles:true, cancelable:true}));
+    });
+    await upload;
+    await page.locator('[data-remove-attachment]').first().waitFor();
+    assert((await editor.textContent()).includes('Review clipboard draft'));
+    await page.evaluate(() => ctx.closeWindow());
+}
+
 const server = createServer(async (req,res) => {
     try {
         const name = new URL(req.url,'http://localhost').pathname;
@@ -27,7 +166,7 @@ const origin = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch({headless:true, ...((runtimeEnv.PLAYWRIGHT_CHANNEL || globalThis.PLAYWRIGHT_CHANNEL)?{channel:runtimeEnv.PLAYWRIGHT_CHANNEL || globalThis.PLAYWRIGHT_CHANNEL}:{}), ...((runtimeEnv.AURAGO_CHROMIUM_EXECUTABLE || globalThis.AURAGO_CHROMIUM_EXECUTABLE)?{executablePath:runtimeEnv.AURAGO_CHROMIUM_EXECUTABLE || globalThis.AURAGO_CHROMIUM_EXECUTABLE}:{})});
 try {
     for (const theme of ['standard','fruity']) for (const mode of ['dark','light']) for (const width of [1440,900,390]) {
-        const page = await browser.newPage({viewport:{width,height:900}});
+        const page = await browser.newPage({viewport:{width,height:900}, timezoneId:'Europe/Berlin'});
         const errors=[], writes=[], network=[];
         page.on('pageerror',e=>errors.push(e.message));
         page.on('request',r=>network.push(r.url()));
@@ -53,8 +192,15 @@ try {
             }
             if(/^threads\/thread-\d+$/.test(p)) {
                 const row=rows[Number(p.split('-').at(-1))];
-                return route.fulfill(json({...row,messages:[{id:row.message_id,account_id:row.account_id,from:row.from,to:['owner@example.test'],cc:['cc@example.test'],subject:row.subject,message_id:'<fixture@example.test>',date:row.date,text:'Please review the next steps.\n\n> Previous message',html:'<p>Please review the next steps.</p><img src="https://tracker.invalid/pixel"><script>parent.__mailInjection=true</script><blockquote>Previous message</blockquote>',attachments:[]}]}));
+                const latest = {id:row.message_id,account_id:row.account_id,from:row.from,to:['owner@example.test'],cc:['cc@example.test'],subject:row.subject,message_id:'<fixture@example.test>',date:row.date,text:'Please review the next steps.\n\n> Previous message',html:'<p>Please review the next steps.</p><img src="https://tracker.invalid/pixel"><script>parent.__mailInjection=true</script><blockquote>Previous message</blockquote>',attachments:[]};
+                if (row.id === 'thread-4') {
+                    const first = {...latest, id:'message-44', from:'First <first@example.test>', reply_to:['reply@example.test'],
+                        cc:['original-cc@example.test'], subject:'First question', message_id:'<first@example.test>', text:'Original body', html:''};
+                    return route.fulfill(json({...row, unread:false, messages:[first, latest]}));
+                }
+                return route.fulfill(json({...row,messages:[latest]}));
             }
+            if(p==='threads/thread-2/actions' && data.action==='mark_unread') return route.fulfill({...json({error:'partial_action'}),status:409});
             if(p.startsWith('threads/')) return route.fulfill(json({ok:true}));
             if(p==='drafts'&&method==='GET') return route.fulfill(json({items:draft?[draft]:[]}));
             if(/^drafts\/[^/]+$/.test(p)&&method==='GET') return route.fulfill(json(draft?{...draft}:{}));
@@ -110,6 +256,7 @@ try {
         assert.equal(await page.locator('[data-refresh]').getAttribute('aria-busy'),'false','refresh busy state must clear after loading');
         assert.equal(await page.locator('[data-refresh]').isEnabled(),true,'refresh must be usable again after loading');
         assert.equal(await page.locator('[data-mailer-app]').getAttribute('data-density'),'comfortable','the default list density stays comfortable');
+        if (theme==='standard'&&mode==='dark'&&width!==900) await checkMailboxTools(page, width, writes);
         if (theme==='standard'&&mode==='dark'&&width===1440) {
             await page.locator('[data-open-shortcuts]').click();
             await page.locator('[data-shortcuts] [role="dialog"]').waitFor({state:'visible'});
@@ -375,8 +522,34 @@ try {
                 assert(!/\bmailer\.[a-z_]+/.test(await page.locator('[data-settings]').innerText()), `${tab} settings exposed missing translations`);
             }
         }
+        if (theme==='fruity'&&mode==='dark'&&width===900) await checkComposerPaste(page);
+        if (theme==='fruity'&&mode==='light') {
+            await page.evaluate(dictionary => {
+                MailerApp.dispose('mail');
+                const translate = ctx.t;
+                ctx.t = (key, vars={}) => Object.entries(vars).reduce((text,[k,v]) => text.replaceAll('{'+k+'}',v), dictionary[key] || translate(key, vars));
+                ctx.readonly = true;
+                MailerApp.render(document.querySelector('#host'), 'mail', ctx, {});
+            }, german);
+            await page.locator('[data-thread-id]').first().waitFor();
+            await page.locator('[data-toggle-filters]').click();
+            await page.locator('[data-filter-form] [name="sender"]').fill('Alice');
+            assert(await page.locator('[data-select-all]').isDisabled());
+            assert(await page.locator('[data-select-thread]').first().isDisabled());
+            assert(await page.locator('[data-quick-filter="has_attachments"]').isEnabled());
+            const before = writes.length;
+            await page.locator('[data-thread-id="thread-0"]').focus();
+            await page.keyboard.press('m');
+            await page.keyboard.press('x');
+            assert.equal(await page.locator('[data-select-thread]:checked').count(),0);
+            assert.equal(writes.length,before);
+            for(const area of ['.vd-mailer-topbar','[data-filter-form]','.vd-mailer-list-toolbar']) {
+                assert(await page.locator(area).evaluate(el=>el.scrollWidth<=el.clientWidth+1), 'German layout overflow in '+area);
+            }
+            await page.screenshot({path:path.join(report,`mailer-de-${width}.png`)});
+        }
         assert.deepEqual(errors,[],`${theme}/${mode}/${width} browser errors`);
         await page.close();
     }
-    console.log('Mailer browser: 12 theme/mode/width cases, large list, keyboard, isolated HTML, composer and undo passed.');
+    console.log('Mailer browser: 12 theme/mode/width cases, filters, selection, thread replies, keyboard, isolated HTML, composer, paste and undo passed.');
 } finally {await browser.close();await new Promise(resolve=>server.close(resolve));}

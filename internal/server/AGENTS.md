@@ -185,6 +185,12 @@ Server-owned HTTP and cross-component integration contracts.
 
 ### Mail integration policy
 
+- Mailer `GET /api/desktop/mailer/threads` combines local `sender`, `recipient` (To/Cc),
+  `subject`, `has_attachments`, `unread`, `starred`, RFC3339 `since` / `before` and
+  `sort=oldest` (default newest first). Reject invalid ranges or sort orders
+  and unsupported combinations with provider search. Keep the existing account
+  and administrator gates. Verify `TestMailerHTTPThreadFilters`.
+
 - Trusted mail deliveries select their own deterministic `mail-` session, ignoring caller-selected human sessions, and receive a fixed event-only system instruction. Never load the default history/recap or answer its pending question. Only process-token-authenticated ingress can install the mail notification policy or declare a loaded relay cheatsheet through `X-Mail-Relay-Instructions`; a configured but missing cheatsheet grants nothing. IMAP and AgentMail loopbacks use a 35-minute caller budget for the server's bounded synchronous turn. Verify `TestMailIngressNeverInheritsDefaultConversation`, `TestAgentMailLoopbackDoesNotAnswerDefaultPendingQuestion` and watcher lifecycle tests.
 
 - AgentMail status reads immutable config via ConfigSnapshot and protects its

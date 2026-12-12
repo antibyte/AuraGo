@@ -167,7 +167,44 @@
         return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${imagePolicy}; style-src 'unsafe-inline'; font-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none';"><meta name="referrer" content="no-referrer"><style>html{color-scheme:light}body{font:15px/1.6 system-ui,-apple-system,sans-serif;color:#252a33;overflow-wrap:anywhere;margin:0;padding:22px 24px}img{max-width:100%;height:auto}table{max-width:100%;border-collapse:collapse}td,th{border:1px solid #c8cdd5;padding:5px 8px}pre{white-space:pre-wrap}blockquote{border-left:3px solid #c2cbd6;margin-left:0;padding-left:14px;color:#566274}details{margin:8px 0}details>summary{cursor:pointer;color:#566274;font-size:13px;font-weight:600}</style></head><body>${cleaned}</body></html>`;
     }
 
+    function iconSVG(name) {
+        const shapes = {
+            filter: '<path d="M3 5h4m4 0h6M3 15h7m4 0h3"/><circle cx="9" cy="5" r="2"/><circle cx="12" cy="15" r="2"/>',
+            attach: '<path d="m8 10 5-5a2 2 0 0 1 3 3l-7 7a3.5 3.5 0 1 1-5-5l7-7m1 6-5 5"/>',
+            unread: '<path d="M10 5H3v11h14V9M3 6l7 5 3-2"/><circle cx="15" cy="5" r="2.5" fill="currentColor"/>',
+            unstar: '<path d="M3 3l14 14M8 5l2-3 2 5 6 1-4 4M4 8l-2 .2 4 4-1 5 5-2.7 2 1"/>',
+            all: '<path d="M3 6h14v11H3zM3 7l7 5 7-5M6 3h8"/>',
+            archive: '<path d="M3 5h14v3H3zM4 8v8h12V8M8 11h4"/>',
+            junk: '<path d="M5 17V3l11 2-3 4 3 4-11 2"/>',
+            trash: '<path d="M4 6h12M8 6V4h4v2M6 6l1 11h6l1-11M9 9v5M11 9v5"/>',
+            restore: '<path d="M4 8V4m0 4h4M4 8a6.5 6.5 0 1 1-1 5"/>',
+            delete: '<path d="m5 5 10 10M15 5 5 15"/>',
+            read: '<path d="M3 5h14v10H3zM3 6l7 5 7-5M7 3h8"/>',
+            snooze: '<circle cx="10" cy="10" r="7"/><path d="M10 6v4l3 2"/>',
+            unsnooze: '<path d="M3 3l14 14M8 3.3a7 7 0 0 1 8.7 8.7M4.6 5.6a7 7 0 0 0 9.8 9.8M10 6v1"/>',
+            search: '<circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/>',
+            refresh: '<path d="M16 7V3l-2 2a7 7 0 1 0 2 9M16 3l-2 2"/>',
+            compose: '<path d="M11 4H4v12h12V9M9 11l7-7 2 2-7 7-3 1z"/>',
+            folder: '<path d="M2.5 5.5h6l1.5 2h7.5v8h-15z"/>',
+            inbox: '<path d="M3 5h14v11H3zM3 11h4l1 2h4l1-2h4"/>',
+            outbox: '<path d="M4 15h12V6H4zM8 9l2-2 2 2M10 7v6"/>',
+            drafts: '<path d="M4 3h8l4 4v10H4zM12 3v4h4M7 11h6M7 14h4"/>',
+            star: '<path d="m10 2 2.3 5 5.4.7-4 3.8 1 5.5-4.7-2.7-4.7 2.7 1-5.5-4-3.8L7.7 7z"/>',
+            label: '<path d="M3 4h8l6 6-7 7-7-6zM7 8h.01"/>',
+            reply: '<path d="M8 5 3 9l5 4M3 9h9a5 5 0 0 1 5 5v1"/>',
+            replyAll: '<path d="M6 4 1 8l5 4M1 8h8a4 4 0 0 1 4 4v2M11 4l4 4-4 4"/>',
+            forward: '<path d="m12 5 5 4-5 4M17 9H8a5 5 0 0 0-5 5v1"/>',
+            print: '<path d="M6 8V3h8v5M6 8h8a2 2 0 0 1 2 2v4h-3M6 14H4v-4a2 2 0 0 1 2-2M7 12h6v5H7z"/>',
+            download: '<path d="M10 3v9M6 9l4 4 4-4M4 16h12"/>',
+            back: '<path d="M12 4 6 10l6 6M6 10h11"/>',
+            help: '<circle cx="10" cy="10" r="7.5"/><path d="M8 8a2 2 0 1 1 2.6 1.9c-.8.3-1.1.8-1.1 1.6M10 14h.01"/>',
+            density: '<path d="M3 5h14M3 10h14M3 15h14"/>'
+        };
+        return `<svg class="vd-mailer-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${shapes[name] || shapes.folder}</svg>`;
+    }
+
     window.MailerViews = {
+        iconSVG,
         avatar,
         displayName,
         emptyState,

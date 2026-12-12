@@ -63,6 +63,12 @@ contracts remain in `../tools/AGENTS.md`.
   keep `next_cursor`. `partial` is true only when that cursor is present, so the
   last page does not advertise another page. A later IMAP page searches only
   UIDs below the cursor.
+- Local filters match one indexed message before grouping and paging. To/Cc
+  and attachment predicates use stored metadata only. Date ranges include
+  `Since` and exclude `Before`. Preserve the account allowlist and the same
+  predicates for row previews. Opening a result still uses the full thread.
+  Bind cursors to date direction with stable ID tie breaks. Verify
+  `TestLocalThreadFiltersMatchOneMessage` and `TestOldestFirstCursorsWithEqualDates`.
 - Automatically evaluate rules only for newly indexed messages. Historical
   application is explicit and previews make no changes. Rules cannot forward or
   permanently delete messages.

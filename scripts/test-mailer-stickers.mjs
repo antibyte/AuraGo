@@ -17,7 +17,7 @@ const server = createServer(async (req, res) => {
     try {
         const file = path.resolve(root, 'ui', '.' + url.pathname);
         if (!file.startsWith(path.join(root, 'ui') + path.sep)) throw Error('invalid path');
-        res.setHeader('Content-Type', ({'.js':'text/javascript','.css':'text/css','.png':'image/png','.woff2':'font/woff2'})[path.extname(file)] || 'application/octet-stream');
+        res.setHeader('Content-Type', ({'.js':'text/javascript','.css':'text/css','.png':'image/png','.webp':'image/webp','.woff2':'font/woff2'})[path.extname(file)] || 'application/octet-stream');
         res.end(await readFile(file));
     } catch { res.statusCode = 404; res.end(); }
 });
@@ -39,7 +39,7 @@ try {
                 if (failUpload) { failUpload = false; return route.fulfill({status:500,contentType:'application/json',body:'{"error":"upload_failed"}'}); }
                 const data = request.postDataBuffer();
                 const filename = /filename="([^"]+)"/.exec(data.toString('latin1'))?.[1];
-                draft = {...draft, revision:draft.revision+1, attachments:[...draft.attachments, {id:'blob_' + ++serial, filename, content_type:'image/png', size:data.length}]};
+                draft = {...draft, revision:draft.revision+1, attachments:[...draft.attachments, {id:'blob_' + ++serial, filename, content_type:'image/webp', size:data.length}]};
                 return json(draft);
             }
             if (/attachments\/[^/]+$/.test(endpoint) && request.method() === 'DELETE') {
@@ -57,7 +57,7 @@ try {
         });
         await page.goto(origin);
         for (const file of ['desktop-shell.bundle','desktop-app-mailer','desktop-stickers']) await page.addStyleTag({url:origin+'/css/'+file+'.css'});
-        for (const file of ['vendor/marked.min','vendor/purify.min','desktop/shared/sticker-catalog','desktop/shared/sticker-library','desktop/apps/mailer-api','desktop/apps/mailer-stickers','desktop/apps/mailer-session-actions','desktop/apps/mailer-compose']) await page.addScriptTag({url:origin+'/js/'+file+'.js'});
+        for (const file of ['vendor/marked.min','vendor/purify.min','desktop/shared/sticker-catalog','desktop/shared/sticker-library','desktop/apps/mailer-api','desktop/apps/mailer-workflow','desktop/apps/mailer-stickers','desktop/apps/mailer-session-actions','desktop/apps/mailer-compose']) await page.addScriptTag({url:origin+'/js/'+file+'.js'});
         await page.evaluate(({words,theme,mode}) => {
             document.body.className = 'desktop-body'; document.body.dataset.theme = theme; document.documentElement.dataset.theme = mode;
             document.documentElement.style.setProperty('--surface-color', mode === 'light' ? '#f5f6fa' : '#111823');
@@ -129,11 +129,11 @@ try {
         assert.equal(await page.locator('[data-mailer-stickers]').isVisible(),false);
         if (width === 1280 && mode === 'dark') {
             await page.locator('[data-stickers-open]').click();
-            await page.route('**/img/stickers/food-pizza.png?*', route => route.fulfill({status:404,body:''}));
+            await page.route('**/img/stickers/food-pizza.webp?*', route => route.fulfill({status:404,body:''}));
             await page.locator('[data-sticker-id="food-pizza"]').click();
             await page.getByText(words['stickers.failed'],{exact:true}).waitFor();
             assert.equal(draft.attachments.length,1,'failed fetch uploaded a file');
-            await page.unroute('**/img/stickers/food-pizza.png?*');
+            await page.unroute('**/img/stickers/food-pizza.webp?*');
             failUpload = true;
             await page.locator('[data-sticker-id="food-pizza"]').click();
             await page.locator('[data-retry-upload]').waitFor();
@@ -148,10 +148,13 @@ try {
             assert.equal(await editor.locator('.vd-mailer-sticker-image').count(),1,'removing the attachment left its image behind');
             assert(!draft.html.includes('blob_1@aurago'),'removed sticker remains in outgoing HTML');
             await page.locator('[data-recipient-input="to"]').fill('recipient@example.test'); await page.keyboard.press('Enter');
+            // Finish the recipient edit before counting saves during a delayed sticker fetch.
+            await page.locator('[data-save-now]').click();
+            await page.evaluate(() => composer.saveQueue);
             {
                 let release, started;
                 const gate = new Promise(resolve => release = resolve), ready = new Promise(resolve => started = resolve);
-                await page.route('**/img/stickers/nature-sun.png?*', async route => { started(); await gate; await route.fulfill({status:404,body:''}); });
+                await page.route('**/img/stickers/nature-sun.webp?*', async route => { started(); await gate; await route.fulfill({status:404,body:''}); });
                 await page.locator('[data-stickers-open]').click();
                 await page.locator('[data-sticker-id="nature-sun"]').click(); await ready;
                 await page.locator('[data-send]').click();
@@ -159,13 +162,13 @@ try {
                 release();
                 await page.waitForFunction(() => !composer.sending);
                 assert.equal(sends,0,'failed sticker load silently queued email');
-                await page.unroute('**/img/stickers/nature-sun.png?*');
+                await page.unroute('**/img/stickers/nature-sun.webp?*');
                 await page.getByRole('searchbox').press('Escape');
             }
             // A closed editor must not upload the image when a delayed fetch completes.
             let release, started;
             const gate = new Promise(resolve => release = resolve), ready = new Promise(resolve => started = resolve);
-            await page.route('**/img/stickers/nature-sun.png?*', async route => { started(); await gate; await route.continue().catch(() => {}); });
+            await page.route('**/img/stickers/nature-sun.webp?*', async route => { started(); await gate; await route.continue().catch(() => {}); });
             await page.locator('[data-stickers-open]').click();
             const before = saves.length;
             await page.locator('[data-sticker-id="nature-sun"]').click();

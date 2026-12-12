@@ -52,7 +52,7 @@ try {
         drafts=new Map();uploads=[];const page=await browser.newPage({viewport:{width,height:900}}),errors=[];
         page.on('pageerror',error=>errors.push(error.message));await page.goto(origin);
         for(const file of ['marked.min.js','purify.min.js'])await page.addScriptTag({url:origin+'/js/vendor/'+file});
-        for(const file of ['mailer-api','mailer-views','mailer-compose'])await page.addScriptTag({url:origin+'/js/desktop/apps/'+file+'.js'});
+        for(const file of ['mailer-api','mailer-views','mailer-workflow','mailer-session-actions','mailer-compose'])await page.addScriptTag({url:origin+'/js/desktop/apps/'+file+'.js'});
         await page.evaluate(({words,theme,mode})=>{
             document.body.className='desktop-body';document.body.dataset.theme=theme;document.documentElement.dataset.theme=mode;
             const css=document.documentElement.style;for(const[name,value]of Object.entries({'--vd-theme-app-bg':mode==='light'?'#f5f6fa':'#111823','--vd-theme-panel-bg':mode==='light'?'#fff':'#1a2331','--vd-theme-control-bg':mode==='light'?'#edf0f5':'#263044','--vd-theme-border':mode==='light'?'#ccd1db':'#374357','--vd-text':mode==='light'?'#202b3a':'#edf2f8','--vd-accent':'#3679d3'}))css.setProperty(name,value);

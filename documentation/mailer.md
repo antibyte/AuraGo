@@ -134,8 +134,10 @@ authorization again; Mailer does not infer an OAuth grant from local settings.
 
 ## Read and organize mail
 
-The navigation combines all inboxes and provides unread, starred, snoozed, drafts,
-and outbox views. Accounts retain their own folders or Gmail labels. Conversations
+The navigation combines all inboxes and provides All mail, unread, starred,
+snoozed, drafts and outbox views. **All mail** includes indexed messages from
+all folders, including snoozed mail, trash and spam. Use the account picker
+to narrow the view. Accounts retain their own folders or Gmail labels. Conversations
 stay within the receiving account. Search results identify the search scope so
 that locally indexed results are not presented as a complete provider archive.
 Provider search is a toggle for one folder of one account and can load further
@@ -147,12 +149,29 @@ Changing account, view, or folder, or clearing the query, turns provider search 
 The list can show a short preview and an attachment count before the full
 message is stored. Opening the message still loads the body.
 
+Use the sliders beside **Search mail** to combine a sender, a To or Cc
+recipient, a subject and an inclusive date range in your browser's time zone.
+The three buttons above the list narrow results to unread, starred or
+attachment-bearing messages. **Oldest first** reverses the date order.
+The local index applies all conditions to the same message before pagination.
+The row previews the latest match and opening it shows the full conversation.
+Attachment matches depend on metadata already available locally. Click a filter
+tag to remove it or clear the search to reset everything. Clear local filters
+and return to newest first before switching to provider search.
+
+Shift-click a second checkbox to select a range. Select all covers loaded rows.
+Batch actions use the permissions common to all selected accounts. Moving
+requires a single account. Failed rows still visible after refresh stay selected
+for review. A new search or changed sort order clears the selection. **End snooze**
+returns a conversation to its usual view early.
+
 At wide window sizes, navigation, message list, and reader are visible together.
 Narrow windows progressively collapse navigation and use a back action between
 the list and reader. Selection and scroll position remain stable during refresh.
 Keyboard focus and status announcements remain available throughout the workflow.
 `J`/`K` or the arrow keys move the focus through the message list, `Enter` opens
-the focused message, `S` toggles its star, `E` archives it, `C` starts a new
+the focused message, `S` toggles its star, `E` archives it, `X` selects it,
+`M` toggles its read state, `C` starts a new
 message, `/` focuses the search field, `?` opens the shortcut help and `Esc`
 closes a dialog or returns from the overlay reader to the list. Shortcuts never
 act while a text field, settings or a composer has focus, and every action still
@@ -208,6 +227,15 @@ Messages open in a separate Desktop compose window. Choose the sender, recipient
 optional Cc/Bcc, subject, formatting, and attachments. Replies default to the
 receiving account. Changing the sender visibly updates the account and signature.
 Contacts provide recipient suggestions.
+
+In a conversation, use the reply, reply-all or forward icons below an individual
+message to use that message as the source. The top response buttons use the
+latest message. Read state, starring, filing and deletion apply to the conversation.
+
+Paste a comma-, semicolon- or newline-separated address list into an empty
+To, Cc or Bcc field. Check the recipient chips before sending. A file-only
+paste in the message body adds attachments through the usual upload queue.
+Use Ctrl+S or Cmd+S to save the draft immediately.
 
 Drafts save after a short pause. A visible save failure requires attention before
 closing; a conflicting revision cannot overwrite newer edits. Rich text uses the

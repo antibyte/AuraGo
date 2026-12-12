@@ -57,7 +57,13 @@ for(const path of ['Draft.xlsx','Draft.xlsm'])await check('apps/sheets.js',{docu
 await check('apps/notes.js',{docLife:life,current:{title:'Draft'},editor:{},busy:false,disposed:false,
   exportNote:async(format,asFile,passed)=>{assert(asFile);assert.equal(passed,signal);return native(format);}},['md','html','txt']);
 await check('apps/editor-filemenu.js',{textarea:{value:'unsaved editor'},current:()=>true,loadFailed:false,saving:false,path:'Documents/source.txt',pathBaseName:()=> 'source.txt'},['source'],async(_format,files)=>assert.equal(await files[0].text(),'unsaved editor'));
-await check('apps/code-studio/core.js',{instance:{openTabs:[{path:'src/main.go',content:'unsaved code'}],activeTabIndex:0},isLiveInstance:()=>true},['source'],async(_format,files)=>assert.equal(await files[0].text(),'unsaved code'));
+const studio={instance:{openTabs:[{path:'src/main.go',content:'unsaved code'}],activeTabIndex:0},
+  isLiveInstance:()=>true,isVirtualTab:tab=>tab.kind==='diff'||tab.kind==='commit'};
+await check('apps/code-studio/core.js',studio,['source'],async(_format,files)=>assert.equal(await files[0].text(),'unsaved code'));
+for(const kind of ['diff','commit']){
+  const instance={openTabs:[{kind,path:kind==='diff'?'src/main.go':'commit 1234567',content:''}],activeTabIndex:0};
+  assert(binding('apps/code-studio/core.js',{...studio,instance}).options().disabled);
+}
 await check('apps/cheater.js',{state:{sheet:{id:'one',name:'Commands',content:'saved source'}},host:{querySelector:()=>({value:'# Unsaved Markdown'})}},['md'],async(_format,files)=>assert.equal(await files[0].text(),'# Unsaved Markdown'));
 await check('apps/pixel-email.js',{r:{windowId:'fixture',history:[{}],historyIdx:0,imgWidth:2,imgHeight:2,layers:[{}],fileName:'Layers.ora',ctx:{promptDialog:async()=> '88'},t:key=>key,
   oraProjectBlob:async()=>new Blob(['PK native layers']),flattenDocument:surface=>surface},Pixel:{acquireTempCanvas:()=>({toBlob:(done,type,quality)=>{assert(type==='image/png'||quality===.88);done(new Blob(['unsaved pixels'],{type}));}}),releaseTempCanvas:()=>{}}},

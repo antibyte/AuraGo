@@ -292,6 +292,7 @@
     function bind(inst) {
         const host = inst.host;
         const form = host.querySelector('[data-compose-form]');
+        window.MailerWorkflow?.bindComposer(inst, { listen, validAddress, editingLocked, addRecipient, trackUpload });
         listen(inst, form, 'input', event => {
             if (event.target.matches('[data-subject]')) changed(inst);
             if (event.target.matches('[data-recipient-input]')) showSuggestions(inst, event.target.dataset.recipientInput);
@@ -906,6 +907,11 @@
 
     async function send(inst) {
         if (inst.readonly || inst.committed || inst.sending) return;
+        for (const input of inst.host.querySelectorAll('[data-recipient-input]')) {
+            if (!input.value.trim()) continue;
+            addRecipient(inst, input.dataset.recipientInput, input.value);
+            if (input.value.trim()) return;
+        }
         const recipients = [...inst.recipients.to, ...inst.recipients.cc, ...inst.recipients.bcc];
         if (!recipients.length) { inst.host.querySelector('[data-recipient-input="to"]').focus(); setStatus(inst, t(inst.ctx, 'recipient_required'), true); return; }
         if (recipients.some(address => !validAddress(address))) { setStatus(inst, t(inst.ctx, 'invalid_address'), true); return; }

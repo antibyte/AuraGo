@@ -105,12 +105,18 @@ Gesendet und Papierkorb.
 
 Die Liste kann alle Konten zeigen. Jedes Konto behält seine Ordner oder Gmail-Labels, eine Konversation bleibt im Konto.
 
-- **Suchen** umfasst nur lokal synchronisierte Nachrichten, und das Ergebnis sagt es.
+- **Alle E-Mails** zeigt alle synchronisierten Ordner einschließlich Spam und Papierkorb. Über die Kontoauswahl kannst Du die Ansicht eingrenzen.
+- Öffne die **Erweiterte Suche** über das Reglersymbol im Suchfeld. Kombiniere Absender, Empfänger (An oder Cc), Betreff und Zeitraum.
+  Beide Tage zählen mit. Über der Liste kannst Du nach ungelesenen oder markierten Nachrichten und nach Anhängen filtern.
+  Die Filter und die Datumssortierung gelten für alle lokal synchronisierten Treffer. **Suche löschen** setzt sie zurück.
 - **Beim Anbieter suchen** fragt den Anbieter nach weiteren Treffern im gerade angezeigten Konto und Ordner und lädt weitere
   Seiten nach. Wechsel von Konto, Ansicht oder Ordner und das Löschen der Suche schalten es aus.
-- **Antworten**, **Allen antworten**, **Weiterleiten**, **Archivieren**, **Papierkorb**, **Verschieben nach …**,
-  **Markieren**, **Als gelesen markieren** und Labels wirken auf eine Nachricht. **Löschen** fragt zuerst: „Diese Nachricht
-  endgültig löschen?“ Nutze **Papierkorb**, wenn du sie vielleicht zurückholen willst.
+- **Antworten**, **Allen antworten** und **Weiterleiten** unter einer Nachricht beziehen sich genau auf diese Nachricht.
+  Die Schaltflächen oben verwenden die neueste Nachricht.
+- Klicke mit gedrückter Umschalttaste auf ein zweites Kontrollkästchen, um einen Bereich auszuwählen.
+  **X** wählt eine Zeile aus, **M** wechselt zwischen gelesen und ungelesen. Verschieben, Markieren, Lesestatus
+  und Löschen gelten für ganze Unterhaltungen. Prüfe die Auswahl vor dem endgültigen Löschen.
+- **Schlummern beenden** holt zurückgestellte Unterhaltungen sofort wieder in die normale Ansicht.
 - **Schlummern** blendet eine Nachricht bis zur gewählten Zeit in Mailer aus. **EML herunterladen** speichert sie als Datei.
   **Drucken** öffnet eine Vorschau; erlaube dafür Pop-ups.
 
@@ -127,6 +133,10 @@ bleibt unter **Regeln für diese Nachricht** sichtbar und lässt sich dort erneu
 **Einstellungen → Signaturen** speichern wiederkehrende Texte; eine Signatur gehört zu einem sendenden Konto.
 
 ## Verfassen und senden
+
+Füge mehrere Adressen in ein leeres An-, Cc- oder Bcc-Feld ein. Trenne sie durch Kommas, Semikolons oder Zeilenumbrüche.
+Prüfe vor dem Senden die angezeigten Empfänger. Dateien aus der Zwischenablage kannst Du direkt im Nachrichtentext
+einfügen, um sie anzuhängen. **Strg+S** oder **Cmd+S** speichert Deinen Entwurf sofort.
 
 Klicke auf **Verfassen**. Die Nachricht öffnet sich in einem eigenen Desktop-Fenster mit dem Titel **Neue Nachricht**. **Von**
 wählt das sendende Konto und aktualisiert die Signatur. **Cc hinzufügen** und **Bcc hinzufügen** zeigen die weiteren Felder.

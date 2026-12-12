@@ -6148,15 +6148,15 @@ registration lives in `internal/desktop/types.go`.
 - Pixel visible UI strings use `pixel.*` and shared `stickers.*` keys in all 16
   `ui/lang/desktop/*.json` files.
 - The shared sticker catalog contains 100 stable IDs, ten categories and ten styles.
-  Video Studio, Pixel and Mailer use versioned local 192px thumbnails and 1024px RGBA PNG originals under
+  Video Studio, Pixel and Mailer use versioned local 192px thumbnails and 1024px WebP originals under
   `ui/img/stickers`; originals load only on insertion. `assets/stickers/production.json`
   records the individual Imagegen prompts; `node scripts/build-stickers.mjs --check`
   checks the generated catalog, files and translations. There is no sticker REST API.
 - Mailer loads `mailer-stickers.js` before its composer and reuses the shared picker
   and all sixteen `stickers.*` locales. The existing draft upload/save path stores
-  each selected PNG privately with an inline Content-ID; Markdown and outgoing HTML
+  each selected WebP privately with an inline Content-ID. Markdown and outgoing HTML
   reference `cid:`, never an AuraGo asset URL. Only the editor resolves catalog
-  thumbnails locally. Display stickers at 192px and preserve their original PNGs.
+  thumbnails locally. Display stickers at 192px and preserve the original bytes, including older PNG drafts.
   Map the insertion bookmark through edits while loading, retain failed uploads for
   explicit retry, and let send/close await the upload queue. Disposal aborts fetches
   and uploads; late responses cannot touch another composer. Foreign HTML requires
@@ -6173,13 +6173,13 @@ registration lives in `internal/desktop/types.go`.
   from the fixed `--vd-accent-r/g/b` fallback. Mail HTML bodies keep their light
   paper surface; only the surrounding chrome follows the theme.
 - The Mailer is split into `mailer.js` (window shell, list, reader, lifecycle),
-  `mailer-views.js` (pure rendering helpers: `safeMailHTML`, `initials`,
+  `mailer-views.js` (icons and pure rendering helpers including `safeMailHTML`, `initials`,
   `parseSender`, `formatDate`, `formatBytes`, avatar, empty state, skeleton),
   `mailer-compose.js`, `mailer-settings.js`, `mailer-stickers.js`,
-  `mailer-workflow.js` (keyboard shortcuts, shortcut help, list density, busy
-  feedback and the snooze dialog, all delegated from the shell) and
+  `mailer-workflow.js` (search, selection, layout, shortcuts, busy feedback,
+  clipboard input and snooze), and
   `mailer-api.js`. The loader order is `mailer-api` → `mailer-views` →
-  `mailer-workflow` → `mailer-stickers` → `mailer-compose` → `mailer-settings`
+  `mailer-workflow` → `mailer-stickers` → `mailer-session-actions` → `mailer-compose` → `mailer-settings`
   → `mailer`; views and workflow must load before the shell. Keeping workflow
   helpers in their own module keeps `mailer.js` under the 1100-line Desktop JS
   budget. `window.MailerApp` keeps `{ render, dispose, safeMailHTML }`.
@@ -6215,10 +6215,22 @@ registration lives in `internal/desktop/types.go`.
   styled thin scrollbars, 140 ms hover feedback, `prefers-reduced-motion`
   fallbacks, sender avatars with a stable tone per name, and an unread marker on
   the avatar instead of an extra grid child.
+- Mailer local filters and date order travel with every cursor page. Convert
+  calendar days at browser-local midnight and the following midnight. Never
+  forward local filters to providers or persist search text in preferences.
+  A changed query, order or mailbox clears the selection and reader. Shift-click
+  ranges use loaded rows only. Batch writes require the capability on every
+  selected account. Keep failed visible rows selected without automatic retries.
+- Reply and forward controls below a message use that message's recipients,
+  references, body and attachments. Header actions target the newest message.
+  Organizational actions affect whole conversations. Composer file pastes
+  use the private upload queue. Address lists go through normal validation
+  and Ctrl/Cmd+S uses the draft save action. See `scripts/test-mailer-browser.mjs`.
 - Mailer keyboard workflow (`mailer-workflow.js`, `shortcutKey`): `J`/`K` or arrow keys
   move the row focus, `Enter` opens it, `S` toggles its star, `E` archives it,
-  `C` composes, `/` focuses search, `?` opens the translated shortcut dialog
-  and `Esc` closes shortcuts → snooze dialog → settings → overlay reader.
+  `M` toggles read state, `X` selects the row, `C` composes, `/` focuses search,
+  `?` opens shortcut help and `Esc` closes shortcuts → snooze dialog → settings
+  → advanced search → selection → overlay reader.
   Shortcuts are inert while an input, select, contenteditable, button, settings
   or composer has focus, with modifier keys, or while the help dialog is open.
   Every action reuses `runOneAction`/`openCompose` capability and readonly gates;
@@ -7703,7 +7715,7 @@ registration lives in `internal/desktop/types.go`.
   theme-native three-pane mail client (folder rail | message list | reader).
   `mailer-views.js` owns the pure rendering helpers (mail HTML sandbox, sender
   parsing, avatar tones, empty state, skeleton); `mailer-workflow.js` owns
-  shortcuts, shortcut help, density, busy feedback and snooze through deps
+  local search, selection, layout, clipboard input, shortcuts and snooze through dependencies
   supplied by the shell. Both load before the shell; `mailer.js` owns the
   window lifecycle, list, reader and `window.MailerApp`
   (`{ render, dispose, safeMailHTML }`). Styles live in

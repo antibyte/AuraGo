@@ -74,17 +74,24 @@ type Message struct {
 }
 
 type MessageQuery struct {
-	AccountID         string   `json:"account_id,omitempty"`
-	FolderID          string   `json:"folder_id,omitempty"`
-	Query             string   `json:"query,omitempty"`
-	Unread            bool     `json:"unread,omitempty"`
-	Starred           bool     `json:"starred,omitempty"`
-	Snoozed           bool     `json:"snoozed,omitempty"`
-	View              string   `json:"view,omitempty"`
-	AllowedAccountIDs []string `json:"-"`
-	Cursor            string   `json:"cursor,omitempty"`
-	Limit             int      `json:"limit,omitempty"`
-	Offset            int      `json:"offset,omitempty"`
+	AccountID         string    `json:"account_id,omitempty"`
+	FolderID          string    `json:"folder_id,omitempty"`
+	Query             string    `json:"query,omitempty"`
+	Sender            string    `json:"sender,omitempty"`
+	Recipient         string    `json:"recipient,omitempty"`
+	Subject           string    `json:"subject,omitempty"`
+	HasAttachments    bool      `json:"has_attachments,omitempty"`
+	Since             time.Time `json:"since,omitzero"`
+	Before            time.Time `json:"before,omitzero"`
+	OldestFirst       bool      `json:"oldest_first,omitempty"`
+	Unread            bool      `json:"unread,omitempty"`
+	Starred           bool      `json:"starred,omitempty"`
+	Snoozed           bool      `json:"snoozed,omitempty"`
+	View              string    `json:"view,omitempty"`
+	AllowedAccountIDs []string  `json:"-"`
+	Cursor            string    `json:"cursor,omitempty"`
+	Limit             int       `json:"limit,omitempty"`
+	Offset            int       `json:"offset,omitempty"`
 }
 
 type MessagePage struct {
