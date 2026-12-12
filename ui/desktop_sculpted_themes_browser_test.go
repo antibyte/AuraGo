@@ -108,7 +108,14 @@ func TestDesktopSculptedThemesBrowser(t *testing.T) {
 			s.eval(t, `async id=>{
           const image=new Image();image.src='/img/wallpapers/themes/'+id+'-portrait.webp';await image.decode();
           if(image.naturalHeight<2*image.naturalWidth)throw Error('wrong portrait aspect');
+          const tray=document.querySelector('.vd-taskbar-system');
+          const agent=document.getElementById('vd-agent-button').getBoundingClientRect();
+          if(agent.width<32 || agent.right>Math.min(innerWidth,tray.getBoundingClientRect().right)+1){
+              throw Error('agent button clipped '+JSON.stringify([...tray.children].map(c=>[c.className,c.offsetWidth,c.offsetLeft])));
+          }
         }`, id)
+			s.closeAllWindows(t)
+			s.settle(t)
 			capture("portrait")
 			s.page.MustSetViewport(1440, 900, 1, false)
 		})

@@ -76,6 +76,27 @@
     border-radius: 0;
 }
 
+@media (max-width: 520px) {
+    .desktop-body:is([data-theme="dimension"], [data-theme="giger"]) .vd-taskbar {
+        --vd-start-button-size: 42px;
+        gap: 4px;
+    }
+    .desktop-body:is([data-theme="dimension"], [data-theme="giger"]) .vd-taskbar-system {
+        gap: 3px;
+        padding-inline: 2px;
+        min-width: 0;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+    .desktop-body:is([data-theme="dimension"], [data-theme="giger"]) .vd-taskbar-system .vd-clock {
+        padding-inline: 4px;
+        white-space: nowrap;
+    }
+    .desktop-body:is([data-theme="dimension"], [data-theme="giger"]) .vd-taskbar-system .vd-radial-anchor:empty:not(.vd-radial-anchor-placeholder) {
+        display: none;
+    }
+}
+
 @media (forced-colors: active) {
     .desktop-body:is([data-theme="dimension"], [data-theme="giger"]) .vd-start-button > :not(.vd-sculpt-badge) { opacity: 1; }
     .desktop-body:is([data-theme="dimension"], [data-theme="giger"]) .vd-start-button:not(:has(.vd-sculpt-badge))::before,

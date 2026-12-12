@@ -367,8 +367,10 @@
         let triangles = 0;
         function draw(key, w, h) {
             const aspect = w / h;
+            // Frame the mask between its shoulder pipes. Keep their open ends
+            // beyond the top and bottom even on extra-tall portrait displays.
             const limit = key === 'frieze' ? Math.max(1.05, 5 / aspect) : key !== 'world' ? 1.09 :
-                Math.max(ivory ? 3.12 : 3.52, (ivory ? 2.24 : 3.25)/aspect);
+                ivory ? clamp(1.66/aspect, 3.12, 3.58) : Math.max(3.52, 3.25/aspect);
             const shift = key === 'world' ? Math.min(.25 * aspect, Math.max(0, aspect - 1.06)) : 0;
             camera.left = -limit*(aspect+shift);
             camera.right = limit*(aspect-shift);
