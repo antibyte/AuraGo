@@ -24,8 +24,9 @@
   const PIECE_TOP = 0.1;
   const FIT_MARGIN = 1.045;
   const LIFT_MS = 170;
-  const TABLE_RADIUS = 0.78;
-  const TABLE_THICKNESS = 0.024;
+  const TABLE_RADIUS = 0.8;
+  /* The room behind the table: a warm charcoal that every skin tints a little. */
+  const ROOM_HEX = 0x14110f;
 
   function easeInOut(t) {
     return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -40,8 +41,8 @@
   }
 
   const {
-    createGrainTexture, createGrainVariants, createStudioEnvironment, createCoordTexture, createPoolTexture,
-    createFeltTexture, createShadowTexture, createBackdropTexture,
+    createGrainTexture, createGrainVariants, createStudioEnvironment, createCoordTexture,
+    createShadowTexture, createBackdropTexture, createWoodTable,
     SKINS, PIECE_MATERIALS, squareName, squareCoords, parsePosition, kingSquare
   } = window.ChessStage3D || {};
 
@@ -73,8 +74,8 @@
     })();
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0d1017);
-    scene.fog = new THREE.Fog(0x0d1017, 1.7, 3.6);
+    scene.background = new THREE.Color(ROOM_HEX);
+    scene.fog = new THREE.Fog(ROOM_HEX, 1.7, 3.6);
 
     const camera = new THREE.PerspectiveCamera(31, 1, 0.05, 12);
     camera.position.set(0, 0.62, -0.72);
@@ -194,36 +195,16 @@
     frame.add(filletMesh);
     boardGroup.add(frame);
 
-    /* The table: felt with one emissive lamp pool, so the pool stays soft
-       without another shadow pass, a wooden rim around it and a soft contact
-       shadow that grounds the board. */
+    /* The table: a round top of solid wood with a softened edge (the stage
+       module builds it), and the soft contact shadow that grounds the board
+       on it. */
     const tableY = -BASE_THICKNESS - 0.0005;
-    const poolTexture = ownTex(createPoolTexture(THREE));
-    const feltTexture = ownTex(createFeltTexture(THREE));
-    if (feltTexture) feltTexture.repeat.set(26, 26);
-    const tableMaterial = new THREE.MeshStandardMaterial({
-      color: 0x0f1713, roughness: 0.96, metalness: 0,
-      map: feltTexture || null,
-      emissive: 0xffdca8, emissiveIntensity: 0.22, emissiveMap: poolTexture || null
+    const table = createWoodTable(THREE, {
+      radius: TABLE_RADIUS,
+      y: tableY,
+      anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy())
     });
-    const tableTopGeometry = new THREE.CircleGeometry(TABLE_RADIUS, 96);
-    tableTopGeometry.rotateX(-Math.PI / 2);
-    const tableTop = new THREE.Mesh(tableTopGeometry, tableMaterial);
-    tableTop.position.y = tableY;
-    tableTop.receiveShadow = true;
-    scene.add(tableTop);
-
-    const tableRimMaterial = new THREE.MeshStandardMaterial({ color: 0x5d3d25, map: frameGrain, roughness: 0.5, metalness: 0.05 });
-    const tableRimGeometry = new THREE.RingGeometry(TABLE_RADIUS - 0.03, TABLE_RADIUS, 96);
-    tableRimGeometry.rotateX(-Math.PI / 2);
-    const tableRim = new THREE.Mesh(tableRimGeometry, tableRimMaterial);
-    tableRim.position.y = tableY + 0.0004;
-    tableRim.receiveShadow = true;
-    scene.add(tableRim);
-    const tableSideGeometry = new THREE.CylinderGeometry(TABLE_RADIUS, TABLE_RADIUS * 0.985, TABLE_THICKNESS, 96, 1, true);
-    const tableSide = new THREE.Mesh(tableSideGeometry, tableRimMaterial);
-    tableSide.position.y = tableY - TABLE_THICKNESS / 2;
-    scene.add(tableSide);
+    scene.add(table.group);
 
     /* The blurred square of the texture covers its middle 55 %. */
     const shadowSize = (BOARD_SIZE + FRAME_WIDTH * 2) / 0.55;
@@ -240,9 +221,9 @@
 
     /* The room behind the table: a gradient dome, so the board stands in a dim
        room with a warm haze at the horizon instead of in a black void. */
-    let backdropTexture = createBackdropTexture(THREE, 0x0d1017);
+    let backdropTexture = createBackdropTexture(THREE, ROOM_HEX);
     const backdropMaterial = new THREE.MeshBasicMaterial({
-      map: backdropTexture, color: 0xffffff, side: THREE.BackSide, fog: false, toneMapped: false, depthWrite: false
+      map: backdropTexture, color: 0xffffff, side: THREE.BackSide, fog: false, toneMapped: false, depthWrite: false, dithering: true
     });
     const backdropGeometry = new THREE.SphereGeometry(6, 32, 24);
     const backdrop = new THREE.Mesh(backdropGeometry, backdropMaterial);
@@ -381,14 +362,13 @@
       baseMaterial.color.setHex(palette.frame);
       frameMaterial.color.setHex(palette.frameHi);
       brassMaterial.color.setHex(palette.brass);
-      /* The felt takes a hint of the dark squares, like a cloth in the colours of the board. */
-      tableMaterial.color.setHex(palette.floor).lerp(new THREE.Color(palette.dark), 0.22);
-      tableRimMaterial.color.setHex(palette.frame);
-      scene.background.setHex(palette.floor);
-      if (scene.fog) scene.fog.color.setHex(palette.floor);
-      /* One gradient per skin; without a canvas the dome stays the floor colour. */
+      /* The room keeps its own warm tone and takes a hint of the skin. */
+      const room = new THREE.Color(ROOM_HEX).lerp(new THREE.Color(palette.floor), 0.35);
+      scene.background.copy(room);
+      if (scene.fog) scene.fog.color.copy(room);
+      /* One gradient per skin; without a canvas the dome stays the room colour. */
       if (backdropTexture) backdropTexture.dispose();
-      backdropTexture = createBackdropTexture(THREE, palette.floor);
+      backdropTexture = createBackdropTexture(THREE, room);
       backdropMaterial.map = backdropTexture;
       backdropMaterial.color.setHex(backdropTexture ? 0xffffff : palette.floor);
       rebuildCoordinates(palette.coord, orientationSide);
@@ -1052,8 +1032,7 @@
         baseMaterial.dispose();
         frameMaterial.dispose();
         brassMaterial.dispose();
-        tableMaterial.dispose();
-        tableRimMaterial.dispose();
+        table.dispose();
         shadowMaterial.dispose();
         backdropMaterial.dispose();
         squareGeometry.dispose();
@@ -1061,9 +1040,6 @@
         coordGeom.dispose();
         cornerGeom.dispose();
         filletRing.dispose();
-        tableTopGeometry.dispose();
-        tableRimGeometry.dispose();
-        tableSideGeometry.dispose();
         shadowGeometry.dispose();
         backdropGeometry.dispose();
         ownedTextures.forEach(tex => tex.dispose());

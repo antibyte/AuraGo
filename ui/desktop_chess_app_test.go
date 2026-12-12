@@ -109,9 +109,9 @@ func TestDesktopChessAppAssetsAreLocalAndLazy(t *testing.T) {
 		"createGrainVariants",
 		"createStudioEnvironment",
 		"createCoordTexture",
-		"createPoolTexture",
-		/* the felt table, its contact shadow and the room behind the board */
-		"createFeltTexture",
+		/* the table of solid wood, the contact shadow and the room behind the board */
+		"createWoodTextures",
+		"createWoodTable",
 		"createShadowTexture",
 		"createBackdropTexture",
 	} {
@@ -171,10 +171,9 @@ func TestDesktopChessAppAssetsAreLocalAndLazy(t *testing.T) {
 		   entry instead of by square key. */
 		"const live = new Set();",
 		"if (!live.has(entry)) removePiece(entry);",
-		/* the felt table under the board, the marks layer and the camera glide
+		/* the wooden table under the board, the marks layer and the camera glide
 		   that starts after the first frame */
-		"createPoolTexture",
-		"createFeltTexture",
+		"createWoodTable",
 		"createBackdropTexture",
 		"window.ChessMarkers3D",
 		"markers.show(",

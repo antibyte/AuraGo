@@ -1,9 +1,9 @@
 /* AuraGo chess - stage assets for the 3D board.
  *
- * Pure builders for the textures and the studio environment that chess-3d.js
- * composes: square and frame grain, the piece-coordinate sprites, the felt of
- * the table with its lamp pool, the contact shadow under the board, the room
- * behind it and the image-based lighting of the pieces.
+ * Pure builders for the textures, the table and the studio environment that
+ * chess-3d.js composes: square and frame grain, the piece-coordinate sprites,
+ * the table of solid wood the board stands on, the contact shadow under the
+ * board, the room behind it and the image-based lighting of the pieces.
  * The board skins, piece materials and the FEN helpers (square names, position
  * map, king square) live here too: they are pure data and parsing.
  * Nothing here touches the scene; every function returns a disposable resource.
@@ -128,48 +128,371 @@
     return srgbTexture(THREE, surface.canvas);
   }
 
-  /* White lamp pool for the table's emissive map: the material's emissive
-     colour tints it, so one texture serves every board skin. The falloff is
-     computed per pixel instead of drawn as a canvas gradient, which dithers
-     when the table magnifies it. It reaches zero at the rim of the disc it is
-     mapped on, so it never repeats and never shows a seam. */
-  function createPoolTexture(THREE) {
-    const size = 256;
-    const surface = canvas2d(size, size);
-    if (!surface) return null;
-    const image = surface.ctx.createImageData(size, size);
-    const data = image.data;
-    for (let y = 0; y < size; y++) {
-      for (let x = 0; x < size; x++) {
-        const fall = 1 - Math.min(1, Math.hypot((x + 0.5) / size - 0.5, (y + 0.5) / size - 0.5) * 2);
-        const index = (y * size + x) * 4;
-        data[index] = data[index + 1] = data[index + 2] = Math.round(255 * fall * fall * (1.6 - 0.6 * fall));
-        data[index + 3] = 255;
-      }
-    }
-    surface.ctx.putImageData(image, 0, 0);
-    return srgbTexture(THREE, surface.canvas);
+  /* ---- solid wood table -------------------------------------------------- */
+
+  const WOOD_LIGHT = [142, 110, 82];
+  const WOOD_DARK = [70, 50, 37];
+  const WOOD_SPAN = [WOOD_LIGHT[0] - WOOD_DARK[0], WOOD_LIGHT[1] - WOOD_DARK[1], WOOD_LIGHT[2] - WOOD_DARK[2]];
+  const WOOD_EDGE = 0x3a2a1f;
+  /* Height of the lamp above the table in metres: its light falls off with the
+     cube of the distance, which is the pool baked into the wood. */
+  const LAMP_HEIGHT = 0.75;
+
+  function noiseRow(rnd, count) {
+    const values = new Float32Array(count);
+    for (let i = 0; i < count; i += 1) values[i] = rnd();
+    return values;
   }
 
-  /* Fine speckle for the felt of the table. It stays near white, so the
-     material colour tints it and one texture serves every skin. */
-  function createFeltTexture(THREE) {
-    const size = 128;
-    const surface = canvas2d(size, size);
-    if (!surface) return null;
-    const image = surface.ctx.createImageData(size, size);
-    const data = image.data;
-    const rnd = makeRandom(0x2545f491);
-    for (let index = 0; index < size * size; index += 1) {
-      const shade = 212 + Math.round(rnd() * 43);
-      data[index * 4] = data[index * 4 + 1] = data[index * 4 + 2] = shade;
-      data[index * 4 + 3] = 255;
+  /* Smooth noise over a row of random values that wraps around. */
+  function sample1d(values, x) {
+    const mask = values.length - 1;
+    const i = Math.floor(x);
+    const f = x - i;
+    const a = values[i & mask];
+    const b = values[(i + 1) & mask];
+    return a + (b - a) * (f * f * (3 - 2 * f));
+  }
+
+  /* The same on a lattice of cellsX x cellsY random values. */
+  function lattice2d(rnd, cellsX, cellsY) {
+    const side = cellsX + 2;
+    const values = new Float32Array(side * (cellsY + 2));
+    for (let i = 0; i < values.length; i += 1) values[i] = rnd();
+    return (x, y) => {
+      const ix = Math.floor(x);
+      const iy = Math.floor(y);
+      const fx = x - ix;
+      const fy = y - iy;
+      const sx = fx * fx * (3 - 2 * fx);
+      const sy = fy * fy * (3 - 2 * fy);
+      const i = iy * side + ix;
+      const a = values[i];
+      const b = values[i + 1];
+      const c = values[i + side];
+      const d = values[i + side + 1];
+      return a + (b - a) * sx + (c - a + (a - b - c + d) * sx) * sy;
+    };
+  }
+
+  /* One row of one plank. The plank hands its numbers and profiles over in
+     `wood`. The row loop is a small function of its own on purpose: the engine
+     optimises it within the first rows, so the first table is not painted by
+     the interpreter. */
+  function paintWoodRow(wood, py) {
+    const low = wood.low;
+    const warp = wood.warp;
+    const rowWarp = wood.rowWarp;
+    const row = py - wood.y0;
+    const gy = py * 0.25;
+    const iy = gy | 0;
+    const fy = gy - iy;
+    const wRow = iy * low;
+    for (let i = 0; i < low; i += 1) rowWarp[i] = warp[wRow + i] + (warp[wRow + low + i] - warp[wRow + i]) * fy;
+    /* The joint between two planks: one dark line, one soft shoulder. */
+    const edge = Math.min(row, wood.height - 1 - row);
+    const seam = edge === 0 ? 0.6 : edge === 1 ? 0.88 : 1;
+    const bandValue = wood.band[row + wood.pad];
+    const dy = (py - wood.centre) / wood.metres / LAMP_HEIGHT;
+    const rowFall = 1 + dy * dy;
+    const fibreBase = row + wood.pad;
+    const acrossBase = row - wood.pith;
+    const fine = wood.fine;
+    const line = wood.line;
+    const fineDrift = wood.fineDrift;
+    const lineDrift = wood.lineDrift;
+    const wobble = wood.wobble;
+    const strength = wood.strength;
+    const columnFall = wood.columnFall;
+    const pixels = wood.pixels;
+    const roughPixels = wood.roughPixels;
+    const wideSize = wood.wideSize;
+    const depth = wood.depth;
+    const tilt = wood.tilt * 4;
+    const taper = wood.taper * 4;
+    const ringScale = wood.ringScale;
+    const phase = wood.phase;
+    const redK = wood.redK;
+    const blueK = wood.blueK;
+    let index = (py * wideSize) << 2;
+    for (let px = 0; px < wideSize; px += 1, index += 4) {
+      const bend = rowWarp[px];
+      const across = acrossBase + bend;
+      const dep = depth + tilt * px + bend * 0.7;
+      const raw = (Math.sqrt(across * across + dep * dep) - px * taper) * ringScale + phase;
+      const whole = raw | 0;
+      let ring = raw + wobble[whole] + (wobble[whole + 1] - wobble[whole]) * (raw - whole);
+      const number = ring | 0;
+      ring -= number;
+      const early = ring;
+      if (ring > 0.82) ring *= (1 - ring) * 5.5556;
+      /* No two rings are equally dark. */
+      ring *= strength[number & 255];
+      const fibre = fine[fibreBase + fineDrift[px]];
+      const streak = line[fibreBase + lineDrift[px]];
+      let v = ring * 0.46 + (streak - 0.5) * 0.6 + (fibre - 0.5) * 0.3 + (bandValue - 0.5) * 0.3;
+      if (v < 0) v = 0; else if (v > 1) v = 1;
+      const fall = rowFall + columnFall[px];
+      const shade = seam / (fall * Math.sqrt(fall));
+      pixels[index] = (WOOD_LIGHT[0] - WOOD_SPAN[0] * v) * shade * redK;
+      pixels[index + 1] = (WOOD_LIGHT[1] - WOOD_SPAN[1] * v) * shade;
+      pixels[index + 2] = (WOOD_LIGHT[2] - WOOD_SPAN[2] * v) * shade * blueK;
+      pixels[index + 3] = 255;
+      roughPixels[index] = roughPixels[index + 1] = roughPixels[index + 2] = (0.72 - early * 0.1 + (0.5 - fibre) * 0.14) * 255;
+      roughPixels[index + 3] = 255;
     }
-    surface.ctx.putImageData(image, 0, 0);
-    const tex = srgbTexture(THREE, surface.canvas);
-    tex.wrapS = THREE.RepeatWrapping;
-    tex.wrapT = THREE.RepeatWrapping;
-    return tex;
+  }
+
+  /* The table top as one picture: straight planks of one solid wood, every
+     plank with its own tone and its own cut through the growth rings (the
+     shallow cut of a flat-sawn board draws arches, a deep one leaves straight
+     lines), long fibres and a tight joint. The lamp above the board is part
+     of the picture: the wood is brightest under the board and sinks into the
+     dark of the room towards the rim. Per-pixel work from a seeded generator,
+     so the table looks the same on every start.
+     The grain is long: rings, fibres and streaks all run along the plank and
+     change slowly in that direction. The picture is therefore computed at a
+     quarter of the width and stretched, and only what is short along the plank
+     (pores, the finest fibres) is drawn on top at full size. Returns the colour
+     map and a roughness map (latewood is denser and smoother than earlywood). */
+  function createWoodTextures(THREE, size, radius) {
+    const wideSize = size >> 2;
+    const half = size >> 1;
+    const base = canvas2d(wideSize, size);
+    const baseRough = canvas2d(wideSize, size);
+    const surface = canvas2d(size, size);
+    const roughSurface = canvas2d(half, half);
+    if (!base || !baseRough || !surface || !roughSurface) return null;
+    const rnd = makeRandom(0x2f6e2b1d);
+    const colour = base.ctx.createImageData(wideSize, size);
+    const rough = baseRough.ctx.createImageData(wideSize, size);
+    const pixels = colour.data;
+    const roughPixels = rough.data;
+    const metres = size / (radius * 2);
+    const centre = size / 2;
+
+    /* A wobble that rings and fibres follow: a wide one bends the grain, a
+       narrow one keeps it from looking ruled. Both stretch along the plank.
+       Kept at a quarter of the resolution and read back per row. */
+    const low = (size >> 2) + 1;
+    const wide = lattice2d(rnd, 4, 8);
+    const narrow = lattice2d(rnd, 32, 128);
+    const warp = new Float32Array(low * low);
+    for (let y = 0; y < low; y += 1) {
+      for (let x = 0; x < low; x += 1) {
+        warp[y * low + x] = (wide(x / 128, y / 64) - 0.5) * 14 + (narrow(x / 16, y / 5) - 0.5) * 1.6;
+      }
+    }
+    const lineNoise = noiseRow(rnd, 256);
+    const bandNoise = noiseRow(rnd, 64);
+    const driftNoise = noiseRow(rnd, 256);
+    /* Rings are not evenly wide: a slow offset on the ring number. */
+    const wobble = new Float32Array(1026);
+    const wobbleA = rnd() * 6.283;
+    const wobbleB = rnd() * 6.283;
+    for (let i = 0; i < wobble.length; i += 1) {
+      wobble[i] = 0.42 * Math.sin(i * 0.61 + wobbleA) + 0.2 * Math.sin(i * 1.73 + wobbleB);
+    }
+    const strength = new Float32Array(256);
+    for (let i = 0; i < strength.length; i += 1) strength[i] = 0.5 + 0.5 * rnd();
+    /* Squared distance of every column from the lamp, in units of its height. */
+    const columnFall = new Float32Array(wideSize);
+    for (let px = 0; px < wideSize; px += 1) {
+      const dx = (px * 4 - centre) / metres / LAMP_HEIGHT;
+      columnFall[px] = dx * dx;
+    }
+    const rowWarp = new Float32Array(low);
+    const pad = 48;
+    const planks = [];
+
+    let top = 0;
+    while (top < size) {
+      const rows = Math.max(96, Math.round(size * (0.066 + rnd() * 0.04)));
+      /* The last plank takes what is left instead of leaving a sliver. */
+      const y1 = size - top - rows < 96 ? size : top + rows;
+      const height = y1 - top;
+      planks.push({ y0: top, height: height });
+      const flat = rnd() < 0.55;
+      const tone = 1 + (rnd() - 0.5) * 0.11;
+      const warm = (rnd() - 0.5) * 0.05;
+      const offsetA = rnd() * 256;
+      const offsetB = rnd() * 256;
+      const offsetC = rnd() * 256;
+
+      /* Fibres run along the plank: each row is a profile that the whole
+         plank shares, shifted a little from column to column. */
+      const fine = new Float32Array(height + pad * 2);
+      const line = new Float32Array(height + pad * 2);
+      const band = new Float32Array(height + pad * 2);
+      for (let i = 0; i < fine.length; i += 1) {
+        fine[i] = (rnd() + rnd() + rnd()) / 3;
+        line[i] = sample1d(lineNoise, i / 13 + offsetA) * 0.65 + sample1d(lineNoise, i / 5 + offsetB) * 0.35;
+        band[i] = sample1d(bandNoise, i / 80 + offsetC);
+      }
+      const fineDrift = new Int32Array(wideSize);
+      const lineDrift = new Int32Array(wideSize);
+      for (let px = 0; px < wideSize; px += 1) {
+        fineDrift[px] = Math.round((sample1d(driftNoise, px / 38 + offsetB) - 0.5) * 24 + (sample1d(driftNoise, px / 10 + offsetC) - 0.5) * 5);
+        lineDrift[px] = Math.round((sample1d(driftNoise, px / 108 + offsetA) - 0.5) * 56);
+      }
+
+      /* A flat-sawn board is cut close to the trunk axis and shows arches; a
+         rift-sawn one is cut far from it and shows fine, nearly straight lines.
+         The generator is called in this order for every plank. */
+      const pith = flat ? height * (0.15 + rnd() * 0.7) : (rnd() < 0.5 ? -1 : 1) * height * (1.8 + rnd() * 2.2);
+      const depth = flat ? 12 + rnd() * 70 : 40 + rnd() * 120;
+      const tilt = (rnd() - 0.5) * 0.1;
+      const ringScale = 1 / (5 + rnd() * 6);
+      const phase = rnd() * 8 + 64;
+      /* The rings open up or close along the plank; a flat-sawn board does it faster. */
+      const taper = tilt + (flat ? 0.03 + rnd() * 0.05 : 0.004 + rnd() * 0.012);
+
+      const wood = {
+        y0: top,
+        height: height,
+        pad: pad,
+        pith: pith,
+        depth: depth,
+        tilt: tilt,
+        taper: taper,
+        ringScale: ringScale,
+        phase: phase,
+        redK: tone * (1 + warm),
+        blueK: tone * (1 - warm),
+        fine: fine,
+        line: line,
+        band: band,
+        fineDrift: fineDrift,
+        lineDrift: lineDrift,
+        pixels: pixels,
+        roughPixels: roughPixels,
+        wideSize: wideSize,
+        low: low,
+        warp: warp,
+        rowWarp: rowWarp,
+        wobble: wobble,
+        strength: strength,
+        columnFall: columnFall,
+        metres: metres,
+        centre: centre
+      };
+      for (let py = top; py < y1; py += 1) paintWoodRow(wood, py);
+      top = y1;
+    }
+    base.ctx.putImageData(colour, 0, 0);
+    baseRough.ctx.putImageData(rough, 0, 0);
+
+    /* Stretch the grain over the whole top, then draw what is short along the
+       plank on top of it: pores, and a few of the finest fibres. Multiply
+       keeps the lamp in the picture - the darker the wood, the less the
+       pores show. */
+    const ctx = surface.ctx;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(base.canvas, 0, 0, size, size);
+    ctx.globalCompositeOperation = 'multiply';
+    [0.07, 0.12, 0.18].forEach((alpha) => {
+      ctx.fillStyle = 'rgba(34, 22, 15, ' + alpha + ')';
+      ctx.beginPath();
+      planks.forEach((plank) => {
+        const count = Math.round(plank.height * size * 0.004);
+        for (let i = 0; i < count; i += 1) {
+          const y = plank.y0 + 1 + Math.floor(rnd() * (plank.height - 2));
+          const x = Math.floor(rnd() * (size - 12));
+          ctx.rect(x, y, 3 + Math.floor(rnd() * 6), 1);
+        }
+      });
+      ctx.fill();
+    });
+    ctx.lineWidth = 1;
+    [0.07, 0.12].forEach((alpha, pass) => {
+      ctx.strokeStyle = 'rgba(40, 26, 18, ' + alpha + ')';
+      ctx.beginPath();
+      planks.forEach((plank) => {
+        for (let i = 0; i < (pass ? 70 : 150); i += 1) {
+          const y = plank.y0 + 2 + rnd() * (plank.height - 4);
+          const x = rnd() * size;
+          const length = 40 + rnd() * 260;
+          ctx.moveTo(x, y);
+          ctx.lineTo(x + length, y + (rnd() - 0.5) * length * 0.04);
+        }
+      });
+      ctx.stroke();
+    });
+    ctx.globalCompositeOperation = 'source-over';
+
+    const roughCtx = roughSurface.ctx;
+    roughCtx.imageSmoothingEnabled = true;
+    roughCtx.imageSmoothingQuality = 'high';
+    roughCtx.drawImage(baseRough.canvas, 0, 0, half, half);
+    return { map: srgbTexture(THREE, surface.canvas), roughness: new THREE.CanvasTexture(roughSurface.canvas) };
+  }
+
+  /* The table the board stands on: a round top of solid wood with a softened
+     edge. It returns the group and everything it owns, so the view adds it in
+     one call and drops it in one call. */
+  function createWoodTable(THREE, options) {
+    const config = options || {};
+    const radius = config.radius || 0.8;
+    const thickness = config.thickness || 0.036;
+    const bevel = 0.006;
+    const anisotropy = config.anisotropy || 1;
+    const textures = createWoodTextures(THREE, 2048, radius);
+    if (textures) {
+      textures.map.anisotropy = anisotropy;
+      textures.roughness.anisotropy = anisotropy;
+    }
+    const topGeometry = new THREE.CircleGeometry(radius - bevel, 96);
+    topGeometry.rotateX(-Math.PI / 2);
+    const topMaterial = new THREE.MeshStandardMaterial({
+      color: textures ? 0xffffff : 0x6a523c,
+      map: textures ? textures.map : null,
+      roughnessMap: textures ? textures.roughness : null,
+      roughness: textures ? 1 : 0.6,
+      metalness: 0,
+      envMapIntensity: 0.4
+    });
+    const top = new THREE.Mesh(topGeometry, topMaterial);
+    top.receiveShadow = true;
+
+    /* The edge is a profile turned around the top. It runs upwards from the
+       centre of the underside, so the lathe faces outwards. */
+    const profile = [new THREE.Vector2(0.001, -thickness)];
+    for (let i = 0; i <= 6; i += 1) {
+      const angle = (Math.PI / 2) * (i / 6);
+      profile.push(new THREE.Vector2(radius - bevel + Math.sin(angle) * bevel, -thickness + bevel - Math.cos(angle) * bevel));
+    }
+    for (let i = 0; i <= 6; i += 1) {
+      const angle = (Math.PI / 2) * (i / 6);
+      profile.push(new THREE.Vector2(radius - bevel + Math.cos(angle) * bevel, -bevel + Math.sin(angle) * bevel));
+    }
+    const edgeGeometry = new THREE.LatheGeometry(profile, 96);
+    /* Along the rim the grain runs around the table, not across it. */
+    const edgeGrain = createGrainTexture(THREE, 26, 9);
+    if (edgeGrain) edgeGrain.repeat.set(18, 1);
+    const edgeMaterial = new THREE.MeshStandardMaterial({
+      color: WOOD_EDGE, map: edgeGrain, roughness: 0.62, metalness: 0, envMapIntensity: 0.3
+    });
+    const edge = new THREE.Mesh(edgeGeometry, edgeMaterial);
+
+    const group = new THREE.Group();
+    group.add(top);
+    group.add(edge);
+    group.position.y = config.y || 0;
+    return {
+      group: group,
+      dispose: function () {
+        topGeometry.dispose();
+        edgeGeometry.dispose();
+        topMaterial.dispose();
+        edgeMaterial.dispose();
+        if (textures) {
+          textures.map.dispose();
+          textures.roughness.dispose();
+        }
+        if (edgeGrain) edgeGrain.dispose();
+      }
+    };
   }
 
   /* Soft dark square that grounds the board on the table: black with the
@@ -191,33 +514,49 @@
     return srgbTexture(THREE, surface.canvas);
   }
 
-  /* Vertical gradient for the room behind the table: a warm haze around the
-     horizon, the floor colour under it and darkness straight down, so the
-     table stands in a dim room instead of a void. The speckle keeps the dark
-     ramp from banding. */
+  /* Vertical gradient for the room behind the table: darkness overhead, a
+     quiet warm haze around the horizon and the dim floor of the room under it,
+     so the table stands in a room instead of a void. One colour per row and no
+     speckle at all: the dome magnifies every texel into a band, and the
+     material dithers the ramp when it draws. */
   function createBackdropTexture(THREE, floorHex) {
-    const surface = canvas2d(64, 512);
+    const width = 8;
+    const height = 512;
+    const surface = canvas2d(width, height);
     if (!surface) return null;
-    const ctx = surface.ctx;
-    const floor = new THREE.Color(floorHex);
-    const tone = (color) => '#' + color.getHexString();
-    const ramp = ctx.createLinearGradient(0, 0, 0, 512);
-    /* Canvas top is the zenith of the dome, the middle its horizon. The glow
-       sits above the horizon, where a low camera sees it; the floor of the
-       room under it stays dim, so the board keeps the brightest spot. */
-    ramp.addColorStop(0, tone(floor.clone().multiplyScalar(0.4)));
-    ramp.addColorStop(0.3, tone(floor.clone().multiplyScalar(0.7)));
-    ramp.addColorStop(0.46, tone(floor.clone().lerp(new THREE.Color(0xffd9a8), 0.14)));
-    ramp.addColorStop(0.53, tone(floor.clone().lerp(new THREE.Color(0xffd9a8), 0.06)));
-    ramp.addColorStop(0.74, tone(floor.clone().multiplyScalar(0.7)));
-    ramp.addColorStop(1, tone(floor.clone().multiplyScalar(0.3)));
-    ctx.fillStyle = ramp;
-    ctx.fillRect(0, 0, 64, 512);
-    const rnd = makeRandom(0x85ebca6b);
-    for (let i = 0; i < 1800; i += 1) {
-      ctx.fillStyle = rnd() < 0.5 ? 'rgba(255, 255, 255, 0.018)' : 'rgba(0, 0, 0, 0.03)';
-      ctx.fillRect(Math.floor(rnd() * 64), Math.floor(rnd() * 512), 1, 1);
+    const hex = new THREE.Color(floorHex).getHex();
+    const floor = [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255];
+    const warm = [255, 214, 170];
+    /* [row from the zenith, share of the room colour, share of the warm haze] */
+    const stops = [
+      [0, 0.35, 0],
+      [0.3, 0.8, 0],
+      [0.42, 1.1, 0.03],
+      [0.5, 1.2, 0.1],
+      [0.58, 0.9, 0],
+      [0.75, 0.5, 0],
+      [1, 0.2, 0]
+    ];
+    const image = surface.ctx.createImageData(width, height);
+    const data = image.data;
+    for (let y = 0; y < height; y += 1) {
+      const t = y / (height - 1);
+      let at = 0;
+      while (at < stops.length - 2 && t > stops[at + 1][0]) at += 1;
+      const from = stops[at];
+      const to = stops[at + 1];
+      const share = Math.min(1, Math.max(0, (t - from[0]) / (to[0] - from[0])));
+      for (let channel = 0; channel < 3; channel += 1) {
+        const value = floor[channel] * (from[1] + (to[1] - from[1]) * share) * (1 - from[2] - (to[2] - from[2]) * share)
+          + warm[channel] * (from[2] + (to[2] - from[2]) * share);
+        for (let x = 0; x < width; x += 1) {
+          const index = (y * width + x) * 4;
+          data[index + channel] = value;
+          data[index + 3] = 255;
+        }
+      }
     }
+    surface.ctx.putImageData(image, 0, 0);
     return srgbTexture(THREE, surface.canvas);
   }
 
@@ -291,8 +630,8 @@
     createGrainVariants,
     createStudioEnvironment,
     createCoordTexture,
-    createPoolTexture,
-    createFeltTexture,
+    createWoodTextures,
+    createWoodTable,
     createShadowTexture,
     createBackdropTexture,
     SKINS,
