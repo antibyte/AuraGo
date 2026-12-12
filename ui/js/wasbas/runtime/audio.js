@@ -92,12 +92,24 @@
       host.pending = { kind: 'asset', type: 'sound', path: path, stmt: stmt };
       return 1;
     });
-    def('play_sound', 'iddd', function (snd, volume, pan, pitch) {
+    function play(snd, volume, pan, pitch, looped) {
       const sound = sounds.get(snd);
       if (!sound) return 5;
       wake();
-      if (dev) dev.play(sound.buffer, clampOr(volume, 0, 4, 1), clampOr(pan, -1, 1, 0), clampOr(pitch, 0.25, 4, 1), snd);
+      if (dev) dev.play(sound.buffer, clampOr(volume, 0, 4, 1), clampOr(pan, -1, 1, 0), clampOr(pitch, 0.25, 4, 1), snd, null, looped);
       return 0;
+    }
+    def('play_sound', 'iddd', function (snd, volume, pan, pitch) {
+      return play(snd, volume, pan, pitch, false);
+    });
+    def('loop_sound', 'iddd', function (snd, volume, pan, pitch) {
+      return play(snd, volume, pan, pitch, true);
+    });
+    def('sound_level', 'i', function (band) {
+      return dev && dev.level && band >= 0 && band < 4 ? dev.level(band) : 0;
+    });
+    def('mic_level', 'i', function (band) {
+      return s.mic && band >= 0 && band < 4 ? s.mic[band] : -1;
     });
     def('stop_sound', 'i', function (snd) {
       if (!sounds.has(snd)) return 5;
@@ -160,6 +172,10 @@
     if (typeof Ctx !== 'function') return null;
     let ctx = null;
     let master = null;
+    let meter = null;
+    let waveform, bins;
+    let lastRead = -1;
+    const levels = [0, 0, 0, 0];
     let createdAt = 0;
     let toneEnd = 0;
     const voices = [];
@@ -171,6 +187,37 @@
       master = ctx.createGain();
       master.connect(ctx.destination);
       createdAt = performance.now();
+    }
+
+    // Tap the master in parallel. Reading a meter never starts audio. Cache
+    // all four bands together so a BASIC loop cannot trigger an FFT per dot.
+    function level(band) {
+      if (!ctx || ctx.state !== 'running' || !ctx.createAnalyser) return 0;
+      if (!meter) {
+        meter = ctx.createAnalyser();
+        meter.fftSize = 1024;
+        meter.smoothingTimeConstant = 0.55;
+        meter.maxDecibels = -12;
+        meter.minDecibels = -78;
+        waveform = new Float32Array(meter.fftSize);
+        bins = new Uint8Array(meter.frequencyBinCount);
+        master.connect(meter);
+      }
+      if (ctx.currentTime - lastRead >= 0.008) {
+        lastRead = ctx.currentTime;
+        meter.getFloatTimeDomainData(waveform);
+        meter.getByteFrequencyData(bins);
+        let energy = 0;
+        for (const x of waveform) energy += x * x;
+        levels[0] = Math.min(1, Math.sqrt(energy / waveform.length));
+        levels[1] = levels[2] = levels[3] = 0;
+        for (let i = 1; i < bins.length; i++) {
+          const hz = i * ctx.sampleRate / meter.fftSize;
+          const b = hz < 250 ? 1 : hz < 2500 ? 2 : 3;
+          levels[b] = Math.max(levels[b], bins[i] / 255);
+        }
+      }
+      return levels[band];
     }
 
     function resumeContext() {
@@ -272,6 +319,7 @@
         return ctx !== null && ctx.state === 'suspended' && performance.now() - createdAt >= BLOCKED_AFTER_MS;
       },
       resume: resumeContext,
+      level: level,
       decodeSound: function (bytes) {
         ensure();
         return soundDuration(bytes).then(function (seconds) {
@@ -281,12 +329,13 @@
       },
       // play starts a voice; VOICES_MAX covers every voice. spatial ({entity, loop, position}, P6 EmitSound) routes it
       // through an HRTF PannerNode instead of the stereo panner, loops it when asked and ties it to its entity.
-      play: function (buffer, volume, pan, pitch, owner, spatial) {
+      play: function (buffer, volume, pan, pitch, owner, spatial, looped) {
         if (!buffer) return;
         ensure();
         if (voices.length >= VOICES_MAX) stopVoice(voices[0]);
         const src = ctx.createBufferSource();
         src.buffer = buffer;
+        src.loop = !!looped;
         src.playbackRate.value = pitch;
         const gain = ctx.createGain();
         gain.gain.value = volume;
@@ -363,6 +412,11 @@
         osc.stop(t1);
       },
       reset: function () {
+        if (meter) {
+          master.disconnect(meter);
+          meter = waveform = bins = null;
+          lastRead = -1;
+        }
         for (const voice of voices.slice()) stopVoice(voice);
         for (const osc of tones.slice()) {
           remove(tones, osc);

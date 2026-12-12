@@ -113,8 +113,12 @@ func (fc *fctx) emitGroups(k *arrayKernel, vec vectorOps, start, end int32, grou
 	t := fc.g.valType(k.load.Type)
 	vector := vec.lanes > 1
 	if vector {
+		fc.g.vectorized = true
 		t = wasm.V128
 		for i, op := range k.ops {
+			if square(op) {
+				continue
+			}
 			fc.kernelOperand(op.Args[1])
 			a.SIMD(vec.splat)
 			a.LocalSet(fc.temp(t, 2+groups+i))
@@ -154,8 +158,19 @@ func (fc *fctx) emitGroups(k *arrayKernel, vec vectorOps, start, end int32, grou
 	for j := 0; j < groups; j++ {
 		a.LocalGet(acc(j))
 		for i, op := range k.ops {
-			if vector {
+			if square(op) {
+				// After a preceding operation (including a fused traversal)
+				// the current element is on the stack, not in acc yet.
+				if i != 0 {
+					a.LocalTee(acc(j))
+				}
+				a.LocalGet(acc(j))
+			} else if vector {
 				a.LocalGet(fc.temp(t, 2+groups+i))
+			} else {
+				fc.kernelOperand(op.Args[1])
+			}
+			if vector {
 				switch op.Op {
 				case ir.OpAdd:
 					a.SIMD(vec.add)
@@ -165,7 +180,6 @@ func (fc *fctx) emitGroups(k *arrayKernel, vec vectorOps, start, end int32, grou
 					a.SIMD(vec.mul)
 				}
 			} else {
-				fc.kernelOperand(op.Args[1])
 				ops, _ := binOpcode(op.Op)
 				a.Op(ops[kidx(op.Type)])
 			}

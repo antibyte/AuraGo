@@ -1,4 +1,9 @@
 {
+  "wasbas.toolbar.mic": "マイク",
+  "wasbas.toolbar.mic_off": "マイクをオンにし、今回の実行中だけ音量レベルを共有",
+  "wasbas.toolbar.mic_pending": "マイクのリクエストを取り消す",
+  "wasbas.toolbar.mic_on": "マイクがオンです。クリックしてオフにします",
+  "wasbas.run.mic_failed": "マイクを使用できません。ブラウザの権限を確認してください。",
   "wasbas.app.title": "WasBas",
   "wasbas.app.loading": "Loading WasBas…",
   "wasbas.app.no_project": "Open a project or an example on the left, or create a new project.",

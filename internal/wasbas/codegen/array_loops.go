@@ -155,7 +155,10 @@ func matchArrayBody(u *unitLoop) *arrayKernel {
 			}
 			k.load, acc = v, v
 		case ir.OpAdd, ir.OpSub, ir.OpMul:
-			if acc == nil || v.Args[0] != acc || !invariant(v.Args[1], u.loop) || len(k.ops) >= 4 {
+			// A repeated SSA operand is the current element itself. Its
+			// square has no dependence on a different lane or iteration.
+			if acc == nil || v.Args[0] != acc || len(k.ops) >= 4 ||
+				!square(v) && !invariant(v.Args[1], u.loop) {
 				return nil
 			}
 			k.ops = append(k.ops, v)
@@ -222,11 +225,15 @@ func (k *arrayKernel) canInterchange(o *unitLoop) bool {
 		}
 	}
 	for _, v := range k.ops {
-		if !invariant(v.Args[1], o.loop) {
+		if !square(v) && !invariant(v.Args[1], o.loop) {
 			return false
 		}
 	}
 	return true
+}
+
+func square(v *ir.Value) bool {
+	return v.Op == ir.OpMul && v.Args[0] == v.Args[1]
 }
 
 func (k *arrayKernel) canFuse(other *arrayKernel, bridge *ir.Block) bool {
@@ -236,6 +243,9 @@ func (k *arrayKernel) canFuse(other *arrayKernel, bridge *ir.Block) bool {
 		return false
 	}
 	for _, op := range other.ops {
+		if square(op) {
+			continue
+		}
 		rhs := op.Args[1]
 		if !numericConst(rhs) && (rhs.Block == bridge || k.span.loop.Contains(rhs.Block)) {
 			return false

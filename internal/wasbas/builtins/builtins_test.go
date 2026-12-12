@@ -75,7 +75,7 @@ func TestTableOrder(t *testing.T) {
 	for i, b := range All {
 		names[i] = b.Name
 	}
-	want := tableOrder + " " + p3Order() + " " + p6Order + " " + p4bOrder
+	want := tableOrder + " " + p3Order() + " " + p6Order + " LoopSound SoundLevel MicLevel SIMDActive " + p4bOrder
 	if got := strings.Join(names, " "); got != want {
 		t.Fatalf("All =\n%s\nwant\n%s", got, want)
 	}
@@ -103,7 +103,7 @@ func TestRegistryInvariants(t *testing.T) {
 		known["wb."+n] = true
 	}
 	for _, imp := range host.Registry {
-		if imp.Phase == 3 || imp.Phase == 6 || imp.Module == "wb_io" {
+		if imp.Phase == 3 || imp.Phase == 6 || imp.Phase == 7 || imp.Module == "wb_io" {
 			known[imp.Module+"."+imp.Name] = true
 		}
 	}
@@ -112,7 +112,7 @@ func TestRegistryInvariants(t *testing.T) {
 		intr[n] = true
 	}
 	for _, b := range All {
-		if b.DocEN == "" || (b.Phase != 1 && b.Phase != 3 && b.Phase != 4 && b.Phase != 6) || !cats[b.Category] || len(b.Overloads) == 0 {
+		if b.DocEN == "" || (b.Phase != 1 && b.Phase != 3 && b.Phase != 4 && b.Phase != 6 && b.Phase != 7) || !cats[b.Category] || len(b.Overloads) == 0 {
 			t.Errorf("%s: doc %q phase %d category %q overloads %d", b.Name, b.DocEN, b.Phase, b.Category, len(b.Overloads))
 		}
 		if (b.Kind == ConstKind) != (b.Const != nil) {

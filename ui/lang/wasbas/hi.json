@@ -1,4 +1,9 @@
 {
+  "wasbas.toolbar.mic": "माइक्रोफ़ोन",
+  "wasbas.toolbar.mic_off": "माइक्रोफ़ोन चालू करें और केवल इस बार चल रहे प्रोग्राम के साथ आवाज़ के स्तर साझा करें",
+  "wasbas.toolbar.mic_pending": "माइक्रोफ़ोन का अनुरोध रद्द करें",
+  "wasbas.toolbar.mic_on": "माइक्रोफ़ोन चालू है। बंद करने के लिए क्लिक करें",
+  "wasbas.run.mic_failed": "माइक्रोफ़ोन उपलब्ध नहीं है। ब्राउज़र की अनुमतियाँ जाँचें।",
   "wasbas.app.title": "WasBas",
   "wasbas.app.loading": "Loading WasBas…",
   "wasbas.app.no_project": "Open a project or an example on the left, or create a new project.",

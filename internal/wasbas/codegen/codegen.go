@@ -89,6 +89,7 @@ const noType = ^uint32(0)
 
 // gen holds the state of one module compilation.
 type gen struct {
+	vectorized   bool // At least one emitted group actually used SIMD instructions.
 	m            *ir.Module
 	o            Options
 	mod          *wasm.Module
@@ -154,6 +155,18 @@ func (g *gen) build() (*wasm.Module, error) {
 	}
 	mod.Memories = []wasm.Limits{{Min: 1, Max: 1024, HasMax: true}}
 	mod.Exports = g.exports()
+	if g.vectorized {
+		for _, h := range g.m.Hosts {
+			if h.FullName() == "wb_gfx.simd_active" {
+				var marker wasm.Asm
+				marker.I32Const(-1)
+				marker.End()
+				mod.Exports = append(mod.Exports, wasm.Export{Name: "wb_simd", Kind: wasm.ExternGlobal, Index: uint32(len(mod.Globals))})
+				mod.Globals = append(mod.Globals, wasm.Global{Type: wasm.GlobalType{Type: wasm.I32}, Init: marker.Buf})
+				break
+			}
+		}
+	}
 	types := g.heapTypes()
 	types = append(types, g.funcTypeList...)
 	mod.Types = []wasm.RecGroup{{Explicit: true, Types: types}}
@@ -230,7 +243,7 @@ func (g *gen) exports() []wasm.Export {
 
 func (g *gen) exportNames() []string {
 	var out []string
-	for _, e := range g.exports() {
+	for _, e := range g.mod.Exports {
 		out = append(out, e.Name)
 	}
 	return out

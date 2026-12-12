@@ -1155,6 +1155,40 @@ ShowEntity 0
 #### See also
 [[HideEntity]] · [[Entity.Show]] · [[3d-scenes]]
 
+## SIMDActive {#ref-simdactive}
+
+{{signatures SIMDActive}}
+
+Reports whether the compiler emitted SIMD instructions for a loop in this module.
+
+#### Parameters
+None.
+
+#### Returns
+A `Boolean`. The interpreter, Debug and IDE runs return `False`.
+
+#### Errors
+None.
+
+#### Remarks
+Choose Release on a browser with SIMD support. A suitable loop can process four `Single` or two `Double`
+values per instruction. The result describes the compiled module, even when execution skips that loop.
+It makes no prediction about speed. In PULSE 128, SOLVE times the field calculation including seeding
+and combining the banks. M steps/s counts the millions of iterations completed per wall second including
+drawing and waiting for the next frame.
+
+#### Example
+```basic
+' A program with no array loop stays scalar.
+Print SIMDActive()
+```
+```output
+False
+```
+
+#### See also
+[[Single]] · [[Millisecs]] · [[sound]]
+
 ## Sin {#ref-sin}
 
 {{signatures Sin}}
@@ -1341,6 +1375,38 @@ waited 1000 ms
 
 #### See also
 [[Beep]] · [[PlaySound]] · [[LoadSound]] · [[sound]]
+
+## SoundLevel {#ref-soundlevel}
+
+{{signatures SoundLevel}}
+
+Measures the program's mixed output, including tones, effects and looping sounds.
+
+#### Parameters
+- *band* — 0 for overall level (default), 1 for bass, 2 for midrange or 3 for treble.
+
+#### Returns
+A `Double` from 0 to 1. Returns 0 for an invalid band, in the interpreter or while audio is unavailable.
+
+#### Errors
+None.
+
+#### Remarks
+Band 0 measures root mean square amplitude. The other bands measure the strongest frequency bin
+on a logarithmic scale with boundaries at 250 and 2500 Hz. They exclude microphone input.
+Read once per frame. Click in the picture if the browser has suspended sound.
+
+#### Example
+```basic
+' No sound is playing.
+Print SoundLevel() = 0
+```
+```output
+True
+```
+
+#### See also
+[[LoopSound]] · [[MicLevel]] · [[sound]]
 
 ## SoundListener {#ref-soundlistener}
 

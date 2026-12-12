@@ -1,7 +1,7 @@
 ---
 id: sound
 title: Sound
-summary: Queue tones with Beep and Sound, load sound effects from the project, and play, stop and free them.
+summary: Queue tones, loop music, measure sound and animate a picture with an optional microphone.
 ---
 
 A program that only shows pictures feels silent. A beep when a ball hits a wall, a rising tone when the player scores and a short
@@ -156,7 +156,7 @@ should be freed, for example when a level with its own sounds ends:
 ' Play a loop of engine noise, stop it, then free the sound for good
 Dim engine As Integer
 engine = LoadSound("assets/engine.wav")
-PlaySound engine, 0.8, 0, 1
+LoopSound engine, 0.8, 0, 1
 Sleep 1000
 StopSound engine
 FreeSound engine
@@ -168,6 +168,65 @@ Print "engine freed"
 > [!QBASIC]
 > QBasic has `SOUND freq, duration` and `BEEP`. WasBas has the same two ideas as `Sound` and `Beep`, but a tone is queued, and
 > the program goes on at once. `LoadSound` and `PlaySound` have no QBasic counterpart.
+
+## Make light move with sound
+
+Open *PULSE 128* in the examples gallery. Choose *Release* and click in the running picture to let the browser
+play the soundtrack. Listen for the bass while you watch the ring breathe. Press M to turn the music off.
+Now switch on the microphone in the toolbar and speak a few words. Your voice moves the filaments even with
+the music off. Use headphones to keep the music out of the microphone.
+
+```syntax
+LoopSound *handle* [, *volume*] [, *pan*] [, *pitch*]
+SoundLevel([*band*])
+MicLevel([*band*])
+```
+
+Call [[LoopSound]] once before the drawing loop. It repeats the whole file at the audio device's own pace.
+Calling it every frame would start a new voice each time. Use [[StopSound]] when you want to keep the handle
+for later. [[FreeSound]] also releases it. Ending a run stops all loops.
+
+[[SoundLevel]] reads the program's audio mix. [[MicLevel]] reads the microphone separately. Both return a
+`Double`. An active meter gives a value from 0 to 1. Omit *band* for the overall level.
+
+| Band | What it measures | Try it on |
+|---|---|---|
+| 0 | Root mean square amplitude | Size or brightness |
+| 1 | Strongest frequency bin below 250 Hz | Bass drum |
+| 2 | Strongest bin from 250 Hz to below 2500 Hz | Voice |
+| 3 | Strongest bin at 2500 Hz and above | Cymbals |
+
+The frequency meters use a smoothed logarithmic scale. A quiet voice may give a low overall level and a
+much higher reading in band 2. Multiply the overall value and limit it with `Min` to make small changes visible.
+
+```basic no-run title="A voice or music drives a ring"
+' Open this example in a copy of PULSE 128 for the music file.
+Screen 640, 360
+Dim track As Integer = LoadSound("assets/nova.wav")
+Dim level, radius As Double
+LoopSound track, 0.65
+Do
+    If KeyHit(KEY_ESCAPE) Then Exit Do
+    level = MicLevel()
+    If level < 0 Then level = SoundLevel()
+    radius += (30 + 120 * Min(1.0, level * 8) - radius) * 0.2
+    Cls RGB(3, 5, 14)
+    LineWidth 4
+    Circle 320, 180, radius, RGB(90, 235, 220), False
+    Flip
+Loop
+FreeSound track
+```
+
+The microphone starts off. A program cannot request permission. Click the microphone button yourself
+and allow access in the browser. The desktop sends four levels at most 25 times per second. It never sends
+the recording or plays the microphone through your speakers. The program can use or save the numbers.
+Click again to stop sharing. Hiding the browser tab or ending the run also ends sharing. An unavailable
+microphone returns −1, so you can always offer a fallback.
+
+In *PULSE 128*, drag to rotate, use 1 to 4 to change scenes and press Space for an impulse. H hides the
+display. T raises the load from 1,048,576 to 8,388,608 iterations per picture. [[SIMDActive]] tells you
+whether the compiler used vector instructions. Esc ends the show.
 
 ## Common mistakes
 

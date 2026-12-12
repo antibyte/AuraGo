@@ -1648,6 +1648,37 @@ pass 3
 #### See also
 [[Do]] · [[Exit]] · [[Continue]] · [[loops]]
 
+## LoopSound {#ref-loopsound}
+
+{{signatures LoopSound}}
+
+Repeats a loaded sound from beginning to end without waiting for a frame.
+
+#### Parameters
+- *snd* — a live handle from [[LoadSound]].
+- *volume* — gain from 0 to 4, default 1.
+- *pan* — stereo position from −1 to 1, default 0.
+- *pitch* — playback rate from 0.25 to 4, default 1.
+
+#### Errors
+An invalid handle raises runtime error [[rt5]]. The other arguments are clamped as for [[PlaySound]].
+
+#### Remarks
+Each call starts a voice in the shared pool of 32. The oldest voice can be displaced.
+[[StopSound]], [[FreeSound]] and the end of the run stop loops. Use a file with matching ends.
+
+#### Example
+```basic no-run
+' Use the file in the PULSE 128 example.
+Dim track As Integer = LoadSound("assets/halo.wav")
+LoopSound track, 0.7
+Sleep 15000
+FreeSound track
+```
+
+#### See also
+[[SoundLevel]] · [[PlaySound]] · [[sound]]
+
 ## LTrim {#ref-ltrim}
 
 {{signatures LTrim}}

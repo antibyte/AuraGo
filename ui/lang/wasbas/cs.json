@@ -1,4 +1,9 @@
 {
+  "wasbas.toolbar.mic": "Mikrofon",
+  "wasbas.toolbar.mic_off": "Zapnout mikrofon a sdílet pouze úrovně zvuku pro tento běh",
+  "wasbas.toolbar.mic_pending": "Zrušit žádost o mikrofon",
+  "wasbas.toolbar.mic_on": "Mikrofon je zapnutý. Kliknutím ho vypneš",
+  "wasbas.run.mic_failed": "Mikrofon není dostupný. Zkontroluj oprávnění v prohlížeči.",
   "wasbas.app.title": "WasBas",
   "wasbas.app.loading": "Loading WasBas…",
   "wasbas.app.no_project": "Open a project or an example on the left, or create a new project.",

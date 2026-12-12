@@ -1,4 +1,9 @@
 {
+  "wasbas.toolbar.mic": "麦克风",
+  "wasbas.toolbar.mic_off": "开启麦克风，仅在本次运行中共享音量级别",
+  "wasbas.toolbar.mic_pending": "取消麦克风请求",
+  "wasbas.toolbar.mic_on": "麦克风已开启。点击关闭",
+  "wasbas.run.mic_failed": "麦克风不可用。请检查浏览器权限。",
   "wasbas.app.title": "WasBas",
   "wasbas.app.loading": "Loading WasBas…",
   "wasbas.app.no_project": "Open a project or an example on the left, or create a new project.",

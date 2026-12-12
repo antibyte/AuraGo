@@ -1,4 +1,9 @@
 {
+  "wasbas.toolbar.mic": "Micrófono",
+  "wasbas.toolbar.mic_off": "Activar el micrófono y compartir solo los niveles de audio durante esta ejecución",
+  "wasbas.toolbar.mic_pending": "Cancelar la solicitud del micrófono",
+  "wasbas.toolbar.mic_on": "Micrófono activo. Haz clic para apagarlo",
+  "wasbas.run.mic_failed": "Micrófono no disponible. Revisa los permisos del navegador.",
   "wasbas.app.title": "WasBas",
   "wasbas.app.loading": "Loading WasBas…",
   "wasbas.app.no_project": "Open a project or an example on the left, or create a new project.",

@@ -1,4 +1,9 @@
 {
+  "wasbas.toolbar.mic": "Μικρόφωνο",
+  "wasbas.toolbar.mic_off": "Ενεργοποίηση μικροφώνου και κοινοποίηση μόνο των επιπέδων ήχου για αυτή την εκτέλεση",
+  "wasbas.toolbar.mic_pending": "Ακύρωση αιτήματος μικροφώνου",
+  "wasbas.toolbar.mic_on": "Το μικρόφωνο είναι ενεργό. Κάνε κλικ για απενεργοποίηση",
+  "wasbas.run.mic_failed": "Το μικρόφωνο δεν είναι διαθέσιμο. Έλεγξε τα δικαιώματα στο πρόγραμμα περιήγησης.",
   "wasbas.app.title": "WasBas",
   "wasbas.app.loading": "Loading WasBas…",
   "wasbas.app.no_project": "Open a project or an example on the left, or create a new project.",

@@ -2209,6 +2209,10 @@
       "chapter": "sound",
       "title": "Playing and stopping sound effects"
     },
+    "sound--make-light-move-with-sound": {
+      "chapter": "sound",
+      "title": "Make light move with sound"
+    },
     "sound--common-mistakes": {
       "chapter": "sound",
       "title": "Common mistakes"
@@ -9425,6 +9429,30 @@
       "chapter": "reference-l",
       "title": "See also"
     },
+    "ref-loopsound": {
+      "chapter": "reference-l",
+      "title": "LoopSound"
+    },
+    "ref-loopsound--parameters": {
+      "chapter": "reference-l",
+      "title": "Parameters"
+    },
+    "ref-loopsound--errors": {
+      "chapter": "reference-l",
+      "title": "Errors"
+    },
+    "ref-loopsound--remarks": {
+      "chapter": "reference-l",
+      "title": "Remarks"
+    },
+    "ref-loopsound--example": {
+      "chapter": "reference-l",
+      "title": "Example"
+    },
+    "ref-loopsound--see-also": {
+      "chapter": "reference-l",
+      "title": "See also"
+    },
     "ref-ltrim": {
       "chapter": "reference-l",
       "title": "LTrim"
@@ -10046,6 +10074,34 @@
       "title": "Example"
     },
     "cls-mesh-play--see-also": {
+      "chapter": "reference-m",
+      "title": "See also"
+    },
+    "ref-miclevel": {
+      "chapter": "reference-m",
+      "title": "MicLevel"
+    },
+    "ref-miclevel--parameters": {
+      "chapter": "reference-m",
+      "title": "Parameters"
+    },
+    "ref-miclevel--returns": {
+      "chapter": "reference-m",
+      "title": "Returns"
+    },
+    "ref-miclevel--errors": {
+      "chapter": "reference-m",
+      "title": "Errors"
+    },
+    "ref-miclevel--remarks": {
+      "chapter": "reference-m",
+      "title": "Remarks"
+    },
+    "ref-miclevel--example": {
+      "chapter": "reference-m",
+      "title": "Example"
+    },
+    "ref-miclevel--see-also": {
       "chapter": "reference-m",
       "title": "See also"
     },
@@ -12421,6 +12477,34 @@
       "chapter": "reference-s",
       "title": "See also"
     },
+    "ref-simdactive": {
+      "chapter": "reference-s",
+      "title": "SIMDActive"
+    },
+    "ref-simdactive--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "ref-simdactive--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "ref-simdactive--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "ref-simdactive--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-simdactive--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-simdactive--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
     "ref-sin": {
       "chapter": "reference-s",
       "title": "Sin"
@@ -12522,6 +12606,34 @@
       "title": "QB mode"
     },
     "ref-sound--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "ref-soundlevel": {
+      "chapter": "reference-s",
+      "title": "SoundLevel"
+    },
+    "ref-soundlevel--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "ref-soundlevel--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "ref-soundlevel--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "ref-soundlevel--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-soundlevel--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-soundlevel--see-also": {
       "chapter": "reference-s",
       "title": "See also"
     },
@@ -17167,6 +17279,7 @@
     "long": "ref-long",
     "lookat": "ref-lookat",
     "loop": "ref-loop",
+    "loopsound": "ref-loopsound",
     "ltrim": "ref-ltrim",
     "ltrim$": "ref-ltrim",
     "map": "cls-map",
@@ -17205,6 +17318,7 @@
     "mesh.torus": "cls-mesh-torus",
     "mesh.triangle": "cls-mesh-triangle",
     "mesh.vertex": "cls-mesh-vertex",
+    "miclevel": "ref-miclevel",
     "mid": "ref-mid",
     "mid$": "ref-mid",
     "millisecs": "ref-millisecs",
@@ -17324,10 +17438,12 @@
     "shared": "ref-shared",
     "short": "ref-short",
     "showentity": "ref-showentity",
+    "simdactive": "ref-simdactive",
     "sin": "ref-sin",
     "single": "ref-single",
     "sleep": "ref-sleep",
     "sound": "ref-sound",
+    "soundlevel": "ref-soundlevel",
     "soundlistener": "ref-soundlistener",
     "space": "ref-space",
     "space$": "ref-space",

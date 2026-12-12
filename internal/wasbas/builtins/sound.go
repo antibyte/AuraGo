@@ -1,5 +1,24 @@
 package builtins
 
+func liveBuiltins() []*Builtin {
+	live := func(b *Builtin, de string) *Builtin {
+		b.Phase, b.DocDE = 7, de
+		return b
+	}
+	band := optArg("band", tI, 0)
+	return []*Builtin{
+		live(sub("LoopSound", "sound", "Repeats a loaded sound until StopSound, FreeSound or program exit. Uses PlaySound volume, pan and pitch.", nil,
+			hostErr("wb_snd.loop_sound", arg("snd", tI), optArgF("volume", tD, 1), optArgF("pan", tD, 0), optArgF("pitch", tD, 1))),
+			"Wiederholt einen Klang bis StopSound, FreeSound oder Programmende. Lautstärke, Panorama und Tonhöhe wie bei PlaySound."),
+		live(fn("SoundLevel", "sound", "Output level from 0 to 1. Band 0 measures RMS, 1 bass, 2 mids and 3 treble.", nil,
+			ov(BindHost, "wb_snd.sound_level", tD, band)), "Ausgabepegel von 0 bis 1. Band 0 misst den Effektivwert, 1 Bässe, 2 Mitten und 3 Höhen."),
+		live(fn("MicLevel", "sound", "Microphone level by band as for SoundLevel. Returns -1 until you enable the microphone in the toolbar.", nil,
+			ov(BindHost, "wb_snd.mic_level", tD, band)), "Mikrofonpegel je Band wie bei SoundLevel. Liefert −1, bis Du das Mikrofon in der Werkzeugleiste einschaltest."),
+		live(fn("SIMDActive", "graphics", "True if the compiler emitted SIMD instructions for a loop in this module.", nil,
+			ov(BindHost, "wb_gfx.simd_active", tB)), "Wahr, wenn der Compiler für eine Schleife in diesem Modul SIMD-Befehle erzeugt hat."),
+	}
+}
+
 func soundBuiltins() []*Builtin {
 	snd := arg("snd", tI)
 	return []*Builtin{

@@ -1,7 +1,6 @@
 package ui
 
 import (
-	"bytes"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -15,7 +14,7 @@ import (
 )
 
 // The WasBas translations (Part 0 P2-7 and section 10) live in one folder, ui/lang/wasbas, with 16 locales. English and
-// German are complete; the other 14 locales are byte copies of en.json in P2. Diagnostics mirror the Go catalog and
+// German are complete. All locales share the same keys and placeholders. Diagnostics mirror the Go catalog and
 // runtime errors the Go runtime table, so the IDE can localize what the server reports in English.
 
 var wasbasLocales = []string{"cs", "da", "de", "el", "en", "es", "fr", "hi", "it", "ja", "nl", "no", "pl", "pt", "sv", "zh"}
@@ -94,13 +93,23 @@ func wasbasPlaceholders(text string) string {
 
 func TestWasBasTranslations(t *testing.T) {
 	t.Parallel()
-	enRaw, en := wasbasLangFile(t, "wasbas", "en")
+	_, en := wasbasLangFile(t, "wasbas", "en")
 	_, de := wasbasLangFile(t, "wasbas", "de")
 
 	for _, locale := range wasbasLocales {
-		raw, _ := wasbasLangFile(t, "wasbas", locale)
-		if locale != "en" && locale != "de" && !bytes.Equal(raw, enRaw) {
-			t.Errorf("lang/wasbas/%s.json must be a byte copy of en.json in P2", locale)
+		_, values := wasbasLangFile(t, "wasbas", locale)
+		if len(values) != len(en) {
+			t.Errorf("%s has %d WasBas keys, want %d", locale, len(values), len(en))
+		}
+		for key, text := range en {
+			if strings.TrimSpace(values[key]) == "" || wasbasPlaceholders(values[key]) != wasbasPlaceholders(text) {
+				t.Errorf("%s: missing text or mismatched placeholders for %s", locale, key)
+			}
+		}
+		for _, key := range []string{"wasbas.toolbar.mic_off", "wasbas.toolbar.mic_pending", "wasbas.toolbar.mic_on", "wasbas.run.mic_failed"} {
+			if locale != "en" && values[key] == en[key] {
+				t.Errorf("%s: localize microphone access text %s", locale, key)
+			}
 		}
 	}
 

@@ -1,4 +1,9 @@
 {
+  "wasbas.toolbar.mic": "Mikrofon",
+  "wasbas.toolbar.mic_off": "Slå på mikrofonen og del kun lydnivåer under denne kjøringen",
+  "wasbas.toolbar.mic_pending": "Avbryt forespørsel om mikrofon",
+  "wasbas.toolbar.mic_on": "Mikrofonen er på. Klikk for å slå den av",
+  "wasbas.run.mic_failed": "Mikrofonen er ikke tilgjengelig. Sjekk tillatelsene i nettleseren.",
   "wasbas.app.title": "WasBas",
   "wasbas.app.loading": "Loading WasBas…",
   "wasbas.app.no_project": "Open a project or an example on the left, or create a new project.",

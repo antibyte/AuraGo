@@ -922,6 +922,38 @@ cube.Play(-2)
 #### See also
 [[Animate]] · [[AnimationCount]] · [[Mesh.Load]]
 
+## MicLevel {#ref-miclevel}
+
+{{signatures MicLevel}}
+
+Reads the latest microphone level shared by the desktop.
+
+#### Parameters
+- *band* — 0 for overall level (default), 1 for bass, 2 for midrange or 3 for treble.
+
+#### Returns
+A `Double` from 0 to 1. Returns −1 for an invalid band, without a shared microphone or in the interpreter.
+
+#### Errors
+None. Reading the level never opens a permission prompt.
+
+#### Remarks
+The microphone button appears for builds that import this function. Click to enable it for this run.
+The browser may require a secure connection and permission. Only four levels reach the program.
+Click again, hide the browser tab or stop the run to end sharing.
+
+#### Example
+```basic
+' The interpreter has no microphone.
+Print MicLevel() < 0
+```
+```output
+True
+```
+
+#### See also
+[[SoundLevel]] · [[sound]]
+
 ## Mid {#ref-mid}
 
 {{signatures Mid}}

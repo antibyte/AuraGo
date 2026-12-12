@@ -22,7 +22,7 @@
     const NODE_NAMES = [
         'run', 'stop', 'restart', 'profile', 'format', 'save', 'fullscreen', 'handbook', 'project-name', 'message', 'cursor', 'status',
         'projects', 'projects-empty', 'new-project', 'examples-host', 'tabs', 'new-file', 'editor', 'editor-empty', 'runner',
-        'console-host'
+        'console-host', 'mic'
     ];
     const instances = new Map();
     let uidCounter = 0;
@@ -30,6 +30,7 @@
 
     // 16 x 16 glyphs, drawn with currentColor (.wb-glyph).
     const ICONS = {
+        mic: '<rect x="5.5" y="1" width="5" height="9" rx="2.5"/><path d="M3 7a5 5 0 0 0 10 0M8 12v3M5 15h6" fill="none" stroke="currentColor" stroke-width="1.5"/>',
         run: '<path d="M4.5 2.75v10.5L13 8z"/>',
         stop: '<rect x="3.5" y="3.5" width="9" height="9" rx="1.5"/>',
         restart: '<path d="M8 2.5a5.5 5.5 0 1 0 5.45 6.25h-1.52A4 4 0 1 1 8 4v2l3-2.75L8 .5z"/>',
@@ -176,7 +177,8 @@
             api, t, lang, readonly,
             onOpen: detail => act(() => openExample(detail))
         });
-        const runner = IDE.createRunner({ host: nodes.runner, api, t, onStdout, onStatus, onExit, onShortcut, onBuild, assetRoot, onAudioBlocked, onStoreError });
+        const runner = IDE.createRunner({ host: nodes.runner, api, t, onStdout, onStatus, onExit, onShortcut, onBuild, assetRoot, onAudioBlocked, onStoreError,
+            micButton: nodes.mic, onMicError: () => onStdout('\n' + t('wasbas.run.mic_failed') + '\n') });
 
         // ---- Markup ----
 
@@ -202,6 +204,7 @@
                 toolButton('format', t('wasbas.toolbar.format'), t('wasbas.toolbar.format_title'), 'format') +
                 toolButton('save', t('wasbas.toolbar.save'), t('wasbas.toolbar.save_title'), 'save') +
                 toolButton('fullscreen', t('wasbas.toolbar.fullscreen'), t('wasbas.toolbar.fullscreen_title'), 'fullscreen') +
+                toolButton('mic', t('wasbas.toolbar.mic'), t('wasbas.toolbar.mic_off'), 'mic') +
                 toolButton('handbook', t('wasbas.toolbar.handbook'), t('wasbas.toolbar.handbook_title'), 'handbook') +
                 '<span class="wb-fill"></span>' +
                 '<span class="wb-project-name" data-wb="project-name"></span>' +

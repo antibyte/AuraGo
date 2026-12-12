@@ -287,7 +287,7 @@
       "kind": "section",
       "title": "The examples gallery",
       "text": "The left column lists the examples under Examples. Each example has a title and a short description. Click one to open it: In a writable workspace, the example is copied into a new project of its own, and the copy opens in the editor. The copy is an ordinary project. You can change it and save it,…",
-      "words": "original stays unchanged read only as preview runs text but cannot show range wasbas programs from that draw single picture longer games simulations complete program after finish part i run see how larger built last eight are qbasic demos screen 13 starlight neon plasma inferno tunnel metaballs rain pond julia morph vector cubes computes whole anew every frame small display at top shows speed frames per second millions pixels mpx s or iterations miter keys same all amount detail space pauses h hides esc ends demo they written qb mode with statements wait play describe"
+      "words": "original stays unchanged read only as preview runs text but cannot show range wasbas programs from that draw single picture longer games simulations complete program after finish part i run see how larger built try audio meters pulse 128 choose release press f5 hear music optional microphone button appears for miclevel shares levels sound controls simdactive meaning speed display eight are qbasic demos screen 13 starlight neon plasma inferno tunnel metaballs rain pond julia morph vector cubes computes whole anew every frame small at top shows frames per second millions pixels mpx s or iterations miter keys same all amount detail space pauses h hides esc ends demo they written qb mode with statements wait play describe"
     },
     {
       "id": "ide--the-handbook-and-f1",
@@ -4390,7 +4390,7 @@
       "chapter": "sound",
       "kind": "chapter",
       "title": "Sound",
-      "text": "Queue tones with Beep and Sound, load sound effects from the project, and play, stop and free them.",
+      "text": "Queue tones, loop music, measure sound and animate a picture with an optional microphone.",
       "words": ""
     },
     {
@@ -4416,6 +4416,14 @@
       "title": "Playing and stopping sound effects",
       "text": "PlaySound plays a loaded sound once. It takes the handle and three optional settings: Argument Default Range Effect handle none a live handle the sound to play volume 1 0 to 4 0 is silent, 1 is the file's own loudness, and 4 is four times as loud pan 0 -1 to 1 -1 plays only on the left, 0 in the mi…",
       "words": "middle right pitch 25 speed 2 an octave higher twice fast 5 lower setting outside its does not stop program limits nearest value of so 9 at that name different raises runtime error illegal function call each starts new voice up 32 voices same time when 33rd oldest stops make room ends by itself has played end stopsound every one stays valid freesound then releases becomes invalid later use no longer needs should be freed for example level with sounds touch tones beep never need qbasic freq duration wasbas two ideas but tone queued goes loadsound have counterpart"
+    },
+    {
+      "id": "sound--make-light-move-with-sound",
+      "chapter": "sound",
+      "kind": "section",
+      "title": "Make light move with sound",
+      "text": "Open PULSE 128 in the examples gallery. Choose Release and click in the running picture to let the browser play the soundtrack. Listen for the bass while you watch the ring breathe. Press M to turn the music off. Now switch on the microphone in the toolbar and speak a few words. Your voice moves th…",
+      "words": "filaments even use headphones keep out of call loopsound once before drawing loop it repeats whole file at audio device s own pace calling every frame would start new each time stopsound when want handle later freesound also releases ending run stops all loops soundlevel reads program mix miclevel separately both return double an active meter gives value from 0 1 omit band overall level what measures try root mean square amplitude size or brightness strongest frequency bin below 250 hz drum 2 2500 3 above cymbals meters smoothed logarithmic scale quiet may give low much higher reading multiply limit min small changes visible starts cannot request permission button yourself allow access desktop sends four levels most 25 times per second never recording plays through speakers can save numbers again stop sharing hiding tab ends unavailable returns so always offer fallback drag rotate 4 change scenes space impulse h hides display t raises load 048 576 8 388 608 iterations simdactive tells whether compiler used vector instructions esc show"
     },
     {
       "id": "sound--common-mistakes",
@@ -9442,6 +9450,14 @@
       "words": "while test after each pass so body runs least once before run all does close wb1014 wb1013 loops are described in when has no matching open continue"
     },
     {
+      "id": "ref-loopsound",
+      "chapter": "reference-l",
+      "kind": "ref",
+      "title": "LoopSound",
+      "text": "Repeats a loaded sound from beginning to end without waiting for a frame. snd — a live handle from LoadSound. volume — gain from 0 to 4, default 1. pan — stereo position from −1 to 1, default 0. pitch — playback rate from 0.25 to 4, default 1. An invalid handle raises runtime error rt5. The other a…",
+      "words": "arguments are clamped as playsound each call starts voice in shared pool of 32 oldest can be displaced stopsound freesound and run stop loops use file with matching ends soundlevel"
+    },
+    {
       "id": "ref-ltrim",
       "chapter": "reference-l",
       "kind": "ref",
@@ -9744,6 +9760,14 @@
       "title": "Mesh.Play",
       "text": "Plays an animation clip of a loaded model in a loop, with Animate. Clip -1 stops it. clip — the clip number, from 0, or -1 to stop. speed — the playing speed, a Double that defaults to 1. Animate · AnimationCount · Mesh.Load",
       "words": ""
+    },
+    {
+      "id": "ref-miclevel",
+      "chapter": "reference-m",
+      "kind": "ref",
+      "title": "MicLevel",
+      "text": "Reads the latest microphone level shared by the desktop. band — 0 for overall level (default), 1 for bass, 2 for midrange or 3 for treble. A Double from 0 to 1. Returns −1 for an invalid band, without a shared microphone or in the interpreter. None. Reading the level never opens a permission prompt…",
+      "words": "button appears builds that import this function click enable it run browser may require secure connection and only four levels reach program again hide tab stop end sharing soundlevel sound"
     },
     {
       "id": "ref-mid",
@@ -10554,6 +10578,14 @@
       "words": "while parent above interpreter node model mode record visibility show 3d scenes"
     },
     {
+      "id": "ref-simdactive",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "SIMDActive",
+      "text": "Reports whether the compiler emitted SIMD instructions for a loop in this module. None. A Boolean. The interpreter, Debug and IDE runs return False. None. Choose Release on a browser with SIMD support. A suitable loop can process four Single or two Double values per instruction. The result describe…",
+      "words": "describes compiled even when execution skips that it makes no prediction about speed pulse 128 solve times field calculation including seeding combining banks m steps s counts millions of iterations completed wall second drawing waiting next frame millisecs sound"
+    },
+    {
       "id": "ref-sin",
       "chapter": "reference-s",
       "kind": "ref",
@@ -10584,6 +10616,14 @@
       "title": "Sound",
       "text": "Queues a tone of freq hertz that plays for ms milliseconds with the wave shape wave. Tones play one after another. Sound returns at once, so the program does not wait for the tone to end. freq — the frequency in hertz, a Double. Zero is a rest, which is silence for ms milliseconds. Any other value…",
       "words": "must be from 20 20000 length an integer 1 10000 optional 0 3 default square triangle 2 sine and sawtooth none runtime error 5 illegal function call when neither nor outside or queued see rt5 handle it needs no loadsound freesound beep 800 250 run without display arguments are checked playsound effect project instead its own volume pan pitch qb file takes clock ticks as qbasic tick 18 seconds 440 sounds second 37 hz higher lower raises 65535 else int 5000 91 nothing waits unless switched background mb shares settings there argument"
+    },
+    {
+      "id": "ref-soundlevel",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "SoundLevel",
+      "text": "Measures the program's mixed output, including tones, effects and looping sounds. band — 0 for overall level (default), 1 for bass, 2 for midrange or 3 for treble. A Double from 0 to 1. Returns 0 for an invalid band, in the interpreter or while audio is unavailable. None. Band 0 measures root mean…",
+      "words": "square amplitude other bands measure strongest frequency bin on logarithmic scale with boundaries at 250 2500 hz they exclude microphone input read once per frame click picture if browser has suspended sound loopsound miclevel"
     },
     {
       "id": "ref-soundlistener",

@@ -1,4 +1,9 @@
 {
+  "wasbas.toolbar.mic": "Microfoon",
+  "wasbas.toolbar.mic_off": "Microfoon inschakelen en alleen geluidsniveaus delen tijdens deze uitvoering",
+  "wasbas.toolbar.mic_pending": "Microfoonverzoek annuleren",
+  "wasbas.toolbar.mic_on": "Microfoon staat aan. Klik om uit te schakelen",
+  "wasbas.run.mic_failed": "Microfoon niet beschikbaar. Controleer de machtigingen van je browser.",
   "wasbas.app.title": "WasBas",
   "wasbas.app.loading": "Loading WasBas…",
   "wasbas.app.no_project": "Open a project or an example on the left, or create a new project.",

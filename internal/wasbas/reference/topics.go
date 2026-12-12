@@ -506,9 +506,10 @@ Print "last frame took"; DeltaTime(); " s"
 	{
 		ID:       "sound",
 		Title:    "Sound",
-		Keywords: []string{"Sound", "Beep", "LoadSound", "PlaySound", "StopSound", "FreeSound"},
+		Keywords: []string{"Sound", "Beep", "LoadSound", "PlaySound", "LoopSound", "SoundLevel", "MicLevel", "StopSound", "FreeSound"},
 		Body: "Sound freq, ms, wave queues a tone: freq is 20 to 20000 Hz (0 is a rest), ms is 1 to 10000, and wave is 0 square, 1 triangle, 2 sine or 3 sawtooth. Tones play one after another and never make the program wait. Beep queues 800 Hz for 250 ms.\n" +
 			"LoadSound(\"assets/hit.wav\") loads a sound effect from the project's assets folder and returns a handle. PlaySound snd, volume, pan, pitch plays it with volume 0 to 4, pan -1 to 1 and pitch 0.25 to 4; up to 32 effects sound at once. StopSound stops it, and FreeSound releases it.\n" +
+			"LoopSound repeats the file until stopped or the run ends. SoundLevel() measures output, MicLevel() measures the optional microphone. Pass 1 for bass, 2 for mids or 3 for treble. MicLevel returns -1 until you enable it in the toolbar.\n" +
 			"A browser starts sound only after a click or key press inside the program, so the first sounds of a run may stay silent.",
 		Example: `' Queue a little tune; Sound never waits.
 Dim notes(3) As Double

@@ -1,0 +1,8 @@
+{
+  "frames": 3,
+  "max_steps": 120000000,
+  "key_events": [
+    {"frame": 1, "key": "2", "hold": 1},
+    {"frame": 2, "key": "SPACE", "hold": 1}
+  ]
+}

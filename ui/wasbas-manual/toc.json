@@ -2879,7 +2879,7 @@
           "id": "sound",
           "label": "28",
           "title": "Sound",
-          "summary": "Queue tones with Beep and Sound, load sound effects from the project, and play, stop and free them.",
+          "summary": "Queue tones, loop music, measure sound and animate a picture with an optional microphone.",
           "file": "chapters/sound.html",
           "sections": [
             {
@@ -2895,6 +2895,11 @@
             {
               "id": "sound--playing-and-stopping-sound-effects",
               "title": "Playing and stopping sound effects",
+              "level": 2
+            },
+            {
+              "id": "sound--make-light-move-with-sound",
+              "title": "Make light move with sound",
               "level": 2
             },
             {
@@ -6174,6 +6179,11 @@
               "level": 2
             },
             {
+              "id": "ref-loopsound",
+              "title": "LoopSound",
+              "level": 2
+            },
+            {
               "id": "ref-ltrim",
               "title": "LTrim",
               "level": 2
@@ -6366,6 +6376,11 @@
               "id": "cls-mesh-play",
               "title": "Mesh.Play",
               "level": 3
+            },
+            {
+              "id": "ref-miclevel",
+              "title": "MicLevel",
+              "level": 2
             },
             {
               "id": "ref-mid",
@@ -6897,6 +6912,11 @@
               "level": 2
             },
             {
+              "id": "ref-simdactive",
+              "title": "SIMDActive",
+              "level": 2
+            },
+            {
               "id": "ref-sin",
               "title": "Sin",
               "level": 2
@@ -6914,6 +6934,11 @@
             {
               "id": "ref-sound",
               "title": "Sound",
+              "level": 2
+            },
+            {
+              "id": "ref-soundlevel",
+              "title": "SoundLevel",
               "level": 2
             },
             {

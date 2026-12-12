@@ -1713,6 +1713,42 @@ pass 3</pre>
 <h4 id="ref-loop--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-do" data-anchor="ref-do">Do</a> · <a class="wbm-xref" href="#ref-exit" data-anchor="ref-exit">Exit</a> · <a class="wbm-xref" href="#ref-continue" data-anchor="ref-continue">Continue</a> · <a class="wbm-xref" href="#loops" data-anchor="loops">loops</a></p>
 </section>
+<section class="wbm-entry" data-anchor="ref-loopsound">
+<h2 id="ref-loopsound">LoopSound</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Sound</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>LoopSound snd As Integer, volume As Double = 1, pan As Double = 0, pitch As Double = 1</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<p>Repeats a loaded sound from beginning to end without waiting for a frame.</p>
+<h4 id="ref-loopsound--parameters">Parameters</h4>
+<ul>
+<li><em>snd</em> — a live handle from <a class="wbm-xref" href="#ref-loadsound" data-anchor="ref-loadsound">LoadSound</a>.</li>
+<li><em>volume</em> — gain from 0 to 4, default 1.</li>
+<li><em>pan</em> — stereo position from −1 to 1, default 0.</li>
+<li><em>pitch</em> — playback rate from 0.25 to 4, default 1.</li>
+</ul>
+<h4 id="ref-loopsound--errors">Errors</h4>
+<p>An invalid handle raises runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a>. The other arguments are clamped as for <a class="wbm-xref" href="#ref-playsound" data-anchor="ref-playsound">PlaySound</a>.</p>
+<h4 id="ref-loopsound--remarks">Remarks</h4>
+<p>Each call starts a voice in the shared pool of 32. The oldest voice can be displaced.
+<a class="wbm-xref" href="#ref-stopsound" data-anchor="ref-stopsound">StopSound</a>, <a class="wbm-xref" href="#ref-freesound" data-anchor="ref-freesound">FreeSound</a> and the end of the run stop loops. Use a file with matching ends.</p>
+<h4 id="ref-loopsound--example">Example</h4>
+<figure class="wbm-example" data-example="reference-l-57" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.57</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Use the file in the PULSE 128 example.</span>
+<span class="hl-kw">Dim</span> track <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">LoadSound</span>(<span class="hl-str">&quot;assets/halo.wav&quot;</span>)
+<span class="hl-fn">LoopSound</span> track, <span class="hl-num">0.7</span>
+<span class="hl-fn">Sleep</span> <span class="hl-num">15000</span>
+<span class="hl-fn">FreeSound</span> track</code></pre>
+</figure>
+<h4 id="ref-loopsound--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-soundlevel" data-anchor="ref-soundlevel">SoundLevel</a> · <a class="wbm-xref" href="#ref-playsound" data-anchor="ref-playsound">PlaySound</a> · <a class="wbm-xref" href="#sound" data-anchor="sound">sound</a></p>
+</section>
 <section class="wbm-entry" data-anchor="ref-ltrim">
 <h2 id="ref-ltrim">LTrim</h2>
 <div class="wbm-sig">
@@ -1739,8 +1775,8 @@ pass 3</pre>
 <li>The trailing spaces at the end stay. <a class="wbm-xref" href="#ref-rtrim" data-anchor="ref-rtrim">RTrim</a> removes them, and <a class="wbm-xref" href="#ref-trim" data-anchor="ref-trim">Trim</a> removes both kinds.</li>
 </ul>
 <h4 id="ref-ltrim--example">Example</h4>
-<figure class="wbm-example" data-example="reference-l-57" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.57</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-l-58" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.58</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' LTrim removes the spaces at the start only</span>
 <span class="hl-kw">Dim</span> padded <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;   WasBas   &quot;</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;[&quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">LTrim</span>(padded) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;]&quot;</span>

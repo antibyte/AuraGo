@@ -1,0 +1,10 @@
+{
+  "id": "pulse",
+  "order": 31,
+  "tags": ["graphics", "sound", "performance", "showcase"],
+  "title": { "en": "PULSE 128", "de": "PULSE 128" },
+  "description": {
+    "en": "Choose Release for SIMD. A million iterations per frame weave four light sculptures. Click inside the picture for sound. Drag to turn, press Space for a shock wave, 1–4 to change scenes, H for instruments, T for eight times the work and M for music. The optional microphone button lets your voice move the lights.",
+    "de": "Wähle Release für SIMD. Eine Million Rechenschritte pro Bild formen vier bewegte Lichtskulpturen. Klick ins Bild für Ton. Ziehen dreht die Ansicht, die Leertaste löst eine Schockwelle aus. Mit 1–4 wechselst Du die Szene, mit H die Anzeigen und mit M die Musik. T verachtfacht die Rechenlast. Über die Mikrofontaste kannst Du das Licht mit Deiner Stimme steuern."
+  }
+}

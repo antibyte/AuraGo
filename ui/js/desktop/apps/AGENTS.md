@@ -1,5 +1,10 @@
 # Desktop App Modules - Child DOX Contract
 
+## WasBas
+
+- `wasbas/wasbas.js` supplies the microphone button. `wasbas/wasbas-run.js` shows it only for a running build importing `wb_snd.mic_level`. Require a trusted click per run and keep the pending, active and denied states localized in `ui/lang/wasbas/`.
+- Send four quantized level readings at most every 40 ms. Keep tracks and raw samples in the desktop. Stop on toggle, hidden document, page exit, track end, run stop, replacement or disposal. Stop late grants immediately. Verify with `node scripts/wasbas/test-runner-unit.mjs` and the WasBas browser tests.
+
 ## Forma Studio
 
 - Open the selected saved revision in a fresh writable Layerling window

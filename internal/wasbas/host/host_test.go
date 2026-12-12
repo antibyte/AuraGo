@@ -9,8 +9,8 @@ import (
 
 func TestRegistryTable(t *testing.T) {
 	want := []string{"print_str", "print_zone", "cls", "locate", "color", "width", "input_line", "inkey", "sleep", "timer", "slice", "rt_error", "end", "math_sin", "math_cos", "math_tan", "math_atan", "math_exp", "math_log", "math_pow", "fmt_f64", "fmt_f32", "parse_f64", "res_i32", "res_f64", "res_str"}
-	if len(Registry) != 194 {
-		t.Fatalf("Registry has %d rows, want 194", len(Registry))
+	if len(Registry) != 198 {
+		t.Fatalf("Registry has %d rows, want 198", len(Registry))
 	}
 	for i, imp := range Registry[:len(want)] {
 		if imp.Module != "wb" || imp.Name != want[i] || imp.Phase != 1 || imp.Doc == "" {
@@ -132,8 +132,8 @@ func TestQbPresentRow(t *testing.T) {
 func TestIoRows(t *testing.T) {
 	want := strings.Fields("open:siit close:i write:ist zone:it read_line:it:s read_item:iit:s eof:it:i lof:it:i " +
 		"freefile:t:i kill:st save_data:sst load_data:s:s delete_data:st")
-	if IdxIoOpen != 80 || IdxIoDeleteData != 92 || len(Registry) != 194 || len(want) != 13 {
-		t.Fatalf("IdxIoOpen %d, IdxIoDeleteData %d, %d rows; want 80, 92 and 194", IdxIoOpen, IdxIoDeleteData, len(Registry))
+	if IdxIoOpen != 80 || IdxIoDeleteData != 92 || len(want) != 13 {
+		t.Fatalf("IdxIoOpen %d, IdxIoDeleteData %d, %d rows; want 80, 92 and 13", IdxIoOpen, IdxIoDeleteData, len(want))
 	}
 	letter := map[ValType]string{VI32: "i", VStr: "s"}
 	for i, w := range want {

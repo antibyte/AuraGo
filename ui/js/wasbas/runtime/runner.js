@@ -87,6 +87,14 @@
     if (typeof msg.runId !== 'string' || msg.runId.length === 0 || msg.runId.length > RUN_ID_MAX) return null;
     if (msg.type === 'wb:stop' || msg.type === 'wb:focus') return { type: msg.type, runId: msg.runId };
     if (msg.type === 'wb:asset') return checkAssetMessage(msg);
+    if (msg.type === 'wb:levels') {
+      const levels = msg.levels;
+      if (levels !== null) {
+        if (!Array.isArray(levels) || levels.length !== 4) return null;
+        for (const x of levels) if (!Number.isFinite(x) || x < 0 || x > 1) return null;
+      }
+      return { type: msg.type, runId: msg.runId, levels: levels && levels.slice() };
+    }
     if (msg.type !== 'wb:run') return null;
     if (!isArrayBuffer(msg.wasm) || msg.wasm.byteLength === 0 || msg.wasm.byteLength > WASM_MAX_BYTES) return null;
     return {
@@ -642,6 +650,11 @@
       const msg = checkRunnerMessage(raw);
       if (!msg) return undefined;
       if (msg.type === 'wb:run') return start(msg);
+      if (msg.type === 'wb:levels') {
+        const r = run;
+        if (r && r.id === msg.runId && !r.ended && r.host && r.host.snd) r.host.snd.mic = msg.levels;
+        return undefined;
+      }
       if (msg.type === 'wb:asset') {
         const r = run;
         if (r && r.id === msg.runId) assetReply(r, msg.reqId, msg);

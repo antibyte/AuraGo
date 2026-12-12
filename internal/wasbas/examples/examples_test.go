@@ -31,12 +31,12 @@ var update = flag.Bool("update", false, "rewrite expect.out, expect.screen and e
 
 // galleryIDs is the order of the demo gallery (Part 0 section 9.1; P4c CR-L1
 // appends the eight QB demos; P6 Part F appends the three 3D demos).
-var galleryIDs = []string{"mandelbrot", "primes", "life", "hanoi", "queens", "sortlab", "pidigits", "calc", "adventure", "snake", "catcher", "breaker", "cave", "swarm", "raytracer", "zxspectrum", "voxelflight", "glowdigger", "stargarden", "qb-starlight", "qb-plasma", "qb-inferno", "qb-tunnel", "qb-metaballs", "qb-ripples", "qb-julia", "qb-vector", "cascade", "orrery", "neoncity"}
+var galleryIDs = []string{"mandelbrot", "primes", "life", "hanoi", "queens", "sortlab", "pidigits", "calc", "adventure", "snake", "catcher", "breaker", "cave", "swarm", "raytracer", "zxspectrum", "voxelflight", "glowdigger", "stargarden", "qb-starlight", "qb-plasma", "qb-inferno", "qb-tunnel", "qb-metaballs", "qb-ripples", "qb-julia", "qb-vector", "cascade", "orrery", "neoncity", "pulse"}
 
 // wantDemos is the size of the gallery (Part 0 section 9.3; P4a Part 0
 // section 11.2 adds Star Garden as demo 19; P4c CR-L1 adds the QB demos 20-27;
-// P6 Part 0 section 10.3 adds the 3D demos 28-30).
-const wantDemos = 30
+// P6 adds the 3D demos 28-30, followed by Pulse 128).
+const wantDemos = 31
 
 // pendingDemos are gallery demos whose folders a later task adds; the gallery
 // checks skip them, and shippedProblems drops their loader problems (after P6

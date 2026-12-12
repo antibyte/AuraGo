@@ -147,6 +147,98 @@
     // assetRoot() names the project folder (WasBas/<name>) that asset requests read from and whose store a run loads
     // and saves (P4c Part K), or null. onAudioBlocked() fires once per run when the runner reports blocked sound
     // (P3 Part 0 §6.2); onStoreError() once per run when the store could not be loaded or saved.
+    // The sandbox never gets a MediaStream, device list or permission API.
+    // Only a trusted click in the desktop can opt the current run in.
+    function microphone(button, t, send, failed) {
+        let session = null;
+        function state(value) {
+            button.dataset.mic = value;
+            button.setAttribute('aria-pressed', String(value === 'on'));
+            button.title = t('wasbas.toolbar.mic_' + value);
+            button.setAttribute('aria-label', button.title);
+        }
+        function stop() {
+            const s = session;
+            if (!s) return;
+            session = null;
+            clearInterval(s.timer);
+            if (s.stream) for (const track of s.stream.getTracks()) track.stop();
+            if (s.ctx) s.ctx.close().catch(() => {});
+            state('off');
+            send(null);
+        }
+        function watch(s, meter) {
+            meter.fftSize = 1024;
+            meter.smoothingTimeConstant = 0.55;
+            meter.maxDecibels = -12;
+            meter.minDecibels = -78;
+            const wave = new Float32Array(meter.fftSize);
+            const bins = new Uint8Array(meter.frequencyBinCount);
+            s.timer = setInterval(() => {
+                if (session !== s) return;
+                if (document.hidden || !button.isConnected) return stop();
+                meter.getFloatTimeDomainData(wave);
+                meter.getByteFrequencyData(bins);
+                let energy = 0;
+                for (const x of wave) energy += x * x;
+                const levels = [Math.min(255, Math.round(255 * Math.sqrt(energy / wave.length))), 0, 0, 0];
+                for (let i = 1; i < bins.length; i++) {
+                    const hz = i * s.ctx.sampleRate / meter.fftSize;
+                    const band = hz < 250 ? 1 : hz < 2500 ? 2 : 3;
+                    levels[band] = Math.max(levels[band], bins[i]);
+                }
+                send(levels.map(v => v / 255));
+            }, 40);
+        }
+        async function toggle(event) {
+            if (!event.isTrusted || button.hidden || document.hidden) return;
+            if (session) return stop();
+            const s = {};
+            session = s;
+            state('pending');
+            try {
+                s.ctx = new AudioContext();
+                await s.ctx.resume();
+                if (session !== s) return;
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+                if (session !== s) {
+                    for (const track of stream.getTracks()) track.stop();
+                    return;
+                }
+                s.stream = stream;
+                for (const track of stream.getTracks()) {
+                    track.addEventListener('ended', () => { if (session === s) stop(); });
+                }
+                const meter = s.ctx.createAnalyser();
+                s.source = s.ctx.createMediaStreamSource(stream);
+                s.source.connect(meter); // Never monitor the microphone on the speakers.
+                watch(s, meter);
+                state('on');
+            } catch (_) {
+                if (session === s) {
+                    stop();
+                    failed();
+                }
+            }
+        }
+        function hidden() { if (document.hidden) stop(); }
+        button.hidden = true;
+        state('off');
+        button.addEventListener('click', toggle);
+        window.addEventListener('pagehide', stop);
+        document.addEventListener('visibilitychange', hidden);
+        return {
+            enable() { button.hidden = false; },
+            reset() { button.hidden = true; stop(); },
+            dispose() {
+                stop();
+                button.removeEventListener('click', toggle);
+                window.removeEventListener('pagehide', stop);
+                document.removeEventListener('visibilitychange', hidden);
+            }
+        };
+    }
+
     function createRunner(options) {
         const o = options || {};
         const host = o.host;
@@ -170,6 +262,9 @@
         let kept = null; // {root, runId, store, saved}: the newest store a run posted, kept for the next run of that project
         let saving = false; // a PUT is in flight
         let storeErrorRunId = '';
+        const mic = o.micButton && microphone(o.micButton, t, levels => {
+            if (running) post({ type: 'wb:levels', runId: currentRunId, levels });
+        }, () => emit('onMicError'));
 
         function emit(name, value) {
             const fn = o[name];
@@ -223,6 +318,7 @@
         }
 
         function endRun(fields) {
+            if (mic) mic.reset();
             running = false;
             building = false;
             currentRunId = '';
@@ -432,6 +528,7 @@
             runStoreRoot = loaded.mirror ? root : null;
             lastRunId = currentRunId;
             running = true;
+            if (mic && Array.isArray(resp.imports) && resp.imports.includes('wb_snd.mic_level')) mic.enable();
             const debugMap = isObject(resp.debug_map) ? resp.debug_map : {};
             const profile = PROFILES.indexOf(resp.profile) >= 0 ? resp.profile : req.profile;
             post({ type: 'wb:run', runId: currentRunId, wasm: wasm, debugMap: debugMap, profile: profile, fuel: RUN_FUEL, store: loaded.store }, [wasm]);
@@ -443,6 +540,7 @@
         // iframe. During a build it drops the build answer.
         function stop() {
             if (disposed) return Promise.resolve();
+            if (mic) mic.reset();
             if (stopping) return stopping.promise;
             if (!running) {
                 if (building) {
@@ -492,6 +590,7 @@
 
         function dispose() {
             if (disposed) return;
+            if (mic) mic.dispose();
             if (running) post({ type: 'wb:stop', runId: currentRunId });
             disposed = true;
             seq++;

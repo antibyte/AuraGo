@@ -1,4 +1,9 @@
 {
+  "wasbas.toolbar.mic": "Micro",
+  "wasbas.toolbar.mic_off": "Activer le micro et partager uniquement les niveaux sonores pour cette exécution",
+  "wasbas.toolbar.mic_pending": "Annuler la demande d’accès au micro",
+  "wasbas.toolbar.mic_on": "Micro actif. Cliquer pour le couper",
+  "wasbas.run.mic_failed": "Micro indisponible. Vérifie les autorisations du navigateur.",
   "wasbas.app.title": "WasBas",
   "wasbas.app.loading": "Loading WasBas…",
   "wasbas.app.no_project": "Open a project or an example on the left, or create a new project.",

@@ -517,6 +517,16 @@ The compiler recognizes ascending unit-step loops over a fixed backing array whe
 
 The range pass turns division and remainder by positive powers of two into shifts and masks for proven nonnegative dividends. Signed division still rounds toward zero. Overflow checks remain separate. The emitter places single-use numeric constants at their use sites, keeps eligible intermediate values on the operand stack and combines adjacent `local.set` and `local.get` at instruction boundaries. Short immutable string literals in loops are cached lazily per activation, up to 32 entries of at most 256 UTF-16 units. `InStr` has a direct search for a single UTF-16 unit.
 
+### PULSE 128 and live audio
+
+Open example 31, **PULSE 128** (`internal/wasbas/examples/pulse`), choose Release and click in the picture for sound. A writable gallery copy includes two 11.57-second mono loops from *Galactic Temple* by yd (CC0, `ui/3d/minigolf/audio/music/moon.ogg`, provenance in the adjacent audio manifest). In a read-only preview the program catches missing files and keeps drawing. Drag to orbit, use 1–4 to change scenes, Space for a radial impulse, H to toggle instruments, M for music and T for eightfold supersampling.
+
+The field uses 8,192 independent `Single` trajectories of `x = x * x - c`, each iterated 128 times per bank. Squaring reuses the current value in each lane. The field changes the position and light of every filament. `SIMDActive()` reads an optional immutable `wb_simd` marker emitted only when the module requests this query and the backend actually generates vector code. It reports module contents. The display averages the time from seeding through accumulation, including all banks. Frame rate and throughput include rendering and frame waits.
+
+For a CPU-only comparison run `node scripts/wasbas/bench-pulse.mjs`. It compiles the same `engine.bas` at Release with and without SIMD. A typed-array JavaScript implementation rounds the product to single precision before subtraction. Each sample computes 16 fields and sums all outputs. The script checks the marker and checksum, warms each variant four times and reports the median of 11 interleaved runs. Measurements exclude compilation, instantiation, audio and graphics. They apply to this kernel and engine.
+
+Host rows 194–197 add `wb_snd.loop_sound`, `wb_snd.sound_level`, `wb_snd.mic_level` and `wb_gfx.simd_active`. Loops share the existing voice pool and stop on program exit. Both meters provide RMS and peak FFT bins in three bands split at 250 Hz and 2500 Hz. They use 1,024 samples and a smoothed −78 to −12 dB scale for the frequency bands. The desktop requests microphone access only after a trusted toolbar click. The sandbox receives four quantized values per update through `wb:levels` with the current run ID. A null payload clears the readings. Neither the microphone stream nor individual samples leave the desktop. Programs can store the levels they receive. Headless runs return 0 for output and −1 for the microphone.
+
 ### Optional profile-guided inlining
 
 Run a representative workload locally and use its profile on an unchanged project.

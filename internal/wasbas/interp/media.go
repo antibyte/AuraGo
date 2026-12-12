@@ -15,7 +15,8 @@ const logUnits = 64
 // charges new image pixel memory to the heap limit.
 func (it *interp) mediaCall(mc *host.Machine, h *ir.HostImport, args []any) ([]any, bool) {
 	isIO := h.Registry >= host.IdxIoOpen && h.Registry <= host.IdxIoDeleteData
-	if (h.Registry < host.IdxGfxScreen || h.Registry > host.IdxSndBeep) && h.Registry != host.IdxQbPresent && !isIO {
+	isLive := h.Registry >= host.IdxSndLoopSound && h.Registry <= host.IdxGfxSIMDActive
+	if (h.Registry < host.IdxGfxScreen || h.Registry > host.IdxSndBeep) && h.Registry != host.IdxQbPresent && !isIO && !isLive {
 		return nil, false
 	}
 	md := mc.Media
@@ -159,7 +160,13 @@ func (it *interp) media(md *host.Media, idx int, args []any) []any {
 	case host.IdxSndLoadSound:
 		v, rc := md.LoadSound(argStr(args, 0))
 		return it.stmtValue(v, rc, args)
-	case host.IdxSndPlaySound:
+	case host.IdxSndSoundLevel:
+		return []any{float64(0)}
+	case host.IdxSndMicLevel:
+		return []any{float64(-1)}
+	case host.IdxGfxSIMDActive:
+		return resI32(0)
+	case host.IdxSndPlaySound, host.IdxSndLoopSound:
 		return resI32(md.PlaySound(argI32(args, 0), argF64(args, 1), argF64(args, 2), argF64(args, 3)))
 	case host.IdxSndStopSound:
 		return resI32(md.StopSound(argI32(args, 0)))

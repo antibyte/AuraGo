@@ -302,7 +302,11 @@ The examples show a range of WasBas programs, from short programs that draw a si
 simulations. Each example is a complete program. Read an example after you finish Part I, and run it, to see how a
 larger program is built.
 
-The last eight examples are QBasic demos in SCREEN 13: Starlight, Neon Plasma, Inferno, Tunnel Run, Metaballs, Rain
+To try the audio meters, open *PULSE 128* in a writable workspace. Choose *Release*, press F5 and click the picture
+to hear the music. The optional microphone button appears for programs that read [[MicLevel]]. It shares levels
+for one run. See [[sound]] for the controls and [[SIMDActive]] for the meaning of the speed display.
+
+Eight examples are QBasic demos in SCREEN 13: Starlight, Neon Plasma, Inferno, Tunnel Run, Metaballs, Rain
 Pond, Julia Morph and Vector Cubes.
 - Each one computes the whole screen anew in every frame.
 - A small display at the top shows its speed: frames per second, and millions of pixels (Mpx/s) or of iterations

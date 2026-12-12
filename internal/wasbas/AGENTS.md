@@ -16,6 +16,8 @@ Compile BASIC projects to validated WebAssembly with a scalar interpreter as the
 - Optimize array traversals only for proven, independent Release loops. Keep scalar tails in bounds and preserve live counters. Use fixed-width SIMD only in function bodies with local vector registers. Keep signatures, storage and the runtime ABI scalar. The server requires an explicit client capability. The CLI can opt out with `--passes default,-simd`.
 - Treat offline call profiles as profitability hints for the matching project. Preserve recursion, exception, fuel and caller growth limits. Keep profiling local and opt-in.
 - Keep compiler options, the CLI pass table, the server build route, `wasbas-run.js` and documentation consistent. Validate every generated module.
+- `SIMDActive()` reports emitted vector code. Export the immutable `wb_simd` marker only for a queried, vectorized module. Keep the PULSE 128 kernel eligible across inlining and resume lowering. Its audio comes from two CC0 edits of yd's Galactic Temple, sourced from the Minigolf music pack.
+- Keep live audio rows 194–196 and the SIMD query at 197 aligned across the builtin table, host registry, interpreter and browser. Headless output and microphone levels are 0 and −1. Maintain the handbook chapter, alphabetical entries and generated HTML/PDF with `npm run build:wasbas-manual`.
 
 ## Work Guidance
 
@@ -26,6 +28,7 @@ Compile BASIC projects to validated WebAssembly with a scalar interpreter as the
 
 - `go test ./internal/wasbas/... ./cmd/wasbas-dev` and `npm run test:wasbas` cover compiler, interpreter, runtime, gallery and Wasm execution.
 - `npm run bench:wasbas -- --go --runs 5` checks benchmark outputs and reports execution times and compiler throughput.
+- `TestPulseRelease` checks both builds of the real gallery project. Run `node scripts/wasbas/bench-pulse.mjs` to compare its field calculation with scalar Wasm and a Float32 JavaScript loop. Run `npm run test:wasbas-manual` after rebuilding the handbook.
 - For browser or service changes run `go test ./internal/server ./ui -run WasBas` with `AURAGO_RUN_BROWSER_SMOKE=1` and Chrome.
 
 ## Child DOX Index

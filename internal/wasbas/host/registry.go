@@ -235,6 +235,11 @@ var Registry = []Import{
 	// P6 positional sound rows (P6 Part 0 section 5.3), indexes 192..193: module wb_snd in audio.js.
 	{Module: "wb_snd", Name: "emit_sound", Params: []ValType{VI32, VI32, VF64, VF64, VI32, VI32}, Stmt: true, JSFile: "audio.js", Phase: 6, Doc: "EmitSound sound, entity, volume, pitch, looped: a voice at the entity; 5 unknown sound, 5h"},
 	{Module: "wb_snd", Name: "sound_listener", Params: []ValType{VI32, VI32}, Stmt: true, JSFile: "audio.js", Phase: 6, Doc: "SoundListener entity (0 = the render camera); 5h"},
+	// Live audio and module capabilities, indexes 194..197.
+	{Module: "wb_snd", Name: "loop_sound", Params: []ValType{VI32, VF64, VF64, VF64}, Results: []ValType{VI32}, ErrCode: true, JSFile: "audio.js", Phase: 7, Doc: "Loops a sound with PlaySound parameters until stopped. Invalid handle raises 5."},
+	{Module: "wb_snd", Name: "sound_level", Params: []ValType{VI32}, Results: []ValType{VF64}, JSFile: "audio.js", Phase: 7, Doc: "Output RMS or band energy, 0..1."},
+	{Module: "wb_snd", Name: "mic_level", Params: []ValType{VI32}, Results: []ValType{VF64}, JSFile: "audio.js", Phase: 7, Doc: "Opt-in microphone level, -1 when unavailable."},
+	{Module: "wb_gfx", Name: "simd_active", Results: []ValType{VI32}, JSFile: "gfx2d.js", Phase: 7, Doc: "True if the built module contains a vectorized loop."},
 }
 
 // Registry indexes of the imports the Go machine dispatches on.
@@ -456,6 +461,10 @@ const (
 	IdxPhysCollisionSpeed
 	IdxSndEmitSound
 	IdxSndSoundListener
+	IdxSndLoopSound
+	IdxSndSoundLevel
+	IdxSndMicLevel
+	IdxGfxSIMDActive
 )
 
 var index = func() map[string]int {

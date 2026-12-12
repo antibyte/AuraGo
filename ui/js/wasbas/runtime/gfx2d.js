@@ -301,6 +301,9 @@
       }
       return 0;
     });
+    def('simd_active', '', function () {
+      return host.exports && host.exports.wb_simd && host.exports.wb_simd.value === -1 ? -1 : 0;
+    });
     def('millisecs', '', function () {
       return (dev ? Math.floor(dev.now() - g.runStart) : host.clockMs - g.startMs) | 0;
     });

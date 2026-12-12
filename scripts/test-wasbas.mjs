@@ -316,6 +316,27 @@ async function runDropStage(exe, tmp, failures) {
 // Check every element, including the scalar tail and untouched endpoints.
 async function runOptimizerCases(exe, tmp, failures) {
   const cases = {
+    square: `Dim a(84) As Single
+Dim i, r As Integer
+For i = 0 To 84
+ a(i) = CSng((i - 42) * 0.035)
+Next
+For r = 1 To 128
+ For i = 1 To 83
+  a(i) = a(i) * a(i) - CSng(1.95)
+ Next
+Next
+Print i, r
+For i = 1 To 83
+ a(i) = a(i) + CSng(0.25)
+Next
+For i = 1 To 83
+ a(i) = a(i) * a(i)
+Next
+For i = 0 To 84
+ Print a(i)
+Next
+`,
     bulk: `Dim a(8210), b(8210) As Integer
 Dim i As Integer
 For i = 3 To 8209

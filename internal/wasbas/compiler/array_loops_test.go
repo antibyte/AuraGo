@@ -54,6 +54,9 @@ Print r
 		vector          bool
 	}{
 		{"single", "Single", "a(i) = a(i) * CSng(1.125) + CSng(0.125)", true},
+		{"square", "Single", "a(i) = a(i) * a(i) - CSng(1.995)", true},
+		{"square after add", "Double", "a(i) = (a(i) + 0.1) * (a(i) + 0.1)", true},
+		{"neighbor", "Single", "a(i) = a(i) * a(i - 1)", false},
 		{"double", "Double", "a(i) = a(i) - 0.25", true},
 		{"integer", "Integer", "a(i) = a(i) * 2 + 1", true},
 		{"dependent", "Single", "a(i) = a(i - 1) + 1", false},

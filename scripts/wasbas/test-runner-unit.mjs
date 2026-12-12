@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { loadRuntime, REPO_ROOT, RUNTIME_DIR, RUNTIME_FILES } from './node-host.mjs';
+import { checkLiveAudio } from './test-live-audio.mjs';
 
 // The browser-only runtime files, loaded after core.js and console.js like the runner page does.
 const BROWSER_FILES = ['screen-view.js', 'runner.js'];
@@ -509,6 +510,8 @@ function useFakeDom() {
 const BUILD_OK = { ok: true, profile: 'ide', entry: 'src/main.bas', diagnostics: [], wasm_b64: 'AGFzbQEAAAA=', debug_map: TEST_MAP, modules: ['src/main.bas'], imports: ['wb.print_str'], sizes: { code: 1, data: 0, total: 8 } };
 const lastSent = (frame, type) => frame.posted.filter((p) => p.msg.type === type).at(-1);
 const echoT = (k) => k;
+
+check('live audio requires a fresh desktop gesture and stays scoped to one run', () => checkLiveAudio(R, useFakeDom, BUILD_OK));
 
 check('createRunner builds, waits for wb:ready, posts wb:run and accepts only its own messages', async () => {
   const dom = useFakeDom();

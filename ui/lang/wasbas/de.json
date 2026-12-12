@@ -1,4 +1,9 @@
 {
+  "wasbas.toolbar.mic": "Mikrofon",
+  "wasbas.toolbar.mic_off": "Mikrofon einschalten und nur Pegel mit diesem Programmlauf teilen",
+  "wasbas.toolbar.mic_pending": "Mikrofonfreigabe abbrechen",
+  "wasbas.toolbar.mic_on": "Mikrofon ist aktiv. Klicken zum Ausschalten",
+  "wasbas.run.mic_failed": "Mikrofon nicht verfügbar. Prüfe die Berechtigung im Browser.",
   "wasbas.app.title": "WasBas",
   "wasbas.app.loading": "WasBas wird geladen…",
   "wasbas.app.no_project": "Öffne links ein Projekt oder ein Beispiel, oder lege ein neues Projekt an.",
