@@ -510,6 +510,7 @@
                 cp.activated = true;
                 sim.checkpoint = { x: cp.x, y: cp.y + TILE };
                 p.hp = Math.min(p.maxHp, p.hp + 1);
+                if (root.RunenpfadEcho) root.RunenpfadEcho.checkpoint(sim, cp);
                 sim.notice = sim.checkpointUsed ? 'runenpfad.notice.revive_ready' : 'runenpfad.notice.checkpoint';
                 sim.checkpointUsed = false;
                 pushEvent(sim, 'checkpoint', { x: cp.x, y: cp.y });
@@ -517,6 +518,8 @@
                 fxFlash(sim, '#ffb347', 0.14, 0.3);
             }
         });
+
+        if (root.RunenpfadEcho) root.RunenpfadEcho.race(sim);
 
         if (stage.key && !stage.key.collected && !stage.key.guardedByBoss) {
             if (Math.hypot(stage.key.x - p.x, stage.key.y - (p.y - 22)) < 34) {

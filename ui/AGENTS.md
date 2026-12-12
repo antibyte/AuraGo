@@ -147,7 +147,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
   checks green; regenerate `js/desktop/bundles/main.bundle.js` whenever the shell registration
   changes.
 
-- Runenpfad (`runenpfad`, category `games`) is an offline 25-level 2D action-platformer plus Endless
+- Runenpfad (`runenpfad`, category `games`) is an offline 30-level 2D action-platformer plus Endless
   Rune Tower. It reads the 6 Game Maker 2D sprite packs and `aurago-sounds` through the existing
   asset route without copying binaries into `ui/`. Runtime: `js/desktop/apps/runenpfad/AGENTS.md`.
   Operator guide: `../documentation/runenpfad.md`. Verify `node scripts/test-runenpfad-sim.mjs`,

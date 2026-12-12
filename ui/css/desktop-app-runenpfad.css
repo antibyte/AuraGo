@@ -2462,6 +2462,232 @@
         min-height: 48px;
     }
 }
+/* The Seventh Echo. The board belongs to the game window, including on a narrow desktop. */
+.rp-app .rp-echo-enter {
+    position: absolute;
+    z-index: 3;
+    translate: -50% -100%;
+    max-width: 220px;
+    color: #b6fff0;
+    background: linear-gradient(#1b3842, #0b182a);
+    border: 1px solid #79d8d1;
+    box-shadow: 0 2px 6px #030918bf, inset 0 0 0 2px #0e2234;
+    text-shadow: 0 1px 2px #000;
+}
+
+.rp-echo-race {
+    position: absolute;
+    bottom: 14px;
+    left: 50%;
+    translate: -50% 0;
+    z-index: 3;
+    width: max-content;
+    max-width: 90%;
+    padding: 6px 12px;
+    border: 1px solid #e8b867;
+    background: #17101ee6;
+    color: #ffe69c;
+    border-radius: 4px;
+    font-size: 13px;
+    font-weight: bold;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    white-space: pre-wrap;
+    pointer-events: none;
+}
+
+.rp-app[data-rp-touch="1"] .rp-echo-race {
+    bottom: 112px;
+    font-size: 11px;
+}
+
+.rp-echo {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    display: grid;
+    place-items: center;
+    background: #06091bba;
+    container: echo / size;
+}
+
+.rp-echo-panel {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) min(42cqw, 390px);
+    grid-template-rows: auto auto 1fr;
+    gap: 18px 34px;
+    box-sizing: border-box;
+    width: min(94cqw, 940px);
+    max-height: 95cqh;
+    overflow: auto;
+    scrollbar-width: thin;
+    padding: 22px 30px 32px;
+    color: #edf5ff;
+    background: #0a1626;
+    border: 1px solid #e8c588;
+    border-radius: 12px;
+    box-shadow: 0 18px 80px #020415bb, 0 0 0 5px #0c1527;
+    overscroll-behavior: contain;
+}
+
+.rp-echo-scene,
+.rp-echo-scene::after,
+.rp-echo-scene img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+}
+
+.rp-echo-scene {
+    z-index: -1;
+    background: radial-gradient(ellipse at top right, #20716b, transparent 70%);
+}
+
+.rp-echo-scene::after {
+    content: "";
+    background: linear-gradient(90deg, #061625f7, #091628c7 45%, transparent 90%),
+        linear-gradient(0deg, #091525, #10152a24 80%);
+}
+
+.rp-echo-head,
+.rp-echo-nav,
+.rp-echo-tools,
+.rp-echo-pad {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+
+.rp-echo-head {
+    grid-column: 1 / -1;
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    font: bold clamp(18px, 3cqw, 27px)/1.2 Georgia, serif;
+    color: #ffde9b;
+    text-shadow: 0 2px 6px #020616;
+}
+
+.rp-echo-nav { grid-row: 2; }
+.rp-echo-copy { grid-row: 3; }
+.rp-echo-copy h2 {
+    margin: 0;
+    font: 600 clamp(17px, 2cqw, 21px)/1.3 var(--rp-ui);
+    color: #a7fff2;
+}
+
+.rp-echo-story, .rp-echo-rule, .rp-echo-gift {
+    margin: 12px 0;
+    font: 500 clamp(15px, 1.65cqw, 18px)/1.48 var(--rp-ui);
+    text-shadow: 0 1px 3px #010619;
+}
+
+.rp-echo-story { color: #dfdfeb; font-family: Georgia, serif; font-style: italic; }
+.rp-echo-rule { color: #fff7df; }
+.rp-echo-gift { color: #98fbe1; }
+.rp-echo-score { color: #ffdb83; font-weight: bold; font-variant-numeric: tabular-nums; margin: 18px 0; white-space: pre-wrap; }
+.rp-echo-answers { display: grid; gap: 8px; margin-top: 16px; }
+.rp-echo-play {
+    grid-column: 2;
+    grid-row: 2 / span 2;
+    display: grid;
+    align-content: center;
+    gap: 16px;
+    min-width: 0;
+}
+
+.rp-echo-seal { width: 100%; max-width: 360px; justify-self: center; }
+.rp-echo-grid {
+    position: relative;
+    display: grid;
+    aspect-ratio: 1;
+    background: #081426ed;
+    border: 1px solid #bd935c;
+    box-shadow: 0 0 0 5px #081628, 0 0 0 6px #daba78, 0 12px 40px #010412aa;
+}
+
+.rp-echo-grid canvas { position: absolute; width: 100%; height: 100%; pointer-events: none; }
+.rp-echo-pad { justify-content: center; }
+.rp-app .rp-echo button {
+    min-height: 40px;
+    border: 1px solid #668490;
+    color: #ebfffc;
+    font-size: 14px;
+    background: linear-gradient(#1a3749, #12253a);
+    box-shadow: inset 0 1px #ffffff18;
+}
+
+.rp-app .rp-echo .rp-echo-primary,
+.rp-app .rp-echo-nav [aria-current="true"] {
+    color: #191627;
+    background: linear-gradient(#ffe4aa, #d6a757);
+    border-color: #fff3b8;
+}
+
+.rp-app .rp-echo-nav button,
+.rp-app .rp-echo-pad button,
+.rp-app .rp-echo .rp-echo-close {
+    width: 40px;
+    padding: 0;
+    font-size: 18px;
+}
+
+.rp-app .rp-echo-grid button {
+    z-index: 1;
+    min-height: 0;
+    padding: 0;
+    background: transparent;
+    border: 2px solid transparent;
+    box-shadow: none;
+    border-radius: 10px;
+}
+
+.rp-app .rp-echo-grid button:hover,
+.rp-app .rp-echo-grid button:focus-visible {
+    outline-offset: -3px;
+    background: #b4fff01a;
+}
+
+.rp-app .rp-echo button.is-hint {
+    border-color: #fff7ba;
+    box-shadow: inset 0 0 0 3px #ffcf67, inset 0 0 26px #e9b22b99;
+}
+
+@container echo (min-width: 585px) and (max-width: 770px) {
+    .rp-echo-panel { padding: 14px; gap: 10px 16px; width: 98cqw; }
+    .rp-echo-nav { gap: 3px; }
+    .rp-echo-rule, .rp-echo-story, .rp-echo-score { margin: 8px 0; font-size: 14px; }
+    .rp-app .rp-echo-tools button { font-size: 13px; padding: 3px 6px; }
+}
+
+@container echo (max-width: 584px) {
+    .rp-echo-panel {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto;
+        width: min(98cqw, 510px);
+        max-height: 99cqh;
+        gap: 8px;
+        padding: 12px;
+    }
+    .rp-echo-head, .rp-echo-nav, .rp-echo-copy, .rp-echo-play { grid-area: auto; }
+    .rp-echo-play { width: min(100% - 14px, 335px); justify-self: center; margin: 8px 0; }
+    .rp-echo-play:has(.rp-echo-pad) {
+        width: min(100% - 14px, 335px, max(212px, 100cqh - 433px));
+        margin: 0;
+        gap: 8px;
+    }
+    .rp-echo-nav { gap: 4px; }
+    .rp-echo-rule, .rp-echo-story, .rp-echo-score { margin: 6px 0; font-size: 14px; }
+    .rp-echo-scene::after { background: linear-gradient(#081625c9, #081625f7); }
+    .rp-echo-seal { max-width: 140px; }
+    .rp-app .rp-echo-tools button { font-size: 13px; padding: 3px 7px; }
+}
+
 /* ---- round 13: hero cards, floor chip, toast, tower tab, badges ---- */
 .rp-hero-card {
     align-items: stretch;

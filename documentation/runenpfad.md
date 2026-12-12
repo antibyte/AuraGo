@@ -14,6 +14,15 @@
 - **World Map** (`Worlds`): each world tab shows its stars out of 15 or `Locked`, and the tower tab shows your best floor. Stage tiles show the stage number, your stars and best time, and a `World Boss` tag on every fifth stage.
 - **Endless Rune Tower**: unlocks procedurally generated stages seeded per floor after completing campaign milestones or selecting it from the World Map (`Levels` dialog). Floors from 4 on carry a modifier, and a daily climb is offered once a day (see the tower section below).
 
+## The Seventh Echo
+
+Look for the floating brass astrolabe at the start of any campaign level. Press **E** or tap its label to open a side story about the night the path broke. You can play all six memories in one visit. The level clock stops until you leave. Closing a puzzle discards its unfinished moves and keeps all solved memories.
+
+- Light every star by switching a tile and its four neighbours. Turn mirrors to send a beam through every star to the moon. Finally, guide two travellers to their own marks. They move in opposite directions, so use walls to separate their moves. Each puzzle type returns with a harder board.
+- Use the arrows or WASD, **Enter** or **J** to activate a tile, **H** for a hint, **Z** to undo and **R** to restart. The two travellers move directly with the arrows. You can also use the on-screen controls. **Escape** returns to the level.
+- A first clear earns 12 coins. Match the displayed shortest solution to earn a star. Replay any cleared board to improve your result. The final choice requires confirmation and stays with your local save. It grants either one extra heart of healing or five coins at each newly activated campaign checkpoint.
+- After your first clear, a comet challenges you as you leave the starting area. Reach the first checkpoint ahead of it for **250 stage points**. You have one attempt per level visit and can continue if it wins. The village, tower and daily climb stay outside this challenge.
+
 ## Rune Trials (per-level variety)
 
 Every level from `2` onwards carries one deterministic **Rune Trial** that twists how the stage plays. The trial is shown in the HUD (`Rune Trial: …`) and cycles through six variants:
@@ -254,15 +263,17 @@ The Pause menu shows the main keys as a legend. Narrow viewports automatically r
 ## Presentation
 
 - **Exit portal**: a brass lock marks a closed portal. When you collect the key, the seal opens and points of light flow into the arch. With reduced motion enabled, both states have a steady appearance.
-- **Biome backdrops** (`biomes.js`, `backdrops.js`, `backdrops-biomes.js`, `atmosphere.js`): each world paints its own sky gradient, celestial body, several parallax silhouette layers (rolling ridges, forest crests, crystal shards, dunes, ice spires, clockwork gears), horizon haze, biome weather and a colour grade with vignette. The backdrop layers are rendered once and cached.
+- **Living skies** combine six original panoramas with moving foreground silhouettes, weather, drifting shafts of light and suspended sparks. The original painted strips and procedural sky remain available if a panorama is missing.
 - **Dynamic 2D lighting**: a light map darkens the world in the caves and the citadel, then campfires, lava, runes, the portal, lanterns, projectiles and the hero punch holes back out of it.
-- **Terrain detail**: grass and snow form continuous ledges. Below them, loose stones break up the soil texture and a depth gradient darkens the lower layers.
+- **Terrain detail** follows the exact platform edges with painted grass, roots, rock and ice. Mirrored strips cover the exposed cliff faces.
 - **Decor** (`decor.js`): torches, lanterns, ledge caps, floating motes, swaying grass, shimmering lava and water ripples.
 - **Character animation** (`actors.js`): the hero and enemies squash and stretch, dashes leave afterimages, hits flash, and defeated enemies dissolve.
-- **Effects** (`fx.js`): deterministic particle system with dust, sparks, shards, embers, shockwave rings and rune glyphs, plus screen shake, colour flash and a short impact freeze.
+- **Effects** (`fx.js`): deterministic particle system with dust, sparks, shards, embers, shockwave rings and rune glyphs, plus screen shake, colour flash and a short impact freeze. A luminous trail follows jumps and dashes. Pickups, victories and checkpoint gifts send out coloured rings and sparks.
 - **GPU effects** (`postfx.js`): where WebGL2 is available, a post-processing pass adds bloom, god rays, shockwave distortion, heat haze, chromatic aberration, a per-biome colour grade, vignette and film grain. Switch it off with the `Graphics` button in the Pause menu. If the GPU pass cannot start, the game draws the plain 2D canvas instead.
 
 ## Audio & Local Saves
+
+The astrolabe plays a Dorian theme with harp, flute and answering chimes. Each puzzle has its own sound, and the two endings have different musical phrases. Keys, gems, checkpoints and defeated enemies gain extra tonal layers. All use the existing sound and music settings.
 
 - **Sky ray calls**: boarding sounds a soft rising note, and leaping off adds a shorter rush of air. Both are tuned to the current biome and follow the Sound switch. Ordinary jumps have a light whoosh.
 - **Rune trails and landings**: each seal plays a note from the current biome's scale. The last seal resolves the phrase. A landing uses the biome's ground sound and the hero's downward speed. These cues follow the Sound switch.

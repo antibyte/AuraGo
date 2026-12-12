@@ -249,6 +249,19 @@
         shell.append(stageWrap, hud.root, hud.bossCard, touch, loadingCard, errorCard, winCard, loseCard, towerUi.card, pauseDialog, levelsDialog, shopDialog);
         if (talk) shell.append(talk.root);
         if (games) shell.append(games.root);
+        const echo = root.RunenpfadEchoUi?.create({
+            shell, el, t, reduced, sim: () => sim, flush: flushStory,
+            blocked: () => isPaused() || !!sim.encounter,
+            sound: (type, count) => emitOutside([{ type, detail: { count } }]),
+            onChange: function (open) {
+                input.reset();
+                if (open && games) games.endSong();
+                if (music) music.setOverride(open ? 'seventh_echo' : null);
+                if (audio) audio.setAmbienceDuck(open ? 0.22 : 1);
+                syncAudioActive();
+                if (!open && !disposed) paintHud();
+            }
+        });
         // Closing the map, the workshop or the pause dialog hands the focus back to what opened it.
         const keepLevelsFocus = hud.focusReturn(levelsDialog, shell);
         const keepShopFocus = hud.focusReturn(shopDialog, shell);
@@ -275,12 +288,12 @@
 
         function isPaused() {
             const winActive = !ctx.isActive || ctx.isActive();
-            return disposed || userPaused || !winActive || document.hidden || !loadingCard.hidden || !errorCard.hidden || anyDialogOpen() || cutOpen() || gamesOpen() || !sim || sim.state !== 'playing';
+            return disposed || userPaused || !winActive || document.hidden || !loadingCard.hidden || !errorCard.hidden || anyDialogOpen() || cutOpen() || gamesOpen() || echo?.active() || !sim || sim.state !== 'playing';
         }
 
         // The cutscene and the games window pause the game but keep audio and music active (override music, dice and board cues).
         function syncAudioActive() {
-            const active = !isPaused() || ((cutOpen() || gamesOpen()) && !disposed && !document.hidden && (!ctx.isActive || ctx.isActive()));
+            const active = !isPaused() || ((cutOpen() || gamesOpen() || echo?.active()) && !disposed && !document.hidden && (!ctx.isActive || ctx.isActive()));
             if (audio) audio.setActive(active);
             if (music && typeof music.setActive === 'function') music.setActive(active);
         }
@@ -525,6 +538,7 @@
 
         function startStage(options) {
             options = options || {};
+            if (echo) echo.close();
             flushStory();
             if (games) games.reset();
             userPaused = false;
@@ -689,7 +703,8 @@
                 input.reset();
             }
             if (renderer && sim) {
-                renderer.render(sim, nowMs);
+                if (!echo?.active()) renderer.render(sim, nowMs);
+                if (echo) echo.update(sim, renderer.getCamera(), nowMs);
             }
         }
 
@@ -699,6 +714,7 @@
             if (disposed) return;
             if (ctx.isActive && !ctx.isActive()) return;
             if (audio) audio.unlock();
+            if (echo?.handleKey(ev)) return;
             if (towerUi.handleKey(ev)) return;
             if (hud.cardKeys(ev, {
                 kind: cardKind,
@@ -1035,6 +1051,7 @@
                 hud.dispose();
                 if (talk) talk.dispose();
                 if (games) games.dispose();
+                if (echo) echo.close();
                 disposeVisuals();
                 if (audio) {
                     audio.dispose();

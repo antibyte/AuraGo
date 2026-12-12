@@ -88,6 +88,7 @@
         let cineFlash = 0;
         const artFx = root.RunenpfadArt && root.RunenpfadArt.createFx ? root.RunenpfadArt.createFx() : null;
         const camRig = root.RunenpfadCameraRig && root.RunenpfadCameraRig.create ? root.RunenpfadCameraRig.create() : null;
+        const echo = root.RunenpfadEchoView?.create(ctx);
         const feelFx = root.RunenpfadFeelFx && root.RunenpfadFeelFx.create ? root.RunenpfadFeelFx.create({ getArt: function () { return art; } }) : null;
         const TARGET_WORLD_H = 576; // about 12 tiles of 48 px stay visible vertically
         const RUNE_LIGHT = { fire: '#ff8a3d', frost: '#9be7ff', storm: '#c9a8ff', magnet: '#ffd65a' };
@@ -354,8 +355,8 @@
             const vh = viewH / z;
 
             // Camera in world px: follows the player smoothly and never shows below the stage bottom.
-            // The village hub hides the one-tile boundary wall at both ends of the street.
-            const edge = stage.hub ? (stage.tileSize || 48) : 0;
+            // Frame the playable area inside the boundary columns.
+            const edge = stage.tileSize || 48;
             const minX = edge;
             const maxX = Math.max(minX, stage.width - vw - edge);
             const maxY = stage.height - vh;
@@ -429,6 +430,7 @@
             // Solid terrain tiles (subterranean fill + cropped interior so zero sky seams appear)
             const backingColor = WORLD_BACKING[stage.worldIndex] || '#3b2313';
             const solidMap = stage.solidMap || {};
+            const paintRock = echo && root.RunenpfadEchoView.terrain(ctx, stage);
             const depthShade = ctx.createLinearGradient(0, stage.groundY, 0, stage.groundY + 3 * TILE);
             depthShade.addColorStop(0, 'rgba(14,17,29,0)');
             depthShade.addColorStop(1, 'rgba(14,17,29,0.44)');
@@ -437,6 +439,7 @@
                 const tx = tile.tx * TILE;
                 const ty = tile.ty * TILE;
                 if (tx + TILE < sx || tx > sx + vw) return;
+                if (paintRock) { paintRock(tile.tx, tile.ty, tx, ty); return; }
                 const hasAbove = !!solidMap[tile.tx + ',' + (tile.ty - 1)];
                 ctx.fillStyle = backingColor;
                 ctx.fillRect(tx, ty + (hasAbove ? 0 : 4), TILE + 1, TILE - (hasAbove ? -1 : 3));
@@ -644,6 +647,7 @@
             callHook(setPieces, 'drawWorld', sim, frameView);
             callHook(npcView, 'drawWorld', sim, frameView);
             callHook(skyArt, 'drawWorld', sim, frameView);
+            if (echo) echo.draw(sim, frameView);
             callHook(actors, 'drawEnemies', sim, frameView);
             callHook(actors, 'drawHero', sim, frameView);
             callHook(actors, 'drawProjectiles', sim, frameView);
@@ -814,6 +818,7 @@
                 if (ev.type === 'boss_defeat' && !prefersReducedMotion()) { cineT = 1.6; cineFlash = 0.75; }
                 if (artFx && art) artFx.onEvent(ev, sim);
                 if (feelFx) feelFx.onEvent(ev, sim);
+                if (echo) echo.onEvent(ev, sim);
                 if (SHOCKWAVE_EVENTS[ev.type] && postfx) {
                     const sp = worldToScreen(wx, wy);
                     postfx.pushShockwave(sp.x, sp.y, SHOCKWAVE_EVENTS[ev.type]);

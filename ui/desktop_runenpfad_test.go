@@ -136,6 +136,11 @@ func TestRunenpfadRegistration(t *testing.T) {
 		{"js/desktop/apps/runenpfad/deeps-music.js", []string{"RunenpfadDeepsMusic"}},
 		{"js/desktop/apps/runenpfad/ember-story.js", []string{"RunenpfadNpcStory"}},
 		{"js/desktop/apps/runenpfad/ember-story-folk.js", []string{"RunenpfadNpcStory"}},
+		{"js/desktop/core/module-loader.js", []string{"runenpfad/echo.js", "runenpfad/echo-audio.js", "runenpfad/echo-view.js", "runenpfad/echo-ui.js"}},
+		{"js/desktop/apps/runenpfad/echo.js", []string{"RunenpfadEcho", "echo.path", "echo.stars"}},
+		{"js/desktop/apps/runenpfad/echo-audio.js", []string{"seventh_echo", "echo_solve"}},
+		{"js/desktop/apps/runenpfad/echo-view.js", []string{"RunenpfadEchoView", "cut-vista-"}},
+		{"js/desktop/apps/runenpfad/echo-ui.js", []string{"RunenpfadEchoUi", "rp-echo-enter"}},
 		{"js/desktop/apps/runenpfad/app.js", []string{"RunenpfadApp", "/api/game-maker/asset-packs/"}},
 	}
 	for _, tc := range checks {
@@ -314,6 +319,28 @@ func TestDesktopRunenpfadBrowser(t *testing.T) {
 		} finally { sky.dispose(); }
 	}`).Bool() {
 		t.Fatal("the glacier sky must animate normally and hold still with reduced motion")
+	}
+
+	// Opening the astrolabe pauses the level. Hint, undo, and closing an unsolved board are free.
+	page.MustWait(`()=>!!document.querySelector('.rp-echo-enter:not([hidden])')`)
+	if !page.MustEval(`async () => {
+		const app = document.querySelector('.rp-app');
+		const sim = app.__runenpfad.getSim();
+		const start = sim.elapsed, coins = sim.profile.coins;
+		app.querySelector('.rp-echo-enter').click();
+		const key = code => app.dispatchEvent(new KeyboardEvent('keydown', {code, bubbles:true}));
+		const before = app.querySelector('.rp-echo-score').textContent;
+		key('KeyH');
+		if (!app.querySelector('[data-echo-action].is-hint:focus')) return false;
+		key('Enter');
+		if (app.querySelector('.rp-echo-score').textContent === before) return false;
+		key('KeyZ');
+		if (app.querySelector('.rp-echo-score').textContent !== before) return false;
+		await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+		key('Escape');
+		return sim.elapsed === start && sim.profile.coins === coins && app.querySelector('.rp-echo').hidden;
+	}`).Bool() {
+		t.Fatal("the Seventh Echo must pause the world and support hint, undo and keyboard dismissal")
 	}
 
 	// Switch hero Knight -> Ranger -> Rune-Weaver -> Knight

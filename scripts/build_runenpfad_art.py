@@ -212,6 +212,10 @@ SHEETS["enemy-thunderram"] = (4, 3, "feet", "enemy")
 SHEETS["enemy-skysentinel"] = (4, 3, "feet", "enemy")
 SHEETS["boss-eagle"] = (4, 3, "center", "boss")
 
+# The Seventh Echo: full-bleed, lazy 16:9 paintings shared by the skyline and the puzzle board.
+for _b in ("woodland", "cavern", "desert", "glacier", "citadel", "skyreach", "strata-wild", "strata-high"):
+    SHEETS["cut-vista-" + _b] = (1, 1, "corner", "cut")
+
 
 def is_npc_sheet(sheet_id, kind):
     return kind in ("npc", "portrait", "duel", "ui") + TD_CHAR_KINDS or sheet_id == "fx-duel-spells"

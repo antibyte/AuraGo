@@ -27091,6 +27091,262 @@
      -78
     ]
    ]
+  },
+  "cut-vista-woodland": {
+   "file": "cut-vista-woodland.webp",
+   "w": 1280,
+   "h": 720,
+   "cols": 1,
+   "rows": 1,
+   "cw": 1280,
+   "ch": 720,
+   "pivot": "corner",
+   "refH": 720,
+   "default": "full",
+   "clips": {
+    "full": {
+     "frames": [
+      0
+     ],
+     "ms": 200,
+     "loop": false
+    }
+   },
+   "frames": [
+    [
+     0,
+     0,
+     1280,
+     720,
+     0,
+     0
+    ]
+   ],
+   "lazy": true
+  },
+  "cut-vista-cavern": {
+   "file": "cut-vista-cavern.webp",
+   "w": 1280,
+   "h": 720,
+   "cols": 1,
+   "rows": 1,
+   "cw": 1280,
+   "ch": 720,
+   "pivot": "corner",
+   "refH": 720,
+   "default": "full",
+   "clips": {
+    "full": {
+     "frames": [
+      0
+     ],
+     "ms": 200,
+     "loop": false
+    }
+   },
+   "frames": [
+    [
+     0,
+     0,
+     1280,
+     720,
+     0,
+     0
+    ]
+   ],
+   "lazy": true
+  },
+  "cut-vista-desert": {
+   "file": "cut-vista-desert.webp",
+   "w": 1280,
+   "h": 720,
+   "cols": 1,
+   "rows": 1,
+   "cw": 1280,
+   "ch": 720,
+   "pivot": "corner",
+   "refH": 720,
+   "default": "full",
+   "clips": {
+    "full": {
+     "frames": [
+      0
+     ],
+     "ms": 200,
+     "loop": false
+    }
+   },
+   "frames": [
+    [
+     0,
+     0,
+     1280,
+     720,
+     0,
+     0
+    ]
+   ],
+   "lazy": true
+  },
+  "cut-vista-glacier": {
+   "file": "cut-vista-glacier.webp",
+   "w": 1280,
+   "h": 720,
+   "cols": 1,
+   "rows": 1,
+   "cw": 1280,
+   "ch": 720,
+   "pivot": "corner",
+   "refH": 720,
+   "default": "full",
+   "clips": {
+    "full": {
+     "frames": [
+      0
+     ],
+     "ms": 200,
+     "loop": false
+    }
+   },
+   "frames": [
+    [
+     0,
+     0,
+     1280,
+     720,
+     0,
+     0
+    ]
+   ],
+   "lazy": true
+  },
+  "cut-vista-citadel": {
+   "file": "cut-vista-citadel.webp",
+   "w": 1280,
+   "h": 720,
+   "cols": 1,
+   "rows": 1,
+   "cw": 1280,
+   "ch": 720,
+   "pivot": "corner",
+   "refH": 720,
+   "default": "full",
+   "clips": {
+    "full": {
+     "frames": [
+      0
+     ],
+     "ms": 200,
+     "loop": false
+    }
+   },
+   "frames": [
+    [
+     0,
+     0,
+     1280,
+     720,
+     0,
+     0
+    ]
+   ],
+   "lazy": true
+  },
+  "cut-vista-skyreach": {
+   "file": "cut-vista-skyreach.webp",
+   "w": 1280,
+   "h": 720,
+   "cols": 1,
+   "rows": 1,
+   "cw": 1280,
+   "ch": 720,
+   "pivot": "corner",
+   "refH": 720,
+   "default": "full",
+   "clips": {
+    "full": {
+     "frames": [
+      0
+     ],
+     "ms": 200,
+     "loop": false
+    }
+   },
+   "frames": [
+    [
+     0,
+     0,
+     1280,
+     720,
+     0,
+     0
+    ]
+   ],
+   "lazy": true
+  },
+  "cut-vista-strata-wild": {
+   "file": "cut-vista-strata-wild.webp",
+   "w": 1280,
+   "h": 720,
+   "cols": 1,
+   "rows": 1,
+   "cw": 1280,
+   "ch": 720,
+   "pivot": "corner",
+   "refH": 720,
+   "default": "full",
+   "clips": {
+    "full": {
+     "frames": [
+      0
+     ],
+     "ms": 200,
+     "loop": false
+    }
+   },
+   "frames": [
+    [
+     0,
+     0,
+     1280,
+     720,
+     0,
+     0
+    ]
+   ],
+   "lazy": true
+  },
+  "cut-vista-strata-high": {
+   "file": "cut-vista-strata-high.webp",
+   "w": 1280,
+   "h": 720,
+   "cols": 1,
+   "rows": 1,
+   "cw": 1280,
+   "ch": 720,
+   "pivot": "corner",
+   "refH": 720,
+   "default": "full",
+   "clips": {
+    "full": {
+     "frames": [
+      0
+     ],
+     "ms": 200,
+     "loop": false
+    }
+   },
+   "frames": [
+    [
+     0,
+     0,
+     1280,
+     720,
+     0,
+     0
+    ]
+   ],
+   "lazy": true
   }
  }
 }

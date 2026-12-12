@@ -409,7 +409,8 @@
             // Painted parallax (bg-* sheets) fades in over the procedural silhouettes, which then step aside.
             const pa = biome.art ? painted() : null;
             const fade = pa ? pa.prepare(biome, viewH, d, t) : 0;
-            if (fade > 0) paintAurora(biome, camX, viewW, viewH, motionTime, d);
+            const vista = root.RunenpfadEchoView?.vista(ctx, biome, camX, viewW, viewH, groundY, motionTime, fade);
+            if (fade > 0 && !vista) paintAurora(biome, camX, viewW, viewH, motionTime, d);
             if (fade < 1) {
                 const layers = getLayers(biome);
                 for (let i = 0; i < layers.length; i++) {
@@ -435,7 +436,7 @@
                 }
             }
             if (fade > 0) {
-                pa.paint(camX, viewW, viewH, groundY, fade, function () { paintShafts(biome, camX, viewW, viewH, motionTime, d); });
+                pa.paint(camX, viewW, viewH, groundY, fade, function () { paintShafts(biome, camX, viewW, viewH, motionTime, d); }, vista);
             }
             if (biome.fog && biome.fog.alpha > 0) {
                 const fogTop = Math.max(0, groundY - viewH * 0.75);

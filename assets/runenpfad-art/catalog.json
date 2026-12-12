@@ -12396,6 +12396,182 @@
    "tool": "Codex image generation",
    "source": "boss-eagle.png",
    "sourceSha256": "eaa0bf69336e8c9f31cc689e7ed2085634b590aa709f5659412aa88cbbdbd3d2"
+  },
+  {
+   "id": "cut-vista-woodland",
+   "file": "cut-vista-woodland.webp",
+   "cols": 1,
+   "rows": 1,
+   "pivot": "corner",
+   "kind": "cut",
+   "default": "full",
+   "clips": {
+    "full": {
+     "frames": [
+      0
+     ],
+     "ms": 200,
+     "loop": false
+    }
+   },
+   "prompt": "Create one original 16:9 full bleed widescreen video game background for Runenpfad. An ancient emerald Nordic forest at blue hour. A breathtaking warm golden moon floats in sea green clouds and fractured stars. Vast gnarled trees with moss, a luminous many-towered timber village lit from within, glowing amber windows and long suspended walkways built high on the trees to the right, slender waterfalls pouring far down into an enchanted turquoise river in deep mist, golden pollen, hints of vermilion leaves, soft shafts of light cutting through the fern canopy from the upper left. Highly art directed finely detailed modern pixel art, hand placed colour clusters, crisp silhouettes and natural organic asymmetry, beautiful selective bloom, a rich indigo purple shadow palette, sumptuous contrasting light and haze. A majestic far vista in the background of an atmospheric side-scrolling indie fantasy platform game, a sense of wonder and huge depth. Keep the primary landmark at 60% across and in the upper middle third. Entire scene is DISTANT. The lower 35 percent is a softer and darker low-contrast area of distant mist receding into the chasm, behind where gameplay will be. Edge to edge scene, no border, no game UI, no lettering or symbols, no foreground platforms, no characters, no close objects, no sprites, no logos, no watermark. Wide 16:9 landscape.",
+   "tool": "OpenAI Codex image_gen",
+   "source": "cut-vista-woodland.png",
+   "sourceSha256": "38bd31b99b3ff722aeaa104a52c943934571b46059538856e9419da03a8d4359"
+  },
+  {
+   "id": "cut-vista-cavern",
+   "file": "cut-vista-cavern.webp",
+   "cols": 1,
+   "rows": 1,
+   "pivot": "corner",
+   "kind": "cut",
+   "default": "full",
+   "clips": {
+    "full": {
+     "frames": [
+      0
+     ],
+     "ms": 200,
+     "loop": false
+    }
+   },
+   "prompt": "Create one original 16:9 full bleed widescreen video game background for Runenpfad. Inside an unbelievably vast twilight amethyst geode cavern. Giant brilliant blue, teal, lilac and magenta crystal spires, an underground city of amber lanterns winding around them, hanging chain lifts and mine rail bridges impossibly high above cascades of light from a turquoise deep underground lake. The starry ceiling is flecked with crystals and a few bioluminescent mushrooms. No view of the outside. Highly art directed finely detailed modern pixel art, hand placed colour clusters, crisp silhouettes and natural organic asymmetry, beautiful selective bloom, a rich indigo purple shadow palette, sumptuous contrasting light and haze. A majestic far vista in the background of an atmospheric side-scrolling indie fantasy platform game, a sense of wonder and huge depth. Keep the primary landmark at 60% across and in the upper middle third. Entire scene is DISTANT. The lower 35 percent is a softer and darker low-contrast area of distant mist receding into the chasm, behind where gameplay will be. Edge to edge scene, no border, no game UI, no lettering or symbols, no foreground platforms, no characters, no close objects, no sprites, no logos, no watermark. Wide 16:9 landscape.",
+   "tool": "OpenAI Codex image_gen",
+   "source": "cut-vista-cavern.png",
+   "sourceSha256": "eb2acd1aadd93db4b3c8938f4d48c1693b2a6946a8e6dcffb2712ac4f415be73"
+  },
+  {
+   "id": "cut-vista-desert",
+   "file": "cut-vista-desert.webp",
+   "cols": 1,
+   "rows": 1,
+   "pivot": "corner",
+   "kind": "cut",
+   "default": "full",
+   "clips": {
+    "full": {
+     "frames": [
+      0
+     ],
+     "ms": 200,
+     "loop": false
+    }
+   },
+   "prompt": "Create one original 16:9 full bleed widescreen video game background for Runenpfad. Enchanted red sandstone desert at sunset. A ring of floating ancient gigantic shards forms a broken halo around a spectacular blazing eclipsed sun high in the apricot sky. Monumental step pyramids and ornate rock-cut temples, long procession of tiny tattered scarlet flags, oasis with turquoise jewel reflections far down in the valley. Sweeping golden desert dust, warm copper and magenta. Highly art directed finely detailed modern pixel art, hand placed colour clusters, crisp silhouettes and natural organic asymmetry, beautiful selective bloom, a rich indigo purple shadow palette, sumptuous contrasting light and haze. A majestic far vista in the background of an atmospheric side-scrolling indie fantasy platform game, a sense of wonder and huge depth. Keep the primary landmark at 60% across and in the upper middle third. Entire scene is DISTANT. The lower 35 percent is a softer and darker low-contrast area of distant mist receding into the chasm, behind where gameplay will be. Edge to edge scene, no border, no game UI, no lettering or symbols, no foreground platforms, no characters, no close objects, no sprites, no logos, no watermark. Wide 16:9 landscape.",
+   "tool": "OpenAI Codex image_gen",
+   "source": "cut-vista-desert.png",
+   "sourceSha256": "8add48ebca1485cd6b4625dc5fce30a8504917ec84adc57defa2af8dcb3cbf38"
+  },
+  {
+   "id": "cut-vista-glacier",
+   "file": "cut-vista-glacier.webp",
+   "cols": 1,
+   "rows": 1,
+   "pivot": "corner",
+   "kind": "cut",
+   "default": "full",
+   "clips": {
+    "full": {
+     "frames": [
+      0
+     ],
+     "ms": 200,
+     "loop": false
+    }
+   },
+   "prompt": "Create one original 16:9 full bleed widescreen video game background for Runenpfad. A vast blue-black Nordic glacial gorge beneath towering snowy needle peaks, bright mint aurora ribbons in a dark starry violet sky. Giant frozen blue waterfalls and a luminous citadel of ice built around an enormous coiled ice dragon carved into a mountain. Tiny apricot lit windows, scattering snow crystals and sweeping mist. Highly art directed finely detailed modern pixel art, hand placed colour clusters, crisp silhouettes and natural organic asymmetry, beautiful selective bloom, a rich indigo purple shadow palette, sumptuous contrasting light and haze. A majestic far vista in the background of an atmospheric side-scrolling indie fantasy platform game, a sense of wonder and huge depth. Keep the primary landmark at 60% across and in the upper middle third. Entire scene is DISTANT. The lower 35 percent is a softer and darker low-contrast area of distant mist receding into the chasm, behind where gameplay will be. Edge to edge scene, no border, no game UI, no lettering or symbols, no foreground platforms, no characters, no close objects, no sprites, no logos, no watermark. Wide 16:9 landscape.",
+   "tool": "OpenAI Codex image_gen",
+   "source": "cut-vista-glacier.png",
+   "sourceSha256": "f09cb1a545218622ef826c22e3894741be7319102c284e6c7b1910b5ce7130b7"
+  },
+  {
+   "id": "cut-vista-citadel",
+   "file": "cut-vista-citadel.webp",
+   "cols": 1,
+   "rows": 1,
+   "pivot": "corner",
+   "kind": "cut",
+   "default": "full",
+   "clips": {
+    "full": {
+     "frames": [
+      0
+     ],
+     "ms": 200,
+     "loop": false
+    }
+   },
+   "prompt": "Create one original 16:9 full bleed widescreen video game background for Runenpfad. Over an impossibly vast clockwork city suspended above a volcanic abyss. Grand dark gothic towers and cathedral spires frame one immense intricate luminous gold clock face with huge bronze gears and chains. Smoke trails and orange-lit balconies and hanging iron bridges. Rivulets of fiery magma down the cliffs. Dark royal purple clouds catch the distant furnace glow and scarlet crescent moon. Highly art directed finely detailed modern pixel art, hand placed colour clusters, crisp silhouettes and natural organic asymmetry, beautiful selective bloom, a rich indigo purple shadow palette, sumptuous contrasting light and haze. A majestic far vista in the background of an atmospheric side-scrolling indie fantasy platform game, a sense of wonder and huge depth. Keep the primary landmark at 60% across and in the upper middle third. Entire scene is DISTANT. The lower 35 percent is a softer and darker low-contrast area of distant mist receding into the chasm, behind where gameplay will be. Edge to edge scene, no border, no game UI, no lettering or symbols, no foreground platforms, no characters, no close objects, no sprites, no logos, no watermark. Wide 16:9 landscape.",
+   "tool": "OpenAI Codex image_gen",
+   "source": "cut-vista-citadel.png",
+   "sourceSha256": "5e15def904f964b77b2a2b1a96e8ae0f0dcb84e5487367ca2545eeaa0305102b"
+  },
+  {
+   "id": "cut-vista-skyreach",
+   "file": "cut-vista-skyreach.webp",
+   "cols": 1,
+   "rows": 1,
+   "pivot": "corner",
+   "kind": "cut",
+   "default": "full",
+   "clips": {
+    "full": {
+     "frames": [
+      0
+     ],
+     "ms": 200,
+     "loop": false
+    }
+   },
+   "prompt": "Create one original 16:9 full bleed widescreen video game background for Runenpfad. In the lofty heavens high above clouds. A cascade of floating islands with huge waterfalls streaming over their sides, an ancient temple with gold roofs and statues of giant eagles perched atop a distant island. A winding staircase of detached floating stone steps. A brilliant pale gold sunburst over the summits, sweeping peach pink contrails against a cerulean high sky, ethereal cloud sea, white feathers. Highly art directed finely detailed modern pixel art, hand placed colour clusters, crisp silhouettes and natural organic asymmetry, beautiful selective bloom, a rich indigo purple shadow palette, sumptuous contrasting light and haze. A majestic far vista in the background of an atmospheric side-scrolling indie fantasy platform game, a sense of wonder and huge depth. Keep the primary landmark at 60% across and in the upper middle third. Entire scene is DISTANT. The lower 35 percent is a softer and darker low-contrast area of distant mist receding into the chasm, behind where gameplay will be. Edge to edge scene, no border, no game UI, no lettering or symbols, no foreground platforms, no characters, no close objects, no sprites, no logos, no watermark. Wide 16:9 landscape.",
+   "tool": "OpenAI Codex image_gen",
+   "source": "cut-vista-skyreach.png",
+   "sourceSha256": "bb9d941aa8a7c8e02ddcc44d1a17e0228e8ae8026e33881d58c2898e309d6248"
+  },
+  {
+   "id": "cut-vista-strata-wild",
+   "file": "cut-vista-strata-wild.webp",
+   "cols": 1,
+   "rows": 1,
+   "pivot": "corner",
+   "kind": "cut",
+   "default": "full",
+   "clips": {
+    "full": {
+     "frames": [
+      0
+     ],
+     "ms": 200,
+     "loop": false
+    }
+   },
+   "prompt": "Single full bleed 16:9 video game texture atlas for original fantasy side-scrolling pixel art game Runenpfad. Straight-on orthographic CROSS SECTION view of the FRONT FACE of solid ground. A rectangle filled from corner to corner with exactly 3 separate HORIZONTAL strips stacked vertically edge-to-edge, each taking exactly ONE THIRD of the sheet, no gaps, NO space, no border between them. Each strip is a single continuous long horizontal tiling ground material, filling the width with a dead flat horizontal lit walkable lip at the exact top edge of its own strip. No sky, no horizon, no empty pixels, no background. TOP THIRD: Enchanted lush emerald forest ground. lime grass fringe and wildflowers along the top, tangled roots snaking between richly shaded irregular craggy dark warm umber rocks, a few moss cushions and hanging ivy, lowest row fades into very dark warm brown shadows. MIDDLE THIRD: magenta crystal cave with amethyst mineral deposits amidst dark purple and navy angular boulders, glowing tiny blue gems and bioluminescent moss along top. BOTTOM THIRD: Sun temple in the desert. A golden sand crest over terracotta and red sandstone cut-stone blocks with occasional carved golden ancient sun decorations and trailing fine cracks. Treat all three as side view vertical cutaway material textures with natural varied rhythmic details on medium scale, finest handcrafted 16-bit pixel art with clearly pixelated clusters and crisp chiseled highlights, ambient occlusion, rich deep dark shadows falling off to near-black at the bottom of EACH of the three strips. No bevelled UI, no lettering or labels, no grid, no characters. Wide 16:9 landscape image.",
+   "tool": "OpenAI Codex image_gen",
+   "source": "cut-vista-strata-wild.png",
+   "sourceSha256": "1f868a0a57de6ef5d49af9e611de36ea251c4caa46a8ae120ff12a999ca82321"
+  },
+  {
+   "id": "cut-vista-strata-high",
+   "file": "cut-vista-strata-high.webp",
+   "cols": 1,
+   "rows": 1,
+   "pivot": "corner",
+   "kind": "cut",
+   "default": "full",
+   "clips": {
+    "full": {
+     "frames": [
+      0
+     ],
+     "ms": 200,
+     "loop": false
+    }
+   },
+   "prompt": "Single full bleed 16:9 video game texture atlas for original fantasy side-scrolling pixel art game Runenpfad. Straight-on orthographic CROSS SECTION view of the FRONT FACE of solid ground. A rectangle filled from corner to corner with exactly 3 separate HORIZONTAL strips stacked vertically edge-to-edge, each taking exactly ONE THIRD of the sheet, no gaps, NO space, no border between them. Each strip is a single continuous long horizontal tiling ground material, filling the width with a dead flat horizontal lit walkable lip at the exact top edge of its own strip. No sky, no horizon, no empty pixels, no background. TOP THIRD: Ice glacier. A white snow fringe over blue ice, little ice icicles, fractured dark blue rocks with streaks of soft glacial blue light. MIDDLE THIRD: industrial dark gothic clockwork fortress, iron plated stonework, bronze pipes, occasional gears and bright molten hairline cracks between dark stone blocks. BOTTOM THIRD: Sky temple. Finely carved broken old ivory marble blocks with gold leaf trim and inlaid star decorations on dark blue-grey stone with tiny tufts of blue and white wildflowers along the top. Treat all three as side view vertical cutaway material textures with natural varied rhythmic details on medium scale, finest handcrafted 16-bit pixel art with clearly pixelated clusters and crisp chiseled highlights, ambient occlusion, rich deep dark shadows falling off to near-black at the bottom of EACH of the three strips. No bevelled UI, no lettering or labels, no grid, no characters. Wide 16:9 landscape image.",
+   "tool": "OpenAI Codex image_gen",
+   "source": "cut-vista-strata-high.png",
+   "sourceSha256": "6f9175745f845040e0235ba071329ac426e4389955a3e98d67e34119e8cd416f"
   }
  ]
 }

@@ -272,11 +272,12 @@
         }
 
         // Blit-only per frame. `afterFirst` runs once the first (farthest) layer is down (light shafts go there).
-        function paint(camX, viewW, viewH, groundY, alpha, afterFirst) {
+        function paint(camX, viewW, viewH, groundY, fade, afterFirst, vista) {
             if (!set) return;
             for (let i = 0; i < set.layers.length; i++) {
                 const l = set.layers[i];
                 if (!l.canvas) continue;
+                const alpha = vista ? fade * (l.factor >= 0.6 ? 0.86 : l.factor >= 0.35 ? 0.45 : 0.12) : fade;
                 const off = camX * l.factor;
                 if (l.top) {
                     blit(l, off, viewW, 0, alpha);
