@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
-import { createMatch, step, move, snapshot } from '../ui/js/desktop/apps/voxel-territory/match.js';
+import { createMatch, step, move, snapshot, fire } from '../ui/js/desktop/apps/voxel-territory/match.js';
 import { clear, floorAt, trace, field, nearest } from '../ui/js/desktop/apps/voxel-territory/world.js';
 import { terrainFor, syncBreaks } from '../ui/js/desktop/apps/voxel-territory/landscape.js';
 import { activate, blast, equipmentTick, mineLimit, known } from '../ui/js/desktop/apps/voxel-territory/devices.js';
 import { profile, gear, slots } from '../ui/js/desktop/apps/voxel-territory/loadout.js';
-import { collect } from '../ui/js/desktop/apps/voxel-territory/supplies.js';
+import { collect, revive } from '../ui/js/desktop/apps/voxel-territory/supplies.js';
 
 function setup(role = 0, index = 0) {
     const g = createMatch({ role, index });
@@ -119,6 +119,9 @@ function positions() {
     for (let i = 0; i < 6; i++) {
         const { g, p, w } = setup(4, i);
         assert.equal(w.structures.length, 4);
+        assert.equal(w.street.length, 11);
+        assert.equal(w.street.filter((b) => b.model === 'tank').length, 2);
+        for (const b of w.street) assert.ok(!clear(w, b.x, b.z));
         const routes = field(w, { x: -54, z: 0 });
         for (const s of w.structures) {
             const l = s.lift;
@@ -186,7 +189,133 @@ function destruction() {
     equipmentTick(remote.g, 1 / 30);
     assert.equal(snapshot(remote.g).remote, false);
 }
+function automaticClimbing() {
+    for (let i = 0; i < 6; i++) {
+        const { g, p, w } = setup(4, i);
+        for (const b of g.actors.slice(1)) b.hp = 0;
+        for (const l of [...w.access, ...w.ladders]) {
+            const yaw = l.deck ? Math.PI : 0;
+            const start = { x: l.x - Math.cos(yaw) * 0.86, z: l.z, y: 0, vy: 0, apex: 0 };
+            Object.assign(p, start, { yaw: yaw + Math.PI });
+            step(g, { up: true });
+            assert.ok(!p.climbing, 'caught a ladder while moving away');
+            Object.assign(p, start, { yaw });
+            for (let n = 0; n < 27; n++) step(g, { up: true });
+            assert.ok(p.y > 0.7 && snapshot(g).actors[0].climbing, 'forward alone must climb');
+            const grip = p.y;
+            for (let n = 0; n < 7; n++) step(g, {});
+            assert.equal(p.y, grip, 'sliding while idle');
+            step(g, { down: true });
+            assert.ok(p.y < grip);
+            for (let n = 0; n < 540 && p.y < l.levels.at(-1) - 0.001; n++) step(g, { up: true });
+            assert.equal(p.y, l.levels.at(-1));
+            assert.ok(!p.climbing && clear(w, p.x, p.z, p.y));
+            assert.ok(Math.abs(floorAt(w, p.x, p.z, p.y) - p.y) < 0.01, 'unsafe dismount');
+            for (let n = 0; n < 520 && p.y > 0.001; n++) step(g, { down: true });
+            assert.equal(p.y, 0);
+            assert.ok(!p.climbing);
+        }
+        assert.equal(g.events.filter((e) => e.type === 'land').length, 0, 'safe ladder descents caused damage');
+    }
+}
+function lettingGo() {
+    for (const [which, from] of [
+        [0, 9.32],
+        [2, 8.18],
+    ]) {
+        const { g, p, w } = setup();
+        const l = w.access[which];
+        for (const actor of g.actors.slice(1)) actor.hp = 0;
+        Object.assign(p, { x: l.x - 0.8, z: l.z, y: 0, yaw: 0 });
+        for (let i = 0; i < 580 && p.y < from; i++) step(g, { up: true });
+        assert.ok(p.y >= from && p.climbing);
+        step(g, { up: true, jump: true });
+        for (let i = 0; i < 170 && p.hp; i++) step(g, { up: true });
+        assert.ok(!p.climbing && p.hp === 0);
+        assert.equal(p.respawn > 0, which === 0);
+        assert.equal(p.down > 0, which === 2);
+        if (p.down) {
+            const medic = g.actors.find((a) => !a.human && a.team === p.team);
+            Object.assign(medic, { x: p.x - 0.85, y: 0, z: p.z, hp: 120, role: 1, syringes: 2 });
+            assert.ok(revive(g, medic));
+            step(g, {});
+            assert.ok(p.hp > 0 && p.y === 0 && !p.climbing);
+        }
+    }
+}
+function landings() {
+    for (const dt of [1 / 120, 1 / 30]) {
+        for (const height of [1.65, 3.2, 6.4, 8.4, 9.6]) {
+            const { g, p } = setup();
+            const health = p.hp;
+            p.y = height;
+            for (let i = 0; i < 160 && p.y > 0; i++) move(g, p, 0, 0, dt);
+            assert.equal(p.y, 0);
+            assert.equal(g.events.filter((e) => e.type === 'land').length, +(height > 1.65));
+            if (height < 7.6) {
+                const damage = height === 1.65 ? 0 : height === 3.2 ? 20 : 84;
+                assert.equal(p.hp, health - damage);
+            } else {
+                assert.equal(p.hp, 0);
+                assert.equal(p.down > 0, height < 9.4);
+                assert.equal(p.respawn > 0, height >= 9.4);
+            }
+        }
+    }
+}
+function radio() {
+    const { g, p } = setup();
+    const [medic, mate] = g.actors.filter((a) => a.team === p.team && !a.human);
+    Object.assign(medic, { x: -55, role: 1, syringes: 10 });
+    Object.assign(mate, { x: -54, hp: 0, down: 10 });
+    assert.ok(revive(g, medic));
+    const lines = () => g.events.filter((e) => e.type === 'radio' && e.code === 'revived');
+    assert.equal(lines().length, 0);
+    for (const time of [2, 6, 36, 37]) {
+        g.time = time;
+        g.order = { ids: [medic.id], code: 'medic' };
+        Object.assign(p, { hp: 0, down: time + 10 });
+        assert.ok(revive(g, medic));
+        assert.ok(p.hp > 0 && !g.order);
+        assert.equal(lines().length, time < 37 ? 1 : 2);
+    }
+    assert.equal(g.revived, 5);
+    assert.ok(!g.events.some((e) => e.code === 'thanks'));
+}
+function surfaceDamage() {
+    const { g, p, w } = setup();
+    const wall = w.fragile.find((b) => b.kind === 'panel');
+    Object.assign(p, { x: wall.x - 2.7, z: wall.z, yaw: 0, pitch: 0 });
+    const old = w.walk;
+    const mate = g.actors[1];
+    Object.assign(mate, { x: p.x + 1, z: p.z });
+    fire(g, p);
+    assert.equal(wall.wear, 0, 'damage behind actor');
+    mate.x = 52;
+    const attempt = () => {
+        p.next = 0;
+        fire(g, p);
+    };
+    attempt();
+    const hit = g.events.at(-1);
+    assert.equal(hit.surface, 'panel');
+    assert.equal(hit.cover, wall.id);
+    assert.equal(hit.axis, 0);
+    assert.equal(hit.facing, -1);
+    assert.ok(wall.wear > 0 && !wall.gone);
+    assert.equal(old, w.walk);
+    for (let i = 0; i < 45 && !wall.gone; i++) attempt();
+    assert.ok(wall.gone && w.broken.includes(wall.id));
+    assert.notEqual(w.walk, old);
+    assert.ok(clear(w, wall.x, wall.z));
+    assert.ok(trace(w, p.x, 1, p.z, 1, 0, 0, 5) > 3.2);
+}
 export function checkSpecialists() {
+    automaticClimbing();
+    landings();
+    lettingGo();
+    radio();
+    surfaceDamage();
     kits();
     mines();
     positions();

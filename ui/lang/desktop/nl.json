@@ -78,7 +78,7 @@
   "voxel_territory.leanLeft": "Naar links leunen",
   "voxel_territory.leanRight": "Naar rechts leunen",
   "voxel_territory.optics": "Verrekijker",
-  "voxel_territory.mouse": "Linksklik om te gebruiken, rechtsklik om te zoomen. 3 hoofduitrusting, 5 en 6 klassegereedschap, B verrekijker. Loop over pakketten om ze op te rapen. Houd op ladders interactie en vooruit ingedrukt.",
+  "voxel_territory.mouse": "Linksklik om te gebruiken, rechtsklik om te zoomen. 3 hoofduitrusting, 5 en 6 klassegereedschap, B verrekijker. Loop over pakketten om ze op te rapen. Loop naar de ladder om omhoog te klimmen en achteruit om af te dalen. Laat los om te stoppen.",
   "voxel_territory.back": "Terug",
   "voxel_territory.up": "Vooruit",
   "voxel_territory.down": "Achteruit",

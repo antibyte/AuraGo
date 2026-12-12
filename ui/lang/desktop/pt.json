@@ -78,7 +78,7 @@
   "voxel_territory.leanLeft": "Inclinar à esquerda",
   "voxel_territory.leanRight": "Inclinar à direita",
   "voxel_territory.optics": "Binóculos",
-  "voxel_territory.mouse": "Clique esquerdo para usar, direito para ampliar. 3 equipamento principal, 5 e 6 ferramentas de classe, B binóculos. Passa por cima dos pacotes para os recolher. Nas escadas mantém a interação e o avanço premidos.",
+  "voxel_territory.mouse": "Clique esquerdo para usar, direito para ampliar. 3 equipamento principal, 5 e 6 ferramentas de classe, B binóculos. Passa por cima dos pacotes para os recolher. Avança em direção à escada para subir e recua para descer. Solta a tecla para parar.",
   "voxel_territory.back": "Voltar",
   "voxel_territory.up": "Avançar",
   "voxel_territory.down": "Recuar",

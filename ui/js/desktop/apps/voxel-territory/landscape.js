@@ -172,35 +172,68 @@ export function terrace(w, x, z, y, groundOnly = false) {
     return best;
 }
 
+// Both ladder designs share the same latch. The house ladder faces east
+// and the short walkway ladder faces west.
+function reachable(a, l) {
+    return Math.abs(a.x - l.x) < 1.36 && Math.abs(a.z - l.z) < 0.88;
+}
+
+export function approach(w, a, forward, manual) {
+    if (!forward || a.prone || a.vy > 0) return 0;
+    if (manual || a.rungs) return forward;
+    const cos = Math.cos(a.yaw),
+        sin = Math.sin(a.yaw);
+    const facing = (l) => {
+        if (!reachable(a, l)) return false;
+        const x = l.x + (l.deck ? -0.27 : 0.48) - a.x,
+            z = l.z - a.z;
+        if (forward < 0) return a.y > 0.08;
+        return cos * x + sin * z > Math.hypot(x, z) * 0.56 && (a.y < l.levels.at(-1) - 0.001 || a.topOut === l);
+    };
+    return w.access.some(facing) || w.ladders.some(facing) ? forward : 0;
+}
+
 export function climbAccess(w, a, climb, dt) {
     if (!climb) {
+        a.topOut = null;
         a.landingDelay = 0;
+        if (a.human && a.rungs && a.vy === 0) return true;
+        a.rungs = null;
         return false;
     }
-    if (a.human && a.landingDelay > 0 && a.lastClimb === climb) {
+    if (a.human && a.topOut && climb > 0 && reachable(a, a.topOut)) return true;
+    a.topOut = null;
+    if (a.human && a.landingDelay > 0 && a.lastClimb === climb && reachable(a, a.landingAt)) {
         a.landingDelay -= dt;
         return true;
     }
-    const ladder = w.access.find(
-        (l) =>
-            Math.abs(a.x - l.x) < 1.36 &&
-            Math.abs(a.z - l.z) < 0.88 &&
-            (climb > 0 ? a.y < l.levels.at(-1) - 0.001 : a.y > 0.001),
-    );
-    if (!ladder) return false;
+    const test = (l) =>
+        reachable(a, l) && (climb > 0 ? a.y < l.levels.at(-1) - 0.001 : a.y > 0.001 && a.y <= l.levels.at(-1) + 0.15);
+    const ladder = w.access.find(test) || w.ladders.find(test);
+    if (!ladder) {
+        a.rungs = null;
+        return false;
+    }
     const next =
         climb > 0 ? ladder.levels.find((y) => y > a.y + 0.001) : ladder.levels.findLast((y) => y < a.y - 0.001) || 0;
+    a.rungs = ladder;
+    a.ladderYaw = ladder.deck ? Math.PI : 0;
     a.vy = 0;
-    a.y += Math.sign(climb) * Math.min(Math.abs(a.y - next), dt * 3.8);
-    a.z = ladder.z;
+    const previous = a.y;
+    a.y += Math.sign(climb) * Math.min(Math.abs(a.y - next), dt * (ladder.deck ? 3.6 : 3.8));
     a.x = ladder.x;
+    a.z = ladder.z;
     if (Math.abs(a.y - next) < 0.001) {
         a.y = next;
-        a.x -= 1.29;
+        a.rungs = null;
+        if (!ladder.deck || next > 0) a.x -= ladder.deck ? 0.91 : 1.29;
+        a.landingAt = ladder;
         a.landingDelay = 0.48;
         a.lastClimb = climb;
+        if (a.human && next === ladder.levels.at(-1)) a.topOut = ladder;
     }
-    return true;
+    a.apex = a.y;
+    return a.y !== previous;
 }
 
 export function syncBreaks(world, ids) {

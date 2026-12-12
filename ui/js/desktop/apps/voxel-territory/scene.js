@@ -204,6 +204,7 @@ export function createView(canvas, kit) {
     const lamp = new T.PointLight(0xffaf4f, 0, 2);
     overlay.add(lamp);
     lamp.position.set(0.23, 0.05, -0.8);
+    let impactShake = 0;
     let scene,
         world,
         weather,
@@ -280,7 +281,9 @@ export function createView(canvas, kit) {
         last = clock;
         resize(options.quality);
         load(s.index);
-        const binoculars = !menu && s.actors[s.player].slot === 7;
+        const climbing = !menu && s.actors[s.player].climbing;
+        if (climbing) zoom = false;
+        const binoculars = !menu && !climbing && s.actors[s.player].slot === 7;
         const scoped = !menu && zoom && s.actors[s.player].role === 4 && s.actors[s.player].slot === 3;
         camera.fov = menu
             ? 66
@@ -294,6 +297,7 @@ export function createView(canvas, kit) {
         camera.updateProjectionMatrix();
         const reduced = options.reduced;
         if (menu) {
+            impactShake = 0;
             let [x, y, z, tx, ty, tz] = tours[s.index];
             camera.position.set(x, y + (reduced ? 0 : Math.sin(clock * 0.39) * 0.07), z);
             camera.lookAt(tx, ty, tz + (reduced ? 0 : Math.sin(clock * 0.19) * 1.8));
@@ -328,10 +332,26 @@ export function createView(canvas, kit) {
             camera.position.set(p.x, (fall?.y ?? p.y) + eyeHeight + (fall && !reduced ? 0.04 * fall.bounce : bob), p.z);
             camera.position.x -= Math.sin(p.yaw) * p.lean;
             camera.position.z += Math.cos(p.yaw) * p.lean;
-            camera.rotation.set(p.pitch, -p.yaw - Math.PI / 2, reduced ? 0 : tilt - p.lean * 0.32, 'YXZ');
+            impactShake *= Math.exp(-dt * 9.1);
+            if (!reduced && p.hp)
+                for (const e of events) {
+                    if (e.type === 'blast') {
+                        const d = Math.hypot(p.x - e.x, p.z - e.z, p.y - e.y);
+                        impactShake = Math.max(impactShake, 0.035 * Math.max(0, 1 - d / (e.radius * 3.1)));
+                    }
+                    if (e.type === 'land' && e.id === p.id)
+                        impactShake = Math.max(impactShake, Math.min(0.032, e.loss * 0.001));
+                }
+            const recoil = reduced ? 0 : impactShake * Math.sin(s.time * 68);
+            camera.rotation.set(
+                p.pitch + recoil,
+                -p.yaw - Math.PI / 2,
+                reduced ? 0 : tilt - p.lean * 0.32 + recoil * 0.57,
+                'YXZ',
+            );
             if (preview) preview.root.visible = false;
             arms = display(arms, p.team, p.role, 0, true);
-            arms.root.visible = !tools(p, s.time, bob) && !!p.hp && !binoculars && !scoped;
+            arms.root.visible = !tools(climbing ? null : p, s.time, bob) && !!p.hp && !binoculars && !scoped;
             arms.update(p, s.time, zoom);
             lamp.intensity = s.time - p.shot < 0.055 ? 1.2 : 0;
             for (const a of s.actors) {
@@ -362,7 +382,7 @@ export function createView(canvas, kit) {
         spots.forEach((v, i) => v.position.set(...world.lights[i]));
         world.open = s.stage >= 2 || s.mode === 'survival';
         world.smoke = menu ? [] : s.smoke;
-        land(s, t, events, menu);
+        land(s, t, events, menu, reduced);
         stores(s, t);
         stage(s, t);
         weather(t, dt, camera, events, reduced, s.stage);

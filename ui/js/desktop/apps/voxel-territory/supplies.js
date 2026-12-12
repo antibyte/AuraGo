@@ -107,11 +107,11 @@ export function packCost(a) {
     return level >= (a.role === 1 ? 2 : 1) ? 0.15 : 0.25;
 }
 
-function completeOrder(g, a, b) {
+function completeOrder(g, a, b, acknowledge = true) {
     if (!b.human || !g.order?.ids.includes(a.id)) return;
     if (g.order.code !== (a.role === 1 ? 'medic' : 'supply')) return;
     g.order = null;
-    event(g, 'radio', b, 'thanks');
+    if (acknowledge) event(g, 'radio', b, 'thanks');
 }
 
 export function reviveTarget(g, a) {
@@ -148,9 +148,13 @@ export function revive(g, a) {
     b.goal = b.way = b.target = null;
     b.review = g.time + 30;
     b.dealt = b.taken = b.frag = false;
-    event(g, 'radio', a, 'revived');
+    // Never queue a team-wide voice line for bot-to-bot revivals.
+    if ((a.human || b.human) && !(g.reviveRadioAt > g.time)) {
+        event(g, 'radio', a, 'revived');
+        g.reviveRadioAt = g.time + 35;
+    }
     points(g, a, 4);
-    completeOrder(g, a, b);
+    completeOrder(g, a, b, false);
     return true;
 }
 

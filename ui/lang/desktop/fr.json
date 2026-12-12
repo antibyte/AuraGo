@@ -78,7 +78,7 @@
   "voxel_territory.leanLeft": "Se pencher à gauche",
   "voxel_territory.leanRight": "Se pencher à droite",
   "voxel_territory.optics": "Jumelles",
-  "voxel_territory.mouse": "Clic gauche pour utiliser, droit pour zoomer. 3 équipement principal, 5 et 6 outils de classe, B jumelles. Passe sur les paquets pour les ramasser. Sur une échelle, maintiens les touches d’interaction et de marche avant.",
+  "voxel_territory.mouse": "Clic gauche pour utiliser, droit pour zoomer. 3 équipement principal, 5 et 6 outils de classe, B jumelles. Passe sur les paquets pour les ramasser. Avance vers une échelle pour monter et recule pour descendre. Relâche la touche pour t’arrêter.",
   "voxel_territory.back": "Retour",
   "voxel_territory.up": "Avancer",
   "voxel_territory.down": "Reculer",

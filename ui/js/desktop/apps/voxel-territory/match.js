@@ -18,9 +18,9 @@ import {
 } from './rules.js';
 import { provisions, collect, dropPack, revive, supplyAlly, postTick } from './supplies.js';
 
-import { climbAccess } from './landscape.js';
+import { climbAccess, approach } from './landscape.js';
 import { loadout, primary, profile, slots, finishReload, reload } from './loadout.js';
-import { activate, equipmentView, equipmentTick } from './devices.js';
+import { activate, equipmentView, equipmentTick, impactCover } from './devices.js';
 const names = [
     'Rook',
     'Moss',
@@ -143,6 +143,13 @@ function spawn(g, a) {
     const extra = +(rank(a.xp[ACCURACY]) >= 1) + +(a.role === 1 && rank(a.xp[1]) >= 1);
     Object.assign(a, pos, {
         y: floorAt(g.world, pos.x, pos.z, 3.2, true),
+        apex: null,
+        topOut: null,
+        rungs: null,
+        climbing: false,
+        detached: false,
+        landingDelay: 0,
+        ladderYaw: 0,
         vy: 0,
         height: 1.75,
         yaw: forward ? 0 : Math.PI,
@@ -293,7 +300,7 @@ function finish(g, team) {
     if (team !== 2) event(g, 'radio', g.actors[g.player], team === g.team ? 'win' : 'defeat');
 }
 export function fire(g, a, spread = 0) {
-    if (a.next > g.time || a.reload > 0 || a.hp <= 0 || a.lean || (a.prone && a.speed > 0)) return;
+    if (a.climbing || a.next > g.time || a.reload > 0 || a.hp <= 0 || a.lean || (a.prone && a.speed > 0)) return;
     if (!(a.slot === 2 ? a.pistol : a.ammo)) {
         reload(a);
         return;
@@ -313,7 +320,8 @@ export function fire(g, a, spread = 0) {
         dy = Math.sin(pitch),
         ey = a.y + a.height * 0.9;
     a.disguise = 0;
-    let range = trace(g.world, a.x, ey, a.z, dx, dy, dz, 85),
+    const impact = {};
+    let range = trace(g.world, a.x, ey, a.z, dx, dy, dz, 85, impact),
         victim,
         zone;
     for (const b of g.actors) {
@@ -325,6 +333,10 @@ export function fire(g, a, spread = 0) {
         victim = b;
     }
     const contact = { tx: a.x + range * dx, ty: ey + range * dy, tz: a.z + range * dz };
+    if (!victim && range < 85) {
+        impact.range = range;
+        impactCover(g, impact, contact, dx, dy, dz, gun.power);
+    }
     const canHit = victim && (g.friendly || victim.team !== a.team);
     event(g, 'shot', a, zone, { ...contact, hit: !!canHit });
     if (!canHit) return;
@@ -376,44 +388,40 @@ export function ability(g, a) {
 export function move(g, a, dx, dz, dt, climb = 0) {
     const x = a.x,
         z = a.z;
-    // Resolve ladder motion before ground snapping. Otherwise the first few
-    // centimetres of every step would be pulled back to the bottom rung.
-    const ladder =
-        climb && (climb < 0 || a.y < 3.19) && g.world.ladders.find((l) => Math.hypot(a.x - l.x, a.z - l.z) < 1.25);
-    a.climbing = climbAccess(g.world, a, climb, dt);
-    if (a.climbing) {
+    // Track actual displacement from the apex. A short ground snap in sweep()
+    // can zero vertical velocity before a hard landing reaches this function.
+    const climbing = climbAccess(g.world, a, climb, dt);
+    a.climbing = !!a.rungs;
+    if (climbing) {
         a.speed = 0;
+        if (a.climbing) a.using = false;
         return;
     }
-    if (ladder) {
-        a.y = clamp(a.y + climb * dt * 3.6, 0, 3.2);
-        a.vy = 0;
-        if (a.y < 3.2) {
-            a.x = ladder.x;
-            a.z = ladder.z;
-        } else if (climb > 0) {
-            a.x = ladder.x - 0.91;
-            a.z = ladder.z;
-        }
-    } else {
-        sweep(g.world, a, dx * dt, dz * dt);
-        const floor = floorAt(g.world, a.x, a.z, a.y);
-        a.vy -= 19 * dt;
-        a.y += a.vy * dt;
-        if (a.y < floor) {
-            if (a.vy < -10.6 && a.shield <= g.time) {
-                a.hp = Math.max(0, a.hp - (a.vy < -13 ? 20 : 10));
-                a.hitAt = g.time;
-                a.hitYaw = a.yaw;
-                if (!a.hp) incapacitate(g, a, null, false);
+    a.apex = Math.max(a.apex ?? a.y, a.y);
+    sweep(g.world, a, dx * dt, dz * dt);
+    const floor = floorAt(g.world, a.x, a.z, a.y);
+    a.vy -= 19 * dt;
+    a.y += a.vy * dt;
+    if (a.y <= floor) {
+        const drop = a.apex - floor;
+        a.apex = a.y = floor;
+        if (drop > 1.65) {
+            const loss = drop >= 7.6 ? a.hp : Math.max(1, Math.round((drop - 1.65) * (8 + drop * 1.52)));
+            a.hp = Math.max(0, a.hp - loss);
+            a.hitAt = g.time;
+            a.hitYaw = a.yaw;
+            a.taken = true;
+            event(g, 'land', a, 'fall', { loss });
+            if (!a.hp) {
+                incapacitate(g, a, null, false);
+                if (drop >= 9.4) joinWave(g, a);
             }
-            a.y = floor;
-            a.vy = 0;
         }
-        if (a.vy > 0 && !clear(g.world, a.x, a.z, a.y, 0.32, a.height)) {
-            a.y -= a.vy * dt;
-            a.vy = 0;
-        }
+        a.vy = 0;
+    }
+    if (a.vy > 0 && !clear(g.world, a.x, a.z, a.y, 0.32, a.height)) {
+        a.y -= a.vy * dt;
+        a.vy = 0;
     }
     const step = Math.hypot(a.x - x, a.z - z);
     a.speed = step / dt;
@@ -434,6 +442,16 @@ function control(g, p, c) {
     }
     const height = p.prone ? 0.68 : c.duck ? 1.18 : 1.75;
     if (height < p.height || clear(g.world, p.x, p.z, p.y, 0.34, height)) p.height = height;
+    const detach = p.climbing && (c.jump || c.left || c.right);
+    if (!c.up && !c.down) p.detached = false;
+    if (detach) {
+        // Keep a held direction from catching the very next rung on the way down.
+        p.detached = true;
+        p.rungs = null;
+        p.climbing = false;
+        p.vy = c.jump ? 2.35 : 0;
+        c.jump = false;
+    }
     if (c.jump && p.energy >= 0.15 && p.vy === 0 && p.y <= floorAt(g.world, p.x, p.z, p.y) + 0.05) {
         p.vy = 5.8;
         p.energy -= 0.15;
@@ -448,7 +466,25 @@ function control(g, p, c) {
     const speed = (p.prone ? 1.85 : c.duck ? 3 : sprint ? 8.6 : 5.8) / (Math.hypot(forward, side) || 1);
     const sin = Math.sin(p.yaw),
         cos = Math.cos(p.yaw);
-    move(g, p, (cos * forward - sin * side) * speed, (sin * forward + cos * side) * speed, STEP, c.use ? forward : 0);
+    move(
+        g,
+        p,
+        (cos * forward - sin * side) * speed,
+        (sin * forward + cos * side) * speed,
+        STEP,
+        p.detached ? 0 : approach(g.world, p, forward, c.use),
+    );
+    if (p.climbing) {
+        p.lean = 0;
+        p.using = false;
+        p.prone = false;
+        p.height = 1.75;
+        p.yaw = wrap(p.yaw + clamp(wrap(p.ladderYaw - p.yaw), -0.072, 0.072));
+        p.reload = 0;
+        c.slot = 0;
+        c.skill = c.reload = false;
+        return;
+    }
     if (!p.hp) return;
     const axis = p.prone ? 0 : +!!c.leanRight - !!c.leanLeft;
     const lean = p.lean + clamp(axis * 0.39 - p.lean, -3 * STEP, 3 * STEP);
@@ -585,7 +621,7 @@ function objectiveTick(g, dt) {
     o.contested = enemies > 0 && allies > 0;
     o.working = work > 0;
     const power = clamp((work > 0 ? Math.sqrt(work) : 0) / (1 + enemies * 0.8), 0, 1.8);
-    const pacing = [9.85, 8.35, 10.8, 10.25, 8.9, 12.25][g.index];
+    const pacing = [8.35, 7.44, 10.8, 8.85, 8.9, 12.25][g.index];
     if (o.path) {
         if (serviceVehicle(g, o, dt)) return;
         const [tx, tz] = o.path[o.part];
@@ -706,6 +742,7 @@ export function snapshot(g) {
         rockets: a.rockets,
         scan: a.id === g.player ? a.scan : 0,
         climbing: a.climbing,
+        ladderYaw: a.ladderYaw,
         lean: a.lean,
         usedAt: a.skillAt - 0.85,
         helmet: a.helmet,

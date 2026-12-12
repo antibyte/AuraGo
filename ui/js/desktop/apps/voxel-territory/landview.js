@@ -1,4 +1,6 @@
 import * as T from 'three';
+import { streetscape } from './streetview.js';
+import { aftermath } from './aftermath.js';
 import { Batch } from './scenery.js';
 import { random } from './maps.js';
 import { storey, syncBreaks } from './landscape.js';
@@ -152,13 +154,15 @@ export function highGround(w, scene, mat, light, lamps) {
             B(x, roof + 0.04, z, width, 0.09, depth, coping);
         }
     }
+    for (const obj of w.street) if (['tank', 'lorry', 'car'].includes(obj.model)) streetscape(obj, w.index, land, lit);
     land.finish(scene, mat);
     lit.finish(scene, light, false);
     const barriers = w.fragile.map((a) => {
         const intact = new T.Group(),
             rubble = new T.Group();
         scene.add(intact, rubble);
-        if (a.kind === 'crate') {
+        if (a.kind === 'prop') streetscape(a.decor, w.index, land, lit);
+        else if (a.kind === 'crate') {
             for (const sign of [-1, 1]) {
                 const x = a.x + sign * 0.6;
                 B(x, 0.73, a.z, 1.18, 1.46, 1.5, 0x805136);
@@ -207,18 +211,18 @@ export function highGround(w, scene, mat, light, lamps) {
         land.finish(rubble, mat, false);
         return { intact, rubble, a };
     });
-    const fx = effects(scene);
-    return (s, t, events, menu) => {
+    const fx = effects(scene, w);
+    return (s, t, events, menu, reduced = false) => {
         syncBreaks(w, menu ? [] : s.broken);
         for (const { intact, rubble, a } of barriers) {
             intact.visible = !a.gone;
             rubble.visible = a.gone;
         }
-        fx(s, t, events, menu);
+        fx(s, t, events, menu, reduced);
     };
 }
 
-function effects(scene) {
+function effects(scene, w) {
     const geometry = new T.BoxGeometry();
     function pool(limit, lit = false) {
         const mesh = new T.InstancedMesh(
@@ -249,11 +253,8 @@ function effects(scene) {
         group.setMatrixAt(group.count, dummy.matrix);
         group.setColorAt(group.count++, color.set(c));
     }
-    let flashes = [],
-        last = 0;
-    return (s, t, events, menu) => {
-        if (t < last || menu) flashes = [];
-        last = t;
+    const battle = aftermath(scene, w, pool, voxel, solid, lights);
+    return (s, t, events, menu, reduced = false) => {
         for (const g of groups) g.count = 0;
         if (!menu) {
             for (const m of s.devices) {
@@ -300,38 +301,8 @@ function effects(scene) {
                     );
                 }
             }
-            for (const e of events) if (e.type === 'blast') flashes.push(e);
-            flashes = flashes.filter((e) => t - e.time < 1.17).slice(-12);
-            for (const e of flashes) {
-                const age = Math.max(0, t - e.time);
-                for (let i = 0; i < 55; i++) {
-                    const r = e.radius * (0.19 + (0.65 * (i % 9)) / 9) * Math.sqrt(age);
-                    const x = e.x + r * Math.cos(i * 13.72),
-                        z = e.z + r * Math.sin(i * 13.72);
-                    const y = e.y + (2 + (i % 8)) * age - 8.3 * age ** 2;
-                    if (y < 0) continue;
-                    const size = (0.07 + (i % 6) * 0.035) * (1.2 - age);
-                    voxel(
-                        i % 3 ? solid : lights,
-                        x,
-                        y,
-                        z,
-                        size,
-                        size * 0.8,
-                        size * 0.9,
-                        i % 3 ? 0x654e3b : 0xffab47,
-                        age * i,
-                    );
-                    if (age < 0.39) {
-                        const v = (0.39 - age) * (1 + (i % 4)) * 0.68;
-                        voxel(lights, x, e.y + age * (i % 8), z, v, v, v, i % 3 === 0 ? 0xffdb82 : 0xf48139);
-                    } else if (i < 14) {
-                        const v = (1.17 - age) * 1.32;
-                        voxel(mist, x, e.y + age * (1 + (i % 3)), z, v, v, v, 0x65594b);
-                    }
-                }
-            }
         }
+        battle(s, t, events, menu, reduced);
         for (const g of groups) {
             g.instanceMatrix.needsUpdate = true;
             if (g.instanceColor) g.instanceColor.needsUpdate = true;

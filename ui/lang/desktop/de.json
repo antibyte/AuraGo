@@ -78,7 +78,7 @@
   "voxel_territory.leanLeft": "Nach links lehnen",
   "voxel_territory.leanRight": "Nach rechts lehnen",
   "voxel_territory.optics": "Fernglas",
-  "voxel_territory.mouse": "Linksklick zum Benutzen, Rechtsklick zum Zoomen. 3 zur Hauptausrüstung, 5 und 6 für Klassenwerkzeuge, B fürs Fernglas. Über Pakete laufen, um sie aufzunehmen. Halte an Leitern Interaktion und Vorwärts gedrückt.",
+  "voxel_territory.mouse": "Linksklick zum Benutzen, Rechtsklick zum Zoomen. 3 zur Hauptausrüstung, 5 und 6 für Klassenwerkzeuge, B fürs Fernglas. Über Pakete laufen, um sie aufzunehmen. Geh auf eine Leiter zu, um hochzuklettern. Geh rückwärts, um abzusteigen. Lass die Taste los, um anzuhalten.",
   "voxel_territory.back": "Zurück",
   "voxel_territory.up": "Vorwärts",
   "voxel_territory.down": "Rückwärts",

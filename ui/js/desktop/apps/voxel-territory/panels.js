@@ -644,8 +644,8 @@ export function createHud(root, tr, opts) {
         labels.vitals.style.setProperty('--life', (100 * a.hp) / a.max + '%');
         labels.vitals.style.setProperty('--stamina', 100 * a.energy + '%');
         const medic = a.role === 1;
-        root.classList.toggle('vt-optics', a.hp > 0 && a.slot === 7);
-        root.classList.toggle('vt-scope', a.hp > 0 && a.slot === 3 && a.role === 4 && zoom);
+        root.classList.toggle('vt-optics', a.hp > 0 && !a.climbing && a.slot === 7);
+        root.classList.toggle('vt-scope', a.hp > 0 && !a.climbing && a.slot === 3 && a.role === 4 && zoom);
         const item = gear(a);
         const tool = [2, 3].includes(a.slot)
             ? ''
@@ -790,19 +790,9 @@ export function createHud(root, tr, opts) {
         }
         const w = view.world();
         if (a.hp && (w.access.some((l) => dist(a, l) < 1.9) || w.ladders.some((l) => dist(a, l) < 1.55))) {
-            action =
-                key('use') +
-                ' + ' +
-                key('up') +
-                ' / ' +
-                key('down') +
-                '   ' +
-                tr('climb') +
-                '   ' +
-                Math.round(a.y * 10) / 10 +
-                ' m';
+            action = key('up') + ' / ' + key('down') + '   ' + tr('climb') + '   ' + Math.round(a.y * 10) / 10 + ' m';
         }
-        if (a.hp && a.slot === 7 && a.role === 4) action = tr('spot');
+        if (a.hp && !a.climbing && a.slot === 7 && a.role === 4) action = tr('spot');
         if (a.hp && a.scan) action = tr(a.role === 2 ? 'defuse' : 'spot') + '   ' + Math.round(a.scan * 100) + '%';
         if (
             a.hp &&

@@ -41,23 +41,46 @@ export function blast(g, p) {
         const loss = power * clamp((range - d) / (range - 1), 0, 1);
         suffer(g, b, owner, loss, false, p);
     }
-    if (p.kind === 'mine' || p.kind === 'grenade') return;
+    if (p.kind === 'mine') return;
     const destroyed = [];
     for (const b of w.fragile) {
-        if (b.gone) continue;
+        if (b.gone || (p.kind === 'grenade' && b.kind === 'panel')) continue;
         const x = clamp(p.x, b.x0, b.x1),
             z = clamp(p.z, b.z0, b.z1),
             y = clamp(p.y, b.y, b.y + b.h);
         if (Math.hypot(x - p.x, z - p.z, y - p.y) > range * 0.65 || !endpoint(w, p, x, y, z)) continue;
         destroyed.push(b);
     }
+    breakCover(g, destroyed);
+}
+
+function breakCover(g, destroyed) {
     if (!destroyed.length) return;
+    const w = g.world;
     for (const b of destroyed) {
         b.gone = true;
         w.broken.push(b.id);
     }
     rebuild(w);
     for (const b of g.actors) b.way = null;
+}
+// Only geometry that stopped the shot takes wear. The render event carries a
+// surface normal and an optional cover ID so a later breach can erase its marks.
+export function impactCover(g, hit, contact, dx, dy, dz, power) {
+    const b = hit.box;
+    const wall = b && hit.distance === hit.range;
+    const axis = wall ? hit.axis : 1;
+    const facing = -Math.sign([dx, dy, dz][axis]) || 1;
+    const surface = wall ? b.kind : 'floor';
+    const mark = { surface, axis, facing };
+    if (wall && b.id !== undefined) {
+        mark.cover = b.id;
+        const strength = b.kind === 'panel' ? 530 : b.kind === 'crate' ? 215 : 125;
+        b.wear += power;
+        mark.wear = Math.min(1, b.wear / strength);
+        if (b.wear >= strength) breakCover(g, [b]);
+    }
+    return Object.assign(contact, mark);
 }
 function takedown(g, a) {
     const device = pocket(g, a, 'satchel');

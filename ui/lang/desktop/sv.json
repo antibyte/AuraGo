@@ -78,7 +78,7 @@
   "voxel_territory.leanLeft": "Luta åt vänster",
   "voxel_territory.leanRight": "Luta åt höger",
   "voxel_territory.optics": "Kikare",
-  "voxel_territory.mouse": "Vänsterklicka för att använda, högerklicka för att zooma. 3 huvudutrustning, 5 och 6 klassverktyg, B kikare. Gå över paket för att plocka upp dem. Håll inne interaktion och framåt på stegar.",
+  "voxel_territory.mouse": "Vänsterklicka för att använda, högerklicka för att zooma. 3 huvudutrustning, 5 och 6 klassverktyg, B kikare. Gå över paket för att plocka upp dem. Gå framåt mot stegen för att klättra upp och bakåt för att klättra ner. Släpp för att stanna.",
   "voxel_territory.back": "Tillbaka",
   "voxel_territory.up": "Framåt",
   "voxel_territory.down": "Bakåt",

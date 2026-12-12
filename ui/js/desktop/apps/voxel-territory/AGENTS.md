@@ -11,7 +11,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `game.js` owns the lifecycle from menu to results and cleanup.
 - `maps.js` defines six sites in campaign order. `world.js` owns collision, sight lines,
   floors and shared route costs. `landscape.js` supplies shared structure boxes, slopes and ladders.
-  `landview.js` draws those structures, reversible break states and transient effects.
+  `street.js` places parked vehicles and props with their collision boxes. `streetview.js`
+  builds the static detail. `landview.js` draws structures and reversible break states.
+  `aftermath.js` draws bounded impact marks and translucent blast effects.
   `loadout.js` defines inventory and reload rules. `devices.js` owns the match-local effects,
   team marks and the player-filtered view of equipment. `vantage.js` selects bot observation points.
   `match.js` owns the match clock, formats, objectives and seeded state.
@@ -35,6 +37,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
 - Every map has three ordered tasks, a secondary flag and two raised walkways.
   Keep two open houses with three upper floors each, two towers and three walkable hills
   on every map. Preserve ladder access and window openings in collision and rendering.
+  Forward movement facing a ladder attaches automatically. Use the same rung pitch for
+  figures and first-person hands, driven by height. Stop on release and dismount on
+  solid floor. Track the apex through a drop and reset it on the ladder or at contact.
   Keep transport clearances, flag and objective positions consistent across the simulation,
   tactical map and world. Use `spawns()` for both deployment and map markers.
   Preserve both sides, five classes, campaign and single-map objectives, two-leg
@@ -59,6 +64,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
 - Only scout sightings publish an opposing mine to the team. A level-four battle
   sense outline is private. Exclude private and pending contacts from the map.
   Restore cover, devices and navigation on a new match and between stopwatch legs.
+  Use the nearest visible surface for impact wear. Clear marks on destroyed objects
+  and update routes on a breach. Respect reduced motion for flashes, debris and shake.
+  Keep bot-to-bot revivals off the radio. Share a 35-second cooldown for personal revivals.
 - Fit window frames and lintels below the cornice on every block. Check multiple
   phases of forward, backward and prone falls including ground contact. Reserve
   separate centred playback for local shots and keep the shared volume control.
@@ -72,8 +80,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
 - Run `npm run test:voxel-territory` and `node scripts/test-voxel-territory.mjs 100`.
   The rule checks cover hit zones, shared supplies, revive and wave selection,
   class progression, mobility, vehicle repair and format transitions. Specialist tests
-  cover slots, reloads, team visibility, destruction, climb access and sight lines. Presentation
-  checks cover facade clearance, pose sampling, revival and audio priority.
+  cover slots, reloads, team visibility, progressive destruction, automatic climbing,
+  fall damage, revival radio and sight lines. Presentation checks cover facade clearance,
+  climbing, falling, revival and audio priority.
   At 100+ rounds per map the attack win fraction must be 35–65% on every map.
 - Run `go test ./internal/desktop -run TestBuiltinVoxelTerritoryApp` and
   `AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run TestDesktopVoxelTerritoryBrowser -count=1`.

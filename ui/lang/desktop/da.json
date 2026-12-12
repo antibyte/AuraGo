@@ -78,7 +78,7 @@
   "voxel_territory.leanLeft": "Læn mod venstre",
   "voxel_territory.leanRight": "Læn mod højre",
   "voxel_territory.optics": "Kikkert",
-  "voxel_territory.mouse": "Venstreklik for at bruge, højreklik for at zoome. 3 hovedudstyr, 5 og 6 klasseværktøjer, B kikkert. Gå hen over pakker for at samle dem op. Hold interaktion og frem på stiger.",
+  "voxel_territory.mouse": "Venstreklik for at bruge, højreklik for at zoome. 3 hovedudstyr, 5 og 6 klasseværktøjer, B kikkert. Gå hen over pakker for at samle dem op. Gå frem mod stigen for at klatre op og baglæns for at klatre ned. Slip for at stoppe.",
   "voxel_territory.back": "Tilbage",
   "voxel_territory.up": "Frem",
   "voxel_territory.down": "Baglæns",

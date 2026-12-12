@@ -171,7 +171,13 @@ export function createAudio(asset, options) {
                     true,
                     own,
                 );
-                if (blast) play('foley/stone1', gain * 0.83, pan, false, 0.079, 0.69, true);
+                if (blast) {
+                    play('foley/stone1', gain * 0.83, pan, false, 0.079, 0.69, true);
+                    if (dist < 24) play('foley/shot1', Math.min(0.72, gain * 1.25), pan, false, 0.046, 0.33, true);
+                }
+            } else if (e.type === 'land' && dist < 12) {
+                play('foley/stone2', gain * 0.61, pan, false, 0, 0.68, indoor);
+                if (e.id === s.player) play('foley/hit', 0.49, 0, false, 0.038, 0.74);
             } else if (e.type === 'shot' && dist < 53) {
                 const own = e.id === s.player;
                 const clip = s.actors[e.id].role % 3;

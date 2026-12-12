@@ -78,7 +78,7 @@
   "voxel_territory.leanLeft": "Sporgiti a sinistra",
   "voxel_territory.leanRight": "Sporgiti a destra",
   "voxel_territory.optics": "Binocolo",
-  "voxel_territory.mouse": "Clic sinistro per usare, destro per ingrandire. 3 equipaggiamento principale, 5 e 6 strumenti di classe, B binocolo. Passa sopra i pacchi per raccoglierli. Sulle scale tieni premuti interazione e avanti.",
+  "voxel_territory.mouse": "Clic sinistro per usare, destro per ingrandire. 3 equipaggiamento principale, 5 e 6 strumenti di classe, B binocolo. Passa sopra i pacchi per raccoglierli. Avanza verso la scala per salire e indietreggia per scendere. Rilascia il tasto per fermarti.",
   "voxel_territory.back": "Indietro",
   "voxel_territory.up": "Avanti",
   "voxel_territory.down": "Indietro",

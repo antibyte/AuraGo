@@ -78,7 +78,7 @@
   "voxel_territory.leanLeft": "Wychyl się w lewo",
   "voxel_territory.leanRight": "Wychyl się w prawo",
   "voxel_territory.optics": "Lornetka",
-  "voxel_territory.mouse": "Lewy przycisk pozwala użyć przedmiotu, prawy przybliża. 3 sprzęt główny, 5 i 6 narzędzia klasy, B lornetka. Przejdź po paczce, aby ją podnieść. Na drabinie przytrzymaj interakcję i ruch w przód.",
+  "voxel_territory.mouse": "Lewy przycisk pozwala użyć przedmiotu, prawy przybliża. 3 sprzęt główny, 5 i 6 narzędzia klasy, B lornetka. Przejdź po paczce, aby ją podnieść. Idź w stronę drabiny, aby wejść, lub do tyłu, aby zejść. Puść klawisz, aby się zatrzymać.",
   "voxel_territory.back": "Wróć",
   "voxel_territory.up": "Naprzód",
   "voxel_territory.down": "Do tyłu",

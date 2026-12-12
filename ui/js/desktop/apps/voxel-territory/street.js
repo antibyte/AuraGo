@@ -1,0 +1,126 @@
+// The plans stay outside transport corridors, doors, supply racks and ladder landings.
+// A quarter-turn rotates the visual model and each collision box together.
+const plans = [
+    [
+        [-42, 4, 1],
+        [40, -11, 0],
+        [1, 14, 0],
+        [19, -21, 0],
+        [-20, -24, 0],
+        [-5, -12, 0],
+        [26, 14, 0],
+        [-30, 16, 0],
+        [6, 7, 1],
+        [-22, 2, 0],
+        [28, -2, 0],
+    ],
+    [
+        [-39, 7, 1],
+        [46, -18, 0],
+        [-1, 8, 1],
+        [10, -15, 0],
+        [-21, -20, 1],
+        [-10, -12, 0],
+        [28, 15, 0],
+        [-35, 14, 0],
+        [13, 21, 0],
+        [-23, 3, 0],
+        [18, 9, 0],
+    ],
+    [
+        [-44, 6, 0],
+        [40, -7, 1],
+        [5, 12, 1],
+        [19, -19, 1],
+        [-23, -22, 0],
+        [-4, -13, 0],
+        [35, 12, 0],
+        [-31, 16, 1],
+        [10, 17, 0],
+        [-22, 3, 0],
+        [21, 6, 0],
+    ],
+    [
+        [-42, 6, 0],
+        [37, -19, 0],
+        [-3, 7, 0],
+        [19, -19, 1],
+        [-22, -12, 0],
+        [-5, -17, 0],
+        [32, 12, 0],
+        [-26, 16, 0],
+        [-1, 24, 0],
+        [-17, 0, 0],
+        [22, 4, 0],
+    ],
+    [
+        [-41, 18, 0],
+        [46, -13, 0],
+        [6, 13, 0],
+        [18, -19, 0],
+        [-19, -16, 1],
+        [-5, -9, 0],
+        [31, 13, 0],
+        [-35, 18, 1],
+        [12, 14, 1],
+        [-23, 0, 0],
+        [23, 1, 1],
+    ],
+    [
+        [-41, 7, 0],
+        [41, -7, 1],
+        [5, 3, 1],
+        [19, -19, 1],
+        [-20, -8, 0],
+        [-5, -12, 0],
+        [33, 3, 0],
+        [-30, 19, 0],
+        [9, 13, 0],
+        [-23, 1, 0],
+        [13, 6, 1],
+    ],
+];
+const models = ['lorry', 'tank', 'tank', 'car', 'car', 'drums', 'drums', 'stall', 'stall', 'cart', 'cart'];
+export function streetPlan(index, box) {
+    return plans[index].map(([x, z, turn], i) => {
+        const model = models[i],
+            sign = (i + index) % 2 ? -1 : 1;
+        const body = (u, length, width, h, kind = 'vehicle', y = 0) =>
+            box(
+                x + (turn ? 0 : u * sign),
+                z + (turn ? u * sign : 0),
+                turn ? width : length,
+                turn ? length : width,
+                h,
+                kind,
+                y,
+            );
+        let part;
+        switch (model) {
+            case 'tank':
+                body(0, 5.25, 2.77, 1.48);
+                body(-0.23, 2.52, 2.07, 0.79, 'vehicle', 1.48);
+                break;
+            case 'lorry':
+                body(0, 5.55, 2.32, 1.41);
+                body(-0.55, 4.32, 2.23, 1.2, 'vehicle', 1.41);
+                break;
+            case 'car':
+                body(0, 3.8, 1.91, 1.04);
+                body(-0.37, 2.28, 1.76, 0.69, 'vehicle', 1.04);
+                break;
+            case 'drums':
+                part = body(0, 1.65, 1.44, 1.07, 'prop');
+                break;
+            case 'cart':
+                part = body(0, 2.12, 1.44, 1.12, 'prop');
+                break;
+            case 'stall':
+                part = body(0, 2.95, 1.77, 1.07, 'prop');
+                break;
+        }
+        const obj = { model, turn, x, z, sign, i };
+        if (part) part.decor = obj;
+        return obj;
+    });
+}

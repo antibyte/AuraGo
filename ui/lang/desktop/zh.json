@@ -78,7 +78,7 @@
   "voxel_territory.leanLeft": "向左倾身",
   "voxel_territory.leanRight": "向右倾身",
   "voxel_territory.optics": "望远镜",
-  "voxel_territory.mouse": "左键使用，右键缩放。3 切换主装备，5 和 6 选择职业工具，B 使用望远镜。走过补给包即可拾取。爬梯时按住交互键和前进键。",
+  "voxel_territory.mouse": "左键使用，右键缩放。3 切换主装备，5 和 6 选择职业工具，B 使用望远镜。走过补给包即可拾取。向梯子前进即可攀爬，后退可下梯，松开按键即停。",
   "voxel_territory.back": "返回",
   "voxel_territory.up": "前进",
   "voxel_territory.down": "后退",

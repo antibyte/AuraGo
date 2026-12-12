@@ -1,5 +1,6 @@
 import { sites, clamp } from './maps.js';
 
+import { streetPlan } from './street.js';
 import { landscape, terrainFor, terrace } from './landscape.js';
 // One collision description drives movement, line tests, route planning and the scene.
 export const WIDTH = 121,
@@ -39,20 +40,23 @@ export function makeWorld(index) {
     for (const [x, z, length] of site.decks) {
         const start = x - length / 2;
         decks.push({ x, z, length, start });
-        ladders.push({ x: start + length + 0.45, z });
+        ladders.push({ x: start + length + 0.45, z, deck: true, levels: [ceiling] });
         for (const s of [-1, 1]) box(start + length - 1, z + s * 1.1, 0.35, 0.35, ceiling, 'support');
         box(start + 3, z, 6, 2.8, ceiling, 'stairs');
     }
     const [gx, gz] = site.gate;
     box(gx, gz, 2, 9, 3.8, 'gate');
     const terrain = landscape(index, site, box);
-    const fragile = walls.filter((a) => a.kind === 'panel' || a.kind === 'crate');
+    const street = streetPlan(index, box);
+    const fragile = walls.filter((a) => ['panel', 'crate', 'prop'].includes(a.kind));
     fragile.forEach((b, id) => {
         b.id = id;
         b.gone = false;
+        b.wear = 0;
     });
     const world = {
         ...terrain,
+        street,
         fragile,
         broken: [],
         smoke: [],
@@ -109,7 +113,7 @@ export function sweep(w, p, dx, dz) {
     }
 }
 // Ray in world units. Returns distance to masonry or cover, bounded by limit.
-export function trace(w, x, y, z, dx, dy, dz, limit) {
+export function trace(w, x, y, z, dx, dy, dz, limit, impact = null) {
     let reach = limit;
     const ax = 1 / (dx || 1e-10),
         az = 1 / (dz || 1e-10),
@@ -127,7 +131,14 @@ export function trace(w, x, y, z, dx, dy, dz, limit) {
             f = (a.y + a.h - y) * ay;
         lo = Math.max(lo, Math.min(e, f));
         hi = Math.min(hi, Math.max(e, f));
-        if (lo <= hi) reach = lo;
+        if (lo <= hi) {
+            reach = lo;
+            if (impact) {
+                impact.box = a;
+                impact.distance = lo;
+                impact.axis = lo === Math.min(e, f) ? 1 : lo === Math.min(l, r) ? 0 : 2;
+            }
+        }
     };
     // Empty space is common. Test each candidate once using a per-trace stamp.
     const stamp = (w.stamp = (w.stamp || 0) + 1);

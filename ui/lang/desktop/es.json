@@ -78,7 +78,7 @@
   "voxel_territory.leanLeft": "Inclinarse a la izquierda",
   "voxel_territory.leanRight": "Inclinarse a la derecha",
   "voxel_territory.optics": "Prismáticos",
-  "voxel_territory.mouse": "Clic izquierdo para usar, derecho para acercar. 3 equipo principal, 5 y 6 herramientas de clase, B prismáticos. Pasa sobre los paquetes para recogerlos. En escaleras mantén interacción y avance.",
+  "voxel_territory.mouse": "Clic izquierdo para usar, derecho para acercar. 3 equipo principal, 5 y 6 herramientas de clase, B prismáticos. Pasa sobre los paquetes para recogerlos. Avanza hacia la escalera para subir y retrocede para bajar. Suelta la tecla para parar.",
   "voxel_territory.back": "Volver",
   "voxel_territory.up": "Avanzar",
   "voxel_territory.down": "Retroceder",

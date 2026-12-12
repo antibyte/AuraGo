@@ -78,7 +78,7 @@
   "voxel_territory.leanLeft": "Vyklonit vlevo",
   "voxel_territory.leanRight": "Vyklonit vpravo",
   "voxel_territory.optics": "Dalekohled",
-  "voxel_territory.mouse": "Levým tlačítkem použít, pravým přiblížit. 3 hlavní výbava, 5 a 6 nástroje třídy, B dalekohled. Balíčky seber přechodem přes ně. Na žebříku drž interakci a pohyb vpřed.",
+  "voxel_territory.mouse": "Levým tlačítkem použít, pravým přiblížit. 3 hlavní výbava, 5 a 6 nástroje třídy, B dalekohled. Balíčky seber přechodem přes ně. U žebříku drž pohyb vpřed pro výstup a vzad pro sestup. Puštěním se zastavíš.",
   "voxel_territory.back": "Zpět",
   "voxel_territory.up": "Vpřed",
   "voxel_territory.down": "Vzad",

@@ -78,7 +78,7 @@
   "voxel_territory.leanLeft": "左に傾く",
   "voxel_territory.leanRight": "右に傾く",
   "voxel_territory.optics": "双眼鏡",
-  "voxel_territory.mouse": "左クリックで使用、右クリックでズーム。3 は主装備、5 と 6 は兵科装備、B は双眼鏡です。パックは上を歩くと拾えます。はしごでは操作と前進を長押しします。",
+  "voxel_territory.mouse": "左クリックで使用、右クリックでズーム。3 は主装備、5 と 6 は兵科装備、B は双眼鏡です。パックは上を歩くと拾えます。はしごに向かって前進すると上り、後退すると下ります。キーを離すと止まります。",
   "voxel_territory.back": "戻る",
   "voxel_territory.up": "前進",
   "voxel_territory.down": "後退",

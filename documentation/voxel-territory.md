@@ -37,7 +37,7 @@ Attackers must complete all three objectives before time expires. Defenders win 
 | B | Binoculars for scouts, field support and anyone with the first battle sense upgrade |
 | Q, E | Lean left or right. Release before firing. |
 | Shift, Space, Ctrl, Z | Sprint, jump, crouch, toggle prone |
-| F or Enter | Interact. Hold with W to climb a ladder or S to descend. |
+| F or Enter | Interact with a mission object or teammate. |
 | R, X | Reload, class shortcut |
 | G or M | Open the tactical map. Click a base symbol to choose deployment, or another location to send two teammates. |
 | V | Ask for a medic, supplies, a regroup or help at the objective |
@@ -63,11 +63,13 @@ Each team can have ten active mines. Allied mines appear on the map. A scout hol
 
 ### Heights and cover
 
-Gold ladder symbols on **G** lead to two lookout towers and two houses per map. Each house has three upper floors, accessible from a ladder in the corner. Keep holding to continue at the next landing, or release to step off. The steps in the landscape are walkable. Contour squares identify three hills per mission.
+Gold ladder symbols on **G** lead to two lookout towers and two houses per map. Each house has three upper floors, accessible from a ladder in the corner. Face a ladder and walk forward (**W**) to climb automatically. Hold **S** to descend. Releasing both keys pauses on the rungs. Each landing gives you a moment to step off before you climb further. Strafe or jump to let go mid-climb. The steps in the landscape are walkable. Contour squares identify three hills per mission.
 
-Crates and the brick sections with pale stripes beside some archways break under heavy effects from launchers, timed and remote charges or air support. A breach clears the collision geometry, sight lines and navigation together. Other building walls, structural supports, mission gates and terrain remain intact. Air support requires open sky. Smoke briefly obscures vision. Scouts can use right-click zoom for a magnified view from upper floors.
+Parked vehicles are fixed cover. Repeated hits leave marks and can break crates, carts, stalls, drums and the striped brick panels beside archways. Blasts can clear several obstacles at once. A breach updates collision geometry, sight lines and bot routes together. Other walls, structural supports, mission gates and terrain remain intact. Air support requires open sky. Smoke briefly obscures vision. Scouts can use right-click zoom for a magnified view from upper floors.
 
 ### Damage and reinforcement
+
+Drops of up to 1.65 metres are safe. Longer drops cost health according to the distance from the highest point to the landing. A fall of 7.6 metres or more always leaves you down. From 9.4 metres the fall is fatal and you join the next reinforcement wave or leave the round in single-life mode.
 
 The health and stamina bars are separate. Sprinting and jumping spend stamina. Crouch or lie still while prone to improve accuracy. Double-tap forward while crouching to lie down. Crawling prevents shooting, equipment changes and reloading.
 
@@ -79,7 +81,7 @@ At zero health, wait for a medic or use **V** to call for one. The red cross mar
 
 Each site has five supply racks and two additional first-aid bags. Follow the green crosses and amber bars on the map. Walk over a pack to use it. It stays there if the relevant supplies are already full. Rack slots replenish independently after eight seconds, loose bags after eighteen. A dropped bag remains for thirty seconds. Both teams and the carrier may collect it. Walls and floors block collection.
 
-- Medics select **6** and click to drop a pack worth 20 health points. Select **5** and click near a fallen teammate to spend a syringe. A regular revive restores half the player's ordinary health. Medics start with ten syringes.
+- Medics select **6** and click to drop a pack worth 20 health points. Select **5** and click near a fallen teammate to spend a syringe. A regular revive restores half the player's ordinary health. Medics start with ten syringes. The revival radio line plays only when you revive someone or receive a revive, at most once every 35 seconds.
 - Support selects **6** and clicks to drop ammunition. A pack adds one primary magazine, sidearm ammunition and one grenade up to each limit. It replenishes a medic's syringe stock by one and the soldier's launcher reserve by one. Both types of bag need half a power bar to deploy. Each spends 25% of a full bar before upgrades.
 - Engineers select **5** and hold the left button to build a command post or repair a stopped transport. A working post speeds up class recharge for its team. Enemy engineers and scouts can disable it. Defenders can interrupt an escort. Repairs resume the existing route.
 - Scouts can mark visible opponents and hold interact over a fallen enemy to take a disguise. Firing or being marked cancels it. Soldiers can brace for five seconds.

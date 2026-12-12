@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { Box3, Vector3 } from 'three';
+import { Box3, Vector3, Scene, MeshBasicMaterial } from 'three';
+import { highGround } from '../ui/js/desktop/apps/voxel-territory/landview.js';
 import { sites } from '../ui/js/desktop/apps/voxel-territory/maps.js';
 import { windowRows } from '../ui/js/desktop/apps/voxel-territory/scenery.js';
 import { armory } from '../ui/js/desktop/apps/voxel-territory/units.js';
@@ -70,6 +71,75 @@ function falls() {
     rig.dispose();
 }
 
+function effects() {
+    // Exercise the real world batches and instance pools without a WebGL context.
+    const g = createMatch({ index: 1 }),
+        scene = new Scene(),
+        material = new MeshBasicMaterial();
+    const render = highGround(g.world, scene, material, material, []);
+    const pools = scene.children.filter((m) => m.isInstancedMesh);
+    const count = () => pools.reduce((n, m) => n + m.count, 0);
+    const s = snapshot(g);
+    const b = g.world.fragile[0];
+    const hit = { type: 'shot', surface: b.kind, axis: 0, facing: -1, tx: b.x0, ty: 1, tz: b.z, cover: b.id };
+    render(s, 1, [], false);
+    const baseline = count();
+    render(s, 2, [hit], false);
+    assert.ok(count() > baseline, 'missing mark');
+    render(s, 3, Array(610).fill(hit), false);
+    const capped = count();
+    render(s, 4, [hit], false);
+    assert.equal(count(), capped, 'unbounded impact instances');
+    render({ ...s, broken: [b.id] }, 5, [], false);
+    assert.equal(count(), baseline, 'floating marks after breach');
+    const blast = { type: 'blast', time: 6, x: b.x, y: 0, z: b.z, radius: 5.6 };
+    render(s, 6.21, [blast], false);
+    assert.ok(pools.filter((m) => m.count && m.material.transparent && !m.material.depthWrite).length >= 3);
+    const glow = scene.children.find((m) => m.isPointLight && m.intensity > 0);
+    assert.ok(glow);
+    const peak = glow.intensity;
+    render(s, 6.21, [], false, true);
+    assert.ok(glow.intensity < peak, 'reduced effects still at full intensity');
+    render(s, 7.6, [], false);
+    assert.ok(count() > baseline, 'missing smoke');
+    render(s, 10, [], false);
+    assert.equal(count(), baseline);
+    assert.equal(glow.intensity, 0);
+    scene.traverse((m) => m.geometry?.dispose());
+    material.dispose();
+    for (const pool of pools) {
+        pool.dispose();
+        pool.material.dispose();
+    }
+}
+
+function climbing() {
+    const game = createMatch({ index: 1, role: 2 });
+    const p = snapshot(game).actors[0];
+    const kit = armory(JSON.parse(readFileSync('ui/3d/voxel-territory/kit.json')));
+    for (const first of [false, true]) {
+        const { root, update } = kit.soldier(0, p.role, 0, first);
+        const body = root.children[0];
+        const prop = first ? body.children[0] : body.children.at(-1);
+        const hand = first ? body.children[2] : body.children[3].children[0].children[0];
+        const leg = first ? null : root.children[1].children[0];
+        const sample = (y, time) => {
+            update({ ...p, y, climbing: true, ladderYaw: 0 }, time, false);
+            root.updateMatrixWorld(true);
+            assert.ok(!prop.visible);
+            return { hand: hand.getWorldPosition(new Vector3()).sub(root.position), knee: leg?.rotation.x };
+        };
+        const before = sample(1.04, 3),
+            after = sample(1.32, 3.2);
+        assert.ok(before.hand.distanceTo(after.hand) > 0.08, 'hands did not change rungs');
+        if (!first) assert.ok(Math.abs(before.knee - after.knee) > 0.2, 'knee did not flex on the next rung');
+        assert.ok(before.hand.distanceTo(sample(1.04, 8).hand) < 1e-6, 'idle climb or reverse changed pose');
+        update(p, 9, false);
+        assert.ok(prop.visible, 'item missing after dismount');
+    }
+    kit.dispose();
+}
+
 // Exercise the real async buffer queue with silent nodes. The game must retain
 // personal playback slots even if bot events arrive first in a worker snapshot.
 async function sound() {
@@ -121,5 +191,7 @@ async function sound() {
 export async function checkPresentation() {
     facades();
     falls();
+    climbing();
+    effects();
     await sound();
 }

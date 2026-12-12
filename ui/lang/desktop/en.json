@@ -78,7 +78,7 @@
   "voxel_territory.leanLeft": "Lean left",
   "voxel_territory.leanRight": "Lean right",
   "voxel_territory.optics": "Binoculars",
-  "voxel_territory.mouse": "Left click to use, right click to zoom. 3 for primary equipment, 5 and 6 for class tools, B for binoculars. Walk over packs to collect them. Hold interact and forward on ladders.",
+  "voxel_territory.mouse": "Left click to use, right click to zoom. 3 for primary equipment, 5 and 6 for class tools, B for binoculars. Walk over packs to collect them. Walk into a ladder to climb. Move backward to descend. Release to stop.",
   "voxel_territory.back": "Back",
   "voxel_territory.up": "Forward",
   "voxel_territory.down": "Backward",
