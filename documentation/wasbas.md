@@ -1,6 +1,14 @@
 # WasBas
 
-WasBas compiles a BASIC dialect to WebAssembly with garbage-collected types (WasmGC) inside AuraGo. This page is the technical reference. P1 provides only this § Internals; the user guide follows with the IDE.
+WasBas compiles a BASIC dialect to WebAssembly with garbage-collected types (WasmGC) inside AuraGo. This page is the technical reference. The [IDE chapter](wasbas-manual/en/02-ide.md) describes the editor and HTML export.
+
+## Standalone browser applications
+
+**Export** compiles the current in-memory project with the Release profile and downloads one offline HTML file. The editor uses the existing build and project asset endpoints. It requests a portable scalar build and, after a successful SIMD128 probe, a SIMD build. Only distinct modules are kept. The standalone player probes again when choosing a module. A browser with WasmGC is required.
+
+The export includes the sandboxed runtime and selected visible files from the project's `assets/` directory, up to 16 MiB per file and 64 MiB total. Gallery previews supply their bundled assets. Three.js and Rapier and their notices are included according to module imports. Source buffers, debug maps, desktop settings and previous program saves are excluded. Anyone who receives the HTML file can extract its bytecode, constants and assets.
+
+The parent creates an opaque sandbox with a local runner document. It handles restart, stop, full screen and opt-in microphone levels. The application stores new saves in browser storage under a random key per export. Local-file storage, microphone access and audio activation depend on browser settings. No AuraGo service is needed to play a downloaded program.
 
 ## Internals
 
@@ -408,7 +416,7 @@ P6 adds a 3D world, rigid-body physics and sounds that come from a place in that
   - `three-core.iife.js` (global `WasBasThree`): three plus `Sky`, `OutputShader`, `UnrealBloomPass` and `FullScreenQuad`.
   - `three-loaders.iife.js` (global `WasBasThreeLoaders`): `GLTFLoader`, `MeshoptDecoder`, `OBJLoader`, `MTLLoader` and `STLLoader`. They are built against the global three, so a page holds one copy of three. P6 reads no MTL file yet.
   - `rapier.iife.js` (global `WasBasRapier`): Rapier with its wasm embedded as base64, so it needs no fetch.
-  - `manifest.json` records the pins and the bytes and SHA-256 of each file. `LICENSES.md` holds the licenses: three MIT, Rapier Apache-2.0 and meshoptimizer MIT.
+  - `manifest.json` records the pins and the bytes and SHA-256 of each file. `LICENSES.txt` supplies the Three.js and meshoptimizer MIT notices and the Rapier Apache-2.0 license to the packaged UI and 3D exports.
   - Size caps catch an unexpected dependency: 1.25 MiB for the core, 512 KiB for the loaders and 6 MiB for Rapier.
   - `npm run build:wasbas-vendor` writes the five files. `npm run check:wasbas-vendor` (`--check`) rebuilds them in memory and fails if any byte differs. `npm run test:wasbas` runs the check first. The vendor files are outside the JS line budget.
 - **Rendering** (`gfx3d-render.js`).

@@ -2,6 +2,8 @@
 
 ## WasBas
 
+- `wasbas/wasbas-layout.js` owns the searchable library, responsive view switching and resizable panes. Keep the editor and runner mounted through view changes. The welcome image `/img/wasbas-pulse.jpg` is a capture of the bundled PULSE 128 demo with its instruments hidden. The image launches Release, while ordinary gallery entries open for editing.
+- `wasbas/wasbas-export.js` builds Release from the current buffers without saving. Retain the scalar fallback, negotiate SIMD, include only selected visible assets (16 MiB each, 64 MiB total) and omit saved state, source files and debug maps. Keep the fixed script list aligned with `runtime/core.js` and the runner page. Exported programs use the same opaque sandbox and local-only player in `/js/wasbas/standalone.js`. Verify `TestWasBasExportBrowser`, a downloaded HTML file offline, and both compact and wide layouts.
 - `wasbas/wasbas.js` supplies the microphone button. `wasbas/wasbas-run.js` shows it only for a running build importing `wb_snd.mic_level`. Require a trusted click per run and keep the pending, active and denied states localized in `ui/lang/wasbas/`.
 - Send four quantized level readings at most every 40 ms. Keep tracks and raw samples in the desktop. Stop on toggle, hidden document, page exit, track end, run stop, replacement or disposal. Stop late grants immediately. Verify with `node scripts/wasbas/test-runner-unit.mjs` and the WasBas browser tests.
 

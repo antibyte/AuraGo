@@ -38,6 +38,7 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
 
 - `npm run test:wasbas` compares Release, scalar and disabled optimizations against the L0 interpreter in addition to the conformance and gallery runs. Keep the runner capability tests in `wasbas/test-runner-unit.mjs`. Compiler contracts and benchmark commands live in `../internal/wasbas/AGENTS.md`.
 - `wasbas/test-live-audio.mjs` uses simulated media devices from the runner unit suite. Keep microphone tests independent of hardware and permissions. `node scripts/wasbas/bench-pulse.mjs` compiles the gallery's own engine twice and validates every measurement against the JavaScript checksum.
+- `build-wasbas-vendor.mjs` emits `LICENSES.txt` for the packaged UI and standalone 3D exports. Keep the text extension in the versioned manifest and verify the output with `npm run check:wasbas-vendor`.
 
 - `test-kicad-export.py` checks fixed CLI arguments, missing/escaping libraries and
   result manifests offline; `--image` runs both real exports plus the read-only

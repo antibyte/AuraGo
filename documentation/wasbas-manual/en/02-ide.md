@@ -1,7 +1,7 @@
 ---
 id: ide
 title: The WasBas IDE
-summary: A tour of the WasBas window, with its projects, editor, runner, console, problems list, examples and handbook buttons.
+summary: Create and run a project, arrange the editor and preview, investigate problems and export an offline browser app.
 ---
 
 The *IDE* is the window in which you write, check, run and save WasBas programs. IDE stands for integrated
@@ -14,10 +14,12 @@ writes your first program.
 
 ## The window at a glance
 
-The WasBas window is split into several areas. Each area has one job:
+When no project is open, choose **New project** or search the sidebar for a project or example.
+The **PULSE 128** picture opens the example and starts it in Release mode. The ordinary example list lets you
+read its code before running it. Use the sidebar button at the top left to hide or reopen the lists.
 
 - **The toolbar** runs across the top of the window. It holds the buttons that run, stop and restart a program, the
-  build profile, and the buttons for formatting, saving, full screen and the handbook.
+  build profile, the view controls and the buttons for saving, formatting, exporting and opening the handbook.
 - **The left column** holds two lists. The upper list, *Projects*, shows your projects. The lower list, *Examples*,
   shows the example programs that come with WasBas.
 - **The center** holds the editor. Above the editor is a row of tabs, one tab for each file of the project that you
@@ -28,11 +30,11 @@ The WasBas window is split into several areas. Each area has one job:
   the problems list shows the errors and warnings that the checker found, and the output tab shows the result of the
   last build.
 
-The window looks like this. The sketch is a map of the areas, not a picture of the screen:
+In **Split** view the window has this layout.
 
 ```text
 +-----------------------------------------------------------------------+
-| Run  Stop  Restart  [profile]  Format  Save  Full screen  Handbook    |
+| Run  Stop  Restart  [profile]  Save  Format  Views  Export  Handbook  |
 +------------------+------------------------------+---------------------+
 | Projects         | main.bas  util.bas           |                     |
 |                  |                              |  runner             |
@@ -43,7 +45,10 @@ The window looks like this. The sketch is a map of the areas, not a picture of t
 +-----------------------------------------------------------------------+
 ```
 
-When the window is narrow, the runner moves below the editor, so that the editor keeps its width.
+Choose **Code** or **Preview** to give one pane the whole width. In a narrow window Run switches to Preview.
+Choose Code to return to the editor. Drag a divider to give a pane more room, or focus it with Tab and use the
+arrow keys. Double-click a divider to reset it. The browser remembers your sizes. The arrow at the right of
+the console bar folds or expands the bottom panel. Clicking a tab also expands it.
 
 ## The toolbar
 
@@ -65,11 +70,10 @@ point at the button.
   when formatting works.
 - **Save** writes every changed file of the project. Its shortcut is Ctrl+S. Section "Projects and files" explains
   what happens when a file changed somewhere else.
-- **Full screen** shows the runner over the whole screen. Press Escape to leave full screen.
+- **Export** downloads a browser application. You can try it without saving your latest edits first.
 - **Handbook** opens this handbook. Section "The handbook and F1" below describes the handbook buttons.
 
-Beside the buttons, the toolbar shows the name of the open project and a short status. The status tells you what the
-runner is doing. It shows one of these words:
+The preview header shows the run status.
 
 - **Ready** when no program is running.
 - **Building** while the compiler works on the project.
@@ -136,7 +140,7 @@ save it like any other file.
 ### Saving
 
 Click Save, or press Ctrl+S. The IDE writes every changed file of the project. When the save succeeds, a short
-message appears in the toolbar. When a file has changed in another place since you opened it, the IDE does not
+message appears in the console bar. When a file has changed in another place since you opened it, the IDE does not
 overwrite that change. It asks you what to do. You can replace the file,
 or keep both versions. When you keep both, your text goes to a new file, and the message names that file.
 
@@ -150,11 +154,32 @@ Some AuraGo workspaces are read-only. The IDE then shows the note "The workspace
 changes cannot be saved." In a read-only workspace an example opens as a *preview*. A preview runs, and you can
 change its text, but the Save button stays off. The label of a preview ends in "(preview, read-only)".
 
+## Exporting a browser app
+
+1. Open a project, then click **Export**. WasBas takes a copy of the current text of all open project files,
+   including unsaved edits. Your project stays as it was.
+2. Enter a file name. Review the files listed under **Files to include**. Leave sounds, models and other files
+   that the program loads selected. Clear the checkboxes for private or unused files. A file can be up to
+   16 MiB and the selection can total up to 64 MiB.
+3. Click **Download HTML**. The compiler builds a Release version, even if you are testing in another profile.
+   If a build fails, check **Problems**, correct the code and try again.
+4. Open the downloaded HTML file in a browser with WebAssembly garbage collection (WasmGC).
+   It starts on its own. If you see a sound hint, click inside the program. Use Restart, Stop or Full screen
+   in the top bar. The microphone button appears only for programs that read microphone levels.
+
+The one HTML file includes the program, its runtime and the selected files. You can use it offline or share it
+without installing AuraGo. A compatible export can choose SIMD automatically when the receiving browser supports it.
+The file contains compiled code. Keep the BASIC project for future edits. Anyone with the export can read its
+embedded files and program constants.
+
+Existing saved games stay in AuraGo. Each export starts with its own empty store in the browser.
+Browser settings may limit local storage or microphone access for a file opened from disk.
+
 ## Running a program
 
 Press F5 or click Run. The IDE does three things in order. First it builds the project, which means it compiles every
 `.bas` file into a program. Then it starts the program in the runner. Then the runner shows the program's screen.
-The status in the toolbar changes from Building to Running while these steps happen.
+The status in the preview header changes from Building to Running while these steps happen.
 
 The runner shows the *text screen*. The text screen has 25 rows and 80 columns. Text that the program prints appears
 there, and the runner also shows the input line that the program waits for. When the program draws, the runner also
@@ -177,7 +202,7 @@ the new result, or after a program has stopped in a state you do not want.
 
 ### Full screen
 
-Click Full screen to show the runner over the whole screen. Full screen is the best view for a game or a picture.
+Click Full screen in the preview header to fill the screen with the runner. Full screen is the best view for a game or a picture.
 Press Escape to return to the normal window.
 
 ### Build errors and runtime errors
@@ -286,12 +311,12 @@ The editor is the area in which you type programs. It has the features that you 
   F1" describes this in detail.
 
 A small status pill in a corner of the editor shows the word "Checking" while the checker works, the number of
-problems, and short notices such as "Formatted". The toolbar shows the line and the column of the cursor.
+problems, and short notices such as "Formatted". The console bar shows the line and column of the cursor when space permits.
 
 ## The examples gallery
 
-The left column lists the examples under *Examples*. Each example has a title and a short description. Click one to
-open it:
+The left column lists the examples under *Examples*. Search by title or description, or point at a title to read
+the description. Click an example to open it.
 
 - In a writable workspace, the example is copied into a new project of its own, and the copy opens in the editor.
   The copy is an ordinary project. You can change it and save it, and the original example stays unchanged.
@@ -373,7 +398,7 @@ Four mistakes come up again and again when readers start with the IDE:
 1. The IDE opens `src/main.bas`, and the project holds the file `wasbas.json`, which names `src/main.bas` as its
    entry file. The folder is `WasBas/Practice`.
 2. The first line is `' helpers.bas`. It is a comment that holds the file name.
-3. The message "Saved" appears in the toolbar for a few seconds. The tab of the file no longer says "(unsaved)" in its
+3. The message "Saved" appears in the console bar for a few seconds. The tab of the file no longer says "(unsaved)" in its
    tooltip.
 4. In a writable workspace the example is a new project of your own, and you can save it. In a read-only workspace it
    is a preview, and Save stays off.

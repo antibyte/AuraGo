@@ -97,6 +97,10 @@
       "chapter": "ide",
       "title": "Examples and read-only workspaces"
     },
+    "ide--exporting-a-browser-app": {
+      "chapter": "ide",
+      "title": "Exporting a browser app"
+    },
     "ide--running-a-program": {
       "chapter": "ide",
       "title": "Running a program"

@@ -6,7 +6,7 @@
 // - rapier.iife.js (global WasBasRapier): @dimforge/rapier3d-compat. Its init() decodes the wasm the package embeds
 //   as base64 and instantiates it from those bytes. The fetch and new URL fallbacks of the wasm-bindgen glue run only
 //   when init gets no bytes, which never happens, so esbuild needs no define and the runner CSP nothing new;
-// plus manifest.json (pins; bytes and SHA-256 per file) and LICENSES.md. No bundle reads document.currentScript, so
+// plus manifest.json (pins; bytes and SHA-256 per file) and LICENSES.txt. No bundle reads document.currentScript, so
 // scripts/wasbas/node-host.mjs loads them with vm. Any installed version other than the pins is refused.
 // Run: npm run build:wasbas-vendor (writes), npm run check:wasbas-vendor (--check: rebuilds in memory and compares
 // all five files byte for byte; exit 1 on any difference). Both print one line.
@@ -167,7 +167,7 @@ const outputs = new Map([
   ['three-core.iife.js', core.data],
   ['three-loaders.iife.js', loaders.data],
   ['rapier.iife.js', rapier.data],
-  ['LICENSES.md', Buffer.from(licenses)],
+  ['LICENSES.txt', Buffer.from(licenses)],
 ]);
 const files = {};
 for (const name of [...outputs.keys()].sort()) {

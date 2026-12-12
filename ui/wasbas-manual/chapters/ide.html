@@ -1,5 +1,5 @@
 <article class="wbm-chapter" data-chapter="ide" data-part="start">
-<header class="wbm-chapter-head"><p class="wbm-chapter-label">Chapter 2</p><h1 id="ide">The WasBas IDE</h1><p class="wbm-chapter-summary">A tour of the WasBas window, with its projects, editor, runner, console, problems list, examples and handbook buttons.</p></header>
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Chapter 2</p><h1 id="ide">The WasBas IDE</h1><p class="wbm-chapter-summary">Create and run a project, arrange the editor and preview, investigate problems and export an offline browser app.</p></header>
 <p>The <em>IDE</em> is the window in which you write, check, run and save WasBas programs. IDE stands for integrated
 development environment, which means that the editor, the checker, the compiler and the runner all live in one
 window. You do not need a separate tool for any step. This chapter shows you every part of the window and explains
@@ -7,10 +7,12 @@ how to read what it tells you. It also shows how your files are stored, so that 
 <p>No WasBas program is needed to read this chapter. The examples in this chapter are about the IDE itself. Chapter 3
 writes your first program.</p>
 <h2 id="ide--the-window-at-a-glance">The window at a glance</h2>
-<p>The WasBas window is split into several areas. Each area has one job:</p>
+<p>When no project is open, choose <strong>New project</strong> or search the sidebar for a project or example.
+The <strong>PULSE 128</strong> picture opens the example and starts it in Release mode. The ordinary example list lets you
+read its code before running it. Use the sidebar button at the top left to hide or reopen the lists.</p>
 <ul>
 <li><strong>The toolbar</strong> runs across the top of the window. It holds the buttons that run, stop and restart a program, the
-build profile, and the buttons for formatting, saving, full screen and the handbook.</li>
+build profile, the view controls and the buttons for saving, formatting, exporting and opening the handbook.</li>
 <li><strong>The left column</strong> holds two lists. The upper list, <em>Projects</em>, shows your projects. The lower list, <em>Examples</em>,
 shows the example programs that come with WasBas.</li>
 <li><strong>The center</strong> holds the editor. Above the editor is a row of tabs, one tab for each file of the project that you
@@ -21,9 +23,9 @@ program draws a picture. It also takes your keyboard input while the program is 
 the problems list shows the errors and warnings that the checker found, and the output tab shows the result of the
 last build.</li>
 </ul>
-<p>The window looks like this. The sketch is a map of the areas, not a picture of the screen:</p>
+<p>In <strong>Split</strong> view the window has this layout.</p>
 <pre class="wbm-text">+-----------------------------------------------------------------------+
-| Run  Stop  Restart  [profile]  Format  Save  Full screen  Handbook    |
+| Run  Stop  Restart  [profile]  Save  Format  Views  Export  Handbook  |
 +------------------+------------------------------+---------------------+
 | Projects         | main.bas  util.bas           |                     |
 |                  |                              |  runner             |
@@ -32,7 +34,10 @@ last build.</li>
 +------------------+------------------------------+---------------------+
 | Console   Problems   Output                                           |
 +-----------------------------------------------------------------------+</pre>
-<p>When the window is narrow, the runner moves below the editor, so that the editor keeps its width.</p>
+<p>Choose <strong>Code</strong> or <strong>Preview</strong> to give one pane the whole width. In a narrow window Run switches to Preview.
+Choose Code to return to the editor. Drag a divider to give a pane more room, or focus it with Tab and use the
+arrow keys. Double-click a divider to reset it. The browser remembers your sizes. The arrow at the right of
+the console bar folds or expands the bottom panel. Clicking a tab also expands it.</p>
 <h2 id="ide--the-toolbar">The toolbar</h2>
 <p>Each button of the toolbar does one thing. Some buttons have a shortcut key, which is shown in the tooltip when you
 point at the button.</p>
@@ -52,11 +57,10 @@ differences between the profiles.</li>
 when formatting works.</li>
 <li><strong>Save</strong> writes every changed file of the project. Its shortcut is Ctrl+S. Section &quot;Projects and files&quot; explains
 what happens when a file changed somewhere else.</li>
-<li><strong>Full screen</strong> shows the runner over the whole screen. Press Escape to leave full screen.</li>
+<li><strong>Export</strong> downloads a browser application. You can try it without saving your latest edits first.</li>
 <li><strong>Handbook</strong> opens this handbook. Section &quot;The handbook and F1&quot; below describes the handbook buttons.</li>
 </ul>
-<p>Beside the buttons, the toolbar shows the name of the open project and a short status. The status tells you what the
-runner is doing. It shows one of these words:</p>
+<p>The preview header shows the run status.</p>
 <ul>
 <li><strong>Ready</strong> when no program is running.</li>
 <li><strong>Building</strong> while the compiler works on the project.</li>
@@ -103,7 +107,7 @@ been saved says so in its tooltip, with the words &quot;(unsaved)&quot;.</p>
 save it like any other file.</p>
 <h3 id="ide--saving">Saving</h3>
 <p>Click Save, or press Ctrl+S. The IDE writes every changed file of the project. When the save succeeds, a short
-message appears in the toolbar. When a file has changed in another place since you opened it, the IDE does not
+message appears in the console bar. When a file has changed in another place since you opened it, the IDE does not
 overwrite that change. It asks you what to do. You can replace the file,
 or keep both versions. When you keep both, your text goes to a new file, and the message names that file.</p>
 <h3 id="ide--examples-and-read-only-workspaces">Examples and read-only workspaces</h3>
@@ -113,10 +117,29 @@ explains the gallery in detail.</p>
 <p>Some AuraGo workspaces are read-only. The IDE then shows the note &quot;The workspace is read-only: programs run, but
 changes cannot be saved.&quot; In a read-only workspace an example opens as a <em>preview</em>. A preview runs, and you can
 change its text, but the Save button stays off. The label of a preview ends in &quot;(preview, read-only)&quot;.</p>
+<h2 id="ide--exporting-a-browser-app">Exporting a browser app</h2>
+<ol>
+<li>Open a project, then click <strong>Export</strong>. WasBas takes a copy of the current text of all open project files,
+including unsaved edits. Your project stays as it was.</li>
+<li>Enter a file name. Review the files listed under <strong>Files to include</strong>. Leave sounds, models and other files
+that the program loads selected. Clear the checkboxes for private or unused files. A file can be up to
+16 MiB and the selection can total up to 64 MiB.</li>
+<li>Click <strong>Download HTML</strong>. The compiler builds a Release version, even if you are testing in another profile.
+If a build fails, check <strong>Problems</strong>, correct the code and try again.</li>
+<li>Open the downloaded HTML file in a browser with WebAssembly garbage collection (WasmGC).
+It starts on its own. If you see a sound hint, click inside the program. Use Restart, Stop or Full screen
+in the top bar. The microphone button appears only for programs that read microphone levels.</li>
+</ol>
+<p>The one HTML file includes the program, its runtime and the selected files. You can use it offline or share it
+without installing AuraGo. A compatible export can choose SIMD automatically when the receiving browser supports it.
+The file contains compiled code. Keep the BASIC project for future edits. Anyone with the export can read its
+embedded files and program constants.</p>
+<p>Existing saved games stay in AuraGo. Each export starts with its own empty store in the browser.
+Browser settings may limit local storage or microphone access for a file opened from disk.</p>
 <h2 id="ide--running-a-program">Running a program</h2>
 <p>Press F5 or click Run. The IDE does three things in order. First it builds the project, which means it compiles every
 <code>.bas</code> file into a program. Then it starts the program in the runner. Then the runner shows the program's screen.
-The status in the toolbar changes from Building to Running while these steps happen.</p>
+The status in the preview header changes from Building to Running while these steps happen.</p>
 <p>The runner shows the <em>text screen</em>. The text screen has 25 rows and 80 columns. Text that the program prints appears
 there, and the runner also shows the input line that the program waits for. When the program draws, the runner also
 shows the graphics screen. Chapter 3 explains the text screen in detail, and Part III explains the graphics screen.</p>
@@ -131,7 +154,7 @@ Chapter 5 explains input.</p>
 <p>Click Restart to run the program again from the beginning. Use Restart after you change a program and want to see
 the new result, or after a program has stopped in a state you do not want.</p>
 <h3 id="ide--full-screen">Full screen</h3>
-<p>Click Full screen to show the runner over the whole screen. Full screen is the best view for a game or a picture.
+<p>Click Full screen in the preview header to fill the screen with the runner. Full screen is the best view for a game or a picture.
 Press Escape to return to the normal window.</p>
 <h3 id="ide--build-errors-and-runtime-errors">Build errors and runtime errors</h3>
 <p>A program with errors does not run. The IDE shows the errors in the problems list, and it selects the Problems tab.
@@ -217,10 +240,10 @@ file is formatted, the editor says &quot;Formatted&quot;.</li>
 F1&quot; describes this in detail.</li>
 </ul>
 <p>A small status pill in a corner of the editor shows the word &quot;Checking&quot; while the checker works, the number of
-problems, and short notices such as &quot;Formatted&quot;. The toolbar shows the line and the column of the cursor.</p>
+problems, and short notices such as &quot;Formatted&quot;. The console bar shows the line and column of the cursor when space permits.</p>
 <h2 id="ide--the-examples-gallery">The examples gallery</h2>
-<p>The left column lists the examples under <em>Examples</em>. Each example has a title and a short description. Click one to
-open it:</p>
+<p>The left column lists the examples under <em>Examples</em>. Search by title or description, or point at a title to read
+the description. Click an example to open it.</p>
 <ul>
 <li>In a writable workspace, the example is copied into a new project of its own, and the copy opens in the editor.
 The copy is an ordinary project. You can change it and save it, and the original example stays unchanged.</li>
@@ -297,7 +320,7 @@ button. Name the entry that opens.</li>
 <li>The IDE opens <code>src/main.bas</code>, and the project holds the file <code>wasbas.json</code>, which names <code>src/main.bas</code> as its
 entry file. The folder is <code>WasBas/Practice</code>.</li>
 <li>The first line is <code>' helpers.bas</code>. It is a comment that holds the file name.</li>
-<li>The message &quot;Saved&quot; appears in the toolbar for a few seconds. The tab of the file no longer says &quot;(unsaved)&quot; in its
+<li>The message &quot;Saved&quot; appears in the console bar for a few seconds. The tab of the file no longer says &quot;(unsaved)&quot; in its
 tooltip.</li>
 <li>In a writable workspace the example is a new project of your own, and you can save it. In a read-only workspace it
 is a preview, and Save stays off.</li>

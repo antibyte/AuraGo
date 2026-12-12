@@ -3,7 +3,7 @@
   "rapier": "0.21.0",
   "esbuild": "0.28.2",
   "files": {
-    "LICENSES.md": {
+    "LICENSES.txt": {
       "bytes": 14079,
       "sha256": "59e4498a079ffaf382176ea8db19202a874db03530640954a7634a7bfab7cec8"
     },

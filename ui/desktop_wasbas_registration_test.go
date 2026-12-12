@@ -163,8 +163,12 @@ func TestWasBasStylesheetScoped(t *testing.T) {
 		t.Errorf("%s has no fallback; every --vd-mat-* token needs one", bare)
 	}
 	for _, marker := range []string{
-		"grid-template-rows: auto auto minmax(0, 1fr) 200px;",
-		"grid-template-columns: 220px minmax(0, 1fr) 45%;",
+		"grid-template-rows: auto auto minmax(0, 1fr) 6px var(--wb-console, 150px);",
+		"grid-template-columns: var(--wb-side) var(--wb-cols, 52fr 6px 48fr);",
+		".wb-divider {",
+		".wb-export {",
+		".wb-feature img {",
+		"@container (max-width: 550px)",
 		".wb-runner-pane .wb-runner-frame { display: block; width: 100%; height: 100%; border: 0;",
 		".wb-editor-host { grid-row: 2;",
 		".wb-editor-error {",
@@ -310,6 +314,8 @@ func TestDesktopWasBasRegistration(t *testing.T) {
 		"/js/desktop/apps/wasbas/wasbas-project.js",
 		"/js/desktop/apps/wasbas/wasbas-console.js",
 		"/js/desktop/apps/wasbas/wasbas-examples.js",
+		"/js/desktop/apps/wasbas/wasbas-layout.js",
+		"/js/desktop/apps/wasbas/wasbas-export.js",
 		"/js/desktop/apps/wasbas/wasbas.js",
 	}
 	var got []string

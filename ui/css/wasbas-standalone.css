@@ -1,0 +1,21 @@
+/* This file ships inside the downloaded HTML. It has no desktop or network dependencies. */
+:root { color-scheme: dark; font: 14px/1.4 system-ui, sans-serif; background: #070a10; color: #edf2fb; }
+body { margin: 0; height: 100vh; height: 100dvh; display: grid; grid-template-rows: auto auto minmax(0, 1fr); }
+header, nav { display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; }
+header { padding: .6rem 1rem; background: #141a25; border-bottom: 1px solid #293345; }
+strong, #status { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+strong { max-width: 46vw; }
+#status { color: #abbcd2; font-size: .88rem; margin-inline-start: .45rem; }
+nav { margin-inline-start: auto; }
+button { font: inherit; font-size: .9rem; font-weight: 550; background: #212a39; color: inherit; border: 1px solid #3a485e; border-radius: .4rem; cursor: pointer; min-height: 2.25rem; padding: 0 .75rem; }
+button:hover:enabled { border-color: #9dcaff; }
+button:disabled { opacity: .46; cursor: default; }
+button:focus-visible { outline: 2px solid #b2d8ff; outline-offset: 3px; }
+#mic[aria-pressed=true] { border-color: #fbaf91; color: #fbaf91; }
+#notice:not(:empty) { padding: .5rem 1rem; color: #ffe3c1; background: #352b24; overflow-wrap: anywhere; max-height: 20vh; overflow-y: auto; }
+iframe { display: block; width: 100%; height: 100%; border: 0; }
+@media (max-width: 680px) {
+    header { padding: .45rem; }
+    nav { width: 100%; margin: 0; }
+    button { flex: 1; padding: .25rem .4rem; }
+}

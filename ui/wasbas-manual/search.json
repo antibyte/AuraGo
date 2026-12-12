@@ -126,7 +126,7 @@
       "chapter": "ide",
       "kind": "chapter",
       "title": "The WasBas IDE",
-      "text": "A tour of the WasBas window, with its projects, editor, runner, console, problems list, examples and handbook buttons.",
+      "text": "Create and run a project, arrange the editor and preview, investigate problems and export an offline browser app.",
       "words": ""
     },
     {
@@ -134,8 +134,8 @@
       "chapter": "ide",
       "kind": "section",
       "title": "The window at a glance",
-      "text": "The WasBas window is split into several areas. Each area has one job: The toolbar runs across the top of the window. It holds the buttons that run, stop and restart a program, the build profile, and the buttons for formatting, saving, full screen and the handbook. The left column holds two lists. T…",
-      "words": "upper list projects shows your lower examples example programs come with center editor above row tabs tab file project you are working on right pane runner text graphics when draws picture also takes keyboard input while running bottom panel three console problems output what prints errors warnings checker found result last looks like this sketch map not narrow moves below so keeps its width"
+      "text": "When no project is open, choose New project or search the sidebar for a project or example. The PULSE 128 picture opens the example and starts it in Release mode. The ordinary example list lets you read its code before running it. Use the sidebar button at the top left to hide or reopen the lists.…",
+      "words": "toolbar runs across of holds buttons that run stop restart program build profile view controls saving formatting exporting opening handbook column two upper projects shows your lower examples programs come with wasbas center editor above row tabs one tab each file are working on right pane runner text screen graphics draws also takes keyboard input while bottom panel has three console problems output what prints errors warnings checker found result last split this layout preview give whole width narrow switches return drag divider more room focus arrow keys double click reset browser remembers sizes bar folds expands clicking"
     },
     {
       "id": "ide--the-toolbar",
@@ -143,7 +143,7 @@
       "kind": "section",
       "title": "The toolbar",
       "text": "Each button of the toolbar does one thing. Some buttons have a shortcut key, which is shown in the tooltip when you point at the button. Run builds the project and starts the program. Its shortcut is F5. The button is off when the project has no .bas file. Stop ends a running program. Its shortcut…",
-      "words": "shift it works runner too that not answer request half second replaced by fresh console says so restart stops runs again changed since last same what new version first build profile chooses how built profiles are called debug ide release selected your choice remembered this browser changes compiler but prints every only loop never behaves differently with limit error lets chapter 40 explains differences between format arranges text current alt f section editor below describes formatting save writes ctrl s projects files happens somewhere else full screen shows over whole press escape to leave handbook opens f1 beside name open short status tells doing these words ready building while on waiting for input waits type line enter sleeping pauses moment purpose"
+      "words": "shift it works runner too that not answer request half second replaced by fresh console says so restart stops runs again changed since last same what new version first build profile chooses how built profiles are called debug ide release selected your choice remembered this browser changes compiler but prints every only loop never behaves differently with limit error lets chapter 40 explains differences between format arranges text current alt f section editor below describes formatting save writes ctrl s projects files happens somewhere else export downloads application can try without saving latest edits handbook opens f1 preview header shows status ready building while on waiting for input waits to type line press enter sleeping pauses moment purpose"
     },
     {
       "id": "ide--projects-and-files",
@@ -182,7 +182,7 @@
       "chapter": "ide",
       "kind": "section",
       "title": "Saving",
-      "text": "Click Save, or press Ctrl+S. The IDE writes every changed file of the project. When the save succeeds, a short message appears in the toolbar. When a file has changed in another place since you opened it, the IDE does not overwrite that change. It asks you what to do. You can replace the file, or k…",
+      "text": "Click Save, or press Ctrl+S. The IDE writes every changed file of the project. When the save succeeds, a short message appears in the console bar. When a file has changed in another place since you opened it, the IDE does not overwrite that change. It asks you what to do. You can replace the file,…",
       "words": "keep both versions your text goes new and names"
     },
     {
@@ -194,12 +194,20 @@
       "words": "ide then shows note workspace is programs run but changes cannot be saved as preview runs its text button stays off label ends"
     },
     {
+      "id": "ide--exporting-a-browser-app",
+      "chapter": "ide",
+      "kind": "section",
+      "title": "Exporting a browser app",
+      "text": "Open a project, then click Export. WasBas takes a copy of the current text of all open project files, including unsaved edits. Your project stays as it was. Enter a file name. Review the files listed under Files to include. Leave sounds, models and other files that the program loads selected. Clear…",
+      "words": "checkboxes for private or unused can be up 16 mib selection total 64 download html compiler builds release version even if you are testing in another profile build fails check problems correct code try again downloaded with webassembly garbage collection wasmgc starts on its own see sound hint inside use restart stop full screen top bar microphone button appears only programs read levels one includes runtime offline share without installing aurago compatible choose simd automatically when receiving supports contains compiled keep basic future anyone embedded constants existing saved games stay each empty store settings may limit local storage access opened from disk"
+    },
+    {
       "id": "ide--running-a-program",
       "chapter": "ide",
       "kind": "section",
       "title": "Running a program",
-      "text": "Press F5 or click Run. The IDE does three things in order. First it builds the project, which means it compiles every .bas file into a program. Then it starts the program in the runner. Then the runner shows the program's screen. The status in the toolbar changes from Building to Running while thes…",
-      "words": "these steps happen text has 25 rows and 80 columns that prints appears there also input line waits for when draws graphics chapter 3 explains detail part iii"
+      "text": "Press F5 or click Run. The IDE does three things in order. First it builds the project, which means it compiles every .bas file into a program. Then it starts the program in the runner. Then the runner shows the program's screen. The status in the preview header changes from Building to Running whi…",
+      "words": "while these steps happen text has 25 rows and 80 columns that prints appears there also input line waits for when draws graphics chapter 3 explains detail part iii"
     },
     {
       "id": "ide--typing-into-a-program",
@@ -222,7 +230,7 @@
       "chapter": "ide",
       "kind": "section",
       "title": "Full screen",
-      "text": "Click Full screen to show the runner over the whole screen. Full screen is the best view for a game or a picture. Press Escape to return to the normal window.",
+      "text": "Click Full screen in the preview header to fill the screen with the runner. Full screen is the best view for a game or a picture. Press Escape to return to the normal window.",
       "words": ""
     },
     {
@@ -279,15 +287,15 @@
       "kind": "section",
       "title": "The editor",
       "text": "The editor is the area in which you type programs. It has the features that you expect from a code editor: Colors. The editor colors keywords, names, text and comments in different colors, so that the structure of a program is clear to see. Hover. Point at a name for a moment. The editor shows the…",
-      "words": "signature builtin or kind declared completion press ctrl space fit cursor list holds builtins are scope go definition f12 with on moves place where when finds no declaration says found format shift alt f click rearranges current file changes nothing syntax errors fix before formatting instead formatted search open panel help f1 word handbook opens entry section describes this detail small status pill corner checking while checker works number problems short notices such as toolbar line column"
+      "words": "signature builtin or kind declared completion press ctrl space fit cursor list holds builtins are scope go definition f12 with on moves place where when finds no declaration says found format shift alt f click rearranges current file changes nothing syntax errors fix before formatting instead formatted search open panel help f1 word handbook opens entry section describes this detail small status pill corner checking while checker works number problems short notices such as console bar line column permits"
     },
     {
       "id": "ide--the-examples-gallery",
       "chapter": "ide",
       "kind": "section",
       "title": "The examples gallery",
-      "text": "The left column lists the examples under Examples. Each example has a title and a short description. Click one to open it: In a writable workspace, the example is copied into a new project of its own, and the copy opens in the editor. The copy is an ordinary project. You can change it and save it,…",
-      "words": "original stays unchanged read only as preview runs text but cannot show range wasbas programs from that draw single picture longer games simulations complete program after finish part i run see how larger built try audio meters pulse 128 choose release press f5 hear music optional microphone button appears for miclevel shares levels sound controls simdactive meaning speed display eight are qbasic demos screen 13 starlight neon plasma inferno tunnel metaballs rain pond julia morph vector cubes computes whole anew every frame small at top shows frames per second millions pixels mpx s or iterations miter keys same all amount detail space pauses h hides esc ends demo they written qb mode with statements wait play describe"
+      "text": "The left column lists the examples under Examples. Search by title or description, or point at a title to read the description. Click an example to open it. In a writable workspace, the example is copied into a new project of its own, and the copy opens in the editor. The copy is an ordinary projec…",
+      "words": "you can change save original stays unchanged only as preview runs text but cannot show range wasbas programs from short that draw single picture longer games simulations each complete program after finish part i run see how larger built try audio meters pulse 128 choose release press f5 hear music optional microphone button appears for miclevel shares levels one sound controls simdactive meaning speed display eight are qbasic demos screen 13 starlight neon plasma inferno tunnel metaballs rain pond julia morph vector cubes computes whole anew every frame small top shows frames per second millions pixels mpx s iterations miter keys same all amount detail space pauses h hides esc ends demo they written qb mode with statements wait play describe"
     },
     {
       "id": "ide--the-handbook-and-f1",
@@ -326,7 +334,7 @@
       "chapter": "ide",
       "kind": "section",
       "title": "Solutions",
-      "text": "The IDE opens src/main.bas, and the project holds the file wasbas.json, which names src/main.bas as its entry file. The folder is WasBas/Practice. The first line is ' helpers.bas. It is a comment that holds the file name. The message \"Saved\" appears in the toolbar for a few seconds. The tab of the…",
+      "text": "The IDE opens src/main.bas, and the project holds the file wasbas.json, which names src/main.bas as its entry file. The folder is WasBas/Practice. The first line is ' helpers.bas. It is a comment that holds the file name. The message \"Saved\" appears in the console bar for a few seconds. The tab of…",
       "words": "no longer says unsaved tooltip writable workspace example new your own you can save read only preview stays off problems list shows error wb1002 unterminated string literal question mark button appendix status reads waiting input"
     },
     {

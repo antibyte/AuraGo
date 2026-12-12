@@ -22,7 +22,7 @@
     const NODE_NAMES = [
         'run', 'stop', 'restart', 'profile', 'format', 'save', 'fullscreen', 'handbook', 'project-name', 'message', 'cursor', 'status',
         'projects', 'projects-empty', 'new-project', 'examples-host', 'tabs', 'new-file', 'editor', 'editor-empty', 'runner',
-        'console-host', 'mic'
+        'console-host', 'mic', 'export', 'play', 'ready'
     ];
     const instances = new Map();
     let uidCounter = 0;
@@ -30,6 +30,13 @@
 
     // 16 x 16 glyphs, drawn with currentColor (.wb-glyph).
     const ICONS = {
+        export: '<path d="M7.25 1h1.5v7L11 5.75l1 1L8 11 4 6.75l1-1L7.25 8zM1.5 10H3v3h10v-3h1.5v4.5h-13z"/>',
+        side: '<path fill-rule="evenodd" d="M1 2h14v12H1zM2.5 3.5v9h2v-9zm3.5 0v9h7.5v-9z"/>',
+        code: '<path d="M5 4 1 8l4 4m6-8 4 4-4 4M9 2l-2 12" fill="none" stroke="currentColor" stroke-width="1.5"/>',
+        split: '<path fill-rule="evenodd" d="M1 2h14v12H1zM2.5 3.5v9h4.75v-9zm6.25 0v9h4.75v-9z"/>',
+        preview: '<path fill-rule="evenodd" d="M1 2h14v10H1zM2.5 3.5v7h11v-7zM5 13h6v1.5H5z"/>',
+        search: '<circle cx="6.5" cy="6.5" r="4.75" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="m10 11 4 4 1-1-4-4z"/>',
+        down: '<path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.5"/>',
         mic: '<rect x="5.5" y="1" width="5" height="9" rx="2.5"/><path d="M3 7a5 5 0 0 0 10 0M8 12v3M5 15h6" fill="none" stroke="currentColor" stroke-width="1.5"/>',
         run: '<path d="M4.5 2.75v10.5L13 8z"/>',
         stop: '<rect x="3.5" y="3.5" width="9" height="9" rx="1.5"/>',
@@ -175,46 +182,67 @@
         const consolePanel = IDE.createConsole(nodes['console-host'], { t, onJump: jumpTo, onHelp: openHandbook });
         const examples = IDE.createExamples(nodes['examples-host'], {
             api, t, lang, readonly,
-            onOpen: detail => act(() => openExample(detail))
+            onOpen: (detail, play) => act(() => openExample(detail, play))
         });
         const runner = IDE.createRunner({ host: nodes.runner, api, t, onStdout, onStatus, onExit, onShortcut, onBuild, assetRoot, onAudioBlocked, onStoreError,
             micButton: nodes.mic, onMicError: () => onStdout('\n' + t('wasbas.run.mic_failed') + '\n') });
+
+        const layout = IDE.createLayout(root, { readStore, writeStore, showcase: examples.showcase });
+        const exporter = IDE.createExporter(root, {
+            api, t, esc, lang, projects,
+            onErrors(diagnostics) {
+                consolePanel.showProblems(diagnostics);
+                consolePanel.selectTab('problems');
+                layout.problems();
+                flash(t('wasbas.run.build_failed', { count: diagnostics.length }), 'error');
+            },
+            onSuccess: name => flash(t('wasbas.export.sent', { name }))
+        });
 
         // ---- Markup ----
 
         function toolButton(name, label, title, icon, variant) {
             return '<button type="button" class="wb-btn" data-wb="' + name + '"' + (variant ? ' data-variant="' + variant + '"' : '') +
-                ' title="' + esc(title) + '">' + glyph(icon) + '<span>' + esc(label) + '</span></button>';
+                ' aria-label="' + esc(label) + '" title="' + esc(title) + '">' + glyph(icon) + '<span>' + esc(label) + '</span></button>';
         }
 
-        function iconButton(name, label) {
+        function iconButton(name, label, icon = 'plus') {
             return '<button type="button" class="wb-icon-btn" data-wb="' + name + '" title="' + esc(label) + '" aria-label="' + esc(label) + '">' +
-                glyph('plus') + '</button>';
+                glyph(icon) + '</button>';
         }
 
         function markup() {
             const options = PROFILES.map(p => '<option value="' + p + '">' + esc(t('wasbas.toolbar.profile_' + p)) + '</option>').join('');
-            return '<div class="wb-toolbar" role="toolbar" aria-label="' + esc(t('wasbas.app.title')) + '">' +
+            const word = key => esc(t('wasbas.layout.' + key));
+            const search = word('search');
+            const preview = word('preview');
+            const label = esc(t('wasbas.app.title'));
+            const saveKey = t('wasbas.toolbar.save_title').match(/[（(]([^()（）]+)[）)]$/);
+            const views = ['code', 'split', 'preview'].map(mode =>
+                toolButton('view-' + mode, t('wasbas.layout.' + mode), t('wasbas.layout.' + mode), mode)).join('');
+            return '<div class="wb-toolbar" role="toolbar" aria-label="' + label + '">' +
+                iconButton('library', t('wasbas.layout.library'), 'side') +
+                '<span class="wb-project-name" data-wb="project-name">' + label + '</span>' +
+                '<div class="wb-controls">' +
                 toolButton('run', t('wasbas.toolbar.run'), t('wasbas.toolbar.run_title'), 'run', 'primary') +
-                toolButton('stop', t('wasbas.toolbar.stop'), t('wasbas.toolbar.stop_title'), 'stop') +
-                toolButton('restart', t('wasbas.toolbar.restart'), t('wasbas.toolbar.restart_title'), 'restart') +
+                iconButton('stop', t('wasbas.toolbar.stop_title'), 'stop') +
+                iconButton('restart', t('wasbas.toolbar.restart_title'), 'restart') +
                 '<label class="wb-field"><span class="wb-sr">' + esc(t('wasbas.toolbar.profile')) + '</span>' +
                 '<select class="wb-select" data-wb="profile" title="' + esc(t('wasbas.toolbar.profile')) + '">' + options + '</select></label>' +
                 '<span class="wb-sep" aria-hidden="true"></span>' +
-                toolButton('format', t('wasbas.toolbar.format'), t('wasbas.toolbar.format_title'), 'format') +
-                toolButton('save', t('wasbas.toolbar.save'), t('wasbas.toolbar.save_title'), 'save') +
-                toolButton('fullscreen', t('wasbas.toolbar.fullscreen'), t('wasbas.toolbar.fullscreen_title'), 'fullscreen') +
+                iconButton('save', t('wasbas.toolbar.save_title'), 'save') +
+                iconButton('format', t('wasbas.toolbar.format_title'), 'format') +
                 toolButton('mic', t('wasbas.toolbar.mic'), t('wasbas.toolbar.mic_off'), 'mic') +
+                '</div><span class="wb-fill"></span>' +
+                '<div class="wb-views">' + views + '</div>' +
+                toolButton('export', t('wasbas.export.action'), t('wasbas.export.title'), 'export') +
                 toolButton('handbook', t('wasbas.toolbar.handbook'), t('wasbas.toolbar.handbook_title'), 'handbook') +
-                '<span class="wb-fill"></span>' +
-                '<span class="wb-project-name" data-wb="project-name"></span>' +
-                '<span class="wb-flash" data-wb="message" role="status" aria-live="polite"></span>' +
-                '<span class="wb-cursor" data-wb="cursor"></span>' +
-                '<span class="wb-run-status" data-wb="status" data-state="idle">' + esc(t('wasbas.run.idle')) + '</span>' +
                 '</div>' +
                 '<p class="wb-readonly" role="note"' + (readonly ? '' : ' hidden') + '>' + esc(t('wasbas.app.readonly')) + '</p>' +
                 '<div class="wb-body">' +
-                '<aside class="wb-side">' +
+                '<aside class="wb-side" aria-label="' + word('library') + '">' +
+                '<div class="wb-search">' + glyph('search') + '<input type="search" data-wb="filter" placeholder="' + search + '" aria-label="' + search + '"></div>' +
+                '<div class="wb-directory">' +
                 '<section class="wb-side-section" aria-labelledby="' + uid + '-projects">' +
                 '<div class="wb-side-head"><h2 class="wb-side-title" id="' + uid + '-projects">' + esc(t('wasbas.project.heading')) + '</h2>' +
                 iconButton('new-project', t('wasbas.project.new')) + '</div>' +
@@ -222,16 +250,35 @@
                 '<p class="wb-side-note" data-wb="projects-empty">' + esc(t('wasbas.project.empty')) + '</p>' +
                 '</section>' +
                 '<section class="wb-side-section" data-wb="examples-host"></section>' +
+                '<p class="wb-side-note" data-wb="no-results" role="status" hidden>' + word('none') + '</p></div>' +
                 '</aside>' +
+                '<section class="wb-welcome"><div class="wb-intro">' +
+                '<div class="wb-lead"><div class="wb-kicker">BASIC &nbsp; / &nbsp; WebAssembly</div><h1>WasBas</h1>' +
+                '<p>' + word('welcome') + '</p><div class="wb-actions">' +
+                (readonly ? '' : toolButton('start-project', t('wasbas.project.new'), t('wasbas.project.new'), 'plus', 'primary')) +
+                toolButton('browse', t('wasbas.examples.heading'), t('wasbas.layout.search'), 'search') + '</div></div>' +
+                '<button type="button" class="wb-feature" data-wb="feature" disabled>' +
+                '<img src="/img/wasbas-pulse.jpg" alt=""><span><b>PULSE 128</b><small>SIMD &nbsp; / &nbsp; AUDIO</small><span class="wb-sr">' + esc(t('wasbas.toolbar.run')) + '</span>' + glyph('run') + '</span></button>' +
+                '<div class="wb-keys"><span><kbd>F5</kbd>' + esc(t('wasbas.toolbar.run')) + '</span>' +
+                '<span><kbd>' + esc(saveKey ? saveKey[1] : 'Ctrl+S') + '</kbd>' + esc(t('wasbas.toolbar.save')) + '</span>' +
+                '<span><kbd>F1</kbd>' + esc(t('wasbas.toolbar.handbook')) + '</span></div></div></section>' +
                 '<div class="wb-main">' +
-                '<div class="wb-tabs-row"><div class="wb-tabs" role="tablist" data-wb="tabs" aria-label="' + esc(t('wasbas.app.title')) + '"></div>' +
+                '<div class="wb-tabs-row"><div class="wb-tabs" role="tablist" data-wb="tabs" aria-label="' + label + '"></div>' +
                 iconButton('new-file', t('wasbas.project.new_file')) + '</div>' +
                 '<div class="wb-editor-host" data-wb="editor" hidden></div>' +
-                '<div class="wb-empty" data-wb="editor-empty">' + esc(t('wasbas.app.loading')) + '</div>' +
-                '</div>' +
+                '<div class="wb-empty" data-wb="editor-empty">' + esc(t('wasbas.app.loading')) + '</div></div>' +
+                '<div class="wb-divider" data-wb="divider" tabindex="0" role="separator" aria-orientation="vertical" aria-label="' + preview + '"></div>' +
+                '<div class="wb-stage"><div class="wb-stage-bar"><strong>' + preview + '</strong>' +
+                '<span class="wb-run-status" data-wb="status" data-state="idle">' + esc(t('wasbas.run.idle')) + '</span><span class="wb-fill"></span>' +
+                iconButton('fullscreen', t('wasbas.toolbar.fullscreen_title'), 'fullscreen') + '</div>' +
                 '<div class="wb-runner-pane" data-wb="runner"></div>' +
-                '</div>' +
-                '<div data-wb="console-host"></div>';
+                '<div class="wb-ready" data-wb="ready">' +
+                toolButton('play', t('wasbas.toolbar.run'), t('wasbas.toolbar.run_title'), 'run') + '<kbd>F5</kbd></div></div></div>' +
+                '<div class="wb-console-divider" data-wb="console-divider" tabindex="0" role="separator" aria-orientation="horizontal" aria-label="' + esc(t('wasbas.console.tab_console')) + '"></div>' +
+                '<div data-wb="console-host"></div>' +
+                '<div class="wb-meta"><span class="wb-flash" data-wb="message" role="status" aria-live="polite"></span>' +
+                '<span class="wb-cursor" data-wb="cursor"></span>' +
+                iconButton('toggle-console', t('wasbas.console.tab_console'), 'down') + '</div>';
         }
 
         // ---- Buffers, tabs and the editor ----
@@ -375,7 +422,7 @@
             const p = state.project;
             const running = runner.isRunning() || root.dataset.runState !== 'idle';
             const hasBas = state.buffers.some(buf => isBas(buf.path));
-            nodes.run.disabled = !hasBas;
+            nodes.run.disabled = nodes.play.disabled = nodes.export.disabled = !hasBas;
             nodes.restart.disabled = !hasBas;
             nodes.stop.disabled = !running;
             nodes.format.disabled = !editor || !state.current;
@@ -421,7 +468,10 @@
         function onStatus(next) {
             if (state.disposed) return;
             const value = typeof next === 'string' && next ? next : 'idle';
-            if (value === 'building') state.stdoutOpen = false; // runProgram and restartProgram cleared the console
+            if (value === 'building') {
+                state.stdoutOpen = false;
+                layout.running();
+            }
             root.dataset.runState = value;
             consolePanel.setStatus(value);
             nodes.status.dataset.state = value;
@@ -435,6 +485,7 @@
             if (state.disposed) return;
             const info = exit || {};
             consolePanel.showExit(info);
+            if (info.status === 'build_failed' || info.status === 'trap' || info.status === 'error') layout.problems();
             root.dataset.lastExit = String(info.status || '');
             root.dataset.runReplaced = info.replaced ? 'true' : 'false';
             state.exitSeq += 1;
@@ -444,6 +495,7 @@
 
         function onBuild(info) {
             if (state.disposed || !info) return;
+            if (info.ok) layout.built();
             consolePanel.showBuild(info);
             if (info.ok === false) consolePanel.showProblems(Array.isArray(info.diagnostics) ? info.diagnostics : []);
         }
@@ -523,6 +575,10 @@
         }
 
         function loadProject(project, files) {
+            if (runner.isRunning()) runner.stop();
+            consolePanel.clear();
+            exporter.dispose();
+            layout.project();
             state.project = project;
             state.buffers = (Array.isArray(files) ? files : []).map(file => ({
                 path: String(file.path || ''),
@@ -661,20 +717,28 @@
         }
 
         // An example is copied into a new project; a read-only workspace opens it as a preview that runs but cannot save.
-        async function openExample(detail) {
+        async function openExample(detail, play) {
             if (state.disposed || !detail || !Array.isArray(detail.files)) return;
             if (!(await confirmDiscard('wasbas.app.switch_unsaved'))) return;
+            const launch = () => {
+                if (!play || state.disposed) return;
+                nodes.profile.value = 'release';
+                return runProgram();
+            };
             if (readonly) {
                 state.token += 1;
-                loadProject({ root: null, single: false, preview: true, entry: '', title: String(detail.title || detail.id || '') },
+                loadProject({ root: null, single: false, preview: true, entry: '', gallery: detail, title: String(detail.title || detail.id || '') },
                     detail.files.map(file => ({ path: String(file.path || ''), text: String(file.text == null ? '' : file.text), version: '' })));
-                return;
+                return launch();
             }
             try {
                 const copied = await projects.copyExample(detail);
                 if (state.disposed) return;
                 await refreshProjects();
-                if (await openPath(copied.root, { ask: false })) notify(t('wasbas.examples.copied', { path: copied.root }));
+                if (await openPath(copied.root, { ask: false })) {
+                    flash(t('wasbas.examples.copied', { path: copied.root }));
+                    return launch();
+                }
             } catch (err) {
                 if (!state.disposed && !isAbort(err)) notifyError(projectErrorText(err));
             }
@@ -766,6 +830,7 @@
 
         function jumpTo(target) {
             if (state.disposed || !target || !editor) return;
+            layout.editor();
             const file = String(target.file || '') || state.current;
             if (!findBuffer(file)) return;
             if (file !== state.current) showBuffer(file);
@@ -836,7 +901,10 @@
         function onClick(event) {
             const target = event.target && event.target.closest ? event.target.closest('[data-wb]') : null;
             if (!target || target.disabled || state.disposed) return;
-            if (target === nodes.run) act(runProgram);
+            if (target === nodes.run || target === nodes.play) act(runProgram);
+            else if (target === nodes.export && state.project) act(() => exporter.open({
+                title: state.project.title, files: projectFiles().files, root: assetRoot(), gallery: state.project.gallery
+            }));
             else if (target === nodes.stop) act(stopRun);
             else if (target === nodes.restart) act(restartProgram);
             else if (target === nodes.format) act(formatCurrent);
@@ -902,7 +970,7 @@
             state.token += 1;
             clearTimeout(state.flashTimer);
             if (typeof ctx.setWindowBeforeClose === 'function') ctx.setWindowBeforeClose(windowId, null);
-            [runner, consolePanel, examples].forEach(part => {
+            [exporter, layout, runner, consolePanel, examples].forEach(part => {
                 try {
                     if (part && typeof part.dispose === 'function') part.dispose();
                 } catch (err) {

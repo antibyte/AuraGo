@@ -214,7 +214,7 @@
             return { root: dirname(path), single: true, entry: name, files: [{ path: name, text: file.text, version: file.version }], truncated: false };
         }
 
-        async function listTree(root) {
+        async function listTree(root, requireComplete = false) {
             const found = [];
             for (let page = 0, offset = 0; page < LIST_PAGES; page++) {
                 let body;
@@ -226,10 +226,24 @@
                 }
                 const files = Array.isArray(body && body.files) ? body.files : [];
                 found.push(...files);
-                if (!body.has_more || !files.length) break;
+                if (!body.has_more) break;
+                if (requireComplete && (!files.length || page + 1 === LIST_PAGES)) throw codeError('too_large', { path: root });
+                if (!files.length) break;
                 offset += files.length;
             }
             return found;
+        }
+
+        // Only offer visible program assets. Never collect source buffers, editor metadata or project saves.
+        async function listAssets(root) {
+            const assets = [];
+            for (const item of await listTree(root, true)) {
+                if (!item || item.type === 'directory' || !String(item.path).startsWith(root + '/assets/')) continue;
+                const path = item.path.slice(root.length + 1);
+                if (!safeRel(path) || hidden(path) || BAS_RE.test(path) || basename(path) === MANIFEST) continue;
+                assets.push({ path, size: Number(item.size) || 0 });
+            }
+            return assets.sort((a, b) => a.path.localeCompare(b.path));
         }
 
         async function openFolder(root) {
@@ -327,9 +341,9 @@
             return { root };
         }
 
-        return { list, create, open, save, createFile, copyExample };
+        return { list, create, open, save, createFile, copyExample, listAssets };
     }
 
     IDE.createProjects = createProjects;
-    IDE.projectUtil = { ROOT, MANIFEST, MANIFEST_TEXT, MAIN_PATH, MAX_BAS, mainText, validName, validNewFile, safeRel, normalize, dirname, basename, joinPath, freeName };
+    IDE.projectUtil = { ROOT, MANIFEST, MANIFEST_TEXT, MAIN_PATH, MAX_BAS, mainText, validName, validNewFile, safeRel, normalize, dirname, basename, joinPath, freeName, exampleAssets };
 })();

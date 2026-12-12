@@ -94,7 +94,7 @@
           "id": "ide",
           "label": "2",
           "title": "The WasBas IDE",
-          "summary": "A tour of the WasBas window, with its projects, editor, runner, console, problems list, examples and handbook buttons.",
+          "summary": "Create and run a project, arrange the editor and preview, investigate problems and export an offline browser app.",
           "file": "chapters/ide.html",
           "sections": [
             {
@@ -136,6 +136,11 @@
               "id": "ide--examples-and-read-only-workspaces",
               "title": "Examples and read-only workspaces",
               "level": 3
+            },
+            {
+              "id": "ide--exporting-a-browser-app",
+              "title": "Exporting a browser app",
+              "level": 2
             },
             {
               "id": "ide--running-a-program",

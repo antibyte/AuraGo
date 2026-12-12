@@ -118,6 +118,7 @@ func wbnbPageWith(t *testing.T, s *Server, tune func(*launcher.Launcher)) *rod.P
 	})
 	mux.Handle("/api/desktop/files", handleDesktopFiles(s))
 	mux.Handle("/api/desktop/file", handleDesktopFile(s))
+	mux.Handle("/api/desktop/upload", handleDesktopUpload(s))
 	registerWasBasRoutes(mux, s)
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)

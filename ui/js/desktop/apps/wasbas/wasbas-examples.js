@@ -71,6 +71,7 @@
                 const desc = document.createElement('span');
                 desc.className = 'wb-item-desc';
                 desc.textContent = String(example.description);
+                button.title += '\n' + desc.textContent;
                 button.append(desc);
             }
             const li = document.createElement('li');
@@ -100,7 +101,7 @@
             list.replaceChildren(...examples.map(item));
         }
 
-        async function open(button) {
+        async function open(button, play = false) {
             const id = button.dataset.id;
             if (!id || busy || disposed) return;
             busy = true;
@@ -112,7 +113,7 @@
                 if (!disposed) setNote(t('wasbas.examples.load_failed'), 'error');
             }
             try {
-                if (detail && !disposed) await onOpen(detail);
+                if (detail && !disposed) await onOpen(detail, play);
             } catch (err) {
                 console.warn('WasBas example open failed', err);
             } finally {
@@ -134,7 +135,11 @@
             host.classList.remove('wb-examples');
         }
 
-        return { refresh, dispose };
+        function showcase() {
+            const button = list.querySelector('[data-id="pulse"]');
+            if (button) return open(button, true);
+        }
+        return { refresh, showcase, dispose };
     }
 
     IDE.createExamples = createExamples;

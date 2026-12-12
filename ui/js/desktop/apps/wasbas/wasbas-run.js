@@ -285,7 +285,8 @@
             frame.setAttribute('allow', 'autoplay; gamepad');
             frame.setAttribute('referrerpolicy', 'no-referrer');
             frame.setAttribute('title', t('desktop.app_wasbas'));
-            frame.src = RUNNER_URL;
+            if (o.embedded) frame.srcdoc = o.embedded.document;
+            else frame.src = RUNNER_URL;
             host.appendChild(frame);
         }
 
@@ -397,7 +398,9 @@
             if (!root) return { store: null, mirror: false, failed: false };
             if (kept && kept.root === root && !kept.saved) return { store: kept.store, mirror: true, failed: false };
             try {
-                const body = await api(SAVE_URL + encodeURIComponent(root));
+                const body = o.embedded
+                    ? JSON.parse(localStorage.getItem(root) || '{"version":1,"data":{},"files":{}}')
+                    : await api(SAVE_URL + encodeURIComponent(root));
                 if (isStore(body)) return { store: body, mirror: true, failed: false };
             } catch (err) {
                 // Reported once the run has its id.
@@ -410,6 +413,15 @@
         function keepStore(runId, store) {
             if (!runStoreRoot) return;
             kept = { root: runStoreRoot, runId: runId, store: store, saved: false };
+            if (o.embedded) {
+                try {
+                    localStorage.setItem(runStoreRoot, JSON.stringify(store));
+                    kept.saved = true;
+                } catch (err) {
+                    reportStoreError(runId);
+                }
+                return;
+            }
             if (!saving) saveStores();
         }
 
@@ -452,6 +464,11 @@
             const root = runAssetRoot;
             if (!root) return reply(null, 'no_project');
             if (!path || path.length > ASSET_PATH_MAX || path.indexOf('assets/') !== 0 || path.indexOf('\\') >= 0 || path.split('/').some((seg) => seg === '' || seg === '..' || seg === '.')) return reply(null, 'bad_path');
+            if (o.embedded) {
+                const assets = o.embedded.assets;
+                if (!Object.prototype.hasOwnProperty.call(assets, path)) return reply(null, 'not_found');
+                return reply(base64Buffer(assets[path]), null);
+            }
             let res;
             try {
                 res = await fetch(ASSET_URL + encodeURIComponent(root + '/' + path), { credentials: 'same-origin', cache: 'no-store' });
@@ -491,7 +508,12 @@
             if (req.entry) payload.entry = req.entry;
             let resp;
             try {
-                resp = await api(BUILD_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                if (o.embedded) {
+                    const build = payload.simd && o.embedded.simd || o.embedded.scalar;
+                    resp = { ok: true, profile: 'release', imports: build.imports, wasm_b64: build.wasm_b64 };
+                } else {
+                    resp = await api(BUILD_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                }
             } catch (err) {
                 if (mine !== seq) return;
                 const message = requestErrorText(err);
@@ -622,5 +644,6 @@
         };
     }
 
+    IDE.supportsSIMD = supportsSIMD;
     IDE.createRunner = createRunner;
 })();
