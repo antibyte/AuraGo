@@ -5289,7 +5289,11 @@ buttons and menu popovers remain excluded from those gestures.
   only when `menuSignature()` in `writer.js` changes, because the shell reads
   `disabled` and `checked` when menus are set and setting them closes an open menu;
   `writer-dialogs.js` holds the dialogs (table size, link, go to page, word count,
-  shortcut overview), all through `shared/form-dialog.js`;
+  writing goal, shortcut overview), all through `shared/form-dialog.js`. The status bar
+  and Tools menu open the same statistics and goal dialogs. Count body words by
+  locale, estimate reading time at 200 words/minute and report selection counts
+  separately. A goal belongs to the open document in this window. Reset on load,
+  keep on Save As, and never write it to the DOCX, draft or browser storage;
   `writer-context.js` owns the two context surfaces: the bar over the ruler (`kind(snapshot)` picks image, header/footer or table; `bars` lists its commands) and the right-click menu (`sections(target)`), both built from the registry. The engine moves its caret on a right-click, so the module keeps a right-button press from the engine while there is a selection or a selected image, and lets a plain caret follow the click. A right-click on an image that is not selected selects it first with a synthetic left press, because the engine acts on the selected image only. Items only the app can build (accept or reject the change under the pointer, unlink, update a table of contents) are the `@` entries; every context-menu item names an icon the shell has, because the shell draws an unknown key as text;
   Recent documents come from the shell's list: the shell hands Writer `recentFiles`,
   `recordRecentFile` and `forgetRecentFile` in its context. `remember()` in `writer.js` records a
@@ -5891,7 +5895,8 @@ registration lives in `internal/desktop/types.go`.
   keyboard/programmatic reveal and drag edge autoscroll enabled. Retain the
   browser regressions when rebuilding or upgrading the core.
 - Writer opens new, loaded and recovered documents at the first paragraph with
-  the viewport at the top. Restore typing focus only in the active editable
+  the viewport at the top. Keep the loading cover through the draft lookup and
+  initial caret placement. Restore typing focus only in the active editable
   window. Verify `TestDesktopWriterAppBrowser` and the Writer shell matrix. The
   document surface (`div.docx-pages`, contenteditable) spans every page and is
   taller than its `[data-scroll]` scrollport, so the shell's keyboard focus
@@ -5906,8 +5911,19 @@ registration lives in `internal/desktop/types.go`.
 - Writer visible UI strings use `desktop.writer_*` keys in all
   `ui/lang/desktop/*.json` files. New keys require translations across all 16
   supported languages.
-- Writer search uses the core's semantic matches and replace commands, preserving
-  document formatting and undo. Review uses public EditorModule/store contracts.
+- Writer search uses the core's semantic matches and escaped context.
+  Ctrl+F focuses Find and Ctrl+H opens Replace. Core 2.29.0 declares
+  `replaceMatch` and `replaceAllMatches` but its tree editor refuses them.
+  In `writer-commands.js` send replacements back to front through the public
+  `surface.applyAutomationOps` gate in one undo unit. Preserve run formatting
+  and tracking. Never apply partial batches across stories or truncated results.
+  Keep the 25-row results list and the paint-only `writer-find` highlights
+  separate from document formatting, undo and other highlight sets. Clear them
+  when leaving search or changing documents. The outline follows heading levels,
+  preserves parent context when filtering and keeps folds per open document.
+  Verify `verifyWriterNavigation` in `TestDesktopWriterAppBrowser` and the
+  `AURAGO_WRITER_MATRIX=1` path of `TestDesktopAuroraBrowser`.
+  Review uses public EditorModule/store contracts.
   Structural commands without reliable tracked revisions stay disabled while
   tracking. AI suggestions bind to the source revision and require explicit apply.
   Print and exports serialize the current editor, never stale server content.

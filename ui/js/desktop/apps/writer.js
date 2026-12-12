@@ -35,7 +35,8 @@
             '<div class="writer-toolbar-wrap" data-toolbar></div>' +
             '<div class="writer-notice" data-notice role="alert" hidden><span data-notice-text></span><button data-action="retry" hidden>' + esc(tr('retry')) + '</button><button data-action="saveAs" hidden>' + esc(tr('save_as')) + '</button><button data-action="reload" hidden>' + esc(tr('reopen')) + '</button><button data-action="dismiss" aria-label="' + esc(tr('close')) + '"><span aria-hidden="true">×</span></button></div>' +
             '<div class="writer-workspace"><aside class="writer-left" data-left hidden></aside><main class="writer-canvas"><div class="writer-contextbar" data-contextbar role="toolbar" hidden></div><div class="writer-ruler" aria-hidden="true"><span>0</span><span>2</span><span>4</span><span>6</span><span>8</span><span>10</span><span>12</span><span>14</span><span>16</span></div><div class="writer-viewport docx-editor__scroll-container" data-scroll><div class="writer-editor docx-editor" data-editor></div></div><div class="writer-loading" data-loading><div class="writer-load-message"><p data-load-status role="status">' + esc(tr('loading')) + '</p><div class="writer-load-actions" data-load-actions hidden><button data-action="new"' + (ctx.readonly?' disabled':'') + '>' + esc(tr('new')) + '</button><button data-action="open">' + esc(tr('open')) + '</button></div></div></div></main><aside class="writer-right" data-right hidden></aside></div>' +
-            '<footer class="writer-statusbar"><button data-action="page" data-page></button><span data-count></span><span class="writer-status-spacer"></span><span data-language title="' + esc(tr('language_unknown')) + '"></span>' +
+            '<footer class="writer-statusbar"><button data-action="page" data-page></button><button data-action="wordCount" data-count title="' + esc(tr('word_count_title')) + '"></button>' +
+            '<button data-action="wordGoal" data-goal hidden></button><span class="writer-status-spacer"></span><span data-language title="' + esc(tr('language_unknown')) + '"></span>' +
             button('focus') + '<button data-action="zoomOut" aria-label="' + esc(tr('zoom_out')) + '">−</button><button data-action="zoomMenu" data-zoom aria-haspopup="menu" title="' + esc(tr('zoom')) + '">100%</button><button data-action="zoomIn" aria-label="' + esc(tr('zoom_in')) + '">+</button></footer>' +
             '<button class="writer-focus-exit" data-action="focus" hidden title="' + esc(tr('focus_exit')) + '" aria-label="' + esc(tr('focus_exit')) + '">' + icon('restore','⛶') + '</button>' +
             '<input data-image type="file" accept="image/png,image/jpeg,image/webp" hidden><input data-image-replace type="file" accept="image/png,image/jpeg,image/webp" hidden></div>';
@@ -46,7 +47,7 @@
         rulerResize.observe(mount);
         let editor, lib, queue, path = ctx.path || newPath(), etag = null, generation = 0, disposed = false, fileOperation = false, pdfBusy = false;
         let loadFailed = false, loading = true, pin = null, updateTimer, draftTimer, draftDeadline, lastDraft = null;
-        let statsRevision=-1, rulerSignature='', documentLanguage='', documentFonts, documentStats='';
+        let statsRevision=-1, rulerSignature='', documentLanguage='', documentFonts, documentStats='', words=0, wordGoal=0;
         let leftPanel = '', rightPanel = '', author = localStorage.getItem('aurago.writer.author') || 'AuraGo';
         let noticeKind = '', retrySaveAs = null, recorded = false;
         const lifecycle = new AbortController();
@@ -171,6 +172,9 @@
             const token=++generation;
             documentLife.abort();documentLife=new AbortController();const requestLife=documentLife;
             queue?.dispose();queue=null;editor?.destroy();editor=null;contextBar.refresh();panels.reset();
+            wordGoal=0;words=0;
+            find('[data-goal]').hidden=true;
+            find('[data-count]').textContent='';
             clearTimeout(updateTimer);clearTimeout(draftTimer);clearTimeout(draftDeadline);
             draftTimer=draftDeadline=null;lastDraft=null;statsRevision=-1;rulerSignature='';recorded=false;
             mount.replaceChildren();path=target;etag=null;loading=true;loadFailed=false;pin=null;
@@ -244,7 +248,6 @@
                     }
                     if(imported)notice(tr('import_copy'));
                 }
-                find('[data-loading]').hidden=true;
                 find('[data-name]').textContent=basename(path);find('[data-location]').textContent=path;
                 // An untouched document from a template is not written; its first change or Save makes it a file.
                 find('[data-save-state]').textContent=tr(queue.dirty || started?'unsaved':'saved');
@@ -265,6 +268,9 @@
                 const owner=host.closest('.vd-window');
                 if(!ctx.readonly && (!owner || owner.classList.contains('active')))editor.focus();
                 find('[data-scroll]').scrollTop=0;
+                // Recovery can still replace the editor contents. Only expose the page once
+                // the final document has its initial caret, typing focus and viewport.
+                find('[data-loading]').hidden=true;
                 const warnings=[];
                 // A blank document and a built-in template hold nothing the user authored; the bullets of a built-in
                 // list would otherwise open the document with a notice about a substitute font.
@@ -303,7 +309,24 @@
             if(selection)target.exec({type:'setSelection',range:selection});
         }
         function refreshSoon(){clearTimeout(updateTimer);updateTimer=setTimeout(refresh,75);}
-        const countWords = text => text.trim()?(Intl.Segmenter?[...new Intl.Segmenter(locale,{granularity:'word'}).segment(text)].filter(x=>x.isWordLike).length:text.trim().split(/\s+/).length):0;
+        const segmenter = Intl.Segmenter && new Intl.Segmenter(locale,{granularity:'word'});
+        function countWords(text) {
+            if(!text.trim())return 0;
+            if(!segmenter)return text.trim().split(/\s+/).length;
+            let count=0;
+            for(const segment of segmenter.segment(text))if(segment.isWordLike)count++;
+            return count;
+        }
+        function updateGoal() {
+            const button=find('[data-goal]');
+            button.hidden=!!ctx.readonly;
+            const reached=wordGoal>0 && words>=wordGoal;
+            button.classList.toggle('is-set',wordGoal>0);
+            button.style.setProperty('--writer-progress',(wordGoal?Math.min(100,words*100/wordGoal):0)+'%');
+            button.textContent=wordGoal?(reached?'✓ ':'')+commands.format(words)+' / '+commands.format(wordGoal):tr('word_goal');
+            button.title=wordGoal?tr('goal_progress',{current:commands.format(words),target:commands.format(wordGoal)}):tr('word_goal');
+            button.setAttribute('aria-label',button.title);
+        }
         // The ruler mirrors the engine's own page box, so the zero mark sits on the text edge.
         function syncRuler(setup) {
             const ruler=find('.writer-ruler'),canvas=find('.writer-canvas'),page=root.querySelector('.docx-page');
@@ -334,12 +357,15 @@
             if(statsRevision!==queue.revision) {
                 statsRevision=queue.revision;
                 const text=editor.surface.session.bodyText();
-                documentStats=tr('word_count',{count:countWords(text)})+' · '+tr('char_count',{count:[...text].length});
+                words=countWords(text);
+                documentStats=tr('word_count',{count:commands.format(words)})+' · '+tr('char_count',{count:commands.format([...text].length)});
+                updateGoal();
             }
             let stats=documentStats;
             const selected=snapshot.selectionCollapsed?'':editor.query({type:'selectedText'});
-            if(selected?.trim())stats+=' · '+tr('selection_count',{count:countWords(selected)});
+            if(selected?.trim())stats+=' · '+tr('selection_count',{count:commands.format(countWords(selected))});
             find('[data-count]').textContent=stats;
+            find('[data-count]').title=tr('word_count_title')+' · '+stats;
             const setup=snapshot.pageSetup,signature=JSON.stringify([setup,editor.getZoom(),leftPanel,rightPanel]);
             if(signature!==rulerSignature){rulerSignature=signature;syncRuler(setup);}
             const language=find('[data-language]');
@@ -464,11 +490,22 @@
             } finally {fileOperation=false;if(queue===activeQueue)activeQueue.resume();}
         }
         function showPanel(side,value) {
+            if(root.classList.contains('writer-focus'))setFocus(false);
+            // Both sidebars float above the page in a narrow window. Keep the requested one reachable.
+            if(root.clientWidth<=900) {
+                if(side==='left' && rightPanel){rightPanel='';panels.show('right','');}
+                if(side==='right' && leftPanel){leftPanel='';panels.show('left','');}
+            }
             if(side==='left')leftPanel=leftPanel===value?'':value;else rightPanel=rightPanel===value?'':value;
             panels.show(side,side==='left'?leftPanel:rightPanel);
             root.classList.toggle('has-left',!!leftPanel);root.classList.toggle('has-right',!!rightPanel);
             for(const el of root.querySelectorAll('.writer-views button'))el.setAttribute('aria-pressed',String([leftPanel,rightPanel].includes(el.dataset.action)));
             refresh();
+        }
+        function focusSearch(replace) {
+            if(leftPanel!=='search')showPanel('left','search');
+            else if(root.classList.contains('writer-focus'))setFocus(false);
+            panels.focusSearch(replace);
         }
         function closeDocumentMenu() {
             const menu=find('[data-document-menu]');
@@ -655,6 +692,15 @@
                     case 'table':await dialogs.table();break;
                     case 'link':await dialogs.link();break;
                     case 'wordCount':await dialogs.wordCount();break;
+                    case 'replace':if(!ctx.readonly && editor)focusSearch(true);break;
+                    case 'wordGoal':{
+                        if(ctx.readonly || !editor || loading)break;
+                        const current=editor;
+                        refresh();
+                        const goal=await dialogs.wordGoal(wordGoal,words);
+                        if(!disposed && current===editor){wordGoal=goal;updateGoal();}
+                        break;
+                    }
                     case 'shortcuts':await dialogs.shortcuts();break;
                     case 'image':find('[data-image]').click();break;
                     case 'imageReplace':if(commands.state('imageReplace').enabled)find('[data-image-replace]').click();break;
@@ -850,7 +896,11 @@
             wheelFrame=requestAnimationFrame(()=>{wheelFrame=0;const target=wheelZoom;wheelZoom=0;zoomTo(target);});
         },{passive:false,signal:lifecycle.signal});
         root.addEventListener('keydown',event=>{
+            if(event.isComposing)return;
             const action=commands.actionForKey(event);
+            if(action==='search'){
+                event.preventDefault();event.stopPropagation();focusSearch(false);return;
+            }
             if(action){event.preventDefault();event.stopPropagation();commands.invoke(action);}
             if(event.key==='Escape'){
                 // The overflow popover and the menu are the topmost layers; focus mode hides every panel and leaves on Escape.
@@ -858,6 +908,9 @@
                 if(toolbar.escape())return;
                 if(!find('[data-document-menu]').hidden){closeDocumentMenu();return;}
                 if(root.classList.contains('writer-focus')){setFocus(false);return;}
+                if(leftPanel && event.target.closest('.writer-left')){
+                    event.preventDefault();event.stopPropagation();showPanel('left',leftPanel);editor?.focus();return;
+                }
                 if(rightPanel){showPanel('right',rightPanel);return;}
                 if(leftPanel){showPanel('left',leftPanel);return;}
             }

@@ -65,6 +65,30 @@ func verifyWriterShell(t *testing.T, page *rod.Page, dir string) {
 		page.MustEval(`()=>document.querySelector('.vd-window-menubar[data-owner-window="'+writerWindow.id+'"] [data-window-menu="file"]').click()`)
 	}
 	page.MustEval(`async()=>{
+        await actualWriter.act('review');
+        await actualWriter.act('replace');
+        const query=document.querySelector('.writer-left [data-field="query"]');
+        query.value='Raum';query.dispatchEvent(new Event('input',{bubbles:true}));
+    }`)
+	for _, width := range []int{1366, 390} {
+		page.MustSetViewport(width, 844, 1, width == 390)
+		if err := (proto.EmulationSetTouchEmulationEnabled{Enabled: width == 390}).Call(page); err != nil {
+			t.Fatal(err)
+		}
+		for _, theme := range []string{"standard", "fruity-light"} {
+			page.MustEval(`async theme=>{
+                fixtureTheme(theme);await new Promise(r=>setTimeout(r,200));
+                const panel=document.querySelector('.writer-left'), results=panel.querySelector('[data-results]');
+                if(results.children.length!==2 || results.clientHeight<60 || panel.scrollWidth>panel.clientWidth+1 ||
+                   panel.getBoundingClientRect().right>innerWidth || !panel.querySelector('[data-replace]').open)
+                    throw Error('Search panel layout '+JSON.stringify([panel.clientWidth,panel.scrollWidth,results.clientHeight,results.children.length]));
+            }`, theme)
+			page.MustScreenshot(filepath.Join(dir, fmt.Sprintf("writer-search-%s-%d.png", theme, width)))
+		}
+	}
+	page.MustEval(`()=>document.querySelector('.writer-left [data-result="1"]').click()`)
+	page.Timeout(5 * time.Second).MustWait(`()=>document.querySelector('.writer-left').hidden && actualWriter.editor.query({type:'selectedText'})==='Raum'`)
+	page.MustEval(`async()=>{
         const win=writerWindow,id=win.id;
         let release;win.beforeClose=()=>new Promise(r=>release=r);
         const close=aurora.closeWindow(id);

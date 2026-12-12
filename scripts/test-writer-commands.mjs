@@ -44,6 +44,42 @@ function harness(options = {}) {
     return {commands, editor, log, state};
 }
 
+{ // Only one editable story can be replaced atomically. Never commit a partial list.
+    const {commands, editor, log} = harness();
+    const first = {blockId: 'p', start: 0, length: 3, text: 'oak'};
+    const second = {...first, start: 8};
+    const found = {matches: [first, second], truncated: false};
+    const batches = [];
+    editor.surface = {
+        session: {findText: () => found},
+        applyAutomationOps(make, scope) { batches.push({scope, ops: make()}); return {committed: true}; }
+    };
+    const all = {type: 'replaceAllMatches', query: 'oak', text: 'pine'};
+    assert.equal(commands.run(all), true);
+    assert.equal(batches[0].scope.kind, 'body');
+    assert.equal(batches[0].ops.map(op => op.op).join(), 'insertText,deleteText,insertText,deleteText');
+    assert.equal(batches[0].ops.map(op => op.offset ?? op.start).join(), '8,12,0,4');
+    assert.equal(log.refreshed, 1);
+    found.truncated = true;
+    assert.equal(commands.can(all).reason, 'replace_limit');
+    found.truncated = false;
+    second.scope = {kind: 'headerFooter', rId: 'rId1'};
+    assert.equal(commands.can(all).reason, 'replace_scope');
+    const one = {...all, type: 'replaceMatch', index: 1, text: ''};
+    assert.equal(commands.run(one), true);
+    assert.equal(batches[1].scope.rId, 'rId1');
+    assert.equal(batches[1].ops.length, 1);
+    assert.equal(batches[1].ops[0].op, 'deleteText');
+    second.scope = {kind: 'frame'};
+    assert.equal(commands.run(one), false);
+    delete second.scope;
+    second.length = 1;
+    assert.equal(commands.run(one), false, 'field atom');
+    assert.equal(commands.run({...one, index: 5}), false, 'stale target');
+    editor.mode = 'viewing';
+    assert.equal(commands.run({...one, index: 0}), false);
+    assert.equal(batches.length, 2);
+}
 { // Without clipboard access the clipboard commands are refused with a reason, and nothing runs.
     const {commands, log} = harness({clipboard: {write: false, read: true}});
     assert.equal(commands.state('cut').enabled, false);
@@ -159,7 +195,7 @@ function harness(options = {}) {
 }
 { // Read-only windows keep reading actions.
     const {commands} = harness({readonly: true});
-    for (const id of ['new', 'newFromTemplate', 'save', 'saveAs', 'saveTemplate', 'image', 'qr', 'paste', 'pastePlain', 'table', 'link', 'tracking']) assert.equal(commands.state(id).enabled, false, id);
+    for (const id of ['new', 'newFromTemplate', 'save', 'saveAs', 'saveTemplate', 'image', 'qr', 'paste', 'pastePlain', 'table', 'link', 'tracking', 'replace', 'wordGoal']) assert.equal(commands.state(id).enabled, false, id);
     for (const id of ['open', 'print', 'pdf', 'docx', 'search', 'goToPage', 'wordCount', 'zoomPage', 'shortcuts']) assert.equal(commands.state(id).enabled, true, id);
 }
 { // An action can name the command type that tracking refuses.
@@ -177,7 +213,8 @@ function harness(options = {}) {
     assert.equal(key('s'), 'save');
     assert.equal(key('S', {shiftKey: true}), 'saveAs');
     assert.equal(key('f'), 'search');
-    assert.equal(key('h'), 'search');
+    assert.equal(key('h'), 'replace');
+    assert.equal(commands.menuItem('replace').shortcut, 'Ctrl+H');
     assert.equal(key('n'), 'new');
     assert.equal(key('o'), 'open');
     assert.equal(key('p'), 'print');

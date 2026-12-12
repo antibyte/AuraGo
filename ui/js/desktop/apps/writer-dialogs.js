@@ -48,10 +48,22 @@
             if (!editor) return Promise.resolve(null);
             const text = editor.surface.session.bodyText();
             const selected = editor.snapshot().selectionCollapsed ? '' : editor.query({type: 'selectedText'}) || '';
-            const rows = [[tr('pages'), editor.getTotalPages()], [tr('words'), app.countWords(text)], [tr('chars'), [...text].length],
-                [tr('chars_no_spaces'), [...text.replace(/\s/g, '')].length]];
-            if (selected.trim()) rows.push([tr('selected_words'), app.countWords(selected)]);
-            return tell(tr('word_count_title'), rows.map(([label, value]) => [label, commands.format(value)]));
+            const words = app.countWords(text);
+            const rows = [[tr('pages'), editor.getTotalPages()], [tr('words'), words], [tr('chars'), [...text].length],
+                [tr('chars_no_spaces'), [...text.replace(/\s/g, '')].length], [tr('paragraphs'), editor.surface.session.paragraphIds().length]];
+            if (selected) rows.push([tr('selected_words'), app.countWords(selected)], [tr('selected_chars'), [...selected].length]);
+            const stats = rows.map(([label, value]) => [label, commands.format(value)]);
+            const minutes = new Intl.NumberFormat(document.documentElement.lang || 'en', {style: 'unit', unit: 'minute'});
+            stats.push([tr('reading_time'), minutes.format(Math.ceil(words / 200))]);
+            return tell(tr('word_count_title'), stats);
+        }
+        async function wordGoal(goal, words) {
+            const result = await ask(tr('word_goal'), [
+                {id: 'current', type: 'static', label: tr('words'), value: commands.format(words)},
+                {id: 'goal', type: 'number', label: tr('goal_words'), min: 1, max: 100000000, step: 1, required: true, value: goal || ''}
+            ], {extraLabel: goal ? tr('goal_clear') : ''});
+            if (!result) return goal;
+            return result.extra ? 0 : result.goal;
         }
         const shortcuts = () => tell(tr('shortcuts'), window.WriterCommands.definitions.filter(definition => definition.shortcut || definition.hint)
             .map(definition => [commands.label(definition.id), definition.shortcut || definition.hint]));
@@ -161,7 +173,7 @@
                 {submitLabel: tr('save'), validate: values => T.fileName(values.name).error ? tr('template_name_invalid') : ''});
             if (answer && app.editor === editor) await app.saveTemplate(T.fileName(answer.name).name);
         }
-        return {table, link, goToPage, wordCount, shortcuts, comment, drafts, page, paragraph, templates, saveTemplate};
+        return {table, link, goToPage, wordCount, wordGoal, shortcuts, comment, drafts, page, paragraph, templates, saveTemplate};
     }
     window.WriterDialogs = {create};
 })();

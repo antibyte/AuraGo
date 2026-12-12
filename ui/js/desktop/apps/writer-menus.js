@@ -10,7 +10,7 @@
                 item('save'),item('saveAs'),item('saveTemplate'),SEP,...extra.file,SEP,
                 item('docx'),item('pdf'),item('pdfSave'),item('html'),item('md'),item('txt'),SEP,item('pageSetup'),item('print')]},
             {id:'edit',labelKey:'desktop.menu_edit',items:[item('undo'),item('redo'),SEP,item('cut'),item('copy'),item('paste'),item('pastePlain'),SEP,
-                item('selectAll'),SEP,item('search'),item('goToPage')]},
+                item('selectAll'),SEP,item('search'),item('replace'),item('goToPage')]},
             {id:'view',label:tr('view'),items:[item('outline'),item('format'),item('review'),SEP,item('marks'),
                 {id:'markup',label:tr('markup'),items:[item('markupAll'),item('markupFinal'),item('markupOriginal')]},SEP,
                 {id:'zoom',label:tr('zoom'),items:[item('fit'),item('zoomPage'),SEP,item('zoom50'),item('zoom75'),item('zoom100'),item('zoom125'),item('zoom150'),item('zoom200'),SEP,
@@ -30,7 +30,7 @@
                 item('copyFormat'),item('pasteFormat'),item('clearFormat')]},
             {id:'table',label:tr('table'),items:[item('table'),SEP,item('rowAbove'),item('rowBelow'),item('columnLeft'),item('columnRight'),SEP,
                 item('deleteRow'),item('deleteColumn'),item('deleteTable'),SEP,item('mergeCells'),item('splitCell'),SEP,item('borders'),item('noBorders')]},
-            {id:'tools',label:tr('tools'),items:[item('wordCount'),SEP,item('tracking'),item('review'),item('previousChange'),item('nextChange'),SEP,item('shortcuts')]},
+            {id:'tools',label:tr('tools'),items:[item('wordCount'),item('wordGoal'),SEP,item('tracking'),item('review'),item('previousChange'),item('nextChange'),SEP,item('shortcuts')]},
             {id:'agent',labelKey:'desktop.menu_agent',items:[item('assist')]}
         ];
     }

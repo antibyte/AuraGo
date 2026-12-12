@@ -102,7 +102,7 @@ func TestDesktopWriterAppBrowser(t *testing.T) {
 	verifyWriterUndoStart(t, page)
 	page.MustEval(`async()=>await WriterApp.instances.get('test').act('report')`)
 	verifyWriterDocumentStart(t, page, "test")
-	page.MustEval(`async()=>await WriterApp.instances.get('test').act('blank')`)
+	verifyWriterNavigation(t, page)
 	verifyWriterDocumentStart(t, page, "test")
 	verifyWriterPointerFocus(t, page, "test", "")
 	verifyWriterToolbarOverflow(t, page)
@@ -240,6 +240,11 @@ func TestDesktopWriterAppBrowser(t *testing.T) {
 	page.Timeout(20 * time.Second).MustWait(`()=>!!WriterApp.instances.get('import')?.editor && document.querySelector('#import-host [data-loading]').hidden`)
 	page.MustEval(`()=>{
         const app=WriterApp.instances.get('import');
+        app.act('search');
+        const host=document.getElementById('import-host'),query=host.querySelector('[data-field="query"]');
+        query.value='heading';query.dispatchEvent(new Event('input',{bubbles:true}));
+        if(!host.querySelector('[data-result] mark') || host.querySelector('[data-replace]') || !host.querySelector('[data-goal]').hidden)
+            throw Error('Read-only documents must offer navigation without editing controls');
         if(!app.editor.surface.session.bodyText().includes('Imported heading') || !app.editor.getOutline().length || app.session.dirty)throw Error('Readonly Markdown import was blank or lost structure: '+JSON.stringify({text:app.editor.surface.session.bodyText(),outline:app.editor.getOutline(),styles:app.editor.getDocumentStyles().map(x=>[x.styleId,x.name]),dirty:app.session.dirty}));
         WriterApp.dispose('import');document.getElementById('import-host').remove();
     }`)

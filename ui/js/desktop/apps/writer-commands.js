@@ -8,6 +8,30 @@
     ]);
     // The engine refuses these two; scripts/writer-table-ops.js edits the document tree instead.
     const TABLE_OPS = new Set(['mergeCells', 'splitCell']);
+    // The tree editor in 2.29 declares replaceMatch and replaceAllMatches but does not
+    // dispatch them. Its public surface applies one batch with the same protection,
+    // tracked-change attribution, layout, change events and undo as a keystroke.
+    function storyOf(match) {
+        const scope = match.scope;
+        if (!scope || scope.kind === 'body') return {kind: 'body'};
+        if (scope.kind === 'headerFooter') return {kind: 'headerFooter', rId: scope.rId};
+        if (scope.kind === 'note' && /^(footnote|endnote):/.test(scope.id)) return {kind: 'notesPart', noteKind: scope.id.split(':')[0]};
+        return null;
+    }
+    function applyReplacement(editor, targets, scope, text) {
+        const result = editor.surface.applyAutomationOps(() => {
+            const ops = [];
+            // Work backwards so earlier offsets stay valid. Insert into the first matched
+            // run before removing the old text, even if the entire run was matched.
+            for (let i = targets.length - 1; i >= 0; i--) {
+                const {blockId: paragraphId, start, length} = targets[i];
+                if (text) ops.push({op: 'insertText', paragraphId, offset: start, text, bias: 'right'});
+                ops.push({op: 'deleteText', paragraphId, start: start + text.length, end: start + text.length + length});
+            }
+            return ops;
+        }, scope);
+        return {ok: result.committed};
+    }
     // The OOXML highlight palette holds named colours only.
     const HIGHLIGHTS = {black: '000000', blue: '0000ff', cyan: '00ffff', darkBlue: '000080', darkCyan: '008080', darkGray: '808080', darkGreen: '008000',
         darkMagenta: '800080', darkRed: '800000', darkYellow: '808000', green: '00ff00', lightGray: 'c0c0c0', magenta: 'ff00ff', red: 'ff0000', white: 'ffffff', yellow: 'ffff00'};
@@ -98,7 +122,8 @@
         {id: 'md', label: 'export_md', icon: 'notes', needsEditor: true},
         {id: 'txt', label: 'export_txt', icon: 'file-text', needsEditor: true},
         {id: 'print', label: 'print', icon: 'printer', shortcut: 'Ctrl+P', keys: ['p'], needsEditor: true},
-        {id: 'search', label: 'find', icon: 'search', fallback: '⌕', shortcut: 'Ctrl+F', keys: ['f', 'h']},
+        {id: 'search', label: 'find', icon: 'search', fallback: '⌕', shortcut: 'Ctrl+F', keys: ['f']},
+        {id: 'replace', label: 'replace', shortcut: 'Ctrl+H', keys: ['h'], write: true, needsEditor: true},
         {id: 'goToPage', label: 'go_page', shortcut: 'Ctrl+G', keys: ['g'], needsEditor: true},
         {id: 'outline', label: 'outline', icon: 'list', fallback: '☷'},
         {id: 'format', label: 'format', icon: 'sliders', fallback: 'A'},
@@ -155,6 +180,7 @@
         {id: 'headerFirstPage', label: 'header_first_page', write: true, needsEditor: true, scope: 'headerFooter'},
         {id: 'headerOddEven', label: 'header_odd_even', write: true, needsEditor: true, scope: 'headerFooter'},
         {id: 'wordCount', label: 'word_count_title', needsEditor: true},
+        {id: 'wordGoal', label: 'word_goal', needsEditor: true, write: true},
         {id: 'tracking', label: 'tracking', write: true, needsEditor: true},
         {id: 'previousChange', slot: 'review.previousChange', label: 'previous_change'},
         {id: 'nextChange', slot: 'review.nextChange', label: 'next_change'},
@@ -178,6 +204,23 @@
             if (!editor || !command) return {ok: false};
             const reason = blocked(command.type);
             if (reason) return {ok: false, reason};
+            if (command.type === 'replaceMatch' || command.type === 'replaceAllMatches') {
+                if (host.readonly || host.loading() || editor.snapshot().editingMode === 'viewing' || !command.query) return {ok: false};
+                const all = command.type === 'replaceAllMatches';
+                const found = editor.surface.session.findText(command.query, {matchCase: command.matchCase, wholeWord: command.wholeWord});
+                if (all && found.truncated) return {ok: false, reason: host.tr('replace_limit')};
+                const targets = all ? found.matches : [found.matches[command.index]];
+                if (!targets[0]) return {ok: false};
+                const scope = storyOf(targets[0]);
+                // A frame match can only select the drawing. A field result may be one
+                // model atom. Never substitute visible text for an entire object.
+                if (!scope || targets.some(m => m.length !== m.text.length || m.scope?.kind === 'frame')) return {ok: false};
+                if (all && targets.some(m => {
+                    const part = storyOf(m);
+                    return !part || part.kind !== scope.kind || part.rId !== scope.rId || part.noteKind !== scope.noteKind;
+                })) return {ok: false, reason: host.tr('replace_scope')};
+                return {ok: true, targets, scope};
+            }
             return TABLE_OPS.has(command.type) ? host.lib().tableCommand(editor, command, true) : editor.can(command);
         }
         const refuse = reason => { host.notice(host.tr('command_unavailable') + (reason ? ' · ' + reason : ''), true); return false; };
@@ -186,7 +229,8 @@
             if (!editor || !command || host.loading()) return false;
             const allowed = can(command);
             if (!allowed.ok) return refuse(allowed.reason);
-            const result = TABLE_OPS.has(command.type) ? host.lib().tableCommand(editor, command) : editor.exec(command);
+            const result = allowed.targets ? applyReplacement(editor, allowed.targets, allowed.scope, command.text)
+                : TABLE_OPS.has(command.type) ? host.lib().tableCommand(editor, command) : editor.exec(command);
             if (!result.ok) refuse(result.reason);
             host.refresh();
             return result.ok;
