@@ -153,6 +153,8 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   licence texts and the 40 MiB model budget. `node scripts/test-system-world-harbour-kit.mjs`
   validates the v4 GLBs, source hashes, Tripo provenance, flight path and loader lifetime.
   `node scripts/test-system-world-windows.mjs` checks pane alignment and tier switches.
+  `node scripts/test-system-world-draws.mjs` checks camera culling, colour alignment,
+  shadow refreshes, animated part visibility and instance buffer teardown.
   The picture survey includes `harbour-day`, `harbour-evening`, `harbour-night`,
   `studio-night` and `studio-side` for the opening view and the 3D window interiors.
 

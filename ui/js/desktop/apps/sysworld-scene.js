@@ -26,6 +26,8 @@ import {installCityColliders,kitCatalog} from './sysworld-colliders.js';
 import { createSurfaces } from './sysworld-surfaces.js';
 import { createWindows } from './sysworld-windows.js';
 import { createHarbourKit } from './sysworld-harbour-kit.js';
+import { createCityDraws } from './sysworld-draws.js';
+import { createStreetscape } from './sysworld-streetscape.js';
 import { createLobbyRender } from './sysworld-lobby-render.js';
 import { streetModules, plotSlabs, island } from './sysworld-ground.js';
 import { furnishing, SIZES as furnitureSizes, NEAR, NEAR_HEIGHT, SURFACES } from './sysworld-furnishing.js';
@@ -206,6 +208,10 @@ export async function createCity(host, options) {
   composer.addPass(bloom); composer.addPass(new OutputPass());
   const world = new THREE.Group(), staticCity = new THREE.Group(), landmarks = new THREE.Group();
   scene.add(world); world.add(staticCity, landmarks);
+  const draws = createCityDraws(scene);
+  scene.onBeforeRender = draws.prepare;
+  const streetDay = { value: 1 }, [footprints, flowers] = createStreetscape([...placements, ...kitPlacements], streetDay);
+  for (const mesh of [footprints, flowers]) { geoSet.add(mesh.geometry); matSet.add(mesh.material); }
   // Enterable lobbies: interiors load on approach, hide each building's `lobby` stand-in and own the `city.pane` glass.
   const lobbyRender = createLobbyRender({ group: world, doors: () => experience?.lobbies,
     load: (id, lod) => { if (!cache.has('v3:' + id + ':' + lod)) expectedBytes += catalog3.get(id)?.lods.find(l => l.level === lod)?.bytes || 0; return model(id, lod, 'v3'); } });
@@ -305,6 +311,7 @@ export async function createCity(host, options) {
   installCityColliders(traffic,kitCatalog(catalog,catalog3),districts,placements,kitPlacements);
   experience=createExperience(scene,{
     shadows:contact,
+    onPoseModels:draws.bindPoses,
     camera,districts,tier,traffic,kit3:catalog3,reduced:()=>reduced,active:()=>visible&&!failed&&mode!=='map'&&!reduced&&!options.replaying?.(),
     assetURL:file=>options.resourceURL('/3d/system-world/v2/'+file),surfaces,foliage,
     clear:(from,to)=>traffic.clear(visitor,{...from,heading:0},{...to,heading:0},false),onFlight:state=>options.onFlight?.(state),
@@ -421,11 +428,14 @@ export async function createCity(host, options) {
           colours.forEach((c, i) => buffer.set(c, i * 3));
           mesh.instanceColor = new THREE.InstancedBufferAttribute(buffer, 3); mesh.instanceColor.needsUpdate = true;
         }
-        mesh.castShadow = true; mesh.receiveShadow = true; mesh.userData.near = near; staticCity.add(mesh);
+        mesh.castShadow = true; mesh.receiveShadow = true; mesh.userData.near = near; mesh.userData.fixed = true; staticCity.add(mesh);
       }
       // Furniture (phase 6): near and far sets per design instead of one city-wide batch (sysworld-furniture-lod.js).
       furnitureSets = farKit.size ? createFurnitureSets({ pieces: kitPlacements.filter(p => farKit.has(p.asset)), near: kit, far: farKit, isNear: id => NEAR.has(id), tint: (asset, material, p) => foliageTint(asset, material, p.x, p.z) }) : null;
       if (furnitureSets) { furnitureSets.meshes.forEach(m => staticCity.add(m)); furnitureSets.sync(camera.position, 0, true); }
+      staticCity.add(footprints);
+      if (lod < 2) staticCity.add(flowers);
+      draws.bindStreets(staticCity);
       // The banner cloth gets its own instances (sysworld-parts.js); the mast stays in the static batch.
       const masts = kitPlacements.filter(p => p.asset === 'banner-mast' && kit.has(p.asset));
       banners = masts.length ? { parts: createPartInstances(kit.get('banner-mast'), masts.length, { only: ['banner'], movable: ['banner'] }),
@@ -688,6 +698,8 @@ export async function createCity(host, options) {
     atmosphere.setBusy(busy); atmosphere.setCinematic(mode === 'tour'); atmosphere.update(dt, elapsed, camera, !reduced); surfaces.update(dt, !reduced);
     companion?.update(dt, !reduced && visible && mode !== 'map' && !options.replaying?.());
     const mood = weather.mood();
+    streetDay.value = mood.day;
+    flowers.material.color.setScalar(.115 + .8 * mood.day + .12 * mood.evening);
     // City life (phase 4): the atmosphere's wind moves leaves and banners; the atmosphere clock drives the harbour.
     const wind = atmosphere.wind(), seaTime = atmosphere.seaTime?.() ?? elapsed; surfaces.setWind(wind); swingBanners(wind, seaTime);
     harbour.update(seaTime, mood.day, wind, !reduced);
@@ -748,6 +760,8 @@ export async function createCity(host, options) {
     if (disposed) return; disposed = true; generation++; abort.abort(); requests.forEach(c => c.abort());
     keys.clear(); if(document.pointerLockElement === canvas) document.exitPointerLock();
     options.signal?.removeEventListener('abort', dispose); cleanup.forEach(fn => fn()); observer?.disconnect(); controls.dispose();
+    delete scene.onBeforeRender;
+    draws.dispose();
     life?.dispose();companion?.dispose();experience?.dispose();weather.dispose(); hologram.dispose(); drones.dispose();contact.dispose();traffic.dispose(); atmosphere.dispose(); surfaces.dispose(); foliage.dispose(); harbourKit.dispose(); windows.dispose(); lobbyRender.dispose(); harbour.dispose(); gulls.dispose(); sealife.dispose(); particles.dispose(); flow.dispose(); clearGroup(staticCity); clearGroup(landmarks); beacons.dispose(); plots.dispose(); groundCover.forEach(m => m.dispose());
     geoSet.forEach(g => g.dispose()); matSet.forEach(m => m.dispose());
     composer.passes.forEach(p => p.dispose?.()); composer.dispose(); environment.dispose(); sun.shadow.dispose();

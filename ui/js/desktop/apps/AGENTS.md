@@ -6634,6 +6634,15 @@ registration lives in `internal/desktop/types.go`.
   street modules at these distances. Keep their road profile intact. `sysworld-scene.js` builds and
   syncs the sets, keeps them in `staticCity` and hides only the furniture marked
   as close-range above `NEAR_HEIGHT`.
+- `sysworld-draws.js` runs in the scene's pre-render hook after world matrices
+  update. Rebind the static batches after rebuild and rigid poses after model
+  replacement. Keep the complete street matrices and colours for shadow updates,
+  leave pane and banner buffers intact and retain the original pose trees for
+  stair contacts and hidden attachments. Share surface programs through uniforms.
+  Moving parts use local coordinates so finishes stay attached to the model.
+- `sysworld-streetscape.js` uses furniture placements for contact shadows and
+  grates on all tiers. Add park ground cover from medium upwards. Keep all
+  these details decorative.
 - View levelling (`levelView` in `sysworld-scene.js`): while the visitor walks, the pitch eases to level (`easePitch`,
   1.5 s time constant) unless the user steered within the last 0.8 s. Entering a lobby on foot levels it at once,
   and reduced motion levels it at once.
@@ -6657,6 +6666,9 @@ registration lives in `internal/desktop/types.go`.
   doorways, corners and distant skyline clear. Medium uses up to 5 offices within 24 m,
   high 9 and ultra 12 within 38 m. Other panes keep the shared room shader. Invalidate
   cells after a city rebuild and clear the aperture count on tier changes or disposal.
+  Reuse projected cells until the view or source changes. The desk displays and
+  bridge lights follow the window clock. Apply the pane highlight roll-off by
+  daylight only so night lighting stays independent.
   Verify with `node scripts/test-system-world-harbour-kit.mjs`, the window tests and the
   harbour and studio survey views.
 - Feet on the stairs (`sysworld-footing.js`, `sysworld-lobbies.js`, `sysworld-society.js`): a resident's stance foot
@@ -7603,6 +7615,8 @@ registration lives in `internal/desktop/types.go`.
 - `sysworld-foliage-textures.js` owns the procedural leaf atlas and far tile, their UV layout,
   and texture disposal.
 - `sysworld-windows.js` - The shared `city.window` material: interior-mapped rooms, wall tones (`WINDOW_TONES`), the glass's own environment intensity (`WINDOW_ENV`) and the lit-room cap.
+- `sysworld-draws.js` - Street culling, shared rigid part draws and shadow refresh.
+- `sysworld-streetscape.js` - Street contact shadows, grates and park planting.
 - `sysworld-studios.js` - Visible window selection, instanced rooms, articulated figures and glazing.
 - `sysworld-harbour-kit.js` - V4 asset loading, civic surfaces, airship flight and disposal.
 - `sysworld-footing.js` - Pure footing: the critically damped height spring, the visitor's street hop (`HOP_SPEED`, `hopStep`), the two-bone leg solve, the stance weight and `adaptFeet` with the optional stair `snap`.

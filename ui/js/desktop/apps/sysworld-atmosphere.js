@@ -133,6 +133,16 @@ vec3 windows=mix(vec3(.065,.64,1.),vec3(1.,.51,.115),step(.46,column));
 vec3 col=mix(body,skyCol,fresnel*(1.-.75*reflected));
 col*=1.-.36*reflected;
 col+=windows*(.068+.58*(1.-day))*reflected*smoothstep(.33,.86,shimmer)*smoothstep(.18,.84,column)*exp(-.058*high);
+// The bridge deck runs diagonally across the west channel. Reflect its lit
+// rails at the height of the deck and break them up with the same wave normal.
+if(p.x < -90. && refl.y > .012){
+  float span=(11.75-vWorld.y)/refl.y;
+  vec2 hit=p+refl.xz*span-vec2(-144.,-169.);
+  float along=dot(hit,vec2(-.88,.475)), across=dot(hit,vec2(-.475,-.88));
+  float cut=smoothstep(.0,7.,along)*(1.-smoothstep(317.,324.,along))*step(span,contact);
+  float trail=1.-smoothstep(.6,4.2+span*.033,abs(abs(across)-4.98));
+  col+=vec3(1.,.51,.18)*cut*trail*(.15+.54*(1.-day))*smoothstep(.19,.83,shimmer);
+}
 // The sun: a sharp highlight, a soft sheen and a broken glitter path.
 float s=max(dot(refl,sunDir),0.0);
 float glint=smoothstep(0.82,1.0,vnoise(p*9.0+vec2(time*0.8,-time*0.5)))*smoothstep(0.3,0.9,vnoise(p*3.1-time*0.3));

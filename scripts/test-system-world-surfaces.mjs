@@ -79,6 +79,12 @@ for (const tier of ['low', 'medium', 'high']) {
     assert.ok(material.customProgramCacheKey().includes(space), 'cache key ignores space');
   }
 }
+const road = compile('city.road', 'world', 'high'), metal = compile('city.titanium', 'world', 'high');
+assert.equal(road.material.customProgramCacheKey(), metal.material.customProgramCacheKey());
+assert.equal(road.shader.fragmentShader, metal.shader.fragmentShader);
+assert.notDeepEqual(road.shader.uniforms.swFinish.value, metal.shader.uniforms.swFinish.value);
+assert.notDeepEqual(road.shader.uniforms.swDrain.value, metal.shader.uniforms.swDrain.value);
+assert.notEqual(road.material.customProgramCacheKey(), compile('ground', 'world', 'high').material.customProgramCacheKey());
 const window = compile('city.ivory', 'world', 'high');
 assert.ok(window.text.includes('attribute float swSeed') && window.text.includes('swPane') && !window.text.includes('#define SW_SURFACE'), 'Window material injection');
 assert.ok(window.text.includes('#define SW_LEVEL 0'), 'Window material must define SW_LEVEL for #if');

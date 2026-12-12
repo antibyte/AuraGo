@@ -56,7 +56,7 @@ const VERTEX_MAIN = `
 vec3 swDir=transpose(mat3(instanceMatrix))*vec3(swWind.x,0.0,swWind.y);
 transformed+=swDir*(swWind.z*SW_SWAY*swHgt*sqrt(swHgt)*(.62+.38*sin(swWind.w*1.9+swPh)+.12*sin(swWind.w*5.3+swPh*2.1)));}
 #endif
-#ifdef USE_INSTANCING
+#if defined(USE_INSTANCING) && defined(SW_WORLD)
 mat4 swObject=instanceMatrix;
 #else
 mat4 swObject=mat4(1.0);
@@ -75,6 +75,13 @@ varying float vSwSeed;
 #endif
 #ifdef SW_SURFACE
 uniform sampler2D swTop;uniform sampler2D swSide;uniform vec2 swScale;
+uniform vec4 swFinish;
+uniform vec3 swDrain;
+#define SW_ALBEDO swFinish.x
+#define SW_ROUGH swFinish.y
+#define SW_BUMP swFinish.z
+#define SW_WETK swFinish.w
+#define SW_METAL_TOP swDrain.x
 float swHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 vec3 swPerturb(vec3 pos,vec3 n,vec2 dh,float face){vec3 sx=dFdx(pos),sy=dFdy(pos),r1=cross(sy,n),r2=cross(n,sx);float det=dot(sx,r1)*face;return normalize(abs(det)*n-sign(det)*(dh.x*r1+dh.y*r2));}
 #endif`;
@@ -94,11 +101,11 @@ vec4 swS=texture2D(swTop,vSwPos.xz*swScale.x)*swW.y+texture2D(swSide,vSwPos.zy*s
 vec4 swM=texture2D(swTop,vSwPos.xz*swScale.x*0.125,4.0);
 swAlbedoF=mix(1.0,swS.r*2.0,SW_ALBEDO*swDetail)*mix(1.0,swM.r*2.0,SW_ALBEDO*0.6);
 swRoughF=mix(1.0,swS.g*2.0,SW_ROUGH);swH=swS.b;
-swPuddle=swWet*SW_WETK*(1.0-swDry)*smoothstep(0.8,0.97,swUp)*smoothstep(SW_PUDDLE_DRY,SW_PUDDLE_FULL,swM.b);
+swPuddle=swWet*SW_WETK*(1.0-swDry)*smoothstep(0.8,0.97,swUp)*(1.-smoothstep(swDrain.z,swDrain.y,swM.b));
 if(swRain>0.0){
   vec2 swRp=vSwPos.xz*2.2,swCell=floor(swRp),swF=fract(swRp)-0.5,swO=(vec2(swHash(swCell+17.3),swHash(swCell+41.9))-0.5)*0.3;
   float swPhase=fract(swTime*0.8+swHash(swCell)),swR=length(swF-swO),swFront=swPhase*0.33;
-  float swRing=sin((swR-swFront)*70.0)*smoothstep(swFront+0.07,swFront,swR)*smoothstep(swFront-0.16,swFront,swR)*(1.0-swPhase);
+  float swRing=sin((swR-swFront)*70.0)*(1.-smoothstep(swFront,swFront+0.07,swR))*smoothstep(swFront-0.16,swFront,swR)*(1.0-swPhase);
   swH=mix(swH,0.5+0.3*swRing*swRain*smoothstep(0.35,0.8,swPuddle),swPuddle);
 }
 #endif
@@ -192,9 +199,11 @@ export function createSurfaces(renderer, options = {}) {
     if (config?.sway && material.name === 'city.leaf' && level > 0) defines.push('#define SW_SWAY ' + float(config.sway));
     if (config) {
       shader.uniforms.swTop = slots[config.top]; shader.uniforms.swSide = slots[config.side]; shader.uniforms.swScale = scales[kind];
-      defines.push('#define SW_SURFACE', '#define SW_ALBEDO ' + float(config.albedo), '#define SW_ROUGH ' + float(config.rough),
-        '#define SW_BUMP ' + float(config.bump), '#define SW_WETK ' + float(space === 'world' ? config.wet : config.wet * .5), '#define SW_METAL_TOP ' + float(config.metalTop ?? 1),
-        '#define SW_PUDDLE_DRY ' + float(config.puddle?.[0] ?? -1), '#define SW_PUDDLE_FULL ' + float(config.puddle?.[1] ?? -2));
+      // Share a program across finishes. The values and maps stay on each
+      // material so a bronze bench and asphalt can use the same compiled code.
+      shader.uniforms.swFinish = { value: new THREE.Vector4(config.albedo, config.rough, config.bump, space === 'world' ? config.wet : config.wet * .5) };
+      shader.uniforms.swDrain = { value: new THREE.Vector3(config.metalTop ?? 1, config.puddle?.[0] ?? -1, config.puddle?.[1] ?? -2) };
+      defines.push('#define SW_SURFACE');
       if (config.waterline) defines.push('#define SW_WATERLINE');
     }
     const head = defines.join('\n') + '\n';
@@ -216,7 +225,9 @@ export function createSurfaces(renderer, options = {}) {
     patched.set(material, { kind, windows, space });
     material.addEventListener('dispose', () => patched.delete(material));
     material.onBeforeCompile = shader => inject(shader, material);
-    material.customProgramCacheKey = () => ['sw', kind, windows, space, kind ? level : 0, !!(KINDS[kind]?.sway && material.name === 'city.leaf' && level > 0)].join('|');
+    const config = KINDS[kind];
+    material.customProgramCacheKey = () => ['sw', !!config, !!config?.waterline, windows, space, config ? level : 0,
+      material.name === 'city.leaf' && level > 0 ? config?.sway : 0].join('|');
     material.needsUpdate = true;
   }
   function prepare(mesh, dynamic = false) {

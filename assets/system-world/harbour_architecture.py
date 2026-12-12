@@ -244,6 +244,37 @@ def pavilions(g):
     return {}
 
 
+def desk_objects(g):
+    """Keep the sill clear. Both props sit on the 1.15 m worktop behind the resident."""
+    # A ribbed copper planter with two whorls of folded, pointed leaves.
+    n = 12 if g.lod == 0 else 8
+    pot = (-.69, 1.306, 1.15)
+    g.lathe(pot, [(.075, 0), (.103, .144), (.11, .144), (.11, .17), (0, .17)], 'coral', n=n)
+    g.lathe(pot, [(.102, .128), (.104, .143)], 'gold', n=n)
+    for i in range(10 if g.lod == 0 else 6):
+        a = i * 2.4
+        x, y = cos(a), sin(a)
+        height, reach = (.17, .157) if i % 2 else (.29, .094)
+        def leaf(d, w, h):
+            return (d*x-y*w, d*y+x*w, .15+h*height)
+        base, tip = leaf(.014, 0, 0), leaf(reach, 0, 1)
+        mid = leaf(reach*.44, 0, .75)
+        left, right = (leaf(reach*.61, w, .64) for w in (-.044, .044))
+        g.add([base, left, mid, right, tip], [(0, 1, 2), (0, 2, 3), (2, 1, 4), (2, 4, 3),
+              (0, 3, 4), (0, 4, 1)], 'fern' if i % 3 else 'spruce', at=pot, tint=.85+.08*(i % 4))
+
+    # An enamel espresso cup with a fine rim, coffee and a loop handle.
+    cup = (.19, 1.289, 1.15)
+    g.lathe(cup, [(.043, 0), (.065, .038), (.068, .113), (.058, .113), (.058, .098)], 'porcelain', n=n)
+    g.lathe(cup, [(.067, .096), (.069, .105)], 'gold', n=n)
+    g.lathe(cup, [(.059, .099), (0, .099)], 'teak', n=n, tint=.23)
+    if g.lod == 0:
+        for i in range(6):
+            def at(k):
+                return (.251+.046*sin(k*pi/6), 1.289, 1.213+.035*cos(k*pi/6))
+            g.pipe(at(i), at(i+1), .009, 'porcelain', n=5)
+
+
 def studio(g):
     """Open-front, 2 x 3 m studio. Fitted to the room axes, separate from the robot."""
     g.box((0, .85, .205), (2.015, 1.72, .21), 'teak', 0)
@@ -265,8 +296,16 @@ def studio(g):
     for i in range(5):
         g.box((.56, 1.295, 1.37+i*.16), (.23, .03, .057), 'honey' if i < 2 else 'aqua', 0)
     if g.lod < 2:
+        desk_objects(g)
+        # A floating library, brass spine labels and inset drawer handles.
+        g.box((-.101, 1.5, 2.307), (1.58, .254, .039), 'gold', 0)
         for i in range(9):
             g.box((-.78+i*.17, 1.517, 2.46), (.119, .21, .265), ('teak', 'coral', 'gold', 'porcelain')[i % 4], 0)
+            if g.lod == 0:
+                g.box((-.78+i*.17, 1.406, 2.522), (.084, .014, .029), 'porcelain' if i % 4 != 3 else 'steel', 0)
+        for i in range(3):
+            for side in (-1, 1):
+                g.box((side*.565, 1.189, .569+i*.163), (.21, .047, .026), 'porcelain', 0)
         for s in (-1, 1):
             for i in range(4):
                 g.box((s*.958, .39+i*.29, 1.49), (.04, .08, 1.51), 'slate', 0)

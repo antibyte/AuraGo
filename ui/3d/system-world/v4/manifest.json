@@ -4,7 +4,7 @@
   "packer": "gltfpack@1.3.0",
   "sources": {
     "kit3.py": "75003c6eb52784e1eecf90142c809129157e4ffc0c362db38797bbb48e4fd083",
-    "harbour_architecture.py": "6d7dd40a467f4926b7ff61d38d0566438b1b4277655d56f322ace851118bc4a0",
+    "harbour_architecture.py": "62eeb3b919820eb81b45272c803a1a7f562b50887488e146aeabfff5487726d9",
     "harbour_skyline.py": "674d9280c24e0c218c74bbb5f32293d29086ad6c12cc5ff3e0d5dd33869d02fb",
     "harbour-tripo.json": "d7e1aa5d063d161477820f76237e810cc46b07b6a993bf423d117c0eaf785f61",
     "build_harbour.py": "e0db0236ddd7c5943d7707254584ef10514601ce8d3bc056c70b905fc775689d"
@@ -468,9 +468,9 @@
     },
     {
       "file": "studio.lod0.glb",
-      "bytes": 11904,
-      "sha256": "9e6627f6d57e4dcb0282c7e1df038663a4894e78116eabbc21816c72dce8529b",
-      "triangles": 676,
+      "bytes": 19196,
+      "sha256": "d00c2c01e91af19681ead66e7f4a073e44140e42b8930dd494b9ed3663d73120",
+      "triangles": 1264,
       "bounds": {
         "min": [
           -1.0075,
@@ -487,9 +487,9 @@
     },
     {
       "file": "studio.lod1.glb",
-      "bytes": 9444,
-      "sha256": "1839feb5e8682b8b045c7dffb85e0f0b208a12c47b5e779cc6614b73d29535db",
-      "triangles": 516,
+      "bytes": 13324,
+      "sha256": "f3704389b069221cd402854c8e87b2dfbe5ee930aa1adcadca7e72c2c76f077d",
+      "triangles": 796,
       "bounds": {
         "min": [
           -1.0075,

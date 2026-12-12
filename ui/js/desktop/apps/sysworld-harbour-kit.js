@@ -29,8 +29,10 @@ function civicMaterial(daylight) {
         float seed=fract(sin(dot(cell,vec2(37.19,59.31)))*1713.22);
         vec2 tile=fract(face);
         float glass=step(.16,tile.x)*step(.21,tile.y)*step(tile.y,.91);
-        vec3 lamps=mix(vec3(.25,.79,.98),vec3(1.,.57,.22),step(.69,seed));
-        totalEmissiveRadiance+=glass*lamps*step(.48,seed)*(.88-.82*coastDay);
+        float floorTone=fract(sin(dot(vec2(floor(face.x*.12),cell.y),vec2(17.25,4.76)))*782.8);
+        vec3 lamps=mix(vec3(.25,.79,.98),vec3(1.,.57,.22),smoothstep(.41,.69,floorTone));
+        float shade=mix(.56,1.,smoothstep(.1,.77,tile.y));
+        totalEmissiveRadiance+=glass*lamps*step(.48,seed)*(.88-.82*coastDay)*shade;
         diffuseColor.rgb*=.4+glass*(.29+seed*.54);
       }else if(vFinish>.5){
         totalEmissiveRadiance+=diffuseColor.rgb*(1.04-.37*coastDay);
@@ -39,6 +41,50 @@ function civicMaterial(daylight) {
       }`);
   };
   return material;
+}
+
+// Two lanes on the distant cable-stayed bridge, in the coordinates of crossing()
+// in harbour_skyline.py. Fixed phase offsets keep each lane in order. The clock
+// is shared with the airship, so pausing freezes all the pairs of lights.
+function crossingLights(clock, daylight) {
+  const lamps = [];
+  for (const lane of [-1, 1]) for (let i = 0; i < 13; i++) {
+    const phase = (i + .31*Math.sin(i*1.72 + lane)) / 13;
+    for (const end of [-1, 1]) for (const side of [-1, 1]) lamps.push(phase, lane, end, side);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(lamps.length/4*3), 3));
+  geometry.setAttribute('lamp', new THREE.Float32BufferAttribute(lamps, 4));
+  geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(-286.56, 12.62, -92.05), 167);
+  const material = new THREE.ShaderMaterial({
+    uniforms: { clock, daylight }, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
+    vertexShader: `
+      attribute vec4 lamp;
+      uniform float clock, daylight;
+      varying vec3 colour;
+      void main(){
+        float lane=lamp.y, at=fract(lamp.x+clock*lane*(.038+lane*.004));
+        float x=3.+at*318.+lane*lamp.z*2.08;
+        float y=lane*2.16+lamp.w*.83;
+        vec3 p=vec3(-144.-x*.88-y*.475,12.64,-169.+x*.475-y*.88);
+        vec4 mv=modelViewMatrix*vec4(p,1.);
+        gl_Position=projectionMatrix*mv;
+        gl_PointSize=clamp(1950./max(1.,-mv.z),2.,10.);
+        float f=smoothstep(.0,.046,min(at,1.-at));
+        colour=mix(vec3(1.,.045,.012),vec3(.61,.85,1.),step(.0,lamp.z))*f*(1.-daylight);
+      }`,
+    fragmentShader: `
+      varying vec3 colour;
+      void main(){
+        vec2 p=gl_PointCoord-.5;
+        float r=dot(p,p);
+        gl_FragColor=vec4(colour*(exp(-r*22.)*.64+exp(-r*125.)*2.9),1.);
+      }`,
+  });
+  const points = new THREE.Points(geometry, material);
+  points.name = 'bridge-running-lights';
+  points.visible = false;
+  return points;
 }
 
 // The passenger ship flies offshore, outside the hover flight box. The ship is
@@ -86,6 +132,8 @@ export function createHarbourKit(scene, windows, { resourceURL, signal, onReady 
   let generation = 0, bytes = 0, failures = 0, disposed = false, ship = null;
   const container = new THREE.Group();
   container.name = 'harbour-architecture';
+  const traffic = crossingLights(windows.uniforms.winTime, daylight);
+  container.add(traffic);
   scene.add(container);
   function load(id, lod) {
     const key = id + '.lod' + lod + '.glb';
@@ -128,6 +176,7 @@ export function createHarbourKit(scene, windows, { resourceURL, signal, onReady 
   }
   function setTier(tier, districts) {
     const token = ++generation, lod = tier === 'low' ? 2 : tier === 'medium' ? 1 : 0;
+    traffic.userData.enabled = lod < 2;
     studios.setTier(tier);
     if (ship) ship.visible = lod !== 2;
     const entries = [...districts, { id: 'pavilions', x: 0, z: 0 }, { id: 'estuary', x: 0, z: 0 }, { id: 'strait', x: 0, z: 0 }];
@@ -155,9 +204,10 @@ export function createHarbourKit(scene, windows, { resourceURL, signal, onReady 
     invalidate: studios.invalidate,
     update(camera, day) {
       daylight.value = day;
+      traffic.visible = day < .89 && traffic.userData.enabled && models.has('strait');
       if (ship?.visible) {
         airshipPose(windows.uniforms.winTime.value, ship);
-        livery.emissive.setScalar(.52 - .47 * day);
+        livery.emissive.setRGB(1., .68, .39).multiplyScalar(1.24 - 1.18 * day);
       }
       studios.update(camera, day);
     },
@@ -169,6 +219,8 @@ export function createHarbourKit(scene, windows, { resourceURL, signal, onReady 
       container.removeFromParent();
       container.clear();
       models.clear();
+      traffic.geometry.dispose();
+      traffic.material.dispose();
       civic.dispose();
       livery.dispose();
       for (const pending of cache.values()) pending.then(asset => { if (asset) release(asset); });

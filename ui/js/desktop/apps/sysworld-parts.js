@@ -9,7 +9,8 @@ export function createPartInstances(template,count,{only=null,movable=[]}={}){
   template.traverse(n=>{
     if(!n.isMesh||(only&&!partOf(n,only)))return;
     const part=partOf(n,movable),pivot=(part||template).matrixWorld.clone(),local=pivot.clone().invert().multiply(n.matrixWorld);
-    const mesh=new THREE.InstancedMesh(n.geometry,n.material,count);mesh.frustumCulled=false;mesh.castShadow=true;mesh.receiveShadow=true;
+    const mesh=new THREE.InstancedMesh(n.geometry,n.material,count);mesh.castShadow=true;mesh.receiveShadow=true;
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     rows.push({mesh,part:part?.name||null,pivot,local});
   });
   const m=new THREE.Matrix4(),zero=new THREE.Matrix4().makeScale(0,0,0);
@@ -18,7 +19,9 @@ export function createPartInstances(template,count,{only=null,movable=[]}={}){
     // matrix places the whole design; turn(partName) returns a rotation Matrix4 for that part, or null.
     set(i,matrix,turn){for(const r of rows){m.multiplyMatrices(matrix,r.pivot);const t=r.part&&turn?turn(r.part):null;if(t)m.multiply(t);m.multiply(r.local);r.mesh.setMatrixAt(i,m);}},
     hide(i){for(const r of rows)r.mesh.setMatrixAt(i,zero);},
-    commit(){for(const r of rows)r.mesh.instanceMatrix.needsUpdate=true;},
+    // Let both the camera and the shadow frustum skip distant boats. Never
+    // reuse the previous pose's bounds when a craft comes back into view.
+    commit(){for(const {mesh} of rows){mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();}},
     dispose(){for(const r of rows)r.mesh.dispose();},
   };
 }

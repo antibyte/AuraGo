@@ -42,7 +42,7 @@ for (const [tier, level] of [['low', 0], ['medium', 1], ['high', 2], ['ultra', 2
   const s = compile(tier);
   assert.ok(s.vertexShader.startsWith('#define WIN_LEVEL ' + level) && s.fragmentShader.startsWith('#define WIN_LEVEL ' + level), tier + ': level define');
   for (const part of [WINDOW_SHADER.vertexPars, WINDOW_SHADER.vertexMain]) assert.equal(s.vertexShader.split(part).length, 2, tier + ': vertex hook');
-  for (const part of [WINDOW_SHADER.fragmentPars, WINDOW_SHADER.fragmentMain, WINDOW_SHADER.roughness, WINDOW_SHADER.emissive])
+  for (const part of [WINDOW_SHADER.fragmentPars, WINDOW_SHADER.fragmentMain, WINDOW_SHADER.roughness, WINDOW_SHADER.emissive, WINDOW_SHADER.daylight])
     assert.equal(s.fragmentShader.split(part).length, 2, tier + ': fragment hook');
   assert.ok(s.fragmentShader.indexOf(WINDOW_SHADER.fragmentMain) > s.fragmentShader.indexOf('#include <color_fragment>'), 'interior after the colour chunk');
   assert.ok(s.fragmentShader.indexOf(WINDOW_SHADER.emissive) > s.fragmentShader.indexOf('#include <emissivemap_fragment>'), 'glow after the emissive chunk');
@@ -168,6 +168,14 @@ windows.setTier('high');
   assert.equal(figures.material.uniforms.clock, windows.uniforms.winTime);
   assert.equal(scene.getObjectByName('studio-glass').count, figures.count);
   assert.equal(scene.getObjectByName('studio-office').count, figures.count);
+  const version = figures.instanceMatrix.version;
+  set.update(camera, .25);
+  assert.equal(figures.instanceMatrix.version, version, 'reuse fixed studio placements');
+  assert.equal(figures.material.uniforms.daylight.value, .25, 'lighting still changes at rest');
+  camera.fov = 8; camera.updateProjectionMatrix();
+  assert.ok(examine(16) < 8, 'zoom refreshes the selected rooms');
+  camera.fov = 82; camera.updateProjectionMatrix();
+  assert.equal(examine(16), 8);
   for (const port of windows.uniforms.winPorts.value.slice(0, 8))
     assert.ok(cells.some(c => c.center.distanceTo(port) < 1e-4));
   assert.equal(examine(2), 0, 'behind facade');

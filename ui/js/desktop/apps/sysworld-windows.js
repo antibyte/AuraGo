@@ -142,12 +142,18 @@ float winMonitor=winBox(winQ.xy,vec2(.19,.42),vec2(.75,.72),min(winAa,vec2(.15))
 vec2 winSoft=min(winAa,vec2(.15));
 float winDesk=winBox(winQ.xy,vec2(.12,.0),vec2(.86,.35),winSoft);
 float winShelf=winBox(winQ.xy,vec2(.085,.35),vec2(.895,.377),winSoft);
-float winBooks=winBox(winQ.xy,vec2(.19,.42),vec2(.75,.72),winSoft)*step(.43,winH2);
+float winBooks=winMonitor*step(.43,winH2);
 float winSpine=floor(winQ.x*22.);
-vec3 winBinding=mix(vec3(.21,.32,.38),vec3(.75,.31,.16),winHash(vec2(winSpine,winH2)));
-float winRow=smoothstep(.04,.21,fract(winQ.x*22.))*smoothstep(.0,.11,fract(winQ.y*6.));
+vec2 winPage=fract(vec2(winQ.x*22.,(winQ.y-.42)*10.));
+float winVolume=winHash(vec2(winSpine,winH2+floor((winQ.y-.42)*10.)));
+vec3 winBinding=mix(vec3(.055,.36,.45),vec3(.77,.21,.062),winVolume);
+float winRow=smoothstep(.04,.21,winPage.x)*smoothstep(.0,.09,winPage.y)*(1.-smoothstep(.7+.24*winVolume,1.,winPage.y));
+float winLabel=step(.16,winPage.x)*step(winPage.x,.8)*step(abs(winPage.y-.63),.045);
+winBinding+=vec3(.72,.53,.27)*winLabel*(1.-smoothstep(.006,.026,winSoft.y));
 winRoomCol*=1.0-.58*winDesk*winBack;
 winRoomCol=mix(winRoomCol,winBinding*(.25+.75*winRow)*winLightAt(winLampL,winFill,1.),winBooks*winBack);
+float winDivider=1.-smoothstep(.026,.066,abs(winPage.y-.045));
+winRoomCol+=winBooks*winBack*winDivider*vec3(.28,.155,.069)*(.14+.72*winOn);
 winRoomCol+=winShelf*winBack*vec3(.41,.21,.08)*(.21+.7*winOn);
 winRoomCol+=winBack*(winOn+.09*winDay)*(winCove*winLamp*.53+
     winMonitor*step(winH2,.43)*vec3(.06,.32,.49)*(.86+.14*sin(winTime*1.3+winH2*40.0)));
@@ -187,6 +193,15 @@ winGlow=min(winGlow,vec3(mix(1.35,.35,winLight)));
 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.035,0.042,0.05),winFrame);`,
   roughness: '\nroughnessFactor=mix(roughnessFactor,0.55,winFrame);',
   emissive: '\ntotalEmissiveRadiance+=winGlow;',
+  // At noon the direct sun and the environment can add up on a single pane.
+  // Compress only bright reflections after lighting, preserving hue, shadow
+  // detail and the full night-time range of the lamps.
+  daylight: `
+float winPeak=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b));
+float winOver=max(0.,winPeak-.16);
+float winSoftPeak=.16+winOver/(1.+winOver*6.);
+outgoingLight*=mix(1.,min(1.,winSoftPeak/max(winPeak,.001)),winLight);
+`,
 };
 
 // Own environment intensity for the glass (the scene environment texture is handed over with setEnvironment): by day the
@@ -246,7 +261,8 @@ export function createWindows() {
       .replace('#include <common>', '#include <common>\n' + WINDOW_SHADER.fragmentPars)
       .replace('#include <color_fragment>', '#include <color_fragment>' + WINDOW_SHADER.fragmentMain)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>' + WINDOW_SHADER.roughness)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>' + WINDOW_SHADER.emissive);
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>' + WINDOW_SHADER.emissive)
+      .replace('#include <opaque_fragment>', WINDOW_SHADER.daylight + '#include <opaque_fragment>');
   };
   material.customProgramCacheKey = () => 'sw-windows|' + level;
   return {

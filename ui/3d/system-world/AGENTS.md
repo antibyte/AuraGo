@@ -31,6 +31,8 @@ Phase 6 runtime ownership, all in `ui/js/desktop/apps/`:
 | Glass environment map and intensity (`city.window`) | `sysworld-windows.js` (`setEnvironment`, `setLighting`, `WINDOW_ENV`); `sysworld-scene.js` hands over the scene's environment texture |
 | Furniture near and far instance sets | `sysworld-furniture-lod.js` (thresholds, `setDesigns`, the sets); `sysworld-scene.js` builds and syncs them and keeps them in `staticCity` |
 | Night environment intensity (`NIGHT_ENV`) | `sysworld-scene.js` |
+| Street instance culling and rigid part batching | `sysworld-draws.js` (render buffers only, preserve template ownership) |
+| Street furniture contact shadows, grates and park ground cover | `sysworld-streetscape.js` (derived from placements, no extra GLBs) |
 | View pitch while walking and on lobby entry | `sysworld-scene.js` (`levelView`, `easePitch`) |
 | Lamp cone fade; roof-top aviation lights | `sysworld-atmosphere.js` (`coneFade`, `roofTop`, `aviationPoints`); `sysworld-scene.js` passes the data-tower roof points |
 | Feet on stair treads (presentation only) | `sysworld-footing.js` (`adaptFeet` snap), `sysworld-lobbies.js` (`treadCentre`), `sysworld-society.js` (`STAIRS`) |

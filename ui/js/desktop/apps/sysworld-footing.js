@@ -60,7 +60,6 @@ const _p=new THREE.Quaternion(),_q=new THREE.Quaternion(),_f=new THREE.Quaternio
 function contacts(foot){_a.fromArray(SOLE[0]).applyMatrix4(foot.matrixWorld);_b.fromArray(SOLE[1]).applyMatrix4(foot.matrixWorld);}
 // Height of the lower sole contact above the body origin (matrices must be current).
 export function soleLift(foot,root){contacts(foot);return Math.min(_a.y,_b.y)-root.matrixWorld.elements[13];}
-function penetration(foot,ground){contacts(foot);return Math.max(ground(_a.x,_a.z)-_a.y,ground(_b.x,_b.z)-_b.y);}
 function rotateWorld(node,q){node.parent.getWorldQuaternion(_p);node.quaternion.premultiply(_p).premultiply(q).premultiply(_p.invert());}
 
 // {structure, legs:[{leg,shin,foot}]} or null when anything is missing or the rest soles do not
@@ -86,19 +85,22 @@ export function findRig(root){
 // under its centre, and may then also be lowered.
 export const SNAP_REACH=.25;
 export function adaptFeet(rig,root,ground,{maxDrop=.25,maxRaise=.35,snap=null}={}){
-  root.updateMatrixWorld(true);
+  // Only the two joint chains contribute to sole contacts. The renderer
+  // propagates the final pose to the rest of the model once per drawn frame.
   const feet=rig.legs.map(l=>{
+    l.foot.updateWorldMatrix(true,false);
     const lift=soleLift(l.foot,root);let shift=0,snapped=false,pen=0;   // soleLift leaves _a/_b at this foot's contacts
-    if(snap&&Math.abs(ground(_a.x,_a.z)-ground(_b.x,_b.z))>.01){
+    const heel=ground(_a.x,_a.z),toe=ground(_b.x,_b.z);
+    if(snap&&Math.abs(heel-toe)>.01){
       const cx=(_a.x+_b.x)/2,cz=(_a.z+_b.z)/2,c=snap(cx,cz),w=stanceWeight(lift);
       if(Number.isFinite(c)&&Math.abs(c-cz)<=SNAP_REACH&&w>0){shift=(c-cz)*w;snapped=true;pen=ground(cx,cz+shift)-Math.min(_a.y,_b.y);}
     }
-    if(!snapped)pen=penetration(l.foot,ground);
+    if(!snapped)pen=Math.max(heel-_a.y,toe-_b.y);
     return {l,lift,pen,shift,snapped};
   });
   let drop=0;for(const f of feet)drop=Math.max(drop,stanceWeight(f.lift)*Math.max(0,-f.pen));
   drop=Math.min(drop,maxDrop);if(drop<1e-4)drop=0;
-  if(drop){root.position.y-=drop;root.updateMatrixWorld(true);}
+  if(drop){root.position.y-=drop;for(const l of rig.legs)l.foot.updateWorldMatrix(true,false);}
   const raised=[];
   for(const f of feet){
     const raise=f.snapped?Math.max(-maxDrop,Math.min(maxRaise,f.pen+drop)):Math.min(maxRaise,f.pen+drop);raised.push(Math.max(0,raise));

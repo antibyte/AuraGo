@@ -31,6 +31,10 @@ Own the original Blender city kit, deterministic generator and source scene.
   in UV.x. Tripo Studio derivatives retain separate provenance and terms. Preserve
   the robots' shared UVs and RGB joint masks. Only their LOD 2 embeds the enamel.
   Model window residents in 3D and leave playable lobbies, lifts and routes clear.
+- V4 studios keep the worktop at 1.15 m. The plant, cup, drawer pulls and shelf
+  share the room primitive at LOD 0/1. Align the screen with `instrument()` in
+  `sysworld-studios.js`. Bridge lights and reflections follow the centreline
+  and rail elevations of `crossing()` in `harbour_skyline.py`.
 - Original city-kit designs have no image textures or external URIs. Preserve
   separate rotor and signal nodes. The explicitly requested ThreeDee robot
   derivative retains three embedded 512 px PBR textures and source provenance;

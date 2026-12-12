@@ -25,9 +25,12 @@ export function createExperience(scene,options){
   const wrapAngle=a=>Math.atan2(Math.sin(a),Math.cos(a)),smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
   const traffic=options.traffic||createTraffic(),machinery=createMachinery(scene),living=new Map();
   const lobbyDoors=createLobbyDoors();let lobby=null;
+  // Installation floors never move with their animated parts or visual LOD.
+  // Resolve the manifest once instead of looking it up under every footstep.
+  const platforms=[];
   function placeFloor(x,z){
     let height=groundHeight(x,z);
-    for(const place of livingPlaces)for(const s of manifest?.assets.find(a=>a.id===place.id)?.navigation.surfaces||[]){const [x0,z0,x1,z1]=s.rect;if(x>=place.x+x0&&x<=place.x+x1&&z>=place.z+z0&&z<=place.z+z1)height=Math.max(height,groundHeight(place.x,place.z)+s.height);}
+    for(const p of platforms)if(x>=p.x0&&x<=p.x1&&z>=p.z0&&z<=p.z1)height=Math.max(height,p.y);
     return height;
   }
   // Street level under any point whatever height the visitor flies at; the hover flight and its landing use it.
@@ -155,6 +158,10 @@ export function createExperience(scene,options){
   async function init(){
     try{
       const response=await fetch(options.assetURL('manifest.json'),{signal:controller.signal});if(!response.ok)throw Error('World manifest unavailable');manifest=await response.json();
+      for(const {id,x,z} of livingPlaces)for(const surface of manifest.assets.find(a=>a.id===id)?.navigation.surfaces||[]){
+        const [x0,z0,x1,z1]=surface.rect;
+        platforms.push({x0:x+x0,z0:z+z0,x1:x+x1,z1:z+z1,y:groundHeight(x,z)+surface.height});
+      }
       const outdoors=new THREE.Group();group.add(outdoors);const tasks=[];
       for(const s of stations)tasks.push(place('station',s.platformX,s.platformZ,surfaces.pavement,s.angle,outdoors));
       for(const r of interiors){tasks.push(loadShell(r));const d=await place('door',r.x,r.doorZ,surfaces.room,Math.PI);if(disposed)return;const a=d.play('open',true);a.paused=true;doors.set(r.id,{...d,action:a,value:0,open:false});}
@@ -214,6 +221,7 @@ export function createExperience(scene,options){
       for(let i=0;i<3;i++){const box=await place('cargo',43,70);if(box){traffic.removeOwner(box.owner);box.node.visible=false;freight.push({...box,body:null,elapsed:9,direction:1});}}
       // Lobby workplaces (kit v3 interiors' workpoints); the interiors themselves load in the scene on approach.
       for(const {place,entry}of lobbyPlaces(options.kit3))society.addPlace(place,entry);
+      options.onPoseModels?.(bindings);
       options.onReady?.();
     }catch(e){if(!disposed)options.onError?.(e);}
   }
@@ -446,7 +454,10 @@ export function createExperience(scene,options){
   async function setTier(value){tier=value;lobbyDoors.setTier(value);if(!manifest)return;const level=value==='low'?2:value==='medium'?1:0;
     society.setTier(value);machinery.setTier(value);
     try{const replacements=new Map(await Promise.all([...loaded].filter(id=>!living.has(id)).map(async id=>{const gltf=await template(id,level),parts=new Map();gltf.scene.traverse(n=>{if(n.isMesh)parts.set(n.name,n);});return [id,parts];})));
-      if(disposed||tier!==value)return;for(const mesh of bindings){const n=replacements.get(mesh.userData.worldAsset)?.get(mesh.userData.worldPart);if(n){mesh.geometry=n.geometry;mesh.material=n.material;}}options.onReady?.();
+      if(disposed||tier!==value)return;
+      for(const mesh of bindings){const n=replacements.get(mesh.userData.worldAsset)?.get(mesh.userData.worldPart);if(n){mesh.geometry=n.geometry;mesh.material=n.material;}}
+      options.onPoseModels?.(bindings);
+      options.onReady?.();
     }catch(e){if(!disposed)options.onError?.(e);}
   }
   // Door openness for the soundscape (phase 5): 'pavilion:<id>' for the waterfront pavilions, lobby door keys otherwise.

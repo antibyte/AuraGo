@@ -92,7 +92,7 @@ void main(){
 
 const FIGURE_FRAGMENT = `
 uniform sampler2D enamel;
-uniform float daylight;
+uniform float daylight, clock;
 varying vec2 vUv;
 varying vec3 vNormal, vEye;
 varying float vSeed;
@@ -106,7 +106,10 @@ void main(){
   vec3 tint=mix(vec3(.48,1.,.89),vec3(1.,.6,.38),smoothstep(.18,.79,vSeed));
   vec3 paint=mix(base,base*tint,.64*smoothstep(.12,.48,base.r-base.b));
   vec3 col=paint*(vec3(.28,.35,.47)+vec3(.84,.72,.56)*key+.19*daylight);
-  col+=rim*vec3(.08,.15,.19)+.23*lacquer+vec3(.03,.75,1.09)*led;
+  // Cool light from the display behind the shoulders, warm ceiling reflection.
+  float shimmer=.95+.05*sin(clock*2.7+vSeed*28.);
+  col+=rim*mix(vec3(.035,.14,.21),vec3(.23,.135,.048),smoothstep(.15,.83,n.y));
+  col+=.23*lacquer+vec3(.03,.75,1.09)*led*shimmer;
   gl_FragColor=vec4(col,1.0);
 }`;
 
@@ -122,20 +125,51 @@ const OFFICE_FRAGMENT = `
 uniform float daylight, clock;
 varying vec3 vColor, vLocal, vNormal;
 varying float vMode, vSeed;
+// Glowing instruments on the recessed workbench. Keep edges stable across
+// oblique views and sub-pixel grid spacing.
+vec3 instrument(vec2 p, vec3 tint){
+  float px=clamp(fwidth(p.x)+fwidth(p.y),.004,.08);
+  vec3 ink=mix(vec3(.13,.96,1.),tint,.36);
+  vec3 amber=vec3(1.,.51,.12);
+  float t=clock*.75+vSeed*41.;
+  vec2 grid=abs(fract(p*vec2(12.,8.))-.5);
+  vec3 c=vec3(.006,.026,.057)+.08*ink*(1.-smoothstep(.02,.08,min(grid.x,grid.y)))*(1.-smoothstep(.012,.06,px));
+  if(vSeed<.34){
+    // Paired travelling traces with illuminated sample points.
+    float a=abs(p.y-.52-.19*sin(p.x*11.+t)-.071*sin(p.x*22.-t));
+    float b=abs(p.y-.46+.22*cos(p.x*8.-t*.8));
+    c+=ink*(1.-smoothstep(.008,.015+px,a))+.74*amber*(1.-smoothstep(.005,.012+px,b));
+    c+=.58*ink*(1.-smoothstep(.0,.034+px,length(vec2(fract(p.x*7.)-.5,a)*vec2(.18,1.))));
+  }else if(vSeed<.69){
+    // A rotating orbital chart with a bright satellite.
+    vec2 d=(p-.5)*vec2(1.59,1.);
+    float r=length(d);
+    vec2 axis=vec2(cos(t),sin(t));
+    float arc=abs(fract(r*7.5)-.5);
+    c+=ink*(.16+.42*step(0.,dot(axis,d)))*(1.-smoothstep(.03,.06+px*6.,arc))*(1.-smoothstep(.38,.44,r));
+    c+=amber*(1.-smoothstep(.014,.042+px,length(d-axis*.334)));
+    c+=ink*.26*(1.-smoothstep(.0,.19,r));
+  }else{
+    float x=floor(p.x*22.),h=.45+.21*sin(x*.61+t)+.22*cos(t*1.7+x*.94);
+    float bar=smoothstep(.03,.15,fract(p.x*22.))*(1.-smoothstep(.76,.91,fract(p.x*22.)));
+    c+=mix(ink,amber,smoothstep(.48,.84,p.y))*bar*(1.-smoothstep(h-px,h+px,p.y))*.79;
+  }
+  return c+ink*.24*(1.-smoothstep(.003,.01+px,abs(p.y-.934)))*step(.06,p.x)*step(p.x,.46);
+}
 void main(){
   vec3 lamp=mix(vec3(.42,.79,.97),vec3(1.,.49,.18),step(.51,vSeed));
   vec3 delta=vec3(.0,2.62,-.69)-vLocal;
   float disk=max(dot(normalize(delta),normalize(vNormal)),.0);
   float spot=1.0-smoothstep(.12,.54,length(vLocal.xz+vec2(.0,.68)));
   vec3 col=vColor*(vec3(.13,.22,.35)*(.85+daylight)+lamp*(.27+disk*1.52));
-  col*=1.0-.65*spot*step(vLocal.y,.35);
+  float floorMask=step(vLocal.y,.35);
+  col*=1.0-.69*spot*floorMask;
+  // Satin brass inlay at the base of each workstation.
+  float edge=abs(length((vLocal.xz+vec2(.0,.68))*vec2(.84,1.))-.464);
+  col+=vec3(.33,.145,.042)*floorMask*(1.-smoothstep(.004,.009+min(.035,fwidth(edge)),edge));
+  col+=vec3(.004,.045,.06)*smoothstep(1.1,1.67,vLocal.y)*(1.-smoothstep(1.75,2.36,vLocal.y));
   if(vMode>.5)col=vColor*mix(.97,.84,daylight);
-  if(vMode>2.5){
-    float scan=sin(floor(vLocal.x*36.)*.47+clock*2.+vSeed*48.);
-    float plot=step(vLocal.y,1.71+scan*.24)*step(.2,fract(vLocal.x*36.));
-    if(vSeed<.45)plot=step(.73,fract(vLocal.y*15.))*step(vLocal.x,.06+.12*scan);
-    col=mix(vColor,lamp,.53)*(.12+.63*plot);
-  }
+  if(vMode>2.5)col=instrument((vLocal.xy-vec2(-.78,1.446))/vec2(1.06,.668),lamp);
   gl_FragColor=vec4(col,1.);
 }`;
 
@@ -153,21 +187,25 @@ const GLASS_FRAGMENT = `
 varying float vEdge; varying vec2 vUv;
 uniform float daylight;
 void main(){
-  float reflection=smoothstep(.51,.56,vUv.y-.26*vUv.x)*(1.-smoothstep(.65,.94,vUv.y-.26*vUv.x));
-  gl_FragColor=vec4(.19,.46,.62,.043+.045*daylight+.39*vEdge*vEdge+.052*reflection);
+  float slope=vUv.y-.26*vUv.x;
+  float reflection=smoothstep(.51,.56,slope)*(1.-smoothstep(.65,.94,slope));
+  float glint=1.-smoothstep(.003,.013+min(.018,fwidth(slope)),abs(slope-.493));
+  vec2 inset=min(vUv,1.-vUv);
+  float rim=1.-smoothstep(.022,.05,inset.x);
+  gl_FragColor=vec4(.19,.46,.62,.032+.036*daylight+.39*vEdge*vEdge+.063*reflection+.072*glint+.17*rim);
 }`;
 
 export function createStudios(scene, windows) {
   const { winTime: clock, winPorts, winCount } = windows.uniforms;
   const daylight = { value: 1 }, materials = [], sets = new Map(), visible = [];
-  const frustum = new THREE.Frustum(), clip = new THREE.Matrix4(), delta = new THREE.Vector3(), sphere = new THREE.Sphere();
+  const frustum = new THREE.Frustum(), clip = new THREE.Matrix4(), previous = new THREE.Matrix4(), delta = new THREE.Vector3(), sphere = new THREE.Sphere();
   const sheet = new THREE.PlaneGeometry(2, 3).translate(0, 1.5, .012);
   const glass = new THREE.ShaderMaterial({ vertexShader: GLASS_VERTEX, fragmentShader: GLASS_FRAGMENT,
     uniforms: { daylight }, transparent: true, depthWrite: false });
   const office = new THREE.ShaderMaterial({ vertexShader: OFFICE_VERTEX, fragmentShader: OFFICE_FRAGMENT,
     uniforms: { daylight, clock }, vertexColors: true });
   materials.push(glass, office);
-  let cells = [], dirty = true, tier = 'low';
+  let cells = [], dirty = true, tier = 'low', moved = true;
   function invalidate() { dirty = true; }
   // Also cover standalone buildings added to the scene by the picture survey.
   scene.addEventListener('childadded', invalidate);
@@ -219,14 +257,20 @@ export function createStudios(scene, windows) {
     for (const level of sets.values()) for (const m of level.all) { m.count = 0; m.visible = false; }
   }
   function update(camera, day) {
-    reset();
     if (tier === 'low' || !sets.size) return;
-    if (dirty) survey();
     daylight.value = day;
+    camera.updateMatrixWorld();
+    clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    // Motion and lighting live in shared uniforms. A stationary viewer can
+    // reuse the rooms, apertures and GPU buffers even while the robots wave.
+    if (!dirty && !moved && previous.equals(clip)) return;
+    if (dirty) survey();
+    previous.copy(clip);
+    moved = false;
+    reset();
     const medium = tier === 'medium', limit = medium ? 5 : tier === 'ultra' ? STUDIO_LIMIT : 9;
     const reach = medium ? 24 : 38;
-    camera.updateMatrixWorld();
-    frustum.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    frustum.setFromProjectionMatrix(clip);
     visible.length = 0;
     for (const cell of cells) {
       delta.subVectors(camera.position, cell.center);
@@ -255,7 +299,7 @@ export function createStudios(scene, windows) {
   }
   return {
     install, update, invalidate,
-    setTier(value) { tier = value; reset(); },
+    setTier(value) { tier = value; moved = true; reset(); },
     stats: () => ({ active: winCount.value, cells: cells.length, levels: sets.size }),
     dispose() {
       scene.removeEventListener('childadded', invalidate);
