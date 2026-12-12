@@ -222,8 +222,15 @@ export function createPanels(root, tr, actions, profile) {
         const logo = el('div', 'brand');
         logo.append(el('i', 'badge'), headline);
         const head = el('div', 'menuBar');
+        const title = 'Die letzte Wache';
+        const music = button('', actions.music, 'music');
+        music.append(el('span', '', title));
+        music.title = title;
+        music.setAttribute('aria-label', title);
+        music.setAttribute('aria-pressed', String(!!m.music));
         head.append(
             logo,
+            music,
             button('⚙  ' + tr('settings'), () => actions.settings(), 'gear'),
         );
         const mode = choices([tr('campaign'), tr('single')], +!m.campaign, (i) =>

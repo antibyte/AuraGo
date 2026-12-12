@@ -40,6 +40,12 @@ func TestDesktopVoxelTerritoryBrowser(t *testing.T) {
 <body data-theme="standard"><main id="host"></main>
 <script type="module">
 window.errors=[];
+window.menuTracks=[];
+const startSource=AudioBufferSourceNode.prototype.start;
+AudioBufferSourceNode.prototype.start=function(...args){
+    if(this.loop&&this.buffer.duration>30)menuTracks.push({source:this,at:this.context.currentTime});
+    return startSource.apply(this,args);
+};
 window.addEventListener('error',e=>errors.push(String(e.message)));
 window.addEventListener('unhandledrejection',e=>errors.push(String(e.reason)));
 const log=console.error;console.error=(...args)=>{errors.push(args.join(' '));log(...args)};
@@ -68,7 +74,7 @@ await start();window.loaded=true;
 		l.Set("mute-audio")
 		l.Set("enable-unsafe-swiftshader")
 	})
-	page := browser.MustPage("about:blank").Timeout(4 * time.Minute)
+	page := browser.MustPage("about:blank").Timeout(7 * time.Minute)
 	t.Cleanup(func() { _ = page.Close() })
 	page.MustSetViewport(1440, 900, 1, false)
 	if benchmark {
@@ -97,7 +103,26 @@ await start();window.loaded=true;
 	}
 	check()
 	page.MustWait(`()=>vt()?.mode==='menu'&&document.querySelector('.vt-canvas').width>300`)
+	if page.MustElement(".vt-music").MustAttribute("aria-pressed") == nil {
+		t.Fatal("missing music toggle")
+	}
+	if !page.MustEval(`()=>document.querySelector('.vt-music').getAttribute('aria-pressed')==='true'`).Bool() {
+		page.MustElement(".vt-music").MustClick()
+	}
+	page.Timeout(20 * time.Second).MustWait(`()=>menuTracks.length===1&&menuTracks[0].source.context.state==='running'`)
+	if !page.MustEval(`()=>{const b=menuTracks[0].source.buffer;
+        if(Math.abs(b.duration-201)>.02||b.numberOfChannels!==2)return false;
+        const samples=b.getChannelData(0);
+        const peak=(a,z)=>samples.subarray(a*b.sampleRate,z*b.sampleRate).reduce((v,x)=>Math.max(v,Math.abs(x)),0);
+        return peak(198,199)>.01&&peak(200.5,201)<.001;
+    }`).Bool() {
+		t.Fatal("menu theme is missing its final accent or quiet ending")
+	}
 	shot("menu")
+	if os.Getenv("AURAGO_VT_FULL_THEME") == "1" {
+		page.MustWait(`()=>menuTracks[0].source.context.currentTime-menuTracks[0].at>203`)
+		t.Log("Played the full title and crossed the loop boundary")
+	}
 	if os.Getenv("AURAGO_VT_SURVEY") == "1" {
 		decoded := page.MustEval(`async()=>{
             const ctx=new OfflineAudioContext(2,1,48000);
@@ -121,6 +146,13 @@ await start();window.loaded=true;
 	page.MustWait(`()=>document.querySelectorAll('.vt-bind').length===15`)
 	page.MustEval(`()=>click('.vt-launch')`)
 	page.MustEval(`()=>{document.querySelectorAll('.vt-choices')[2].children[2].click()}`)
+	if !page.MustEval(`()=>menuTracks.length===1&&document.querySelector('.vt-music').getAttribute('aria-pressed')==='true'`).Bool() {
+		t.Fatal("settings or class selection restarted the title")
+	}
+	page.MustElement(".vt-music").MustClick()
+	page.MustWait(`()=>document.querySelector('.vt-music').getAttribute('aria-pressed')==='false'`)
+	page.MustElement(".vt-music").MustClick()
+	page.MustWait(`()=>menuTracks.length===2`)
 	page.MustElement(".vt-launch").MustClick()
 	page.MustWait(`()=>vt()?.actors===16&&vt().tick>10&&document.querySelector('.vt-objective').textContent.length>0`)
 	check()

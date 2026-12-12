@@ -1,10 +1,16 @@
 # Voxel Territory music credits
 
-The three music files are original compositions and arrangements created for AuraGo's Voxel Territory game:
+## Title music
 
-- `theme.ogg` — “Lanterns on the Map,” an original 24-bar D-minor theme intended to loop.
-- `win.ogg` — a short, bright major-key variation of the theme's opening motif.
-- `defeat.ogg` — a slower descending variation of that motif, ending on an unresolved dominant harmony.
+`theme.ogg` is “Die letzte Wache”, an original 64-bar instrumental score for
+Voxel Territory, performed locally with YuE2 Studio 5.5.0 (YuE2-3B-Q8_0 and
+the Instrumental adapter). The ABC score, request and full lossless take are
+in `assets/voxel-territory/music/`. The menu master preserves the final cadence.
+
+## Result cues
+
+`win.ogg` and `defeat.ogg` are variations on the opening motif of “Lanterns on
+the Map”. The following recording and room credits apply to these two cues.
 
 ## Instrument recordings
 

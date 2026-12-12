@@ -1,22 +1,33 @@
 # Voxel Territory score sources
 
-`composition.json` is the original score and orchestration for “Lanterns on the Map,” a 24-bar D-minor theme at
-76 BPM, plus one-bar victory and defeat variations. `compose.py` performs the notes from recorded samples, applies
-the licensed University of York room impulse response, creates the loop crossfade, normalizes, and encodes the
-three Ogg Vorbis files in `ui/3d/voxel-territory/music/`.
+“Die letzte Wache” is the 64-bar D-minor menu theme. `title.json` records the ABC score,
+local model and exact `song_create` request for YuE2 Studio over MCP. The 315-second
+generation budget allows a complete coda. The performance ends naturally after
+9,615,296 stereo frames at 48 kHz. `die-letzte-wache.flac` is the 24-bit take
+with library tags and artwork removed losslessly. Keep this master so that builds
+work offline without the model or the studio.
+
+`compose.py` verifies the master, smooths only the first and last 40 ms, adds
+32,704 silent frames and masters the full 201-second loop at a target of −18 LUFS.
+`composition.json` holds the related “Lanterns on the Map” motif and the two
+result cues. The sample renderer applies the University of York room response
+to these performances. It keeps `lanterns-reference.wav` in the scratch directory.
+The three game tracks are Ogg Vorbis files under `ui/3d/voxel-territory/music/`.
 
 ## Rebuild
 
-Use Python with NumPy, SciPy, and SoundFile, plus FFmpeg with `libvorbis` and `ffprobe` on `PATH`:
+Use Python with NumPy, SciPy and SoundFile, plus FFmpeg with `libvorbis` and `ffprobe` on `PATH`.
 
 ```powershell
-python -B assets/voxel-territory/music/prepare_sources.py --download
 python -B assets/voxel-territory/music/prepare_sources.py --verify
 python -B assets/voxel-territory/music/compose.py
+npm run build:voxel-territory
+npm run test:voxel-territory
 ```
 
-The source downloader fetches only samples selected by the score from the pinned VSCO 2 Community Edition commit.
-It records each URL, sample path, size, license, and SHA-256 in `source_manifest.json`; `--verify` checks the bundled
+To restore missing samples, `prepare_sources.py --download` fetches the selected
+recordings from the pinned VSCO 2 Community Edition commit.
+It records each URL, sample path, size, license and SHA-256 in `source_manifest.json`. The verification checks the bundled
 recordings and the OpenAIR room response before rendering. `ui/3d/voxel-territory/music/manifest.json` records the
 render toolchain and hashes of the finished tracks. The current tool versions are recorded there.
 

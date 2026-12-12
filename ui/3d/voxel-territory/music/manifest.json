@@ -1,6 +1,20 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "score": {
+    "title": "Die letzte Wache",
+    "studio": "YuE2 Studio 5.5.0",
+    "bars": 64,
+    "key": "D minor",
+    "tempo_bpm": 84,
+    "time_signature": [
+      4,
+      4
+    ],
+    "silence_after_frames": 32704,
+    "edge_fade_frames": 1920,
+    "target_lufs": -18
+  },
+  "cue_reference": {
     "title": "Lanterns on the Map",
     "key": "D minor",
     "tempo_bpm": 76.0,
@@ -12,6 +26,8 @@
     "loop_crossfade_seconds": 1.5
   },
   "sources": {
+    "title_sha256": "597db369e1035b0e1fc9dc213326543c5bff69a04c42289fbf79a6519be778f6",
+    "master_sha256": "dc9f5227af83f679668bf06e1a222b497aa266fff32b58c8a58f0ecbef692443",
     "composition_sha256": "6e9ecb7e00ce459072d9b901b63ef4e4eaf3facb28de838878d9a72ba16019f2",
     "source_manifest_sha256": "99965264a73392f6efa8ba0806c5b8cab8f21e8790d72dd5080340ad591744f5",
     "vsco_commit": "28092772094b2d9f1148d84cea97f4545b8c687d",
@@ -27,13 +43,13 @@
   },
   "outputs": {
     "theme.ogg": {
-      "title": "Lanterns on the Map",
-      "duration_seconds": 74.289479,
+      "title": "Die letzte Wache",
+      "duration_seconds": 201.0,
       "sample_rate_hz": 48000,
       "channels": 2,
       "codec": "vorbis",
-      "bytes": 1471155,
-      "sha256": "66eb921a0f19d86a7156ab967cc9547ad65b7fa8a23787dd289b8de0c633d63b"
+      "bytes": 4766853,
+      "sha256": "12eb23efb72848b872bef6ac2ad0af83e006f7be9fe5523501776f1ad5a8685f"
     },
     "win.ogg": {
       "title": "Voxel Territory — Victory Stinger",

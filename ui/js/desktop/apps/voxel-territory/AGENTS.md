@@ -43,6 +43,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
 - Fit window frames and lintels below the cornice on every block. Check multiple
   phases of forward, backward and prone falls including ground contact. Reserve
   separate centred playback for local shots and keep the shared volume control.
+- Start the title after user activation. The menu music button controls only the
+  theme. Keep one loop across selection changes and fade it out on deployment.
 - Use `npm run build:voxel-territory` after source edits. Rebuild the desktop main
   bundle for shell routing, global disposal mapping and module loader changes only.
 
@@ -54,6 +56,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
 - Run `go test ./internal/desktop -run TestBuiltinVoxelTerritoryApp` and
   `AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run TestDesktopVoxelTerritoryBrowser -count=1`.
   Use `AURAGO_VT_SURVEY=1` for screenshots under ignored `ui/reports/voxel-territory`.
+  Add `AURAGO_VT_FULL_THEME=1` to play through the complete title and loop boundary.
   See `documentation/voxel-territory.md` for optional hardware and pointer checks.
 
 ## Child DOX Index

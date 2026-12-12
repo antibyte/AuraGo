@@ -129,12 +129,33 @@
     justify-content: space-between;
 }
 .vt-game .vt-gear,
+.vt-game .vt-music,
 .vt-game .vt-resume {
     background: #102224bd;
     border: 1px solid #d5dac556;
     font-size: 16px;
     padding: 11px 18px;
     white-space: nowrap;
+}
+.vt-game .vt-music {
+    margin-inline: auto 10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+}
+.vt-game .vt-music::before {
+    content: '';
+    width: 12px;
+    height: 13px;
+    background: currentColor;
+    clip-path: polygon(10% 0, 100% 50%, 10% 100%);
+}
+.vt-game .vt-music[aria-pressed='true'] {
+    color: var(--gold);
+    border-color: #ffcb6b80;
+}
+.vt-game .vt-music[aria-pressed='true']::before {
+    clip-path: polygon(0 40%, 20% 40%, 20% 100%, 40% 100%, 40% 0, 60% 0, 60% 100%, 80% 100%, 80% 20%, 100% 20%, 100% 100%, 0 100%);
 }
 .vt-game .vt-brand {
     gap: 15px;
@@ -600,7 +621,8 @@
     .vt-game .vt-choices .vt-option {
         min-width: 80px;
     }
-    .vt-game .vt-gear {
+    .vt-game .vt-gear,
+    .vt-game .vt-music {
         font-size: 13px;
         padding: 9px;
     }
@@ -636,6 +658,11 @@
     }
     .vt-game .vt-ability {
         bottom: 6%;
+    }
+}
+@container vt (max-width:570px) {
+    .vt-game .vt-music span {
+        display: none;
     }
 }
 @media (prefers-reduced-motion: reduce) {

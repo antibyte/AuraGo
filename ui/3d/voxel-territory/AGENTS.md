@@ -16,6 +16,8 @@ preparation live in `assets/voxel-territory/`.
   palette index in that order. The runtime converts centimetres into metres.
 - Keep audio filenames aligned with `audio.js` and the radio event identifiers.
   Both factions have the same call set. Ship the necessary credits with the files.
+- The 201-second `music/theme.ogg` includes the entire YuE2 Studio performance
+  and a short pause. Verify the last accent, quiet tail and repeat in the browser.
 - Keep outputs local and lazily loaded. Do not add a per-app size limit.
 
 ## Work Guidance

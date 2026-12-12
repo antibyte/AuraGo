@@ -22,10 +22,18 @@ const root = 'ui/3d/voxel-territory/';
 const radio = JSON.parse(await fs.readFile('assets/voxel-territory/radio/manifest.json', 'utf8')).clips;
 const score = JSON.parse(await fs.readFile(root + 'music/manifest.json', 'utf8'));
 const music = score.outputs;
-for (const name of ['composition', 'source_manifest']) {
+for (const name of ['composition', 'source_manifest', 'title']) {
     const data = await fs.readFile('assets/voxel-territory/music/' + name + '.json');
     if (digest(data) !== score.sources[name + '_sha256']) throw Error('Stale music metadata: ' + name);
 }
+const title = JSON.parse(await fs.readFile('assets/voxel-territory/music/title.json', 'utf8'));
+const master = await fs.readFile('assets/voxel-territory/music/die-letzte-wache.flac');
+const loopFrames = title.master.frames + title.menu.silence_after_frames;
+if (digest(master) !== title.master.sha256 || score.sources.master_sha256 !== title.master.sha256)
+    throw Error('Stale YuE2 title master');
+if (music['theme.ogg'].title !== title.request.title ||
+    Math.round(music['theme.ogg'].duration_seconds * title.master.sample_rate) !== loopFrames)
+    throw Error('Menu track must contain the complete title and its ending');
 const effects = JSON.parse(await fs.readFile(root + 'foley/manifest.json', 'utf8')).files;
 const calls = 'start medic supply here help yes no done lost revived thanks win defeat last contact'.split(' ');
 const tracks = {

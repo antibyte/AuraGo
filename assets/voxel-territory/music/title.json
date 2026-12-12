@@ -1,0 +1,54 @@
+{
+  "studio": "YuE2 Studio 5.5.0",
+  "engine": "yue2-cpp e368dc5",
+  "model": "YuE2-3B-Q8_0",
+  "vae": "YuE2-Vae-F32",
+  "method": "song_create",
+  "request": {
+    "music_source": {
+      "kind": "local"
+    },
+    "style": "Cinematic orchestral wartime drama score, instrumental, solo French horn over low cellos, distant marching snare, muted trumpets and timpani, sweeping legato string countermelody, solemn minor key, restrained heroic refrain, quiet final cadence, natural concert hall ambience, 84 BPM",
+    "title": "Die letzte Wache",
+    "abc": "X:1\nT:Die letzte Wache\nM:4/4\nL:1/32\nQ:1/4=84\nV: Vocal\nV: Ins\nK:Dm\n% intro\nV: Vocal\n\"Dm\"z32|\"Dm\"z32|\"Bbmaj7\"z32|\"Gm\"z32|\nV: Ins\nz16A8D8|F24E8|D12F4G8A8|G24z8|\nV: Vocal\n\"Dm/F\"z32|\"C\"z32|\"Bb\"z32|\"A7\"z32|\nV: Ins\nA16d12c4|G8E8C16|D12E4F8G8|A16z8A,8|\n% verse\nV: Vocal\n\"Dm\"z32|\"Dm/C\"z32|\"Bbmaj7\"z32|\"Bb\"z32|\nV: Ins\nA12d4c8A8|G8B8A16|F12G4A8c8|d16c8A8|\nV: Vocal\n\"F/A\"z32|\"F\"z32|\"C\"z32|\"Csus4\"z32|\nV: Ins\nF12A4c8A8|G8c8B16|A12c4d8c8|G16E8D8|\nV: Vocal\n\"Gm\"z32|\"Dm/F\"z32|\"Bb\"z32|\"A7\"z32|\nV: Ins\nB8A4G4D8G8|A16F12E4|D8F8B12A4|G8E8^C16|\n% chorus\nV: Vocal\n\"Dm\"z32|\"Bb\"z32|\"F\"z32|\"C\"z32|\nV: Ins\nD8A8d12e4|f16d8c8|A12c4f8e8|d8c8G16|\nV: Vocal\n\"Gm\"z32|\"Dm/F\"z32|\"Bb\"z32|\"A7\"z32|\nV: Ins\nB12d4g8f8|e8d8A16|B8A4G4F8D8|E16^C8A,8|\n% interlude\nV: Vocal\n\"Dm\"z32|\"Dm/C\"z32|\"Bbmaj7\"z32|\"Gm\"z32|\nV: Ins\nD24z8|z8A,8D8F8|G16F12E4|D24z8|\nV: Vocal\n\"F\"z32|\"C/E\"z32|\"Gm\"z32|\"A7\"z32|\nV: Ins\nA,8C8F16|G16E16|D12B,4G,8D8|^C24z8|\n% bridge\nV: Vocal\n\"Bb\"z32|\"F/A\"z32|\"Gm\"z32|\"Dm\"z32|\nV: Ins\nF12G4A8B8|c8A8F16|G12A4B8d8|A16z8A8|\nV: Vocal\n\"Eb\"z32|\"Bb/D\"z32|\"Gm\"z32|\"A7\"z32|\nV: Ins\n_E12F4G8B8|d12c4B8A8|G8A8B8G8|^c24e8|\n% chorus\nV: Vocal\n\"Dm\"z32|\"Bb\"z32|\"F\"z32|\"C\"z32|\nV: Ins\nD8A8d12e4|f16d8c8|A12c4f8e8|d8c8G16|\nV: Vocal\n\"Gm\"z32|\"Dm/F\"z32|\"Bb\"z32|\"A7\"z32|\nV: Ins\nB12d4g8f8|e8d8A16|B8A4G4F8D8|E16^C8A,8|\nV: Vocal\n\"Dm\"z32|\"C\"z32|\"Bb\"z32|\"A7\"z32|\nV: Ins\nA12d4f8e8|c8G8E16|F8B8d12c4|A24z8|\n% outro\nV: Vocal\n\"Gm\"z32|\"Dm/F\"z32|\"Bb\"z32|\"A7\"z32|\nV: Ins\nB12A4G8D8|F16A16|B8A8G8F8|E24^C8|\nV: Vocal\n\"Dm\"z32|\"Bb\"z32|\"Dm/A\"z32|\"Dm\"z32|\nV: Ins\nD12F4A16|B8A8F16|E8D24|D24z8|\n",
+    "lyrics": "",
+    "cot": "full",
+    "duration_seconds": 315,
+    "seed": 2718204,
+    "lm_seed": 912437,
+    "steps": 32,
+    "solver": "midpoint",
+    "output_format": "flac",
+    "adapters": [
+      {
+        "id": "yue2-instrumental",
+        "scales": {
+          "ar": 1
+        }
+      }
+    ]
+  },
+  "master": {
+    "file": "die-letzte-wache.flac",
+    "sha256": "dc9f5227af83f679668bf06e1a222b497aa266fff32b58c8a58f0ecbef692443",
+    "frames": 9615296,
+    "sample_rate": 48000,
+    "channels": 2,
+    "bits_per_sample": 24,
+    "description": "Full local YuE2 export, remuxed without library tags or artwork. The audio samples are unchanged."
+  },
+  "score": {
+    "bars": 64,
+    "key": "D minor",
+    "tempo_bpm": 84,
+    "time_signature": [
+      4,
+      4
+    ]
+  },
+  "menu": {
+    "silence_after_frames": 32704,
+    "edge_fade_frames": 1920,
+    "target_lufs": -18
+  }
+}

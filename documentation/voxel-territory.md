@@ -47,7 +47,13 @@ Soldiers can reduce incoming damage briefly. Medics heal or revive nearby teamma
 
 The browser stores settings, total rounds, wins, eliminations, revives, medals and one campaign checkpoint in IndexedDB under `aurago.voxel-territory`. The checkpoint identifies the mission, team, role and class XP at entry. Resume restarts that mission. A completed mission advances the checkpoint even on a loss. Starting a new campaign replaces it. Single maps leave it intact. If storage is unavailable, the current game still runs. Clearing this origin's database removes the saved profile.
 
-Audio starts after interaction. The Allies speak English and the Axis speak German, with localized captions. Calls are original synthetic performances prepared offline. The score uses recorded instruments. Effects, voices and music have separate source records in `assets/voxel-territory/`. The maps, voxel figures and mission layouts are original. No commercial game content or external data files are needed.
+The **Die letzte Wache** button beside Settings switches menu music on and off.
+In a new browser tab, click the button to start playback. The full 3-minute,
+21-second theme repeats after a short pause and fades out on deployment. Changing
+maps or classes keeps the same playback position. The title was composed for the
+game and rendered locally in YuE2 Studio. The result cues use recorded instruments.
+
+The Allies speak English and the Axis speak German, with localized captions. Calls are original synthetic performances prepared offline. Effects, voices and music have separate source records in `assets/voxel-territory/`. The maps, voxel figures and mission layouts are original. No commercial game content or external data files are needed.
 
 ## Build and verification
 
@@ -64,5 +70,7 @@ AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run TestDesktopVoxelTerritoryBrowser -c
 The long run plays 100 seeded, all-bot matches per site. The balance check accepts 35–65% attacker wins on each map. This measures bot matches only. The short check exercises interactions, routing, ladder traversal, deterministic replay, figure data and locale parity.
 
 Set `AURAGO_VT_SURVEY=1` for screenshots, `AURAGO_VT_POINTER=1` for a native pointer-lock cycle and `AURAGO_VT_BENCHMARK=1` for a ten-second sample at 1920×1080 with GPU acceleration permitted. If the empty-browser baseline is refresh-limited, add `AURAGO_VT_UNCAPPED=1` to benchmark without the browser's frame limiter and GPU VSync. Inspect the logged renderer name and frame intervals. A short browser sample does not establish sustained performance on another GPU. Verify the 60 FPS target in a full match on the intended hardware.
+
+Set `AURAGO_VT_FULL_THEME=1` to let the browser test play through the full title before exercising the music button and deploying.
 
 Run the usual assetpack and version-bound backend build before installing. The built-in app needs no configuration switch. Package changes must keep the web asset verification path intact.

@@ -7,8 +7,8 @@ Maintain offline source material and reproducible preparation for the original g
 ## Ownership
 
 - `figures.py` generates the figure kit in Blender. It also supports an editable review scene.
-- `foley/`, `radio/` and `music/` own effect sources, synthetic voice preparation and
-  original sample-based music respectively. Keep their source records and credits
+- `foley/`, `radio/` and `music/` own effect sources, synthetic voice preparation,
+  the YuE2 title master and sample-based result cues. Keep their source records and credits
   with their preparation scripts. Payloads live under `ui/3d/voxel-territory/`.
 
 ## Local Contracts
@@ -18,6 +18,9 @@ Maintain offline source material and reproducible preparation for the original g
 - Use original visual designs and CC0 effect recordings. Preserve the licenses of
   recorded instruments, room response and voice sources. Never package voice models,
   authoring environments or game data from another title.
+- Keep the complete local YuE2 Studio take for the menu. `music/title.json` records
+  the ABC score, request and master hash. Allow time beyond the written ending
+  and verify the full coda before looping. Ship only the mastered Ogg in the UI.
 
 ## Work Guidance
 

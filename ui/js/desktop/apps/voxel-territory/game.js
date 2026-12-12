@@ -105,6 +105,11 @@ export async function mountGame(host, ctx) {
         panels.menu(m);
         menuFrame = 0;
     }
+    function menuMusic(enabled = m.music ?? true, click = true) {
+        m.music = enabled;
+        sound.menu(enabled, click);
+        layer.querySelector('.vt-music')?.setAttribute('aria-pressed', String(enabled));
+    }
     function settings() {
         const previous = mode;
         mode = 'settings';
@@ -183,12 +188,13 @@ export async function mountGame(host, ctx) {
             leave() {
                 menu();
                 sound.pause(false);
-                sound.menu();
+                menuMusic();
             },
+            music: () => menuMusic(!m.music, false),
             change(diff) {
                 Object.assign(m, diff);
                 panels.menu(m);
-                sound.menu();
+                menuMusic();
                 menuFrame = 0;
             },
             play,
@@ -259,8 +265,8 @@ export async function mountGame(host, ctx) {
     on(
         game,
         'pointerdown',
-        () => {
-            if (mode === 'menu') sound.menu();
+        (e) => {
+            if (mode === 'menu' && m.music == null && !e.target.closest('.vt-music')) menuMusic(true, false);
         },
         { once: true },
     );
@@ -335,6 +341,7 @@ export async function mountGame(host, ctx) {
         game.remove();
     }
     menu();
+    if (navigator.userActivation?.hasBeenActive && focus() && !document.hidden) menuMusic(true, false);
     frame = requestAnimationFrame(update);
     return {
         dispose,

@@ -37,6 +37,7 @@ from prepare_sources import (
 
 
 SCORE_PATH = ROOT / "composition.json"
+TITLE_PATH = ROOT / "title.json"
 OUTPUT_DIR = ROOT.parents[2] / "ui" / "3d" / "voxel-territory" / "music"
 SCRATCH_DIR = ROOT.parents[2] / "disposable" / "_vtmusic" / "rendered"
 SAMPLE_RATE = 48_000
@@ -472,11 +473,17 @@ def normalize_and_encode(
 
 LICENSE_TEXT = """# Voxel Territory music credits
 
-The three music files are original compositions and arrangements created for AuraGo's Voxel Territory game:
+## Title music
 
-- `theme.ogg` — “Lanterns on the Map,” an original 24-bar D-minor theme intended to loop.
-- `win.ogg` — a short, bright major-key variation of the theme's opening motif.
-- `defeat.ogg` — a slower descending variation of that motif, ending on an unresolved dominant harmony.
+`theme.ogg` is “Die letzte Wache”, an original 64-bar instrumental score for
+Voxel Territory, performed locally with YuE2 Studio 5.5.0 (YuE2-3B-Q8_0 and
+the Instrumental adapter). The ABC score, request and full lossless take are
+in `assets/voxel-territory/music/`. The menu master preserves the final cadence.
+
+## Result cues
+
+`win.ogg` and `defeat.ogg` are variations on the opening motif of “Lanterns on
+the Map”. The following recording and room credits apply to these two cues.
 
 ## Instrument recordings
 
@@ -500,6 +507,25 @@ The composition, orchestration, score data and final mix are original AuraGo wor
 project license. The separate source recordings retain their licenses above. `manifest.json` records the generated
 file hashes and audio properties.
 """
+
+
+def title_audio(title: dict) -> np.ndarray:
+    """Keep the entire performance and leave a breath before the menu repeats."""
+    source = title["master"]
+    path = ROOT / source["file"]
+    if sha256(path) != source["sha256"]:
+        raise RuntimeError("Unexpected YuE2 master")
+    audio, rate = sf.read(path, dtype="float32", always_2d=True)
+    if rate != SAMPLE_RATE or audio.shape != (source["frames"], 2):
+        raise RuntimeError("Unexpected title duration or format")
+    bars = title["score"]["bars"]
+    if len(audio) < rate * bars * 240 / title["score"]["tempo_bpm"]:
+        raise RuntimeError("The take ends before the written coda")
+    edge = title["menu"]["edge_fade_frames"]
+    ramp = np.sin(np.linspace(0, np.pi / 2, edge)) ** 2
+    audio[:edge] *= ramp[:, None]
+    audio[-edge:] *= ramp[::-1, None]
+    return np.pad(audio, ((0, title["menu"]["silence_after_frames"]), (0, 0)))
 
 
 def render(score: dict, output_dir: Path, scratch: Path) -> dict:
@@ -526,7 +552,10 @@ def render(score: dict, output_dir: Path, scratch: Path) -> dict:
         duration,
         float(score["loop_crossfade_seconds"]),
     )
-    outputs.append(("theme", looped, -19.0, "Lanterns on the Map"))
+    # Keep the original demonstration of the cue motif available to composers.
+    write_float_wav(scratch / "lanterns-reference.wav", looped)
+    title_score = load_json(TITLE_PATH)
+    outputs.append(("theme", title_audio(title_score), title_score["menu"]["target_lufs"], title_score["request"]["title"]))
 
     for name in ("win", "defeat"):
         stinger = score["stingers"][name]
@@ -590,8 +619,14 @@ def render(score: dict, output_dir: Path, scratch: Path) -> dict:
         check=True,
     ).stdout.splitlines()[0]
     report = {
-        "schema_version": 1,
+        "schema_version": 2,
         "score": {
+            "title": title_score["request"]["title"],
+            "studio": title_score["studio"],
+            **title_score["score"],
+            **title_score["menu"],
+        },
+        "cue_reference": {
             "title": score["title"],
             "key": score["key"],
             "tempo_bpm": tempo,
@@ -600,6 +635,8 @@ def render(score: dict, output_dir: Path, scratch: Path) -> dict:
             "loop_crossfade_seconds": score["loop_crossfade_seconds"],
         },
         "sources": {
+            "title_sha256": sha256(TITLE_PATH),
+            "master_sha256": title_score["master"]["sha256"],
             "composition_sha256": sha256(SCORE_PATH),
             "source_manifest_sha256": sha256(MANIFEST_PATH),
             "vsco_commit": source_manifest["vsco_2_ce"]["commit"],

@@ -3,6 +3,7 @@
 // Bring the short attacks forward without raising the spatial mix or radio.
 const closeGain = [2.95, 1.12, 2.24];
 const headroom = 3;
+const theme = 'music/theme';
 
 export function createAudio(asset, options) {
     let context,
@@ -11,6 +12,7 @@ export function createAudio(asset, options) {
         filter,
         compressor,
         loop,
+        titleLevel,
         selected = '',
         generation = 0,
         dead = false,
@@ -105,13 +107,24 @@ export function createAudio(asset, options) {
             source.disconnect();
         };
         source.start(context.currentTime + delay);
-        if (repeat) loop = source;
+        if (repeat) {
+            loop = source;
+            if (path === theme) titleLevel = gain.gain;
+        }
     }
-    function stopAll() {
+    function stopAll(fade = false) {
         for (const voices of [active, personal]) {
-            for (const source of voices) source.stop();
+            for (const source of voices) {
+                if (fade && source === loop && titleLevel) {
+                    const now = context.currentTime;
+                    titleLevel.setValueAtTime(titleLevel.value, now);
+                    titleLevel.linearRampToValueAtTime(0, now + 0.45);
+                    source.stop(now + 0.46);
+                } else source.stop();
+            }
             voices.clear();
         }
+        titleLevel = null;
         loop = null;
     }
     function select(path) {
@@ -119,8 +132,8 @@ export function createAudio(asset, options) {
         selected = path;
         generation++;
         radioUntil = 0;
-        stopAll();
-        if (path) play(path, path === 'music/theme' ? 0.46 : 0.28, 0, true);
+        stopAll(true);
+        if (path) play(path, path === theme ? 0.56 : 0.28, 0, true);
     }
     function start(index) {
         unlock();
@@ -180,10 +193,10 @@ export function createAudio(asset, options) {
         start,
         consume,
         volume,
-        menu() {
+        menu(enabled, click = true) {
             unlock();
-            select('music/theme');
-            play('foley/click', 0.25);
+            select(enabled ? theme : '');
+            if (click) play('foley/click', 0.25);
         },
         end(won, team) {
             select('');
