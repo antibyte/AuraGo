@@ -140,7 +140,7 @@
         });
     }
 
-    function jumpToLine(line, column) {
+    function jumpToLine(line, column, track = true) {
         const tab = activeTab();
         if (!tab) return;
         const lineNumber = Math.max(1, Number(line) || 1);
@@ -151,6 +151,7 @@
             const doc = view.state.doc;
             const docLine = doc.line(Math.min(lineNumber, doc.lines));
             const pos = Math.min(docLine.to, docLine.from + columnNumber - 1);
+            if (track && pos !== view.state.selection.main.head) rememberTabLocation();
             view.dispatch({
                 selection: { anchor: pos },
                 effects: state.cmModule.EditorView.scrollIntoView(pos, { y: 'center' })
@@ -161,6 +162,7 @@
             const row = Math.min(lineNumber, rows.length);
             const base = rows.slice(0, row - 1).join('\n').length + (row > 1 ? 1 : 0);
             const offset = base + Math.min(columnNumber - 1, (rows[row - 1] || '').length);
+            if (track && offset !== view.textarea.selectionStart) rememberTabLocation();
             view.textarea.focus();
             view.textarea.setSelectionRange(offset, offset);
         }

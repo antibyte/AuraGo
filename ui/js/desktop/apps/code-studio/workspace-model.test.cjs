@@ -88,6 +88,16 @@ test('sessions per workspace: sanitised, pruned, forgotten', () => {
     deepEq(json(W.readSessions(storage)), {});
 });
 
+test('only pins for open workspace paths survive a session round trip', () => {
+    const storage = memoryStorage();
+    const path = '/workspace/app.js';
+    W.writeSession(storage, 'local', { openTabs: [path], pinnedTabs: [path, path, '/workspace/missing', '/workspace/../x', 7] }, 1);
+    W.writeSession(storage, 'ssh', { openTabs: [path] }, 2);
+    const sessions = W.readSessions(storage);
+    deepEq(json(sessions.local.pinnedTabs), [path]);
+    deepEq(json(sessions.ssh.pinnedTabs), []);
+});
+
 test('active workspace per browser', () => {
     const storage = memoryStorage();
     assert.equal(W.readActive(storage), 'local');

@@ -156,6 +156,7 @@
             if (changed) saveState();
             return;
         }
+        rememberTabLocation();
         state.activeTabIndex = index;
         renderTabs();
         renderBreadcrumbs();

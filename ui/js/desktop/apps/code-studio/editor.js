@@ -244,6 +244,7 @@
                     return;
                 }
                 if (!update.docChanged) return;
+                if (!index) mapTabLocations(tab, update.changes);
                 updateTabContent(tab, update.state.doc.toString());
                 scheduleAutoSave(tab);
                 renderTabs();

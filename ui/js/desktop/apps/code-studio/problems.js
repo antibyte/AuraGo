@@ -190,38 +190,10 @@
 
     async function jumpToProblem(problem) {
         if (!problem) return;
-        const target = state;
-        if (!isLiveInstance(target)) return;
         if (problem.file && problem.file !== WORKSPACE_ROOT) {
-            await runAsyncStep(target, () => openFile(problem.file));
-            if (!isLiveInstance(target)) return;
+            return openSearchResult(problem.file, problem.line, problem.column);
         }
-        runWithInstance(target, () => {
-            const tab = activeTab();
-            if (!tab) return;
-            const view = tab.view;
-            if (view && view.state && view.state.doc && state.cmModule && state.cmModule.EditorView) {
-                const doc = view.state.doc;
-                // The compiler may report a line that the current buffer does not have
-                // (an older revision, a generated file), so it is clamped.
-                const line = Math.min(Math.max(1, problem.line || 1), doc.lines);
-                const column = Math.max(1, problem.column || 1);
-                const docLine = doc.line(line);
-                const pos = Math.min(docLine.to, docLine.from + column - 1);
-                view.dispatch({
-                    selection: { anchor: pos },
-                    effects: state.cmModule.EditorView.scrollIntoView(pos, { y: 'center' })
-                });
-                view.focus();
-            } else if (view && view.textarea) {
-                const lines = view.textarea.value.split('\n');
-                const line = Math.min(Math.max(1, problem.line || 1), lines.length);
-                const offset = lines.slice(0, line - 1).join('\n').length + (line > 1 ? 1 : 0);
-                view.textarea.focus();
-                view.textarea.setSelectionRange(offset, offset);
-            }
-            renderStatus();
-        });
+        jumpToLine(problem.line, problem.column);
     }
 
     function nextProblem(direction) {

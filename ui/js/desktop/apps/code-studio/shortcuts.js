@@ -29,7 +29,17 @@
             const mod = event.ctrlKey || event.metaKey;
             const editing = isEditableTarget(event.target) || isEditableTarget(activeElement);
             const inTerminal = isTerminalTarget(event.target) || isTerminalTarget(activeElement);
-            if (mod && event.shiftKey && key === 'p') {
+            const tabKeys = !inTerminal && !event.isComposing && (!editing || event.target.closest?.('[data-editor]'));
+            if (tabKeys && !mod && event.altKey && !event.shiftKey && (key === 'arrowleft' || key === 'arrowright')) {
+                event.preventDefault();
+                navigateTabHistory(key === 'arrowleft' ? -1 : 1);
+            } else if (tabKeys && mod && !event.altKey && event.shiftKey && key === 'e') {
+                event.preventDefault();
+                toggleTabPicker();
+            } else if (tabKeys && !mod && event.altKey && event.shiftKey && (key === 't' || event.code === 'KeyT')) {
+                event.preventDefault();
+                if (!event.repeat) reopenClosedTab();
+            } else if (mod && event.shiftKey && key === 'p') {
                 event.preventDefault();
                 openCommandPalette();
             } else if (mod && !event.shiftKey && key === 'p') {
@@ -139,6 +149,10 @@
             { title: tr('codeStudio.shortcutsFile', 'File'), items: [
                 { label: tr('codeStudio.newFile', 'New File'), keys: 'Ctrl+N' },
                 { label: tr('desktop.file_dialog_open', 'Open'), keys: 'Ctrl+O' },
+                { label: tr('codeStudio.tabPicker', 'Switch tabs'), keys: 'Ctrl+Shift+E' },
+                { label: tr('codeStudio.reopenTab', 'Reopen closed tab'), keys: 'Alt+Shift+T' },
+                { label: tr('codeStudio.navigateBack', 'Go back'), keys: 'Alt+←' },
+                { label: tr('codeStudio.navigateForward', 'Go forward'), keys: 'Alt+→' },
                 { label: tr('codeStudio.save', 'Save'), keys: 'Ctrl+S' },
                 { label: tr('codeStudio.run', 'Run'), keys: 'F5' }
             ]},
@@ -255,6 +269,11 @@
             resetEditorZoom,
             saveCurrentFile,
             saveAllFiles,
+            toggleTabPicker,
+            toggleTabPin: () => toggleTabPin(),
+            reopenClosedTab: () => reopenClosedTab(),
+            navigateTabHistory,
+            closeSavedTabs,
             closeTab,
             closeOtherTabs,
             closeAllTabs,

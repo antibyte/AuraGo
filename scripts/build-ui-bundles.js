@@ -245,6 +245,7 @@ const jsBundles = [
     out: 'ui/js/desktop/bundles/code-studio.bundle.js',
     parts: [
       'ui/js/desktop/apps/code-studio/core.js',
+      'ui/js/desktop/apps/code-studio/tabs.js',
       'ui/js/desktop/apps/code-studio/sidebar.js',
       'ui/js/desktop/apps/code-studio/editor.js',
       'ui/js/desktop/apps/code-studio/terminal.js',

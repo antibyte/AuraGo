@@ -105,6 +105,8 @@
     }
 
     function workspaceApplySession(id) {
+        closeTabPicker();
+        state.tabNavigation = createTabNavigation();
         const session = WS_MODEL.readSessions(localStorage)[id];
         if (!session) {
             // A new SSH workspace starts empty; local without a stored session keeps the tabs loadState read.
@@ -117,7 +119,7 @@
             return;
         }
         const paths = normalizePersistedPaths(session.openTabs);
-        state.openTabs = paths.map(path => ({ path, content: '', modified: false, language: languageForPath(path), view: null }));
+        state.openTabs = paths.map(path => ({ path, pinned: session.pinnedTabs.includes(path), content: '', modified: false, language: languageForPath(path), view: null }));
         state.activeTabIndex = paths.length ? Math.min(Math.max(session.activeTabIndex, 0), paths.length - 1) : -1;
         state.recentFiles = normalizePersistedPaths(session.recentFiles);
         restoreSplitPreference(session.split);

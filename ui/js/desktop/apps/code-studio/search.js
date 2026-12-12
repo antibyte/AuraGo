@@ -140,28 +140,11 @@
         }
     }
 
-    async function openSearchResult(path, line) {
-        const target = state;
-        if (!isLiveInstance(target)) return;
-        await runAsyncStep(target, () => openFile(path));
-        if (!isLiveInstance(target)) return;
-        runWithInstance(target, () => {
-            const tab = activeTab();
-            if (!tab || tab.path !== normalizeCodeStudioPath(path) || !tab.view) return;
-            if (tab.view.state && tab.view.state.doc && state.cmModule && state.cmModule.EditorView) {
-                const lineNumber = Math.min(Math.max(1, line || 1), tab.view.state.doc.lines);
-                const docLine = tab.view.state.doc.line(lineNumber);
-                tab.view.dispatch({
-                    selection: { anchor: docLine.from },
-                    effects: state.cmModule.EditorView.scrollIntoView(docLine.from, { y: 'center' })
-                });
-                tab.view.focus();
-            } else if (tab.view.textarea) {
-                const lines = tab.view.textarea.value.split('\n');
-                const offset = lines.slice(0, Math.max(0, (line || 1) - 1)).join('\n').length;
-                tab.view.textarea.focus();
-                tab.view.textarea.setSelectionRange(offset, offset);
-            }
-            renderStatus();
+    async function openSearchResult(path, line, column = 1) {
+        if (!isLiveInstance(state)) return;
+        const previous = activeTab();
+        await openFile(path, true, opened => {
+            // Switching files already recorded the departure. A jump inside this file still needs one.
+            jumpToLine(line, column, previous === opened);
         });
     }

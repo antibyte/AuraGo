@@ -5460,7 +5460,8 @@ buttons and menu popovers remain excluded from those gestures.
   CodeMirror editor, terminal, search, agent chat, Git integration, a synced
   split editor, and keyboard shortcuts. Split across `core.js`
   (state management, API client, lifecycle, shell, tabs, status bar, dialogs,
-  shared context menu), `sidebar.js` (keyboard-navigable file tree, path
+  shared context menu), `tabs.js` (tab picker, pins and navigation),
+  `sidebar.js` (keyboard-navigable file tree, path
   crumbs, tree context menu), `editor.js` (CodeMirror/textarea views),
   `terminal.js` (xterm.js sessions, ResizeObserver fit), `search.js`
   (search-in-files), `agent.js` (agent chat, markdown, diff preview),
@@ -5949,6 +5950,16 @@ registration lives in `internal/desktop/types.go`.
   Insights is disabled without its shared UI;
   source links normalize both workspace-prefixed and relative paths.
 - Tab/menu rebuilding follows structure, selection and dirty-state transitions.
+  Keep pinned file tabs first, persist only their open paths in the workspace
+  session and exclude them from bulk close. Close Saved also skips virtual,
+  dirty, saving and moving tabs. Explicit close keeps the normal draft guard.
+  Ctrl+Shift+E searches open and recently closed tabs. Alt+Shift+T reloads
+  the last closed file from disk. Retain at most 20 closed paths with selection
+  offsets in memory, never discarded buffers. Alt+Left/Right navigates open tabs
+  and line jumps. Reset both histories on workspace change. Verify
+  `TestDesktopCodeStudioTabNavigation`, `TestDesktopCodeStudioTabSplitAndFallback`
+  and `node --test ui/js/desktop/apps/code-studio/workspace-model.test.cjs`.
+- Keep editor rendering incremental.
   Textarea content updates synchronously; syntax highlighting coalesces at
   100 ms and is cancelled on disposal. Zoom measures both split views. Responsive
   rules use the Code Studio container's inline size, and reduced motion disables
@@ -5981,8 +5992,9 @@ registration lives in `internal/desktop/types.go`.
   (the selected, expanded folder) and reload only that directory via
   `reloadTreeDirectory`. Typing `?` inside inputs or the editor must not open
   the shortcut overlay; Ctrl+= / Ctrl+- / Ctrl+0 and Ctrl+wheel zoom the editor.
-- Split Right/Down renders two synced CodeMirror views of the active tab
-  (`tab.view`, `tab.secondaryView`, `tab.views`); `renderEditor` re-applies the
+- Split Right/Down can show two files or two synced CodeMirror views of one tab
+  (`tab.view`, `tab.secondaryView`, `tab.views`). Focusing an already visible file
+  from tab navigation preserves both panes. `renderEditor` re-applies the
   split on tab changes. `destroyTabView` retains editor state, selection and
   scroll while disposing view DOM/listeners; closing a tab releases snapshots.
   CodeMirror presentation is reconfigured through a compartment. Only the
@@ -6019,9 +6031,9 @@ registration lives in `internal/desktop/types.go`.
   bundle, CodeMirror and xterm against an in-memory backend (no Docker) with
   `AURAGO_RUN_BROWSER_SMOKE=1`; set `AURAGO_BROWSER_ARTIFACT_DIR` for
   screenshots.
-- Code Studio bundle load order in `scripts/build-ui-bundles.js` must be:
-  core.js, sidebar.js, editor.js, terminal.js, search.js, agent.js, git.js,
-  panels.js, shortcuts.js, command-palette.js.
+- `scripts/build-ui-bundles.js` owns Code Studio bundle order. Load `core.js`
+  first, then `tabs.js`, the editor and feature modules with their models
+  before their consumers, then `shortcuts.js` and `command-palette.js`.
 - Code Studio visible UI strings use `codeStudio.*` keys in all
   `ui/lang/desktop/*.json` files.
 - Code Studio overlays mounted on `document.body` (command palette, shortcut sheet,
@@ -6782,9 +6794,8 @@ registration lives in `internal/desktop/types.go`.
   file.
 - Keep Sheets lifecycle, data conversion, panels and charts in their four
   existing modules; reuse the shared OfficeSession queue and native engine.
-- Keep Code Studio split across `core.js`, `sidebar.js`, `editor.js`,
-  `terminal.js`, `search.js`, `agent.js`, `git.js`, `panels.js`, `shortcuts.js`,
-  and `command-palette.js`; do not fold domain modules into core.js.
+- Keep Code Studio features in their domain modules. `core.js` owns shared
+  shell and document lifecycles, `tabs.js` owns navigation and tab controls.
 - Keep System World's data, HUD, scene, life, navigation, hologram, atmosphere,
   drones, audio and lifecycle in their owned files. Do not merge renderer
   dependencies or data polling into the Desktop shell.
@@ -7572,6 +7583,9 @@ registration lives in `internal/desktop/types.go`.
   status bar, file operations, window menus. Zen-mode exit title reuses
   `codeStudio.exitZen`. Opens the shared IIFE. No child DOX
   file needed.
+- `code-studio/tabs.js` - Window-local navigation, pins, tab picker,
+  duplicate-name labels and recently closed files. `workspace-model.js`
+  validates pin paths and `workspace.js` applies each workspace session.
 - `code-studio/sidebar.js` - File explorer: keyboard-navigable tree view,
   path crumbs and header tools, expand/collapse, drag & drop upload into the
   hovered folder, file actions (rename/delete/download), tree context menu,
@@ -7591,8 +7605,8 @@ registration lives in `internal/desktop/types.go`.
 - `code-studio/git.js` - Git panel: branch display, change list with
   checkboxes, diff view, selected-path commit, local identity fields, recent
   log. No child DOX file needed.
-- `code-studio/panels.js` - Split editor (right/down) with two synced views of
-  the active tab and a resizable divider. No child DOX file needed.
+- `code-studio/panels.js` - Split editor (right/down) with two files or linked
+  views of one tab and a resizable divider. No child DOX file needed.
 - `code-studio/shortcuts.js` - Keyboard shortcuts, shortcut overlay, command
   table, exposed API, `window.CodeStudioApp` assignment. Closes the shared
   IIFE. No child DOX file needed.

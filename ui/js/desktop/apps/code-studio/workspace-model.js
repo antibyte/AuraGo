@@ -195,6 +195,7 @@
         const index = Number(raw.activeTabIndex);
         return {
             openTabs,
+            pinnedTabs: sessionPaths(raw.pinnedTabs).filter(path => openTabs.includes(path)),
             activeTabIndex: openTabs.length ? Math.min(Math.max(Number.isInteger(index) ? index : 0, 0), openTabs.length - 1) : -1,
             recentFiles: sessionPaths(raw.recentFiles),
             split: raw.split && typeof raw.split === 'object' && !Array.isArray(raw.split) ? raw.split : null,
