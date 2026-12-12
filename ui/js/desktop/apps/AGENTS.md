@@ -5509,7 +5509,7 @@ buttons and menu popovers remain excluded from those gestures.
 
 ## StarTrader
 
-- `startrader` (category `games`) is a built-in offline space trading game. Its modules are the 98 classic scripts of
+- `startrader` (category `games`) is a built-in offline space trading game. Its modules are the 109 classic scripts of
   `ui/js/desktop/apps/startrader/`, loaded in the order of `assets/startrader/modules.json` (the loader entry in
   `js/desktop/core/module-loader.js` and the Go guard must agree with it). The namespace is `window.StarTrader`; the
   window entry is `StarTraderApp` (`render`, `dispose`, `debug`). Core modules are DOM-free and run in Node; state is
