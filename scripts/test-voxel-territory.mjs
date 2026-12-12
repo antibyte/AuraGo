@@ -120,6 +120,8 @@ function run(index, seed) {
 if (!isMainThread) {
     for (const [index, seed] of workerData) parentPort.postMessage([index, run(index, seed)]);
 } else {
+    const { checkPresentation } = await import('./test-voxel-territory-presentation.mjs');
+    await checkPresentation();
     checkContent();
     checkControls();
     for (let index = 0; index < 6; index++) {

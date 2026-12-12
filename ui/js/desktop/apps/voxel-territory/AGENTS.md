@@ -13,6 +13,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   floors and shared route costs. `match.js` owns rules and seeded state. `squad.js`
   owns perception, utility decisions and movement. `worker.js` schedules the simulation.
 - `scene.js`, `scenery.js` and `units.js` draw the world and animated figures.
+  `fall.js` samples the hit time and last movement from the match snapshot for
+  articulated falls and camera descent. Keep collision and revive rules in the simulation.
   `panels.js` owns menus, radio captions and HUD. Styles live in
   `ui/css/desktop-app-voxel-territory.css`. `store.js` owns the local profile.
   `audio.js` owns gesture-gated playback, mixing and cleanup.
@@ -38,12 +40,16 @@ levels and audiovisual material. Keep authored detail visible at first-person di
 - Use local assets with provenance in `assets/voxel-territory`. Preserve the source
   and payload split. There is no app-specific size cap. Check packaging with assetpack
   after adding media. Keep pack integrity and recovery checks intact.
+- Fit window frames and lintels below the cornice on every block. Check multiple
+  phases of forward, backward and prone falls including ground contact. Reserve
+  separate centred playback for local shots and keep the shared volume control.
 - Use `npm run build:voxel-territory` after source edits. Rebuild the desktop main
   bundle for shell routing, global disposal mapping and module loader changes only.
 
 ## Verification
 
 - Run `npm run test:voxel-territory` and `node scripts/test-voxel-territory.mjs 100`.
+  The presentation checks cover facade clearance, pose sampling, revival and audio priority.
   At 100+ rounds per map the attack win fraction must be 35–65% on every map.
 - Run `go test ./internal/desktop -run TestBuiltinVoxelTerritoryApp` and
   `AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run TestDesktopVoxelTerritoryBrowser -count=1`.

@@ -102,6 +102,19 @@ const stone = 0x93806d,
     wood = 0x805136,
     iron = 0x47565a,
     brass = 0xc38d49;
+
+// Fit complete storeys between the balcony slab and the eaves. Frame, shutters,
+// lintel and sill share one opening even on the shorter, irregular town blocks.
+export function windowRows(height) {
+    const rows = [{ y: 1.84, half: 0.85 }];
+    const base = 3.39, room = height - 0.32 - base;
+    const count = Math.floor(room / 2.1);
+    for (let i = 0; i < count; i++) {
+        rows.push({ y: base + (i + 0.5) * room / count, half: Math.min(0.85, room / (2 * count) - 0.48) });
+    }
+    return rows;
+}
+
 export function town(w, root, mat, lightMat) {
     const land = new Batch(),
         lit = new Batch(),
@@ -123,6 +136,8 @@ export function town(w, root, mat, lightMat) {
         const stucco = wallColors[(i + w.index) % wallColors.length],
             trim = south ? 0x9c6c47 : 0x594538;
         const shutter = south ? [0x426b73, 0x807146, 0x685544][i % 3] : 0x39464a;
+        const rows = windowRows(h);
+        const coping = south ? 0xdec197 : snow ? 0xe9f0f9 : industrial ? 0x76655a : 0x986952;
         for (const axis of [0, 1])
             for (const side of [-1, 1]) {
                 const len = axis ? dep : wid,
@@ -156,29 +171,35 @@ export function town(w, root, mat, lightMat) {
                 face(0, (h + 2.65) / 2, 0, 3, h - 2.65, 0.42, stucco);
                 face(0, 2.75, 0.09, 3.4, 0.29, 0.64, trim);
                 face(0, 3.18, 0.09, len, 0.18, 0.55, trim);
-                face(0, h - 0.12, 0.04, len + 0.24, 0.28, 0.62, trim);
+                face(0, h - 0.27, 0.11, len + 0.55, 0.13, 0.58, trim);
+                face(0, h - 0.13, 0.17, len + 0.86, 0.16, 0.62, coping);
+                for (let k = 0; k < Math.floor(len / 1.5); k++) {
+                    const u = len * ((k + 0.5) / Math.floor(len / 1.5) - 0.5);
+                    face(u, h - 0.41, 0.26, 0.21, 0.22, 0.23, trim);
+                }
                 if (!south)
                     for (let k = -len / 2 + 2; k < len / 2; k += 2)
                         face(k, (h + 3.3) / 2, 0.22, 0.11, h - 3.3, 0.16, trim);
                 const windows = Math.floor(len / 3.15);
-                for (let r = 0; r < h - 1.6; r += 3.05)
+                for (const { y, half } of rows)
                     for (let j = 0; j < windows; j++) {
                         const u = -len / 2 + ((j + 0.5) * len) / windows;
-                        if (!r && Math.abs(u) < 2.35) continue;
-                        const y = 1.84 + r;
-                        face(u, y, 0.24, 1.34, 1.7, 0.09, trim);
+                        if (y < 3 && Math.abs(u) < 2.35) continue;
+                        const pane = 2 * half - 0.25;
+                        face(u, y, 0.24, 1.34, 2 * half, 0.09, trim);
                         const warm = rnd() < (site.mood === 'night' ? 0.63 : 0.26);
-                        face(u, y, 0.295, 1.13, 1.45, 0.055, warm ? 0xffc475 : 0x223337, warm);
-                        face(u, y, 0.34, 0.075, 1.52, 0.1, trim);
-                        face(u, y + 0.19, 0.34, 1.2, 0.085, 0.1, trim);
-                        face(u, y - 0.85, 0.3, 1.6, 0.14, 0.42, stone);
+                        face(u, y, 0.295, 1.13, pane, 0.055, warm ? 0xffc475 : 0x223337, warm);
+                        face(u, y, 0.34, 0.075, pane + 0.07, 0.1, trim);
+                        face(u, y + pane * 0.13, 0.34, 1.2, 0.085, 0.1, trim);
+                        face(u, y - half, 0.3, 1.6, 0.14, 0.42, stone);
+                        face(u, y + half + 0.07, 0.26, 1.57, 0.15, 0.29, south ? coping : trim);
                         if (south || i % 2)
                             for (const sign of [-1, 1]) {
-                                face(u + sign * 0.94, y, 0.28, 0.5, 1.53, 0.125, shutter);
+                                face(u + sign * 0.94, y, 0.28, 0.5, pane + 0.08, 0.125, shutter);
                                 for (let k = 0; k < 5; k++)
                                     face(
                                         u + sign * 0.94,
-                                        y - 0.6 + k * 0.29,
+                                        y + (k - 2) * pane * 0.2,
                                         0.36,
                                         0.48,
                                         0.06,
@@ -217,7 +238,7 @@ export function town(w, root, mat, lightMat) {
                         face(s * (len / 2 - 1), h / 2, 0.72, 0.24, h, 0.28, iron);
                         for (let j = 1; j < h; j += 1.3) face(s * (len / 2 - 1), j, 0.72, 0.31, 0.14, 0.35, 0x956039);
                     }
-                    face(0, h - 0.84, 0.41, len, 0.28, 0.28, 0x443832);
+                    face(0, h - 0.39, 0.41, len, 0.19, 0.28, 0x443832);
                 }
                 if (south && (axis + i) % 3 === 1) {
                     for (let k = 0; k < 10; k++) {
@@ -237,11 +258,17 @@ export function town(w, root, mat, lightMat) {
             }
         B(x, 3.38, z, wid, 0.18, dep, wood);
         B(x, 0.012, z, wid, 0.042, dep, south ? 0x8e7259 : 0x65594f);
-        B(x, h + 0.04, z, wid + 0.8, 0.22, dep + 0.8, snow ? 0xf3f6ff : trim);
+        B(x, h + 0.04, z, wid + 1.12, 0.22, dep + 1.12, snow ? 0xf3f6ff : trim);
         if (south) {
             for (const s of [-1, 1]) {
                 B(x, h + 0.46, z + (s * dep) / 2, wid, 0.75, 0.32, stucco);
                 B(x + (s * wid) / 2, h + 0.46, z, 0.32, 0.75, dep, stucco);
+                B(x, h + 0.89, z + (s * dep) / 2, wid + 0.52, 0.15, 0.52, coping);
+                B(x + (s * wid) / 2, h + 0.89, z, 0.52, 0.15, dep - 0.52, coping);
+                for (const end of [-1, 1]) {
+                    B(x + end * wid / 2, h + 0.6, z + s * dep / 2, 0.57, 0.91, 0.57, stucco);
+                    B(x + end * wid / 2, h + 1.09, z + s * dep / 2, 0.68, 0.13, 0.68, coping);
+                }
             }
             if (i % 3 === 0)
                 for (let k = 0; k < 12; k++) {

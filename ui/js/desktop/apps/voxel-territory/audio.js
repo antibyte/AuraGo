@@ -1,7 +1,13 @@
 // Audio is unlocked by a user gesture and scoped to one window.
+// The three mono recordings have similar peaks but very different decay times.
+// Bring the short attacks forward without raising the spatial mix or radio.
+const closeGain = [2.95, 1.12, 2.24];
+const headroom = 3;
+
 export function createAudio(asset, options) {
     let context,
         bus,
+        close,
         filter,
         compressor,
         loop,
@@ -10,7 +16,8 @@ export function createAudio(asset, options) {
         dead = false,
         radioUntil = 0;
     const cache = new Map(),
-        active = new Set();
+        active = new Set(),
+        personal = new Set();
     function unlock() {
         if (dead || !window.AudioContext) return;
         if (!context) {
@@ -22,7 +29,25 @@ export function createAudio(asset, options) {
             compressor = context.createDynamicsCompressor();
             compressor.threshold.value = -12;
             compressor.ratio.value = 5;
-            bus.connect(filter).connect(compressor).connect(context.destination);
+            // An entire squad can arrive in the same worker snapshot. Leave
+            // quieter samples linear and catch peaks faster than compressor attack.
+            const ceiling = context.createWaveShaper();
+            ceiling.curve = Float32Array.from({ length: 2049 }, (_, i) => {
+                const x = i / 1024 - 1;
+                if (Math.abs(x) <= 0.5) return x;
+                return Math.sign(x) * (0.5 + 0.31 * Math.tanh((Math.abs(x) - 0.5) / 0.31));
+            });
+            ceiling.oversample = '2x';
+            bus.connect(filter).connect(compressor).connect(ceiling).connect(context.destination);
+            close = context.createWaveShaper();
+            // Transparent at low levels, round the first few milliseconds of
+            // overlapping transients before the master compressor responds.
+            close.curve = Float32Array.from({ length: 2049 }, (_, i) => {
+                const x = i / 1024 - 1;
+                return 0.94 * Math.tanh(headroom * x / 0.94);
+            });
+            close.oversample = '2x';
+            close.connect(bus);
             volume();
         }
         if (context.state === 'suspended') context.resume().catch(() => {});
@@ -48,43 +73,53 @@ export function createAudio(asset, options) {
         return cache.get(path);
     }
     const cancel = new AbortController();
-    async function play(path, amount, pan = 0, repeat = false, delay = 0, rate = 1, room = false) {
-        if (!context || dead || !options.volume || active.size >= 42) return;
+    async function play(path, amount, pan = 0, repeat = false, delay = 0, rate = 1, room = false, own = false) {
+        // A 1.56 s tail can span thirteen local events. Other actors cannot
+        // exhaust this pool, even when a whole wave enters the same room.
+        const voices = own ? personal : active;
+        const limit = own ? 16 : 42;
+        if (!context || dead || !options.volume || voices.size >= limit) return;
         const id = generation,
             data = await buffer(path);
-        if (!data || id !== generation || dead || context.state === 'suspended' || active.size >= 42) return;
+        if (!data || id !== generation || dead || context.state === 'suspended' || voices.size >= limit) return;
         const source = context.createBufferSource(),
             gain = context.createGain(),
-            panner = context.createStereoPanner();
-        gain.gain.value = amount;
+            panner = context.createStereoPanner(),
+            output = own ? close : bus;
+        gain.gain.value = own ? amount / headroom : amount;
         panner.pan.value = Math.min(1, Math.max(-1, pan));
         source.buffer = data;
         source.loop = repeat;
         source.playbackRate.value = rate;
-        source.connect(panner).connect(gain).connect(bus);
+        source.connect(panner).connect(gain).connect(output);
         if (room) {
             const echo = context.createDelay(0.3),
                 decay = context.createGain();
             echo.delayTime.value = 0.092;
             decay.gain.value = 0.18;
-            gain.connect(echo).connect(decay).connect(bus);
+            gain.connect(echo).connect(decay).connect(output);
         }
-        active.add(source);
+        voices.add(source);
         source.onended = () => {
-            active.delete(source);
+            voices.delete(source);
             source.disconnect();
         };
         source.start(context.currentTime + delay);
         if (repeat) loop = source;
+    }
+    function stopAll() {
+        for (const voices of [active, personal]) {
+            for (const source of voices) source.stop();
+            voices.clear();
+        }
+        loop = null;
     }
     function select(path) {
         if (!context || dead || (selected === path && loop)) return;
         selected = path;
         generation++;
         radioUntil = 0;
-        for (const s of active) s.stop();
-        active.clear();
-        loop = null;
+        stopAll();
         if (path) play(path, path === 'music/theme' ? 0.46 : 0.28, 0, true);
     }
     function start(index) {
@@ -111,14 +146,17 @@ export function createAudio(asset, options) {
                 subtitle(e, wait);
                 play('radio/' + clip, 0.95, 0, false, wait);
             } else if (e.type === 'shot' && dist < 53) {
+                const own = e.id === s.player;
+                const clip = s.actors[e.id].role % 3;
                 play(
-                    'foley/shot' + (1 + (s.actors[e.id].role % 3)),
-                    gain * 0.6,
-                    pan,
+                    'foley/shot' + (1 + clip),
+                    own ? closeGain[clip] : gain * 0.6,
+                    own ? 0 : pan,
                     false,
                     0,
                     0.98 + (e.id % 5) * 0.011,
                     indoor,
+                    own,
                 );
                 if (e.hit && e.id === p.id) play('foley/hit', 0.42);
                 if (Math.hypot(e.tx - p.x, e.tz - p.z) < 4) play('foley/crack', 0.29, -pan);
@@ -160,8 +198,7 @@ export function createAudio(asset, options) {
             cancel.abort();
             generation++;
             cache.clear();
-            for (const n of active) n.stop();
-            active.clear();
+            stopAll();
             context?.close().catch(() => {});
         },
     };

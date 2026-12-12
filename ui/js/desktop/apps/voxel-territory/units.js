@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { clamp } from './maps.js';
+import { fallMotion, poseFall } from './fall.js';
 
 function partGeometry(data, palette) {
     const positions = [],
@@ -141,9 +142,13 @@ export function armory(kit) {
                 hand.rotation.x = 1.08;
             }
         }
-        const update = (a, time, aim, ground) => {
+        const rig = { root, body, limbs, head, prop };
+        const update = (a, time, aim, ground, clear) => {
+            const down = a.hp === 0;
+            const speed = down ? a.fall?.speed || 0 : a.speed;
+            const using = down ? a.fall?.using : a.using;
             const phase = a.pace * 2.35,
-                weight = clamp(a.speed / 4, 0, 1),
+                weight = clamp(speed / 4, 0, 1),
                 cycle = Math.sin(phase) * weight;
             const kick = Math.max(0, 1 - (time - a.shot) * 7),
                 loading = Math.sin((a.reload / 1.45) * Math.PI);
@@ -160,35 +165,38 @@ export function armory(kit) {
             root.position.set(a.x, a.y, a.z);
             root.rotation.order = 'YXZ';
             root.rotation.y = -a.yaw - Math.PI / 2;
-            const down = a.hp === 0,
-                flat = down || a.height < 1,
+            const flat = a.height < 1,
                 duck = !flat && a.height < 1.6;
             root.rotation.x = flat ? -Math.PI / 2 : 0;
             if (flat) root.position.y += 0.24;
             const bend = duck ? 0.42 : 0;
-            body.position.y = 0.9 - bend + Math.abs(cycle) * 0.037;
-            body.rotation.set(-0.05 - weight * 0.085 - (a.using ? 0.19 : 0), cycle * 0.055, 0);
-            head.rotation.x = a.pitch + 0.04;
-            head.rotation.y = -cycle * 0.055;
+            body.position.set(0, 0.9 - bend + Math.abs(cycle) * 0.037, 0);
+            body.rotation.set(-0.05 - weight * 0.085 - (using ? 0.19 : 0), cycle * 0.055, 0, 'XYZ');
+            head.rotation.set(a.pitch + 0.04, -cycle * 0.055, 0);
             prop.rotation.set(clamp(a.pitch, -0.68, 0.64) + kick * 0.09 - loading * 0.2, 0.27, loading * 0.5, 'YXZ');
             prop.position.set(0.074, 0.36 - loading * 0.085, -0.21 + kick * 0.055);
-            prop.visible = !a.using && !down;
+            if (flat) {
+                prop.rotation.set(Math.PI / 2 + clamp(a.pitch, -0.08, 0.5), 0.08, -0.1, 'YXZ');
+                prop.position.set(0.22, 0.52, 0.035);
+            }
+            prop.visible = !using;
             for (const { thigh, leg, boot, upper, arm, sign } of limbs) {
                 const stride = cycle * sign;
-                thigh.position.y = body.position.y - 0.015;
-                thigh.rotation.x = flat ? 0.03 : stride * 0.53 + 0.21 * weight + bend * 2.5;
-                leg.rotation.x = flat ? -0.08 : -bend * 4.4 - (0.23 + Math.max(0, -stride) * 0.52) * weight;
+                thigh.position.set(sign * 0.108, body.position.y - 0.015, 0);
+                thigh.rotation.set(flat ? 0.03 : stride * 0.53 + 0.21 * weight + bend * 2.5, 0, 0);
+                leg.rotation.x = flat ? -0.08 : -bend * 4.89 - (0.23 + Math.max(0, -stride) * 0.52) * weight;
                 if (!flat && ground) {
                     const f = ground(a.x + sign * Math.sin(a.yaw) * 0.11, a.z - sign * Math.cos(a.yaw) * 0.11, a.y);
                     if (f > a.y && f < a.y + 0.35) leg.rotation.x -= Math.sqrt(f - a.y);
                 }
-                boot.rotation.x = -thigh.rotation.x - leg.rotation.x;
+                boot.rotation.set(-thigh.rotation.x - leg.rotation.x, 0, 0);
                 if (prop.visible) poseArm(upper, arm, sign, prop);
                 else {
-                    upper.rotation.set(down ? 0.18 : 0.48 + sign * Math.sin(time * 6) * 0.24, 0, -sign * 0.24);
-                    arm.rotation.set(down ? 0.23 : 0.96, 0, sign * 0.31);
+                    upper.rotation.set(0.48 + sign * Math.sin((down ? a.hit : time) * 6) * 0.24, 0, -sign * 0.24);
+                    arm.rotation.set(0.96, 0, sign * 0.31);
                 }
             }
+            if (down) poseFall(rig, a, fallMotion(a, time, ground), ground, clear);
         };
         return { root, update, team, role };
     }

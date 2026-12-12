@@ -1,0 +1,125 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { Box3, Vector3 } from 'three';
+import { sites } from '../ui/js/desktop/apps/voxel-territory/maps.js';
+import { windowRows } from '../ui/js/desktop/apps/voxel-territory/scenery.js';
+import { armory } from '../ui/js/desktop/apps/voxel-territory/units.js';
+import { createAudio } from '../ui/js/desktop/apps/voxel-territory/audio.js';
+import { createMatch, fire, snapshot, ability } from '../ui/js/desktop/apps/voxel-territory/match.js';
+
+function facades() {
+    for (const site of sites) {
+        for (const [, , , , height] of site.blocks) {
+            const rows = windowRows(height);
+            assert.ok(rows.length && (height < 6 || rows.length > 1));
+            let previous = 0;
+            for (const { y, half } of rows) {
+                const sill = y - half - 0.07;
+                const lintel = y + half + 0.145;
+                assert.ok(sill > previous && half > 0.5);
+                assert.ok(sill > 3.75 || lintel < 3.09, 'window crosses ledge');
+                assert.ok(lintel <= height - 0.62, site.name + ' window crosses cornice');
+                previous = lintel;
+            }
+        }
+    }
+}
+
+function falls() {
+    const game = createMatch({ index: 0, team: 0, role: 1 });
+    const [medic, mate] = game.actors;
+    Object.assign(medic, { x: -56, z: 0, yaw: 0, pitch: 0 });
+    Object.assign(mate, { x: -55, z: 0, yaw: Math.PI, shield: 0, hp: 1, speed: 4 });
+    fire(game, medic);
+    const down = snapshot(game).actors[1];
+    assert.equal(down.hp, 0);
+    assert.equal(down.fall.speed, 4);
+    assert.equal(down.fall.from, Math.PI);
+    const rig = armory(JSON.parse(readFileSync('ui/3d/voxel-territory/kit.json')));
+    const { root, update } = rig.soldier(0, mate.role, 1);
+    const body = root.children[0], thigh = root.children[1], head = body.children[2];
+    const sample = (a, age, floor = () => 0) => {
+        update(a, a.hit + age, false, floor);
+        root.updateMatrixWorld(true);
+        const box = new Box3().setFromObject(root, true);
+        assert.ok(Number.isFinite(box.min.y) && Number.isFinite(box.max.y));
+        return { box, head: head.getWorldPosition(new Vector3()), knee: thigh.children[0].rotation.x };
+    };
+    for (const from of [Math.PI, 0, Math.PI / 2]) {
+        const a = { ...down, fall: { ...down.fall, from } };
+        const before = sample(a, 0), middle = sample(a, 0.36), end = sample(a, 1.4);
+        assert.ok(before.head.y > middle.head.y && middle.head.y > end.head.y + 0.3);
+        assert.ok(Math.abs(before.knee - middle.knee) > 0.25, 'knees must articulate');
+        assert.ok(end.box.max.y < 0.85 && end.box.min.y > -0.035);
+        assert.ok(end.head.distanceTo(sample(a, 7).head) < 1e-6, 'resting body moves');
+        assert.ok(middle.head.distanceTo(sample(a, 0.36).head) < 1e-6, 'pose depends on frame history');
+    }
+    for (const height of [0.68, 1.18, 1.75]) {
+        const a = { ...down, height, y: 3.2 };
+        for (let frame = 0; frame <= 36; frame++) {
+            const { box } = sample(a, frame / 30, () => 3.2);
+            assert.ok(box.min.y > 3.165, 'body penetrated the deck at ' + height + '/' + frame);
+            if (height < 1) assert.ok(box.max.y < 4.1, 'prone body stood up');
+        }
+    }
+    assert.ok(ability(game, medic));
+    const revived = snapshot(game).actors[1];
+    assert.equal(revived.fall, null);
+    assert.ok(sample(revived, 2).head.y > 1.35);
+    assert.equal(root.rotation.x, 0);
+    rig.dispose();
+}
+
+// Exercise the real async buffer queue with silent nodes. The game must retain
+// personal playback slots even if bot events arrive first in a worker snapshot.
+async function sound() {
+    const played = [];
+    const node = () => ({
+        gain: { setTargetAtTime() {} }, frequency: {}, pan: {}, playbackRate: {}, threshold: {}, ratio: {},
+        connect(n) { this.next = n; return n; },
+        start() { played.push(this); },
+        stop() { this.stopped = true; },
+    });
+    const context = {
+        createGain: node, createWaveShaper: node, createBiquadFilter: node,
+        createDynamicsCompressor: node, createBufferSource: node, createStereoPanner: node,
+        currentTime: 0, destination: {}, state: 'running', async close() {}, decodeAudioData: (data) => data,
+    };
+    const previousWindow = globalThis.window, previousFetch = globalThis.fetch, previousAudio = globalThis.AudioContext;
+    try {
+        globalThis.window = globalThis;
+        globalThis.AudioContext = function () { return context; };
+        globalThis.fetch = async (path) => ({ ok: true, arrayBuffer: () => path });
+        const audio = createAudio((path) => path, { volume: 0.7 });
+        audio.start(0);
+        const world = { site: { blocks: [] } };
+        const actors = [0, 1].map((id) => ({ id, x: 0, z: 0, yaw: 0, role: 0 }));
+        const shot = (id) => ({ type: 'shot', id, x: 0, z: 0.42, tx: 20, tz: 2 });
+        const events = [...Array.from({ length: 60 }, () => shot(0)), shot(1)];
+        audio.consume(events, { actors, player: 1 }, world);
+        await new Promise((resolve) => setImmediate(resolve));
+        const shots = played.filter((n) => n.buffer === 'foley/shot1.ogg');
+        assert.ok(shots.length > 2);
+        const own = shots.at(-1).next;
+        assert.equal(own.pan.value, 0);
+        assert.ok(shots[0].next.pan.value > 0);
+        const curve = own.next.next.curve;
+        const middle = (curve.length - 1) / 2;
+        const localGain = own.next.gain.value * curve[middle + 1] * middle;
+        assert.ok(localGain > 2 * shots[0].next.next.gain.value);
+        audio.dispose();
+        assert.ok(played.every((n) => n.stopped));
+    } finally {
+        if (previousWindow === undefined) delete globalThis.window;
+        else globalThis.window = previousWindow;
+        if (previousAudio === undefined) delete globalThis.AudioContext;
+        else globalThis.AudioContext = previousAudio;
+        globalThis.fetch = previousFetch;
+    }
+}
+
+export async function checkPresentation() {
+    facades();
+    falls();
+    await sound();
+}

@@ -52,6 +52,8 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
 - Voxel Territory uses `build-voxel-territory.mjs` to bundle the game and worker
   with esbuild and verify checked-in outputs with `--check`. The offline
   `test-voxel-territory.mjs` accepts a positive integer of rounds per map.
+  It runs `test-voxel-territory-presentation.mjs` once before the match workers
+  for facade, animated rig and local audio regression checks.
   Run `npm run test:voxel-territory` for the short gate and
   `node scripts/test-voxel-territory.mjs 100` for balance. See
   `../ui/js/desktop/apps/voxel-territory/AGENTS.md` for behavior and browser coverage.

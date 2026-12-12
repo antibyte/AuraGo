@@ -274,6 +274,9 @@ export function fire(g, a, spread = 0) {
     victim.hitYaw = Math.atan2(a.z - victim.z, a.x - victim.x);
     victim.alert = g.time + 2;
     if (victim.hp === 0) {
+        // Preserve the last active pose before clearing movement for the rules.
+        // The visual motion uses the simulation clock and never consumes match RNG.
+        victim.fall = { from: victim.hitYaw, speed: victim.speed, vy: victim.vy, using: victim.using };
         victim.down = g.time + 10;
         victim.respawn = Math.ceil((victim.down + 0.01) / wave) * wave;
         victim.deaths++;
@@ -557,6 +560,7 @@ export function snapshot(g) {
         speed: a.speed,
         shot: a.lastShot,
         hit: a.hitAt,
+        fall: a.hp ? null : a.fall,
         down: a.down,
         respawn: a.respawn,
         kills: a.kills,

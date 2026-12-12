@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { sites, random, clamp } from './maps.js';
-import { makeWorld, floorAt } from './world.js';
+import { makeWorld, floorAt, clear } from './world.js';
+import { fallMotion } from './fall.js';
 import { town, machinery, masonry } from './scenery.js';
 import { armory } from './units.js';
 
@@ -212,6 +213,7 @@ export function createView(canvas, kit) {
         sun,
         spots = [];
     const floor = (x, z, y) => floorAt(world, x, z, y);
+    const room = (x, z, y) => clear(world, x, z, y, 0.28, 0.55);
     function load(index) {
         if (world?.index === index) return;
         if (scene) {
@@ -301,9 +303,12 @@ export function createView(canvas, kit) {
             unitRoot.visible = true;
             const p = s.actors[s.player];
             const bob = reduced || zoom ? 0 : Math.sin(p.pace * 4.7) * 0.024 * clamp(p.speed / 4, 0, 1);
-            camera.position.set(p.x, p.y + (p.hp ? p.height * 0.9 : 0.43) + bob, p.z);
-            camera.rotation.order = 'YXZ';
-            camera.rotation.set(p.pitch, -p.yaw - Math.PI / 2, p.hp ? 0 : -0.22, 'YXZ');
+            const fall = p.hp ? null : fallMotion(p, s.time, floor);
+            const descent = fall ? 0.4 * fall.buckle + 0.6 * fall.land : 0;
+            const eyeHeight = T.MathUtils.lerp(p.height * 0.9, 0.43, descent);
+            const tilt = fall && !reduced ? fall.side * (0.22 * descent + 0.05 * fall.bounce) : 0;
+            camera.position.set(p.x, (fall?.y ?? p.y) + eyeHeight + (fall && !reduced ? 0.04 * fall.bounce : bob), p.z);
+            camera.rotation.set(p.pitch, -p.yaw - Math.PI / 2, tilt, 'YXZ');
             if (preview) preview.root.visible = false;
             arms = display(arms, p.team, p.role, 0, true);
             arms.root.visible = !!p.hp;
@@ -321,7 +326,7 @@ export function createView(canvas, kit) {
                     unitRoot.add(model.root);
                 }
                 model.root.visible = a.hp > 0 || a.down > s.time;
-                if (model.root.visible) model.update(a, s.time, false, floor);
+                if (model.root.visible) model.update(a, s.time, false, floor, room);
             }
         }
         const t = menu ? clock : s.time;
