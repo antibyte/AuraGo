@@ -250,6 +250,23 @@ export function createScene(host, options) {
     const pullGeom = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
     const pullLine = new THREE.Line(pullGeom, new THREE.LineBasicMaterial({ color: 0xdf914f, transparent: true, opacity: .72, depthWrite: false }));
     pullLine.renderOrder = 2; pullLine.frustumCulled = false; pullLine.visible = false;
+    // Show a small locator behind opaque tunnels or loops. Reversing the
+    // depth test leaves the visible ball untouched, without a scene raycast.
+    const sides = 32, locatorGeometry = new THREE.RingGeometry(.42, 1, sides, 3);
+    const locatorColors = [];
+    for (let i = 0; i < locatorGeometry.attributes.position.count; i++) {
+        const band = Math.floor(i / (sides + 1));
+        const light = band === 0 || band === 3 ? .025 : 1;
+        locatorColors.push(light, light, light * .85);
+    }
+    locatorGeometry.setAttribute('color', new THREE.Float32BufferAttribute(locatorColors, 3));
+    const locator = new THREE.Mesh(locatorGeometry, new THREE.MeshBasicMaterial({
+        vertexColors: true, depthFunc: THREE.GreaterDepth, depthWrite: false, transparent: true,
+        opacity: .94, toneMapped: false, fog: false
+    }));
+    locator.visible = false;
+    locator.renderOrder = 4;
+    scene.add(locator);
     const blob = createBallShadow();
     scene.add(aimDots, cupGlow, previewEnd, bounceMark, powerRing, restMark, pullLine, blob);
     const ball = new THREE.Group();
@@ -482,6 +499,8 @@ export function createScene(host, options) {
             putter.visible = aiming || swinging;
             if (putter.visible) {
                 putter.rotation.order = 'YXZ';
+                // Open the sightline down the middle of the ball at address.
+                putter.rotation.z = course?.number <= 18 ? .28 : 0;
                 if (swinging) {
                     const u = swingTime / SWING_DURATION;
                     const back = .14 + swingPower * .44, fwd = -(.18 + swingPower * .52);
@@ -804,9 +823,9 @@ export function createScene(host, options) {
                 if (flag) flagNodes.push(flag);
             }
         });
-        const horizon = buildHorizon(next);
+        const horizon = buildHorizon(next, shaderState);
         if (horizon) courseRoot.add(horizon);
-        if (kit && horizon) {
+        if (kit && horizon && next.number > 18) {
             const lights = landmarkLights(next, kit, shaderState);
             if (lights) courseRoot.add(lights);
         }
@@ -1051,6 +1070,7 @@ export function createScene(host, options) {
             camera.position.x += dx; camera.position.y += dy; camera.position.z += dz;
         }
         controls.enableDamping = !reduced; controls.update();
+        props?.revealBall(camera.position, ball.position, elapsed);
         seaLife.update(dt, camera, motion); weather.update(dt, controls.target, motion);
         petDecor?.update(dt, camera, motion, ball.position);
         if (zoomWatch > 0) {
@@ -1066,6 +1086,17 @@ export function createScene(host, options) {
             shakeOffset.set((Math.random() * 2 - 1) * amount, (Math.random() * 2 - 1) * amount, (Math.random() * 2 - 1) * amount);
             camera.position.add(shakeOffset); shaken = true;
             if (!shakeRest) shakeStrength = 0;
+        }
+        locator.visible = course?.number <= 18 && !intro && ballScale >= 1 &&
+            (ball.position.y >= course.cup[1] || Math.hypot(ball.position.x - course.cup[0], ball.position.z - course.cup[2]) > course.cupRadius);
+        if (locator.visible) {
+            // Place the depth sample in front of the putter and the ball
+            // along the same projection ray. Compensate for perspective.
+            const clearance = putter?.visible ? 1.1 : .17;
+            const push = Math.min(.5, clearance / camera.position.distanceTo(ball.position));
+            locator.position.lerpVectors(ball.position, camera.position, push);
+            locator.quaternion.copy(camera.quaternion);
+            locator.scale.setScalar((1 - push) * Math.max(.19, 8 / pixelsPerMeter(ball.position)));
         }
         renderer.info.reset();
         if (tier() === 'low') renderer.render(scene, camera); else composer.render();

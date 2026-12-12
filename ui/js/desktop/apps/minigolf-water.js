@@ -77,11 +77,16 @@ void main() {
             color = mix(deep, shallow, jade) * (.8 + .23 * wind + .06 * wave);
             color += foam * (.13 * smoothstep(.75, .94, wind) + .6 * specCore * glints) * distFade;
         } else {
-            color = mix(shallow, deep, depth);
-            color *= 0.95 + 0.045 * wave;
-            float caustics = pow(max(0.0, 0.5 + 0.5 * sin(wp.x * 2.9 + t * 1.3) * cos(wp.y * 2.6 - t * 1.1)), 3.0);
-            color += shallow * 0.14 * caustics * (1.0 - depth) * golfWaterMotion * distFade;
-            color = mix(color, skyColor, pow(1.0 - clamp(dot(n, view), 0.0, 1.0), 3.0) * 0.48);
+            // Sand bars, deep channels and ribbons of reflected light on the reef.
+            float reef = surfaceNoise(wp * .21 + .12 * wave);
+            float sand = surfaceNoise(wp * .073 + .32 * reef);
+            float shelf = smoothstep(.0, .96, depth + .48 * (.76 - reef) + .42 * (.5 - sand));
+            color = mix(shallow, deep, shelf) * (.72 + .35 * sand + .19 * reef + .022 * wave);
+            float caustic = surfaceNoise(wp * .94 + .53 * reef + .11 * wave);
+            float glimmer = surfaceNoise(wp * vec2(.68, 3.1) + caustic * .24 + vec2(.11, .26) * t);
+            color += foam * (.072 * (1.0 - smoothstep(.0, .058, abs(caustic - .47))) * (1.0 - shelf)
+                + .14 * smoothstep(.81, .97, glimmer)) * distFade;
+            color = mix(color, skyColor, pow(1.0 - clamp(dot(n, view), 0.0, 1.0), 3.0) * 0.32);
             float specSheen = pow(max(dot(n, halfVec), 0.0), 18.0) * 0.22;
             color += uSunColor * glints * (specCore + specSheen) * (1.0 - depth * 0.45);
         }

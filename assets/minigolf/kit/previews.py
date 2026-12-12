@@ -109,7 +109,7 @@ def _save_webp(scene, path):
         quality -= 4
 
 
-def frame(built, catalog):
+def frame(built, catalog, azimuth=AZIMUTH):
     """Camera ``(target, distance)`` that fits the playable area, the hero and a margin into the 16:9 image.
 
     The content points are the plan points of every route (``Track.path`` and ``corridors``) pushed out by ``MARGIN``
@@ -118,7 +118,7 @@ def frame(built, catalog):
     distance until they fill ``FILL`` of the image.
     """
     track, hero = built["track"], built["dresser"].hero
-    forward = -stage.direction(AZIMUTH, ELEVATION)
+    forward = -stage.direction(azimuth, ELEVATION)
     right = forward.cross(Vector((0.0, 0.0, 1.0))).normalized()
     up = right.cross(forward)
     around = [(math.cos(a), math.sin(a)) for a in (0, math.pi / 2, math.pi, 3 * math.pi / 2)]
@@ -129,11 +129,19 @@ def frame(built, catalog):
         points.append(Vector((x, y, prop["height"])))
     # Keep landmark roofs and beacons clear of the upper edge of narrow cards.
     for name, x, y, z, _, scale in built["dresser"].placements:
-        if name in ("pagoda", "torii", "chalet", "beacon", "rocket", "hab"):
+        if name in ("ship", "palm", "palm2", "totem", "habitat", "dishhead", "pagoda", "torii", "chalet", "beacon", "rocket", "hab"):
             prop = catalog[name]
             for h in (0, prop["height"]):
                 points.extend(Vector((x + dx * scale * prop["radius"], y + dy * scale * prop["radius"],
                                       z + scale * h)) for dx, dy in around)
+    # The stone head is part of the tunnel shell, outside the prop kit.
+    if built["dresser"].look == "temple":
+        for obj in built["model"].objects:
+            if obj.type == "MESH" and obj.name.startswith("scenery-"):
+                for vertex in obj.data.vertices:
+                    point = obj.matrix_world @ vertex.co
+                    if point.z > 3.0:
+                        points.append(point)
     half_height = math.tan(math.radians(stage.FOV_DEG) / 2)
     target = sum(points, Vector()) / len(points)
     distance = 20.0
@@ -194,8 +202,9 @@ def render(look, number, path):
     finally:
         shapes.set_collection(None)
     worlds.pick(LIGHTING, look, "the preview lighting")(scene, pal)
-    target, distance = frame(built, dresser.catalog)
-    camera = stage.add_camera(scene, target, distance, AZIMUTH, ELEVATION)
+    azimuth = 23.0 if look == "temple" else AZIMUTH
+    target, distance = frame(built, dresser.catalog, azimuth)
+    camera = stage.add_camera(scene, target, distance, azimuth, ELEVATION)
     if look == "moon":
         scene_moon.place_sky(comp, camera)
     bpy.ops.render.render(write_still=False)

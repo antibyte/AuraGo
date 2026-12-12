@@ -21,13 +21,21 @@ GRADIENTS = {
 }
 BANDS = {"felt": (0.62, 0.035), "sand": (0.62, 0.035), "deck": (0.31, 0.07), "slab": (0.9, 0.05), "metal": (0.45, 0.04)}
 LANE_AO = 0.75
+# Keep the playing surface distinct from the kit's matching fabric and foliage.
+TURF = {
+    "pirate": ("#087651", "#72ee85"),
+    "temple": ("#056967", "#54efbd"),
+    "moon": ("#252371", "#727fed"),
+}
 
 
 def colours(world, look, metas):
     """RGBA per vertex for ``look`` in ``world``."""
     lo, hi = palette.get(world).grad(GRADIENTS[world][look])
     period, amplitude = BANDS[look]
-    if look == "felt" and world in ("volcano", "frost", "mars"):
+    if look == "felt":
+        if world in TURF:
+            lo, hi = map(palette.hex_to_linear, TURF[world])
         period, amplitude = 1.15, .076
     out = []
     for edge, arc in metas:

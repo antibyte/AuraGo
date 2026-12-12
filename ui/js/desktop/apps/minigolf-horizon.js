@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { archipelago } from './minigolf-archipelago.js';
+import { orbital } from './minigolf-orbital.js';
 
 // Scenery outside the playable island. One untextured mesh owned by the course
 // root, without shadow passes or new asset requests. Y is up throughout.
@@ -9,8 +11,10 @@ const COLORS = {
     mars: { haze: 0xf0a695, base: 0x552539, cliff: 0x8a3543, top: 0xcd5d3b, cap: 0xffab63 }
 };
 
-export function buildHorizon(course) {
+export function buildHorizon(course, state) {
     const world = course.world, palette = COLORS[world];
+    if (course.island && (world === 'pirate' || world === 'temple')) return archipelago(course, state);
+    if (course.island && world === 'moon') return orbital(course, state);
     if (!palette || !course.island) return null;
     const { center: [cx, cz], half: [hx, hz], power } = course.island;
     const extent = Math.max(hx, hz);

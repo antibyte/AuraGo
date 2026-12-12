@@ -77,11 +77,11 @@ void main() {
         if (bandDetail > 0.5) {
             float dust = smoothstep(0.46, 0.80, golfFbm3(d * 8.2 + vec3(2.7, -1.3, 4.1)));
             float mist = golfFbm3(d * 3.4 + vec3(-3.1, 5.2, 1.4));
-            bandColor = mix(vec3(0.025, 0.035, 0.10), vec3(0.17, 0.11, 0.28), mist);
+            bandColor = mix(vec3(0.018, 0.055, 0.22), vec3(0.38, 0.09, 0.45), mist);
             bandColor = mix(bandColor, vec3(0.33, 0.22, 0.16), smoothstep(0.62, 0.96, mist) * 0.3);
             density *= (0.35 + 0.65 * mist) * (1.0 - 0.55 * dust);
-            float nebula = smoothstep(0.72, 0.98, golfFbm3(d * 2.1 + vec3(8.0, -4.0, 3.0))) * broad * smoothstep(-0.1, 0.45, h);
-            color += mix(vec3(0.04, 0.10, 0.22), vec3(0.12, 0.06, 0.18), mist) * nebula * band * 0.5;
+            float nebula = smoothstep(0.35, 0.84, golfFbm3(d * 5.1 + vec3(8.0, -4.0, 3.0) + mist)) * (1.0 - dust * .88);
+            color += mix(vec3(0.004, 0.075, 0.28), vec3(0.14, 0.015, 0.20), mist) * nebula * band * (.29 + .48 * broad);
         }
         color += bandColor * density * band;
         color += vec3(0.30, 0.19, 0.12) * pow(max(dot(d, galaxyCore), 0.0), 14.0) * broad * 0.22 * band;
@@ -162,18 +162,21 @@ const EARTH_FRAG = `uniform vec3 sunDir; uniform float golfTime; varying vec3 vG
 ${NOISE}
 void main() {
     vec3 n = normalize(vGolfNormal);
-    float land = smoothstep(0.50, 0.56, golfFbm3(vGolfObject * 0.28 + 3.0));
-    vec3 ground = mix(vec3(0.16, 0.45, 0.16), vec3(0.55, 0.47, 0.30), smoothstep(0.6, 0.8, golfFbm3(vGolfObject * 0.6)));
-    vec3 color = mix(vec3(0.05, 0.22, 0.55), ground, land);
-    color = mix(color, vec3(1.0), 0.85 * smoothstep(0.55, 0.75, golfFbm3(vGolfObject * 0.45 + vec3(golfTime * 0.01))));
+    float coast = golfFbm3(n * 3.4 + 3.0);
+    float land = smoothstep(0.52, 0.54, coast);
+    vec3 ground = mix(vec3(0.04, 0.29, 0.14), vec3(0.66, 0.51, 0.31), smoothstep(0.47, 0.76, golfFbm3(n * 7.0)));
+    vec3 ocean = mix(vec3(0.012, 0.07, 0.42), vec3(0.04, 0.53, 0.71), smoothstep(.39, .55, coast));
+    vec3 color = mix(ocean, ground, land);
+    float cloud = golfFbm3(n * vec3(6., 12., 6.) + vec3(golfTime * 0.01) + coast * 2.0);
+    color = mix(color, vec3(1.0), 0.90 * smoothstep(0.48, 0.69, cloud));
     color = mix(color, vec3(0.82, 0.90, 1.0), smoothstep(0.74, 0.92, abs(n.y)) * 0.65);
     float lit = clamp(dot(n, sunDir) * 1.2 + 0.08, 0.0, 1.0);
     float night = pow(1.0 - lit, 4.0);
-    float twilight = exp(-pow((dot(n, sunDir) + 0.04) * 5.5, 2.0));
+    float twilight = exp(-pow(abs(dot(n, sunDir) + 0.04) * 11.0, 2.0));
     float city = smoothstep(0.60, 0.74, golfFbm3(vGolfObject * 2.6 + 19.0)) * smoothstep(0.58, 0.78, golfNoise3(vGolfObject * 16.0));
     color += vec3(1.0, 0.74, 0.42) * city * land * night * 1.7;
     color *= lit + 0.03 * (1.0 - lit);
-    color += vec3(0.45, 0.18, 0.08) * twilight * 0.45;
+    color += vec3(0.34, 0.19, 0.13) * twilight * 0.26;
     vec3 viewDir = normalize(vGolfView);
     color += vec3(0.32, 0.55, 0.9) * pow(max(dot(n, normalize(sunDir + viewDir)), 0.0), 42.0) * (1.0 - land) * (0.25 + 0.75 * lit);
     color += vec3(0.25, 0.5, 1.0) * pow(1.0 - max(dot(n, viewDir), 0.0), 3.0) * (0.35 + lit);
@@ -302,8 +305,10 @@ export function createSky(look, cfg, state = { golfTime: { value: 0 } }, backdro
         }
     }
     if (backdrop && look.sky.earth) {
-        const earth = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 32), new THREE.ShaderMaterial({ uniforms: { sunDir: { value: sunDir }, golfTime: state.golfTime }, vertexShader: EARTH_VERT, fragmentShader: EARTH_FRAG }));
-        earth.position.set(-.55, .32, -.77).normalize().multiplyScalar(120);
+        const earth = new THREE.Mesh(new THREE.SphereGeometry(17.6, 64, 40), new THREE.ShaderMaterial({ uniforms: { sunDir: { value: sunDir }, golfTime: state.golfTime }, vertexShader: EARTH_VERT, fragmentShader: EARTH_FRAG }));
+        // A fixed direction below the horizon places Earth beyond the upper
+        // left of the island in the overview. It stays put during an orbit.
+        earth.position.set(-.96, -.38, -.46).normalize().multiplyScalar(120);
         earth.renderOrder = -8;
         group.add(earth); disposables.push(earth.geometry, earth.material);
     }

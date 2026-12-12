@@ -31,12 +31,10 @@ Nothing here writes `ui/` except `generate.py` through its runtime paths.
 - MIT licensed like `../LICENSE`; every module starts with a docstring saying so.
 - Blender 5.3.0 headless only. No third-party Python packages; the numpy bundled
   with Blender is used only by the optional `stage.clip_report` diagnostic.
-- The shipped GLBs were exported by Blender 5.2.40. 5.3.0 writes a different
-  `asset.generator` string (two characters), so a rebuild changes the SHA-256 of every
-  file although the geometry is the same: the BIN chunk of a rebuilt course is
-  byte-identical and two runs on 5.3.0 give the same hash. Rewriting the shipped files
-  is therefore a separate decision, never a side effect of a generator change; new
-  courses are patched in one by one with `--course N` and new kits with `--worlds W`.
+- All courses and the volcano, frost and mars kits use Blender 5.3.0. The pirate,
+  temple and moon kits retain their older glTF exporter (5.2.40). Keep the older
+  kits when rebuilding courses. Use `--only courses` or `--course N` and verify
+  repeated hashes and collider digests before replacing the runtime files.
 - Probe PNGs go to the `--out` folder. Final WebP probe files go to
   `documentation/auragolf/img/p2-stilprobe-<world>.webp`, never from `--quick`.
 
@@ -261,10 +259,13 @@ bake (the previews render that scene), `build_course` exports and describes it. 
   pond hollow (water surface 0.25 m under the pool floor, bottom 0.45 m lower; `void` pools and `gap` hazards cut
   through the island on the moon, down below the water line elsewhere); a gap trench is a strip across the island
   that gives way beyond 2.4-3.2 m from the lane wherever another stretch of the track passes through it.
-  `Terrain.wet` (trench or pond) keeps props out. On courses 19–36 the banks rise only away
+  `Terrain.wet` (trench or pond) keeps props out. On all courses the banks rise only away
   from the bed and lips. Snap towards the trench edge on both sides, including diagonal
-  cells up to 1.12 m inside the edge on Mars. Preserve the earlier islands' grid.
-- On courses 19–36 `jump_paint.py` samples the last and first floor strips of each gap.
+  cells up to 1.12 m inside the edge on Mars.
+- `floor_paint.py` shades felt in alternating 1.15 m bands. Its `TURF` overrides
+  separate the first three playing surfaces from the fabrics of their original kits.
+  The pirate and temple rail tops have a narrow satin brass inlay.
+- `jump_paint.py` samples the last and first floor strips of each gap in all worlds.
   Gold chevrons mark the launch shoulders and mint bars mark the landing. Keep these
   in the baked scenery, outside the collision meshes and clear of the lane centre.
 - Trims (`trim.py`): one node `rail-trim` from the rail runs (thinned within 4 mm, 4 degrees and 1 cm), per run
@@ -410,14 +411,15 @@ Blender: `mech_util`, `mechanic_parts` (bumper, boost), `mechanic_portals` (tele
   the medium and scatter passes. Each hole has authored sites, optional companions
   and seeded rim groups. Keep the view from behind the tee clear. Check every
   candidate against the solid, rim, wet, floor and view exclusions in `try_place`.
-  Include interior pad vertices in `Dresser.place` so small scatter cannot sit
+- In every world, include interior pad vertices in `Dresser.place` so small scatter cannot sit
   inside a wide plaza or fork. Keep the outline calculation perimeter-based.
   `scripts/test-minigolf-assets.mjs` checks scatter against the exported floors.
 - `landmark_parts.py` supplies the common Blender builders for `props_volcano_shrine.py`,
   `props_frost_harbour.py` and `props_mars_port.py`. Keep lamp and chimney positions
   aligned with the offsets in `ui/js/desktop/apps/minigolf-landmark-lights.js`.
   Rebuild each changed kit, its course placements and contact shading, and its card.
-  In `previews.py`, frame the base and roof of each landmark. Use a continuous
+- In `previews.py`, frame the base and roof of each landmark. Include high
+  scenery vertices for the temple portal, which is baked into the course. Use a continuous
   backdrop for currents and the canyon floor beneath the new islands.
 
 - Deterministic: `random.Random(1000 + number)` and a 0.25 m candidate grid over the island.

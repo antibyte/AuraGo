@@ -142,11 +142,8 @@ class Terrain:
             target = half if s <= half + TRENCH_SOFT / 2.0 else half + TRENCH_SOFT
             # Preserve the signed correction on both sides. Moving a point
             # farther out when it was already past the lip leaves triangular
-            # teeth in the strata. Retain the original three island meshes.
-            if self.look in ("volcano", "frost", "mars"):
-                shift = math.copysign(target, along) - along
-            else:
-                shift = math.copysign(target - s, along)
+            # teeth in the strata.
+            shift = math.copysign(target, along) - along
             x, y = x + fx * shift, y + fy * shift
         return x, y
 
@@ -178,7 +175,7 @@ class Terrain:
         z0 = -0.04 + 0.03 * fbm(x, y, 0.4, self.off) * smoothstep(edge, 0.1, 1.1)
         z0 -= 0.06 * (1.0 - smoothstep(edge, 0.0, 0.32))
         d, bed, others = self._scan(x, y)
-        if self.look in ("volcano", "frost", "mars") and d > BED_NEAR:
+        if d > BED_NEAR:
             # Low banks outside the level bed. Leave both the jump lips and
             # the island silhouette fixed, including beside elevated decks.
             bank = smoothstep(d, BED_NEAR, SCAN_REACH) * smoothstep(edge, .1, 1.6)

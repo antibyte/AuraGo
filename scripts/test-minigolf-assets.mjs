@@ -253,16 +253,6 @@ for (const course of manifest.courses) {
     const centre = [0, 1, 2].map(axis => (face[0][axis] + face[1][axis] + face[2][axis]) / 3);
     assert.ok(Math.hypot(centre[0] - course.cup[0], centre[2] - course.cup[2]) >= course.cupRadius, `${course.id}: a floor triangle closes the cup at (${centre.map(v => v.toFixed(2))})`);
   }
-  // Wide plazas and fork pads extend well beyond the route corridor. Loose
-  // stones in their interior can look like playable obstacles.
-  if (['volcano', 'frost', 'mars'].includes(course.world)) {
-    const catalog = manifest.kits[course.world].props;
-    for (const [name, x, , z] of course.props) {
-      if (catalog[name].tags.includes('scatter')) {
-        assert.equal(floorHeightsAt(floorFaces, x, z).length, 0, `${course.id}: ${name} on floor at ${x}, ${z}`);
-      }
-    }
-  }
   // The tee sits one ball radius above the visible floor.
   const heights = floorHeightsAt(floorFaces, course.tee[0], course.tee[2]);
   assert.ok(heights.length > 0, `${course.id}: no floor under the tee`);
@@ -298,6 +288,10 @@ for (const course of manifest.courses) {
     assert.ok(prop, `${course.id}: unknown prop ${name}`);
     assert.ok([x, y, z, yaw, scale].every(Number.isFinite) && scale > 0, `${course.id}: ${name} placement numbers`);
     placedProps.get(course.world).add(name);
+    // Wide plazas and fork pads extend beyond the route corridor.
+    if (prop.tags.includes('scatter')) {
+      assert.equal(floorHeightsAt(floorFaces, x, z).length, 0, `${course.id}: ${name} on floor at ${x}, ${z}`);
+    }
     const reserve = rimReserve(island, x, z), needed = EDGE + rimShare(name, prop.tags) * prop.radius * scale;
     assert.ok(reserve >= needed - RIM_TOLERANCE, `${course.id}: ${name} at (${x}, ${z}) reaches over the island rim (${reserve.toFixed(2)} m inside, needs ${needed.toFixed(2)} m)`);
     if (!prop.tags.includes('span')) for (const [index, line] of course.corridors.entries()) {

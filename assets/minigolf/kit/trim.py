@@ -280,6 +280,8 @@ def build_trims(look, runs, number, corridors, ground=None, facets=4):
 
 def _variants(p, look, run, arc, side):
     total = arc[-1]
+    if look in ("pirate", "temple"):
+        p.add(_neon_strip("trim-brass", run), "satin", "gold", finish=False, ao=0.0, jitter=0.0)
     if look == "pirate":
         s = POST_SPACING / 2
         while s < total - 0.3:

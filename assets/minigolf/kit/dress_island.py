@@ -11,7 +11,7 @@ import math
 from . import colors, materials, shapes, worlds
 from .compose import fbm
 from .island import Layer, build_island, smoothstep
-from .palette import mix
+from .palette import hex_to_linear, mix
 from .terrain import HOLLOW_OUTER, WATER_Z, Terrain, clamp01  # noqa: F401  (Terrain: re-exported)
 
 TIP = {"pirate": -2.4, "temple": -2.2, "moon": -3.2, "volcano": -2.3, "frost": -2.3, "mars": -3.2}
@@ -19,6 +19,9 @@ CELL = 0.35               # top grid cell in metres
 MAX_TOP_QUADS = 4400      # larger islands get coarser cells to stay inside the triangle budget
 SHORE_WIDTH = 0.9
 HOLE_DARK = (0.012, 0.016, 0.02, 1.0)
+BEACH = tuple(map(hex_to_linear, ("#bc6d47", "#ffcb81", "#ffedba")))
+FOREST = tuple(map(hex_to_linear, ("#104340", "#157054", "#81b940", "#362e42", "#be844f")))
+CRUST = tuple(map(hex_to_linear, ("#28234f", "#594f80", "#b4b1cf")))
 
 
 def strata_color(t, z):
@@ -43,10 +46,11 @@ def ground_color(t, x, y, z, edge):
 def _ground_pirate(t, x, y, z, edge):
     pal = t.pal
     n = fbm(x, y, 0.9, t.off * 0.7)
-    c = mix(pal.c("sand"), pal.c("sand_light"), clamp01(0.5 + 1.6 * (z + 0.04) + 0.25 * n))
-    c = mix(c, pal.c("sand_wet"), (1.0 - smoothstep(edge, 0.05, 0.9)) * 0.8)
+    wet, sand, dry = BEACH
+    c = mix(sand, dry, clamp01(0.42 + 1.6 * (z + 0.04) + 0.45 * n))
+    c = mix(c, wet, (1.0 - smoothstep(edge, 0.05, 1.15 + n * 0.4)) * 0.8)
     d = t.lane_distance(x, y)
-    c = mix(c, pal.c("sand_wet"), 0.30 * (1.0 - smoothstep(d, 1.0, 2.2)))
+    c = mix(c, wet, 0.46 * (1.0 - smoothstep(d, 1.0, 2.2)))
     gm = 0.0
     for gx, gy, gr in t.patches:
         ragged = gr * (0.8 + 0.35 * fbm(x, y, 1.1, t.off * 2.7))
@@ -54,29 +58,29 @@ def _ground_pirate(t, x, y, z, edge):
     gm *= smoothstep(edge, 0.5, 1.2) * smoothstep(d, 1.1, 1.5)
     if gm > 0.0:
         lo, hi = pal.grad("grass")
-        c = mix(c, mix(lo, hi, clamp01(0.5 + 0.55 * n)), gm)
+        c = mix(c, mix(lo, hi, clamp01(0.28 + 0.55 * n)), gm * 0.78)
     return c
 
 
 def _ground_temple(t, x, y, z, edge):
-    pal = t.pal
+    shadow, moss, fern, earth, clay = FOREST
     n = fbm(x, y, 0.8, t.off * 0.7)
-    c = mix(pal.c("moss_dark"), pal.c("moss"), clamp01(0.5 + 0.8 * n))
-    c = mix(c, pal.c("jungle"), 0.45 * smoothstep(fbm(x, y, 0.35, t.off * 2.0), 0.0, 0.5))
-    c = mix(c, pal.c("yellow_green"), 0.35 * smoothstep(fbm(x, y, 0.6, t.off * 3.1), 0.25, 0.6))
+    c = mix(shadow, moss, clamp01(0.65 + 0.8 * n))
+    c = mix(c, fern, 0.67 * smoothstep(fbm(x, y, 0.35, t.off * 2.0), -0.1, 0.65))
     d = t.lane_distance(x, y)
     path = 1.0 - smoothstep(d, 1.0, 2.1)
-    c = mix(c, mix(pal.c("dirt"), pal.c("dirt_light"), 0.5 + 0.5 * n), path * 0.85)
-    return mix(c, pal.c("dirt_dark"), (1.0 - smoothstep(edge, 0.05, 0.8)) * 0.5)
+    c = mix(c, mix(earth, clay, 0.42 + 0.42 * n), path * 0.88)
+    return mix(c, shadow, (1.0 - smoothstep(edge, 0.05, 1.2)) * 0.82)
 
 
 def _ground_moon(t, x, y, z, edge):
     pal = t.pal
+    dark, regolith, dust = CRUST
     n = fbm(x, y, 0.9, t.off * 0.7)
-    c = mix(pal.c("regolith"), pal.c("regolith_light"), clamp01(0.5 + 0.9 * n))
-    c = mix(c, pal.c("regolith_dark"), 0.45 * smoothstep(fbm(x, y, 0.4, t.off * 2.0), 0.1, 0.5))
+    c = mix(regolith, dust, clamp01(0.52 + 0.9 * n))
+    c = mix(c, dark, 0.67 * smoothstep(fbm(x, y, 0.4, t.off * 2.0), 0.0, 0.5))
     d = t.lane_distance(x, y)
-    c = mix(c, pal.c("regolith_dark"), 0.18 * (1.0 - smoothstep(d, 1.0, 2.2)))
+    c = mix(c, dark, 0.53 * (1.0 - smoothstep(d, 1.0, 2.2)))
     if fbm(x * 6.0, y * 6.0, 1.0, t.off, octaves=1) > 0.55:
         c = mix(c, pal.c("dust"), 0.5)
     return c

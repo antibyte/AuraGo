@@ -36,8 +36,7 @@ def build(track, terrain, look, number, runs=()):
             out.baked.append(part)
     out.water = pond_parts.build(track, look)
     out.baked.extend(trench_parts.build(terrain))
-    if look in ("volcano", "frost", "mars"):
-        out.baked.extend(jump_paint.build(track))
+    out.baked.extend(jump_paint.build(track))
     tunnels = tunnel_plan.plan(track)
     out.baked.extend(tunnel_parts.build(look, tunnels, number))
     out.reserved.extend(tunnel_plan.reserved_circles(tunnels))

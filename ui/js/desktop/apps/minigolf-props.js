@@ -106,11 +106,30 @@ function anchorSamples(mesh) {
     return edgeSamples(worldPoints(mesh), indices);
 }
 
+// In the close camera a canopy, an arch spanning the tee or a dish can
+// completely cover the ball. Check the finite sightline against the kit's
+// scaled upright bounds. A little hysteresis keeps a grazing orbit stable.
+function blocksBall(entry, info, camera, ball, hidden) {
+    const [, x, y, z, , scale = 1] = entry;
+    const dx = camera.x - ball.x, dz = camera.z - ball.z;
+    const length = Math.hypot(dx, dz);
+    if (length < .1 || camera.distanceToSquared(ball) > (hidden ? 196 : 169)) return false;
+    const along = ((x - ball.x) * dx + (z - ball.z) * dz) / length;
+    const radius = info.radius * scale + (hidden ? .58 : .39);
+    if (along < -.15 || along > length + radius) return false;
+    const side = Math.abs((x - ball.x) * dz - (z - ball.z) * dx) / length;
+    if (side > radius) return false;
+    const near = Math.max(0, along - Math.sqrt(radius * radius - side * side));
+    return ball.y + (camera.y - ball.y) * near / length < y + info.height * scale + .24;
+}
+
 // One InstancedMesh per prop primitive. Geometry stays owned by the cached kit;
 // dispose() releases only the instance buffers and the cloned materials.
 export function buildProps(kit, look, placements, { scatter = true, state }) {
     const group = new THREE.Group();
     group.name = 'aurago-props';
+    const sightlines = [], collapsed = new THREE.Matrix4().makeScale(0, 0, 0);
+    const checkView = look === 'pirate' || look === 'temple' || look === 'moon';
     const byName = new Map();
     for (const entry of placements || []) {
         if (!Array.isArray(entry) || typeof entry[0] !== 'string') continue;
@@ -126,6 +145,9 @@ export function buildProps(kit, look, placements, { scatter = true, state }) {
         const info = node.userData?.aurago_prop || {};
         const tags = Array.isArray(info.tags) ? info.tags : [];
         if (!scatter && tags.includes('scatter')) continue;
+        const occluder = checkView && info.height >= 1 && info.radius > 0 && !tags.includes('scatter')
+            ? { entries, info, hidden: new Uint8Array(entries.length), parts: [] } : null;
+        if (occluder) sightlines.push(occluder);
         const meshes = [];
         node.traverse(mesh => { if (mesh.isMesh) meshes.push(mesh); });
         const hasCloth = meshes.some(mesh => mesh.material?.userData?.aurago_kind === 'cloth' && (Number(mesh.material?.userData?.aurago_sway) || 0) > 0);
@@ -145,21 +167,45 @@ export function buildProps(kit, look, placements, { scatter = true, state }) {
             inst.name = `props-${name}`; inst.castShadow = !tags.includes('flat'); inst.receiveShadow = true;
             inst.computeBoundingSphere();
             group.add(inst);
+            occluder?.parts.push({ inst, base });
             if (info.spin) {
                 // The turning pose leaves the static bounding sphere, so these few instances skip culling.
                 inst.frustumCulled = false;
-                spinners.push({ inst, entries, base, axis: new THREE.Vector3().fromArray(info.spin.axis || [0, 1, 0]).normalize(), speed: Number(info.spin.speed) || .3 });
+                spinners.push({ inst, entries, base, occluder, axis: new THREE.Vector3().fromArray(info.spin.axis || [0, 1, 0]).normalize(), speed: Number(info.spin.speed) || .3 });
             }
         }
         instances += entries.length;
     }
     return {
         group, instances, scatter,
+        revealBall(camera, ball, elapsed) {
+            for (const { entries, info, hidden, parts } of sightlines) {
+                for (let i = 0; i < entries.length; i++) {
+                    const hide = blocksBall(entries[i], info, camera, ball, hidden[i]);
+                    if (hide === !!hidden[i]) continue;
+                    hidden[i] = +hide;
+                    for (const { inst, base } of parts) {
+                        if (!hide) {
+                            matrix.fromArray(placementMatrix(entries[i], scratch));
+                            if (info.spin) {
+                                const spinner = spinners.find(s => s.inst === inst);
+                                matrix.multiply(turn.makeRotationAxis(spinner.axis, elapsed * spinner.speed));
+                            }
+                            matrix.multiply(base);
+                        }
+                        inst.setMatrixAt(i, hide ? collapsed : matrix);
+                        inst.instanceMatrix.needsUpdate = true;
+                    }
+                }
+            }
+        },
         update(elapsed) {
             for (let s = 0; s < spinners.length; s++) {
                 const spinner = spinners[s], list = spinner.entries;
                 turn.makeRotationAxis(spinner.axis, elapsed * spinner.speed);
-                for (let index = 0; index < list.length; index++) spinner.inst.setMatrixAt(index, matrix.fromArray(placementMatrix(list[index], scratch)).multiply(turn).multiply(spinner.base));
+                for (let index = 0; index < list.length; index++) {
+                    if (!spinner.occluder?.hidden[index]) spinner.inst.setMatrixAt(index, matrix.fromArray(placementMatrix(list[index], scratch)).multiply(turn).multiply(spinner.base));
+                }
                 spinner.inst.instanceMatrix.needsUpdate = true;
             }
         },

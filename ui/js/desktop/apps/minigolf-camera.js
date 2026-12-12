@@ -14,7 +14,7 @@ export const introDuration = path => Math.min(6, Math.max(2.5, .35 * pathLength(
 // Overview pose. Small islands (half axis up to 5.5 m, the P2 courses) keep the fixed view of the tee/cup midpoint
 // at offset (10, 13, 14). A larger course is framed by its playable area: the bounding box of `path` and every
 // corridor plus MARGIN on each side, looked at from `clamp(3.4 * half extent, 21.6, 90)` m (a course without routes
-// falls back to its island). The three landscape worlds fit the projected route to the viewport instead.
+// falls back to its island). For the six shipped worlds fit the projected route to the viewport.
 // The island sizes the shadow camera (`shadowHalf`, half-width of the sun shadow
 // camera) and the open water disc (`waterRadius`), because both have to cover everything that is drawn.
 // `fogScale` (at most 1) shrinks the fog density in step with the view distance beyond the fixed P2 distance, so
@@ -38,7 +38,8 @@ function playableBox(course) {
 }
 
 export function hasLandscape(world) {
-    return world === 'volcano' || world === 'frost' || world === 'mars';
+    return world === 'pirate' || world === 'temple' || world === 'moon' ||
+        world === 'volcano' || world === 'frost' || world === 'mars';
 }
 
 // Fit the actual projected lines (both fork branches and the raised parts
@@ -48,7 +49,8 @@ function landscapeDistance(course, target, aspect) {
     const side = Math.hypot(VIEW[0], VIEW[2]);
     const sin = VIEW[0] / side, cos = VIEW[2] / side;
     const tan = Math.tan(43 * Math.PI / 360);
-    let distance = VIEW_LENGTH;
+    // Keep a strip of water or sky in view on the compact opening holes.
+    let distance = course.number <= 18 ? Math.max(28, 2.45 * Math.max(...course.island.half)) : VIEW_LENGTH;
     for (const line of [course.path, ...(Array.isArray(course.corridors) ? course.corridors : [])]) {
         if (!Array.isArray(line)) continue;
         for (const p of line) {

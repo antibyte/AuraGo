@@ -3,11 +3,9 @@
 The low-poly courses of the six worlds (`pirate`, `temple`, `moon`, `volcano`,
 `frost`, `mars`), their world prop kits and the Blender
 generator in this directory were created for AuraGo and are licensed under the
-MIT License in this directory. They are authored in Blender 5.3.0 using metres
-(the courses 01–18 were exported by 5.2.40, the later ones and every frost
-and mars asset by 5.3.0; the two versions write a different
-`asset.generator` string, so a rebuild changes the SHA-256 without changing the
-geometry — see `kit/AGENTS.md`).
+MIT License in this directory. They are authored in Blender 5.3.0 using metres.
+All 36 courses use this build. The pirate, temple and moon prop kits retain
+their original glTF exporter (5.2.40). See `kit/AGENTS.md` for selective builds.
 Runtime GLBs and manifest coordinates use glTF's Y-up coordinate system.
 
 The player-facing description of the worlds, the look and the budgets is in
@@ -133,12 +131,12 @@ compare the SHA-256 of every course GLB and of the manifest between the two runs
 
 | Item | Size |
 |---|---|
-| 36 course GLBs | 33,767,376 bytes (largest mars-36 1,503,132; 1,051,285 triangles in all, most mars-36 with 40,028) |
-| `manifest.json` | 290,739 bytes (version 2, no collider arrays) |
+| 36 course GLBs | 33,961,304 bytes (largest mars-36 1,503,132, 1,054,671 triangles in all, most mars-36 with 40,028) |
+| `manifest.json` | 290,220 bytes (version 2, no collider arrays) |
 | Six prop kits | 8,724,076 bytes (pirate 1,771,100, temple 1,749,584, moon 1,489,072, volcano 1,428,516, frost 1,116,288, mars 1,169,516) |
-| Six previews | 177,114 bytes (pirate-04 23,932, temple-09 31,892, moon-18 33,640, volcano-21 36,494, frost-29 25,652, mars-33 25,504) |
+| Six previews | 177,352 bytes (pirate-04 23,138, temple-09 33,344, moon-18 33,220, volcano-21 36,494, frost-29 25,652, mars-33 25,504) |
 | Model pack `models-v1/` (GLBs, manifest, notice, AGENTS.md) | 2,768,027 bytes |
-| Whole `ui/3d/minigolf/` package, including audio, previews and the model pack | 52,284,796 bytes |
+| Whole `ui/3d/minigolf/` package, including audio, previews and the model pack | 52,478,443 bytes |
 
 The asset test enforces the budgets. The three shipped worlds keep a course at
 most 1.25 MiB, 36,000 triangles, 32 mesh nodes and 220 placed props; the worlds
@@ -146,10 +144,11 @@ added later get 1.5 MiB, 44,000 triangles, 40 mesh nodes and 260 props
 (`kit/worlds.py` holds both sets). Manifest at most 384 KB; kit at most 3 MiB and
 60,000 triangles; prop at most 15,000 triangles, hero 20,000; preview at most
 80 KB; package at most 64 MiB. Regenerated sizes can vary with edits; the test is
-the authoritative budget check. Blender 5.3.0 reproduced the 18 course files
-for holes 19–36, their three kits and the complete manifest byte for byte in
-independent scratch builds. Keep the hashes for holes 1–18 and their kits
-when rebuilding a subset with a different version of Blender.
+the authoritative budget check. A full Blender 5.3.0 course export and separate
+`--course N` runs must produce identical course hashes and manifest entries.
+When changing scenery, compare collision digests, routes and mechanics before
+copying the rebuilt GLBs. The renderer adds the surrounding islands and orbital
+stations at load time. They have no GLB, collider or preview dependency.
 
 The mars world has no liquid at all: every gap and every pond of its six courses
 is a chasm (`hazard: "void"`), so `course.water` is empty for all of them and the

@@ -1255,25 +1255,36 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   applies at once. Verified by the weather sections of `scripts/test-minigolf-look.mjs`
   and `scripts/test-minigolf-physics.mjs`, the seed cases in
   `scripts/test-minigolf-model.mjs` and `TestDesktopMinigolfBrowser`.
-- On Ember Caldera, Glacier Crown and Tharsis, `minigolf-horizon.js` builds one seeded
-  background mesh (under 20,000 triangles, no shadows). `minigolf-landmark-lights.js`
+- For each world, `minigolf-horizon.js` builds one seeded background mesh
+  (under 20,000 triangles, no shadows). For Pirate Bay and Jungle Temple
+  `minigolf-archipelago.js` places islets, harbours, boats, shrines and waterfalls.
+  For Moon Station `minigolf-orbital.js` places ring stations, satellites and debris.
+  Both use `minigolf-backdrop.js` for coloured geometry, lit windows and the
+  shared motion clock. Keep all scenery beyond the shore and leave the view
+  to Earth open. For the other three worlds `minigolf-landmark-lights.js`
   batches depth-tested lights, chimney wisps and sparks for present kit nodes. Share
   the kit's motion switch and clock. Keep both meshes under the course root for
   disposal and outside collision, floor and obstacle discovery. Keep light offsets
   aligned with the Blender props in `assets/minigolf/kit/`. No extra asset fetches.
 - P3 scene and game: `overviewFor(course, aspect)` (`minigolf-camera.js`, pure) returns the overview
   pose, `shadowHalf`, `waterRadius` and `fogScale`. An island half-axis up to 5.5 m keeps the
-  fixed (10, 13, 14) view of the tee/cup midpoint (shadow ±9, water 60, fog scale 1). A larger
-  course is framed by its playable area, the plan box of `path` and every `corridors` line plus
-  2.5 m on each side: the camera looks at the box centre from `clamp(3.4 · half extent, 21.6, 90)`
-  m (a course without routes falls back to the island centre and half-axis). For worlds 4–6,
-  fit projected route points including raised loops to the viewport at 43° vertical FOV
-  with room for the HUD. The optional aim camera looks 3.4 m ahead of the ball.
+  fixed (10, 13, 14) view of the tee/cup midpoint (shadow ±9, water 60, fog scale 1).
+  For all shipped courses, target the plan box of `path` and every `corridors` line.
+  Fit the projected routes including raised loops to the viewport at 43° vertical FOV
+  with room for the HUD. Holes 1–18 keep at least 28 m distance and 2.45 times
+  the island half-axis to include the offshore landmarks. The optional aim camera
+  looks 3.4 m ahead of the ball. On holes 1–18 `buildProps().revealBall` checks
+  the close sightline against kit bounds after camera updates, even without motion.
+  Hide only obstructing instances, including every primitive and spinning part,
+  and restore them on orbit or zoom out. Keep collision and obstacle nodes intact.
+  For fixed cover, the scene's small screen-facing locator draws only behind opaque
+  surfaces using the inverse depth test. Dispose it with the scene.
   `scripts/test-minigolf-look.mjs` checks both 4:3 and 16:9 projections.
   Shadow ±max(9, island
   half-axis + 1.5) and water radius max(60, 5 · island half-axis) still cover the whole island.
   `fogScale = min(1, 21.56 / distance)` multiplies the look's `FogExp2` density in `applyLook`, so
-  the fog over the lane at the overview distance equals the P2 value (4.5 % pirate, 8.7 % temple).
+  the fog over the lane stays consistent across viewing distances. Cap heavy weather
+  fog and retain cool fill light through dusk on Pirate Bay and Jungle Temple.
   The scene follows the pose (orbit `maxDistance`, camera `far`, sun target at
   the island centre). `scene.load(course)` always reads the colliders from the GLB (manifest v2 has no
   `course.colliders`; an unreadable GLB or one without a `grass` collision throws `course_collision`) and resolves to

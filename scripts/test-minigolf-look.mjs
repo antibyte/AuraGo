@@ -5,6 +5,7 @@ import { LOOKS, LOOK_IDS, TIERS, lookOf, placementMatrix, tierConfig } from '../
 import { createFx } from '../ui/js/desktop/apps/minigolf-fx.js';
 import { createWater } from '../ui/js/desktop/apps/minigolf-water.js';
 import { buildHorizon } from '../ui/js/desktop/apps/minigolf-horizon.js';
+import { buildProps } from '../ui/js/desktop/apps/minigolf-props.js';
 import { landmarkLights } from '../ui/js/desktop/apps/minigolf-landmark-lights.js';
 import { createIntro, introDuration, overviewFor, pathLength } from '../ui/js/desktop/apps/minigolf-camera.js';
 import { MASCOTS, MASCOT_GAP, petDecorCandidates } from '../ui/js/desktop/apps/minigolf-pet-decor.js';
@@ -165,21 +166,32 @@ close(look, target, 'ends on the overview target');
     const kit = { getObjectByName: () => marker };
     for (const course of manifest.courses) {
         const id = course.id;
-        const mesh = buildHorizon(course);
-        if (course.number < 19) {
-            assert.equal(mesh, null, id);
-            continue;
-        }
+        const mesh = buildHorizon(course, state);
         assert.ok(mesh.isMesh && !mesh.castShadow, id);
         assert.ok(mesh.geometry.index.count / 3 < 20000, id + ' background triangles');
         const positions = mesh.geometry.attributes.position.array;
         assert.ok(positions.every(Number.isFinite), id);
-        const copy = buildHorizon(course);
+        const copy = buildHorizon(course, state);
         assert.deepEqual(copy.geometry.attributes.position.array, positions, id + ' stable scenery');
-        const lights = landmarkLights(course, kit, state);
-        assert.ok(lights?.geometry.attributes.lamp.array.every(Number.isFinite), id + ' light anchors');
-        assert.equal(lights.material.uniforms.golfMotion, state.golfMotion, id + ' motion preference');
-        assert.equal(landmarkLights(course, { getObjectByName: () => null }, state), null, id + ' no orphan lights');
+        const assets = [mesh, copy];
+        if (course.number <= 18) {
+            const shader = { uniforms: {}, vertexShader: '', fragmentShader: '' };
+            mesh.material.onBeforeCompile(shader);
+            assert.equal(shader.uniforms.golfMotion, state.golfMotion);
+            assert.equal(shader.uniforms.golfTime, state.golfTime);
+            assert.equal(mesh.geometry.attributes.effect.count, positions.length / 3);
+            const isle = normalizeIsland(course.island);
+            for (let i = 0; i < positions.length; i += 3) {
+                if (positions[i+1] < -1.15) continue;
+                assert.ok(shoreClearance(isle, positions[i]+isle.cx, positions[i+2]+isle.cz) > 0, id + ' scenery clear of shore');
+            }
+        } else {
+            const lights = landmarkLights(course, kit, state);
+            assert.ok(lights?.geometry.attributes.lamp.array.every(Number.isFinite), id + ' light anchors');
+            assert.equal(lights.material.uniforms.golfMotion, state.golfMotion, id + ' motion preference');
+            assert.equal(landmarkLights(course, { getObjectByName: () => null }, state), null, id + ' no orphan lights');
+            assets.push(lights);
+        }
         for (const aspect of [4 / 3, 16 / 9]) {
             const camera = new THREE.PerspectiveCamera(43, aspect, .1, 180);
             const pose = overviewFor(course, aspect);
@@ -193,13 +205,44 @@ close(look, target, 'ends on the overview target');
                 }
             }
         }
-        for (const item of [mesh, copy, lights]) {
+        for (const item of assets) {
             item.geometry.dispose();
             item.material.dispose();
         }
     }
     marker.geometry.dispose();
     marker.material.dispose();
+}
+
+// Only the obstructing kit instance may disappear. The overview must restore
+// the original transform even on a still frame with all motion switched off.
+{
+    const manifest = JSON.parse(fs.readFileSync('ui/3d/minigolf/manifest.json', 'utf8'));
+    const state = { golfTime: { value: 0 }, golfMotion: { value: 0 } };
+    for (const [number, prop] of [[1,'palm'], [8,'gate'], [13,'dishhead']]) {
+        const c = manifest.courses[number - 1], kit = new THREE.Group();
+        const node = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
+        node.name = 'prop-' + c.world + '-' + prop;
+        node.userData.aurago_prop = manifest.kits[c.world].props[prop];
+        kit.add(node);
+        const [x, y, z] = c.tee;
+        const entry = number === 13 ? [prop, x-2, 0, z, 0, 1] : c.props.find(p => p[0] === prop);
+        const props = buildProps(kit, c.world, [entry, [prop,x+5,0,z,0,1]], { state });
+        const inst = props.group.children[0], matrix = new THREE.Matrix4();
+        const ball = new THREE.Vector3(x, y, z);
+        props.update(1);
+        const original = inst.instanceMatrix.array.slice();
+        props.revealBall(new THREE.Vector3(x-6.4, y+4.1, z), ball, 1);
+        props.update(1);
+        inst.getMatrixAt(0, matrix);
+        assert.equal(matrix.determinant(), 0, c.id + ' clear the sightline');
+        assert.deepEqual(inst.instanceMatrix.array.slice(16), original.slice(16), 'unobstructing instance stays');
+        props.revealBall(new THREE.Vector3(...overviewFor(c).position), ball, 1);
+        assert.deepEqual(inst.instanceMatrix.array, original, 'restore full pose including rotation');
+        props.dispose();
+        node.material.dispose();
+        node.geometry.dispose();
+    }
 }
 
 // ---- Desktop pet mascots on the Jungle Temple ----
@@ -433,6 +476,10 @@ close(look, target, 'ends on the overview target');
                     assert.ok(Math.abs(derived.sky.nightStars - (1 - condition.overcast)) < 1e-9, `stars follow the cloud cover (${derived.sky.nightStars})`);
                     assert.equal(derived.sun.color, 0xb8d1ff, 'the moon lights the night');
                     assert.ok(derived.rim && derived.rim.intensity > 0.4, 'a fill light keeps the lane readable');
+                    if (id === 'pirate' || id === 'temple') {
+                        assert.ok(derived.rim.intensity >= look.rim.intensity + 1, 'keep the tropical lane visible at midnight');
+                        assert.ok(derived.fog.density < look.fog.density * 2.01, 'keep thick fog off the green');
+                    }
                 }
             }
         }

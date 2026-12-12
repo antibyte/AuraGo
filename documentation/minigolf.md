@@ -178,7 +178,9 @@ teleporter, a cannon).
 | 36 | `mars-36` | Olympus | 6 | 53 m | jump over the first chasm, boost into the loop, fork whose side branch jumps the second chasm, teleporter, funnel |
 
 - **Pirate Bay:** sand around a turquoise lagoon, a ship as the hero prop,
-  palms, barrels, a cannon, a treasure chest, a pier and a lighthouse. Surrounding
+  palms, barrels, a cannon and a treasure chest. Brass inlays trace the bends
+  of the green felt. Beyond the shore, sailboats bob in front of stilt houses
+  and a striped lighthouse. Surrounding
   sea life patrols the lagoon around the island: reef and hammerhead sharks (with
   dorsal fins breaking the surface and wake rings), sea turtles, manta rays, a
   surfacing whale with blow puffs, moon jellies and tropical fish schools that
@@ -186,11 +188,13 @@ teleporter, a cannon).
   white sun from above, a light aqua haze and a turquoise-to-light-blue sky with
   soft drifting clouds.
 - **Jungle Temple:** a carved stone head as the hero prop, totems, torches, lianas,
-  ferns, a waterfall, a sun wheel and a stone gate. A low, large orange sun,
-  a peach-to-petrol evening sky with a haze band and a jungle silhouette.
+  ferns, a waterfall, a sun wheel and a stone gate. Jade lanes stand out against
+  dark moss and clay. Across the lagoon, waterfalls spill from the forested
+  cliffs beside stepped shrines.
 - **Moon Station:** the island floats in space above a starfield with a Milky Way
   band, twinkling stars and occasional shooting stars. The Earth hangs in the sky
-  with drifting clouds, an ocean glint and city lights on its night side. A habitat
+  with drifting clouds, an ocean glint and city lights on its night side.
+  Ring stations and satellites flank the violet lanes and lunar craters. A habitat
   as the hero prop, a dish antenna that turns, a rover, solar panels, landing pads,
   neon posts and craters. There is no open water: a ball that falls over an open
   edge or into a pit leaves the course and counts as out of bounds.
@@ -206,7 +210,7 @@ teleporter, a cannon).
   canyon floor. The chasms are dry and out of bounds. Gravity is 3.71 m/s²,
   so the ball stays in the air almost as long as on the moon.
 
-On holes 19–36, pairs of gold chevrons at the edges mark take-off and two
+In all six worlds, pairs of gold chevrons at the edges mark take-off and two
 mint bars show the landing. These are painted guides. Only a boost pad in
 the centre of the lane accelerates the ball.
 - **Island:** the island surface runs 6 cm under the lane, also over hills and
@@ -255,8 +259,8 @@ the centre of the lane accelerates the ball.
   spark bursts; a bumper kick has its own cue and flash, and a cannon catch plays a
   short capture cue.
 - **Lighting:** an environment map is built once per world from its sky, with one
-  shadow-casting sun limited to the island and a faint rim light on Moon Station,
-  Ember Caldera, Glacier Crown and Tharsis.
+  shadow-casting sun limited to the island and a rim light in every world.
+  Pirate Bay and Jungle Temple retain cool fill light in rain and at night.
   The renderer uses Neutral tone mapping; exposure is set per world.
 - **Water:** on Pirate Bay and Jungle Temple, one open water disc centered on the island with superellipse lagoon depth, shallow caustics, two-layer wave normals, directional sun glints on high quality, and fog at its rim. A shore strip (`water-shore`) has an animated organic foam edge. On Ember Caldera the same disc is lava: self-lit crust plates with bright seams and no sky mirror or glints; on Glacier Crown it is ice water: milky plates with white frost ridges, again without mirror and glints. Moon Station and Tharsis draw no water disc at all.
 - **Motion in the scene:** on medium and high, palms, ferns and grass sway, sails
@@ -341,9 +345,12 @@ A turn framing queued during the flight runs after it.
 
 The overview pose adapts to the size of the course. A small island keeps the fixed
 view of the tee-to-cup midpoint. The camera frames larger islands by the
-playable area from up to 90 m away. On holes 19–36 it fits the routes,
+playable area from up to 90 m away. On all 36 holes it fits the routes,
 raised loops and forks to the window. The optional aiming camera looks 3.4 m
-ahead of the ball so that the landing stays in view. The shadow camera, the water disc
+ahead of the ball so that the landing stays in view. In the first three worlds,
+nearby decorations that block the ball disappear in close view and return as
+you move the camera away. A small ring tracks the ball behind fixed cover
+such as a tunnel or the shell of a loop. The shadow camera, the water disc
 and the fog follow the island size, and the fog thins with the camera distance so
 the lane stays as clear as on a small course. The shadow camera is centred on the
 island and its half-width is the larger island half axis plus 1.5 m (9 m on the small
@@ -480,11 +487,9 @@ CSS transitions. Gameplay obstacles keep moving.
 ## Assets and builds
 
 Blender 5.3.0 generates the original scenes, props and collision data from
-`assets/minigolf/`. The shipped GLBs of holes 1–18 and of the first three kits were
-exported by 5.2.40, everything of the three worlds added later by 5.3.0. The two
-versions write a different `asset.generator` string (the Blender I/O add-on 5.2.40
-or 5.3.43), so a rebuild of an older course on 5.3.0 gives the same geometry
-(the BIN chunk is byte-identical) with new file hashes. The runtime files are under
+`assets/minigolf/`. The pirate, temple and moon prop kits retain their original
+glTF exporter (5.2.40). All courses and the other kits use Blender 5.3.0.
+The runtime files are under
 `ui/3d/minigolf/`:
 
 - `course-01.glb` to `course-36.glb`, one self-contained GLB per hole,
@@ -513,7 +518,11 @@ Placed props are not in the course GLB. They come from the world's kit: the
 manifest lists each course's placements as `[name, x, y, z, yaw, scale]`, and the
 game draws each primitive of a prop with one `InstancedMesh`.
 
-The 12 new landmarks, trees and rock formations on holes 19–36 come from the
+On holes 1–18 the renderer builds all offshore or orbital scenery in a single
+mesh from the island outline and hole number. It needs no additional downloads.
+The boats and waterfalls share the animation clock and pause with reduced motion.
+
+The 12 landmarks, trees and rock formations on holes 19–36 come from the
 Blender kits. Each course has its own layout of groups around the route. The
 background ridges and offshore formations share a single mesh. A second draw
 call adds the lights and wisps around the landmarks. Low detail and reduced
@@ -566,8 +575,8 @@ The aim preview re-simulates the shot in a cloned physics world with the same
 rolling code. Each course sets its own gravity (`gravity`, 9.81, 4.0 or 3.71 m/s²); launch speed and
 rolling resistance are unchanged, and metal rails bounce with restitution 0.80.
 
-Menu previews are 640×360 Cycles renders, at most 80 KB each (this build 19,640 to
-33,640 bytes), rendered from the showcase holes `pirate-04`, `temple-09`, `moon-18`,
+Menu previews are 640×360 Cycles renders, at most 80 KB each (this build 23,138 to
+36,494 bytes), rendered from the showcase holes `pirate-04`, `temple-09`, `moon-18`,
 `volcano-21`, `frost-29` and `mars-33` and framed on the playable area. They are not bit-reproducible, so they are built
 separately from the course and kit build (`--only previews`).
 
@@ -592,9 +601,8 @@ Run it from the repository root with Blender 5.3.0:
   allowed only with `--course N`, because a full run deletes each course after its
   export.
 
-A full build of the 18-course set took about two minutes on 16 cores (measured 80–110 s) and its three kits about 15 seconds.
-The courses of the three worlds added later were built one by one with `--course N`, because a full run would
-re-export holes 1–18 as well.
+Use `--only courses` to rebuild all 36 courses while retaining the current kits.
+Compare the manifest entries and GLB hashes against individual `--course N` runs.
 On Windows a transient file lock can abort one export. Run the command again.
 
 Generator output is deterministic. Randomness comes only from seeded
@@ -611,12 +619,12 @@ The generator fails earlier for primitive and material limits.
 
 | Item | Limit | This build |
 |---|---|---|
-| Runtime package (everything under `ui/3d/minigolf/`) | ≤ 64 MiB | 52,284,796 bytes |
+| Runtime package (everything under `ui/3d/minigolf/`) | ≤ 64 MiB | 52,478,443 bytes |
 | Model pack (`models-v1/`, model GLBs) | ≤ 4 MiB (checked by `scripts/test-minigolf-models.mjs`) | 2,749,976 bytes (folder with manifest and notice 2,768,027 bytes) |
-| Course GLB, first three worlds | ≤ 1.25 MiB and ≤ 36,000 triangles | largest 1,203,448 bytes (moon-18), most triangles 33,877 (temple-12); 494,664 triangles in all |
+| Course GLB, first three worlds | ≤ 1.25 MiB and ≤ 36,000 triangles | largest 1,203,448 bytes (moon-18), most triangles 34,227 (temple-12), 498,050 triangles in all |
 | Course GLB, worlds added later | ≤ 1.5 MiB and ≤ 44,000 triangles | largest 1,503,132 bytes and most triangles 40,028 (mars-36) |
 | Mesh nodes per course GLB | ≤ 32 (later worlds 40) | enforced |
-| Manifest (`manifest.json`) | ≤ 384 KB | 290,739 bytes |
+| Manifest (`manifest.json`) | ≤ 384 KB | 290,220 bytes |
 | Kit GLB per world | ≤ 3 MiB and ≤ 60,000 triangles | pirate 1,771,100 bytes (46,745 triangles), temple 1,749,584 bytes (56,602), moon 1,489,072 bytes (41,584), volcano 1,428,516 bytes (40,716), frost 1,116,288 bytes (34,092), mars 1,169,516 bytes (37,306) |
 | Single prop | ≤ 15,000 triangles (hero ≤ 20,000) | the temple head, the hero, has 16,444 |
 | Primitives per prop | 3 (hero 4) | enforced by the generator |
@@ -625,22 +633,22 @@ The generator fails earlier for primitive and material limits.
 | Route length | 10–35 m (later worlds 10–55 m) | 12.0 to 53.7 m (pirate-01, volcano-24) |
 | Par | 2–5 (later worlds 2–6) | 2 to 6 |
 | Island half axis | ≤ 20 m (later worlds 24 m) | largest 22.6 m (mars-36) |
-| Menu preview | ≤ 80 KB, 640×360 WebP | 23,932 to 36,494 bytes |
+| Menu preview | ≤ 80 KB, 640×360 WebP | 23,138 to 36,494 bytes |
 | Music (`audio/music/`) | ≤ 6 MiB (checked by `scripts/build-minigolf-audio.mjs`) | 6,086,465 bytes |
 | Sound effects (`audio/sfx/`) | ≤ 2 MiB | 443,892 bytes |
 | Audio manifest | ≤ 128 KiB | 27,107 bytes |
-| Game bundle (`ui/js/vendor/minigolf/game.esm.js`) | ≤ 6 MiB | 5,466,889 bytes, enforced by `scripts/build-minigolf.mjs` |
-| Frame rate per quality tier | not worse than P2, measured on the same machine | parity at the frame cap, see the benchmark below |
+| Game bundle (`ui/js/vendor/minigolf/game.esm.js`) | ≤ 6 MiB | 5,481,033 bytes, enforced by `scripts/build-minigolf.mjs` |
+| Frame rate per quality tier | at least P2 on the same machine | previous benchmark below |
 
-Sizes of this build: the 36 course GLBs total 33,767,376 bytes, the manifest is
-290,739 bytes (the collision is no longer listed there), the six kits total
-8,724,076 bytes, the course triangles total 1,051,285, the model pack holds 31
+The 36 course GLBs total 33,961,304 bytes, the manifest is
+290,220 bytes, the six kits total
+8,724,076 bytes, the course triangles total 1,054,671, the model pack holds 31
 models with 2,749,976 bytes, and the audio pack 6,086,465 bytes of music and
 443,892 bytes of sound effects.
 
 ### Load time and memory before the landscape update
 
-The following measurements predate the new scenery on holes 19–36. They
+The following measurements predate the landscape changes on all six worlds. They
 remain a baseline for comparisons on the same renderer.
 
 Measured on all 36 courses in one headless Chrome session (1280×760,
