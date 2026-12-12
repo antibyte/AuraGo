@@ -16,6 +16,7 @@
     const snake = value => String(value).replace(/[^a-z0-9]+/gi, '_').replace(/^_+|_+$/g, '').toLowerCase();
 
     const FILTER_NAMES = {
+        'selective-hsl': 'Selective HSL', 'split-tone': 'Split toning', graduated: 'Graduated exposure', halation: 'Film halation',
         levels: 'Levels', curves: 'Curves', 'hue-saturation': 'Hue/Saturation', 'color-balance': 'Color balance', vibrance: 'Vibrance', 'channel-mixer': 'Channel mixer',
         'black-white': 'Black & white', 'photo-filter': 'Photo filter', 'gradient-map': 'Gradient map', threshold: 'Threshold', posterize: 'Posterize', invert: 'Invert',
         equalize: 'Equalize', 'auto-levels': 'Auto levels', 'auto-contrast': 'Auto contrast', 'auto-white-balance': 'Auto white balance', grayscale: 'Grayscale',
@@ -33,7 +34,7 @@
         'cross-process': 'Cross process'
     };
 
-    const CATEGORY_NAMES = { adjust: 'Adjust', blur: 'Blur', sharpen: 'Sharpen', distort: 'Distort', stylize: 'Stylize', noise: 'Noise', light: 'Light', retro: 'Retro' };
+    const CATEGORY_NAMES = { photo: 'Photo', adjust: 'Adjust', blur: 'Blur', sharpen: 'Sharpen', distort: 'Distort', stylize: 'Stylize', noise: 'Noise', light: 'Light', retro: 'Retro' };
 
     // Parameter labels are shared by key (pixel.fxp_<key>); option labels by value (pixel.fxo_<value>).
     const PARAM_NAMES = {
@@ -92,10 +93,14 @@
     const mix = key => R('mix_' + key, -200, 200, 1, { showIf: v => !v.mono });
     const tone = (key) => R(key, -100, 100);
 
-    // The catalog. cat: adjust | blur | sharpen | distort | stylize | noise | light | retro. preview: 'fast' | 'slow' (debounce).
+    // The catalog. preview: 'fast' | 'slow' (debounce).
     // thumb: parameters used for the gallery thumbnail when the defaults would not show an effect.
-    Pixel.FILTER_CATEGORIES = ['adjust', 'blur', 'sharpen', 'distort', 'stylize', 'noise', 'light', 'retro'];
+    Pixel.FILTER_CATEGORIES = ['photo', 'adjust', 'blur', 'sharpen', 'distort', 'stylize', 'noise', 'light', 'retro'];
     Pixel.FILTERS = [
+        { id: 'selective-hsl', cat: 'photo', preview: 'fast', params: [COL('color', { labelKey: 'pixel.fxp_target_color', fallback: 'Target color' }), R('width', 1, 180, 1, DEG), R('hue', -180, 180, 1, DEG), R('saturation', -100, 100), R('lightness', -100, 100)] },
+        { id: 'split-tone', cat: 'photo', preview: 'fast', params: [COL('shadow'), COL('highlight'), R('balance', -100, 100), R('amount', 0, 100, 1, PCT)] },
+        { id: 'graduated', cat: 'photo', preview: 'fast', params: [R('exposure', -4, 4, 0.05, { unit: 'EV', labelKey: 'pixel.exposure', fallback: 'Exposure' }), ANG('angle'), PT('position'), R('feather', 1, 100, 1, PCT), BOOL('reverse')] },
+        { id: 'halation', cat: 'photo', preview: 'fast', params: [R('threshold', 0, 254), R('radius', 1, 80, 0.5, PX), COL('color'), R('intensity', 0, 100, 1, PCT)] },
         // adjust
         { id: 'levels', cat: 'adjust', preview: 'fast', thumb: { in_black: 28, gamma: 1.25, in_white: 226 }, params: [SEL('channel', ['rgb', 'r', 'g', 'b']), R('in_black', 0, 254), R('gamma', 0.1, 5, 0.01), R('in_white', 1, 255), R('out_black', 0, 255), R('out_white', 0, 255)] },
         { id: 'curves', cat: 'adjust', preview: 'fast', thumb: { curves: { rgb: [[0, 0], [64, 46], [192, 210], [255, 255]], r: [[0, 0], [255, 255]], g: [[0, 0], [255, 255]], b: [[0, 0], [255, 255]] } }, params: [{ key: 'curves', type: 'custom', factory: 'curves' }] },
@@ -395,6 +400,11 @@
         let detailWire = null;
         const paramStore = new Map();    // filter id -> parameter values (kept while the window lives)
         const schemaCache = new Map();
+        const stack = Pixel.createFilterStack(r, {
+            current: () => sess && sess.kind === 'filter' ? sess : null,
+            activate: activateStep,
+            open: openStack
+        });
 
         // --- compare (shared by both panels; the draggable divider lives in pixel-canvas.js / pixel-events.js) ---
 
@@ -419,7 +429,10 @@
         }
 
         function syncCompareButtons() {
-            r.host.querySelectorAll('[data-action="compare-toggle"],[data-action="filter-compare"]').forEach(btn => btn.classList.toggle('active', !!r.compareMode));
+            r.host.querySelectorAll('[data-action="compare-toggle"],[data-action="filter-compare"]').forEach(btn => {
+                btn.classList.toggle('active', !!r.compareMode);
+                btn.setAttribute('aria-pressed', String(!!r.compareMode));
+            });
         }
 
         // --- sources, masks, recipes ---
@@ -464,7 +477,43 @@
 
         function recipe(s) {
             if (s.kind === 'adjust') return { id: 'adjust', params: cloneParams(r.adjustments), fade: null };
+            if (isStack(s)) return { id: 'stack', params: { steps: cloneParams(s.steps) }, fade: null };
             return { id: s.filterId, params: cloneParams(s.params), fade: fadeOf() };
+        }
+
+        function isStack(s) {
+            return s.kind === 'filter' && (s.steps.length > 1 || !s.steps[0].enabled);
+        }
+
+        function syncStepFade(s) {
+            const step = s.steps[s.index];
+            step.strength = r.filterStrength;
+            step.blend = r.filterBlend;
+            stack.sync(s);
+        }
+
+        function activateStep(s, index, changed, silent) {
+            const step = s.steps[index];
+            s.index = index;
+            s.filterId = r.activeFilterId = step.id;
+            s.params = step.params;
+            r.filterStrength = step.strength;
+            r.filterBlend = step.blend;
+            s.slow = s.steps.some(item => item.enabled && r.filterDef(item.id).preview === 'slow');
+            renderFilterDetail();
+            if (!changed) return;
+            s.pseq++;
+            s.raw = s.rawProxy = null;
+            s.rawFull = false;
+            if (!silent) requestPreview(s, { immediate: true });
+        }
+
+        function openStack(steps, silent) {
+            const s = begin('filter');
+            if (!s || s.applying) return false;
+            s.steps = steps;
+            activateStep(s, 0, true, silent);
+            return true;
         }
 
         // --- session ---
@@ -475,6 +524,8 @@
                 el.classList.toggle('active', !!busy);
             });
             r.host.querySelectorAll('[data-action="apply-filter"],[data-action="apply-adjust"]').forEach(btn => { btn.disabled = !!(busy && s && s.applying); });
+            r.host.querySelectorAll('[data-stack-editor], [data-stack-settings]').forEach(el => { el.inert = !!(busy && s && s.applying); });
+            if (s && s.kind === 'filter') stack.sync(s);
         }
 
         function clearTimers(s) {
@@ -618,22 +669,28 @@
             s.seq++;
             clearTimers(s);
             if (o.fadeOnly && composeFromCache(s)) { if (s.big) scheduleFull(s, s.seq); return; }
-            if (o.immediate && s.w * s.h <= SYNC_PIXELS) { renderNow(s); return; }
+            if (o.immediate && !isStack(s) && s.w * s.h <= SYNC_PIXELS) {
+                renderNow(s);
+                setBusy(s, false);
+                return;
+            }
             s.timer = setTimeout(() => { s.timer = 0; runPreview(s, s.seq); }, o.immediate ? 0 : (s.slow ? 280 : 90));
         }
 
         // The full-resolution result that is written into the layer (without the selection: commitLayerPixels applies it).
         function finalImage(s) {
             const full = ensureFull(s), rc = recipe(s), lb = lib();
-            const raw = s.raw && s.rawFull && s.rawP === s.pseq ? s.raw : lb.apply(full, rc.id, rc.params, { scale: 1 });
+            const raw = s.raw && s.rawFull && s.rawP === s.pseq ? s.raw : lb.render({ image: full, id: rc.id, params: rc.params, scale: 1 }).image;
             return rc.fade ? lb.compose(full, raw, rc.fade, null) : raw;
         }
 
         function finish(s, img, label) {
             const canvas = r.canvasFromImage(img);
             if (r.compareMode) leaveCompare();
+            const last = s.kind === 'filter' && (isStack(s) ? { steps: cloneParams(s.steps) } :
+                { id: s.filterId, params: cloneParams(s.params), strength: r.filterStrength, blend: r.filterBlend });
             const ok = r.commitLayerPixels(s.layer, canvas, { label });
-            if (ok && s.kind === 'filter') r.lastFilter = { id: s.filterId, params: cloneParams(s.params), strength: r.filterStrength, blend: r.filterBlend };
+            if (ok && last) r.lastFilter = last;
             end(s);
             return ok;
         }
@@ -647,16 +704,31 @@
         // Bakes the preview into its layer. opts.async: big documents render in the worker with progress and the Promise resolves later.
         function commit(s, label, opts) {
             if (!stillValid(s)) return false;
+            if (opts && opts.async && s.applying) return false;
+            if (s.kind === 'filter') {
+                syncStepFade(s);
+                if (!s.steps.some(step => step.enabled && step.strength > 0)) { r.resetFilterPreview(); return false; }
+                if (isStack(s)) label = r.t('pixel.fx_stack');
+            }
             clearTimers(s);
             const cachedFull = s.raw && s.rawFull && s.rawP === s.pseq;
-            if (opts && opts.async && s.big && !cachedFull) {
+            if (opts && opts.async && (s.big || isStack(s)) && !cachedFull) {
                 const rc = recipe(s), token = ++s.applying;
+                const selection = r.selection;
                 s.seq++;
                 setBusy(s, true, r.t('pixel.fx_applying'));
                 return r.runJob('fx.render', { image: ensureFull(s), id: rc.id, params: rc.params, scale: 1, fade: rc.fade, mask: null, keepRaw: false }, {
                     key: 'fx-apply', signal: s.abort.signal,
                     onProgress: f => r.host.querySelectorAll('[data-fx-status]').forEach(el => { el.textContent = r.t('pixel.fx_applying') + ' ' + Math.round(f * 100) + '%'; })
-                }).then(res => (sess === s && s.applying === token && stillValid(s) ? finish(s, res.image, label) : false))
+                }).then(res => {
+                    if (sess !== s || s.applying !== token || !stillValid(s)) return false;
+                    if (r.selection !== selection || r.activeLayer() !== s.layer || r.editMaskMode) {
+                        if (r.compareMode) leaveCompare();
+                        end(s);
+                        return false;
+                    }
+                    return finish(s, res.image, label);
+                })
                     .catch(err => {
                         if (sess === s && s.applying === token) { s.applying = 0; setBusy(s, false); }
                         if (!isAbort(err)) r.notify({ type: 'error', message: String(err && err.message || err) });
@@ -706,6 +778,10 @@
             if (!detail) return;
             if (detailWire) { detailWire.dispose(); detailWire = null; }
             const s = sess && sess.kind === 'filter' ? sess : null;
+            stack.render(s);
+            // Free the workers for the live preview as soon as the gallery closes.
+            if (s && thumbAbort) { thumbAbort.abort(); thumbAbort = null; }
+            if (!s && alive() && r.activePanels?.inspector === 'filters') refreshThumbnails();
             host.querySelectorAll('[data-filter-id]').forEach(card => card.classList.toggle('active', !!s && card.dataset.filterId === s.filterId));
             if (!s || !s.filterId) { detail.hidden = true; return; }
             const def = r.filterDef(s.filterId), schema = schemaFor(def);
@@ -719,7 +795,6 @@
             syncFadeControls();
             syncCompareButtons();
             detail.hidden = false;
-            if (detail.scrollIntoView) detail.scrollIntoView({ block: 'nearest' });
         }
 
         // The gallery shows the cards of the active category, the search text and the favourites chip.
@@ -764,17 +839,30 @@
         function refreshThumbnails() {
             const gallery = r.host.querySelector('[data-filter-gallery]');
             if (!gallery || !r.canvas.width || !lib()) return;
+            if (sess && sess.kind === 'filter' && !stack.picking()) return;
             const stamp = docStamp, cards = Array.from(gallery.querySelectorAll('[data-filter-id]')).filter(card => !card.hidden && card.dataset.thumbStamp !== String(stamp));
-            if (!cards.length) return;
+            const looks = Array.from(r.host.querySelectorAll('[data-stack-look]')).filter(card => card.dataset.thumbStamp !== String(stamp));
+            if (!cards.length && !looks.length) return;
             if (thumbAbort) thumbAbort.abort();
             thumbAbort = new AbortController();
             const signal = thumbAbort.signal, base = thumbSource();
+            looks.forEach(card => {
+                const steps = stack.builtIn(Number(card.dataset.stackLook));
+                const canvas = card.querySelector('canvas');
+                r.runJob('fx.render', { image: base, id: 'stack', params: { steps }, scale: THUMB_SCALE }, { signal }).then(res => {
+                    if (!alive() || signal.aborted || stamp !== docStamp) return;
+                    canvas.width = res.image.width;
+                    canvas.height = res.image.height;
+                    canvas.getContext('2d').putImageData(toImageData(res.image), 0, 0);
+                    card.dataset.thumbStamp = String(stamp);
+                }).catch(noop);
+            });
             cards.forEach(card => {
                 const def = r.filterDef(card.dataset.filterId), canvas = card.querySelector('[data-filter-thumb]');
                 if (!def || !canvas) return;
                 const params = Object.assign(lib().defaults(def.id) || {}, def.thumb || {});
                 r.runJob('fx.apply', { image: base, id: def.id, params, scale: THUMB_SCALE }, { signal }).then(res => {
-                    if (!alive()) return;
+                    if (!alive() || signal.aborted || stamp !== docStamp) return;
                     canvas.width = res.image.width;
                     canvas.height = res.image.height;
                     canvas.getContext('2d').putImageData(toImageData(res.image), 0, 0);
@@ -914,33 +1002,38 @@
                 this.filterCompareMode = !this.filterCompareMode;
                 this.previewFilterBlend();
             }),
-            // Selects a filter and starts its live preview. options: { params, strength, blend, silent }.
+            // Direct calls start a single filter. The inspector and menu can
+            // also add or replace a step without discarding the other steps.
             selectFilter: Pixel.bindRuntime(runtime, function selectFilter(id, options) {
                 const def = this.filterDef(id);
                 if (!def || !this.canvas.width) return;
                 if (!this.requireRasterLayer()) return;
                 const s = begin('filter');
-                if (!s) return;
-                const o = options || {}, changed = s.filterId !== id;
-                s.filterId = id;
-                s.slow = def.preview === 'slow';
-                s.params = paramsFor(def, o.params);
-                if (o.strength != null) this.filterStrength = o.strength; else if (changed) this.filterStrength = 100;
-                if (o.blend) this.filterBlend = o.blend; else if (changed) this.filterBlend = 'normal';
-                s.pseq++;
-                s.raw = s.rawProxy = null;
-                s.rawFull = false;
-                this.activeFilterId = id;
-                if (changed || o.params) renderFilterDetail(); else syncFadeControls();
-                if (!o.silent) requestPreview(s, { immediate: true });
+                if (!s || s.applying) return;
+                const o = options || {}, picking = s.steps && o.picking;
+                if (picking === 'add' && s.steps.length >= lib().maxSteps) return;
+                const params = paramsFor(def, o.params);
+                const step = { id, params: picking ? cloneParams(params) : params, enabled: true,
+                    strength: o.strength ?? 100, blend: o.blend || 'normal' };
+                if (picking === 'add') s.steps.push(step);
+                else if (picking === 'replace') s.steps[s.index] = step;
+                else s.steps = [step];
+                activateStep(s, s.steps.indexOf(step), true, o.silent);
             }),
             // Blend of the filtered result into the layer (strength, mode) and the before/after view: no filter recompute.
             previewFilterBlend: Pixel.bindRuntime(runtime, function previewFilterBlend() {
                 const s = sess;
-                if (!s || s.kind !== 'filter') return;
+                if (!s || s.kind !== 'filter' || s.applying) return;
+                const step = s.steps[s.index];
+                const changed = step.strength !== this.filterStrength || step.blend !== this.filterBlend;
+                syncStepFade(s);
                 if (this.filterCompareMode && !this.compareMode) enterCompare();
                 else if (!this.filterCompareMode && this.compareMode) leaveCompare();
                 syncCompareButtons();
+                if (isStack(s)) {
+                    if (changed) { s.pseq++; requestPreview(s, {}); }
+                    return;
+                }
                 requestPreview(s, { immediate: true, fadeOnly: true });
             }),
             applyFilter: Pixel.bindRuntime(runtime, function applyFilter() {
@@ -956,12 +1049,9 @@
             // Puts the parameters of the selected filter back to their defaults (the filter stays selected).
             resetFilterParams: Pixel.bindRuntime(runtime, function resetFilterParams() {
                 const s = sess;
-                if (!s || s.kind !== 'filter') return;
+                if (!s || s.kind !== 'filter' || s.applying) return;
                 paramStore.delete(s.filterId);
-                this.filterStrength = 100;
-                this.filterBlend = 'normal';
-                this.selectFilter(s.filterId);
-                renderFilterDetail();
+                this.selectFilter(s.filterId, { picking: 'replace' });
             }),
             applyFilterPreview: Pixel.bindRuntime(runtime, function applyFilterPreview(name, options) {
                 if (!this.canvas.width) return false;
@@ -973,12 +1063,19 @@
                 this.showPanel('filters');
                 const def = this.filterDef(id);
                 if (def && this.activeFilterCat !== 'all' && this.activeFilterCat !== def.cat && this.activeFilterCat !== 'favorites') { this.activeFilterCat = 'all'; this.host.querySelectorAll('[data-filter-cat]').forEach(chip => chip.classList.toggle('active', chip.dataset.filterCat === 'all')); applyGalleryFilter(); }
-                this.selectFilter(id, options);
+                const picking = stack.picking() || (sess?.steps?.length > 1 ? 'replace' : '');
+                this.selectFilter(id, { picking, ...options });
             }),
             // Ctrl+F: applies the last filter again with the same settings; withDialog reopens its panel instead.
             repeatLastFilter: Pixel.bindRuntime(runtime, function repeatLastFilter(withDialog) {
                 const last = this.lastFilter;
                 if (!this.canvas.width) return false;
+                if (last && last.steps) {
+                    this.commitPendingPreviews();
+                    if (withDialog) this.showPanel('filters');
+                    if (!openStack(cloneParams(last.steps), !withDialog)) return false;
+                    return withDialog || this.applyFilter();
+                }
                 if (!last || !this.filterDef(last.id)) {
                     this.notify({ type: 'info', message: this.t('pixel.fx_no_last') });
                     return false;
@@ -989,6 +1086,7 @@
                 return this.applyFilter();
             }),
             refreshFilterThumbnails: Pixel.bindRuntime(runtime, function refreshFilterThumbnails() {
+                if (!sess) stack.refreshSaved();
                 refreshThumbnails();
             }),
 
@@ -1083,6 +1181,7 @@
 
         function mountFilters(el) {
             r.loadFilterFavorites();
+            stack.mount(el);
             el.addEventListener('click', e => {
                 const target = e.target;
                 if (!target || !target.closest) return;
@@ -1099,7 +1198,7 @@
                     return;
                 }
                 const card = target.closest('[data-filter-id]');
-                if (card) { r.selectFilter(card.dataset.filterId); return; }
+                if (card) { r.selectFilter(card.dataset.filterId, { picking: stack.picking() }); return; }
                 const action = target.closest('[data-action]');
                 if (!action) return;
                 switch (action.dataset.action) {
@@ -1121,14 +1220,24 @@
                 });
             }
             let fadeFrame = 0;
-            const fadeNow = () => { fadeFrame = 0; if (alive()) r.previewFilterBlend(); };
             const slider = el.querySelector('[data-filter-strength]');
             if (slider) {
                 slider.addEventListener('input', () => {
                     r.filterStrength = Number(slider.value);
                     const val = el.querySelector('[data-filter-strength-val]');
                     if (val) val.textContent = Math.round(r.filterStrength) + '%';
-                    if (!fadeFrame) fadeFrame = requestAnimationFrame(fadeNow);
+                    // Coalesce expensive full-canvas blends. Stacks only queue
+                    // a debounced job and must record the active step immediately.
+                    const s = sess;
+                    if (!s || s.kind !== 'filter') return;
+                    if (isStack(s)) r.previewFilterBlend();
+                    else {
+                        syncStepFade(s);
+                        if (!fadeFrame) fadeFrame = requestAnimationFrame(() => {
+                            fadeFrame = 0;
+                            if (alive() && sess === s && !isStack(s)) r.previewFilterBlend();
+                        });
+                    }
                 });
                 slider.addEventListener('dblclick', () => { slider.value = '100'; slider.dispatchEvent(new Event('input')); });
             }
@@ -1189,24 +1298,35 @@
                 </button>`;
             }).join('');
             const blends = (window.AuraPixelLib && window.AuraPixelLib.fx ? window.AuraPixelLib.fx.fadeModes : ['normal']).map(mode => `<option value="${mode}">${t('pixel.fxo_' + snake(mode), OPTION_NAMES[snake(mode)] || mode)}</option>`).join('');
-            return `<input type="search" class="pixel-fx-search" data-filter-search placeholder="${t('pixel.fx_search')}" aria-label="${t('pixel.fx_search')}" autocomplete="off" spellcheck="false">
-                <div class="pixel-filter-chips" data-filter-chips>${chips}</div>
-                <div class="pixel-filter-gallery pixel-fx-gallery" data-filter-gallery>${cards}</div>
-                <p class="pixel-draw-hint" data-filter-empty hidden>${t('pixel.fx_no_match')}</p>
+            return `${stack.build()}
+                <div class="pixel-stack-gallery" data-stack-gallery>
+                    <input type="search" class="pixel-fx-search" data-filter-search placeholder="${t('pixel.fx_search')}" aria-label="${t('pixel.fx_search')}" autocomplete="off" spellcheck="false">
+                    <div class="pixel-filter-chips" data-filter-chips>${chips}</div>
+                    <div class="pixel-filter-gallery pixel-fx-gallery" data-filter-gallery>${cards}</div>
+                    <p class="pixel-draw-hint" data-filter-empty hidden>${t('pixel.fx_no_match')}</p>
+                </div>
                 <div class="pixel-fx-detail" data-filter-detail hidden>
-                    <div class="pixel-fx-detail-head"><strong class="pixel-fx-title" data-filter-title></strong><button class="pixel-fx-star" type="button" data-filter-detail-fav title="${t('pixel.filter_favorite')}">☆</button></div>
-                    <div class="pixel-fx-params" data-filter-params></div>
-                    <div class="pixel-fx-fade">
-                        <div class="pixel-slider-row"><span class="pixel-slider-label">${t('pixel.filter_strength')}</span><input type="range" class="pixel-slider" data-filter-strength min="0" max="100" value="100"><span class="pixel-slider-value" data-filter-strength-val>100%</span></div>
-                        <div class="pixel-slider-row"><span class="pixel-slider-label">${t('pixel.fx_blend')}</span><select class="pixel-select" data-filter-blend>${blends}</select></div>
+                    <div class="pixel-stack-settings" data-stack-settings>
+                        <div class="pixel-fx-detail-head">
+                            <strong class="pixel-fx-title" data-filter-title></strong>
+                            <button type="button" class="pixel-btn" data-stack="replace">${t('pixel.fx_replace')}</button>
+                            <button class="pixel-fx-star" type="button" data-filter-detail-fav title="${t('pixel.filter_favorite')}" aria-label="${t('pixel.filter_favorite')}">☆</button>
+                        </div>
+                        <div class="pixel-fx-params" data-filter-params></div>
+                        <div class="pixel-fx-fade">
+                            <label class="pixel-slider-row"><span class="pixel-slider-label">${t('pixel.filter_strength')}</span><input type="range" class="pixel-slider" data-filter-strength min="0" max="100" value="100"><span class="pixel-slider-value" data-filter-strength-val>100%</span></label>
+                            <label class="pixel-slider-row"><span class="pixel-slider-label">${t('pixel.fx_blend')}</span><select class="pixel-select" data-filter-blend>${blends}</select></label>
+                        </div>
                     </div>
+                </div>
+                <div class="pixel-stack-footer" data-stack-footer hidden>
                     <div class="pixel-fx-status" data-fx-status role="status"></div>
                     <div class="pixel-panel-actions">
-                        <button class="pixel-btn" type="button" data-action="filter-compare">${t('pixel.filter_compare')}</button>
-                        <button class="pixel-btn" type="button" data-action="reset-filter">${t('pixel.reset')}</button>
-                        <button class="pixel-btn" type="button" data-action="cancel-filter">${t('pixel.cancel')}</button>
+                        <button class="pixel-btn" type="button" data-action="filter-compare" title="${t('pixel.filter_compare')}" aria-label="${t('pixel.filter_compare')}">${stack.icon('compare')}</button>
+                        <button class="pixel-btn" type="button" data-action="reset-filter" title="${t('pixel.reset')}" aria-label="${t('pixel.reset')}">${stack.icon('reset')}</button>
+                        <button class="pixel-btn" type="button" data-action="cancel-filter" title="${t('pixel.cancel')}" aria-label="${t('pixel.cancel')}">${stack.icon('remove')}</button>
+                        <button class="pixel-btn pixel-btn-primary" type="button" data-action="apply-filter">${t('pixel.apply_filter')}</button>
                     </div>
-                    <div class="pixel-panel-actions"><button class="pixel-btn pixel-btn-primary" type="button" data-action="apply-filter">${t('pixel.apply_filter')}</button></div>
                 </div>`;
         }
 

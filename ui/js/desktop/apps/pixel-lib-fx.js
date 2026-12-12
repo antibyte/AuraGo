@@ -476,6 +476,43 @@
         return img;
     });
 
+    // Circular hue distance lets the selection cross red. Fade out near neutrals,
+    // where a one-byte difference can otherwise shift the hue by 120 degrees.
+    def('selective-hsl', { color: '#3388ff', width: 55, hue: -12, saturation: 24, lightness: 0 }, (img, p) => {
+        const target = Lib.rgbToHsl(...hexRGB(p.color), [0, 0, 0]);
+        const width = clamp(num(p.width, 55), 1, 180), hue = num(p.hue, 0);
+        const sat = num(p.saturation, 0) / 100, light = num(p.lightness, 0) / 100;
+        if (!target[1] || !(sat || light || hue)) return img;
+        const d = img.data, hsl = [], rgb = [];
+        for (let i = 0; i < d.length; i += 4) {
+            if (!d[i + 3]) continue;
+            Lib.rgbToHsl(d[i], d[i + 1], d[i + 2], hsl);
+            const dist = Math.abs(hsl[0] - target[0]);
+            const weight = (1 - smooth(width * 0.3, width, Math.min(dist, 360 - dist))) * smooth(0, 0.12, hsl[1]);
+            if (!weight) continue;
+            const l = hsl[2] + light * weight * (light < 0 ? hsl[2] : 1 - hsl[2]);
+            Lib.hslToRgb(hsl[0] + hue * weight, clamp(hsl[1] * (1 + sat * weight), 0, 1), clamp(l, 0, 1), rgb);
+            d[i] = rgb[0]; d[i + 1] = rgb[1]; d[i + 2] = rgb[2];
+        }
+        return img;
+    });
+
+    // Blend two tints at the source luminance, keeping true blacks and whites.
+    def('split-tone', { shadow: '#24768e', highlight: '#ffb562', balance: 0, amount: 35 }, (img, p) => {
+        const low = hexRGB(p.shadow), high = hexRGB(p.highlight), d = img.data;
+        const middle = 0.5 - clamp(num(p.balance, 0), -100, 100) * 0.004;
+        const amount = clamp(num(p.amount, 35) / 100, 0, 1), tint = [], rgb = [];
+        for (let i = 0; i < d.length; i += 4) {
+            if (!d[i + 3]) continue;
+            const l = (0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]) / 255;
+            const t = smooth(middle - 0.3, middle + 0.3, l);
+            for (let c = 0; c < 3; c++) tint[c] = lerp(low[c], high[c], t) / 255;
+            setLum(tint, l, rgb);
+            for (let c = 0; c < 3; c++) d[i + c] = lerp(d[i + c], rgb[c] * 255, amount);
+        }
+        return img;
+    });
+
     // Shared by vibrance and the adjust panel: boosts low-saturation colours more, spares skin tones.
     function vibranceRGB(r, g, b, amount, sat, out) {
         const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
@@ -1590,6 +1627,56 @@
 
     def('vignette', { amount: 60, size: 50, roundness: 0, feather: 60 }, (img, p) => vignetteImage(img, num(p.amount, 60), num(p.size, 50), num(p.roundness, 0), num(p.feather, 60)));
 
+    // Project in image pixels so the transition angle stays true on non-square
+    // images. Exposure is measured in stops and applied in linear light.
+    def('graduated', { exposure: -1, angle: 270, position: { x: 0.5, y: 0.5 }, feather: 60, reverse: false }, (img, p) => {
+        const w = img.width, h = img.height, d = img.data, pos = pointOf(p.position, 0.5, 0.5);
+        const angle = num(p.angle, 270) * PI / 180, dx = Math.cos(angle), dy = Math.sin(angle);
+        const span = (Math.abs(dx) * w + Math.abs(dy) * h) * clamp(num(p.feather, 60), 1, 100) / 100;
+        const ev = clamp(num(p.exposure, -1), -4, 4);
+        if (!ev) return img;
+        const linear = new Float32Array(256), encoded = new Uint8ClampedArray(16385);
+        for (let n = 0; n < linear.length; n++) {
+            const v = n / 255;
+            linear[n] = (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4) * 16384;
+        }
+        for (let n = 0; n < encoded.length; n++) {
+            const v = n / 16384;
+            encoded[n] = 255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055);
+        }
+        for (let y = 0; y < h; y++) {
+            const offset = (y + 0.5 - pos.y * h) * dy;
+            for (let x = 0; x < w; x++) {
+                const i = (y * w + x) * 4;
+                if (!d[i + 3]) continue;
+                const t = smooth(-span / 2, span / 2, offset + (x + 0.5 - pos.x * w) * dx);
+                const gain = 2 ** (ev * (p.reverse ? 1 - t : t));
+                if (gain === 1) continue;
+                for (let c = 0; c < 3; c++) d[i + c] = encoded[Math.min(16384, Math.round(linear[d[i + c]] * gain))];
+            }
+        }
+        return img;
+    });
+
+    // Only visible highlights emit light. Subtract the emitting core to keep
+    // the coloured halo on the dark side of bright edges.
+    def('halation', { threshold: 172, radius: 8, color: '#ff5522', intensity: 55 }, (img, p, c) => {
+        const d = img.data, threshold = clamp(num(p.threshold, 172), 0, 254);
+        const strength = clamp(num(p.intensity, 55), 0, 100) / 100, tint = hexRGB(p.color);
+        if (!strength) return img;
+        const light = new Float32Array(img.width * img.height);
+        for (let q = 0, i = 0; q < light.length; q++, i += 4) {
+            light[q] = smooth(threshold, 255, lumaOf(d[i], d[i + 1], d[i + 2])) * d[i + 3] / 255;
+        }
+        const blurred = blurPlane(light, img.width, img.height, clamp(num(p.radius, 8), 0, 80) * c.scale);
+        for (let q = 0, i = 0; q < light.length; q++, i += 4) {
+            if (!d[i + 3] || blurred[q] <= light[q]) continue;
+            const k = strength * (blurred[q] - light[q]) / 255;
+            for (let ch = 0; ch < 3; ch++) d[i + ch] += (255 - d[i + ch]) * tint[ch] * k;
+        }
+        return img;
+    });
+
     // result = screen(base, layer) where layer is another RGBA array scaled by k.
     function screenAdd(d, layer, k) {
         for (let i = 0; i < d.length; i += 4) {
@@ -2055,10 +2142,33 @@
 
     // --- ops ---
 
+    const MAX_STEPS = 8;
+
+    // Fold one step at a time. Never feed a feathered selection through the
+    // individual steps: renderOp or the final layer commit applies it once.
+    function renderStack(base, steps, hooks) {
+        if (!Array.isArray(steps) || !steps.length || steps.length > MAX_STEPS) throw new Error('fx: invalid stack size');
+        let current = base;
+        for (let i = 0; i < steps.length; i++) {
+            const step = steps[i];
+            if (!step || !FILTERS[step.id]) throw new Error('fx: unknown stack filter');
+            if (hooks.cancelled && hooks.cancelled()) throw new Error('fx: cancelled');
+            if (step.enabled !== false && step.strength !== 0) {
+                const raw = applyFilter(current, step.id, step.params, {
+                    scale: hooks.scale, cancelled: hooks.cancelled,
+                    progress: f => { if (hooks.progress) hooks.progress((i + f) / steps.length); }
+                });
+                current = composeImages(current, raw, { mode: step.blend, strength: step.strength }, null);
+            }
+            if (hooks.progress) hooks.progress((i + 1) / steps.length);
+        }
+        return current === base ? cloneImage(base) : current;
+    }
+
     function renderOp(args, ctx) {
         const base = args.image;
         const hooks = { scale: args.scale, progress: ctx && ctx.progress, cancelled: ctx && ctx.cancelled };
-        const raw = applyFilter(base, args.id, args.params, hooks);
+        const raw = args.id === 'stack' ? renderStack(base, args.params.steps, hooks) : applyFilter(base, args.id, args.params, hooks);
         const out = args.fade || args.mask ? composeImages(base, raw, args.fade, args.mask) : raw;
         return { image: out, raw: args.keepRaw ? raw : null };
     }
@@ -2074,6 +2184,7 @@
     Lib.registerOp('fx.autoTone', args => ({ params: autoTone(args.image) }));
 
     Lib.fx = {
+        maxSteps: MAX_STEPS,
         filters: FILTERS,
         ids: () => Object.keys(FILTERS),
         defaults: defaultsFor,

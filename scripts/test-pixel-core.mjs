@@ -426,7 +426,7 @@ check('sticker mask is allowed and rasterize bumps rev + pushes', () => {
 check('loader order: libs before core, every stub module and style listed, worker not listed', () => {
     const scripts = loaderScripts();
     const expected = ['pixel-state.js', 'pixel-lib-core.js', 'pixel-lib-fx.js', 'pixel-lib-gen.js', 'pixel-lib-cutout.js', 'pixel-lib-inpaint.js', 'pixel-lib-paint.js', 'pixel-lib-wet.js', 'pixel-lib-text3d.js',
-        'pixel-core.js', 'pixel-qrcode.js', 'pixel-view.js', 'pixel-canvas.js', 'pixel-tools.js', 'pixel-actions.js', 'pixel-filters.js', 'pixel-events.js',
+        'pixel-core.js', 'pixel-qrcode.js', 'pixel-view.js', 'pixel-canvas.js', 'pixel-tools.js', 'pixel-actions.js', 'pixel-filter-stack.js', 'pixel-filters.js', 'pixel-events.js',
         'pixel-stickers.js', 'pixel-layers.js', 'pixel-selection.js', 'pixel-brush.js', 'pixel-tools-pro.js', 'pixel-paint.js', 'pixel-paint-ui.js', 'pixel-transform.js',
         'pixel-generators.js', 'pixel-cutout.js', 'pixel-smart.js', 'pixel-commands.js', 'pixel-ora.js', 'pixel-text3d-gl.js', 'pixel-text3d.js', 'pixel-text3d-ui.js', 'pixel-email.js', 'pixel.js'];
     assert.deepEqual(scripts, expected);

@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/go-rod/rod"
 	"github.com/go-rod/rod/lib/input"
 )
 
@@ -205,7 +206,8 @@ func TestPixelText3DLocalesCompleteInAll16Languages(t *testing.T) {
 	}
 }
 
-func TestDesktopPixelText3DBrowser(t *testing.T) {
+func newPixelSmokePage(t *testing.T) *rod.Page {
+	t.Helper()
 	requirePrecisionBrowserSmoke(t)
 
 	var styleLinks strings.Builder
@@ -242,7 +244,7 @@ func TestDesktopPixelText3DBrowser(t *testing.T) {
 		setWindowMenus: () => {},
 		readonly: false
 	});
-	// Paint a rich scenic sunset photo onto the background layer so 3D text placement over an image is genuinely tested.
+	// Exercise the real editor with a deterministic mix of warm and cool tones.
 	window.__rt.newBlankCanvas(840, 520);
 	const bgCtx = window.__rt.layers[0].canvas.getContext('2d');
 	const grad = bgCtx.createLinearGradient(0, 0, 840, 520);
@@ -275,7 +277,13 @@ func TestDesktopPixelText3DBrowser(t *testing.T) {
 	page := browser.MustPage(srv.URL + "/pixel-test.html")
 	t.Cleanup(func() { _ = page.Close() })
 	page.MustSetViewport(1360, 860, 1, false)
-	page.Timeout(15 * time.Second).MustWait(`() => !!window.__rt && !!document.querySelector('[data-panel="text3d"]')`)
+	page.Timeout(15 * time.Second).MustWait(`() => !!window.__rt && !!document.querySelector('[data-panel="filters"]')`)
+	return page
+}
+
+func TestDesktopPixelText3DBrowser(t *testing.T) {
+	page := newPixelSmokePage(t)
+	page.Timeout(15 * time.Second).MustWait(`() => !!document.querySelector('[data-panel="text3d"]')`)
 
 	// Open 3D Text tool & panel, render textured warped rotated 3D text with German umlauts.
 	res := page.MustEval(`async () => {

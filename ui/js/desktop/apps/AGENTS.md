@@ -341,7 +341,7 @@ Pixel is the image editor (`window.AuraPixelApp` is its namespace, `window.Pixel
 `pixel-filters.css`, `pixel-generators.css`, `pixel-cutout.css`, `pixel-selection.css`, `pixel-tools-pro.css`,
 `pixel-paint.css`, `pixel-smart.css` and `pixel-text3d.css`, and the scripts in the order given in the table below. Older notes in this file that say "layers (max
 20)", describe a canvas-only history, or give the old 17-tool, 21-filter or 29-filter counts are obsolete. The current
-limits are 64 layers and 60 history steps, and the catalogue holds 80 filters and 43 generators.
+limits are 64 layers and 60 history steps, and the catalogue holds 84 filters and 43 generators.
 
 ### Module structure
 
@@ -361,6 +361,16 @@ Pixel scripts are classic scripts in the `window.AuraPixelApp` namespace (`Pixel
 after the built-in installers and before the markup exists. DOM work belongs in a panel `mount` or in `r.on('ready', …)`.
 
 ### Contracts
+
+- **Filter stacks.** Load `pixel-filter-stack.js` before `pixel-filters.js`. The inspector edits up to eight
+  independent, ordered steps (including duplicates), each with its own parameters, visibility, strength and blend.
+  `pixel-lib-fx.js` owns the four Photo filters and the `fx.render` stack path. Apply the selection once after the
+  last step in preview and once via `commitLayerPixels` on commit. Cancel, leaving Filters or changing layers drops
+  the preview. Apply creates one raster history step. Repeat reuses a detached copy of the complete recipe.
+  Three built-in recipes preview the current image. Save only explicitly named, schema-checked settings in the
+  browser (`aurago.pixel.filter-recipes.v1`, up to 16). No images, selections or document references belong there.
+  Stacks are not OpenRaster layer types. Verify `node scripts/test-pixel-stack.mjs` and
+  `AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run '^TestDesktopPixelFilterStackBrowser$' -count=1`.
 
 - **QR insertion.** `pixel-qrcode.js` registers immediately after `pixel-core.js`
   and adds Generate/menu-palette entries. It lazily opens shared key `qr`, captures
@@ -424,7 +434,7 @@ after the built-in installers and before the markup exists. DOM work belongs in 
 
 - Shared (change with care, run the full Pixel suite): `pixel.js`, `pixel-state.js`, `pixel-core.js`, `pixel-view.js`,
   `pixel-events.js`, `pixel-lib-core.js`, `pixel-worker.js`, `ui/js/desktop/core/module-loader.js` (key `pixel`).
-- Feature areas own their files: layers → `pixel-layers.js`; filters → `pixel-filters.js`, `pixel-lib-fx.js`; generators →
+- Feature areas own their files: layers → `pixel-layers.js`; filters → `pixel-filter-stack.js`, `pixel-filters.js`, `pixel-lib-fx.js`; generators →
   `pixel-generators.js`, `pixel-lib-gen.js`; cutout → `pixel-cutout.js`, `pixel-lib-cutout.js`; selection →
   `pixel-selection.js`; brush and retouch → `pixel-brush.js`, `pixel-tools-pro.js`; Art brush and Atelier → `pixel-paint.js`, `pixel-paint-ui.js`, `pixel-lib-paint.js`, `pixel-lib-wet.js`; transform → `pixel-transform.js`;
   intelligence → `pixel-smart.js`, `pixel-commands.js`, `pixel-lib-inpaint.js`; project files → `pixel-ora.js`; stickers →
