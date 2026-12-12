@@ -24,6 +24,7 @@ import math
 from . import shapes
 from .palette import mix
 from .prop import Prop
+from .props_frost_harbour import build_chalet, build_beacon, build_spruce, build_serac
 from .props_frost_ice import build_frozenrock, build_icearch, build_icecrystal, build_icicle  # noqa: F401
 from .props_frost_snow import (build_igloo, build_lantern, build_pebble, build_pine, build_pine2, build_post,
                                 build_sign, build_snowboulder, build_snowdrift, build_snowman)  # noqa: F401
@@ -80,7 +81,8 @@ def build_glacier(seed=1):
     return _seat(p.build())
 
 
-PROPS = {"glacier": build_glacier, "icearch": build_icearch, "icecrystal": build_icecrystal,
+PROPS = {"chalet": build_chalet, "beacon": build_beacon, "spruce": build_spruce, "serac": build_serac,
+         "glacier": build_glacier, "icearch": build_icearch, "icecrystal": build_icecrystal,
          "icicle": build_icicle, "frozenrock": build_frozenrock, "igloo": build_igloo,
          "lantern": build_lantern, "pebble": build_pebble, "pine": build_pine, "pine2": build_pine2,
          "post": build_post, "sign": build_sign, "snowboulder": build_snowboulder,
@@ -88,6 +90,7 @@ PROPS = {"glacier": build_glacier, "icearch": build_icearch, "icecrystal": build
 
 # Placement tags per prop (hero, tall, scatter, flat, span).
 PROP_META = {
+    "chalet": {"tags": ["tall"]}, "beacon": {"tags": ["tall"]}, "spruce": {"tags": ["tall"]}, "serac": {"tags": ["tall"]},
     "glacier": {"tags": ["hero"]}, "icearch": {"tags": ["tall"]}, "icecrystal": {"tags": ["scatter"]},
     "icicle": {"tags": ["scatter"]}, "frozenrock": {"tags": []}, "igloo": {"tags": []},
     "lantern": {"tags": ["tall"]}, "pebble": {"tags": ["scatter"]}, "pine": {"tags": ["tall"]},

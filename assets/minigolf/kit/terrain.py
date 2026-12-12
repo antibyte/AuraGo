@@ -134,10 +134,19 @@ class Terrain:
         for mx, my, fx, fy, half in self.gaps:
             along = (x - mx) * fx + (y - my) * fy
             s = abs(along)
-            if not half - SNAP_IN <= s <= half + TRENCH_SOFT + SNAP_OUT:
+            # A diagonal bridge across a coarse Mars grid can span a full
+            # metre per cell. Keep even its longest triangle under the wall.
+            inner = min(half, 1.12) if self.look == "mars" else SNAP_IN
+            if not half - inner <= s <= half + TRENCH_SOFT + SNAP_OUT:
                 continue
             target = half if s <= half + TRENCH_SOFT / 2.0 else half + TRENCH_SOFT
-            shift = math.copysign(target - s, along)
+            # Preserve the signed correction on both sides. Moving a point
+            # farther out when it was already past the lip leaves triangular
+            # teeth in the strata. Retain the original three island meshes.
+            if self.look in ("volcano", "frost", "mars"):
+                shift = math.copysign(target, along) - along
+            else:
+                shift = math.copysign(target - s, along)
             x, y = x + fx * shift, y + fy * shift
         return x, y
 
@@ -169,6 +178,14 @@ class Terrain:
         z0 = -0.04 + 0.03 * fbm(x, y, 0.4, self.off) * smoothstep(edge, 0.1, 1.1)
         z0 -= 0.06 * (1.0 - smoothstep(edge, 0.0, 0.32))
         d, bed, others = self._scan(x, y)
+        if self.look in ("volcano", "frost", "mars") and d > BED_NEAR:
+            # Low banks outside the level bed. Leave both the jump lips and
+            # the island silhouette fixed, including beside elevated decks.
+            bank = smoothstep(d, BED_NEAR, SCAN_REACH) * smoothstep(edge, .1, 1.6)
+            for mx, my, fx, fy, half in self.gaps:
+                bank *= smoothstep(abs((x - mx) * fx + (y - my) * fy) - half, .2, 1.5)
+            wave = fbm(.54*x + .18*y, y, .28, self.off)
+            z0 += bank * (.06 + .25 * wave)
         z = z0 if bed is None else z0 + (bed - z0) * (1.0 - smoothstep(d, BED_NEAR, BED_FAR))
         for d_o, bed_o in others:
             # A second stretch of the track close by (hairpin, fork branch): never stand above its bed.

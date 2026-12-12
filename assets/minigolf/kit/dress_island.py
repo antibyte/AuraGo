@@ -84,8 +84,8 @@ def _ground_moon(t, x, y, z, edge):
 
 def _ground_volcano(t, x, y, z, edge):
     pal = t.pal
-    n = fbm(x, y, 0.9, t.off * 0.7)
-    c = mix(pal.c("ash_dark"), pal.c("ash_light"), clamp01(0.5 + 0.9 * n))
+    n = fbm(x, y, 0.46, t.off * 0.7)
+    c = mix(pal.c("ash_dark"), pal.c("ash_light"), clamp01(0.45 + 0.76 * n))
     c = mix(c, pal.c("basalt"), 0.5 * smoothstep(fbm(x, y, 0.4, t.off * 2.0), 0.05, 0.5))
     d = t.lane_distance(x, y)
     c = mix(c, pal.c("basalt_dark"), 0.55 * (1.0 - smoothstep(d, 1.0, 2.2)))      # soot along the lanes
@@ -96,7 +96,8 @@ def _ground_volcano(t, x, y, z, edge):
     gm *= smoothstep(edge, 0.5, 1.2) * smoothstep(d, 1.1, 1.5)
     if gm > 0.0:
         c = mix(c, mix(pal.c("pumice_dark"), pal.c("pumice"), clamp01(0.5 + 0.55 * n)), 0.7 * gm)
-    return mix(c, pal.c("basalt_deep"), (1.0 - smoothstep(edge, 0.05, 0.8)) * 0.6)   # cooled crust at the rim
+    heat = 1 - smoothstep(edge + .48*n, .06, 1.68)
+    return mix(c, pal.c("ember_dark"), .74*heat)
 
 
 def _ground_frost(t, x, y, z, edge):
@@ -108,7 +109,7 @@ def _ground_frost(t, x, y, z, edge):
     # polished ice patches where the wind scours the field
     c = mix(c, pal.c("ice_light"), 0.5 * smoothstep(fbm(x, y, 1.4, t.off * 3.3), 0.22, 0.58))
     d = t.lane_distance(x, y)
-    c = mix(c, pal.c("snow_dark"), 0.35 * (1.0 - smoothstep(d, 1.0, 2.2)))      # trodden snow along the lanes
+    c = mix(c, pal.c("ice_deep"), 0.54 * (1.0 - smoothstep(d, .1, 1.5)))
     gm = 0.0
     for gx, gy, gr in t.patches:                                                    # deep drifts away from the track
         ragged = gr * (0.8 + 0.35 * fbm(x, y, 1.1, t.off * 2.7))
@@ -116,26 +117,26 @@ def _ground_frost(t, x, y, z, edge):
     gm *= smoothstep(edge, 0.5, 1.2) * smoothstep(d, 1.1, 1.5)
     if gm > 0.0:
         c = mix(c, mix(pal.c("snow_dark"), pal.c("snow_light"), clamp01(0.5 + 0.5 * n)), 0.6 * gm)
-    return mix(c, pal.c("ice_deep"), (1.0 - smoothstep(edge, 0.05, 0.8)) * 0.45)   # blue rime at the rim
+    return mix(c, pal.c("ice"), (1.0 - smoothstep(edge + .45*n, 0.05, 1.5)) * 0.85)
 
 
 def _ground_mars(t, x, y, z, edge):
     """Rust-red dust: fine drifts over basalt, pale wind-blown sand and a dark rim of exposed rock."""
     pal = t.pal
-    n = fbm(x, y, 0.9, t.off * 0.7)
-    c = mix(pal.c("dust"), pal.c("dust_light"), clamp01(0.5 + 0.9 * n))
+    n = fbm(x*.35, y+.28*x, .56, t.off * 0.7)
+    c = mix(pal.c("dust"), pal.c("dust_light"), clamp01(0.42 + 1.1 * n))
     c = mix(c, pal.c("dust_dark"), 0.45 * smoothstep(fbm(x, y, 0.4, t.off * 2.0), 0.1, 0.5))
     c = mix(c, pal.c("sand_light"), 0.5 * smoothstep(fbm(x, y, 1.3, t.off * 2.9), 0.2, 0.55))
     d = t.lane_distance(x, y)
-    c = mix(c, pal.c("dust_dark"), 0.35 * (1.0 - smoothstep(d, 1.0, 2.2)))      # trodden dust along the lanes
+    c = mix(c, pal.c("dust_dark"), 0.67 * (1.0 - smoothstep(d, .15, 1.85)))
     gm = 0.0
     for gx, gy, gr in t.patches:                                                    # basalt fields away from the track
         ragged = gr * (0.8 + 0.35 * fbm(x, y, 1.1, t.off * 2.7))
         gm = max(gm, smoothstep(ragged - math.hypot(x - gx, y - gy), 0.0, 0.3 * gr))
     gm *= smoothstep(edge, 0.5, 1.2) * smoothstep(d, 1.1, 1.5)
     if gm > 0.0:
-        c = mix(c, mix(pal.c("rock_dark"), pal.c("rock"), clamp01(0.5 + 0.55 * n)), 0.6 * gm)
-    return mix(c, pal.c("rock_deep"), (1.0 - smoothstep(edge, 0.05, 0.8)) * 0.5)   # exposed rock at the rim
+        c = mix(c, mix(pal.c("dust_deep"), pal.c("dust"), clamp01(0.5 + 0.55 * n)), 0.7 * gm)
+    return mix(c, pal.c("dust_deep"), (1.0 - smoothstep(edge, 0.05, 1.45)) * 0.65)
 
 
 _GROUND = {"pirate": _ground_pirate, "temple": _ground_temple, "moon": _ground_moon, "volcano": _ground_volcano,

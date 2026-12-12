@@ -9,7 +9,9 @@ import { FXAAPass } from 'three/addons/postprocessing/FXAAPass.js';
 import { createGradePass } from './minigolf-post.js';
 import { colorValue, createQualityGovernor, flagPolePivot, MAX_NAME_LENGTH, POWER_STOPS } from './minigolf-shared.js';
 import { LOOKS, lookOf, tierConfig } from './minigolf-looks.js';
-import { createIntro, overviewFor } from './minigolf-camera.js';
+import { createIntro, hasLandscape, overviewFor } from './minigolf-camera.js';
+import { buildHorizon } from './minigolf-horizon.js';
+import { landmarkLights } from './minigolf-landmark-lights.js';
 import { readColliders } from './minigolf-collision.js';
 import { createSky, createEnvironment } from './minigolf-sky.js';
 import { createWater } from './minigolf-water.js';
@@ -550,6 +552,11 @@ export function createScene(host, options) {
         const target = new THREE.Vector3(position[0], position[1], position[2]);
         const dirX = Math.sin(angle), dirZ = -Math.cos(angle);
         const destination = target.clone().add(new THREE.Vector3(-dirX * 6.4, 4.1, -dirZ * 6.4));
+        // Leave the ball in the lower third, with room to see the landing.
+        if (hasLandscape(lookId)) {
+            target.x += dirX * 3.4;
+            target.z += dirZ * 3.4;
+        }
         orbit = null;
         if (reduced) {
             camera.position.copy(destination); controls.target.copy(target); controls.update();
@@ -769,7 +776,7 @@ export function createScene(host, options) {
         groundProbe.set(NaN, NaN, NaN); groundHitY = null; swingTime = Infinity;
         lookId = nextLook; look = LOOKS[lookId];
         weather.set(nextWeather, look);
-        overview = overviewFor(next);
+        overview = overviewFor(next, host.clientWidth / Math.max(1, host.clientHeight));
         applyLook();
         sky = createSky(weather.look, cfg(), shaderState); scene.add(sky.group);
         sky.setReduced(reduced);
@@ -797,6 +804,12 @@ export function createScene(host, options) {
                 if (flag) flagNodes.push(flag);
             }
         });
+        const horizon = buildHorizon(next);
+        if (horizon) courseRoot.add(horizon);
+        if (kit && horizon) {
+            const lights = landmarkLights(next, kit, shaderState);
+            if (lights) courseRoot.add(lights);
+        }
         for (const obstacle of next.obstacles || []) {
             const node = courseRoot.getObjectByName(obstacle.node);
             if (node) obstacleNodes.set(obstacle.id, node);
@@ -831,7 +844,7 @@ export function createScene(host, options) {
         startIntro();
         return { colliders };
     }
-    const overviewPose = () => overview;
+    const overviewPose = () => hasLandscape(lookId) ? overviewFor(course, camera.aspect) : overview;
     // The intro flight follows the course path from tee to cup and settles on the overview pose.
     function startIntro() {
         intro = null; introTime = 0; pendingTurn = null;

@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { LOOKS, LOOK_IDS, TIERS, lookOf, placementMatrix, tierConfig } from '../ui/js/desktop/apps/minigolf-looks.js';
 import { createFx } from '../ui/js/desktop/apps/minigolf-fx.js';
 import { createWater } from '../ui/js/desktop/apps/minigolf-water.js';
+import { buildHorizon } from '../ui/js/desktop/apps/minigolf-horizon.js';
+import { landmarkLights } from '../ui/js/desktop/apps/minigolf-landmark-lights.js';
 import { createIntro, introDuration, overviewFor, pathLength } from '../ui/js/desktop/apps/minigolf-camera.js';
 import { MASCOTS, MASCOT_GAP, petDecorCandidates } from '../ui/js/desktop/apps/minigolf-pet-decor.js';
 import { normalizeIsland, shoreClearance } from '../ui/js/desktop/apps/minigolf-sealife-paths.js';
@@ -152,6 +154,52 @@ close(look, target, 'ends on the overview target');
         assert.ok(fogAtLane(pose.fogScale) <= fogAtLane(1) / 2, `${id}: fog over the lane at ${distance.toFixed(0)} m`);
         assert.ok(Math.abs(fogAtLane(pose.fogScale) - (1 - Math.exp(-((LOOKS[id].fog.density * Math.hypot(10, 13, 14)) ** 2)))) < 1e-9, `${id}: lane fog equals the P2 overview`);
     }
+}
+
+// The landscape, its landmarks and both paths of a fork must also work in
+// a smaller desktop window. Test the actual projection, independently of the fit.
+{
+    const manifest = JSON.parse(fs.readFileSync('ui/3d/minigolf/manifest.json', 'utf8'));
+    const state = { golfTime: { value: 0 }, golfMotion: { value: 0 } };
+    const marker = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
+    const kit = { getObjectByName: () => marker };
+    for (const course of manifest.courses) {
+        const id = course.id;
+        const mesh = buildHorizon(course);
+        if (course.number < 19) {
+            assert.equal(mesh, null, id);
+            continue;
+        }
+        assert.ok(mesh.isMesh && !mesh.castShadow, id);
+        assert.ok(mesh.geometry.index.count / 3 < 20000, id + ' background triangles');
+        const positions = mesh.geometry.attributes.position.array;
+        assert.ok(positions.every(Number.isFinite), id);
+        const copy = buildHorizon(course);
+        assert.deepEqual(copy.geometry.attributes.position.array, positions, id + ' stable scenery');
+        const lights = landmarkLights(course, kit, state);
+        assert.ok(lights?.geometry.attributes.lamp.array.every(Number.isFinite), id + ' light anchors');
+        assert.equal(lights.material.uniforms.golfMotion, state.golfMotion, id + ' motion preference');
+        assert.equal(landmarkLights(course, { getObjectByName: () => null }, state), null, id + ' no orphan lights');
+        for (const aspect of [4 / 3, 16 / 9]) {
+            const camera = new THREE.PerspectiveCamera(43, aspect, .1, 180);
+            const pose = overviewFor(course, aspect);
+            camera.position.fromArray(pose.position);
+            camera.lookAt(...pose.target);
+            camera.updateMatrixWorld();
+            for (const line of [course.path, ...course.corridors]) {
+                for (const point of line) {
+                    const p = new THREE.Vector3(...point).project(camera);
+                    assert.ok(Math.abs(p.x) < .73 && Math.abs(p.y) < .69 && Math.abs(p.z) < 1, id + ' route visible');
+                }
+            }
+        }
+        for (const item of [mesh, copy, lights]) {
+            item.geometry.dispose();
+            item.material.dispose();
+        }
+    }
+    marker.geometry.dispose();
+    marker.material.dispose();
 }
 
 // ---- Desktop pet mascots on the Jungle Temple ----

@@ -21,6 +21,7 @@ import math
 
 from . import shapes
 from .prop import Prop
+from .props_mars_port import build_rocket, build_hab, build_array, build_butte
 from .props_mars_rocks import (build_boulder, build_crater, build_dome, build_geode, build_pebble,  # noqa: F401
                                build_rockarch)
 from .props_mars_station import (build_container, build_dish, build_flag, build_marker, build_mast,  # noqa: F401
@@ -74,13 +75,15 @@ def build_lander(seed=1):
     return _seat(p.build())
 
 
-PROPS = {"lander": build_lander, "dome": build_dome, "crater": build_crater, "boulder": build_boulder,
+PROPS = {"rocket": build_rocket, "hab": build_hab, "array": build_array, "butte": build_butte,
+         "lander": build_lander, "dome": build_dome, "crater": build_crater, "boulder": build_boulder,
          "rockarch": build_rockarch, "dish": build_dish, "mast": build_mast, "rtg": build_rtg,
          "geode": build_geode, "marker": build_marker, "container": build_container, "pebble": build_pebble,
          "post": build_post, "sign": build_sign, "flag": build_flag}
 
 # Placement tags per prop (hero, tall, scatter, flat).
 PROP_META = {
+    "rocket": {"tags": ["tall"]}, "hab": {"tags": ["tall"]}, "array": {"tags": ["tall"]}, "butte": {"tags": ["tall"]},
     "lander": {"tags": ["hero"]}, "dome": {"tags": []}, "crater": {"tags": ["flat"]},
     "boulder": {"tags": []}, "rockarch": {"tags": []}, "dish": {"tags": ["tall"]},
     "mast": {"tags": ["tall"]}, "rtg": {"tags": []}, "geode": {"tags": ["scatter"]},

@@ -208,8 +208,10 @@ export function weatherLook(look, condition) {
     const elevation = moon ? 0.72 : 0.14 + 0.92 * Math.max(0, height);
     const dx = ax * Math.cos(turn) - az * Math.sin(turn), dz = ax * Math.sin(turn) + az * Math.cos(turn);
     const sunUp = smooth(-0.20, 0.25, height), moonUp = 1 - smooth(-0.45, -0.20, height);
-    const rimIntensity = 0.5 * (1 - day);
     const water = look.water;
+    const dryStorm = water?.mode === 'ice' || water?.mode === 'lava';
+    const fogFactor = dryStorm ? Math.min(1.7, condition.fog) : condition.fog;
+    const rimIntensity = 0.5 * (1 - day);
     return deepFreeze({
         exposure: look.exposure * (1 + 0.25 * (1 - day)) * (1 + 0.12 * overcast * rain),
         background: hexOf(horizon),
@@ -217,14 +219,15 @@ export function weatherLook(look, condition) {
             ...look.sky, zenith: hexOf(zenith), horizon: hexOf(horizon), below: hexOf(below), sun: hexOf(disc), cloudColor: hexOf(cloudColor),
             clouds: clamp01(condition.clouds), overcast, nightStars: (1 - day) * (1 - overcast)
         },
-        fog: look.fog ? { color: hexOf(mix(rgb(look.fog.color), horizon, 0.5)), density: look.fog.density * condition.fog * (1 + 0.5 * (1 - day)) } : null,
+        fog: look.fog ? { color: hexOf(mix(rgb(look.fog.color), horizon, 0.5)), density: look.fog.density * fogFactor * (1 + 0.5 * (1 - day)) } : null,
         sun: {
             color: hexOf(moon ? [0.72, 0.82, 1.0] : tone(rgb(look.sun.color), [1.0, 0.6, 0.36], [0.72, 0.82, 1.0], 0.8)),
             intensity: moon ? MOON_LIGHT * moonUp * (1 - 0.55 * overcast) : look.sun.intensity * sunUp * (1 - 0.7 * overcast),
             direction: [dx * Math.cos(elevation), Math.sin(elevation), dz * Math.cos(elevation)]
         },
         // A cool fill light from the far side keeps the lane readable at night.
-        rim: rimIntensity > 0.02 ? { color: 0x9bb8ff, intensity: rimIntensity, direction: [-dx * Math.cos(0.5), Math.sin(0.5), -dz * Math.cos(0.5)] } : look.rim,
+        rim: dryStorm ? { ...look.rim, intensity: look.rim.intensity + rimIntensity + .55 * overcast }
+            : rimIntensity > 0.02 ? { color: 0x9bb8ff, intensity: rimIntensity, direction: [-dx * Math.cos(0.5), Math.sin(0.5), -dz * Math.cos(0.5)] } : look.rim,
         environment: look.environment * (1 + 0.75 * (1 - day)),
         bloom: { ...look.bloom, strength: look.bloom.strength * (1 + 0.35 * (1 - day)) },
         grade: { contrast: look.grade.contrast * (1 + 0.03 * overcast), saturation: look.grade.saturation * (1 - 0.14 * overcast - 0.06 * (1 - day)), vignette: look.grade.vignette },

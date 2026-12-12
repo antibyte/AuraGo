@@ -12,7 +12,7 @@ terrain exists, so the island outline can include them). The parts live in ``sup
 ``bridge_parts``, ``loop_shell``, ``tunnel_plan`` / ``tunnel_parts`` and ``pond_parts``; the contracts are in ``kit/AGENTS.md``.
 """
 
-from . import bridge_parts, loop_shell, pond_parts, support_parts, support_plan, trench_parts, tunnel_parts, tunnel_plan
+from . import bridge_parts, jump_paint, loop_shell, pond_parts, support_parts, support_plan, trench_parts, tunnel_parts, tunnel_plan
 
 
 class Structures:
@@ -36,6 +36,8 @@ def build(track, terrain, look, number, runs=()):
             out.baked.append(part)
     out.water = pond_parts.build(track, look)
     out.baked.extend(trench_parts.build(terrain))
+    if look in ("volcano", "frost", "mars"):
+        out.baked.extend(jump_paint.build(track))
     tunnels = tunnel_plan.plan(track)
     out.baked.extend(tunnel_parts.build(look, tunnels, number))
     out.reserved.extend(tunnel_plan.reserved_circles(tunnels))

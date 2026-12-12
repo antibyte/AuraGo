@@ -194,24 +194,21 @@ teleporter, a cannon).
   as the hero prop, a dish antenna that turns, a rover, solar panels, landing pads,
   neon posts and craters. There is no open water: a ball that falls over an open
   edge or into a pit leaves the course and counts as out of bounds.
-- **Ember Caldera:** a basalt island under an ash sky with dark clouds, a dark
-  volcano silhouette and a red-brown haze. The lava sea glows by itself and
-  lights the far side of the lane, and an orange rim light adds to it. A cinder
-  cone is the hero prop, with basalt and lava rocks, obsidian, pumice, geysers,
-  vents, braziers, torches and an ash bush. Lava rivers and pools take the place
-  of water, and a ball that falls into them costs a penalty stroke like water.
-- **Glacier Crown:** a glacier island under a pale winter sky with white clouds
-  and a blue-grey silhouette; a cold rim light keeps the far side readable. The
-  glacier is the hero prop, with an igloo, pines, an ice arch, ice crystals,
-  icicles, frozen rocks, snow boulders, snowdrifts, a lantern and a snowman. The
-  channels hold milky ice water; a real crevasse has no liquid at all, so a ball
-  that falls into it counts as out of bounds.
-- **Tharsis:** a rust-red mesa under a butterscotch dust sky with a red
-  silhouette and a warm haze. The island floats like the moon island, but over a
-  dusty void instead of space, and the chasms hold no liquid. A lander is the hero
-  prop, with a dome, a dish, a mast, an RTG, a rock arch, boulders, a geode,
-  containers and markers. Gravity is 3.71 m/s², so the ball stays in the air almost
-  as long as on the moon.
+- **Ember Caldera** winds between red maples, lantern gates and pagodas.
+  Follow the jade lane past the cinder cone. Molten currents flow between the
+  basalt columns, and dropping into lava costs a penalty stroke.
+- **Glacier Crown** overlooks a turquoise fjord. Snowy spruces shelter the
+  chalets and a striped lighthouse looks out over the floes. The dark teal lane
+  crosses ice channels and open crevasses. Falling into a dry crevasse counts
+  as out of bounds.
+- **Tharsis** traces a blue route through a research station with glass habitats,
+  launch pads, solar arrays and dishes. The red mesas stand above a distant
+  canyon floor. The chasms are dry and out of bounds. Gravity is 3.71 m/s²,
+  so the ball stays in the air almost as long as on the moon.
+
+On holes 19–36, pairs of gold chevrons at the edges mark take-off and two
+mint bars show the landing. These are painted guides. Only a boost pad in
+the centre of the lane accelerates the ball.
 - **Island:** the island surface runs 6 cm under the lane, also over hills and
   steep bends. The gaps under the jumps are a trench of water on Pirate Bay and
   Jungle Temple, lava on Ember Caldera, ice water on Glacier Crown and a chasm
@@ -343,9 +340,10 @@ Any of these ends the flight at once, in the overview pose:
 A turn framing queued during the flight runs after it.
 
 The overview pose adapts to the size of the course. A small island keeps the fixed
-view of the tee-to-cup midpoint; a larger one is framed by its playable area (every
-route of the lane plus 2.5 m), from 21.6 m up to 90 m away (mars-36, the largest
-course of this build, is framed from 61.1 m). The shadow camera, the water disc
+view of the tee-to-cup midpoint. The camera frames larger islands by the
+playable area from up to 90 m away. On holes 19–36 it fits the routes,
+raised loops and forks to the window. The optional aiming camera looks 3.4 m
+ahead of the ball so that the landing stays in view. The shadow camera, the water disc
 and the fog follow the island size, and the fog thins with the camera distance so
 the lane stays as clear as on a small course. The shadow camera is centred on the
 island and its half-width is the larger island half axis plus 1.5 m (9 m on the small
@@ -515,6 +513,12 @@ Placed props are not in the course GLB. They come from the world's kit: the
 manifest lists each course's placements as `[name, x, y, z, yaw, scale]`, and the
 game draws each primitive of a prop with one `InstancedMesh`.
 
+The 12 new landmarks, trees and rock formations on holes 19–36 come from the
+Blender kits. Each course has its own layout of groups around the route. The
+background ridges and offshore formations share a single mesh. A second draw
+call adds the lights and wisps around the landmarks. Low detail and reduced
+motion keep the lights steady and stop the wisps and sparks.
+
 ### Model pack (Tripo)
 
 31 props of five kits are replaced by Tripo-built models from the optional pack
@@ -607,13 +611,13 @@ The generator fails earlier for primitive and material limits.
 
 | Item | Limit | This build |
 |---|---|---|
-| Runtime package (everything under `ui/3d/minigolf/`) | ≤ 64 MiB | 50,870,806 bytes |
+| Runtime package (everything under `ui/3d/minigolf/`) | ≤ 64 MiB | 52,284,796 bytes |
 | Model pack (`models-v1/`, model GLBs) | ≤ 4 MiB (checked by `scripts/test-minigolf-models.mjs`) | 2,749,976 bytes (folder with manifest and notice 2,768,027 bytes) |
 | Course GLB, first three worlds | ≤ 1.25 MiB and ≤ 36,000 triangles | largest 1,203,448 bytes (moon-18), most triangles 33,877 (temple-12); 494,664 triangles in all |
-| Course GLB, worlds added later | ≤ 1.5 MiB and ≤ 44,000 triangles | largest 1,455,760 bytes and most triangles 39,264 (mars-36) |
+| Course GLB, worlds added later | ≤ 1.5 MiB and ≤ 44,000 triangles | largest 1,503,132 bytes and most triangles 40,028 (mars-36) |
 | Mesh nodes per course GLB | ≤ 32 (later worlds 40) | enforced |
-| Manifest (`manifest.json`) | ≤ 384 KB | 278,681 bytes |
-| Kit GLB per world | ≤ 3 MiB and ≤ 60,000 triangles | pirate 1,771,100 bytes (46,745 triangles), temple 1,749,584 bytes (56,602), moon 1,489,072 bytes (41,584), volcano 1,041,544 bytes (35,326), frost 807,292 bytes (29,902), mars 849,524 bytes (31,126) |
+| Manifest (`manifest.json`) | ≤ 384 KB | 290,739 bytes |
+| Kit GLB per world | ≤ 3 MiB and ≤ 60,000 triangles | pirate 1,771,100 bytes (46,745 triangles), temple 1,749,584 bytes (56,602), moon 1,489,072 bytes (41,584), volcano 1,428,516 bytes (40,716), frost 1,116,288 bytes (34,092), mars 1,169,516 bytes (37,306) |
 | Single prop | ≤ 15,000 triangles (hero ≤ 20,000) | the temple head, the hero, has 16,444 |
 | Primitives per prop | 3 (hero 4) | enforced by the generator |
 | Materials per world kit | 8 | enforced by the generator |
@@ -621,20 +625,23 @@ The generator fails earlier for primitive and material limits.
 | Route length | 10–35 m (later worlds 10–55 m) | 12.0 to 53.7 m (pirate-01, volcano-24) |
 | Par | 2–5 (later worlds 2–6) | 2 to 6 |
 | Island half axis | ≤ 20 m (later worlds 24 m) | largest 22.6 m (mars-36) |
-| Menu preview | ≤ 80 KB, 640×360 WebP | 19,640 to 33,640 bytes |
+| Menu preview | ≤ 80 KB, 640×360 WebP | 23,932 to 36,494 bytes |
 | Music (`audio/music/`) | ≤ 6 MiB (checked by `scripts/build-minigolf-audio.mjs`) | 6,086,465 bytes |
 | Sound effects (`audio/sfx/`) | ≤ 2 MiB | 443,892 bytes |
 | Audio manifest | ≤ 128 KiB | 27,107 bytes |
-| Game bundle (`ui/js/vendor/minigolf/game.esm.js`) | ≤ 6 MiB | 5,458,707 bytes, enforced by `scripts/build-minigolf.mjs` |
+| Game bundle (`ui/js/vendor/minigolf/game.esm.js`) | ≤ 6 MiB | 5,466,889 bytes, enforced by `scripts/build-minigolf.mjs` |
 | Frame rate per quality tier | not worse than P2, measured on the same machine | parity at the frame cap, see the benchmark below |
 
-Sizes of this build: the 36 course GLBs total 33,406,364 bytes, the manifest is
-278,681 bytes (the collision is no longer listed there), the six kits total
-7,708,116 bytes, the course triangles total 1,045,653, the model pack holds 31
+Sizes of this build: the 36 course GLBs total 33,767,376 bytes, the manifest is
+290,739 bytes (the collision is no longer listed there), the six kits total
+8,724,076 bytes, the course triangles total 1,051,285, the model pack holds 31
 models with 2,749,976 bytes, and the audio pack 6,086,465 bytes of music and
 443,892 bytes of sound effects.
 
-### Load time and memory
+### Load time and memory before the landscape update
+
+The following measurements predate the new scenery on holes 19–36. They
+remain a baseline for comparisons on the same renderer.
 
 Measured on all 36 courses in one headless Chrome session (1280×760,
 `AURAGO_RUN_BROWSER_SMOKE=1`, software renderer without a GPU, automatic quality, which

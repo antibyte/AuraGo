@@ -152,9 +152,9 @@ _VOLCANO_TONES = {
     "foam": "#ffe38f", "ember": "#ff6a1f", "ember_dark": "#b9340f",
     # basalt, ash and pumice
     "basalt_deep": "#211e25", "basalt_dark": "#34313b", "basalt": "#4d4856", "basalt_light": "#6f697b",
-    "ash_dark": "#4b4544", "ash": "#6f6764", "ash_light": "#988f89", "pumice": "#d2c8bb", "pumice_dark": "#a69989",
-    # felt (a cool slate teal, so the lane stands out against the warm ground)
-    "felt_light": "#2f8a86", "felt": "#1f6b6a", "felt_dark": "#134848",
+    "ash_dark": "#332442", "ash": "#574365", "ash_light": "#826587", "pumice": "#b8665e", "pumice_dark": "#793743",
+    # Jade putting green against cool basalt.
+    "felt_light": "#45ecad", "felt": "#15bca0", "felt_dark": "#05635d",
     # metal
     "iron": "#3d3a44", "iron_light": "#7a7684", "iron_dark": "#26232b", "black": "#151319",
     # accents
@@ -172,8 +172,8 @@ _VOLCANO_GRADS = {
 
 _FROST_TONES = {
     # snow and ice (``foam`` is the white rim of the ice water)
-    "snow_light": "#f4f9ff", "snow": "#dbe7f2", "snow_dark": "#b0c3d6",
-    "ice_light": "#cfeef7", "ice": "#8fd2e6", "ice_deep": "#4f9fbe",
+    "snow_light": "#fffbff", "snow": "#d3ebff", "snow_dark": "#7aabd8",
+    "ice_light": "#bffaff", "ice": "#47c2d8", "ice_deep": "#216394",
     "foam": "#f7fdff",
     # stone and rock
     "stone_dark": "#5b6472", "stone": "#8a94a4", "stone_light": "#b6bfcb",
@@ -181,8 +181,8 @@ _FROST_TONES = {
     "pine_dark": "#1e4433", "pine": "#2f6349", "pine_light": "#437f5e",
     # wood
     "wood_dark": "#4a3527", "wood": "#6b4c34", "wood_light": "#8d6845",
-    # felt (a cold teal, so the lane stands out against the snow)
-    "felt_light": "#3c8fa0", "felt": "#2a6b7c", "felt_dark": "#1b4b59",
+    # Blue spruce felt.
+    "felt_light": "#19aeac", "felt": "#147d91", "felt_dark": "#113766",
     # metal
     "iron": "#3a414d", "iron_light": "#79828f", "iron_dark": "#22272f",
     # accents
@@ -200,14 +200,14 @@ _FROST_GRADS = {
 
 _MARS_TONES = {
     # rust-red dust and the wind-swept plains
-    "dust_light": "#d7a077", "dust": "#b56f46", "dust_dark": "#8a4c2c", "dust_deep": "#5b2f1e",
+    "dust_light": "#f3a55d", "dust": "#df7041", "dust_dark": "#992f3b", "dust_deep": "#6d2234",
     "sand_light": "#e6c49d", "sand": "#cda87c", "sand_dark": "#a37a52",
     # basalt and the dust-worn rock
     "rock_deep": "#2f2521", "rock_dark": "#4a3b34", "rock": "#6d5850", "rock_light": "#917a6c",
     # metal (the rails, the masts, the lander)
     "metal": "#9aa3ad", "metal_light": "#c6ced7", "metal_dark": "#5b636d",
-    # felt (a cold slate blue, so the lane stands out against the rust)
-    "felt_light": "#4d8296", "felt": "#33606f", "felt_dark": "#1e404c",
+    # Cobalt blue against red dust.
+    "felt_light": "#409be8", "felt": "#2c72bd", "felt_dark": "#1a2866",
     # accents
     "amber": "#ffb03a", "amber_dark": "#c2741a", "amber_light": "#ffdb95",
     "signal": "#ff5a2b", "signal_dark": "#b4330f",

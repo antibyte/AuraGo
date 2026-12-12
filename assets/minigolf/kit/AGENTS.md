@@ -261,7 +261,12 @@ bake (the previews render that scene), `build_course` exports and describes it. 
   pond hollow (water surface 0.25 m under the pool floor, bottom 0.45 m lower; `void` pools and `gap` hazards cut
   through the island on the moon, down below the water line elsewhere); a gap trench is a strip across the island
   that gives way beyond 2.4-3.2 m from the lane wherever another stretch of the track passes through it.
-  `Terrain.wet` (trench or pond) keeps props out.
+  `Terrain.wet` (trench or pond) keeps props out. On courses 19–36 the banks rise only away
+  from the bed and lips. Snap towards the trench edge on both sides, including diagonal
+  cells up to 1.12 m inside the edge on Mars. Preserve the earlier islands' grid.
+- On courses 19–36 `jump_paint.py` samples the last and first floor strips of each gap.
+  Gold chevrons mark the launch shoulders and mint bars mark the landing. Keep these
+  in the baked scenery, outside the collision meshes and clear of the lane centre.
 - Trims (`trim.py`): one node `rail-trim` from the rail runs (thinned within 4 mm, 4 degrees and 1 cm), per run
   the side (left of the route: cyan neon on the moon) decides the seed `7000 + 2 * number + side`. Flush with the
   rail inner face, at most 2 cm above and 3 cm outside it, follows `up` and the wall height; posts, clamps and
@@ -400,6 +405,20 @@ Blender: `mech_util`, `mechanic_parts` (bumper, boost), `mechanic_portals` (tele
   gallows 2.0k, gate with frame 1.6-1.8k, boulder 1.3k, radar arm 0.6k; moving nodes are not densified.
 
 ### Placement (`placement.py`)
+
+- For volcano, frost and mars, place `scenery_plan.SITES` after fixed props and before
+  the medium and scatter passes. Each hole has authored sites, optional companions
+  and seeded rim groups. Keep the view from behind the tee clear. Check every
+  candidate against the solid, rim, wet, floor and view exclusions in `try_place`.
+  Include interior pad vertices in `Dresser.place` so small scatter cannot sit
+  inside a wide plaza or fork. Keep the outline calculation perimeter-based.
+  `scripts/test-minigolf-assets.mjs` checks scatter against the exported floors.
+- `landmark_parts.py` supplies the common Blender builders for `props_volcano_shrine.py`,
+  `props_frost_harbour.py` and `props_mars_port.py`. Keep lamp and chimney positions
+  aligned with the offsets in `ui/js/desktop/apps/minigolf-landmark-lights.js`.
+  Rebuild each changed kit, its course placements and contact shading, and its card.
+  In `previews.py`, frame the base and roof of each landmark. Use a continuous
+  backdrop for currents and the canyon floor beneath the new islands.
 
 - Deterministic: `random.Random(1000 + number)` and a 0.25 m candidate grid over the island.
 - Rim: everything stays within the rim (`EDGE` 0.3 m) plus a share of its radius:

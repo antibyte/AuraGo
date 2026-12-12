@@ -25,6 +25,7 @@ from mathutils import Vector, noise
 from . import shapes
 from .palette import mix
 from .prop import Prop
+from .props_volcano_shrine import build_pagoda, build_torii, build_maple, build_columns
 from .props_volcano_fire import (build_brazier, build_ember, build_geyser, build_post, build_sign, build_torch,
                                  build_vent)  # noqa: F401
 from .props_volcano_rocks import (build_ashbush, build_basalt, build_crater, build_lavarock, build_obsidian,
@@ -140,13 +141,15 @@ def build_cone(seed=1):
     return p.build()
 
 
-PROPS = {"ashbush": build_ashbush, "basalt": build_basalt, "brazier": build_brazier, "cone": build_cone,
+PROPS = {"pagoda": build_pagoda, "torii": build_torii, "maple": build_maple, "columns": build_columns,
+         "ashbush": build_ashbush, "basalt": build_basalt, "brazier": build_brazier, "cone": build_cone,
          "crater": build_crater, "ember": build_ember, "geyser": build_geyser, "lavarock": build_lavarock,
          "obsidian": build_obsidian, "pebble": build_pebble, "post": build_post, "pumice": build_pumice,
          "sign": build_sign, "torch": build_torch, "vent": build_vent}
 
 # Placement tags per prop (hero, tall, scatter, flat, span).
 PROP_META = {
+    "pagoda": {"tags": ["tall"]}, "torii": {"tags": ["tall"]}, "maple": {"tags": ["tall"]}, "columns": {"tags": ["tall"]},
     "cone": {"tags": ["hero"]}, "basalt": {"tags": []}, "lavarock": {"tags": []},
     "obsidian": {"tags": ["tall"]}, "geyser": {"tags": ["tall"]}, "brazier": {"tags": []},
     "ashbush": {"tags": ["scatter"]}, "pumice": {"tags": []}, "ember": {"tags": ["scatter", "flat"]},

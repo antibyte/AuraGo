@@ -1241,12 +1241,22 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   applies at once. Verified by the weather sections of `scripts/test-minigolf-look.mjs`
   and `scripts/test-minigolf-physics.mjs`, the seed cases in
   `scripts/test-minigolf-model.mjs` and `TestDesktopMinigolfBrowser`.
-- P3 scene and game: `overviewFor(course)` (`minigolf-camera.js`, pure) returns the overview
+- On Ember Caldera, Glacier Crown and Tharsis, `minigolf-horizon.js` builds one seeded
+  background mesh (under 20,000 triangles, no shadows). `minigolf-landmark-lights.js`
+  batches depth-tested lights, chimney wisps and sparks for present kit nodes. Share
+  the kit's motion switch and clock. Keep both meshes under the course root for
+  disposal and outside collision, floor and obstacle discovery. Keep light offsets
+  aligned with the Blender props in `assets/minigolf/kit/`. No extra asset fetches.
+- P3 scene and game: `overviewFor(course, aspect)` (`minigolf-camera.js`, pure) returns the overview
   pose, `shadowHalf`, `waterRadius` and `fogScale`. An island half-axis up to 5.5 m keeps the
   fixed (10, 13, 14) view of the tee/cup midpoint (shadow ±9, water 60, fog scale 1). A larger
   course is framed by its playable area, the plan box of `path` and every `corridors` line plus
   2.5 m on each side: the camera looks at the box centre from `clamp(3.4 · half extent, 21.6, 90)`
-  m (a course without routes falls back to the island centre and half-axis). Shadow ±max(9, island
+  m (a course without routes falls back to the island centre and half-axis). For worlds 4–6,
+  fit projected route points including raised loops to the viewport at 43° vertical FOV
+  with room for the HUD. The optional aim camera looks 3.4 m ahead of the ball.
+  `scripts/test-minigolf-look.mjs` checks both 4:3 and 16:9 projections.
+  Shadow ±max(9, island
   half-axis + 1.5) and water radius max(60, 5 · island half-axis) still cover the whole island.
   `fogScale = min(1, 21.56 / distance)` multiplies the look's `FogExp2` density in `applyLook`, so
   the fog over the lane at the overview distance equals the P2 value (4.5 % pirate, 8.7 % temple).
@@ -1346,7 +1356,7 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   `emissive` and `glow` multiply their emission by `COLOR_0` and take
   `aurago_flicker`; `glass` loses its transmission (transparent at 0.55 opacity).
   `aurago_strength` is not read at runtime; the exported emission is used.
-- Water and sky shaders: `createWater(..., island)` centers the water disc on `island.center`, computes lagoon depth from the superellipse island contour (`uHasIsland`), derives analytic multi-octave wave normals, shallow caustics and directional sun specular glints (`high` tier), switches on the look's water mode (`lagoon` Pirate Bay, `jungle` Jungle Temple, `lava` Ember Caldera with glowing crust, `ice` Glacier Crown with milky frost plates, `void` for Moon Station and Tharsis without any disc), and places `#include <fog_fragment>` before `#include <tonemapping_fragment>` / `#include <colorspace_fragment>`. `minigolf-sky.js` shades sunlit clouds, adds a second distant Jungle Temple silhouette ridge, and renders a warm twilight terminator band on Earth.
+- Water and sky shaders: `createWater(..., island)` centers the water disc on `island.center`, computes lagoon depth from the superellipse island contour (`uHasIsland`), derives analytic multi-octave wave normals, shallow caustics and directional sun specular glints (`high` tier), switches on the look's water mode (`lagoon` Pirate Bay, `jungle` Jungle Temple, `lava` Ember Caldera with flowing veins under basalt, `ice` Glacier Crown with wind streaks between the floes, `void` for Moon Station and Tharsis without any disc), and places `#include <fog_fragment>` before `#include <tonemapping_fragment>` / `#include <colorspace_fragment>`. `minigolf-sky.js` shades sunlit clouds, adds a second distant Jungle Temple silhouette ridge, and renders a warm twilight terminator band on Earth.
 - Effects: `burst(type, position, speed, info)` types are `strike`, `impact`, `water`,
   `cup`, `ace`, `win`, `boost`, `teleport`, `cannon`, `spark` (fallback glow burst), `bumper` (gold flash ring sized by `info.radius`) and `dust`; `info.surface` (`sand`) selects the sand cloud on a strike, and `wood`, `stone`, `metal`, `grass` or `sand` select the impact particles. A `water` burst throws glowing blobs on the lava sea and bright shards on ice instead of the lagoon splash. A 6-slot reusable ring pool (`playRing`) avoids overwriting concurrent rings (eagle/birdie cups emit an extra outer gold ring and extra sparkles; teleporters, boost pads and cannons emit dedicated bursts). Ambient glints, fireflies, embers, snow and dust read `ctx.island` bounds so Pirate Bay water glints always spawn outside the island contour. The
   rolling sand plume follows `update(dt, snapshot)` and its optional

@@ -19,7 +19,7 @@ fails otherwise. ``check`` applies every rule to every placement, fixed ones too
 import math
 import random
 
-from . import placement_plan, worlds
+from . import placement_plan, scenery_plan, worlds
 
 CORRIDOR = 1.2
 HERO_CORRIDOR = 1.05      # the hero circle is mostly thin parts: it may come a little closer than free props
@@ -53,7 +53,9 @@ SHORE = {"seaweed": (0.3, 1.0), "shell": (0.3, 1.6), "starfish": (0.3, 1.3), "cr
 # share of the radius that is solid for other props / needs room at the island rim (leaves overhang, thin props do not)
 SOLID = {"fern": 0.38, "bush": 0.4, "tuft": 0.5, "seaweed": 0.5, "pebble": 0.6, "crate": 0.7, "crater": 0.5, "liana": 0.6,
          "waterfall": 0.8, "chest": 0.7, "cannon": 0.7, "ashbush": 0.45, "pumice": 0.7, "ember": 0.6,
-         "pine": 0.5, "pine2": 0.45, "igloo": 0.7, "snowdrift": 0.5, "icecrystal": 0.4, "icearch": 0.6}
+         "pine": 0.5, "pine2": 0.45, "igloo": 0.7, "snowdrift": 0.5, "icecrystal": 0.4, "icearch": 0.6,
+         "pagoda": .81, "torii": .85, "columns": .88, "chalet": .88, "beacon": 1.0, "serac": .76,
+         "spruce": .64, "hab": .9, "array": .88, "rocket": 1.0, "butte": .75}
 SPREAD = 2.2  # centre distance between two medium props of the same kind
 HERO_RIM = 0.85  # a hero's rigging or brow may overhang the rim a little
 TALL_RIM = 0.6  # fronds and tops overhang, the foot stays on the island
@@ -79,15 +81,13 @@ PLANS = {
     "volcano": {"hero": "cone",
                 "medium": [("basalt", 1), ("lavarock", 2), ("obsidian", 1), ("geyser", 1), ("brazier", 1), ("pumice", 1),
                            ("vent", 1), ("torch", 2), ("sign", 1), ("post", 1)],
-                "scatter": [("ashbush", 3), ("ember", 5), ("crater", 2), ("pebble", 8)]},
+                "scatter": [("ashbush", 5), ("ember", 8), ("crater", 1), ("pebble", 9)]},
     "frost": {"hero": "glacier",
-              "medium": [("pine", 2), ("pine2", 2), ("igloo", 1), ("icearch", 1), ("snowman", 1), ("frozenrock", 1),
-                         ("snowboulder", 1), ("lantern", 2), ("sign", 1), ("post", 1)],
-              "scatter": [("snowdrift", 4), ("pebble", 10), ("icecrystal", 3), ("icicle", 3)]},
+              "medium": [("pine", 2), ("snowboulder", 1), ("lantern", 3), ("frozenrock", 1)],
+              "scatter": [("snowdrift", 2), ("pebble", 5), ("icecrystal", 3)]},
     "mars": {"hero": "lander",
-             "medium": [("dome", 1), ("dish", 1), ("mast", 1), ("rtg", 1), ("container", 2), ("rockarch", 1),
-                        ("boulder", 2), ("geode", 1), ("marker", 2), ("sign", 1), ("post", 2)],
-             "scatter": [("crater", 3), ("pebble", 10), ("flag", 3)]},
+             "medium": [("container", 1), ("boulder", 3), ("geode", 2), ("marker", 2)],
+             "scatter": [("pebble", 9), ("flag", 1)]},
 }
 
 
@@ -349,6 +349,29 @@ def place(look, number, field, top_height, catalog, plan, fixed=(), reserved=(),
         hero_front = lambda px, py, hx=x, hy=y, hr=r * scale: abs(px - hx) < 0.55 * hr + 0.4 and hy - 0.9 * hr - 0.8 < py < hy
     for name, x, y, yaw, scale in props:
         add_fixed(name, x, y, yaw, scale)
+
+    if look in scenery_plan.BORDERS:
+        # Keep a clear view down the first straight from behind the ball. A
+        # dish or a tree immediately behind the tee otherwise fills the lens.
+        occupied.extend((x, 0, 1.25) for x in (-5.0, -3.25, -1.5))
+        if hero:
+            occupied.append((*hero["at"], catalog[hero["name"]]["radius"]))
+
+        def try_place(key, x, y, yaw, scale, reach):
+            info = catalog[key]
+            for px, py, size in scenery_plan.candidates(x, y, scale, reach):
+                r = info["radius"] * size
+                if field.edge(px, py) < EDGE + .94 * r or overlaps(px, py, solid(key, size), .09):
+                    continue
+                if not field.dry(px, py, r) or field.clearance(px, py, max(.94, rim(key))) < r:
+                    continue
+                if _blocks_view(field, px, py, info["height"] * size, r):
+                    continue
+                add(key, px, py, yaw, size)
+                return px, py
+            return None
+
+        scenery_plan.dress(look, number, field, rng, try_place)
 
     skip = {name for name, *_ in fixed} | {name for name, *_ in props}
     entries = [("dishbase" if name == "dish" and "dishhead" in catalog else name, count) for name, count in plan["medium"]]  # the moon dish is two props, one transform

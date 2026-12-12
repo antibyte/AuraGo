@@ -27,6 +27,8 @@ def colours(world, look, metas):
     """RGBA per vertex for ``look`` in ``world``."""
     lo, hi = palette.get(world).grad(GRADIENTS[world][look])
     period, amplitude = BANDS[look]
+    if look == "felt" and world in ("volcano", "frost", "mars"):
+        period, amplitude = 1.15, .076
     out = []
     for edge, arc in metas:
         c = mix(lo, hi, 0.30 + 0.38 * smoothstep(1.0 - edge, 0.0, 0.75))

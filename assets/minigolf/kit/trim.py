@@ -301,7 +301,10 @@ def _variants(p, look, run, arc, side):
                 p.add(clamp, "satin", "orange", loc=(point[0] + out[0] * WIDTH / 2, point[1] + out[1] * WIDTH / 2, point[2] - 0.03),
                       rot=(0, 0, math.degrees(math.atan2(out[1], out[0]))), bevel=0.01, segments=1, dens=0, ao=0.6)
             s += CLAMP_SPACING
-    elif look in ("temple", "volcano", "frost", "mars"):       # plain trims without posts
+    elif look in ("volcano", "mars"):
+        tone = "lava_light" if look == "volcano" else "amber_light"
+        p.add(_neon_strip("trim-inlay", run), "emissive", (tone, tone), finish=False, ao=0.0, strength=1.0, jitter=0.0)
+    elif look in ("temple", "frost"):
         return
     else:
         raise ValueError("the rail trim has no variants for the %s world" % look)

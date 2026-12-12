@@ -52,12 +52,12 @@ stay in the kits, so a course plays with or without the pack.
 | `worlds.py` | The world table: `WORLDS`, the active `WORLD_ORDER`, `COURSES_PER_WORLD`, the terrain kind of each world (`TERRAIN`) and the per-world budgets (`BUDGETS`); every world dispatch and budget check reads from here. |
 | `dress.py`, `dress_island.py`, `island.py`, `trim.py` | Dressing a P3 course: the `Dresser`, the island strata and mesh, the shore strip, the rail trims (one node from the rail runs), the bake. |
 | `dress_parts.py` | The world style of the functional parts: ball and putter templates, flag, hole digits, tee ring, cup rim. |
-| `placement.py`, `placement_plan.py`, `occluders.py` | Deterministic prop placement (hero and fixed props of the course data, corridors of every route, random dressing scaled with the island) and its rule check; the kit objects used as bake occluders. |
+| `placement.py`, `placement_plan.py`, `scenery_plan.py`, `occluders.py` | Deterministic prop placement (hero and fixed props of the course data, corridors of every route, authored landmark groups and seeded rim dressing scaled with the island) and its rule check; the kit objects used as bake occluders. |
 | `track.py`, `pieces.py`, `pads.py`, `layout.py`, `rails.py` | The P3 track kit core (plain Python): sections and pads with shared seam points, lane pieces and raster pads, course data to `Track`, wall runs. |
 | `cup_hole.py`, `cup_parts.py` | The exact cup: hole polygon and zipper floor around it (plain Python), the collision cup `floor-cup`, cup rim, tee ring and flag. |
 | `courses.py`, `course_entry.py`, `course_data_pirate.py`, `course_data_temple.py`, `course_data_moon.py`, `course_data_volcano.py`, `course_data_frost.py`, `course_data_mars.py` | The course pipeline: `build_scene` builds and dresses a course, `build_course` exports and describes it (the manifest v2 entry: bounds, water, routes); the course data of each world (plain literals). |
 | `footprint.py`, `terrain.py`, `bed_field.py` | Island outline fitted to the layout, island height (bed under grounded floors, cup hollow, ponds, trenches), the floor triangle hash behind it. |
-| `structures.py`, `support_plan.py`, `support_parts.py`, `bridge_parts.py`, `loop_shell.py`, `tunnel_plan.py`, `tunnel_parts.py`, `portal_pirate.py`, `portal_temple.py`, `portal_volcano.py`, `portal_frost.py`, `portal_mars.py`, `pond_parts.py`, `trench_parts.py`, `detail.py`, `part_utils.py` | The structures of a P3 course: supports under elevated floors and loops, bridge railings and beams, the outer shell of a loop (its floor has no outer side), tunnel roofs with the skull-rock, stone-head, basalt-arch, ice-arch and basalt-service-arch portals, pond water surfaces, trench and chasm walls, per-course detail overrides (`structure_selftest.py` checks the rules). |
+| `structures.py`, `support_plan.py`, `support_parts.py`, `bridge_parts.py`, `loop_shell.py`, `tunnel_plan.py`, `tunnel_parts.py`, `portal_pirate.py`, `portal_temple.py`, `portal_volcano.py`, `portal_frost.py`, `portal_mars.py`, `pond_parts.py`, `trench_parts.py`, `jump_paint.py`, `detail.py`, `part_utils.py` | The structures of a P3 course: supports under elevated floors and loops, bridge railings and beams, the outer shell of a loop (its floor has no outer side), tunnel roofs with the skull-rock, stone-head, basalt-arch, ice-arch and basalt-service-arch portals, pond water surfaces, trench and chasm walls, take-off and landing paint, per-course detail overrides (`structure_selftest.py` checks the rules). |
 | `mechanic_floor.py`, `mechanic_data.py`, `obstacle_data.py`, `cannon_flight.py` | Mechanics and obstacles of a course as data (plain Python): placement by position or anchor, floor height, manifest entries (runtime axes) with the collision parts of every obstacle, the cannon barrel and launch velocity with its flight checks, and the Python mirror of `validateMechanic` / `validateObstacle`. |
 | `mech_util.py`, `mechanic_parts.py`, `mechanic_portals.py`, `mechanic_cannon.py`, `obstacle_parts.py`, `obstacle_gates.py` | The visible parts per world: bumpers (barrel, stone mushroom, neon pylon), the boost plate, teleporters (hatch and barrel, idol arch, transporter pad with a spinning ring), the pirate cannon, the moving obstacle nodes `obstacle-<id>` drawn from their collision parts (anchor weight, log, boulder, radar arm, gate panels) and their gallows and door frames. |
 | `pieces_moon.py`, `pads_funnel.py`, `layout_fork.py`, `layout_ponds.py` | Moon half-pipe and loop, the polar funnel pad, forks (split pad, branches built by the layout, join pad) and the free ponds of the course data (`ponds`). Importing the layout registers them. |
@@ -66,8 +66,8 @@ stay in the kits, so a course plays with or without the pack.
 | `export.py` | Export, canonical node names, merging of scenery per material, GLB reading, `glb_collision` (collision meshes and digest of a track-kit GLB). |
 | `kits.py` | Builds each world's prop kit and its manifest entry. |
 | `props_pirate.py`, `props_temple.py`, `props_moon.py`, `props_volcano.py`, `props_frost.py`, `props_mars.py` | The props of each world (`PROPS`, `PROP_META`). Helpers: `props_pirate_*.py`, `ship_pirate.py`, `props_temple_*.py`, `head_temple*.py`, `props_moon_*.py`, `props_volcano_*.py`, `props_frost_*.py`, `props_mars_*.py`. |
-| `materials.py`, `palette.py`, `colors.py`, `shapes.py`, `prop.py`, `bake.py` | Shared materials, palettes, vertex colours, shape builders, prop composition and the ambient-occlusion bake. |
-| `previews.py` | Menu preview renders (Cycles, `--only previews`): the dressed showcase course of each world (`COURSES`: `pirate-04`, `temple-09`, `moon-18`, `volcano-21`, `frost-29`, `mars-33`), framed on its playable area; the sea also fills the island interior, so the trenches of a jump show water as they do at runtime. The void worlds (moon, mars) get their sky backdrop instead. |
+| `materials.py`, `palette.py`, `colors.py`, `shapes.py`, `prop.py`, `landmark_parts.py`, `bake.py` | Shared materials, palettes, vertex colours, shape builders, prop composition and the ambient-occlusion bake. |
+| `previews.py` | Menu preview renders (Cycles, `--only previews`): the dressed showcase course of each world (`COURSES`: `pirate-04`, `temple-09`, `moon-18`, `volcano-21`, `frost-29`, `mars-33`), framed on the lanes and landmarks. The Moon uses a sky backdrop. Continuous painted surfaces fill the trenches with lava, glacial water or a distant Martian canyon floor. |
 | `probe.py`, `scene_<world>.py`, `scene_frost.py`, `scene_mars.py`, `stage.py`, `lane.py`, `compose.py` | Style probes and their stage helpers (not used by the build). |
 
 The contracts for these modules are in [`kit/AGENTS.md`](kit/AGENTS.md).
@@ -133,12 +133,12 @@ compare the SHA-256 of every course GLB and of the manifest between the two runs
 
 | Item | Size |
 |---|---|
-| 36 course GLBs | 33,406,364 bytes (largest mars-36 1,455,760; 1,045,653 triangles in all, most mars-36 with 39,264) |
-| `manifest.json` | 278,681 bytes (version 2, no collider arrays) |
-| Six prop kits | 7,708,116 bytes (pirate 1,771,100, temple 1,749,584, moon 1,489,072, volcano 1,041,544, frost 807,292, mars 849,524) |
-| Six previews | 152,154 bytes (pirate-04 23,932, temple-09 31,892, moon-18 33,640, volcano-21 23,218, frost-29 19,640, mars-33 19,832) |
+| 36 course GLBs | 33,767,376 bytes (largest mars-36 1,503,132; 1,051,285 triangles in all, most mars-36 with 40,028) |
+| `manifest.json` | 290,739 bytes (version 2, no collider arrays) |
+| Six prop kits | 8,724,076 bytes (pirate 1,771,100, temple 1,749,584, moon 1,489,072, volcano 1,428,516, frost 1,116,288, mars 1,169,516) |
+| Six previews | 177,114 bytes (pirate-04 23,932, temple-09 31,892, moon-18 33,640, volcano-21 36,494, frost-29 25,652, mars-33 25,504) |
 | Model pack `models-v1/` (GLBs, manifest, notice, AGENTS.md) | 2,768,027 bytes |
-| Whole `ui/3d/minigolf/` package, including audio, previews and the model pack | 50,870,806 bytes |
+| Whole `ui/3d/minigolf/` package, including audio, previews and the model pack | 52,284,796 bytes |
 
 The asset test enforces the budgets. The three shipped worlds keep a course at
 most 1.25 MiB, 36,000 triangles, 32 mesh nodes and 220 placed props; the worlds
@@ -146,14 +146,10 @@ added later get 1.5 MiB, 44,000 triangles, 40 mesh nodes and 260 props
 (`kit/worlds.py` holds both sets). Manifest at most 384 KB; kit at most 3 MiB and
 60,000 triangles; prop at most 15,000 triangles, hero 20,000; preview at most
 80 KB; package at most 64 MiB. Regenerated sizes can vary with edits; the test is
-the authoritative budget check. Two full `--only kits,courses` runs of the first
-three worlds gave identical SHA-256 for all 22 files (18 courses, three kits,
-manifest), on 5.2.40 and on 5.3.0 alike; the volcano kit and the six volcano
-courses were built once in a scratch folder and once in `ui/3d/minigolf` with
-identical SHA-256. The mars kit and the six mars courses were built the same
-way (scratch folder first, then `ui/3d/minigolf`); mars-36 was rebuilt after its
-first jump became a ledge, again scratch folder first and then `ui/3d/minigolf`
-with identical SHA-256.
+the authoritative budget check. Blender 5.3.0 reproduced the 18 course files
+for holes 19–36, their three kits and the complete manifest byte for byte in
+independent scratch builds. Keep the hashes for holes 1–18 and their kits
+when rebuilding a subset with a different version of Blender.
 
 The mars world has no liquid at all: every gap and every pond of its six courses
 is a chasm (`hazard: "void"`), so `course.water` is empty for all of them and the

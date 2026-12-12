@@ -17,7 +17,7 @@ import tempfile
 import bpy
 from mathutils import Vector, noise
 
-from . import bake, compose, courses, dress_island, island, kits, materials, palette, scene_frost, scene_mars, scene_moon, scene_pirate, scene_temple, scene_volcano, shapes, stage, worlds
+from . import bake, colors, compose, courses, dress_island, island, kits, materials, palette, scene_frost, scene_mars, scene_moon, scene_pirate, scene_temple, scene_volcano, shapes, stage, worlds
 from .island import smoothstep
 from .palette import mix
 
@@ -44,10 +44,6 @@ def _water_colour(look, pal, off):
         shore, light, mid, deep = pal.c("lagoon_shore"), pal.c("lagoon_light"), pal.c("lagoon_mid"), pal.c("lagoon_deep")
     elif look == "temple":
         shore, light, mid, deep = pal.c("water_light"), pal.c("water_light"), pal.c("water"), pal.c("water_deep")
-    elif look == "volcano":
-        shore, light, mid, deep = pal.c("lava_light"), pal.c("lava"), pal.c("lava_deep"), pal.c("lava_crust")
-    elif look == "frost":
-        shore, light, mid, deep = pal.c("foam"), pal.c("ice_light"), pal.c("ice"), pal.c("ice_deep")
     else:
         raise ValueError("the preview water has no colours for the %s world" % look)
 
@@ -64,6 +60,38 @@ def _water_colour(look, pal, off):
         return mix(c, foam, min(1.0, f))
 
     return colour
+
+
+def _landscape_backdrop(look, outline):
+    """Approximate the runtime currents and canyon floor on a continuous Cycles surface under every gap."""
+    ramps = {
+        "volcano": ("#381129", "#a61d21", "#ff9e1d"),
+        "frost": ("#195181", "#128aaa", "#65ede4"),
+        "mars": ("#422035", "#783436", "#c8654b"),
+    }
+    low, mid, high = map(palette.hex_to_linear, ramps[look])
+    cx, cy = outline.center.xy
+
+    def paint(x, y, z):
+        n = noise.noise(Vector((x * 0.19, y * 0.19, 3.1)))
+        if look == "volcano":
+            seam = abs(n + 0.23 * noise.noise(Vector((x * 0.46, y * 0.46, 1.7))))
+            lava = mix(mix(low, mid, 1 - smoothstep(seam, 0.0, 0.17)), high, 1 - smoothstep(seam, 0.01, 0.055))
+            return mix(lava, low, 0.82 * smoothstep(outline.contains_signed(cx + x, cy + y), 1.5, 14))
+        d = outline.contains_signed(cx + x, cy + y)
+        if look == "mars":
+            return mix(low, mix(mid, high, 0.22 + n * 0.21), smoothstep(d, -1.5, 6.5))
+        light = noise.noise(Vector((x * 1.2, y * 0.42, 0.2)))
+        return mix(mix(high, mid, smoothstep(d + n + light, -0.5, 5)), low, smoothstep(d + 2 * light + 1.5 * n, 3, 17))
+
+    plane = shapes.grid("card-backdrop", 560, 560, 190, 190)
+    colors.paint_fn(plane, paint, ao=0.0)
+    plane.location = (cx, cy, -6.5 if look == "mars" else dress_island.WATER_Z)
+    material = materials.get("emissive", strength=1.6 if look == "volcano" else 1.0).copy()
+    bsdf = next(node for node in material.node_tree.nodes if node.type == "BSDF_PRINCIPLED")
+    bsdf.inputs["Specular IOR Level"].default_value = 0.0
+    plane.data.materials.append(material)
+    bake.commit_colours(plane)
 
 
 def _save_webp(scene, path):
@@ -99,6 +127,13 @@ def frame(built, catalog):
         (x, y), prop = hero["at"], catalog[hero["name"]]
         points.extend(Vector((x + prop["radius"] * dx, y + prop["radius"] * dy, 0.0)) for dx, dy in around)
         points.append(Vector((x, y, prop["height"])))
+    # Keep landmark roofs and beacons clear of the upper edge of narrow cards.
+    for name, x, y, z, _, scale in built["dresser"].placements:
+        if name in ("pagoda", "torii", "chalet", "beacon", "rocket", "hab"):
+            prop = catalog[name]
+            for h in (0, prop["height"]):
+                points.extend(Vector((x + dx * scale * prop["radius"], y + dy * scale * prop["radius"],
+                                      z + scale * h)) for dx, dy in around)
     half_height = math.tan(math.radians(stage.FOV_DEG) / 2)
     target = sum(points, Vector()) / len(points)
     distance = 20.0
@@ -141,7 +176,9 @@ def render(look, number, path):
     stage.configure_render(scene, samples=SAMPLES, res=SIZE)
     shapes.set_collection(model)
     try:
-        if not worlds.is_void(look):
+        if look in ("volcano", "frost", "mars"):
+            _landscape_backdrop(look, dresser.terrain.outline)
+        elif not worlds.is_void(look):
             outline = dresser.terrain.outline
             water = island.build_water(dresser.waterline, outline.center, dress_island.WATER_Z, _water_colour(look, pal, Vector((7.0, -11.0, 0.0))), OFFSETS,
                                        inner=True)
@@ -150,11 +187,6 @@ def render(look, number, path):
         elif look == "moon":
             comp = compose.Composer("moon")
             scene_moon.space(scene, comp, pal)
-            for obj in comp.passthrough:
-                bake.commit_colours(obj)
-        elif look == "mars":
-            comp = compose.Composer("mars")
-            scene_mars.space(scene, comp, pal)
             for obj in comp.passthrough:
                 bake.commit_colours(obj)
         else:
@@ -166,8 +198,6 @@ def render(look, number, path):
     camera = stage.add_camera(scene, target, distance, AZIMUTH, ELEVATION)
     if look == "moon":
         scene_moon.place_sky(comp, camera)
-    elif look == "mars":
-        scene_mars.place_sky(comp, camera)
     bpy.ops.render.render(write_still=False)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     return _save_webp(scene, path)

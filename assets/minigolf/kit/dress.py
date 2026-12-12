@@ -128,7 +128,15 @@ class Dresser:
 
     def place(self, fixed=(), reserved=()):
         """Hero and fixed props first, then the medium props and the scatter around them."""
-        field = placement.Field(self.track.corridors, self.terrain.outline, self.terrain.wet, footprint.floor_points(self.track))
+        floor = footprint.floor_points(self.track)
+        if self.look in ("volcano", "frost", "mars"):
+            # A perimeter is enough to size an island. A wide pad can also
+            # have space for a rock between the route and that perimeter.
+            for pad in self.track.pads:
+                grid = pad.grid
+                rows = grid["rings"] if grid.get("polar") else grid["points"]
+                floor.extend((p[0], p[1]) for row in rows for p in row)
+        field = placement.Field(self.track.corridors, self.terrain.outline, self.terrain.wet, floor)
         plan = copy.deepcopy(placement.PLANS[self.look])
         cup = self.track.cup
         try:
